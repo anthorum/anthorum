@@ -693,6 +693,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _screenshotsApplyTimer;
   Timer? _screenshotsPullTimer;
   bool _screenshotsPulling = false;
+  bool _screenshotsPulledOnce = false;
   SemanticSearchController? _semantic;
   String? _debouncedPreviewSource;
   String? _pendingPreviewSource;
@@ -2420,19 +2421,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _pullScreenshotsHere() async {
+    _logScreenshotsPull('pass');
     final opened = vault;
     final path = _localVaultDirectory?.path;
-    if (opened == null || path == null || _screenshotsPulling) return;
+    if (opened == null || path == null) {
+      _logScreenshotsPull('no local vault open');
+      return;
+    }
+    if (_screenshotsPulling) return;
     _screenshotsPulling = true;
     try {
       final task = (await readAiSettings(opened.storage)).screenshots;
       if (!screenshotsHostIsHere(task.host, task.mode, aiDeviceName())) {
+        _logScreenshotsPull(
+          'not the screenshots host (${task.host} vs ${aiDeviceName()})',
+        );
         return;
       }
-      final cloud = await NextcloudConfig.load(
-        vaultId: vaultRegistry?.activeId,
-      );
-      if (cloud == null || !cloud.isReady || cloud.isWebDav) return;
+      // The open vault's own login (the registry entry the sync uses).
+      final cloud = workspace.cloud;
+      if (cloud == null || !cloud.isReady || cloud.isWebDav) {
+        _logScreenshotsPull('no Nextcloud login for this vault');
+        return;
+      }
       Map<String, Object?>? status;
       try {
         final text = await opened.storage.readText(
@@ -2440,19 +2451,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         status = (jsonDecode(text) as Map).cast<String, Object?>();
       } catch (_) {}
-      await pullAndProcessScreenshots(
+      final result = await pullAndProcessScreenshots(
         config: cloud,
         vault: path,
         folder:
             vaultRegistry?.screenshotsFolder ??
             defaultScreenshotsFolder(userHome()!),
         imagesSince: screenshotsPullSince(status),
+        runAnyway: !_screenshotsPulledOnce,
       );
-    } catch (_) {
-      // Retried at the next pass; the processor's log has the details.
+      _screenshotsPulledOnce = true;
+      _logScreenshotsPull(
+        result == null
+            ? 'pulled; scripts missing, nothing run'
+            : 'listed ${result.listed}, downloaded ${result.downloaded.length}',
+      );
+    } catch (error) {
+      // Retried at the next pass.
+      _logScreenshotsPull('failed: $error');
     } finally {
       _screenshotsPulling = false;
     }
+  }
+
+  void _logScreenshotsPull(String line) {
+    // Per machine, beside the screenshots mirror, not in the synced vault.
+    final home =
+        Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
+    if (home == null) return;
+    try {
+      final log = File('$home/.tylog-screenshots-pull.log');
+      if (log.existsSync() && log.lengthSync() > 1 << 20) log.deleteSync();
+      log.writeAsStringSync(
+        '${DateTime.now().toUtc().toIso8601String()} $line\n',
+        mode: FileMode.append,
+      );
+    } catch (_) {}
   }
 
   void _insertTypstSnippet(String snippet) {

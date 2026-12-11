@@ -37,10 +37,12 @@ bool screenshotsPullWants(String path) {
   if (name.endsWith('.log') || name.endsWith('.plist')) return false;
   const exts = [
     '.png', '.jpg', '.jpeg', '.webp', '.heic', //
-    '.py', '.toml', '.lock', '.json', '.txt', '.md',
+    '.py', '.toml', '.lock', '.json', '.txt', '.md', '.yaml', '.yml',
   ];
+  // Uploads at any depth, scripts and config only at the top: the Mac's run
+  // outputs, benchmarks and backups beside them are not needed to process.
   return exts.any(name.endsWith) &&
-      !path.contains('/.venv/') &&
+      (!path.contains('/') || _isImage(path)) &&
       !path.contains('__pycache__');
 }
 
@@ -101,9 +103,9 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
         if (item.path == rel || item.path.isEmpty) continue;
         if (item.isFolder) {
           final name = item.path.split('/').where((s) => s.isNotEmpty).last;
-          if (depth < maxDepth &&
-              !name.startsWith('.') &&
-              name != '__pycache__') {
+          // Only dated upload folders (2026/12): the Mac keeps outputs,
+          // benchmarks and backups (with image copies) beside the uploads.
+          if (depth < maxDepth && RegExp(r'^\d+$').hasMatch(name)) {
             await visit(item.path, depth + 1);
           }
         } else if (screenshotsPullWants(item.path) &&
@@ -239,6 +241,7 @@ Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
   DateTime? imagesSince,
   Future<String?> Function()? uv,
   Future<void> Function(String uv, String folder, String vault)? start,
+  bool runAnyway = false,
 }) async {
   final result = await pullScreenshotUploads(
     config,
@@ -246,7 +249,9 @@ Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
     imagesSince: imagesSince,
   );
   final images = result.downloaded.where(_isImage).toList();
-  if (images.isEmpty) return result;
+  // runAnyway: the first pass of a session also catches uploads mirrored
+  // earlier but never processed (backfill skips what it already did).
+  if (images.isEmpty && !runAnyway) return result;
   if (!File('$folder/backfill.py').existsSync()) return null;
   final uvPath = await (uv ?? findUvAnywhere)();
   if (uvPath == null) throw StateError('uv not found');
@@ -303,15 +308,14 @@ Future<void> _runBackfill(String uv, String folder, String vault) async {
   final log = File(
     '$folder${Platform.pathSeparator}org.tylog.screenshots.pc.log',
   );
-  final process = await Process.start(uv, [
-    'run',
-    '--directory',
-    folder,
-    'python',
-    'backfill.py',
-    '--vault',
-    vault,
-  ], workingDirectory: folder);
+  final process = await Process.start(
+    uv,
+    ['run', '--directory', folder, 'python', 'backfill.py', '--vault', vault],
+    workingDirectory: folder,
+    // config.py reads ai.json (the screenshot model) from VAULT_ROOT, which
+    // defaults to the Mac's ~/Nextcloud/TyLogVault.
+    environment: {'VAULT_ROOT': vault, 'PYTHONUTF8': '1'},
+  );
   final sink = log.openWrite(mode: FileMode.append);
   sink.writeln('--- ${DateTime.now().toUtc().toIso8601String()} backfill');
   try {
