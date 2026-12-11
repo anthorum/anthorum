@@ -1,0 +1,177 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tylog/ai/ai_settings.dart';
+import 'package:tylog/nextcloud_sync.dart';
+import 'package:tylog/screenshots_pull.dart';
+
+/// A tiny Nextcloud: serves [files] (path under the user's files root ->
+/// bytes, with an optional modified time) over PROPFIND Depth 1 and GET.
+Future<(HttpServer, List<String>)> _fakeDav(
+  Map<String, (List<int>, DateTime)> files,
+) async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  final log = <String>[];
+  const prefix = '/remote.php/dav/files/me/';
+  server.listen((request) async {
+    final path = Uri.decodeComponent(request.uri.path);
+    log.add('${request.method} $path');
+    final rel = path.substring(prefix.length);
+    if (request.method == 'GET') {
+      final file = files[rel];
+      request.response.statusCode = file == null ? 404 : 200;
+      if (file != null) request.response.add(file.$1);
+      await request.response.close();
+      return;
+    }
+    // PROPFIND: the folder itself plus its direct children.
+    final folder = rel.endsWith('/') ? rel : '$rel/';
+    final children = <String, (List<int>, DateTime)?>{};
+    for (final entry in files.entries) {
+      if (!entry.key.startsWith(folder)) continue;
+      final rest = entry.key.substring(folder.length);
+      final slash = rest.indexOf('/');
+      if (slash == -1) {
+        children[entry.key] = entry.value;
+      } else {
+        children['$folder${rest.substring(0, slash + 1)}'] = null;
+      }
+    }
+    if (children.isEmpty) {
+      request.response.statusCode = 404;
+      await request.response.close();
+      return;
+    }
+    String response(String rel, (List<int>, DateTime)? file) =>
+        '<d:response><d:href>${Uri.encodeFull('$prefix$rel')}</d:href>'
+        '<d:propstat><d:prop>'
+        '${file == null ? '<d:resourcetype><d:collection/></d:resourcetype>' : '<d:resourcetype/><d:getcontentlength>${file.$1.length}</d:getcontentlength><d:getlastmodified>${HttpDate.format(file.$2)}</d:getlastmodified>'}'
+        '</d:prop></d:propstat></d:response>';
+    request.response.statusCode = 207;
+    request.response.write(
+      '<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">'
+      '${response(folder, null)}'
+      '${children.entries.map((e) => response(e.key, e.value)).join()}'
+      '</d:multistatus>',
+    );
+    await request.response.close();
+  });
+  return (server, log);
+}
+
+NextcloudConfig _config(HttpServer server) => NextcloudConfig(
+  serverUrl: 'http://127.0.0.1:${server.port}',
+  username: 'me',
+  password: 'secret',
+);
+
+void main() {
+  late Directory local;
+  setUp(() async => local = await Directory.systemTemp.createTemp('pull'));
+  tearDown(() => local.delete(recursive: true));
+
+  test(
+    'mirrors new uploads and scripts, skips the rest, never deletes',
+    () async {
+      final old = DateTime.utc(2026, 1, 1);
+      final fresh = DateTime.utc(2026, 12, 11, 21);
+      final (server, log) = await _fakeDav({
+        'InstantUpload/Screenshots/Screenshot_1.png': ([1, 2, 3], fresh),
+        'InstantUpload/Screenshots/Screenshot old.jpg': ([4], old),
+        'InstantUpload/Screenshots/ollama_ocr.py': ('print(1)'.codeUnits, old),
+        'InstantUpload/Screenshots/org.tylog.screenshots.log': ([9], fresh),
+        'InstantUpload/Screenshots/2026/12/Screenshot_2.png': ([5, 6], fresh),
+        'TyLogVault/notes/a.typ': ([7], fresh),
+      });
+      addTearDown(server.close);
+      File('${local.path}/keep.png').writeAsBytesSync([0]);
+
+      final result = await pullScreenshotUploads(
+        _config(server),
+        local,
+        imagesSince: DateTime.utc(2026, 12, 1),
+      );
+
+      expect(result.downloaded..sort(), [
+        '2026/12/Screenshot_2.png',
+        'Screenshot_1.png',
+        'ollama_ocr.py',
+      ]);
+      expect(File('${local.path}/Screenshot_1.png').readAsBytesSync(), [
+        1,
+        2,
+        3,
+      ]);
+      expect(
+        File(
+          '${local.path}/2026/12/Screenshot_2.png',
+        ).lastModifiedSync().toUtc(),
+        fresh,
+      );
+      expect(File('${local.path}/Screenshot old.jpg').existsSync(), isFalse);
+      expect(File('${local.path}/keep.png').existsSync(), isTrue);
+      expect(log.where((l) => l.contains('TyLogVault')), isEmpty);
+      expect(
+        log.where((l) => !l.startsWith('GET') && !l.startsWith('PROPFIND')),
+        isEmpty,
+      );
+
+      // A second pass fetches nothing.
+      final again = await pullScreenshotUploads(
+        _config(server),
+        local,
+        imagesSince: DateTime.utc(2026, 12, 1),
+      );
+      expect(again.downloaded, isEmpty);
+    },
+  );
+
+  test('a missing upload folder is an empty pull', () async {
+    final (server, _) = await _fakeDav({
+      'TyLogVault/notes/a.typ': ([7], DateTime.utc(2026)),
+    });
+    addTearDown(server.close);
+    final result = await pullScreenshotUploads(_config(server), local);
+    expect(result.listed, 0);
+  });
+
+  test('new images start backfill only when the scripts are there', () async {
+    final (server, _) = await _fakeDav({
+      'InstantUpload/Screenshots/Screenshot_1.png': ([1], DateTime.utc(2026)),
+    });
+    addTearDown(server.close);
+    final starts = <String>[];
+    Future<ScreenshotsPullResult?> run() => pullAndProcessScreenshots(
+      config: _config(server),
+      vault: 'V',
+      folder: local.path,
+      uv: () async => 'uv',
+      start: (uv, folder, vault) async => starts.add(vault),
+    );
+    expect(await run(), isNull);
+    expect(starts, isEmpty);
+    File('${local.path}/backfill.py').writeAsStringSync('');
+    File('${local.path}/Screenshot_1.png').deleteSync();
+    expect((await run())!.downloaded, ['Screenshot_1.png']);
+    expect(starts, ['V']);
+  });
+
+  test('host and cut-off helpers', () {
+    expect(screenshotsHostIsHere('DESKTOP-X', 'both', 'desktop-x'), isTrue);
+    expect(screenshotsHostIsHere('DESKTOP-X', 'off', 'desktop-x'), isFalse);
+    expect(screenshotsHostIsHere(null, 'both', 'desktop-x'), isFalse);
+    expect(screenshotsHostIsHere('Mac', 'both', 'desktop-x'), isFalse);
+    expect(
+      screenshotsPullSince({'last_run': '2026-12-11T10:20:58+00:00'}),
+      DateTime.utc(2026, 12, 10, 10, 20, 58),
+    );
+    expect(screenshotsPullSince(null), isNull);
+  });
+
+  test('the screenshots host round-trips in ai.json', () {
+    final task = AiServerTask.fromJson({'mode': 'both', 'host': 'PC'});
+    expect(task.host, 'PC');
+    expect(task.toJson()['host'], 'PC');
+    expect(task.copyWith(host: null).toJson().containsKey('host'), isFalse);
+  });
+}
