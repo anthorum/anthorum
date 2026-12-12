@@ -1,0 +1,3100 @@
+{
+ "name": "App logo ideas · Dark",
+ "page": "Alternatives",
+ "mode": "dark",
+ "size": "desktop",
+ "source": "docs/brand/tylog-app-icon.png (current icon)",
+ "slot": 21,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "TyLog app logo: 16 directions",
+   "sub": "Each at 120, 40 and 24 px"
+  }
+ ],
+ "pad": "s16",
+ "gap": "s16",
+ "body": [
+  {
+   "t": "row",
+   "gap": "s16",
+   "w": "fill",
+   "name": "Row 1",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 01 Log rings",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 01 Log rings",
+       "label": "1. Log rings",
+       "size": 120,
+       "bg": "warning",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          50,
+          50
+         ],
+         "r": 33,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          51,
+          49
+         ],
+         "r": 25,
+         "stroke": "warning",
+         "sw": 3
+        },
+        {
+         "k": "circle",
+         "c": [
+          53,
+          47
+         ],
+         "r": 17,
+         "stroke": "warning",
+         "sw": 3
+        },
+        {
+         "k": "circle",
+         "c": [
+          55,
+          46
+         ],
+         "r": 9,
+         "stroke": "warning",
+         "sw": 3
+        },
+        {
+         "k": "circle",
+         "c": [
+          56,
+          45
+         ],
+         "r": 2.5,
+         "fill": "warning"
+        },
+        {
+         "k": "path",
+         "d": "M17 50 L26 50",
+         "stroke": "warning",
+         "sw": 3
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "1. Log rings",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A log's growth rings, grown off-centre like a real tree: one ring per year of notes.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 01 40",
+           "size": 40,
+           "bg": "warning",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 33,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              51,
+              49
+             ],
+             "r": 25,
+             "stroke": "warning",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              53,
+              47
+             ],
+             "r": 17,
+             "stroke": "warning",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              55,
+              46
+             ],
+             "r": 9,
+             "stroke": "warning",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              56,
+              45
+             ],
+             "r": 2.5,
+             "fill": "warning"
+            },
+            {
+             "k": "path",
+             "d": "M17 50 L26 50",
+             "stroke": "warning",
+             "sw": 3
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 01 24",
+           "size": 24,
+           "bg": "warning",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 33,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              51,
+              49
+             ],
+             "r": 25,
+             "stroke": "warning",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              53,
+              47
+             ],
+             "r": 17,
+             "stroke": "warning",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              55,
+              46
+             ],
+             "r": 9,
+             "stroke": "warning",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              56,
+              45
+             ],
+             "r": 2.5,
+             "fill": "warning"
+            },
+            {
+             "k": "path",
+             "d": "M17 50 L26 50",
+             "stroke": "warning",
+             "sw": 3
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 02 Nib",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 02 Nib",
+       "label": "2. Nib",
+       "size": 120,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M30 16 L70 16 L70 40 Q70 46 66 52 L52 84 Q50 88 48 84 L34 52 Q30 46 30 40 Z",
+         "fill": "onPrimary"
+        },
+        {
+         "k": "rect",
+         "x": 30,
+         "y": 16,
+         "w": 40,
+         "h": 12,
+         "r": 3,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "path",
+         "d": "M50 56 L50 82",
+         "stroke": "primary",
+         "sw": 3
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          50
+         ],
+         "r": 5,
+         "fill": "primary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "2. Nib",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A fountain-pen nib: writing by hand, typeset by Typst.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 02 40",
+           "size": 40,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M30 16 L70 16 L70 40 Q70 46 66 52 L52 84 Q50 88 48 84 L34 52 Q30 46 30 40 Z",
+             "fill": "onPrimary"
+            },
+            {
+             "k": "rect",
+             "x": 30,
+             "y": 16,
+             "w": 40,
+             "h": 12,
+             "r": 3,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 56 L50 82",
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 5,
+             "fill": "primary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 02 24",
+           "size": 24,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M30 16 L70 16 L70 40 Q70 46 66 52 L52 84 Q50 88 48 84 L34 52 Q30 46 30 40 Z",
+             "fill": "onPrimary"
+            },
+            {
+             "k": "rect",
+             "x": 30,
+             "y": 16,
+             "w": 40,
+             "h": 12,
+             "r": 3,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 56 L50 82",
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 5,
+             "fill": "primary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 03 Bookmark",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 03 Bookmark",
+       "label": "3. Bookmark",
+       "size": 120,
+       "bg": "tertiary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M32 14 L68 14 L68 86 L50 72 L32 86 Z",
+         "fill": "onTertiary"
+        },
+        {
+         "k": "path",
+         "d": "M40 32 L60 32",
+         "stroke": "tertiary",
+         "sw": 7
+        },
+        {
+         "k": "path",
+         "d": "M50 32 L50 56",
+         "stroke": "tertiary",
+         "sw": 7
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "3. Bookmark",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A ribbon bookmark with the T cut out: where you left off.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 03 40",
+           "size": 40,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M32 14 L68 14 L68 86 L50 72 L32 86 Z",
+             "fill": "onTertiary"
+            },
+            {
+             "k": "path",
+             "d": "M40 32 L60 32",
+             "stroke": "tertiary",
+             "sw": 7
+            },
+            {
+             "k": "path",
+             "d": "M50 32 L50 56",
+             "stroke": "tertiary",
+             "sw": 7
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 03 24",
+           "size": 24,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M32 14 L68 14 L68 86 L50 72 L32 86 Z",
+             "fill": "onTertiary"
+            },
+            {
+             "k": "path",
+             "d": "M40 32 L60 32",
+             "stroke": "tertiary",
+             "sw": 7
+            },
+            {
+             "k": "path",
+             "d": "M50 32 L50 56",
+             "stroke": "tertiary",
+             "sw": 7
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 04 Night log",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 04 Night log",
+       "label": "4. Night log",
+       "size": 120,
+       "bg": "inverseSurface",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          44,
+          40
+         ],
+         "r": 21,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          55,
+          33
+         ],
+         "r": 18,
+         "fill": "inverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          72,
+          24
+         ],
+         "r": 3,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          66,
+          44
+         ],
+         "r": 2,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "path",
+         "d": "M24 70 L76 70",
+         "stroke": "inversePrimary",
+         "sw": 5
+        },
+        {
+         "k": "path",
+         "d": "M24 82 L58 82",
+         "stroke": "inversePrimary",
+         "sw": 5
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "4. Night log",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A crescent over two lines: the evening journal entry.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 04 40",
+           "size": 40,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              44,
+              40
+             ],
+             "r": 21,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              55,
+              33
+             ],
+             "r": 18,
+             "fill": "inverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              72,
+              24
+             ],
+             "r": 3,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              66,
+              44
+             ],
+             "r": 2,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "path",
+             "d": "M24 70 L76 70",
+             "stroke": "inversePrimary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M24 82 L58 82",
+             "stroke": "inversePrimary",
+             "sw": 5
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 04 24",
+           "size": 24,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              44,
+              40
+             ],
+             "r": 21,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              55,
+              33
+             ],
+             "r": 18,
+             "fill": "inverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              72,
+              24
+             ],
+             "r": 3,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              66,
+              44
+             ],
+             "r": 2,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "path",
+             "d": "M24 70 L76 70",
+             "stroke": "inversePrimary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M24 82 L58 82",
+             "stroke": "inversePrimary",
+             "sw": 5
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "w": "fill",
+   "name": "Row 2",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 05 Sunrise",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 05 Sunrise",
+       "label": "5. Sunrise",
+       "size": 120,
+       "bg": "primaryContainer",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          50,
+          60
+         ],
+         "r": 20,
+         "fill": "primary"
+        },
+        {
+         "k": "rect",
+         "x": 10,
+         "y": 60,
+         "w": 80,
+         "h": 32,
+         "r": 0,
+         "fill": "primaryContainer"
+        },
+        {
+         "k": "path",
+         "d": "M20 60 L80 60",
+         "stroke": "primary",
+         "sw": 5
+        },
+        {
+         "k": "path",
+         "d": "M30 72 L70 72",
+         "stroke": "tertiary",
+         "sw": 5
+        },
+        {
+         "k": "path",
+         "d": "M40 84 L60 84",
+         "stroke": "tertiary",
+         "sw": 5
+        },
+        {
+         "k": "path",
+         "d": "M50 34 L50 26",
+         "stroke": "tertiary",
+         "sw": 4.5
+        },
+        {
+         "k": "path",
+         "d": "M68.4 41.6 L74 36",
+         "stroke": "tertiary",
+         "sw": 4.5
+        },
+        {
+         "k": "path",
+         "d": "M31.6 41.6 L26 36",
+         "stroke": "tertiary",
+         "sw": 4.5
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "5. Sunrise",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Today rising over the lines of the page.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 05 40",
+           "size": 40,
+           "bg": "primaryContainer",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              60
+             ],
+             "r": 20,
+             "fill": "primary"
+            },
+            {
+             "k": "rect",
+             "x": 10,
+             "y": 60,
+             "w": 80,
+             "h": 32,
+             "r": 0,
+             "fill": "primaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M20 60 L80 60",
+             "stroke": "primary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M30 72 L70 72",
+             "stroke": "tertiary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M40 84 L60 84",
+             "stroke": "tertiary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M50 34 L50 26",
+             "stroke": "tertiary",
+             "sw": 4.5
+            },
+            {
+             "k": "path",
+             "d": "M68.4 41.6 L74 36",
+             "stroke": "tertiary",
+             "sw": 4.5
+            },
+            {
+             "k": "path",
+             "d": "M31.6 41.6 L26 36",
+             "stroke": "tertiary",
+             "sw": 4.5
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 05 24",
+           "size": 24,
+           "bg": "primaryContainer",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              60
+             ],
+             "r": 20,
+             "fill": "primary"
+            },
+            {
+             "k": "rect",
+             "x": 10,
+             "y": 60,
+             "w": 80,
+             "h": 32,
+             "r": 0,
+             "fill": "primaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M20 60 L80 60",
+             "stroke": "primary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M30 72 L70 72",
+             "stroke": "tertiary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M40 84 L60 84",
+             "stroke": "tertiary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M50 34 L50 26",
+             "stroke": "tertiary",
+             "sw": 4.5
+            },
+            {
+             "k": "path",
+             "d": "M68.4 41.6 L74 36",
+             "stroke": "tertiary",
+             "sw": 4.5
+            },
+            {
+             "k": "path",
+             "d": "M31.6 41.6 L26 36",
+             "stroke": "tertiary",
+             "sw": 4.5
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 06 ty",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 06 ty",
+       "label": "6. ty",
+       "size": 120,
+       "bg": "surfaceContainerLowest",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M36 20 L36 64 Q36 76 48 76",
+         "stroke": "primary",
+         "sw": 10
+        },
+        {
+         "k": "path",
+         "d": "M24 38 L48 38",
+         "stroke": "primary",
+         "sw": 10
+        },
+        {
+         "k": "path",
+         "d": "M56 38 L67 64",
+         "stroke": "tertiary",
+         "sw": 10
+        },
+        {
+         "k": "path",
+         "d": "M79 38 L64 78 Q60 88 50 87",
+         "stroke": "tertiary",
+         "sw": 10
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "6. ty",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A lowercase ty monogram, one pen stroke each.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 06 40",
+           "size": 40,
+           "bg": "surfaceContainerLowest",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M36 20 L36 64 Q36 76 48 76",
+             "stroke": "primary",
+             "sw": 10
+            },
+            {
+             "k": "path",
+             "d": "M24 38 L48 38",
+             "stroke": "primary",
+             "sw": 10
+            },
+            {
+             "k": "path",
+             "d": "M56 38 L67 64",
+             "stroke": "tertiary",
+             "sw": 10
+            },
+            {
+             "k": "path",
+             "d": "M79 38 L64 78 Q60 88 50 87",
+             "stroke": "tertiary",
+             "sw": 10
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 06 24",
+           "size": 24,
+           "bg": "surfaceContainerLowest",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M36 20 L36 64 Q36 76 48 76",
+             "stroke": "primary",
+             "sw": 10
+            },
+            {
+             "k": "path",
+             "d": "M24 38 L48 38",
+             "stroke": "primary",
+             "sw": 10
+            },
+            {
+             "k": "path",
+             "d": "M56 38 L67 64",
+             "stroke": "tertiary",
+             "sw": 10
+            },
+            {
+             "k": "path",
+             "d": "M79 38 L64 78 Q60 88 50 87",
+             "stroke": "tertiary",
+             "sw": 10
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 07 Content block",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 07 Content block",
+       "label": "7. Content block",
+       "size": 120,
+       "bg": "secondary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M38 22 L26 22 L26 78 L38 78",
+         "stroke": "onSecondary",
+         "sw": 8
+        },
+        {
+         "k": "path",
+         "d": "M62 22 L74 22 L74 78 L62 78",
+         "stroke": "onSecondary",
+         "sw": 8
+        },
+        {
+         "k": "path",
+         "d": "M50 36 L50 64",
+         "stroke": "primaryContainer",
+         "sw": 7
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "7. Content block",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Typst's [ ] content brackets with a writing cursor.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 07 40",
+           "size": 40,
+           "bg": "secondary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M38 22 L26 22 L26 78 L38 78",
+             "stroke": "onSecondary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M62 22 L74 22 L74 78 L62 78",
+             "stroke": "onSecondary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M50 36 L50 64",
+             "stroke": "primaryContainer",
+             "sw": 7
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 07 24",
+           "size": 24,
+           "bg": "secondary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M38 22 L26 22 L26 78 L38 78",
+             "stroke": "onSecondary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M62 22 L74 22 L74 78 L62 78",
+             "stroke": "onSecondary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M50 36 L50 64",
+             "stroke": "primaryContainer",
+             "sw": 7
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 08 Two links",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 08 Two links",
+       "label": "8. Two links",
+       "size": 120,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          39,
+          50
+         ],
+         "r": 17,
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          61,
+          50
+         ],
+         "r": 17,
+         "stroke": "inversePrimary",
+         "sw": 8
+        },
+        {
+         "k": "path",
+         "d": "M47.5 35.3 Q53 40 54 43",
+         "stroke": "onPrimary",
+         "sw": 8
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "8. Two links",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Two notes linked both ways: a link and its backlink.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 08 40",
+           "size": 40,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              39,
+              50
+             ],
+             "r": 17,
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              61,
+              50
+             ],
+             "r": 17,
+             "stroke": "inversePrimary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M47.5 35.3 Q53 40 54 43",
+             "stroke": "onPrimary",
+             "sw": 8
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 08 24",
+           "size": 24,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              39,
+              50
+             ],
+             "r": 17,
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              61,
+              50
+             ],
+             "r": 17,
+             "stroke": "inversePrimary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M47.5 35.3 Q53 40 54 43",
+             "stroke": "onPrimary",
+             "sw": 8
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "w": "fill",
+   "name": "Row 3",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 09 Sprout",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 09 Sprout",
+       "label": "9. Sprout",
+       "size": 120,
+       "bg": "tertiaryContainer",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 82 L50 48",
+         "stroke": "onTertiaryContainer",
+         "sw": 6
+        },
+        {
+         "k": "path",
+         "d": "M50 60 Q28 60 24 38 Q46 36 50 60 Z",
+         "fill": "tertiary"
+        },
+        {
+         "k": "path",
+         "d": "M50 50 Q54 24 78 20 Q80 46 50 50 Z",
+         "fill": "onTertiaryContainer"
+        },
+        {
+         "k": "path",
+         "d": "M30 82 L70 82",
+         "stroke": "onTertiaryContainer",
+         "sw": 6
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "9. Sprout",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Notes that grow: a seedling from a single line.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 09 40",
+           "size": 40,
+           "bg": "tertiaryContainer",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 82 L50 48",
+             "stroke": "onTertiaryContainer",
+             "sw": 6
+            },
+            {
+             "k": "path",
+             "d": "M50 60 Q28 60 24 38 Q46 36 50 60 Z",
+             "fill": "tertiary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q54 24 78 20 Q80 46 50 50 Z",
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M30 82 L70 82",
+             "stroke": "onTertiaryContainer",
+             "sw": 6
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 09 24",
+           "size": 24,
+           "bg": "tertiaryContainer",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 82 L50 48",
+             "stroke": "onTertiaryContainer",
+             "sw": 6
+            },
+            {
+             "k": "path",
+             "d": "M50 60 Q28 60 24 38 Q46 36 50 60 Z",
+             "fill": "tertiary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q54 24 78 20 Q80 46 50 50 Z",
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M30 82 L70 82",
+             "stroke": "onTertiaryContainer",
+             "sw": 6
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 10 Folded page",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 10 Folded page",
+       "label": "10. Folded page",
+       "size": 120,
+       "bg": "inverseSurface",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M26 18 L74 18 Q80 18 80 24 L80 56 L54 82 L26 82 Q20 82 20 76 L20 24 Q20 18 26 18 Z",
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "path",
+         "d": "M80 56 L60 56 Q54 56 54 62 L54 82 Z",
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "path",
+         "d": "M32 34 L68 34",
+         "stroke": "inverseSurface",
+         "sw": 5
+        },
+        {
+         "k": "path",
+         "d": "M32 46 L60 46",
+         "stroke": "inverseSurface",
+         "sw": 5
+        },
+        {
+         "k": "path",
+         "d": "M32 58 L44 58",
+         "stroke": "inverseSurface",
+         "sw": 5
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "10. Folded page",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A page with its corner turned down: today's note.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 10 40",
+           "size": 40,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M26 18 L74 18 Q80 18 80 24 L80 56 L54 82 L26 82 Q20 82 20 76 L20 24 Q20 18 26 18 Z",
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "path",
+             "d": "M80 56 L60 56 Q54 56 54 62 L54 82 Z",
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "path",
+             "d": "M32 34 L68 34",
+             "stroke": "inverseSurface",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M32 46 L60 46",
+             "stroke": "inverseSurface",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M32 58 L44 58",
+             "stroke": "inverseSurface",
+             "sw": 5
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 10 24",
+           "size": 24,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M26 18 L74 18 Q80 18 80 24 L80 56 L54 82 L26 82 Q20 82 20 76 L20 24 Q20 18 26 18 Z",
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "path",
+             "d": "M80 56 L60 56 Q54 56 54 62 L54 82 Z",
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "path",
+             "d": "M32 34 L68 34",
+             "stroke": "inverseSurface",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M32 46 L60 46",
+             "stroke": "inverseSurface",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M32 58 L44 58",
+             "stroke": "inverseSurface",
+             "sw": 5
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 11 Cursor",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 11 Cursor",
+       "label": "11. Cursor",
+       "size": 120,
+       "bg": "primaryContainer",
+       "shapes": [
+        {
+         "k": "rect",
+         "x": 20,
+         "y": 36,
+         "w": 30,
+         "h": 28,
+         "r": 5,
+         "fill": "primary",
+         "opacity": 0.35
+        },
+        {
+         "k": "path",
+         "d": "M38 20 Q50 20 50 28 Q50 20 62 20",
+         "stroke": "onPrimaryContainer",
+         "sw": 5.5
+        },
+        {
+         "k": "path",
+         "d": "M50 28 L50 72",
+         "stroke": "onPrimaryContainer",
+         "sw": 5.5
+        },
+        {
+         "k": "path",
+         "d": "M38 80 Q50 80 50 72 Q50 80 62 80",
+         "stroke": "onPrimaryContainer",
+         "sw": 5.5
+        },
+        {
+         "k": "path",
+         "d": "M60 50 L80 50",
+         "stroke": "primary",
+         "sw": 5.5
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "11. Cursor",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "The text cursor over selected words: writing is the app.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 11 40",
+           "size": 40,
+           "bg": "primaryContainer",
+           "shapes": [
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 36,
+             "w": 30,
+             "h": 28,
+             "r": 5,
+             "fill": "primary",
+             "opacity": 0.35
+            },
+            {
+             "k": "path",
+             "d": "M38 20 Q50 20 50 28 Q50 20 62 20",
+             "stroke": "onPrimaryContainer",
+             "sw": 5.5
+            },
+            {
+             "k": "path",
+             "d": "M50 28 L50 72",
+             "stroke": "onPrimaryContainer",
+             "sw": 5.5
+            },
+            {
+             "k": "path",
+             "d": "M38 80 Q50 80 50 72 Q50 80 62 80",
+             "stroke": "onPrimaryContainer",
+             "sw": 5.5
+            },
+            {
+             "k": "path",
+             "d": "M60 50 L80 50",
+             "stroke": "primary",
+             "sw": 5.5
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 11 24",
+           "size": 24,
+           "bg": "primaryContainer",
+           "shapes": [
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 36,
+             "w": 30,
+             "h": 28,
+             "r": 5,
+             "fill": "primary",
+             "opacity": 0.35
+            },
+            {
+             "k": "path",
+             "d": "M38 20 Q50 20 50 28 Q50 20 62 20",
+             "stroke": "onPrimaryContainer",
+             "sw": 5.5
+            },
+            {
+             "k": "path",
+             "d": "M50 28 L50 72",
+             "stroke": "onPrimaryContainer",
+             "sw": 5.5
+            },
+            {
+             "k": "path",
+             "d": "M38 80 Q50 80 50 72 Q50 80 62 80",
+             "stroke": "onPrimaryContainer",
+             "sw": 5.5
+            },
+            {
+             "k": "path",
+             "d": "M60 50 L80 50",
+             "stroke": "primary",
+             "sw": 5.5
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 12 Constellation",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 12 Constellation",
+       "label": "12. Constellation",
+       "size": 120,
+       "bg": "inverseSurface",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M22 30 L50 22 L78 30",
+         "stroke": "onInverseSurface",
+         "sw": 2.5,
+         "opacity": 0.7
+        },
+        {
+         "k": "path",
+         "d": "M50 22 L53 52 L46 78",
+         "stroke": "onInverseSurface",
+         "sw": 2.5,
+         "opacity": 0.7
+        },
+        {
+         "k": "circle",
+         "c": [
+          22,
+          30
+         ],
+         "r": 4.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          22
+         ],
+         "r": 6,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          78,
+          30
+         ],
+         "r": 4.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          53,
+          52
+         ],
+         "r": 4,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          46,
+          78
+         ],
+         "r": 5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "path",
+         "d": "M74 58 Q75.5 68.5 86 70 Q75.5 71.5 74 82 Q72.5 71.5 62 70 Q72.5 68.5 74 58 Z",
+         "fill": "inversePrimary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "12. Constellation",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Notes as stars; the links between them draw a T.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 12 40",
+           "size": 40,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M22 30 L50 22 L78 30",
+             "stroke": "onInverseSurface",
+             "sw": 2.5,
+             "opacity": 0.7
+            },
+            {
+             "k": "path",
+             "d": "M50 22 L53 52 L46 78",
+             "stroke": "onInverseSurface",
+             "sw": 2.5,
+             "opacity": 0.7
+            },
+            {
+             "k": "circle",
+             "c": [
+              22,
+              30
+             ],
+             "r": 4.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              22
+             ],
+             "r": 6,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              78,
+              30
+             ],
+             "r": 4.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              53,
+              52
+             ],
+             "r": 4,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              46,
+              78
+             ],
+             "r": 5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "path",
+             "d": "M74 58 Q75.5 68.5 86 70 Q75.5 71.5 74 82 Q72.5 71.5 62 70 Q72.5 68.5 74 58 Z",
+             "fill": "inversePrimary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 12 24",
+           "size": 24,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M22 30 L50 22 L78 30",
+             "stroke": "onInverseSurface",
+             "sw": 2.5,
+             "opacity": 0.7
+            },
+            {
+             "k": "path",
+             "d": "M50 22 L53 52 L46 78",
+             "stroke": "onInverseSurface",
+             "sw": 2.5,
+             "opacity": 0.7
+            },
+            {
+             "k": "circle",
+             "c": [
+              22,
+              30
+             ],
+             "r": 4.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              22
+             ],
+             "r": 6,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              78,
+              30
+             ],
+             "r": 4.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              53,
+              52
+             ],
+             "r": 4,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              46,
+              78
+             ],
+             "r": 5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "path",
+             "d": "M74 58 Q75.5 68.5 86 70 Q75.5 71.5 74 82 Q72.5 71.5 62 70 Q72.5 68.5 74 58 Z",
+             "fill": "inversePrimary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "w": "fill",
+   "name": "Row 4",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 13 Calendar day",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 13 Calendar day",
+       "label": "13. Calendar day",
+       "size": 120,
+       "bg": "surfaceContainerLowest",
+       "shapes": [
+        {
+         "k": "rect",
+         "x": 20,
+         "y": 24,
+         "w": 60,
+         "h": 58,
+         "r": 10,
+         "fill": "primary"
+        },
+        {
+         "k": "rect",
+         "x": 20,
+         "y": 24,
+         "w": 60,
+         "h": 18,
+         "r": 10,
+         "fill": "tertiary"
+        },
+        {
+         "k": "rect",
+         "x": 20,
+         "y": 34,
+         "w": 60,
+         "h": 8,
+         "r": 0,
+         "fill": "tertiary"
+        },
+        {
+         "k": "path",
+         "d": "M36 16 L36 30",
+         "stroke": "primary",
+         "sw": 6
+        },
+        {
+         "k": "path",
+         "d": "M64 16 L64 30",
+         "stroke": "primary",
+         "sw": 6
+        },
+        {
+         "k": "path",
+         "d": "M38 54 L62 54",
+         "stroke": "surfaceContainerLowest",
+         "sw": 7
+        },
+        {
+         "k": "path",
+         "d": "M50 54 L50 72",
+         "stroke": "surfaceContainerLowest",
+         "sw": 7
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "13. Calendar day",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A day page with the T on it: the daily journal.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 13 40",
+           "size": 40,
+           "bg": "surfaceContainerLowest",
+           "shapes": [
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 24,
+             "w": 60,
+             "h": 58,
+             "r": 10,
+             "fill": "primary"
+            },
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 24,
+             "w": 60,
+             "h": 18,
+             "r": 10,
+             "fill": "tertiary"
+            },
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 34,
+             "w": 60,
+             "h": 8,
+             "r": 0,
+             "fill": "tertiary"
+            },
+            {
+             "k": "path",
+             "d": "M36 16 L36 30",
+             "stroke": "primary",
+             "sw": 6
+            },
+            {
+             "k": "path",
+             "d": "M64 16 L64 30",
+             "stroke": "primary",
+             "sw": 6
+            },
+            {
+             "k": "path",
+             "d": "M38 54 L62 54",
+             "stroke": "surfaceContainerLowest",
+             "sw": 7
+            },
+            {
+             "k": "path",
+             "d": "M50 54 L50 72",
+             "stroke": "surfaceContainerLowest",
+             "sw": 7
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 13 24",
+           "size": 24,
+           "bg": "surfaceContainerLowest",
+           "shapes": [
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 24,
+             "w": 60,
+             "h": 58,
+             "r": 10,
+             "fill": "primary"
+            },
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 24,
+             "w": 60,
+             "h": 18,
+             "r": 10,
+             "fill": "tertiary"
+            },
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 34,
+             "w": 60,
+             "h": 8,
+             "r": 0,
+             "fill": "tertiary"
+            },
+            {
+             "k": "path",
+             "d": "M36 16 L36 30",
+             "stroke": "primary",
+             "sw": 6
+            },
+            {
+             "k": "path",
+             "d": "M64 16 L64 30",
+             "stroke": "primary",
+             "sw": 6
+            },
+            {
+             "k": "path",
+             "d": "M38 54 L62 54",
+             "stroke": "surfaceContainerLowest",
+             "sw": 7
+            },
+            {
+             "k": "path",
+             "d": "M50 54 L50 72",
+             "stroke": "surfaceContainerLowest",
+             "sw": 7
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 14 Block",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 14 Block",
+       "label": "14. Block",
+       "size": 120,
+       "bg": "tertiary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 16 L80 33 L50 50 L20 33 Z",
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "path",
+         "d": "M20 33 L50 50 L50 84 L20 67 Z",
+         "fill": "onTertiary"
+        },
+        {
+         "k": "path",
+         "d": "M80 33 L50 50 L50 84 L80 67 Z",
+         "fill": "onTertiary",
+         "opacity": 0.75
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "14. Block",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A solid block: local-first notes that live on your device.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 14 40",
+           "size": 40,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 16 L80 33 L50 50 L20 33 Z",
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M20 33 L50 50 L50 84 L20 67 Z",
+             "fill": "onTertiary"
+            },
+            {
+             "k": "path",
+             "d": "M80 33 L50 50 L50 84 L80 67 Z",
+             "fill": "onTertiary",
+             "opacity": 0.75
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 14 24",
+           "size": 24,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 16 L80 33 L50 50 L20 33 Z",
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M20 33 L50 50 L50 84 L20 67 Z",
+             "fill": "onTertiary"
+            },
+            {
+             "k": "path",
+             "d": "M80 33 L50 50 L50 84 L80 67 Z",
+             "fill": "onTertiary",
+             "opacity": 0.75
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 15 Seal",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 15 Seal",
+       "label": "15. Seal",
+       "size": 120,
+       "bg": "tertiary",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          84.0,
+          50.0
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          81.41190410538374,
+          63.01123670041305
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          74.04163056034261,
+          74.04163056034261
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          63.01123670041305,
+          81.41190410538374
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          84.0
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          36.98876329958695,
+          81.41190410538374
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          25.958369439657385,
+          74.04163056034261
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          18.588095894616252,
+          63.01123670041306
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          16.0,
+          50.00000000000001
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          18.58809589461625,
+          36.98876329958695
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          25.95836943965738,
+          25.958369439657385
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          36.98876329958693,
+          18.58809589461626
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          49.99999999999999,
+          16.0
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          63.01123670041306,
+          18.588095894616256
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          74.04163056034261,
+          25.95836943965738
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          81.41190410538374,
+          36.98876329958693
+         ],
+         "r": 2.4,
+         "fill": "tertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          50
+         ],
+         "r": 26,
+         "stroke": "onTertiary",
+         "sw": 4
+        },
+        {
+         "k": "path",
+         "d": "M38 40 L62 40",
+         "stroke": "onTertiary",
+         "sw": 7
+        },
+        {
+         "k": "path",
+         "d": "M50 40 L50 64",
+         "stroke": "onTertiary",
+         "sw": 7
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "15. Seal",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A wax-seal stamp: entries dated, signed and kept.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 15 40",
+           "size": 40,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              84.0,
+              50.0
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              81.41190410538374,
+              63.01123670041305
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74.04163056034261,
+              74.04163056034261
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.01123670041305,
+              81.41190410538374
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              84.0
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              36.98876329958695,
+              81.41190410538374
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              25.958369439657385,
+              74.04163056034261
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              18.588095894616252,
+              63.01123670041306
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              16.0,
+              50.00000000000001
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              18.58809589461625,
+              36.98876329958695
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              25.95836943965738,
+              25.958369439657385
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              36.98876329958693,
+              18.58809589461626
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              49.99999999999999,
+              16.0
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.01123670041306,
+              18.588095894616256
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74.04163056034261,
+              25.95836943965738
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              81.41190410538374,
+              36.98876329958693
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 26,
+             "stroke": "onTertiary",
+             "sw": 4
+            },
+            {
+             "k": "path",
+             "d": "M38 40 L62 40",
+             "stroke": "onTertiary",
+             "sw": 7
+            },
+            {
+             "k": "path",
+             "d": "M50 40 L50 64",
+             "stroke": "onTertiary",
+             "sw": 7
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 15 24",
+           "size": 24,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              84.0,
+              50.0
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              81.41190410538374,
+              63.01123670041305
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74.04163056034261,
+              74.04163056034261
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.01123670041305,
+              81.41190410538374
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              84.0
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              36.98876329958695,
+              81.41190410538374
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              25.958369439657385,
+              74.04163056034261
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              18.588095894616252,
+              63.01123670041306
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              16.0,
+              50.00000000000001
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              18.58809589461625,
+              36.98876329958695
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              25.95836943965738,
+              25.958369439657385
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              36.98876329958693,
+              18.58809589461626
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              49.99999999999999,
+              16.0
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.01123670041306,
+              18.588095894616256
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74.04163056034261,
+              25.95836943965738
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              81.41190410538374,
+              36.98876329958693
+             ],
+             "r": 2.4,
+             "fill": "tertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 26,
+             "stroke": "onTertiary",
+             "sw": 4
+            },
+            {
+             "k": "path",
+             "d": "M38 40 L62 40",
+             "stroke": "onTertiary",
+             "sw": 7
+            },
+            {
+             "k": "path",
+             "d": "M50 40 L50 64",
+             "stroke": "onTertiary",
+             "sw": 7
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 16 Open book",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 16 Open book",
+       "label": "16. Open book",
+       "size": 120,
+       "bg": "secondary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 32 Q38 22 18 24 L18 72 Q38 70 50 80 Z",
+         "fill": "onSecondary"
+        },
+        {
+         "k": "path",
+         "d": "M50 32 Q62 22 82 24 L82 72 Q62 70 50 80 Z",
+         "fill": "primaryContainer"
+        },
+        {
+         "k": "path",
+         "d": "M26 36 Q36 35 42 39",
+         "stroke": "secondary",
+         "sw": 3
+        },
+        {
+         "k": "path",
+         "d": "M26 46 Q36 45 42 49",
+         "stroke": "secondary",
+         "sw": 3
+        },
+        {
+         "k": "path",
+         "d": "M58 39 Q64 35 74 36",
+         "stroke": "secondary",
+         "sw": 3
+        },
+        {
+         "k": "path",
+         "d": "M50 20 L50 32",
+         "stroke": "onSecondary",
+         "sw": 5
+        },
+        {
+         "k": "path",
+         "d": "M38 18 L62 18",
+         "stroke": "onSecondary",
+         "sw": 5
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "16. Open book",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "An open journal; its spine is the stem of the T.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 16 40",
+           "size": 40,
+           "bg": "secondary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 32 Q38 22 18 24 L18 72 Q38 70 50 80 Z",
+             "fill": "onSecondary"
+            },
+            {
+             "k": "path",
+             "d": "M50 32 Q62 22 82 24 L82 72 Q62 70 50 80 Z",
+             "fill": "primaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M26 36 Q36 35 42 39",
+             "stroke": "secondary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M26 46 Q36 45 42 49",
+             "stroke": "secondary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M58 39 Q64 35 74 36",
+             "stroke": "secondary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M50 20 L50 32",
+             "stroke": "onSecondary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M38 18 L62 18",
+             "stroke": "onSecondary",
+             "sw": 5
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 16 24",
+           "size": 24,
+           "bg": "secondary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 32 Q38 22 18 24 L18 72 Q38 70 50 80 Z",
+             "fill": "onSecondary"
+            },
+            {
+             "k": "path",
+             "d": "M50 32 Q62 22 82 24 L82 72 Q62 70 50 80 Z",
+             "fill": "primaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M26 36 Q36 35 42 39",
+             "stroke": "secondary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M26 46 Q36 45 42 49",
+             "stroke": "secondary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M58 39 Q64 35 74 36",
+             "stroke": "secondary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M50 20 L50 32",
+             "stroke": "onSecondary",
+             "sw": 5
+            },
+            {
+             "k": "path",
+             "d": "M38 18 L62 18",
+             "stroke": "onSecondary",
+             "sw": 5
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
