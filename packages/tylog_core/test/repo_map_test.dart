@@ -271,6 +271,137 @@ void main() {
     ]);
   });
 
+  test('Rust use groups, sibling crates, constants and macros (rules 2)', () {
+    final m = buildRepoMap(
+      _files({
+        'Cargo.toml': '[workspace]\nmembers = ["core", "ffi"]\n',
+        'ffi/Cargo.toml': '[package]\nname = "my-ffi"\nversion = "0.1.0"\n',
+        'ffi/src/lib.rs': 'pub mod sys;\n',
+        'ffi/src/sys.rs': 'pub fn raw() {}\n',
+        'core/Cargo.toml': '[package]\nname = "core-x"\n',
+        'core/src/lib.rs':
+            'mod obj;\nmod conv;\npub use obj::*;\nuse crate::{conv, obj::gd::{Gd, self}};\n'
+            'use my_ffi::sys as s;\nuse serde::Deserialize;\n'
+            'pub const MAX: u8 = 3;\nstatic mut COUNT: u32 = 0;\n'
+            'pub type Id = u64;\nmacro_rules! bail {\n  () => {};\n}\n',
+        'core/src/conv.rs': 'pub fn to() {}\n',
+        'core/src/obj/mod.rs': 'pub mod gd;\nuse super::conv;\n',
+        'core/src/obj/gd.rs': 'pub struct Gd;\n',
+      }),
+      repo: 'me/rs',
+    );
+    RepoFile file(String p) => m.files.firstWhere((f) => f.path == p);
+    expect(file('core/src/lib.rs').imports, [
+      'core/src/conv.rs',
+      'core/src/obj/gd.rs',
+      'core/src/obj/mod.rs',
+      'ffi/src/sys.rs',
+    ]);
+    expect(file('core/src/lib.rs').external, ['serde']);
+    expect(file('core/src/obj/mod.rs').imports, [
+      'core/src/conv.rs',
+      'core/src/obj/gd.rs',
+    ]);
+    expect(file('core/src/lib.rs').defs.map((d) => '${d.kind} ${d.name}'), [
+      'constant MAX',
+      'constant COUNT',
+      'type Id',
+      'macro bail!',
+    ]);
+    expect(m.rules, repoMapRules);
+  });
+
+  test('TS path aliases and package.json imports resolve (rules 2)', () {
+    final m = buildRepoMap(
+      _files({
+        'web/package.json': '{"imports": {"#lib/*": "./src/lib/*"}}',
+        'web/tsconfig.json':
+            '{\n  // comment\n  "compilerOptions": {\n    "baseUrl": ".",\n'
+            '    "paths": {"@ui/*": ["../ui/src/*/index.ts"], "@x": ["node_modules/x"],},\n  },\n}\n',
+        'web/src/app.ts':
+            "import { a } from '#lib/util.ts';\nimport { B } from '@ui/button';\n"
+            "import x from '@x';\nimport y from 'lodash';\n"
+            "export const LIMIT = 5;\nexport const run = () => 1;\n"
+            "exports.getView = functions.https.onCall(() => {});\n",
+        'web/src/lib/util.ts': 'export function a() {}\n',
+        'ui/src/button/index.ts': 'export class B {}\n',
+      }),
+      repo: 'me/ts',
+    );
+    final app = m.files.firstWhere((f) => f.path == 'web/src/app.ts');
+    expect(app.imports, ['ui/src/button/index.ts', 'web/src/lib/util.ts']);
+    expect(app.external, ['@x', 'lodash']);
+    expect(app.defs.map((d) => '${d.kind} ${d.name}'), [
+      'constant LIMIT',
+      'function run',
+      'export getView',
+    ]);
+  });
+
+  test('C signatures over several lines, prototypes in headers, C++ owners', () {
+    final m = buildRepoMap(
+      _files({
+        'src/ggml.c':
+            'struct ggml_tensor * ggml_new_2d(\n        struct ggml_context * ctx,\n'
+            '        int64_t ne0) {\n    return 0;\n}\n'
+            'static __attribute__((noinline)) int fast(int a,\n    int b)\n{\n}\n'
+            '    if (x(\n      y)) {\n',
+        'src/ggml.h':
+            'GGML_API int ggml_init(int flags);\n'
+            'int  ggml_free(\n    int ctx);\n#define MAX(a) (a)\n',
+        'src/graph.cpp':
+            'void llm_graph_result::add_input(int i) {\n}\n'
+            'llama_model::graph::graph(const params & p) : base(p) {\n}\n',
+      }),
+      repo: 'me/c',
+    );
+    List<String> defs(String p) => [
+      for (final d in m.files.firstWhere((f) => f.path == p).defs) d.name,
+    ];
+    expect(defs('src/ggml.c'), ['ggml_new_2d', 'fast']);
+    expect(defs('src/ggml.h'), ['ggml_init', 'ggml_free']);
+    expect(defs('src/graph.cpp'), [
+      'llm_graph_result::add_input',
+      'llama_model::graph::graph',
+    ]);
+  });
+
+  test('build output and private names stay out of the way', () {
+    final m = buildRepoMap(
+      _files({
+        'docs/main.dart.js': 'var a=1;',
+        'docs/flutter.js': '(()=>{${'var x=1;' * 400}})();',
+        'web/app.min.js': 'x',
+        'lib/song.g.dart': "part of 'song.dart';",
+        'lib/song.dart':
+            "part 'song.g.dart';\nclass _Sentinel {}\nclass Song {}\n",
+      }),
+      repo: 'me/web',
+    );
+    RepoFile file(String p) => m.files.firstWhere((f) => f.path == p);
+    for (final p in [
+      'docs/main.dart.js',
+      'docs/flutter.js',
+      'web/app.min.js',
+      'lib/song.g.dart',
+    ]) {
+      expect(file(p).lang, 'generated', reason: p);
+    }
+    expect(m.langs, {'dart': 1});
+    expect(file('lib/song.dart').mainDefs.map((d) => d.name), [
+      'Song',
+      '_Sentinel',
+    ]);
+  });
+
+  test('a map saved before rules has rules 1', () {
+    final json =
+        jsonDecode(buildRepoMap(_files({'a.py': ''}), repo: 'me/a').encode())
+              as Map<String, dynamic>
+          ..remove('rules');
+    expect(RepoMap.fromJson(json).rules, 1);
+  });
+
   test('a GitHub zipball is read in memory without its top folder', () {
     final archive = Archive()
       ..add(ArchiveFile.bytes('me-repo-abc/README.md', utf8.encode('# R\n')))

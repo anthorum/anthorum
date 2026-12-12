@@ -3351,11 +3351,11 @@ Andre chose the first use (orient in a clipped repository, then a map for agents
 - [x] RM.1 core: `buildRepoMap` (files, declarations with lines, resolved imports for 15 languages, areas, area edges, input sha), `readRepoZip`, `readRepoDirectory`, `repoMapSummary`; `packages/tylog_core/test/repo_map_test.dart`. This repo: 3,604 files in about 6 s.
 - [x] RM.2 `tylog repo-map <dir>` and MCP `repo_map` (list maps, overview, one area, budget); `repo_map_cli_test.dart`
 - [x] RM.3 app: "Repo map · owner/name" strip on notes whose `url` or `github` names a repository; map page (pin, update, area circle up to 24 areas else list, files by importers, open on GitHub at the commit, notes about the repo); `test/repo_map_view_test.dart`, widget_test strip test
-- [ ] RM.4 Mac visual check of the map page on a real clipped repo (llama.cpp, gdext) and the P30 `.profiletest` (download size, time to map)
-- [ ] RM.5 parity sample: compare declarations and imports against `graphify extract --code-only` on 3 pinned commits (memo decision 9), read the top misses
-- [ ] RM.6 "Map all clipped repos" batch for the 326 GitHub articles (rate limit: 60 API calls an hour without a token)
-- [ ] RM.7 note-to-file links: a note naming a path inside a mapped repo links to that file (thesis notes are 14% file paths)
-- [ ] RM.8 change between pins: keep the previous map and show added/removed files and areas
+- [x] RM.5 (done 2026-12-12) accuracy check against graphify (flask, gdext, llama.cpp, TyLog) and the Dart analyzer (FlowGroove, TyLog; graphify reads no Dart), then fixed the top misses as extraction rules 2: `docs/research/2026-12-12-repo-map-parity.md`, `tool/repo_map_parity/`. Dart imports 100%, Dart declarations 97%
+- ~~RM.6 "Map all clipped repos" batch~~ dropped 2026-12-12: Andre said the clipped articles are just notes, not repos to map. Test repos are his own FlowGroove app (`berlogabob/flutter-FlowGroove-app`, also in the vault) and TyLog itself
+- [ ] RM.7 note-to-file links: a note naming a path inside a mapped repo links to that file, tested on Andre's FlowGroove notes in the vault
+- [ ] RM.8 change between pins: keep the previous map and show added/removed files and areas (FlowGroove changes daily)
+- [ ] RM.4 Mac visual check of the map page on FlowGroove and TyLog, and the P30 `.profiletest` (download size, time to map)
 
 ## P2P sync port (2026-12-11)
 

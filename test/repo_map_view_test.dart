@@ -147,6 +147,15 @@ void main() {
     client.sha = 'c2';
     expect((await updateRepoMap(storage, client, _repo)).$1.commit, 'c2');
     expect(client.downloads, 2);
+    // A map built with older extraction rules is rebuilt on the same commit.
+    final path = repoMapPath(_repo);
+    final old = jsonDecode(await storage.readText(path)) as Map<String, dynamic>
+      ..remove('rules');
+    await storage.writeText(path, jsonEncode(old));
+    final (rebuilt, rewritten) = await updateRepoMap(storage, client, _repo);
+    expect(rewritten, path);
+    expect(rebuilt.rules, repoMapRules);
+    expect(client.downloads, 3);
   });
 
   test('notes about a repo come from github and url properties', () {

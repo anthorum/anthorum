@@ -5,6 +5,7 @@
 // folder. No LLM, no clustering: the same files give the same map.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
@@ -12,6 +13,12 @@ import 'package:crypto/crypto.dart';
 const repoMapExtractor = 'repo-map';
 const repoMapVersion = 1;
 const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
+
+/// Revision of the extraction rules. A saved map with older rules is rebuilt
+/// on "Update" even when the commit did not change. 2: graphify parity fixes
+/// (Rust `use` groups and crate names, TS path aliases, multi-line C/C++
+/// signatures, header prototypes, constants and macros).
+const repoMapRules = 2;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -145,6 +152,16 @@ class RepoFile {
   final List<String> external;
   int importedBy;
 
+  /// Declarations worth naming first: public names (no leading `_`) before
+  /// private ones, headings left out, each group in line order.
+  List<RepoDef> get mainDefs {
+    final named = defs.where((d) => d.kind != 'heading');
+    return [
+      ...named.where((d) => !d.name.startsWith('_')),
+      ...named.where((d) => d.name.startsWith('_')),
+    ];
+  }
+
   Map<String, Object> toJson() => {
     'path': path,
     'lang': lang,
@@ -222,8 +239,12 @@ class RepoMap {
     required this.external,
     this.readme,
     this.skipped = 0,
+    this.rules = repoMapRules,
   });
   final String repo;
+
+  /// [repoMapRules] when the map was built; 1 for maps saved before it.
+  final int rules;
   final String? commit;
 
   /// sha1 over every input path and its content hash: the derivation key.
@@ -248,6 +269,7 @@ class RepoMap {
     'format': 'tylog-repo-map',
     'extractor': repoMapExtractor,
     'version': repoMapVersion,
+    'rules': rules,
     'repo': repo,
     'commit': ?commit,
     'inputSha': inputSha,
@@ -271,6 +293,7 @@ class RepoMap {
       inputSha: json['inputSha'] as String,
       readme: json['readme'] as String?,
       skipped: json['skipped'] as int? ?? 0,
+      rules: json['rules'] as int? ?? 1,
       areas: [
         for (final a in json['areas'] as List)
           RepoArea.fromJson(a as Map<String, dynamic>),
@@ -586,12 +609,20 @@ RepoMap buildRepoMap(
   final inputSha = sha1.convert(utf8.encode(key.toString())).toString();
   final pathSet = paths.toSet();
   final ctx = _Resolver(pathSet, texts);
-  final areaOf = _areas(paths);
+  final langOf = {
+    for (final path in paths)
+      path: texts[path] == null
+          ? 'binary'
+          : _isGenerated(path, texts[path]!)
+          ? 'generated'
+          : repoLangOf(path),
+  };
+  final areaOf = _areas(paths, langOf);
   final files = <RepoFile>[];
   final externalFiles = <String, int>{};
   for (final path in paths) {
     final text = texts[path];
-    final lang = text == null ? 'binary' : repoLangOf(path);
+    final lang = langOf[path]!;
     final lines = text == null || text.isEmpty
         ? 0
         : '\n'.allMatches(text).length + (text.endsWith('\n') ? 0 : 1);
@@ -599,7 +630,11 @@ RepoMap buildRepoMap(
     var imports = const <String>[];
     var external = const <String>[];
     if (text != null && text.length <= _maxParseBytes) {
-      defs = _defs(lang, text);
+      defs = _defs(
+        lang,
+        text,
+        header: RegExp(r'\.(h|hh|hpp|hxx)$').hasMatch(path),
+      );
       final found = _imports(lang, path, text, ctx);
       imports = (found.internal.toSet()..remove(path)).toList()..sort();
       external = found.external.toSet().toList()..sort();
@@ -658,11 +693,15 @@ RepoMap buildRepoMap(
             lines: entry.value.fold(0, (sum, f) => sum + f.lines),
             langs: _countLangs(entry.value),
           ),
-      ]..sort(
-        (a, b) => b.files != a.files
+      ]..sort((a, b) {
+        // Areas with code first (screenshots and audits sink), then by size.
+        final code =
+            (b.langs.isNotEmpty ? 1 : 0) - (a.langs.isNotEmpty ? 1 : 0);
+        if (code != 0) return code;
+        return b.files != a.files
             ? b.files.compareTo(a.files)
-            : a.id.compareTo(b.id),
-      );
+            : a.id.compareTo(b.id);
+      });
   final areaEdges =
       [
         for (final entry in edgeCounts.entries)
@@ -714,6 +753,23 @@ Map<String, int> _countLangs(Iterable<RepoFile> files) {
   );
 }
 
+/// Build output checked into a repository (a Flutter web build in `docs/`,
+/// minified bundles): listed as `generated`, not read as code.
+bool _isGenerated(String path, String text) {
+  final name = path.split('/').last;
+  if (!isCodeLang(repoLangOf(path))) return false;
+  if (RegExp(r'\.(min|bundle)\.(js|mjs|cjs)$').hasMatch(name) ||
+      name.endsWith('.dart.js') ||
+      name.endsWith('.g.dart') ||
+      name.endsWith('.freezed.dart') ||
+      name.endsWith('.pb.dart')) {
+    return true;
+  }
+  if (text.length < 2000) return false;
+  final lines = '\n'.allMatches(text).length + 1;
+  return text.length / lines > 300;
+}
+
 /// Folders that hold one project per subfolder.
 const _containerDirs = {
   'packages',
@@ -734,8 +790,8 @@ const _flatDirs = {'test', 'tests', 'spec', 'docs', 'doc', 'integration_test'};
 /// Area of every path: its top folder. Container folders (`packages`,
 /// `crates`, ...) and a top folder holding more than a third of the code
 /// files (`lib`, `src`) split into their subfolders.
-Map<String, String> _areas(List<String> paths) {
-  final code = paths.where((p) => isCodeLang(repoLangOf(p))).toList();
+Map<String, String> _areas(List<String> paths, Map<String, String> langOf) {
+  final code = paths.where((p) => isCodeLang(langOf[p]!)).toList();
   final top = <String, int>{};
   for (final path in code) {
     final parts = path.split('/');
@@ -768,13 +824,20 @@ final _defRules = <String, List<(RegExp, String)>>{
   'dart': [
     (
       RegExp(
-        r'^(?:abstract\s+|sealed\s+|base\s+|final\s+|interface\s+|mixin\s+)*(class|mixin|enum|extension|typedef)\s+(\w+)',
+        r'^(?:abstract\s+|sealed\s+|base\s+|final\s+|interface\s+|mixin\s+)*(class|mixin|enum|extension\s+type|extension|typedef)\s+(?!on\b)(\w+)',
       ),
       '',
     ),
     (
       RegExp(
-        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,\[\] ]*?\s+([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
+        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,\[\] ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
+      ),
+      'function',
+    ),
+    // One-line arrow functions: `int f(int x) => x;`.
+    (
+      RegExp(
+        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,\[\] ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^)]*\)\s*(?:async\s*)?=>',
       ),
       'function',
     ),
@@ -795,6 +858,14 @@ final _defRules = <String, List<(RegExp, String)>>{
       '',
     ),
     (RegExp(r'^(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*\{'), 'module'),
+    (RegExp(r'^(?:pub(?:\([^)]*\))?\s+)?type\s+(\w+)'), 'type'),
+    (
+      RegExp(
+        r'^(?:pub(?:\([^)]*\))?\s+)?(?:const|static(?:\s+mut)?)\s+(\w+)\s*:',
+      ),
+      'constant',
+    ),
+    (RegExp(r'^macro_rules!\s*(\w+)'), 'macro'),
   ],
   'javascript': _jsRules,
   'typescript': _jsRules,
@@ -892,9 +963,17 @@ final _jsRules = <(RegExp, String)>[
     ),
     'function',
   ),
+  (RegExp(r'^export\s+(?:const|let|var)\s+(\w+)\b'), 'constant'),
+  // CommonJS: `exports.getEventView = functions.https.onCall(...)`.
+  (RegExp(r'^(?:module\.)?exports\.(\w+)\s*='), 'export'),
 ];
 
 final _cRules = <(RegExp, String)>[
+  // A qualified name with no return type: constructors, `A::~A()`.
+  (
+    RegExp(r'^((?:\w+::)+~?\w+)\s*\([^;]*\)\s*(?::[^;{]*)?\{?\s*(?://.*)?$'),
+    'function',
+  ),
   (
     RegExp(
       r'^(?:typedef\s+)?(struct|class|enum|union)\s+(\w+)\s*(?::[^{;]*)?\{?\s*$',
@@ -903,13 +982,55 @@ final _cRules = <(RegExp, String)>[
   ),
   (
     RegExp(
-      r'^(?!(?:return|if|for|while|switch|else|do|case|typedef|static_assert)\b)[A-Za-z_][\w\s\*&:<>,]*?\b(\w+)\s*\([^;]*\)\s*(?:const\s*)?\{?\s*$',
+      r'^(?!(?:return|if|for|while|switch|else|do|case|typedef|static_assert)\b)[A-Za-z_][\w\s\*&:<>,]*?(?<![\w:~])((?:\w+::)*~?\w+)\s*\([^;]*\)\s*(?:const\s*)?(?:noexcept\s*)?(?:override\s*)?(?:->\s*[\w:<>]+\s*)?(?::[^;{]*)?\{?\s*(?://.*)?$',
     ),
     'function',
   ),
 ];
 
-List<RepoDef> _defs(String lang, String text) {
+/// Top-level prototypes, read in headers only: `int f(int x);`.
+final _cPrototype = RegExp(
+  r'^(?!(?:return|if|for|while|switch|else|do|case|typedef|static_assert|using|namespace)\b)[A-Za-z_][\w\s\*&:<>,]*?(?<![\w:~])((?:\w+::)*\w+)\s*\([^;{]*\)\s*(?:const\s*)?(?:noexcept\s*)?;\s*(?://.*)?$',
+);
+
+final _cAttribute = RegExp(
+  r'__attribute__\s*\(\([^()]*(?:\([^()]*\)[^()]*)*\)\)',
+);
+
+/// A C/C++ signature split over lines: the first line opens a parenthesis it
+/// does not close. Joins up to 40 lines until it closes, without
+/// `__attribute__((...))`.
+String? _joinSignature(List<String> lines, int i) {
+  final first = lines[i].replaceAll(_cAttribute, '');
+  if (first.isEmpty || !RegExp(r'^[A-Za-z_]').hasMatch(first)) return null;
+  if (first.contains(';') || first.contains('{')) return null;
+  var depth = '('.allMatches(first).length - ')'.allMatches(first).length;
+  if (depth <= 0) return null;
+  final out = StringBuffer(first.trimRight());
+  for (var j = i + 1; j < lines.length && j <= i + 40; j++) {
+    final line = lines[j];
+    depth += '('.allMatches(line).length - ')'.allMatches(line).length;
+    out
+      ..write(' ')
+      ..write(line.trim());
+    if (depth <= 0) {
+      // `) {` may sit on the next line.
+      if (!line.contains('{') &&
+          !line.contains(';') &&
+          j + 1 < lines.length &&
+          lines[j + 1].trim().startsWith('{')) {
+        out.write(' {');
+      }
+      return out
+          .toString()
+          .replaceAll(_cAttribute, '')
+          .replaceAll(RegExp(r'\s+'), ' ');
+    }
+  }
+  return null;
+}
+
+List<RepoDef> _defs(String lang, String text, {bool header = false}) {
   final rules = _defRules[lang];
   if (rules == null) return const [];
   final out = <RepoDef>[];
@@ -917,8 +1038,9 @@ List<RepoDef> _defs(String lang, String text) {
   String? pythonClass;
   final lines = const LineSplitter().convert(text);
   var inBlockComment = false;
+  final isC = lang == 'c' || lang == 'cpp';
   for (var i = 0; i < lines.length; i++) {
-    final line = lines[i];
+    final line = isC ? lines[i].replaceAll(_cAttribute, '') : lines[i];
     if (lang == 'python') {
       // Methods: one indent level under a top-level class.
       if (line.startsWith('class ')) {
@@ -937,16 +1059,30 @@ List<RepoDef> _defs(String lang, String text) {
       continue;
     }
     if (inBlockComment) continue;
+    var matched = false;
     for (final (rule, kind) in rules) {
       final m = rule.firstMatch(line);
       if (m == null) continue;
       if (kind.isEmpty) {
         _addDef(out, seen, _kindWord(m.group(1)!), m.group(2)!, i);
       } else {
-        _addDef(out, seen, kind, m.group(1)!, i);
+        _addDef(
+          out,
+          seen,
+          kind,
+          kind == 'macro' ? '${m.group(1)!}!' : m.group(1)!,
+          i,
+        );
       }
+      matched = true;
       break;
     }
+    if (matched || !isC) continue;
+    final joined = _joinSignature(lines, i);
+    final m =
+        (joined == null ? null : _cRules.last.$1.firstMatch(joined)) ??
+        (header ? _cPrototype.firstMatch(joined ?? line) : null);
+    if (m != null) _addDef(out, seen, 'function', m.group(1)!, i);
   }
   return out;
 }
@@ -955,6 +1091,7 @@ String _kindWord(String word) => switch (word) {
   'struct' || 'record' || 'union' || 'object' || 'actor' => 'class',
   'protocol' || 'trait' => 'interface',
   'mixin' => 'class',
+  _ when word.startsWith('extension') && word.endsWith('type') => 'class',
   'module' => 'module',
   'extension' => 'extension',
   'typedef' || 'type' => 'type',
@@ -998,6 +1135,17 @@ class _Resolver {
         godotRoots.add(_dir(path));
       } else if (name == 'Cargo.toml') {
         rustCrates.add(_dir(path));
+        final m = RegExp(
+          r'^\[package\][^\[]*?^name\s*=\s*"([^"]+)"',
+          multiLine: true,
+        ).firstMatch(text);
+        if (m != null) {
+          rustCrateNames[m.group(1)!.replaceAll('-', '_')] = _dir(path);
+        }
+      } else if (name == 'tsconfig.json' ||
+          name == 'jsconfig.json' ||
+          name == 'package.json') {
+        _readJsAliases(_dir(path), name, text);
       }
     }
     for (final path in paths) {
@@ -1018,6 +1166,49 @@ class _Resolver {
   final godotRoots = <String>[];
   final rustCrates = <String>[];
 
+  /// Rust crate names (`godot_ffi`) to their folders.
+  final rustCrateNames = <String, String>{};
+
+  /// JS/TS import aliases: tsconfig `paths` and package.json `imports`.
+  final jsAliases = <_JsAlias>[];
+
+  void _readJsAliases(String dir, String name, String text) {
+    Object? json;
+    try {
+      json = jsonDecode(_looseJson(text));
+    } catch (_) {
+      return;
+    }
+    if (json is! Map) return;
+    if (name == 'package.json') {
+      final imports = json['imports'];
+      if (imports is! Map) return;
+      for (final entry in imports.entries) {
+        final target = _aliasTarget(entry.value);
+        if (target != null) {
+          jsAliases.add(
+            _JsAlias(dir, entry.key as String, [_join(dir, target)]),
+          );
+        }
+      }
+      return;
+    }
+    final options = json['compilerOptions'];
+    if (options is! Map) return;
+    final base = _join(dir, (options['baseUrl'] as String?) ?? '.');
+    final paths = options['paths'];
+    if (paths is! Map) return;
+    for (final entry in paths.entries) {
+      final targets = [
+        for (final t in (entry.value is List ? entry.value as List : const []))
+          if (t is String && !t.contains('node_modules')) _join(base, t),
+      ];
+      if (targets.isNotEmpty) {
+        jsAliases.add(_JsAlias(dir, entry.key as String, targets));
+      }
+    }
+  }
+
   String? firstExisting(Iterable<String> candidates) {
     for (final c in candidates) {
       final n = _normalize(c);
@@ -1025,6 +1216,74 @@ class _Resolver {
     }
     return null;
   }
+}
+
+class _JsAlias {
+  _JsAlias(this.scope, this.pattern, this.targets);
+
+  /// Folder of the config that declares it; it applies to files below.
+  final String scope;
+  final String pattern;
+  final List<String> targets;
+
+  /// Targets for [spec], or null when the alias does not match it.
+  List<String>? expand(String spec) {
+    final star = pattern.indexOf('*');
+    if (star < 0) return spec == pattern ? targets : null;
+    final pre = pattern.substring(0, star);
+    final post = pattern.substring(star + 1);
+    if (!spec.startsWith(pre) ||
+        !spec.endsWith(post) ||
+        spec.length < pre.length + post.length) {
+      return null;
+    }
+    final mid = spec.substring(pre.length, spec.length - post.length);
+    return [for (final t in targets) t.replaceFirst('*', mid)];
+  }
+}
+
+/// A package.json `imports` value: a path, or conditions holding one.
+String? _aliasTarget(Object? value) {
+  if (value is String) return value;
+  if (value is Map) {
+    for (final key in const ['import', 'default', 'types', 'node', 'require']) {
+      final hit = _aliasTarget(value[key]);
+      if (hit != null) return hit;
+    }
+  }
+  return null;
+}
+
+/// tsconfig allows comments and trailing commas; strips both outside strings.
+String _looseJson(String text) {
+  final out = StringBuffer();
+  var i = 0;
+  while (i < text.length) {
+    final c = text[i];
+    if (c == '"') {
+      final start = i++;
+      while (i < text.length && text[i] != '"') {
+        if (text[i] == '\\') i++;
+        i++;
+      }
+      out.write(text.substring(start, math.min(i + 1, text.length)));
+      i++;
+    } else if (text.startsWith('//', i)) {
+      while (i < text.length && text[i] != '\n') {
+        i++;
+      }
+    } else if (text.startsWith('/*', i)) {
+      final end = text.indexOf('*/', i + 2);
+      i = end < 0 ? text.length : end + 2;
+    } else {
+      out.write(c);
+      i++;
+    }
+  }
+  return out.toString().replaceAllMapped(
+    RegExp(r',(\s*[}\]])'),
+    (m) => m.group(1)!,
+  );
 }
 
 String _dir(String path) =>
@@ -1064,9 +1323,57 @@ final _rustMod = RegExp(
   multiLine: true,
 );
 final _rustUse = RegExp(
-  r'^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+([\w:]+)',
+  r'^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+([^;]+);',
   multiLine: true,
 );
+
+/// Expands one `use` tree into paths: `a::{b, c::{d as e}}` gives `a::b` and
+/// `a::c::d`. `self` inside braces names the prefix; `*` is dropped.
+List<List<String>> _rustUsePaths(String tree) {
+  final out = <List<String>>[];
+  void walk(List<String> prefix, String part) {
+    part = part.trim();
+    if (part.isEmpty) return;
+    final open = part.indexOf('{');
+    if (open < 0) {
+      final name = part.split(RegExp(r'\s+as\s+')).first.trim();
+      final segs = name
+          .split('::')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty);
+      final path = [...prefix];
+      for (final seg in segs) {
+        if (seg == '*') break;
+        if (seg == 'self' && path.isNotEmpty) continue;
+        path.add(seg);
+      }
+      if (path.isNotEmpty) out.add(path);
+      return;
+    }
+    final head = part
+        .substring(0, open)
+        .split('::')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty);
+    final close = part.lastIndexOf('}');
+    final inner = part.substring(open + 1, close < open ? part.length : close);
+    var depth = 0, start = 0;
+    for (var i = 0; i < inner.length; i++) {
+      final c = inner[i];
+      if (c == '{') depth++;
+      if (c == '}') depth--;
+      if (c == ',' && depth == 0) {
+        walk([...prefix, ...head], inner.substring(start, i));
+        start = i + 1;
+      }
+    }
+    walk([...prefix, ...head], inner.substring(start));
+  }
+
+  walk(const [], tree.replaceAll(RegExp(r'//[^\n]*'), ''));
+  return out;
+}
+
 final _rustExternCrate = RegExp(r'^\s*extern\s+crate\s+(\w+)', multiLine: true);
 final _goImportBlock = RegExp(r'^import\s*\(([\s\S]*?)\)', multiLine: true);
 final _goImportOne = RegExp(r'^import\s+(?:\w+\s+)?"([^"]+)"', multiLine: true);
@@ -1181,32 +1488,58 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
     case 'javascript' || 'typescript':
       for (final m in _jsImport.allMatches(text)) {
         final spec = m.group(1)!;
-        if (spec.startsWith('.') || spec.startsWith('/')) {
-          final base = spec.startsWith('/')
-              ? spec.substring(1)
-              : _join(dir, spec);
+        String? resolve(String base) {
           final stripped = base.replaceFirst(
             RegExp(r'\.(js|mjs|cjs|jsx)$'),
             '',
           );
+          return r.firstExisting([
+            base,
+            for (final ext in const [
+              'ts',
+              'tsx',
+              'js',
+              'jsx',
+              'mjs',
+              'cjs',
+              'mts',
+              'd.ts',
+            ])
+              '$stripped.$ext',
+            for (final ext in const ['ts', 'tsx', 'js', 'jsx'])
+              '$base/index.$ext',
+          ]);
+        }
+
+        if (spec.startsWith('.') || spec.startsWith('/')) {
           internal(
-            r.firstExisting([
-              base,
-              for (final ext in const [
-                'ts',
-                'tsx',
-                'js',
-                'jsx',
-                'mjs',
-                'cjs',
-                'mts',
-                'd.ts',
-              ])
-                '$stripped.$ext',
-              for (final ext in const ['ts', 'tsx', 'js', 'jsx'])
-                '$base/index.$ext',
-            ]),
+            resolve(
+              spec.startsWith('/') ? spec.substring(1) : _join(dir, spec),
+            ),
           );
+          continue;
+        }
+        String? aliased;
+        var aliasMatched = false;
+        // Nearest config first, so a package's own aliases win.
+        final aliases =
+            r.jsAliases
+                .where((a) => a.scope.isEmpty || path.startsWith('${a.scope}/'))
+                .toList()
+              ..sort((a, b) => b.scope.length.compareTo(a.scope.length));
+        for (final alias in aliases) {
+          final targets = alias.expand(spec);
+          if (targets == null) continue;
+          aliasMatched = true;
+          for (final t in targets) {
+            aliased ??= resolve(t);
+          }
+          if (aliased != null) break;
+        }
+        if (aliased != null) {
+          internal(aliased);
+        } else if (aliasMatched) {
+          continue;
         } else if (!spec.contains(':') || spec.startsWith('node:')) {
           final parts = spec.replaceFirst('node:', '').split('/');
           found.external.add(
@@ -1236,26 +1569,48 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
             null,
             (best, c) => best == null || c.length > best.length ? c : best,
           );
+      // Longest module prefix of [parts] under [src]: `a/b.rs`, `a/b/mod.rs`.
+      String? modulePath(String src, List<String> parts) {
+        for (var n = parts.length; n >= 1; n--) {
+          final rel = parts.sublist(0, n).join('/');
+          final hit = r.firstExisting([
+            _join(src, '$rel.rs'),
+            _join(src, '$rel/mod.rs'),
+          ]);
+          if (hit != null) return hit;
+        }
+        return null;
+      }
+
       for (final m in _rustUse.allMatches(text)) {
-        final parts = m
-            .group(1)!
-            .split('::')
-            .where((p) => p.isNotEmpty)
-            .toList();
-        if (parts.isEmpty) continue;
-        final head = parts.first;
-        if (head == 'crate' && crateRoot != null) {
-          final src = _join(crateRoot, 'src');
-          String? hit;
-          for (var n = parts.length - 1; n >= 1 && hit == null; n--) {
-            final rel = parts.sublist(1, n + 1).join('/');
-            hit = r.firstExisting(['$src/$rel.rs', '$src/$rel/mod.rs']);
+        for (final parts in _rustUsePaths(m.group(1)!)) {
+          final head = parts.first;
+          if (head == 'crate' && crateRoot != null) {
+            internal(modulePath(_join(crateRoot, 'src'), parts.sublist(1)));
+          } else if (head == 'self' || head == 'super') {
+            var base = modDir;
+            var rest = parts;
+            while (rest.isNotEmpty && rest.first == 'super') {
+              base = _dir(base);
+              rest = rest.sublist(1);
+            }
+            if (rest.isNotEmpty && rest.first == 'self') rest = rest.sublist(1);
+            if (rest.isNotEmpty) internal(modulePath(base, rest));
+          } else if (r.rustCrateNames.containsKey(head)) {
+            final src = _join(r.rustCrateNames[head]!, 'src');
+            internal(
+              modulePath(src, parts.sublist(1)) ??
+                  r.firstExisting([_join(src, 'lib.rs')]),
+            );
+          } else if (!{'std', 'core', 'alloc'}.contains(head)) {
+            // `use base::*` after `mod base;` names a child module.
+            final child = modulePath(modDir, parts);
+            if (child != null) {
+              internal(child);
+            } else {
+              found.external.add(head);
+            }
           }
-          internal(hit);
-        } else if (head == 'super' || head == 'self') {
-          continue;
-        } else if (!{'std', 'core', 'alloc'}.contains(head)) {
-          found.external.add(head);
         }
       }
       for (final m in _rustExternCrate.allMatches(text)) {
@@ -1400,8 +1755,7 @@ String repoMapSummary(RepoMap map, {String? area, int budget = 6000}) {
     if (uses.isNotEmpty) add('Uses: ${uses.join(', ')}');
     if (usedBy.isNotEmpty) add('Used by: ${usedBy.join(', ')}');
     for (final f in files) {
-      final defs = f.defs
-          .where((d) => d.kind != 'heading')
+      final defs = f.mainDefs
           .take(8)
           .map((d) => '${d.kind} ${d.name}:${d.line}');
       if (!add(
@@ -1437,10 +1791,7 @@ String repoMapSummary(RepoMap map, {String? area, int budget = 6000}) {
       );
     if (ranked.isNotEmpty && add('Most imported files:')) {
       for (final f in ranked.take(15)) {
-        final defs = f.defs
-            .where((d) => d.kind != 'heading')
-            .take(4)
-            .map((d) => d.name);
+        final defs = f.mainDefs.take(4).map((d) => d.name);
         if (!add(
           '- ${f.path} (${f.importedBy})${defs.isEmpty ? '' : ': ${defs.join(', ')}'}',
         )) {

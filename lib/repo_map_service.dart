@@ -22,7 +22,8 @@ Future<RepoMap?> readSavedRepoMap(
 /// Pins the default branch's current commit of [repo], maps that snapshot and
 /// saves the map in the vault (`_system/derived/repo-map@1/`), so every device
 /// and agent reads it without downloading the repository. An unchanged commit
-/// keeps the saved map without a download. The zipball is read in memory and
+/// keeps the saved map without a download, unless it was built with older
+/// extraction rules ([repoMapRules]). The zipball is read in memory and
 /// never written to disk. Returns the map and the path written (null when the
 /// saved map was still current).
 Future<(RepoMap, String?)> updateRepoMap(
@@ -34,7 +35,9 @@ Future<(RepoMap, String?)> updateRepoMap(
   onStep?.call('Checking the latest commit');
   final sha = await client.commitSha(repo.slug, 'HEAD');
   final saved = await readSavedRepoMap(storage, repo);
-  if (saved != null && saved.commit == sha) return (saved, null);
+  if (saved != null && saved.commit == sha && saved.rules >= repoMapRules) {
+    return (saved, null);
+  }
   onStep?.call('Downloading');
   final zip = await client.downloadZipball(repo.slug, sha);
   onStep?.call('Mapping');

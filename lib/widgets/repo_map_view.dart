@@ -273,10 +273,10 @@ class _RepoMapViewState extends State<RepoMapView> {
             dense: true,
             contentPadding: const EdgeInsets.only(left: kSpace12),
             title: Text(file.path),
-            subtitle: file.defs.isEmpty
+            subtitle: file.mainDefs.isEmpty
                 ? null
                 : Text(
-                    file.defs.take(8).map((d) => d.name).join(', '),
+                    file.mainDefs.take(8).map((d) => d.name).join(', '),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
