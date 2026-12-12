@@ -69,7 +69,7 @@ const _tools = [
   {
     'name': 'save_conversation',
     'description':
-        'Save a conversation with an agent as a TyLog note and link it from today\'s daily page.',
+        'Save a conversation with an agent as a TyLog note and link it from its day\'s daily page (today unless date is given). project links it to a project note by ID.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -95,6 +95,8 @@ const _tools = [
           },
         },
         'summary': {'type': 'string'},
+        'date': {'type': 'string', 'description': 'Day in YYYY-MM-DD format'},
+        'project': {'type': 'string', 'description': 'Project note ID'},
         'tags': {
           'type': 'array',
           'items': {'type': 'string'},
@@ -689,8 +691,18 @@ Future<Object> _call(Directory root, Object? params) async {
     final mode = args['mode'],
         messages = args['messages'],
         summary = args['summary'],
-        tags = args['tags'];
+        tags = args['tags'],
+        day = args['date'],
+        project = args['project'];
     if (title is! String ||
+        (day != null &&
+            (day is! String ||
+                DateTime.tryParse(day)?.toIso8601String().substring(0, 10) !=
+                    day)) ||
+        (project != null &&
+            (project is! String ||
+                project.trim().isEmpty ||
+                RegExp(r'[\x00-\x1f\x7f]').hasMatch(project))) ||
         title.trim().isEmpty ||
         RegExp(r'[\x00-\x1f\x7f]').hasMatch(title) ||
         agent is! String ||
@@ -749,8 +761,9 @@ Future<Object> _call(Directory root, Object? params) async {
       }
       final now = DateTime.now();
       String two(int value) => value.toString().padLeft(2, '0');
-      final date =
+      final today =
           '${now.year.toString().padLeft(4, '0')}-${two(now.month)}-${two(now.day)}';
+      final date = day as String? ?? today;
       final dailyPath =
           'daily/${date.substring(0, 4)}/${date.substring(5, 7)}/$date.typ';
       String? dailySource;
@@ -816,6 +829,7 @@ Future<Object> _call(Directory root, Object? params) async {
           id: id,
           title: title,
           date: date,
+          project: project as String?,
           tags: {
             'chat',
             ...?((tags as List?)?.map((tag) => normalizeTag(tag as String))),
@@ -843,7 +857,8 @@ Future<Object> _call(Directory root, Object? params) async {
           dailyPath,
           appendAboveAutoBlock(
             dailySource,
-            '- ${two(now.hour)}:${two(now.minute)} #tylog.ref-note(${typstString(id)})[${escapeMarkup(title)}]',
+            // A past day gets no clock time: the time of saving is not when the work happened.
+            '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#tylog.ref-note(${typstString(id)})[${escapeMarkup(title)}]',
           ),
         );
       }

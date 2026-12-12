@@ -588,6 +588,46 @@ void main() {
       );
     });
 
+    test('saves to a given day and project', () async {
+      final pastPath = 'daily/2026/01/2026-01-05.typ';
+      final past = File('${vault.path}/$pastPath');
+      await past.parent.create(recursive: true);
+      await past.writeAsString(
+        '#import "/_system/tylog.typ" as tylog\n'
+        '#show: tylog.note.with(id: "2026-01-05", title: "Day", kind: "daily", date: "2026-01-05")\n'
+        'Existing\n',
+      );
+      final result = await call(1, {
+        'title': 'Work log',
+        'agent': 'Claude Code',
+        'mode': 'summary',
+        'summary': 'Did the work.',
+        'date': '2026-01-05',
+        'project': 'proj-1',
+      });
+      expect(result['isError'], isNot(true));
+      final saved = jsonDecode(result['content'][0]['text'] as String) as Map;
+      expect(saved['daily'], pastPath);
+      final scanned = scanNote(
+        saved['path'] as String,
+        await File('${vault.path}/${saved['path']}').readAsString(),
+      );
+      expect(scanned.date, '2026-01-05');
+      expect(scanned.project, 'proj-1');
+      expect(
+        await past.readAsString(),
+        contains('- #tylog.ref-note("${saved['id']}")[Work log]'),
+      );
+      final bad = await call(2, {
+        'title': 'Bad day',
+        'agent': 'Claude Code',
+        'mode': 'summary',
+        'summary': 'x',
+        'date': '2026-02-30',
+      });
+      expect(bad['isError'], true);
+    });
+
     test('saves without a daily file', () async {
       await File('${vault.path}/$dailyPath').delete();
       final result = await call(1, {
