@@ -27,11 +27,18 @@ def logo_nodes(node):
             yield from logo_nodes(v)
 
 
+LOGO_ID = [0]
+
+
 def logo_svg(n, mode, x, y):
     size = n.get("size", 160)
     k = size / build.LOGO_GRID
+    LOGO_ID[0] += 1
+    clip, rx = f"logo{LOGO_ID[0]}", size * n.get("corner", .225)
     out = [f'<g transform="translate({x} {y})">',
-           f'<rect width="{size}" height="{size}" rx="{size * n.get("corner", .225):g}" fill="{hexof(n.get("bg", "primary"), mode)}"/>']
+           f'<clipPath id="{clip}"><rect width="{size}" height="{size}" rx="{rx:g}"/></clipPath>',
+           f'<rect width="{size}" height="{size}" rx="{rx:g}" fill="{hexof(n.get("bg", "primary"), mode)}"/>',
+           f'<g clip-path="url(#{clip})">']
     for s in n.get("shapes", []):
         a = f'fill="{hexof(s.get("fill"), mode)}"'
         if s.get("stroke"):
@@ -46,7 +53,7 @@ def logo_svg(n, mode, x, y):
                        f' rx="{s.get("r", 0) * k:g}" {a}/>')
         else:
             out.append(f'<path d="{build.logo_path(s["d"], k)}" {a}/>')
-    out.append("</g>")
+    out.append("</g></g>")
     return "\n".join(out)
 
 
