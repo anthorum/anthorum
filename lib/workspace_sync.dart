@@ -722,18 +722,30 @@ extension _WorkspaceSync on WorkspaceController {
     bool reindex = true,
   }) async {
     final opened = vault;
-    final config = cloud;
     final generation = _vaultGeneration;
+    // The side that recorded the conflict is the side to resolve against: a
+    // paired device for a tagged record, else Nextcloud, else (an untagged
+    // record on a vault that syncs only with devices) its one paired device.
+    final cloudReady = cloud?.isReady ?? false;
+    final config = conflict.peerId != null
+        ? await peerConfigFor?.call(conflict.peerId)
+        : cloudReady
+        ? cloud
+        : await peerConfigFor?.call(null);
     if (opened == null || config == null || !config.isReady) {
       // Never refuse silently — the norm this codebase states at
       // SyncDashboardScreen._run, and the reason a bulk resolve could report
       // success over an untouched vault.
       syncError =
-          'Nextcloud is not connected, so conflicts cannot be resolved.';
+          conflict.peerId != null || (!cloudReady && peerConfigFor != null)
+          ? 'The other device is not reachable, so this conflict cannot be '
+                'resolved yet. Open TyLog on it and try again.'
+          : 'Nextcloud is not connected, so conflicts cannot be resolved.';
       status = 'Needs attention';
       notifyListeners();
       return false;
     }
+    if (!_owns(opened, generation)) return false;
     if (dirty && note == conflict.path) {
       final saved = await save(syncAfter: false);
       if (!_owns(opened, generation)) return false;

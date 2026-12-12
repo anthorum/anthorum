@@ -260,6 +260,23 @@ class P2pService extends ChangeNotifier {
     });
   }
 
+  /// The sync config of the device a conflict came from, for resolving it,
+  /// or null when P2P is off or the device is not reachable. A null
+  /// [peerId] means an untagged record: the only paired device, if there is
+  /// exactly one.
+  Future<NextcloudConfig?> configForConflict(String? peerId) async {
+    if (!running) return null;
+    final paired = peers();
+    final id = peerId ?? (paired.length == 1 ? paired.single.nodeId : null);
+    if (id == null || !paired.any((peer) => peer.nodeId == id)) return null;
+    try {
+      final config = await peerConfig(id);
+      return await _reachable(config) ? config : null;
+    } on Object {
+      return null;
+    }
+  }
+
   Future<NextcloudConfig> peerConfig(String peerId) async {
     final port = _openPorts[peerId] ??= await native.p2pOpenPeerPort(peerId);
     return NextcloudConfig(

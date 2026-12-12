@@ -174,7 +174,11 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
   /// Deliberately not a default: applying "keep this device" across a backlog
   /// can discard whatever the other side added, and that is precisely the
   /// mistake the single-conflict dialog was changed to stop making.
-  Future<void> _resolveAll(List<SyncConflict> conflicts) async {
+  /// [cloudReady] false: the other side is a paired device, not Nextcloud.
+  Future<void> _resolveAll(
+    List<SyncConflict> conflicts, {
+    required bool cloudReady,
+  }) async {
     final count = conflicts.length;
     final choice = await showAppSheet<SyncConflictResolution>(
       context,
@@ -190,12 +194,20 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
           ListTile(
             leading: const Icon(Icons.smartphone),
             title: const Text("Keep this device's version"),
-            subtitle: const Text('Uploads each local copy to Nextcloud'),
+            subtitle: Text(
+              cloudReady
+                  ? 'Uploads each local copy to Nextcloud'
+                  : 'Sends each local copy to the other device',
+            ),
             onTap: () => Navigator.pop(sheet, SyncConflictResolution.keepLocal),
           ),
           ListTile(
             leading: const Icon(AppIcons.cloud),
-            title: const Text("Keep Nextcloud's version"),
+            title: Text(
+              cloudReady
+                  ? "Keep Nextcloud's version"
+                  : "Keep the other device's version",
+            ),
             subtitle: const Text('Overwrites each local copy'),
             onTap: () =>
                 Navigator.pop(sheet, SyncConflictResolution.keepRemote),
@@ -430,7 +442,12 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                         if (value.conflicts.length > 1)
                           TextButton(
                             onPressed: _resolving.isEmpty
-                                ? () => unawaited(_resolveAll(value.conflicts))
+                                ? () => unawaited(
+                                    _resolveAll(
+                                      value.conflicts,
+                                      cloudReady: value.cloud?.isReady ?? false,
+                                    ),
+                                  )
                                 : null,
                             child: Text(
                               'Resolve all ${value.conflicts.length}',

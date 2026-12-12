@@ -42,6 +42,7 @@ extension _P2pFlow on _HomeScreenState {
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
     );
     _p2p = service;
+    workspace.peerConfigFor = service.configForConflict;
     await service.start();
     _p2pTimer?.cancel();
     _p2pTimer = Timer.periodic(const Duration(seconds: 20), (_) {
@@ -66,6 +67,7 @@ extension _P2pFlow on _HomeScreenState {
     _p2pTimer = null;
     final service = _p2p;
     _p2p = null;
+    workspace.peerConfigFor = null;
     if (service != null) {
       await service.stop();
       service.dispose();

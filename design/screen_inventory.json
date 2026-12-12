@@ -34,7 +34,8 @@
       "main_more_sheet"
     ],
     "SyncConflictDialog": [
-      "sync_conflict_resolve"
+      "sync_conflict_resolve",
+      "sync_conflict_resolve_peer"
     ],
     "Whiteboard": [
       "w64_whiteboard",

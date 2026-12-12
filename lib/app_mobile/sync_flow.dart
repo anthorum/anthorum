@@ -208,20 +208,33 @@ extension _SyncFlow on _HomeScreenState {
     );
   }
 
+  /// Nextcloud, or the paired device a conflict came from.
+  String _conflictRemoteName(String? peerId) => conflictRemoteName(
+    peerId: peerId,
+    cloudReady: cloud?.isReady ?? false,
+    peers: {
+      for (final peer in vaultRegistry?.active.peers ?? const <PeerEntry>[])
+        peer.nodeId: peer.name,
+    },
+  );
+
   Future<void> _resolveAllSyncConflicts(
     SyncConflictResolution resolution,
   ) async {
     final pending = workspace.syncConflicts.length;
     if (pending == 0) return;
     final keepingLocal = resolution == SyncConflictResolution.keepLocal;
+    final remote = cloud?.isReady ?? false
+        ? 'Nextcloud'
+        : _conflictRemoteName(null);
     final confirmed = await showConfirmDialog(
       context,
       title: 'Resolve $pending conflicts?',
       message: keepingLocal
-          ? "This uploads this device's copy of $pending files, replacing what "
-                'is on Nextcloud. Anything the other side added to them is lost.'
+          ? "This sends this device's copy of $pending files, replacing what "
+                'is on $remote. Anything the other side added to them is lost.'
           : 'This overwrites this device\'s copy of $pending files with what '
-                'is on Nextcloud. Anything you changed here is lost.',
+                'is on $remote. Anything you changed here is lost.',
       confirmLabel: 'Resolve $pending',
       destructive: true,
     );
@@ -239,8 +252,7 @@ extension _SyncFlow on _HomeScreenState {
 
   Future<void> _resolveSyncConflict(SyncConflict conflict) async {
     final v = vault;
-    final cfg = cloud;
-    if (v == null || cfg == null || !cfg.isReady) return;
+    if (v == null) return;
     if (note == conflict.path && dirty && !await _save(syncAfter: false)) {
       if (mounted) showSnack(context, 'Could not save the open note.');
       return;
@@ -269,7 +281,14 @@ extension _SyncFlow on _HomeScreenState {
     final selected = ValueNotifier<SyncConflictResolution?>(
       defaultResolution(shape),
     );
-    final merged = TextEditingController(text: localText ?? '');
+    // The editor starts on the preselected side, so it shows what a save keeps.
+    final merged = TextEditingController(
+      text:
+          (selected.value == SyncConflictResolution.keepRemote
+              ? remoteText
+              : localText) ??
+          '',
+    );
     final save = await showDialog<bool>(
       context: context,
       builder: (context) => SyncConflictDialog(
@@ -282,6 +301,7 @@ extension _SyncFlow on _HomeScreenState {
         localBytes: localBytes?.length,
         remoteBytes: remoteBytes?.length,
         remoteExists: conflict.remoteExists,
+        remoteName: _conflictRemoteName(conflict.peerId),
       ),
     );
     final resolution = selected.value;

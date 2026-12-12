@@ -90,16 +90,38 @@ String conflictSideLabel(
 
 /// Extra line the dialog shows when one side strictly extends the other, so
 /// the safe choice is visible rather than inferred from two byte counts.
-String? conflictShapeHint(ConflictShape shape) => switch (shape) {
-  ConflictShape.identical => 'Both copies are the same. Either choice is safe.',
-  ConflictShape.localSuperset =>
-    'This device has everything Nextcloud has, plus more. Keeping it loses '
-        'nothing.',
-  ConflictShape.remoteSuperset =>
-    'Nextcloud has everything this device has, plus more. Keeping it loses '
-        'nothing.',
-  ConflictShape.diverged =>
-    'Both copies changed separately, so one of them will lose changes. '
-        'Choose deliberately, or edit the final version below.',
-  ConflictShape.incomparable => null,
-};
+/// [remote] names the other side: Nextcloud, or a paired device.
+String? conflictShapeHint(ConflictShape shape, {String remote = 'Nextcloud'}) =>
+    switch (shape) {
+      ConflictShape.identical =>
+        'Both copies are the same. Either choice is safe.',
+      ConflictShape.localSuperset =>
+        'This device has everything $remote has, plus more. Keeping it loses '
+            'nothing.',
+      ConflictShape.remoteSuperset =>
+        '${_capitalized(remote)} has everything this device has, plus more. '
+            'Keeping it loses nothing.',
+      ConflictShape.diverged =>
+        'Both copies changed separately, so one of them will lose changes. '
+            'Choose deliberately, or edit the final version below.',
+      ConflictShape.incomparable => null,
+    };
+
+String _capitalized(String text) =>
+    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+/// What the conflict dialog calls the other side: Nextcloud, or the paired
+/// device the record names. An untagged record on a vault without Nextcloud
+/// came from its one paired device. [peers] maps node ids to device names.
+String conflictRemoteName({
+  required String? peerId,
+  required bool cloudReady,
+  required Map<String, String> peers,
+}) {
+  final id =
+      peerId ?? (!cloudReady && peers.length == 1 ? peers.keys.single : null);
+  if (id == null) {
+    return cloudReady || peers.isEmpty ? 'Nextcloud' : 'the other device';
+  }
+  return peers[id] ?? 'the other device';
+}

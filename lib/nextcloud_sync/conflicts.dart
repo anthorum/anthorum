@@ -141,6 +141,7 @@ extension _SyncConflicts on NextcloudSync {
       jsonEncode({
         'id': id,
         'path': path,
+        if (config.isPeer) 'peerId': config.peerId,
         'createdAt': DateTime.now().toUtc().toIso8601String(),
         'localExists': localExists,
         'remoteExists': remoteExists,
@@ -188,6 +189,7 @@ extension _SyncConflicts on NextcloudSync {
       jsonEncode({
         'id': conflict.id,
         'path': conflict.path,
+        if (config.isPeer) 'peerId': config.peerId,
         'createdAt': conflict.createdAt.toUtc().toIso8601String(),
         'localExists': conflict.localExists,
         'remoteExists': true,
@@ -329,6 +331,7 @@ extension _SyncConflicts on NextcloudSync {
       jsonEncode({
         'id': conflict.id,
         'path': conflict.path,
+        if (config.isPeer) 'peerId': config.peerId,
         'createdAt': conflict.createdAt.toUtc().toIso8601String(),
         'localExists': conflict.localExists,
         'remoteExists': false,

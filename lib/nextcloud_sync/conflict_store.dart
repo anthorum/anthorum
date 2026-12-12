@@ -13,6 +13,7 @@ class SyncConflict {
     this.localModified,
     this.remoteModified,
     this.remoteEtag,
+    this.peerId,
   });
 
   final String id;
@@ -26,6 +27,10 @@ class SyncConflict {
   final DateTime? localModified;
   final DateTime? remoteModified;
   final String? remoteEtag;
+
+  /// The paired device whose copy is the other side, or null for Nextcloud
+  /// (and for records written before peer conflicts were tagged).
+  final String? peerId;
 
   bool get isText => isTextSyncPath(path);
 }
@@ -227,6 +232,7 @@ SyncConflict conflictFromRecordJson(
           (json['remoteModified'] as num).toInt(),
         ),
   remoteEtag: json['remoteEtag'] as String?,
+  peerId: json['peerId'] as String?,
 );
 
 /// Deletes any existing unresolved conflict record (and its snapshots) for
