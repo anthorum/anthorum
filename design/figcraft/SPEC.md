@@ -115,7 +115,7 @@ Each is used in three or more frames (light and dark count separately).
 
 ## App icon
 
-`specs/alternatives/app_icon_{light,dark}.json` hold the shipped app icon (Spore, chosen 2026-12-12) as the `logo` node
+`specs/alternatives/app_icon_{light,dark}.json` hold the shipped app icon (Swirl, chosen 2026-12-12 after a look-alike check of Spore) as the `logo` node
 named "App icon". After changing it, run `uv run --no-project --with pillow python design/figcraft/app_icon.py`: it renders
 `docs/brand/*` and every platform icon (iOS, macOS, Android incl. adaptive foreground and themed monochrome, Windows
 `.ico`) from that node, so the frame and the shipped icons stay the same.

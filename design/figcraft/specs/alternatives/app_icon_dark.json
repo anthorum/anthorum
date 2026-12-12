@@ -8,7 +8,7 @@
  "top": [
   {
    "t": "appbar",
-   "v": "TyLog app icon: Spore",
+   "v": "TyLog app icon: Swirl",
    "sub": "Source of the shipped icons; run design/figcraft/app_icon.py after a change"
   }
  ],
@@ -29,45 +29,45 @@
      "shapes": [
       {
        "k": "path",
-       "d": "M50 52 Q39.71 39.82 24.02 37",
-       "stroke": "onPrimary",
-       "sw": 8
-      },
-      {
-       "k": "path",
-       "d": "M50 52 Q65.69 49.18 75.98 37",
-       "stroke": "onPrimary",
-       "sw": 8
-      },
-      {
-       "k": "path",
-       "d": "M50 52 Q44.6 67 50 82",
+       "d": "M50 50 Q44.33 28.83 23.15 34.5",
        "stroke": "onPrimary",
        "sw": 8
       },
       {
        "k": "circle",
        "c": [
-        24.02,
-        37.0
+        23.15,
+        34.5
        ],
        "r": 7,
        "fill": "onPrimary"
       },
       {
+       "k": "path",
+       "d": "M50 50 Q71.17 55.67 76.85 34.5",
+       "stroke": "onPrimary",
+       "sw": 8
+      },
+      {
        "k": "circle",
        "c": [
-        75.98,
-        37.0
+        76.85,
+        34.5
        ],
        "r": 7,
        "fill": "onPrimary"
+      },
+      {
+       "k": "path",
+       "d": "M50 50 Q34.5 65.5 50 81",
+       "stroke": "onPrimary",
+       "sw": 8
       },
       {
        "k": "circle",
        "c": [
         50.0,
-        82.0
+        81.0
        ],
        "r": 7,
        "fill": "onPrimary"
@@ -76,7 +76,7 @@
        "k": "circle",
        "c": [
         50,
-        52
+        50
        ],
        "r": 12,
        "fill": "inversePrimary"
@@ -101,45 +101,45 @@
          "shapes": [
           {
            "k": "path",
-           "d": "M50 52 Q39.71 39.82 24.02 37",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "path",
-           "d": "M50 52 Q65.69 49.18 75.98 37",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "path",
-           "d": "M50 52 Q44.6 67 50 82",
+           "d": "M50 50 Q44.33 28.83 23.15 34.5",
            "stroke": "onPrimary",
            "sw": 8
           },
           {
            "k": "circle",
            "c": [
-            24.02,
-            37.0
+            23.15,
+            34.5
            ],
            "r": 7,
            "fill": "onPrimary"
           },
           {
+           "k": "path",
+           "d": "M50 50 Q71.17 55.67 76.85 34.5",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
            "k": "circle",
            "c": [
-            75.98,
-            37.0
+            76.85,
+            34.5
            ],
            "r": 7,
            "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "d": "M50 50 Q34.5 65.5 50 81",
+           "stroke": "onPrimary",
+           "sw": 8
           },
           {
            "k": "circle",
            "c": [
             50.0,
-            82.0
+            81.0
            ],
            "r": 7,
            "fill": "onPrimary"
@@ -148,7 +148,7 @@
            "k": "circle",
            "c": [
             50,
-            52
+            50
            ],
            "r": 12,
            "fill": "inversePrimary"
@@ -163,45 +163,45 @@
          "shapes": [
           {
            "k": "path",
-           "d": "M50 52 Q39.71 39.82 24.02 37",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "path",
-           "d": "M50 52 Q65.69 49.18 75.98 37",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "path",
-           "d": "M50 52 Q44.6 67 50 82",
+           "d": "M50 50 Q44.33 28.83 23.15 34.5",
            "stroke": "onPrimary",
            "sw": 8
           },
           {
            "k": "circle",
            "c": [
-            24.02,
-            37.0
+            23.15,
+            34.5
            ],
            "r": 7,
            "fill": "onPrimary"
           },
           {
+           "k": "path",
+           "d": "M50 50 Q71.17 55.67 76.85 34.5",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
            "k": "circle",
            "c": [
-            75.98,
-            37.0
+            76.85,
+            34.5
            ],
            "r": 7,
            "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "d": "M50 50 Q34.5 65.5 50 81",
+           "stroke": "onPrimary",
+           "sw": 8
           },
           {
            "k": "circle",
            "c": [
             50.0,
-            82.0
+            81.0
            ],
            "r": 7,
            "fill": "onPrimary"
@@ -210,7 +210,7 @@
            "k": "circle",
            "c": [
             50,
-            52
+            50
            ],
            "r": 12,
            "fill": "inversePrimary"
@@ -225,45 +225,45 @@
          "shapes": [
           {
            "k": "path",
-           "d": "M50 52 Q39.71 39.82 24.02 37",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "path",
-           "d": "M50 52 Q65.69 49.18 75.98 37",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "path",
-           "d": "M50 52 Q44.6 67 50 82",
+           "d": "M50 50 Q44.33 28.83 23.15 34.5",
            "stroke": "onPrimary",
            "sw": 8
           },
           {
            "k": "circle",
            "c": [
-            24.02,
-            37.0
+            23.15,
+            34.5
            ],
            "r": 7,
            "fill": "onPrimary"
           },
           {
+           "k": "path",
+           "d": "M50 50 Q71.17 55.67 76.85 34.5",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
            "k": "circle",
            "c": [
-            75.98,
-            37.0
+            76.85,
+            34.5
            ],
            "r": 7,
            "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "d": "M50 50 Q34.5 65.5 50 81",
+           "stroke": "onPrimary",
+           "sw": 8
           },
           {
            "k": "circle",
            "c": [
             50.0,
-            82.0
+            81.0
            ],
            "r": 7,
            "fill": "onPrimary"
@@ -272,7 +272,7 @@
            "k": "circle",
            "c": [
             50,
-            52
+            50
            ],
            "r": 12,
            "fill": "inversePrimary"
@@ -287,45 +287,45 @@
          "shapes": [
           {
            "k": "path",
-           "d": "M50 52 Q39.71 39.82 24.02 37",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "path",
-           "d": "M50 52 Q65.69 49.18 75.98 37",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "path",
-           "d": "M50 52 Q44.6 67 50 82",
+           "d": "M50 50 Q44.33 28.83 23.15 34.5",
            "stroke": "onPrimary",
            "sw": 8
           },
           {
            "k": "circle",
            "c": [
-            24.02,
-            37.0
+            23.15,
+            34.5
            ],
            "r": 7,
            "fill": "onPrimary"
           },
           {
+           "k": "path",
+           "d": "M50 50 Q71.17 55.67 76.85 34.5",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
            "k": "circle",
            "c": [
-            75.98,
-            37.0
+            76.85,
+            34.5
            ],
            "r": 7,
            "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "d": "M50 50 Q34.5 65.5 50 81",
+           "stroke": "onPrimary",
+           "sw": 8
           },
           {
            "k": "circle",
            "c": [
             50.0,
-            82.0
+            81.0
            ],
            "r": 7,
            "fill": "onPrimary"
@@ -334,7 +334,7 @@
            "k": "circle",
            "c": [
             50,
-            52
+            50
            ],
            "r": 12,
            "fill": "inversePrimary"
@@ -345,7 +345,7 @@
       },
       {
        "t": "text",
-       "v": "Spore: a hub of notes with three threads to other notes. Knowledge graph, decentralised, no single centre.",
+       "v": "Swirl: a hub of notes with three threads bending the same way, like a spinning spore. Knowledge graph, decentralised, no single centre.",
        "style": "bodyMedium",
        "color": "onSurfaceVariant",
        "w": "fill"
@@ -369,45 +369,45 @@
            "shapes": [
             {
              "k": "path",
-             "d": "M50 52 Q39.71 39.82 24.02 37",
-             "stroke": "onPrimary",
-             "sw": 8
-            },
-            {
-             "k": "path",
-             "d": "M50 52 Q65.69 49.18 75.98 37",
-             "stroke": "onPrimary",
-             "sw": 8
-            },
-            {
-             "k": "path",
-             "d": "M50 52 Q44.6 67 50 82",
+             "d": "M50 50 Q44.33 28.83 23.15 34.5",
              "stroke": "onPrimary",
              "sw": 8
             },
             {
              "k": "circle",
              "c": [
-              24.02,
-              37.0
+              23.15,
+              34.5
              ],
              "r": 7,
              "fill": "onPrimary"
             },
             {
+             "k": "path",
+             "d": "M50 50 Q71.17 55.67 76.85 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
              "k": "circle",
              "c": [
-              75.98,
-              37.0
+              76.85,
+              34.5
              ],
              "r": 7,
              "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q34.5 65.5 50 81",
+             "stroke": "onPrimary",
+             "sw": 8
             },
             {
              "k": "circle",
              "c": [
               50.0,
-              82.0
+              81.0
              ],
              "r": 7,
              "fill": "onPrimary"
@@ -416,7 +416,7 @@
              "k": "circle",
              "c": [
               50,
-              52
+              50
              ],
              "r": 12,
              "fill": "inversePrimary"
@@ -445,45 +445,45 @@
            "shapes": [
             {
              "k": "path",
-             "d": "M50 52 Q39.71 39.82 24.02 37",
-             "stroke": "onPrimary",
-             "sw": 8
-            },
-            {
-             "k": "path",
-             "d": "M50 52 Q65.69 49.18 75.98 37",
-             "stroke": "onPrimary",
-             "sw": 8
-            },
-            {
-             "k": "path",
-             "d": "M50 52 Q44.6 67 50 82",
+             "d": "M50 50 Q44.33 28.83 23.15 34.5",
              "stroke": "onPrimary",
              "sw": 8
             },
             {
              "k": "circle",
              "c": [
-              24.02,
-              37.0
+              23.15,
+              34.5
              ],
              "r": 7,
              "fill": "onPrimary"
             },
             {
+             "k": "path",
+             "d": "M50 50 Q71.17 55.67 76.85 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
              "k": "circle",
              "c": [
-              75.98,
-              37.0
+              76.85,
+              34.5
              ],
              "r": 7,
              "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q34.5 65.5 50 81",
+             "stroke": "onPrimary",
+             "sw": 8
             },
             {
              "k": "circle",
              "c": [
               50.0,
-              82.0
+              81.0
              ],
              "r": 7,
              "fill": "onPrimary"
@@ -492,7 +492,7 @@
              "k": "circle",
              "c": [
               50,
-              52
+              50
              ],
              "r": 12,
              "fill": "inversePrimary"
