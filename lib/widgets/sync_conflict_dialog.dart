@@ -22,6 +22,7 @@ class SyncConflictDialog extends StatelessWidget {
     required this.localBytes,
     required this.remoteBytes,
     required this.remoteExists,
+    this.remoteName = 'Nextcloud',
   });
 
   final String path;
@@ -35,6 +36,9 @@ class SyncConflictDialog extends StatelessWidget {
   final int? localBytes;
   final int? remoteBytes;
   final bool remoteExists;
+
+  /// The other side: Nextcloud, or a paired device's name.
+  final String remoteName;
 
   @override
   Widget build(BuildContext context) => Dialog.fullscreen(
@@ -52,7 +56,8 @@ class SyncConflictDialog extends StatelessWidget {
         children: [
           Text(path, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: kSpace8),
-          if (conflictShapeHint(shape) case final hint?) ...[
+          if (conflictShapeHint(shape, remote: remoteName)
+              case final hint?) ...[
             Text(hint, style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: kSpace8),
           ],
@@ -91,11 +96,11 @@ class SyncConflictDialog extends StatelessWidget {
                   ),
                   RadioListTile<SyncConflictResolution>(
                     value: SyncConflictResolution.keepRemote,
-                    title: Text(
-                      remoteExists
-                          ? 'Keep Nextcloud version'
-                          : 'Keep deletion from Nextcloud',
-                    ),
+                    title: Text(switch ((remoteExists, remoteName)) {
+                      (true, 'Nextcloud') => 'Keep Nextcloud version',
+                      (true, _) => "Keep $remoteName's version",
+                      (false, _) => 'Keep deletion from $remoteName',
+                    }),
                     subtitle: Text(
                       conflictSideLabel(
                         shape,

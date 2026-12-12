@@ -488,6 +488,12 @@ class WorkspaceController extends ChangeNotifier {
   /// Per paired peer (node id): the last sync failure, and the last success.
   final peerSyncErrors = <String, String>{};
   final peerLastSyncAt = <String, DateTime>{};
+
+  /// Opens the way to a paired device so a conflict it took part in can be
+  /// resolved: the device's sync config, or null when it is not reachable. A
+  /// null [peerId] (a record written before peer conflicts were tagged) asks
+  /// for the only paired device, if there is exactly one. Set while P2P runs.
+  Future<NextcloudConfig?> Function(String? peerId)? peerConfigFor;
   DateTime? lastPollAt;
   String? syncError;
 

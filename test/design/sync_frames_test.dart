@@ -17,6 +17,7 @@ import 'support/screen_compare.dart';
 
 const _local =
     '= 10 December\n- 09:12 Draft agenda for the sync\n- 09:40 Call with Ines\n';
+const _remotePeer = '$_local- 11:20 Notes from the review\n';
 const _remote =
     '= 10 December\n- 09:12 Draft agenda for the sync\n'
     '- 10:05 Lunch with Mara at Harbor\n';
@@ -140,6 +141,45 @@ void main() {
       expect(result.ok, isTrue, reason: result.toString());
       // Nothing is preselected when both copies changed: Save stays disabled.
       expect(find.text('Choose a version to keep'), findsOneWidget);
+    });
+
+    testWidgets('sync_conflict_resolve_peer ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _phone(tester);
+      final shape = conflictShape(local: _local, remote: _remotePeer);
+      expect(shape, ConflictShape.remoteSuperset);
+      final selected = ValueNotifier<SyncConflictResolution?>(
+        defaultResolution(shape),
+      );
+      final merged = TextEditingController(text: _remotePeer);
+      addTearDown(selected.dispose);
+      addTearDown(merged.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tyLogTheme(brightness),
+          home: SyncConflictDialog(
+            path: 'daily/2026-12-10.typ',
+            shape: shape,
+            selected: selected,
+            merged: merged,
+            localText: _local,
+            remoteText: _remotePeer,
+            localBytes: utf8.encode(_local).length,
+            remoteBytes: utf8.encode(_remotePeer).length,
+            remoteExists: true,
+            remoteName: 'Pixel 8',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec('sync_conflict_resolve_peer', brightness)),
+        brightness: brightness,
+        knownDrift: _drift('sync_conflict_resolve_peer'),
+      );
+      expect(result.ok, isTrue, reason: result.toString());
     });
   }
 }

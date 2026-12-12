@@ -824,10 +824,14 @@
     "sync_conflict_resolve": {
       "status": "covered",
       "test": "test/design/sync_frames_test.dart"
+    },
+    "sync_conflict_resolve_peer": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 40,
+    "covered": 41,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -870,7 +874,8 @@
       "w64_whiteboard": "b0581aad8bcd182fa2763c167a43a175ede16715a7a1c3f9a673f6fdb7c9a535",
       "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
       "sync_devices_page": "ff79dd55dbcac4d3a6b27c93135f6b6ae9530dbdd5356e395defbfa264e78615",
-      "sync_conflict_resolve": "ab575cf4f38028631df2a2e5327ec714247fdeff7ae94bb4c174441d3dd37783"
+      "sync_conflict_resolve": "ab575cf4f38028631df2a2e5327ec714247fdeff7ae94bb4c174441d3dd37783",
+      "sync_conflict_resolve_peer": "1fdd1422fdc3327c90bf4acfbd1b704014a487ac7ebaea9cd5d17f0a6a6c4ff4"
     }
   }
 }

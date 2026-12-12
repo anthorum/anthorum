@@ -3,6 +3,13 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Sync conflicts with a paired device can be resolved on a vault that has no Nextcloud. Before, tapping such a conflict did nothing. The conflict screen names the device ("Keep Pixel 8's version"), and resolving needs that device to have TyLog open.
+- The conflict screen's final version starts with the copy it preselects, so it shows what Save keeps.
+
 ## 0.38.2+208
 
 (0.38.2+206 was tagged but not published: the iOS build did not link the network frameworks P2P needs. +207 was not tagged.)

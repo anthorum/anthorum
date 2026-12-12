@@ -40,8 +40,8 @@ void main() {
       'review_slm_card',
     };
     expect(frames.keys.toSet(), equals({...specHashes.keys, ...planned}));
-    expect(specHashes, hasLength(59)); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the two sync frames
-    expect(frames, hasLength(59));
+    expect(specHashes, hasLength(60)); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the three sync frames
+    expect(frames, hasLength(60));
     for (final name in planned) {
       expect((frames[name] as Map)['status'], anyOf('pending', 'covered'), reason: '$name is planned by W60.F1 to W60.F4');
     }

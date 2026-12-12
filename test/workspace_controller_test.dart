@@ -18,6 +18,7 @@ import 'package:tylog/nextcloud_sync.dart';
 import 'package:tylog/scanner.dart';
 import 'package:tylog/task_scheduler.dart';
 import 'package:tylog/vault_lock.dart';
+import 'package:tylog/p2p/vault_dav_server.dart';
 import 'package:tylog/vault_registry.dart';
 import 'package:tylog/vault_storage.dart';
 import 'package:tylog/workspace_controller.dart';
@@ -3591,6 +3592,87 @@ void main() {
     },
   );
 
+  test('a conflict with a paired device resolves without Nextcloud', () async {
+    // A vault that syncs only with paired devices recorded conflicts it then
+    // could not resolve: the resolve needed a Nextcloud config, so tapping
+    // one did nothing. The record now names the device, and the resolve
+    // goes to that device.
+    final root = await Directory.systemTemp.createTemp('peer-resolve-');
+    addTearDown(() => deleteTempDir(root));
+    final peer = Vault(await Directory('${root.path}/peer').create());
+    await peer.ensureCreated();
+    const path = 'notes/a.typ';
+    await peer.storage.writeText(path, 'Remote prose\n');
+    final server = VaultDavServer(
+      storage: peer.storage,
+      password: 'secret',
+      generation: peer.writeGeneration,
+    );
+    final port = await server.start();
+    addTearDown(server.close);
+    const peerId = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6';
+    final config = NextcloudConfig(
+      serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+      username: 'me',
+      password: 'secret',
+      kind: 'peer',
+      peerId: peerId,
+    );
+
+    final storage = _MemoryStorage();
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: _FakeInspector(),
+      reconcileTasks: (_) async {},
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
+      storage: storage,
+    );
+    await _waitUntil(() => controller.index != null);
+    await storage.writeText(path, 'Local prose\n');
+    // The test binding answers every HttpClient with a 400; this test talks
+    // to a real loopback server.
+    Future<T> real<T>(Future<T> Function() body) =>
+        HttpOverrides.runWithHttpOverrides(body, _RealHttp());
+    await real(() => NextcloudSync(config).sync(controller.vault!));
+    final conflict = (await loadSyncConflicts(controller.vault!)).single;
+    expect(conflict.peerId, peerId);
+    expect(controller.cloud, isNull);
+
+    // P2P off (or the device unreachable): it says why instead of nothing.
+    expect(
+      await controller.resolveConflict(
+        conflict,
+        SyncConflictResolution.keepLocal,
+        reindex: false,
+      ),
+      isFalse,
+    );
+    expect(controller.syncError, contains('other device is not reachable'));
+
+    String? asked;
+    controller.peerConfigFor = (id) async {
+      asked = id;
+      return id == peerId ? config : null;
+    };
+    expect(
+      await real(
+        () => controller.resolveConflict(
+          conflict,
+          SyncConflictResolution.keepLocal,
+          reindex: false,
+        ),
+      ),
+      isTrue,
+      reason: controller.syncError,
+    );
+    expect(asked, peerId);
+    expect(await peer.storage.readText(path), 'Local prose\n');
+    expect(await loadSyncConflicts(controller.vault!), isEmpty);
+  });
+
   test('a resolve refuses while another owner holds the vault lock', () async {
     // The resolve is the one operation that deliberately overwrites a side of a
     // disagreement, and it was the only vault write that took no lock at all.
@@ -5572,6 +5654,9 @@ class _GatedWriteStorage extends _MemoryStorage {
     return super.writeBytes(path, bytes);
   }
 }
+
+/// Real sockets, past the test binding's fake HttpClient.
+class _RealHttp extends HttpOverrides {}
 
 class _MemoryStorage extends VaultStorage {
   final Map<String, Uint8List> _files = {};

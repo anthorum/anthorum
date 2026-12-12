@@ -196,4 +196,40 @@ void main() {
     expect(conflictShapeHint(ConflictShape.diverged), contains('lose changes'));
     expect(conflictShapeHint(ConflictShape.incomparable), isNull);
   });
+
+  test('the hint and the other side are named for a paired device', () {
+    expect(
+      conflictShapeHint(ConflictShape.remoteSuperset, remote: 'Pixel 8'),
+      startsWith('Pixel 8 has everything this device has'),
+    );
+    expect(
+      conflictShapeHint(
+        ConflictShape.remoteSuperset,
+        remote: 'the other device',
+      ),
+      startsWith('The other device has everything'),
+    );
+    const peers = {'pixel': 'Pixel 8', 'mac': 'MacBook Air'};
+    expect(
+      conflictRemoteName(peerId: 'mac', cloudReady: true, peers: peers),
+      'MacBook Air',
+    );
+    expect(
+      conflictRemoteName(peerId: null, cloudReady: true, peers: peers),
+      'Nextcloud',
+    );
+    // An untagged record on a device-only vault came from its one device.
+    expect(
+      conflictRemoteName(
+        peerId: null,
+        cloudReady: false,
+        peers: const {'pixel': 'Pixel 8'},
+      ),
+      'Pixel 8',
+    );
+    expect(
+      conflictRemoteName(peerId: null, cloudReady: false, peers: peers),
+      'the other device',
+    );
+  });
 }

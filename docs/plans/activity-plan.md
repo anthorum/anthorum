@@ -3370,7 +3370,7 @@ The `p2p-sync` branch (2026-11-27, 6 commits) replayed onto main: the paired dev
 - [x] Stray `libiroh*.so`: setup script deletes non-engine .so after cargo-ndk; APK packaging excludes `**/libiroh*.so`
 - [ ] Battery and network cost with one paired peer idle (node runs while a peer is paired; 20 s sync timer)
 - [ ] Decide whether to use it on the real vault
-- [ ] Resolve peer conflicts without Nextcloud: on a vault that syncs only with paired devices, tapping a conflict does nothing (`_resolveSyncConflict` and `WorkspaceSync._resolveConflict` need a Nextcloud config), and the dialog says "Keep Nextcloud version" for the other device
+- [x] Resolve peer conflicts without Nextcloud (2026-12-12): conflict records name the device (`peerId`); a resolve goes to that device through `WorkspaceController.peerConfigFor` (set while P2P runs; an untagged record on a device-only vault goes to its one paired device). The dialog names the device; frame `sync_conflict_resolve_peer`
 
 ## Sync merge (2026-12-11)
 
