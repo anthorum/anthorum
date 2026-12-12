@@ -100,6 +100,7 @@ Common container keys: `gap`, `pad` (n, [v,h] or [t,r,b,l]), `bg`, `border`, `bo
 | `dialog` | `title`, `icon`, `c`, `action`, `cancel` (default "Cancel", `""` hides it), `destructive` | AlertDialog: Cancel (TextButton) first, then a FilledButton named for its action |
 | `snackbar` | `v`, `action` | snackbar with an action such as Undo |
 | `raw` | `type`, `props`, `v` | escape hatch (FigCraft node.set keys) |
+| `logo` | `size`, `bg`, `corner` (fraction of size, default .225), `shapes` | app logo tile. Shapes sit on a 100 x 100 grid: `{"k": "circle", "c": [x, y], "r"}`, `{"k": "rect", "x", "y", "w", "h", "r"}` or `{"k": "path", "d"}` (absolute M L H V C Q Z only), each with `fill`, `stroke`, `sw` (stroke width on the grid), `opacity`; colours are palette tokens. `logo_preview.py` draws the same shapes offline as SVG |
 
 ### Database nodes (new)
 
