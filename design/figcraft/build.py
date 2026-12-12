@@ -301,9 +301,9 @@ class Emit:
         self.n += 1
         return f"n{self.n}"
 
-    def create(self, typ, parent, name=None, props=None, text=None, w=None, h=None):
+    def create(self, typ, parent, name=None, props=None, text=None, w=None, h=None, **extra):
         r = self.ref()
-        p = {"type": typ, "props": props or {}, "select": False}
+        p = {"type": typ, "props": props or {}, "select": False, **extra}
         if parent is not None:
             p["parent"] = pref(parent)
         if name:
@@ -866,6 +866,64 @@ def m_raw(e, n, parent, pdir):
                     w=n.get("width"), h=n.get("height"))
 
 
+# ---------------------------------------------------------------- app logo
+LOGO_GRID = 100  # logo shapes are drawn on a 100 x 100 grid and scaled to the node's size
+LOGO_PATH = re.compile(r"[MLHVCQZmlhvcqz]|-?[0-9]*\.?[0-9]+")
+
+
+def logo_path(d, k):
+    """Scale SVG path data by k. Absolute M L H V C Q Z only, so every number scales the same way."""
+    out = []
+    for tok in LOGO_PATH.findall(d):
+        if tok.isalpha():
+            if tok.islower() and tok != "z":
+                raise ValueError(f"logo path: use absolute commands, not {tok!r}")
+            out.append(tok)
+        else:
+            out.append(f"{float(tok) * k:g}")
+    return " ".join(out)
+
+
+def logo_paint(c):
+    if c is None or c == "none":
+        return "none"
+    if c not in PALETTE:
+        raise ValueError(f"logo colour {c!r} is not a palette token")
+    return color(c)
+
+
+def m_logo(e, n, parent, pdir):
+    """App logo: a rounded tile (`bg`, corner `corner` x size) with shapes on a 100 grid.
+    Shapes: {"k": "circle", "c": [x, y], "r"} | {"k": "rect", "x", "y", "w", "h", "r"} | {"k": "path", "d"};
+    each takes `fill`, `stroke`, `sw` (stroke width) and `opacity`. Paths stroke with round caps and joins."""
+    size = n.get("size", 160)
+    k = size / LOGO_GRID
+    p = {"fill": logo_paint(n.get("bg", "primary")), "cornerRadius": round(size * n.get("corner", .225), 2),
+         "cornerSmoothing": .6, "clip": True}
+    p.update(size_props({"w": size, "h": size}, pdir))
+    tile = e.create("frame", parent, n.get("name", "Logo"), p)
+    for i, s in enumerate(n.get("shapes", [])):
+        sp_ = {"fill": logo_paint(s.get("fill", "none"))}
+        if s.get("stroke"):
+            sp_.update(stroke=logo_paint(s["stroke"]), strokeWeight=round(s.get("sw", 6) * k, 2),
+                       strokeAlign="center", strokeCap="round", strokeJoin="round")
+        if "opacity" in s:
+            sp_["opacity"] = s["opacity"]
+        name = s.get("name", f"{s['k']} {i + 1}")
+        if s["k"] == "circle":
+            (cx, cy), r = s["c"], s["r"]
+            sp_.update(x=(cx - r) * k, y=(cy - r) * k)
+            e.create("ellipse", tile, name, sp_, w=2 * r * k, h=2 * r * k)
+        elif s["k"] == "rect":
+            sp_.update(x=s["x"] * k, y=s["y"] * k, cornerRadius=s.get("r", 0) * k)
+            e.create("rectangle", tile, name, sp_, w=s["w"] * k, h=s["h"] * k)
+        elif s["k"] == "path":
+            e.create("vector", tile, name, sp_, path=logo_path(s["d"], k), x=0, y=0)
+        else:
+            raise ValueError(f"unknown logo shape {s['k']!r}")
+    return tile
+
+
 # ---------------------------------------------------------------- database nodes
 # One glyph per field type, the same in every frame.
 FIELD_ICON = {"text": "short_text", "email": "mail", "select": "arrow_drop_down_circle", "multi": "checklist",
@@ -1002,7 +1060,7 @@ MACROS = {
     "spacer": m_spacer, "box": m_box, "appbar": m_appbar, "bottomnav": m_bottomnav, "sheet": m_sheet,
     "dialog": m_dialog, "snackbar": m_snackbar, "searchfield": m_searchfield, "toolbar": m_toolbar,
     "emptystate": m_emptystate, "raw": m_raw, "field": m_field, "recordcard": m_recordcard,
-    "gridtable": m_gridtable, "statusbar": m_statusbar,
+    "gridtable": m_gridtable, "statusbar": m_statusbar, "logo": m_logo,
 }
 # Nodes the Dart design system provides; the rest are design-only composites.
 DS_NAME = {"tile": "AppTile", "section": "AppSection", "sheet": "AppSheet", "emptystate": "AppEmptyState",

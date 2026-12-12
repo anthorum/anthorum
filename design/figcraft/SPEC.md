@@ -100,6 +100,7 @@ Common container keys: `gap`, `pad` (n, [v,h] or [t,r,b,l]), `bg`, `border`, `bo
 | `dialog` | `title`, `icon`, `c`, `action`, `cancel` (default "Cancel", `""` hides it), `destructive` | AlertDialog: Cancel (TextButton) first, then a FilledButton named for its action |
 | `snackbar` | `v`, `action` | snackbar with an action such as Undo |
 | `raw` | `type`, `props`, `v` | escape hatch (FigCraft node.set keys) |
+| `logo` | `size`, `bg`, `corner` (fraction of size, default .225), `shapes` | app logo tile. Shapes sit on a 100 x 100 grid: `{"k": "circle", "c": [x, y], "r"}`, `{"k": "rect", "x", "y", "w", "h", "r"}` or `{"k": "path", "d"}` (absolute M L H V C Q Z only), each with `fill`, `stroke`, `sw` (stroke width on the grid), `opacity`; colours are palette tokens. `logo_preview.py` draws the same shapes offline as SVG (`--cols N` for a grid; `label` is its caption only) |
 
 ### Database nodes (new)
 
@@ -111,6 +112,13 @@ Each is used in three or more frames (light and dark count separately).
 | `field` | `label`, `v`, `kind` (text, email, url, number, date, checkbox, select, multi, relation), `lock`, `greyed`, `tone`, `style` (`notion`), `icon` | one record field row, 48 tall. Label left (112 px), value right. Empty `v` shows "+ add". `select`/`multi`/`relation` draw pills (`v` is a string or a list). `lock` appends a lock icon, `greyed` dims the row (read-only or machine-owned). `style: notion` shows a grey label with a type icon in a 40 px row |
 | `recordcard` | `title`, `fields` (field keys), `style` (`notion`), `selected`, `check`, `lock` | title plus fields. Native: card with hairline outline (selected: primary outline, secondaryContainer fill). Notion: no outline, hairline divider below. `check` adds a checkbox before the title (bulk selection) |
 | `gridtable` | `cols` ([{title, w, pin, lock, greyed}]), `rows` (lists of cells: text, a node, or a list of nodes), `lines` (1, 2, 3 or `auto`) | header row plus rows. `lines` fixes the row height (min 48) and clips text to that many lines; `auto` lets cells wrap and grow. `pin: true` closes the first column with a hairline. A last column with `w: fill` takes the rest, so cells wrap inside the page width |
+
+## App icon
+
+`specs/alternatives/app_icon_{light,dark}.json` hold the shipped app icon (Swirl, chosen 2026-12-12 after a look-alike check of Spore) as the `logo` node
+named "App icon". After changing it, run `uv run --no-project --with pillow python design/figcraft/app_icon.py`: it renders
+`docs/brand/*` and every platform icon (iOS, macOS, Android incl. adaptive foreground and themed monochrome, Windows
+`.ico`) from that node, so the frame and the shipped icons stay the same.
 
 ## Components
 

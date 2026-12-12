@@ -1,0 +1,948 @@
+{
+ "name": "Spore look-alike tweaks · Dark",
+ "page": "Alternatives",
+ "mode": "dark",
+ "size": "desktop",
+ "source": "look-alike check of the Spore icon",
+ "slot": 37,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Spore: tweaks after the look-alike check",
+   "sub": "Each at 120, 40 and 24 px"
+  }
+ ],
+ "pad": "s16",
+ "gap": "s16",
+ "body": [
+  {
+   "t": "row",
+   "gap": "s16",
+   "w": "fill",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Tweak 1 Spore (shipped)",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 01 Spore (shipped)",
+       "label": "1. Spore (shipped)",
+       "size": 120,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 52 Q39.71 39.82 24.02 37",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          24.02,
+          37.0
+         ],
+         "r": 7,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "path",
+         "d": "M50 52 Q65.69 49.18 75.98 37",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          75.98,
+          37.0
+         ],
+         "r": 7,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "path",
+         "d": "M50 52 Q44.6 67 50 82",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          82.0
+         ],
+         "r": 7,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          52
+         ],
+         "r": 12,
+         "fill": "inversePrimary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "1. Spore (shipped)",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "The icon in this PR.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 01 40",
+           "size": 40,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 52 Q39.71 39.82 24.02 37",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              24.02,
+              37.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q65.69 49.18 75.98 37",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              75.98,
+              37.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q44.6 67 50 82",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              82.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              52
+             ],
+             "r": 12,
+             "fill": "inversePrimary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 01 24",
+           "size": 24,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 52 Q39.71 39.82 24.02 37",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              24.02,
+              37.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q65.69 49.18 75.98 37",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              75.98,
+              37.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q44.6 67 50 82",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              82.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              52
+             ],
+             "r": 12,
+             "fill": "inversePrimary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Tweak 2 Swirl",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 02 Swirl",
+       "label": "2. Swirl",
+       "size": 120,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 50 Q44.33 28.83 23.15 34.5",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          23.15,
+          34.5
+         ],
+         "r": 7,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "path",
+         "d": "M50 50 Q71.17 55.67 76.85 34.5",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          76.85,
+          34.5
+         ],
+         "r": 7,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "path",
+         "d": "M50 50 Q34.5 65.5 50 81",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          81.0
+         ],
+         "r": 7,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          50
+         ],
+         "r": 12,
+         "fill": "inversePrimary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "2. Swirl",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Arms all bend the same way, like a spore spinning: less like a share or hub icon.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 02 40",
+           "size": 40,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 50 Q44.33 28.83 23.15 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              23.15,
+              34.5
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q71.17 55.67 76.85 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              76.85,
+              34.5
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q34.5 65.5 50 81",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              81.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 12,
+             "fill": "inversePrimary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 02 24",
+           "size": 24,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 50 Q44.33 28.83 23.15 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              23.15,
+              34.5
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q71.17 55.67 76.85 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              76.85,
+              34.5
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q34.5 65.5 50 81",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              81.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 12,
+             "fill": "inversePrimary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Tweak 3 Seed arm",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 03 Seed arm",
+       "label": "3. Seed arm",
+       "size": 120,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 52 Q40.74 41.04 26.62 38.5",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          26.62,
+          38.5
+         ],
+         "r": 6.5,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "path",
+         "d": "M50 52 Q64.12 49.46 73.38 38.5",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          73.38,
+          38.5
+         ],
+         "r": 6.5,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "path",
+         "d": "M50 52 Q43.88 69 50 86",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          86.0
+         ],
+         "r": 9.5,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          52
+         ],
+         "r": 12,
+         "fill": "inversePrimary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "3. Seed arm",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "One longer arm with a bigger seed: an asymmetric, ownable silhouette.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 03 40",
+           "size": 40,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 52 Q40.74 41.04 26.62 38.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              26.62,
+              38.5
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q64.12 49.46 73.38 38.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              73.38,
+              38.5
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q43.88 69 50 86",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              86.0
+             ],
+             "r": 9.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              52
+             ],
+             "r": 12,
+             "fill": "inversePrimary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 03 24",
+           "size": 24,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 52 Q40.74 41.04 26.62 38.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              26.62,
+              38.5
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q64.12 49.46 73.38 38.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              73.38,
+              38.5
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q43.88 69 50 86",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              86.0
+             ],
+             "r": 9.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              52
+             ],
+             "r": 12,
+             "fill": "inversePrimary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Tweak 4 Swirl ring",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 04 Swirl ring",
+       "label": "4. Swirl ring",
+       "size": 120,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 50 Q44.33 28.83 23.15 34.5",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          23.15,
+          34.5
+         ],
+         "r": 7,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "path",
+         "d": "M50 50 Q71.17 55.67 76.85 34.5",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          76.85,
+          34.5
+         ],
+         "r": 7,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "path",
+         "d": "M50 50 Q34.5 65.5 50 81",
+         "stroke": "onPrimary",
+         "sw": 8
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          81.0
+         ],
+         "r": 7,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          50
+         ],
+         "r": 12,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          50
+         ],
+         "r": 11,
+         "stroke": "inversePrimary",
+         "sw": 6
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "4. Swirl ring",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Swirl with a hollow hub.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 04 40",
+           "size": 40,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 50 Q44.33 28.83 23.15 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              23.15,
+              34.5
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q71.17 55.67 76.85 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              76.85,
+              34.5
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q34.5 65.5 50 81",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              81.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 12,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 11,
+             "stroke": "inversePrimary",
+             "sw": 6
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 04 24",
+           "size": 24,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 50 Q44.33 28.83 23.15 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              23.15,
+              34.5
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q71.17 55.67 76.85 34.5",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              76.85,
+              34.5
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "d": "M50 50 Q34.5 65.5 50 81",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              81.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 12,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 11,
+             "stroke": "inversePrimary",
+             "sw": 6
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
