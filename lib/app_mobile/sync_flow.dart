@@ -272,126 +272,16 @@ extension _SyncFlow on _HomeScreenState {
     final merged = TextEditingController(text: localText ?? '');
     final save = await showDialog<bool>(
       context: context,
-      builder: (context) => Dialog.fullscreen(
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Resolve sync conflict'),
-            leading: IconButton(
-              tooltip: 'Cancel',
-              onPressed: () => Navigator.pop(context, false),
-              icon: const Icon(AppIcons.close),
-            ),
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(kSpace16),
-            children: [
-              Text(
-                conflict.path,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: kSpace8),
-              if (conflictShapeHint(shape) case final hint?) ...[
-                Text(hint, style: Theme.of(context).textTheme.bodyMedium),
-                const SizedBox(height: kSpace8),
-              ],
-              ValueListenableBuilder<SyncConflictResolution?>(
-                valueListenable: selected,
-                builder: (context, value, _) =>
-                    RadioGroup<SyncConflictResolution>(
-                      groupValue: value,
-                      onChanged: (next) {
-                        if (next == null) return;
-                        selected.value = next;
-                        if (next == SyncConflictResolution.keepLocal &&
-                            localText != null) {
-                          merged.text = localText;
-                        } else if (next == SyncConflictResolution.keepRemote &&
-                            remoteText != null) {
-                          merged.text = remoteText;
-                        }
-                      },
-                      child: Column(
-                        children: [
-                          RadioListTile<SyncConflictResolution>(
-                            value: SyncConflictResolution.keepLocal,
-                            title: Text(
-                              localBytes != null
-                                  ? 'Keep this device version'
-                                  : 'Keep deletion from this device',
-                            ),
-                            subtitle: Text(
-                              conflictSideLabel(
-                                shape,
-                                isLocal: true,
-                                text: localText,
-                                byteLength: localBytes?.length,
-                              ),
-                            ),
-                          ),
-                          RadioListTile<SyncConflictResolution>(
-                            value: SyncConflictResolution.keepRemote,
-                            title: Text(
-                              conflict.remoteExists
-                                  ? 'Keep Nextcloud version'
-                                  : 'Keep deletion from Nextcloud',
-                            ),
-                            subtitle: Text(
-                              conflictSideLabel(
-                                shape,
-                                isLocal: false,
-                                text: remoteText,
-                                byteLength: remoteBytes?.length,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-              ),
-              if (localText != null && remoteText != null) ...[
-                const SizedBox(height: kSpace16),
-                Text(
-                  'Final version',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: kSpace8),
-                TextField(
-                  controller: merged,
-                  minLines: 12,
-                  maxLines: null,
-                  style: const TextStyle(
-                    fontFamily: kMonoFontFamily,
-                    fontFamilyFallback: kMonoFontFallback,
-                  ),
-                  decoration: const InputDecoration(border: kFieldBorder),
-                  onChanged: (_) =>
-                      selected.value = SyncConflictResolution.merge,
-                ),
-              ],
-            ],
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(kSpace12),
-              child: ValueListenableBuilder<SyncConflictResolution?>(
-                valueListenable: selected,
-                builder: (context, value, _) => FilledButton.icon(
-                  // Disabled until a side is chosen: with nothing preselected
-                  // there is no safe action to take on the user's behalf.
-                  onPressed: value == null
-                      ? null
-                      : () => Navigator.pop(context, true),
-                  icon: const Icon(Icons.check),
-                  label: Text(
-                    value == null
-                        ? 'Choose a version to keep'
-                        : 'Save resolution',
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+      builder: (context) => SyncConflictDialog(
+        path: conflict.path,
+        shape: shape,
+        selected: selected,
+        merged: merged,
+        localText: localText,
+        remoteText: remoteText,
+        localBytes: localBytes?.length,
+        remoteBytes: remoteBytes?.length,
+        remoteExists: conflict.remoteExists,
       ),
     );
     final resolution = selected.value;

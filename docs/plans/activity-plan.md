@@ -3370,6 +3370,7 @@ The `p2p-sync` branch (2026-11-27, 6 commits) replayed onto main: the paired dev
 - [x] Stray `libiroh*.so`: setup script deletes non-engine .so after cargo-ndk; APK packaging excludes `**/libiroh*.so`
 - [ ] Battery and network cost with one paired peer idle (node runs while a peer is paired; 20 s sync timer)
 - [ ] Decide whether to use it on the real vault
+- [ ] Resolve peer conflicts without Nextcloud: on a vault that syncs only with paired devices, tapping a conflict does nothing (`_resolveSyncConflict` and `WorkspaceSync._resolveConflict` need a Nextcloud config), and the dialog says "Keep Nextcloud version" for the other device
 
 ## Sync merge (2026-12-11)
 
@@ -3379,3 +3380,10 @@ Trigger: the A24 (0.38.0+203, AU.1 bug) replaced the PC's 17:38 entry in daily 2
 - [x] Three-way with a base (2026-12-12): receipts of local saves and uploads keep the note text (up to 256 KB, `Vault.localRevisionBytes`); the merge uses the text both sides last agreed on (cursor `localSha256`) as the base, so a line one side deleted or rewrote stays deleted. No base kept (an edit outside the app, an old receipt) falls back to the two-way rule, where a deleted line can still come back. A base equal to one side is ignored (that case keeps its own rules).
 - [ ] Watch real dailies for a week: `auto-merged-lines` in `sync_trace.jsonl`.
 
+## FigCraft sync screens and screen inventory (2026-12-12)
+
+Andre asked whether the FigCraft design covers the new line merge. The merge has no screen; the sync UI that does (Devices page, conflict dialog) had shipped without frames because nothing required a new screen to have one.
+
+- [x] Frames `sync_devices_page` and `sync_conflict_resolve` (light and dark), covered by `test/design/sync_frames_test.dart`; the conflict dialog moved into `lib/widgets/sync_conflict_dialog.dart` so it can be compared
+- [x] `design/screen_inventory.json` + `test/design/screen_inventory_test.dart`: a new screen, sheet or dialog class fails CI until it has a frame; AGENTS.md rule
+- [ ] Frame the 41 screens listed under `unframed` (Settings pages, Sync dashboard, Knowledge, Processing, PDF reader, Audio, Vaults sheet, ...), lowering `baseline.unframed` each time
