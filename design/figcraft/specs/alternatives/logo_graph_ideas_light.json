@@ -1,0 +1,6067 @@
+{
+ "name": "App logo graph ideas · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "size": "desktop",
+ "source": "keywords: anthology, knowledge graph, decentralised",
+ "slot": 22,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "TyLog app logo: anthology, knowledge graph, decentralised",
+   "sub": "Each at 120, 40 and 24 px"
+  }
+ ],
+ "pad": "s16",
+ "gap": "s16",
+ "body": [
+  {
+   "t": "row",
+   "gap": "s16",
+   "w": "fill",
+   "name": "Row 1",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 01 Mesh",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 01 Mesh",
+       "label": "1. Mesh",
+       "size": 120,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 22 L78.53 42.73",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "path",
+         "d": "M50 22 L67.63 76.27",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "path",
+         "d": "M50 22 L32.37 76.27",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "path",
+         "d": "M50 22 L21.47 42.73",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "path",
+         "d": "M78.53 42.73 L67.63 76.27",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "path",
+         "d": "M78.53 42.73 L32.37 76.27",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "path",
+         "d": "M78.53 42.73 L21.47 42.73",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "path",
+         "d": "M67.63 76.27 L32.37 76.27",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "path",
+         "d": "M67.63 76.27 L21.47 42.73",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "path",
+         "d": "M32.37 76.27 L21.47 42.73",
+         "stroke": "onPrimary",
+         "sw": 2.5,
+         "opacity": 0.55
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          22.0
+         ],
+         "r": 6.5,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          78.53,
+          42.73
+         ],
+         "r": 6.5,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          67.63,
+          76.27
+         ],
+         "r": 6.5,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          32.37,
+          76.27
+         ],
+         "r": 6.5,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          21.47,
+          42.73
+         ],
+         "r": 6.5,
+         "fill": "onPrimary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "1. Mesh",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Five peers, every one linked to every other: no centre, no server.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 01 40",
+           "size": 40,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 22 L78.53 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M50 22 L67.63 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M50 22 L32.37 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M50 22 L21.47 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M78.53 42.73 L67.63 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M78.53 42.73 L32.37 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M78.53 42.73 L21.47 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M67.63 76.27 L32.37 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M67.63 76.27 L21.47 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M32.37 76.27 L21.47 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              22.0
+             ],
+             "r": 6.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              78.53,
+              42.73
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              67.63,
+              76.27
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              32.37,
+              76.27
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              21.47,
+              42.73
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 01 24",
+           "size": 24,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 22 L78.53 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M50 22 L67.63 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M50 22 L32.37 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M50 22 L21.47 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M78.53 42.73 L67.63 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M78.53 42.73 L32.37 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M78.53 42.73 L21.47 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M67.63 76.27 L32.37 76.27",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M67.63 76.27 L21.47 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "path",
+             "d": "M32.37 76.27 L21.47 42.73",
+             "stroke": "onPrimary",
+             "sw": 2.5,
+             "opacity": 0.55
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              22.0
+             ],
+             "r": 6.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              78.53,
+              42.73
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              67.63,
+              76.27
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              32.37,
+              76.27
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              21.47,
+              42.73
+             ],
+             "r": 6.5,
+             "fill": "onPrimary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 02 Linked shelf",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 02 Linked shelf",
+       "label": "2. Linked shelf",
+       "size": 120,
+       "bg": "surfaceContainerLowest",
+       "shapes": [
+        {
+         "k": "rect",
+         "x": 20,
+         "y": 30,
+         "w": 13,
+         "h": 50,
+         "r": 2,
+         "fill": "primary"
+        },
+        {
+         "k": "rect",
+         "x": 35,
+         "y": 22,
+         "w": 11,
+         "h": 58,
+         "r": 2,
+         "fill": "tertiary"
+        },
+        {
+         "k": "rect",
+         "x": 48,
+         "y": 34,
+         "w": 14,
+         "h": 46,
+         "r": 2,
+         "fill": "primary"
+        },
+        {
+         "k": "rect",
+         "x": 64,
+         "y": 26,
+         "w": 12,
+         "h": 54,
+         "r": 2,
+         "fill": "tertiary"
+        },
+        {
+         "k": "path",
+         "d": "M16 82 L84 82",
+         "stroke": "primary",
+         "sw": 4
+        },
+        {
+         "k": "path",
+         "d": "M26.5 42 Q48 6 70 38",
+         "stroke": "primary",
+         "sw": 3
+        },
+        {
+         "k": "circle",
+         "c": [
+          26.5,
+          42
+         ],
+         "r": 4,
+         "fill": "surfaceContainerLowest"
+        },
+        {
+         "k": "circle",
+         "c": [
+          70,
+          38
+         ],
+         "r": 4,
+         "fill": "surfaceContainerLowest"
+        },
+        {
+         "k": "circle",
+         "c": [
+          55,
+          50
+         ],
+         "r": 3,
+         "fill": "surfaceContainerLowest"
+        },
+        {
+         "k": "path",
+         "d": "M51 58 L59 58",
+         "stroke": "surfaceContainerLowest",
+         "sw": 2.5
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "2. Linked shelf",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "An anthology on a shelf, with a link jumping between two books.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 02 40",
+           "size": 40,
+           "bg": "surfaceContainerLowest",
+           "shapes": [
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 30,
+             "w": 13,
+             "h": 50,
+             "r": 2,
+             "fill": "primary"
+            },
+            {
+             "k": "rect",
+             "x": 35,
+             "y": 22,
+             "w": 11,
+             "h": 58,
+             "r": 2,
+             "fill": "tertiary"
+            },
+            {
+             "k": "rect",
+             "x": 48,
+             "y": 34,
+             "w": 14,
+             "h": 46,
+             "r": 2,
+             "fill": "primary"
+            },
+            {
+             "k": "rect",
+             "x": 64,
+             "y": 26,
+             "w": 12,
+             "h": 54,
+             "r": 2,
+             "fill": "tertiary"
+            },
+            {
+             "k": "path",
+             "d": "M16 82 L84 82",
+             "stroke": "primary",
+             "sw": 4
+            },
+            {
+             "k": "path",
+             "d": "M26.5 42 Q48 6 70 38",
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              26.5,
+              42
+             ],
+             "r": 4,
+             "fill": "surfaceContainerLowest"
+            },
+            {
+             "k": "circle",
+             "c": [
+              70,
+              38
+             ],
+             "r": 4,
+             "fill": "surfaceContainerLowest"
+            },
+            {
+             "k": "circle",
+             "c": [
+              55,
+              50
+             ],
+             "r": 3,
+             "fill": "surfaceContainerLowest"
+            },
+            {
+             "k": "path",
+             "d": "M51 58 L59 58",
+             "stroke": "surfaceContainerLowest",
+             "sw": 2.5
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 02 24",
+           "size": 24,
+           "bg": "surfaceContainerLowest",
+           "shapes": [
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 30,
+             "w": 13,
+             "h": 50,
+             "r": 2,
+             "fill": "primary"
+            },
+            {
+             "k": "rect",
+             "x": 35,
+             "y": 22,
+             "w": 11,
+             "h": 58,
+             "r": 2,
+             "fill": "tertiary"
+            },
+            {
+             "k": "rect",
+             "x": 48,
+             "y": 34,
+             "w": 14,
+             "h": 46,
+             "r": 2,
+             "fill": "primary"
+            },
+            {
+             "k": "rect",
+             "x": 64,
+             "y": 26,
+             "w": 12,
+             "h": 54,
+             "r": 2,
+             "fill": "tertiary"
+            },
+            {
+             "k": "path",
+             "d": "M16 82 L84 82",
+             "stroke": "primary",
+             "sw": 4
+            },
+            {
+             "k": "path",
+             "d": "M26.5 42 Q48 6 70 38",
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              26.5,
+              42
+             ],
+             "r": 4,
+             "fill": "surfaceContainerLowest"
+            },
+            {
+             "k": "circle",
+             "c": [
+              70,
+              38
+             ],
+             "r": 4,
+             "fill": "surfaceContainerLowest"
+            },
+            {
+             "k": "circle",
+             "c": [
+              55,
+              50
+             ],
+             "r": 3,
+             "fill": "surfaceContainerLowest"
+            },
+            {
+             "k": "path",
+             "d": "M51 58 L59 58",
+             "stroke": "surfaceContainerLowest",
+             "sw": 2.5
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 03 Petals",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 03 Petals",
+       "label": "3. Petals",
+       "size": 120,
+       "bg": "tertiary",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          33.0
+         ],
+         "r": 14,
+         "stroke": "tertiaryContainer",
+         "sw": 3.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          64.72,
+          41.5
+         ],
+         "r": 14,
+         "stroke": "onTertiary",
+         "sw": 3.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          64.72,
+          58.5
+         ],
+         "r": 14,
+         "stroke": "tertiaryContainer",
+         "sw": 3.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          67.0
+         ],
+         "r": 14,
+         "stroke": "onTertiary",
+         "sw": 3.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          35.28,
+          58.5
+         ],
+         "r": 14,
+         "stroke": "tertiaryContainer",
+         "sw": 3.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          35.28,
+          41.5
+         ],
+         "r": 14,
+         "stroke": "onTertiary",
+         "sw": 3.5
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "3. Petals",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Six overlapping circles: many voices, no middle.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 03 40",
+           "size": 40,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              33.0
+             ],
+             "r": 14,
+             "stroke": "tertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              64.72,
+              41.5
+             ],
+             "r": 14,
+             "stroke": "onTertiary",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              64.72,
+              58.5
+             ],
+             "r": 14,
+             "stroke": "tertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              67.0
+             ],
+             "r": 14,
+             "stroke": "onTertiary",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              35.28,
+              58.5
+             ],
+             "r": 14,
+             "stroke": "tertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              35.28,
+              41.5
+             ],
+             "r": 14,
+             "stroke": "onTertiary",
+             "sw": 3.5
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 03 24",
+           "size": 24,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              33.0
+             ],
+             "r": 14,
+             "stroke": "tertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              64.72,
+              41.5
+             ],
+             "r": 14,
+             "stroke": "onTertiary",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              64.72,
+              58.5
+             ],
+             "r": 14,
+             "stroke": "tertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              67.0
+             ],
+             "r": 14,
+             "stroke": "onTertiary",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              35.28,
+              58.5
+             ],
+             "r": 14,
+             "stroke": "tertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              35.28,
+              41.5
+             ],
+             "r": 14,
+             "stroke": "onTertiary",
+             "sw": 3.5
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 04 Honeycomb",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 04 Honeycomb",
+       "label": "4. Honeycomb",
+       "size": 120,
+       "bg": "warning",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 22 L62.99 29.5 L62.99 44.5 L50 52 L37.01 44.5 L37.01 29.5 Z",
+         "stroke": "onPrimary",
+         "sw": 3,
+         "fill": "primaryContainer"
+        },
+        {
+         "k": "path",
+         "d": "M37.01 44.5 L50 52 L50 67 L37.01 74.5 L24.02 67 L24.02 52 Z",
+         "stroke": "onPrimary",
+         "sw": 3,
+         "fill": "none"
+        },
+        {
+         "k": "path",
+         "d": "M62.99 44.5 L75.98 52 L75.98 67 L62.99 74.5 L50 67 L50 52 Z",
+         "stroke": "onPrimary",
+         "sw": 3,
+         "fill": "none"
+        },
+        {
+         "k": "circle",
+         "c": [
+          24.0,
+          52.0
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          24.0,
+          67.0
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          37.0,
+          29.5
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          37.0,
+          44.5
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          37.0,
+          74.5
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          22.0
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          52.0
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          67.0
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          63.0,
+          29.5
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          63.0,
+          44.5
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          63.0,
+          74.5
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          76.0,
+          52.0
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          76.0,
+          67.0
+         ],
+         "r": 3.6,
+         "fill": "onPrimary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "4. Honeycomb",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Notes as cells in a comb; every corner a node.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 04 40",
+           "size": 40,
+           "bg": "warning",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 22 L62.99 29.5 L62.99 44.5 L50 52 L37.01 44.5 L37.01 29.5 Z",
+             "stroke": "onPrimary",
+             "sw": 3,
+             "fill": "primaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M37.01 44.5 L50 52 L50 67 L37.01 74.5 L24.02 67 L24.02 52 Z",
+             "stroke": "onPrimary",
+             "sw": 3,
+             "fill": "none"
+            },
+            {
+             "k": "path",
+             "d": "M62.99 44.5 L75.98 52 L75.98 67 L62.99 74.5 L50 67 L50 52 Z",
+             "stroke": "onPrimary",
+             "sw": 3,
+             "fill": "none"
+            },
+            {
+             "k": "circle",
+             "c": [
+              24.0,
+              52.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              24.0,
+              67.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              37.0,
+              29.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              37.0,
+              44.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              37.0,
+              74.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              22.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              52.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              67.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.0,
+              29.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.0,
+              44.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.0,
+              74.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              76.0,
+              52.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              76.0,
+              67.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 04 24",
+           "size": 24,
+           "bg": "warning",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 22 L62.99 29.5 L62.99 44.5 L50 52 L37.01 44.5 L37.01 29.5 Z",
+             "stroke": "onPrimary",
+             "sw": 3,
+             "fill": "primaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M37.01 44.5 L50 52 L50 67 L37.01 74.5 L24.02 67 L24.02 52 Z",
+             "stroke": "onPrimary",
+             "sw": 3,
+             "fill": "none"
+            },
+            {
+             "k": "path",
+             "d": "M62.99 44.5 L75.98 52 L75.98 67 L62.99 74.5 L50 67 L50 52 Z",
+             "stroke": "onPrimary",
+             "sw": 3,
+             "fill": "none"
+            },
+            {
+             "k": "circle",
+             "c": [
+              24.0,
+              52.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              24.0,
+              67.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              37.0,
+              29.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              37.0,
+              44.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              37.0,
+              74.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              22.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              52.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              67.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.0,
+              29.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.0,
+              44.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.0,
+              74.5
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              76.0,
+              52.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              76.0,
+              67.0
+             ],
+             "r": 3.6,
+             "fill": "onPrimary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "w": "fill",
+   "name": "Row 2",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 05 Graph A",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 05 Graph A",
+       "label": "5. Graph A",
+       "size": 120,
+       "bg": "inverseSurface",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M26 80 L50 20 L74 80",
+         "stroke": "onInverseSurface",
+         "sw": 4
+        },
+        {
+         "k": "path",
+         "d": "M37 54 L63 54",
+         "stroke": "onInverseSurface",
+         "sw": 4
+        },
+        {
+         "k": "path",
+         "d": "M37 54 L74 80",
+         "stroke": "inversePrimary",
+         "sw": 2.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          20
+         ],
+         "r": 8,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          26,
+          80
+         ],
+         "r": 6.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          74,
+          80
+         ],
+         "r": 6.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          37,
+          54
+         ],
+         "r": 5.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          63,
+          54
+         ],
+         "r": 5.5,
+         "fill": "onInverseSurface"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "5. Graph A",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "An A for anthology, drawn as a knowledge graph.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 05 40",
+           "size": 40,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M26 80 L50 20 L74 80",
+             "stroke": "onInverseSurface",
+             "sw": 4
+            },
+            {
+             "k": "path",
+             "d": "M37 54 L63 54",
+             "stroke": "onInverseSurface",
+             "sw": 4
+            },
+            {
+             "k": "path",
+             "d": "M37 54 L74 80",
+             "stroke": "inversePrimary",
+             "sw": 2.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              20
+             ],
+             "r": 8,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              80
+             ],
+             "r": 6.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              80
+             ],
+             "r": 6.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              37,
+              54
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63,
+              54
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 05 24",
+           "size": 24,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M26 80 L50 20 L74 80",
+             "stroke": "onInverseSurface",
+             "sw": 4
+            },
+            {
+             "k": "path",
+             "d": "M37 54 L63 54",
+             "stroke": "onInverseSurface",
+             "sw": 4
+            },
+            {
+             "k": "path",
+             "d": "M37 54 L74 80",
+             "stroke": "inversePrimary",
+             "sw": 2.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              20
+             ],
+             "r": 8,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              80
+             ],
+             "r": 6.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              80
+             ],
+             "r": 6.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              37,
+              54
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63,
+              54
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 06 Orbits",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 06 Orbits",
+       "label": "6. Orbits",
+       "size": 120,
+       "bg": "primaryContainer",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M83 50 C83 56.63 68.23 62 50 62 C31.77 62 17 56.63 17 50 C17 43.37 31.77 38 50 38 C68.23 38 83 43.37 83 50 Z",
+         "stroke": "onPrimaryContainer",
+         "sw": 3
+        },
+        {
+         "k": "path",
+         "d": "M66.5 78.58 C60.76 81.89 48.72 71.78 39.61 56 C30.49 40.22 27.76 24.73 33.5 21.42 C39.24 18.11 51.28 28.22 60.39 44 C69.51 59.78 72.24 75.27 66.5 78.58 Z",
+         "stroke": "onPrimaryContainer",
+         "sw": 3
+        },
+        {
+         "k": "path",
+         "d": "M33.5 78.58 C27.76 75.27 30.49 59.78 39.61 44 C48.72 28.22 60.76 18.11 66.5 21.42 C72.24 24.73 69.51 40.22 60.39 56 C51.28 71.78 39.24 81.89 33.5 78.58 Z",
+         "stroke": "onPrimaryContainer",
+         "sw": 3
+        },
+        {
+         "k": "circle",
+         "c": [
+          83.0,
+          50.0
+         ],
+         "r": 5,
+         "fill": "tertiary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          66.5,
+          78.58
+         ],
+         "r": 5,
+         "fill": "tertiary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          33.5,
+          78.58
+         ],
+         "r": 5,
+         "fill": "tertiary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          17.0,
+          50.0
+         ],
+         "r": 5,
+         "fill": "tertiary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          33.5,
+          21.42
+         ],
+         "r": 5,
+         "fill": "tertiary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          66.5,
+          21.42
+         ],
+         "r": 5,
+         "fill": "tertiary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "6. Orbits",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Notes circling each other with nothing in the middle.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 06 40",
+           "size": 40,
+           "bg": "primaryContainer",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M83 50 C83 56.63 68.23 62 50 62 C31.77 62 17 56.63 17 50 C17 43.37 31.77 38 50 38 C68.23 38 83 43.37 83 50 Z",
+             "stroke": "onPrimaryContainer",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M66.5 78.58 C60.76 81.89 48.72 71.78 39.61 56 C30.49 40.22 27.76 24.73 33.5 21.42 C39.24 18.11 51.28 28.22 60.39 44 C69.51 59.78 72.24 75.27 66.5 78.58 Z",
+             "stroke": "onPrimaryContainer",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M33.5 78.58 C27.76 75.27 30.49 59.78 39.61 44 C48.72 28.22 60.76 18.11 66.5 21.42 C72.24 24.73 69.51 40.22 60.39 56 C51.28 71.78 39.24 81.89 33.5 78.58 Z",
+             "stroke": "onPrimaryContainer",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              83.0,
+              50.0
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              66.5,
+              78.58
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              33.5,
+              78.58
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              17.0,
+              50.0
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              33.5,
+              21.42
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              66.5,
+              21.42
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 06 24",
+           "size": 24,
+           "bg": "primaryContainer",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M83 50 C83 56.63 68.23 62 50 62 C31.77 62 17 56.63 17 50 C17 43.37 31.77 38 50 38 C68.23 38 83 43.37 83 50 Z",
+             "stroke": "onPrimaryContainer",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M66.5 78.58 C60.76 81.89 48.72 71.78 39.61 56 C30.49 40.22 27.76 24.73 33.5 21.42 C39.24 18.11 51.28 28.22 60.39 44 C69.51 59.78 72.24 75.27 66.5 78.58 Z",
+             "stroke": "onPrimaryContainer",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M33.5 78.58 C27.76 75.27 30.49 59.78 39.61 44 C48.72 28.22 60.76 18.11 66.5 21.42 C72.24 24.73 69.51 40.22 60.39 56 C51.28 71.78 39.24 81.89 33.5 78.58 Z",
+             "stroke": "onPrimaryContainer",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              83.0,
+              50.0
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              66.5,
+              78.58
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              33.5,
+              78.58
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              17.0,
+              50.0
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              33.5,
+              21.42
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              66.5,
+              21.42
+             ],
+             "r": 5,
+             "fill": "tertiary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 07 Fanned pages",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 07 Fanned pages",
+       "label": "7. Fanned pages",
+       "size": 120,
+       "bg": "secondary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M36.14 90 L63.86 74 L36.86 27.23 L9.14 43.23 Z",
+         "fill": "primaryContainer",
+         "opacity": 0.5
+        },
+        {
+         "k": "path",
+         "d": "M36.14 74 L63.86 90 L90.86 43.23 L63.14 27.23 Z",
+         "fill": "primaryContainer",
+         "opacity": 0.5
+        },
+        {
+         "k": "path",
+         "d": "M34.48 85.87 L65.52 78.13 L52.46 25.73 L21.41 33.47 Z",
+         "fill": "primaryContainer",
+         "opacity": 0.85
+        },
+        {
+         "k": "path",
+         "d": "M34.48 78.13 L65.52 85.87 L78.59 33.47 L47.54 25.73 Z",
+         "fill": "primaryContainer",
+         "opacity": 0.85
+        },
+        {
+         "k": "path",
+         "d": "M33 82 L67 82 L67 26 L33 26 Z",
+         "fill": "onSecondary"
+        },
+        {
+         "k": "path",
+         "d": "M42 40 L58 48 L44 62",
+         "stroke": "secondary",
+         "sw": 2.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          42,
+          40
+         ],
+         "r": 3.5,
+         "fill": "secondary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          58,
+          48
+         ],
+         "r": 3.5,
+         "fill": "secondary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          44,
+          62
+         ],
+         "r": 3.5,
+         "fill": "secondary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "7. Fanned pages",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "An anthology fanned open; the front page holds a small graph.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 07 40",
+           "size": 40,
+           "bg": "secondary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M36.14 90 L63.86 74 L36.86 27.23 L9.14 43.23 Z",
+             "fill": "primaryContainer",
+             "opacity": 0.5
+            },
+            {
+             "k": "path",
+             "d": "M36.14 74 L63.86 90 L90.86 43.23 L63.14 27.23 Z",
+             "fill": "primaryContainer",
+             "opacity": 0.5
+            },
+            {
+             "k": "path",
+             "d": "M34.48 85.87 L65.52 78.13 L52.46 25.73 L21.41 33.47 Z",
+             "fill": "primaryContainer",
+             "opacity": 0.85
+            },
+            {
+             "k": "path",
+             "d": "M34.48 78.13 L65.52 85.87 L78.59 33.47 L47.54 25.73 Z",
+             "fill": "primaryContainer",
+             "opacity": 0.85
+            },
+            {
+             "k": "path",
+             "d": "M33 82 L67 82 L67 26 L33 26 Z",
+             "fill": "onSecondary"
+            },
+            {
+             "k": "path",
+             "d": "M42 40 L58 48 L44 62",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              40
+             ],
+             "r": 3.5,
+             "fill": "secondary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              48
+             ],
+             "r": 3.5,
+             "fill": "secondary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              44,
+              62
+             ],
+             "r": 3.5,
+             "fill": "secondary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 07 24",
+           "size": 24,
+           "bg": "secondary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M36.14 90 L63.86 74 L36.86 27.23 L9.14 43.23 Z",
+             "fill": "primaryContainer",
+             "opacity": 0.5
+            },
+            {
+             "k": "path",
+             "d": "M36.14 74 L63.86 90 L90.86 43.23 L63.14 27.23 Z",
+             "fill": "primaryContainer",
+             "opacity": 0.5
+            },
+            {
+             "k": "path",
+             "d": "M34.48 85.87 L65.52 78.13 L52.46 25.73 L21.41 33.47 Z",
+             "fill": "primaryContainer",
+             "opacity": 0.85
+            },
+            {
+             "k": "path",
+             "d": "M34.48 78.13 L65.52 85.87 L78.59 33.47 L47.54 25.73 Z",
+             "fill": "primaryContainer",
+             "opacity": 0.85
+            },
+            {
+             "k": "path",
+             "d": "M33 82 L67 82 L67 26 L33 26 Z",
+             "fill": "onSecondary"
+            },
+            {
+             "k": "path",
+             "d": "M42 40 L58 48 L44 62",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              40
+             ],
+             "r": 3.5,
+             "fill": "secondary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              48
+             ],
+             "r": 3.5,
+             "fill": "secondary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              44,
+              62
+             ],
+             "r": 3.5,
+             "fill": "secondary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 08 Mycelium",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 08 Mycelium",
+       "label": "8. Mycelium",
+       "size": 120,
+       "bg": "tertiaryContainer",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M18 72 Q30 50 46 44 Q60 38 70 20",
+         "stroke": "onTertiaryContainer",
+         "sw": 3.5
+        },
+        {
+         "k": "path",
+         "d": "M30 86 Q40 66 58 62 Q72 58 84 64",
+         "stroke": "onTertiaryContainer",
+         "sw": 3.5
+        },
+        {
+         "k": "path",
+         "d": "M46 44 Q50 54 58 62",
+         "stroke": "onTertiaryContainer",
+         "sw": 3.5
+        },
+        {
+         "k": "path",
+         "d": "M22 28 Q34 34 46 44",
+         "stroke": "onTertiaryContainer",
+         "sw": 3.5
+        },
+        {
+         "k": "path",
+         "d": "M58 62 Q62 74 60 86",
+         "stroke": "onTertiaryContainer",
+         "sw": 3.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          46,
+          44
+         ],
+         "r": 6,
+         "fill": "tertiary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          58,
+          62
+         ],
+         "r": 6,
+         "fill": "tertiary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          70,
+          20
+         ],
+         "r": 3.5,
+         "fill": "onTertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          84,
+          64
+         ],
+         "r": 3.5,
+         "fill": "onTertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          18,
+          72
+         ],
+         "r": 3.5,
+         "fill": "onTertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          30,
+          86
+         ],
+         "r": 3.5,
+         "fill": "onTertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          22,
+          28
+         ],
+         "r": 3.5,
+         "fill": "onTertiaryContainer"
+        },
+        {
+         "k": "circle",
+         "c": [
+          60,
+          86
+         ],
+         "r": 3.5,
+         "fill": "onTertiaryContainer"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "8. Mycelium",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Knowledge spreading like fungus threads: many hubs, no root.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 08 40",
+           "size": 40,
+           "bg": "tertiaryContainer",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M18 72 Q30 50 46 44 Q60 38 70 20",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M30 86 Q40 66 58 62 Q72 58 84 64",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M46 44 Q50 54 58 62",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M22 28 Q34 34 46 44",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M58 62 Q62 74 60 86",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              46,
+              44
+             ],
+             "r": 6,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              62
+             ],
+             "r": 6,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              70,
+              20
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              84,
+              64
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              18,
+              72
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              30,
+              86
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              22,
+              28
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              60,
+              86
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 08 24",
+           "size": 24,
+           "bg": "tertiaryContainer",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M18 72 Q30 50 46 44 Q60 38 70 20",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M30 86 Q40 66 58 62 Q72 58 84 64",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M46 44 Q50 54 58 62",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M22 28 Q34 34 46 44",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M58 62 Q62 74 60 86",
+             "stroke": "onTertiaryContainer",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              46,
+              44
+             ],
+             "r": 6,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              62
+             ],
+             "r": 6,
+             "fill": "tertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              70,
+              20
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              84,
+              64
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              18,
+              72
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              30,
+              86
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              22,
+              28
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            },
+            {
+             "k": "circle",
+             "c": [
+              60,
+              86
+             ],
+             "r": 3.5,
+             "fill": "onTertiaryContainer"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "w": "fill",
+   "name": "Row 3",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 09 Shared notes",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 09 Shared notes",
+       "label": "9. Shared notes",
+       "size": 120,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          50,
+          37
+         ],
+         "r": 20,
+         "fill": "inversePrimary",
+         "opacity": 0.35
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          37
+         ],
+         "r": 20,
+         "stroke": "onPrimary",
+         "sw": 4
+        },
+        {
+         "k": "circle",
+         "c": [
+          38,
+          58
+         ],
+         "r": 20,
+         "stroke": "onPrimary",
+         "sw": 4
+        },
+        {
+         "k": "circle",
+         "c": [
+          62,
+          58
+         ],
+         "r": 20,
+         "stroke": "onPrimary",
+         "sw": 4
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          51
+         ],
+         "r": 4,
+         "fill": "onPrimary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "9. Shared notes",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Three circles of notes overlapping in shared knowledge.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 09 40",
+           "size": 40,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              37
+             ],
+             "r": 20,
+             "fill": "inversePrimary",
+             "opacity": 0.35
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              37
+             ],
+             "r": 20,
+             "stroke": "onPrimary",
+             "sw": 4
+            },
+            {
+             "k": "circle",
+             "c": [
+              38,
+              58
+             ],
+             "r": 20,
+             "stroke": "onPrimary",
+             "sw": 4
+            },
+            {
+             "k": "circle",
+             "c": [
+              62,
+              58
+             ],
+             "r": 20,
+             "stroke": "onPrimary",
+             "sw": 4
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              51
+             ],
+             "r": 4,
+             "fill": "onPrimary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 09 24",
+           "size": 24,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              37
+             ],
+             "r": 20,
+             "fill": "inversePrimary",
+             "opacity": 0.35
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              37
+             ],
+             "r": 20,
+             "stroke": "onPrimary",
+             "sw": 4
+            },
+            {
+             "k": "circle",
+             "c": [
+              38,
+              58
+             ],
+             "r": 20,
+             "stroke": "onPrimary",
+             "sw": 4
+            },
+            {
+             "k": "circle",
+             "c": [
+              62,
+              58
+             ],
+             "r": 20,
+             "stroke": "onPrimary",
+             "sw": 4
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              51
+             ],
+             "r": 4,
+             "fill": "onPrimary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 10 Sunflower",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 10 Sunflower",
+       "label": "10. Sunflower",
+       "size": 120,
+       "bg": "inverseSurface",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          46.31,
+          53.38
+         ],
+         "r": 1.275,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.62,
+          42.96
+         ],
+         "r": 1.3499999999999999,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          55.27,
+          56.87
+         ],
+         "r": 1.4249999999999998,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          40.15,
+          48.26
+         ],
+         "r": 1.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          59.43,
+          44.0
+         ],
+         "r": 1.575,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          46.82,
+          61.83
+         ],
+         "r": 1.65,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          43.9,
+          38.26
+         ],
+         "r": 1.725,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          63.28,
+          54.85
+         ],
+         "r": 1.7999999999999998,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          36.13,
+          55.72
+         ],
+         "r": 1.875,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          56.7,
+          35.68
+         ],
+         "r": 1.95,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          54.96,
+          65.82
+         ],
+         "r": 2.025,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          35.01,
+          41.31
+         ],
+         "r": 2.0999999999999996,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          67.61,
+          46.13
+         ],
+         "r": 2.175,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          39.24,
+          65.3
+         ],
+         "r": 2.25,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          47.51,
+          30.8
+         ],
+         "r": 2.325,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          65.29,
+          62.89
+         ],
+         "r": 2.4,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          29.4,
+          50.85
+         ],
+         "r": 2.4749999999999996,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          65.04,
+          35.04
+         ],
+         "r": 2.55,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          48.99,
+          71.77
+         ],
+         "r": 2.625,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          35.67,
+          32.83
+         ],
+         "r": 2.7,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          72.71,
+          53.06
+         ],
+         "r": 2.775,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          30.75,
+          63.39
+         ],
+         "r": 2.8499999999999996,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          55.27,
+          26.61
+         ],
+         "r": 2.925,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          62.18,
+          71.25
+         ],
+         "r": 3.0,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          26.18,
+          42.4
+         ],
+         "r": 3.075,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          73.15,
+          39.31
+         ],
+         "r": 3.15,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          39.97,
+          73.97
+         ],
+         "r": 3.2249999999999996,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          41.05,
+          25.1
+         ],
+         "r": 3.3,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          73.83,
+          62.53
+         ],
+         "r": 3.375,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          23.52,
+          56.98
+         ],
+         "r": 3.45,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          65.06,
+          26.59
+         ],
+         "r": 3.5249999999999995,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          54.79,
+          77.88
+         ],
+         "r": 3.5999999999999996,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          27.29,
+          32.41
+         ],
+         "r": 3.675,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          79.06,
+          47.6
+         ],
+         "r": 3.75,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          29.91,
+          71.71
+         ],
+         "r": 3.825,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.15,
+          20.0
+         ],
+         "r": 3.8999999999999995,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          70.43,
+          72.53
+         ],
+         "r": 3.9749999999999996,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          19.31,
+          47.15
+         ],
+         "r": 4.05,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          74.88,
+          31.13
+         ],
+         "r": 4.125,
+         "fill": "onInverseSurface"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "10. Sunflower",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Notes grown in a sunflower spiral: a collection with its own order.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 10 40",
+           "size": 40,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              46.31,
+              53.38
+             ],
+             "r": 1.275,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.62,
+              42.96
+             ],
+             "r": 1.3499999999999999,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              55.27,
+              56.87
+             ],
+             "r": 1.4249999999999998,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              40.15,
+              48.26
+             ],
+             "r": 1.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              59.43,
+              44.0
+             ],
+             "r": 1.575,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              46.82,
+              61.83
+             ],
+             "r": 1.65,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              43.9,
+              38.26
+             ],
+             "r": 1.725,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.28,
+              54.85
+             ],
+             "r": 1.7999999999999998,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              36.13,
+              55.72
+             ],
+             "r": 1.875,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              56.7,
+              35.68
+             ],
+             "r": 1.95,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              54.96,
+              65.82
+             ],
+             "r": 2.025,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              35.01,
+              41.31
+             ],
+             "r": 2.0999999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              67.61,
+              46.13
+             ],
+             "r": 2.175,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              39.24,
+              65.3
+             ],
+             "r": 2.25,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              47.51,
+              30.8
+             ],
+             "r": 2.325,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              65.29,
+              62.89
+             ],
+             "r": 2.4,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              29.4,
+              50.85
+             ],
+             "r": 2.4749999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              65.04,
+              35.04
+             ],
+             "r": 2.55,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              48.99,
+              71.77
+             ],
+             "r": 2.625,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              35.67,
+              32.83
+             ],
+             "r": 2.7,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              72.71,
+              53.06
+             ],
+             "r": 2.775,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              30.75,
+              63.39
+             ],
+             "r": 2.8499999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              55.27,
+              26.61
+             ],
+             "r": 2.925,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              62.18,
+              71.25
+             ],
+             "r": 3.0,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              26.18,
+              42.4
+             ],
+             "r": 3.075,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              73.15,
+              39.31
+             ],
+             "r": 3.15,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              39.97,
+              73.97
+             ],
+             "r": 3.2249999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              41.05,
+              25.1
+             ],
+             "r": 3.3,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              73.83,
+              62.53
+             ],
+             "r": 3.375,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              23.52,
+              56.98
+             ],
+             "r": 3.45,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              65.06,
+              26.59
+             ],
+             "r": 3.5249999999999995,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              54.79,
+              77.88
+             ],
+             "r": 3.5999999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              27.29,
+              32.41
+             ],
+             "r": 3.675,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              79.06,
+              47.6
+             ],
+             "r": 3.75,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              29.91,
+              71.71
+             ],
+             "r": 3.825,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.15,
+              20.0
+             ],
+             "r": 3.8999999999999995,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              70.43,
+              72.53
+             ],
+             "r": 3.9749999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              19.31,
+              47.15
+             ],
+             "r": 4.05,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74.88,
+              31.13
+             ],
+             "r": 4.125,
+             "fill": "onInverseSurface"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 10 24",
+           "size": 24,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              46.31,
+              53.38
+             ],
+             "r": 1.275,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.62,
+              42.96
+             ],
+             "r": 1.3499999999999999,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              55.27,
+              56.87
+             ],
+             "r": 1.4249999999999998,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              40.15,
+              48.26
+             ],
+             "r": 1.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              59.43,
+              44.0
+             ],
+             "r": 1.575,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              46.82,
+              61.83
+             ],
+             "r": 1.65,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              43.9,
+              38.26
+             ],
+             "r": 1.725,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              63.28,
+              54.85
+             ],
+             "r": 1.7999999999999998,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              36.13,
+              55.72
+             ],
+             "r": 1.875,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              56.7,
+              35.68
+             ],
+             "r": 1.95,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              54.96,
+              65.82
+             ],
+             "r": 2.025,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              35.01,
+              41.31
+             ],
+             "r": 2.0999999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              67.61,
+              46.13
+             ],
+             "r": 2.175,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              39.24,
+              65.3
+             ],
+             "r": 2.25,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              47.51,
+              30.8
+             ],
+             "r": 2.325,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              65.29,
+              62.89
+             ],
+             "r": 2.4,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              29.4,
+              50.85
+             ],
+             "r": 2.4749999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              65.04,
+              35.04
+             ],
+             "r": 2.55,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              48.99,
+              71.77
+             ],
+             "r": 2.625,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              35.67,
+              32.83
+             ],
+             "r": 2.7,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              72.71,
+              53.06
+             ],
+             "r": 2.775,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              30.75,
+              63.39
+             ],
+             "r": 2.8499999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              55.27,
+              26.61
+             ],
+             "r": 2.925,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              62.18,
+              71.25
+             ],
+             "r": 3.0,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              26.18,
+              42.4
+             ],
+             "r": 3.075,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              73.15,
+              39.31
+             ],
+             "r": 3.15,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              39.97,
+              73.97
+             ],
+             "r": 3.2249999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              41.05,
+              25.1
+             ],
+             "r": 3.3,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              73.83,
+              62.53
+             ],
+             "r": 3.375,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              23.52,
+              56.98
+             ],
+             "r": 3.45,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              65.06,
+              26.59
+             ],
+             "r": 3.5249999999999995,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              54.79,
+              77.88
+             ],
+             "r": 3.5999999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              27.29,
+              32.41
+             ],
+             "r": 3.675,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              79.06,
+              47.6
+             ],
+             "r": 3.75,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              29.91,
+              71.71
+             ],
+             "r": 3.825,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.15,
+              20.0
+             ],
+             "r": 3.8999999999999995,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              70.43,
+              72.53
+             ],
+             "r": 3.9749999999999996,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              19.31,
+              47.15
+             ],
+             "r": 4.05,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74.88,
+              31.13
+             ],
+             "r": 4.125,
+             "fill": "onInverseSurface"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 11 Peers",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 11 Peers",
+       "label": "11. Peers",
+       "size": 120,
+       "bg": "tertiary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M30 33 L68 31 L50 70 Z",
+         "stroke": "tertiaryContainer",
+         "sw": 3,
+         "fill": "none"
+        },
+        {
+         "k": "rect",
+         "x": 20,
+         "y": 18,
+         "w": 20,
+         "h": 32,
+         "r": 5,
+         "fill": "onTertiary"
+        },
+        {
+         "k": "rect",
+         "x": 56,
+         "y": 21,
+         "w": 26,
+         "h": 18,
+         "r": 3,
+         "fill": "onTertiary"
+        },
+        {
+         "k": "path",
+         "d": "M62 44 L76 44",
+         "stroke": "onTertiary",
+         "sw": 4
+        },
+        {
+         "k": "rect",
+         "x": 37,
+         "y": 58,
+         "w": 26,
+         "h": 22,
+         "r": 4,
+         "fill": "onTertiary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          30,
+          44
+         ],
+         "r": 2,
+         "fill": "tertiary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "11. Peers",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Phone, laptop and tablet syncing directly with each other.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 11 40",
+           "size": 40,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M30 33 L68 31 L50 70 Z",
+             "stroke": "tertiaryContainer",
+             "sw": 3,
+             "fill": "none"
+            },
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 18,
+             "w": 20,
+             "h": 32,
+             "r": 5,
+             "fill": "onTertiary"
+            },
+            {
+             "k": "rect",
+             "x": 56,
+             "y": 21,
+             "w": 26,
+             "h": 18,
+             "r": 3,
+             "fill": "onTertiary"
+            },
+            {
+             "k": "path",
+             "d": "M62 44 L76 44",
+             "stroke": "onTertiary",
+             "sw": 4
+            },
+            {
+             "k": "rect",
+             "x": 37,
+             "y": 58,
+             "w": 26,
+             "h": 22,
+             "r": 4,
+             "fill": "onTertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              30,
+              44
+             ],
+             "r": 2,
+             "fill": "tertiary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 11 24",
+           "size": 24,
+           "bg": "tertiary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M30 33 L68 31 L50 70 Z",
+             "stroke": "tertiaryContainer",
+             "sw": 3,
+             "fill": "none"
+            },
+            {
+             "k": "rect",
+             "x": 20,
+             "y": 18,
+             "w": 20,
+             "h": 32,
+             "r": 5,
+             "fill": "onTertiary"
+            },
+            {
+             "k": "rect",
+             "x": 56,
+             "y": 21,
+             "w": 26,
+             "h": 18,
+             "r": 3,
+             "fill": "onTertiary"
+            },
+            {
+             "k": "path",
+             "d": "M62 44 L76 44",
+             "stroke": "onTertiary",
+             "sw": 4
+            },
+            {
+             "k": "rect",
+             "x": 37,
+             "y": 58,
+             "w": 26,
+             "h": 22,
+             "r": 4,
+             "fill": "onTertiary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              30,
+              44
+             ],
+             "r": 2,
+             "fill": "tertiary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 12 Book of ideas",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 12 Book of ideas",
+       "label": "12. Book of ideas",
+       "size": 120,
+       "bg": "primaryContainer",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M50 66 Q38 58 18 60 L18 82 Q38 80 50 88 Z",
+         "fill": "onPrimaryContainer"
+        },
+        {
+         "k": "path",
+         "d": "M50 66 Q62 58 82 60 L82 82 Q62 80 50 88 Z",
+         "fill": "onPrimaryContainer",
+         "opacity": 0.8
+        },
+        {
+         "k": "path",
+         "d": "M50 62 L34 40 L50 22 L68 36 L50 62",
+         "stroke": "primary",
+         "sw": 3
+        },
+        {
+         "k": "path",
+         "d": "M34 40 L68 36",
+         "stroke": "primary",
+         "sw": 3
+        },
+        {
+         "k": "circle",
+         "c": [
+          34,
+          40
+         ],
+         "r": 5.5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          22
+         ],
+         "r": 6.5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          68,
+          36
+         ],
+         "r": 5.5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          60
+         ],
+         "r": 4,
+         "fill": "primary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "12. Book of ideas",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A graph rising out of an open book.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 12 40",
+           "size": 40,
+           "bg": "primaryContainer",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 66 Q38 58 18 60 L18 82 Q38 80 50 88 Z",
+             "fill": "onPrimaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M50 66 Q62 58 82 60 L82 82 Q62 80 50 88 Z",
+             "fill": "onPrimaryContainer",
+             "opacity": 0.8
+            },
+            {
+             "k": "path",
+             "d": "M50 62 L34 40 L50 22 L68 36 L50 62",
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M34 40 L68 36",
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              34,
+              40
+             ],
+             "r": 5.5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              22
+             ],
+             "r": 6.5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              68,
+              36
+             ],
+             "r": 5.5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              60
+             ],
+             "r": 4,
+             "fill": "primary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 12 24",
+           "size": 24,
+           "bg": "primaryContainer",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 66 Q38 58 18 60 L18 82 Q38 80 50 88 Z",
+             "fill": "onPrimaryContainer"
+            },
+            {
+             "k": "path",
+             "d": "M50 66 Q62 58 82 60 L82 82 Q62 80 50 88 Z",
+             "fill": "onPrimaryContainer",
+             "opacity": 0.8
+            },
+            {
+             "k": "path",
+             "d": "M50 62 L34 40 L50 22 L68 36 L50 62",
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M34 40 L68 36",
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "circle",
+             "c": [
+              34,
+              40
+             ],
+             "r": 5.5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              22
+             ],
+             "r": 6.5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              68,
+              36
+             ],
+             "r": 5.5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              60
+             ],
+             "r": 4,
+             "fill": "primary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "w": "fill",
+   "name": "Row 4",
+   "c": [
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 13 Trail",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 13 Trail",
+       "label": "13. Trail",
+       "size": 120,
+       "bg": "inverseSurface",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          26,
+          26
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          26,
+          42
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          26,
+          58
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          26,
+          74
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          42,
+          26
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          42,
+          42
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          42,
+          58
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          42,
+          74
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          58,
+          26
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          58,
+          42
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          58,
+          58
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          58,
+          74
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          74,
+          26
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          74,
+          42
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          74,
+          58
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "circle",
+         "c": [
+          74,
+          74
+         ],
+         "r": 2.5,
+         "fill": "onInverseSurface",
+         "opacity": 0.45
+        },
+        {
+         "k": "path",
+         "d": "M26 74 L42 58 L42 42 L58 26 L74 42 L58 58",
+         "stroke": "inversePrimary",
+         "sw": 4
+        },
+        {
+         "k": "circle",
+         "c": [
+          26,
+          74
+         ],
+         "r": 5.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          42,
+          58
+         ],
+         "r": 5.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          42,
+          42
+         ],
+         "r": 5.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          58,
+          26
+         ],
+         "r": 5.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          74,
+          42
+         ],
+         "r": 5.5,
+         "fill": "onInverseSurface"
+        },
+        {
+         "k": "circle",
+         "c": [
+          58,
+          58
+         ],
+         "r": 5.5,
+         "fill": "onInverseSurface"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "13. Trail",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A path of thought through a grid of notes.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 13 40",
+           "size": 40,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              26,
+              26
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              42
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              58
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              74
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              26
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              42
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              58
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              74
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              26
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              42
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              58
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              74
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              26
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              42
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              58
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              74
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "path",
+             "d": "M26 74 L42 58 L42 42 L58 26 L74 42 L58 58",
+             "stroke": "inversePrimary",
+             "sw": 4
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              74
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              58
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              42
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              26
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              42
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              58
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 13 24",
+           "size": 24,
+           "bg": "inverseSurface",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              26,
+              26
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              42
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              58
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              74
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              26
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              42
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              58
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              74
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              26
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              42
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              58
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              74
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              26
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              42
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              58
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              74
+             ],
+             "r": 2.5,
+             "fill": "onInverseSurface",
+             "opacity": 0.45
+            },
+            {
+             "k": "path",
+             "d": "M26 74 L42 58 L42 42 L58 26 L74 42 L58 58",
+             "stroke": "inversePrimary",
+             "sw": 4
+            },
+            {
+             "k": "circle",
+             "c": [
+              26,
+              74
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              58
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              42,
+              42
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              26
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              74,
+              42
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            },
+            {
+             "k": "circle",
+             "c": [
+              58,
+              58
+             ],
+             "r": 5.5,
+             "fill": "onInverseSurface"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 14 Ring",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 14 Ring",
+       "label": "14. Ring",
+       "size": 120,
+       "bg": "surfaceContainerLowest",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          50,
+          50
+         ],
+         "r": 30,
+         "stroke": "primary",
+         "sw": 3
+        },
+        {
+         "k": "path",
+         "d": "M50 20 L71.21 71.21",
+         "stroke": "tertiary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M80 50 L28.79 71.21",
+         "stroke": "tertiary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M50 80 L28.79 28.79",
+         "stroke": "tertiary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M20 50 L71.21 28.79",
+         "stroke": "tertiary",
+         "sw": 2.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          20.0
+         ],
+         "r": 5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          71.21,
+          28.79
+         ],
+         "r": 5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          80.0,
+          50.0
+         ],
+         "r": 5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          71.21,
+          71.21
+         ],
+         "r": 5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50.0,
+          80.0
+         ],
+         "r": 5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          28.79,
+          71.21
+         ],
+         "r": 5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          20.0,
+          50.0
+         ],
+         "r": 5,
+         "fill": "primary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          28.79,
+          28.79
+         ],
+         "r": 5,
+         "fill": "primary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "14. Ring",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A ring of equal peers with shortcut links across it.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 14 40",
+           "size": 40,
+           "bg": "surfaceContainerLowest",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 30,
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M50 20 L71.21 71.21",
+             "stroke": "tertiary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M80 50 L28.79 71.21",
+             "stroke": "tertiary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M50 80 L28.79 28.79",
+             "stroke": "tertiary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M20 50 L71.21 28.79",
+             "stroke": "tertiary",
+             "sw": 2.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              20.0
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              71.21,
+              28.79
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              80.0,
+              50.0
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              71.21,
+              71.21
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              80.0
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              28.79,
+              71.21
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              20.0,
+              50.0
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              28.79,
+              28.79
+             ],
+             "r": 5,
+             "fill": "primary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 14 24",
+           "size": 24,
+           "bg": "surfaceContainerLowest",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 30,
+             "stroke": "primary",
+             "sw": 3
+            },
+            {
+             "k": "path",
+             "d": "M50 20 L71.21 71.21",
+             "stroke": "tertiary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M80 50 L28.79 71.21",
+             "stroke": "tertiary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M50 80 L28.79 28.79",
+             "stroke": "tertiary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M20 50 L71.21 28.79",
+             "stroke": "tertiary",
+             "sw": 2.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              20.0
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              71.21,
+              28.79
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              80.0,
+              50.0
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              71.21,
+              71.21
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              80.0
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              28.79,
+              71.21
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              20.0,
+              50.0
+             ],
+             "r": 5,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              28.79,
+              28.79
+             ],
+             "r": 5,
+             "fill": "primary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 15 Note cards",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 15 Note cards",
+       "label": "15. Note cards",
+       "size": 120,
+       "bg": "secondary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M33 29 L69 47 L39 73 Z",
+         "stroke": "primaryContainer",
+         "sw": 3,
+         "fill": "none"
+        },
+        {
+         "k": "rect",
+         "x": 18,
+         "y": 18,
+         "w": 30,
+         "h": 22,
+         "r": 4,
+         "fill": "onSecondary"
+        },
+        {
+         "k": "rect",
+         "x": 54,
+         "y": 36,
+         "w": 30,
+         "h": 22,
+         "r": 4,
+         "fill": "onSecondary"
+        },
+        {
+         "k": "rect",
+         "x": 24,
+         "y": 62,
+         "w": 30,
+         "h": 22,
+         "r": 4,
+         "fill": "onSecondary"
+        },
+        {
+         "k": "path",
+         "d": "M24 26 L40 26",
+         "stroke": "secondary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M60 44 L76 44",
+         "stroke": "secondary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M30 70 L46 70",
+         "stroke": "secondary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M24 32 L34 32",
+         "stroke": "secondary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M60 50 L70 50",
+         "stroke": "secondary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M30 76 L40 76",
+         "stroke": "secondary",
+         "sw": 2.5
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "15. Note cards",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "Three note cards linked into a triangle.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 15 40",
+           "size": 40,
+           "bg": "secondary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M33 29 L69 47 L39 73 Z",
+             "stroke": "primaryContainer",
+             "sw": 3,
+             "fill": "none"
+            },
+            {
+             "k": "rect",
+             "x": 18,
+             "y": 18,
+             "w": 30,
+             "h": 22,
+             "r": 4,
+             "fill": "onSecondary"
+            },
+            {
+             "k": "rect",
+             "x": 54,
+             "y": 36,
+             "w": 30,
+             "h": 22,
+             "r": 4,
+             "fill": "onSecondary"
+            },
+            {
+             "k": "rect",
+             "x": 24,
+             "y": 62,
+             "w": 30,
+             "h": 22,
+             "r": 4,
+             "fill": "onSecondary"
+            },
+            {
+             "k": "path",
+             "d": "M24 26 L40 26",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M60 44 L76 44",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M30 70 L46 70",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M24 32 L34 32",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M60 50 L70 50",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M30 76 L40 76",
+             "stroke": "secondary",
+             "sw": 2.5
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 15 24",
+           "size": 24,
+           "bg": "secondary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M33 29 L69 47 L39 73 Z",
+             "stroke": "primaryContainer",
+             "sw": 3,
+             "fill": "none"
+            },
+            {
+             "k": "rect",
+             "x": 18,
+             "y": 18,
+             "w": 30,
+             "h": 22,
+             "r": 4,
+             "fill": "onSecondary"
+            },
+            {
+             "k": "rect",
+             "x": 54,
+             "y": 36,
+             "w": 30,
+             "h": 22,
+             "r": 4,
+             "fill": "onSecondary"
+            },
+            {
+             "k": "rect",
+             "x": 24,
+             "y": 62,
+             "w": 30,
+             "h": 22,
+             "r": 4,
+             "fill": "onSecondary"
+            },
+            {
+             "k": "path",
+             "d": "M24 26 L40 26",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M60 44 L76 44",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M30 70 L46 70",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M24 32 L34 32",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M60 50 L70 50",
+             "stroke": "secondary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M30 76 L40 76",
+             "stroke": "secondary",
+             "sw": 2.5
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "dir": "h",
+     "name": "Idea 16 Globe",
+     "w": "fill",
+     "gap": "s12",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo 16 Globe",
+       "label": "16. Globe",
+       "size": 120,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "circle",
+         "c": [
+          50,
+          50
+         ],
+         "r": 30,
+         "stroke": "onPrimary",
+         "sw": 3.5
+        },
+        {
+         "k": "path",
+         "d": "M64 50 C64 66.57 57.73 80 50 80 C42.27 80 36 66.57 36 50 C36 33.43 42.27 20 50 20 C57.73 20 64 33.43 64 50 Z",
+         "stroke": "onPrimary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M20 50 L80 50",
+         "stroke": "onPrimary",
+         "sw": 2.5
+        },
+        {
+         "k": "path",
+         "d": "M80 50 C80 55.52 66.57 60 50 60 C33.43 60 20 55.52 20 50 C20 44.48 33.43 40 50 40 C66.57 40 80 44.48 80 50 Z",
+         "stroke": "onPrimary",
+         "sw": 2,
+         "opacity": 0.5
+        },
+        {
+         "k": "circle",
+         "c": [
+          36,
+          50
+         ],
+         "r": 4.5,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          64,
+          50
+         ],
+         "r": 4.5,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          20
+         ],
+         "r": 4.5,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          80
+         ],
+         "r": 4.5,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          26.5,
+          43
+         ],
+         "r": 4.5,
+         "fill": "inversePrimary"
+        },
+        {
+         "k": "circle",
+         "c": [
+          73.5,
+          57
+         ],
+         "r": 4.5,
+         "fill": "inversePrimary"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "16. Globe",
+         "style": "titleSmall"
+        },
+        {
+         "t": "text",
+         "v": "A world of notes, connected anywhere on it.",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "gap": "s8",
+         "cross": "max",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Logo 16 40",
+           "size": 40,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 30,
+             "stroke": "onPrimary",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M64 50 C64 66.57 57.73 80 50 80 C42.27 80 36 66.57 36 50 C36 33.43 42.27 20 50 20 C57.73 20 64 33.43 64 50 Z",
+             "stroke": "onPrimary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M20 50 L80 50",
+             "stroke": "onPrimary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M80 50 C80 55.52 66.57 60 50 60 C33.43 60 20 55.52 20 50 C20 44.48 33.43 40 50 40 C66.57 40 80 44.48 80 50 Z",
+             "stroke": "onPrimary",
+             "sw": 2,
+             "opacity": 0.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              36,
+              50
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              64,
+              50
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              20
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              80
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              26.5,
+              43
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              73.5,
+              57
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            }
+           ]
+          },
+          {
+           "t": "logo",
+           "name": "Logo 16 24",
+           "size": 24,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "circle",
+             "c": [
+              50,
+              50
+             ],
+             "r": 30,
+             "stroke": "onPrimary",
+             "sw": 3.5
+            },
+            {
+             "k": "path",
+             "d": "M64 50 C64 66.57 57.73 80 50 80 C42.27 80 36 66.57 36 50 C36 33.43 42.27 20 50 20 C57.73 20 64 33.43 64 50 Z",
+             "stroke": "onPrimary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M20 50 L80 50",
+             "stroke": "onPrimary",
+             "sw": 2.5
+            },
+            {
+             "k": "path",
+             "d": "M80 50 C80 55.52 66.57 60 50 60 C33.43 60 20 55.52 20 50 C20 44.48 33.43 40 50 40 C66.57 40 80 44.48 80 50 Z",
+             "stroke": "onPrimary",
+             "sw": 2,
+             "opacity": 0.5
+            },
+            {
+             "k": "circle",
+             "c": [
+              36,
+              50
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              64,
+              50
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              20
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              80
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              26.5,
+              43
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              73.5,
+              57
+             ],
+             "r": 4.5,
+             "fill": "inversePrimary"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

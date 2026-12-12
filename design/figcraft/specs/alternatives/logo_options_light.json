@@ -1,0 +1,878 @@
+{
+ "name": "App logo options · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "size": "desktop",
+ "source": "docs/brand/tylog-app-icon.png (current icon)",
+ "slot": 18,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "TyLog app logo",
+   "sub": "Four options, each at 192, 48 and 24 px"
+  }
+ ],
+ "pad": "s24",
+ "body": [
+  {
+   "t": "row",
+   "gap": "s24",
+   "w": "fill",
+   "c": [
+    {
+     "t": "card",
+     "name": "Option A",
+     "w": "fill",
+     "gap": "s16",
+     "pad": "s24",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo A 192",
+       "size": 192,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M24 27 L76 27",
+         "stroke": "onPrimary",
+         "sw": 10,
+         "name": "Heading"
+        },
+        {
+         "k": "path",
+         "d": "M42 27 L42 75",
+         "stroke": "onPrimary",
+         "sw": 5,
+         "name": "Timeline"
+        },
+        {
+         "k": "circle",
+         "c": [
+          42,
+          50
+         ],
+         "r": 6.5,
+         "fill": "onPrimary",
+         "name": "Entry 1"
+        },
+        {
+         "k": "circle",
+         "c": [
+          42,
+          72
+         ],
+         "r": 6.5,
+         "fill": "onPrimary",
+         "name": "Entry 2"
+        },
+        {
+         "k": "path",
+         "d": "M55 50 L74 50",
+         "stroke": "inversePrimary",
+         "sw": 5,
+         "name": "Entry 1 text"
+        },
+        {
+         "k": "path",
+         "d": "M55 72 L67 72",
+         "stroke": "inversePrimary",
+         "sw": 5,
+         "name": "Entry 2 text"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "max",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Logo A 48",
+         "size": 48,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M24 27 L76 27",
+           "stroke": "onPrimary",
+           "sw": 10,
+           "name": "Heading"
+          },
+          {
+           "k": "path",
+           "d": "M42 27 L42 75",
+           "stroke": "onPrimary",
+           "sw": 5,
+           "name": "Timeline"
+          },
+          {
+           "k": "circle",
+           "c": [
+            42,
+            50
+           ],
+           "r": 6.5,
+           "fill": "onPrimary",
+           "name": "Entry 1"
+          },
+          {
+           "k": "circle",
+           "c": [
+            42,
+            72
+           ],
+           "r": 6.5,
+           "fill": "onPrimary",
+           "name": "Entry 2"
+          },
+          {
+           "k": "path",
+           "d": "M55 50 L74 50",
+           "stroke": "inversePrimary",
+           "sw": 5,
+           "name": "Entry 1 text"
+          },
+          {
+           "k": "path",
+           "d": "M55 72 L67 72",
+           "stroke": "inversePrimary",
+           "sw": 5,
+           "name": "Entry 2 text"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Logo A 24",
+         "size": 24,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M24 27 L76 27",
+           "stroke": "onPrimary",
+           "sw": 10,
+           "name": "Heading"
+          },
+          {
+           "k": "path",
+           "d": "M42 27 L42 75",
+           "stroke": "onPrimary",
+           "sw": 5,
+           "name": "Timeline"
+          },
+          {
+           "k": "circle",
+           "c": [
+            42,
+            50
+           ],
+           "r": 6.5,
+           "fill": "onPrimary",
+           "name": "Entry 1"
+          },
+          {
+           "k": "circle",
+           "c": [
+            42,
+            72
+           ],
+           "r": 6.5,
+           "fill": "onPrimary",
+           "name": "Entry 2"
+          },
+          {
+           "k": "path",
+           "d": "M55 50 L74 50",
+           "stroke": "inversePrimary",
+           "sw": 5,
+           "name": "Entry 1 text"
+          },
+          {
+           "k": "path",
+           "d": "M55 72 L67 72",
+           "stroke": "inversePrimary",
+           "sw": 5,
+           "name": "Entry 2 text"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "A · Timeline T",
+       "style": "titleMedium",
+       "align": "center"
+      },
+      {
+       "t": "text",
+       "v": "The T is a heading; its stem is a daily log with entries.",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "align": "center",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Option B",
+     "w": "fill",
+     "gap": "s16",
+     "pad": "s24",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo B 192",
+       "size": 192,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M32 16 L60 16 L76 32 L76 78 Q76 84 70 84 L32 84 Q26 84 26 78 L26 22 Q26 16 32 16 Z",
+         "fill": "onPrimary",
+         "name": "Page"
+        },
+        {
+         "k": "path",
+         "d": "M60 16 L60 27 Q60 32 65 32 L76 32 Z",
+         "fill": "inversePrimary",
+         "name": "Fold"
+        },
+        {
+         "k": "path",
+         "d": "M45 38 L41 68",
+         "stroke": "primary",
+         "sw": 5.5,
+         "name": "Hash 1"
+        },
+        {
+         "k": "path",
+         "d": "M58 38 L54 68",
+         "stroke": "primary",
+         "sw": 5.5,
+         "name": "Hash 2"
+        },
+        {
+         "k": "path",
+         "d": "M35 48 L63 48",
+         "stroke": "primary",
+         "sw": 5.5,
+         "name": "Hash 3"
+        },
+        {
+         "k": "path",
+         "d": "M34 59 L62 59",
+         "stroke": "primary",
+         "sw": 5.5,
+         "name": "Hash 4"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "max",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Logo B 48",
+         "size": 48,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M32 16 L60 16 L76 32 L76 78 Q76 84 70 84 L32 84 Q26 84 26 78 L26 22 Q26 16 32 16 Z",
+           "fill": "onPrimary",
+           "name": "Page"
+          },
+          {
+           "k": "path",
+           "d": "M60 16 L60 27 Q60 32 65 32 L76 32 Z",
+           "fill": "inversePrimary",
+           "name": "Fold"
+          },
+          {
+           "k": "path",
+           "d": "M45 38 L41 68",
+           "stroke": "primary",
+           "sw": 5.5,
+           "name": "Hash 1"
+          },
+          {
+           "k": "path",
+           "d": "M58 38 L54 68",
+           "stroke": "primary",
+           "sw": 5.5,
+           "name": "Hash 2"
+          },
+          {
+           "k": "path",
+           "d": "M35 48 L63 48",
+           "stroke": "primary",
+           "sw": 5.5,
+           "name": "Hash 3"
+          },
+          {
+           "k": "path",
+           "d": "M34 59 L62 59",
+           "stroke": "primary",
+           "sw": 5.5,
+           "name": "Hash 4"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Logo B 24",
+         "size": 24,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M32 16 L60 16 L76 32 L76 78 Q76 84 70 84 L32 84 Q26 84 26 78 L26 22 Q26 16 32 16 Z",
+           "fill": "onPrimary",
+           "name": "Page"
+          },
+          {
+           "k": "path",
+           "d": "M60 16 L60 27 Q60 32 65 32 L76 32 Z",
+           "fill": "inversePrimary",
+           "name": "Fold"
+          },
+          {
+           "k": "path",
+           "d": "M45 38 L41 68",
+           "stroke": "primary",
+           "sw": 5.5,
+           "name": "Hash 1"
+          },
+          {
+           "k": "path",
+           "d": "M58 38 L54 68",
+           "stroke": "primary",
+           "sw": 5.5,
+           "name": "Hash 2"
+          },
+          {
+           "k": "path",
+           "d": "M35 48 L63 48",
+           "stroke": "primary",
+           "sw": 5.5,
+           "name": "Hash 3"
+          },
+          {
+           "k": "path",
+           "d": "M34 59 L62 59",
+           "stroke": "primary",
+           "sw": 5.5,
+           "name": "Hash 4"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "B · Typst page",
+       "style": "titleMedium",
+       "align": "center"
+      },
+      {
+       "t": "text",
+       "v": "A note page with Typst's # mark: plain-text markup you own.",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "align": "center",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Option C",
+     "w": "fill",
+     "gap": "s16",
+     "pad": "s24",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo C 192",
+       "size": 192,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "path",
+         "d": "M25 50 Q25 76 50 76",
+         "stroke": "inversePrimary",
+         "sw": 4.5,
+         "name": "Backlink"
+        },
+        {
+         "k": "path",
+         "d": "M25 28 L75 28",
+         "stroke": "onPrimary",
+         "sw": 5,
+         "name": "Link top"
+        },
+        {
+         "k": "path",
+         "d": "M50 28 L50 76",
+         "stroke": "onPrimary",
+         "sw": 5,
+         "name": "Link stem"
+        },
+        {
+         "k": "path",
+         "d": "M25 28 L25 50",
+         "stroke": "inversePrimary",
+         "sw": 4.5,
+         "name": "Backlink start"
+        },
+        {
+         "k": "circle",
+         "c": [
+          25,
+          28
+         ],
+         "r": 8,
+         "fill": "onPrimary",
+         "name": "Note L"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          28
+         ],
+         "r": 9.5,
+         "fill": "onPrimary",
+         "name": "Note top"
+        },
+        {
+         "k": "circle",
+         "c": [
+          75,
+          28
+         ],
+         "r": 8,
+         "fill": "onPrimary",
+         "name": "Note R"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          52
+         ],
+         "r": 6,
+         "fill": "inversePrimary",
+         "name": "Note mid"
+        },
+        {
+         "k": "circle",
+         "c": [
+          50,
+          76
+         ],
+         "r": 8,
+         "fill": "onPrimary",
+         "name": "Note bottom"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "max",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Logo C 48",
+         "size": 48,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M25 50 Q25 76 50 76",
+           "stroke": "inversePrimary",
+           "sw": 4.5,
+           "name": "Backlink"
+          },
+          {
+           "k": "path",
+           "d": "M25 28 L75 28",
+           "stroke": "onPrimary",
+           "sw": 5,
+           "name": "Link top"
+          },
+          {
+           "k": "path",
+           "d": "M50 28 L50 76",
+           "stroke": "onPrimary",
+           "sw": 5,
+           "name": "Link stem"
+          },
+          {
+           "k": "path",
+           "d": "M25 28 L25 50",
+           "stroke": "inversePrimary",
+           "sw": 4.5,
+           "name": "Backlink start"
+          },
+          {
+           "k": "circle",
+           "c": [
+            25,
+            28
+           ],
+           "r": 8,
+           "fill": "onPrimary",
+           "name": "Note L"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            28
+           ],
+           "r": 9.5,
+           "fill": "onPrimary",
+           "name": "Note top"
+          },
+          {
+           "k": "circle",
+           "c": [
+            75,
+            28
+           ],
+           "r": 8,
+           "fill": "onPrimary",
+           "name": "Note R"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            52
+           ],
+           "r": 6,
+           "fill": "inversePrimary",
+           "name": "Note mid"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            76
+           ],
+           "r": 8,
+           "fill": "onPrimary",
+           "name": "Note bottom"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Logo C 24",
+         "size": 24,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M25 50 Q25 76 50 76",
+           "stroke": "inversePrimary",
+           "sw": 4.5,
+           "name": "Backlink"
+          },
+          {
+           "k": "path",
+           "d": "M25 28 L75 28",
+           "stroke": "onPrimary",
+           "sw": 5,
+           "name": "Link top"
+          },
+          {
+           "k": "path",
+           "d": "M50 28 L50 76",
+           "stroke": "onPrimary",
+           "sw": 5,
+           "name": "Link stem"
+          },
+          {
+           "k": "path",
+           "d": "M25 28 L25 50",
+           "stroke": "inversePrimary",
+           "sw": 4.5,
+           "name": "Backlink start"
+          },
+          {
+           "k": "circle",
+           "c": [
+            25,
+            28
+           ],
+           "r": 8,
+           "fill": "onPrimary",
+           "name": "Note L"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            28
+           ],
+           "r": 9.5,
+           "fill": "onPrimary",
+           "name": "Note top"
+          },
+          {
+           "k": "circle",
+           "c": [
+            75,
+            28
+           ],
+           "r": 8,
+           "fill": "onPrimary",
+           "name": "Note R"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            52
+           ],
+           "r": 6,
+           "fill": "inversePrimary",
+           "name": "Note mid"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            76
+           ],
+           "r": 8,
+           "fill": "onPrimary",
+           "name": "Note bottom"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "C · Linked T",
+       "style": "titleMedium",
+       "align": "center"
+      },
+      {
+       "t": "text",
+       "v": "Today's graph, simplified: notes joined into a T, with one backlink.",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "align": "center",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Option D",
+     "w": "fill",
+     "gap": "s16",
+     "pad": "s24",
+     "cross": "center",
+     "c": [
+      {
+       "t": "logo",
+       "name": "Logo D 192",
+       "size": 192,
+       "bg": "primary",
+       "shapes": [
+        {
+         "k": "rect",
+         "x": 38,
+         "y": 14,
+         "w": 40,
+         "h": 52,
+         "r": 7,
+         "fill": "inversePrimary",
+         "opacity": 0.55,
+         "name": "Day 3"
+        },
+        {
+         "k": "rect",
+         "x": 30,
+         "y": 22,
+         "w": 42,
+         "h": 56,
+         "r": 7,
+         "fill": "inversePrimary",
+         "name": "Day 2"
+        },
+        {
+         "k": "rect",
+         "x": 22,
+         "y": 30,
+         "w": 44,
+         "h": 56,
+         "r": 8,
+         "fill": "onPrimary",
+         "name": "Today"
+        },
+        {
+         "k": "path",
+         "d": "M32 44 L56 44",
+         "stroke": "primary",
+         "sw": 7,
+         "name": "T bar"
+        },
+        {
+         "k": "path",
+         "d": "M44 44 L44 74",
+         "stroke": "primary",
+         "sw": 7,
+         "name": "T stem"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "max",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Logo D 48",
+         "size": 48,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "rect",
+           "x": 38,
+           "y": 14,
+           "w": 40,
+           "h": 52,
+           "r": 7,
+           "fill": "inversePrimary",
+           "opacity": 0.55,
+           "name": "Day 3"
+          },
+          {
+           "k": "rect",
+           "x": 30,
+           "y": 22,
+           "w": 42,
+           "h": 56,
+           "r": 7,
+           "fill": "inversePrimary",
+           "name": "Day 2"
+          },
+          {
+           "k": "rect",
+           "x": 22,
+           "y": 30,
+           "w": 44,
+           "h": 56,
+           "r": 8,
+           "fill": "onPrimary",
+           "name": "Today"
+          },
+          {
+           "k": "path",
+           "d": "M32 44 L56 44",
+           "stroke": "primary",
+           "sw": 7,
+           "name": "T bar"
+          },
+          {
+           "k": "path",
+           "d": "M44 44 L44 74",
+           "stroke": "primary",
+           "sw": 7,
+           "name": "T stem"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Logo D 24",
+         "size": 24,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "rect",
+           "x": 38,
+           "y": 14,
+           "w": 40,
+           "h": 52,
+           "r": 7,
+           "fill": "inversePrimary",
+           "opacity": 0.55,
+           "name": "Day 3"
+          },
+          {
+           "k": "rect",
+           "x": 30,
+           "y": 22,
+           "w": 42,
+           "h": 56,
+           "r": 7,
+           "fill": "inversePrimary",
+           "name": "Day 2"
+          },
+          {
+           "k": "rect",
+           "x": 22,
+           "y": 30,
+           "w": 44,
+           "h": 56,
+           "r": 8,
+           "fill": "onPrimary",
+           "name": "Today"
+          },
+          {
+           "k": "path",
+           "d": "M32 44 L56 44",
+           "stroke": "primary",
+           "sw": 7,
+           "name": "T bar"
+          },
+          {
+           "k": "path",
+           "d": "M44 44 L44 74",
+           "stroke": "primary",
+           "sw": 7,
+           "name": "T stem"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "D · Day stack",
+       "style": "titleMedium",
+       "align": "center"
+      },
+      {
+       "t": "text",
+       "v": "Journal days stacked; today's page on top carries the T.",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "align": "center",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
