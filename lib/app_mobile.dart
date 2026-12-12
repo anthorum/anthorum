@@ -491,6 +491,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// (Repo map); loaded once per vault and after a map update.
   RepoPathIndex? _repoPaths;
   Object? _repoPathsVault;
+
+  Future<void> _loadRepoPaths(Vault v) async {
+    final index = await loadRepoPathIndex(v.storage);
+    if (!mounted || !identical(_repoPathsVault, v)) return;
+    setState(() => _repoPaths = index);
+  }
+
   String? _searchRevealQuery;
   int? _searchRevealOffset;
   String? _partsSource;

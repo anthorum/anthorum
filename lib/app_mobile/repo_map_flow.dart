@@ -29,12 +29,6 @@ extension _RepoMapFlow on _HomeScreenState {
     return _repoPaths?.mentionsIn(text) ?? const [];
   }
 
-  Future<void> _loadRepoPaths(Vault v) async {
-    final index = await loadRepoPathIndex(v.storage);
-    if (!mounted || !identical(_repoPathsVault, v)) return;
-    setState(() => _repoPaths = index);
-  }
-
   /// A strip above a note that names files of a mapped repository by path,
   /// opening the map with those files listed first.
   Widget _namedFilesStrip(GitHubRepoRef repo, List<RepoFileMention> named) =>
