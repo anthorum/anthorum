@@ -1,0 +1,518 @@
+{
+ "name": "App icon · Dark",
+ "page": "Alternatives",
+ "mode": "dark",
+ "size": "desktop",
+ "source": "docs/brand (app_icon.py renders every platform icon from the \"App icon\" node)",
+ "slot": 35,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "TyLog app icon: Spore",
+   "sub": "Source of the shipped icons; run design/figcraft/app_icon.py after a change"
+  }
+ ],
+ "pad": "s24",
+ "gap": "s24",
+ "body": [
+  {
+   "t": "row",
+   "gap": "s24",
+   "cross": "max",
+   "w": "fill",
+   "c": [
+    {
+     "t": "logo",
+     "name": "App icon",
+     "size": 512,
+     "bg": "primary",
+     "shapes": [
+      {
+       "k": "path",
+       "d": "M50 52 Q39.71 39.82 24.02 37",
+       "stroke": "onPrimary",
+       "sw": 8
+      },
+      {
+       "k": "path",
+       "d": "M50 52 Q65.69 49.18 75.98 37",
+       "stroke": "onPrimary",
+       "sw": 8
+      },
+      {
+       "k": "path",
+       "d": "M50 52 Q44.6 67 50 82",
+       "stroke": "onPrimary",
+       "sw": 8
+      },
+      {
+       "k": "circle",
+       "c": [
+        24.02,
+        37.0
+       ],
+       "r": 7,
+       "fill": "onPrimary"
+      },
+      {
+       "k": "circle",
+       "c": [
+        75.98,
+        37.0
+       ],
+       "r": 7,
+       "fill": "onPrimary"
+      },
+      {
+       "k": "circle",
+       "c": [
+        50.0,
+        82.0
+       ],
+       "r": 7,
+       "fill": "onPrimary"
+      },
+      {
+       "k": "circle",
+       "c": [
+        50,
+        52
+       ],
+       "r": 12,
+       "fill": "inversePrimary"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s16",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "max",
+       "c": [
+        {
+         "t": "logo",
+         "name": "App icon 128",
+         "size": 128,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M50 52 Q39.71 39.82 24.02 37",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "path",
+           "d": "M50 52 Q65.69 49.18 75.98 37",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "path",
+           "d": "M50 52 Q44.6 67 50 82",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "circle",
+           "c": [
+            24.02,
+            37.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            75.98,
+            37.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50.0,
+            82.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            52
+           ],
+           "r": 12,
+           "fill": "inversePrimary"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "App icon 64",
+         "size": 64,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M50 52 Q39.71 39.82 24.02 37",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "path",
+           "d": "M50 52 Q65.69 49.18 75.98 37",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "path",
+           "d": "M50 52 Q44.6 67 50 82",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "circle",
+           "c": [
+            24.02,
+            37.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            75.98,
+            37.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50.0,
+            82.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            52
+           ],
+           "r": 12,
+           "fill": "inversePrimary"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "App icon 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M50 52 Q39.71 39.82 24.02 37",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "path",
+           "d": "M50 52 Q65.69 49.18 75.98 37",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "path",
+           "d": "M50 52 Q44.6 67 50 82",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "circle",
+           "c": [
+            24.02,
+            37.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            75.98,
+            37.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50.0,
+            82.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            52
+           ],
+           "r": 12,
+           "fill": "inversePrimary"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "App icon 16",
+         "size": 16,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "d": "M50 52 Q39.71 39.82 24.02 37",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "path",
+           "d": "M50 52 Q65.69 49.18 75.98 37",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "path",
+           "d": "M50 52 Q44.6 67 50 82",
+           "stroke": "onPrimary",
+           "sw": 8
+          },
+          {
+           "k": "circle",
+           "c": [
+            24.02,
+            37.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            75.98,
+            37.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50.0,
+            82.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "c": [
+            50,
+            52
+           ],
+           "r": 12,
+           "fill": "inversePrimary"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "Spore: a hub of notes with three threads to other notes. Knowledge graph, decentralised, no single centre.",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      },
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "max",
+       "c": [
+        {
+         "t": "col",
+         "gap": "s8",
+         "cross": "center",
+         "w": "hug",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Android foreground",
+           "size": 128,
+           "bg": "surfaceContainerHigh",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 52 Q39.71 39.82 24.02 37",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q65.69 49.18 75.98 37",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q44.6 67 50 82",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              24.02,
+              37.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              75.98,
+              37.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              82.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              52
+             ],
+             "r": 12,
+             "fill": "inversePrimary"
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "Android foreground",
+           "style": "labelMedium",
+           "w": "hug"
+          }
+         ]
+        },
+        {
+         "t": "col",
+         "gap": "s8",
+         "cross": "center",
+         "w": "hug",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Round mask",
+           "size": 128,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "d": "M50 52 Q39.71 39.82 24.02 37",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q65.69 49.18 75.98 37",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "path",
+             "d": "M50 52 Q44.6 67 50 82",
+             "stroke": "onPrimary",
+             "sw": 8
+            },
+            {
+             "k": "circle",
+             "c": [
+              24.02,
+              37.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              75.98,
+              37.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50.0,
+              82.0
+             ],
+             "r": 7,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "c": [
+              50,
+              52
+             ],
+             "r": 12,
+             "fill": "inversePrimary"
+            }
+           ],
+           "corner": 0.5
+          },
+          {
+           "t": "text",
+           "v": "Round mask",
+           "style": "labelMedium",
+           "w": "hug"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

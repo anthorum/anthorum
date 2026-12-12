@@ -113,6 +113,13 @@ Each is used in three or more frames (light and dark count separately).
 | `recordcard` | `title`, `fields` (field keys), `style` (`notion`), `selected`, `check`, `lock` | title plus fields. Native: card with hairline outline (selected: primary outline, secondaryContainer fill). Notion: no outline, hairline divider below. `check` adds a checkbox before the title (bulk selection) |
 | `gridtable` | `cols` ([{title, w, pin, lock, greyed}]), `rows` (lists of cells: text, a node, or a list of nodes), `lines` (1, 2, 3 or `auto`) | header row plus rows. `lines` fixes the row height (min 48) and clips text to that many lines; `auto` lets cells wrap and grow. `pin: true` closes the first column with a hairline. A last column with `w: fill` takes the rest, so cells wrap inside the page width |
 
+## App icon
+
+`specs/alternatives/app_icon_{light,dark}.json` hold the shipped app icon (Spore, chosen 2026-12-12) as the `logo` node
+named "App icon". After changing it, run `uv run --no-project --with pillow python design/figcraft/app_icon.py`: it renders
+`docs/brand/*` and every platform icon (iOS, macOS, Android incl. adaptive foreground and themed monochrome, Windows
+`.ico`) from that node, so the frame and the shipped icons stay the same.
+
 ## Components
 
 Pages: Databases, Main pages, Notes, Sheets & Dialogs, Components, Foundations. There is no component-instance library: the
