@@ -16,7 +16,45 @@ extension _RepoMapFlow on _HomeScreenState {
     ),
   );
 
-  Future<void> _openRepoMap(GitHubRepoRef repo) async {
+  /// Files of mapped repositories that [text] names by path. Starts loading
+  /// the vault's path index on first use and rebuilds when it is ready.
+  List<RepoFileMention> _filesNamedInNote(Vault? v, String text) {
+    if (v == null) return const [];
+    if (!identical(_repoPathsVault, v)) {
+      _repoPathsVault = v;
+      _repoPaths = null;
+      unawaited(_loadRepoPaths(v));
+      return const [];
+    }
+    return _repoPaths?.mentionsIn(text) ?? const [];
+  }
+
+  /// A strip above a note that names files of a mapped repository by path,
+  /// opening the map with those files listed first.
+  Widget _namedFilesStrip(GitHubRepoRef repo, List<RepoFileMention> named) =>
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: kSpace12),
+          child: TextButton.icon(
+            key: ValueKey('note-named-files-${repo.slug}'),
+            onPressed: () => unawaited(_openRepoMap(repo, named: named)),
+            icon: const Icon(
+              Icons.insert_drive_file_outlined,
+              size: kIconSmall,
+            ),
+            label: Text(
+              'Names ${named.length} ${named.length == 1 ? 'file' : 'files'} '
+              'in ${repo.slug}',
+            ),
+          ),
+        ),
+      );
+
+  Future<void> _openRepoMap(
+    GitHubRepoRef repo, {
+    List<RepoFileMention> named = const [],
+  }) async {
     final v = vault;
     if (v == null) return;
     final saved = await readSavedRepoMap(v.storage, repo);
@@ -29,6 +67,7 @@ extension _RepoMapFlow on _HomeScreenState {
             repo: repo,
             map: saved,
             notes: notesAboutRepo(index?.notes ?? const [], repo),
+            named: named,
             onOpenUrl: _openUrl,
             onOpenNote: (note) {
               Navigator.pop(context);
@@ -44,6 +83,7 @@ extension _RepoMapFlow on _HomeScreenState {
               if (written != null && identical(vault, v)) {
                 v.restoreWriteMarkers(written, stale: false, pendingSync: true);
                 workspace.queueCloudSync();
+                unawaited(_loadRepoPaths(v));
               }
               return map;
             },

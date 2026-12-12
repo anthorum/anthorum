@@ -30,3 +30,10 @@ So the first slice is: a clipped GitHub page or a project with `github` leads to
 - Map quality is unmeasured. Declarations and imports come from line rules, so they miss multi-line signatures, macros, dynamic imports and calls. The parity check against graphify and a hand-labelled sample (memo decision 9) still apply before anything builds on these edges.
 - The map file is derived and reproducible from the commit, yet it is synced (memo review decision 2 would sync only non-reproducible outputs). Phones cannot cheaply re-derive a big repository, so syncing wins for now.
 - Note-to-code links, change between pins, and the move into mounts and the core DB stay in the memo's phases C, D and F.
+
+## Update 2026-12-12: accuracy check and rules revision
+
+- The parity check ran (`docs/research/2026-12-12-repo-map-parity.md`). graphify reads no Dart, so Dart is checked against the Dart analyzer's parser instead. The extractor stays line-based; the top misses were fixed in place.
+- Maps carry `rules` (`repoMapRules`, now 2). A map with older rules is rebuilt on "Update" even on the same commit. The folder stays `repo-map@1`, since the file format did not change.
+- Build output (minified JS, `*.g.dart`) is listed as `generated` and not read as code.
+- Test repositories are Andre's FlowGroove app and TyLog itself. Bulk mapping of the clipped GitHub articles is dropped.

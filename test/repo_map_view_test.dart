@@ -145,8 +145,38 @@ void main() {
     expect(again.commit, 'c1');
     expect(client.downloads, 1);
     client.sha = 'c2';
-    expect((await updateRepoMap(storage, client, _repo)).$1.commit, 'c2');
+    final (second, _) = await updateRepoMap(storage, client, _repo);
+    expect(second.commit, 'c2');
     expect(client.downloads, 2);
+    // A new commit records what changed since the saved one.
+    expect(second.change!.from, 'c1');
+    expect(second.change!.isEmpty, isTrue);
+    // A map built with older extraction rules is rebuilt on the same commit.
+    final path = repoMapPath(_repo);
+    final old = jsonDecode(await storage.readText(path)) as Map<String, dynamic>
+      ..remove('rules');
+    await storage.writeText(path, jsonEncode(old));
+    final (rebuilt, rewritten) = await updateRepoMap(storage, client, _repo);
+    expect(rewritten, path);
+    expect(rebuilt.rules, repoMapRules);
+    expect(rebuilt.change!.from, 'c1', reason: 'a rebuild keeps the change');
+    expect(client.downloads, 3);
+  });
+
+  test('loadRepoPathIndex reads every saved map', () async {
+    final dir = await Directory.systemTemp.createTemp('repo_paths_');
+    addTearDown(() => dir.delete(recursive: true));
+    final storage = LocalVaultStorage(dir);
+    expect((await loadRepoPathIndex(storage)).isEmpty, isTrue);
+    await updateRepoMap(
+      storage,
+      _GitHub('c1', _zip({'src/a.py': '', 'docs/b.md': ''})),
+      _repo,
+    );
+    await storage.writeText('$repoMapDir/broken.json', '{');
+    final index = await loadRepoPathIndex(storage);
+    expect(index.repos, ['me/demo']);
+    expect(index.mentionsIn('see src/a.py').single.path, 'src/a.py');
   });
 
   test('notes about a repo come from github and url properties', () {

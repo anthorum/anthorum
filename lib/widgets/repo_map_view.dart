@@ -25,6 +25,7 @@ class RepoMapView extends StatefulWidget {
     required this.onOpenUrl,
     this.notes = const [],
     this.onOpenNote,
+    this.named = const [],
   });
 
   final GitHubRepoRef repo;
@@ -39,6 +40,9 @@ class RepoMapView extends StatefulWidget {
   /// Notes about this repository (the clipped page, the project).
   final List<NoteRef> notes;
   final void Function(NoteRef note)? onOpenNote;
+
+  /// Files of this repository that the note it was opened from names.
+  final List<RepoFileMention> named;
 
   @override
   State<RepoMapView> createState() => _RepoMapViewState();
@@ -118,6 +122,29 @@ class _RepoMapViewState extends State<RepoMapView> {
             style: TextStyle(color: theme.colorScheme.error),
           ),
         ),
+      if (widget.named.isNotEmpty) ...[
+        const SizedBox(height: kSpace12),
+        Text(
+          'Files this note names',
+          key: const Key('repo-map-named'),
+          style: theme.textTheme.titleSmall,
+        ),
+        for (final m in widget.named)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.insert_drive_file_outlined),
+            title: Text(m.path),
+            subtitle: _fileNote(map, m),
+            onTap: () => widget.onOpenUrl(
+              map == null
+                  ? '${widget.repo.url}/blob/HEAD/'
+                        '${m.path.split('/').map(Uri.encodeComponent).join('/')}'
+                        '${m.line == null ? '' : '#L${m.line}'}'
+                  : _blob(map, m.path, m.line),
+            ),
+          ),
+      ],
       if (widget.notes.isNotEmpty) ...[
         const SizedBox(height: kSpace12),
         Text('Notes about it', style: theme.textTheme.titleSmall),
@@ -184,6 +211,7 @@ class _RepoMapViewState extends State<RepoMapView> {
         key: const Key('repo-map-summary'),
         style: theme.textTheme.bodyMedium,
       ),
+      if (map.change != null) _changeTile(context, map, map.change!),
       if (map.readme != null)
         Align(
           alignment: Alignment.centerLeft,
@@ -237,6 +265,76 @@ class _RepoMapViewState extends State<RepoMapView> {
     ];
   }
 
+  /// Line, importers and first names of a named file, from the map.
+  Widget? _fileNote(RepoMap? map, RepoFileMention m) {
+    final file = map?.files.where((f) => f.path == m.path).firstOrNull;
+    final parts = [
+      if (m.line != null) 'line ${m.line}',
+      if (file != null && file.importedBy > 0) 'imported by ${file.importedBy}',
+      if (file != null && file.mainDefs.isNotEmpty)
+        file.mainDefs.take(4).map((d) => d.name).join(', '),
+    ];
+    return parts.isEmpty
+        ? null
+        : Text(parts.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis);
+  }
+
+  /// What changed since the previous pin: one line, opening to the files.
+  Widget _changeTile(BuildContext context, RepoMap map, RepoMapChange change) {
+    final theme = Theme.of(context);
+    final from = change.from == null
+        ? 'the last map'
+        : change.from!.substring(0, math.min(7, change.from!.length));
+    Widget group(String label, List<String> paths, int count, String? commit) {
+      if (count == 0) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: kSpace8),
+            child: Text('$label ($count)', style: theme.textTheme.labelLarge),
+          ),
+          for (final path in paths.take(_filesPerArea))
+            ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.only(left: kSpace12),
+              title: Text(path),
+              onTap: () => widget.onOpenUrl(
+                '${widget.repo.url}/blob/${commit ?? 'HEAD'}/'
+                '${path.split('/').map(Uri.encodeComponent).join('/')}',
+              ),
+            ),
+          if (count > _filesPerArea)
+            Padding(
+              padding: const EdgeInsets.only(left: kSpace12),
+              child: Text(
+                '${count - math.min(count, _filesPerArea)} more',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+        ],
+      );
+    }
+
+    return ExpansionTile(
+      key: const Key('repo-map-change'),
+      tilePadding: EdgeInsets.zero,
+      leading: const Icon(Icons.difference_outlined),
+      title: Text('Since $from', style: theme.textTheme.titleSmall),
+      subtitle: Text(
+        change.isEmpty ? 'No file changed' : change.summary,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        group('Added', change.added, change.addedCount, map.commit),
+        group('Changed', change.changed, change.changedCount, map.commit),
+        group('Removed', change.removed, change.removedCount, change.from),
+      ],
+    );
+  }
+
   Widget _areaTile(
     BuildContext context,
     RepoMap map,
@@ -273,10 +371,10 @@ class _RepoMapViewState extends State<RepoMapView> {
             dense: true,
             contentPadding: const EdgeInsets.only(left: kSpace12),
             title: Text(file.path),
-            subtitle: file.defs.isEmpty
+            subtitle: file.mainDefs.isEmpty
                 ? null
                 : Text(
-                    file.defs.take(8).map((d) => d.name).join(', '),
+                    file.mainDefs.take(8).map((d) => d.name).join(', '),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),

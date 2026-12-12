@@ -22,7 +22,9 @@ Future<RepoMap?> readSavedRepoMap(
 /// Pins the default branch's current commit of [repo], maps that snapshot and
 /// saves the map in the vault (`_system/derived/repo-map@1/`), so every device
 /// and agent reads it without downloading the repository. An unchanged commit
-/// keeps the saved map without a download. The zipball is read in memory and
+/// keeps the saved map without a download, unless it was built with older
+/// extraction rules ([repoMapRules]). A new commit records what changed since
+/// the saved one ([RepoMap.change]): files added, removed and changed. The zipball is read in memory and
 /// never written to disk. Returns the map and the path written (null when the
 /// saved map was still current).
 Future<(RepoMap, String?)> updateRepoMap(
@@ -34,19 +36,26 @@ Future<(RepoMap, String?)> updateRepoMap(
   onStep?.call('Checking the latest commit');
   final sha = await client.commitSha(repo.slug, 'HEAD');
   final saved = await readSavedRepoMap(storage, repo);
-  if (saved != null && saved.commit == sha) return (saved, null);
+  if (saved != null && saved.commit == sha && saved.rules >= repoMapRules) {
+    return (saved, null);
+  }
   onStep?.call('Downloading');
   final zip = await client.downloadZipball(repo.slug, sha);
   onStep?.call('Mapping');
   final slug = repo.slug;
+  final previous = saved?.encode();
   final encoded = await Isolate.run(() {
     final (files, tooBig) = readRepoZip(zip);
-    return buildRepoMap(
-      files,
-      repo: slug,
-      commit: sha,
-      skipped: tooBig,
-    ).encode();
+    final map = buildRepoMap(files, repo: slug, commit: sha, skipped: tooBig);
+    if (previous != null) {
+      final before = RepoMap.decode(previous);
+      // A new commit records what changed; a rebuild on the same commit
+      // (newer rules) keeps the change it already had.
+      map.change = before.commit == sha
+          ? before.change
+          : diffRepoMaps(before, map);
+    }
+    return map.encode();
   });
   for (final dir in const ['_system', '_system/derived', repoMapDir]) {
     if (!await storage.exists(dir)) await storage.createDirectory(dir);
@@ -61,3 +70,32 @@ Future<(RepoMap, String?)> updateRepoMap(
 List<NoteRef> notesAboutRepo(Iterable<NoteRef> notes, GitHubRepoRef repo) =>
     notes.where((note) => repoOfProperties(note.properties) == repo).toList()
       ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+
+/// File paths of every repository mapped in the vault, for linking the files
+/// a note names ([RepoPathIndex.mentionsIn]). Big maps are decoded off the UI
+/// isolate; an unreadable map is skipped.
+Future<RepoPathIndex> loadRepoPathIndex(VaultStorage storage) async {
+  final index = RepoPathIndex();
+  if (!await storage.exists(repoMapDir)) return index;
+  final entries = await storage.list(path: repoMapDir);
+  for (final entry in entries) {
+    if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
+    try {
+      final text = await storage.readText(entry.path);
+      (String, List<String>) read() {
+        final map = RepoMap.decode(text);
+        return (map.repo, [for (final f in map.files) f.path]);
+      }
+
+      // Small maps decode in place; big ones (a large repository is a few
+      // megabytes) off the UI isolate.
+      final (repo, paths) = text.length < 256 * 1024
+          ? read()
+          : await Isolate.run(read);
+      index.add(repo, paths);
+    } catch (_) {
+      continue;
+    }
+  }
+  return index;
+}

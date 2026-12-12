@@ -118,7 +118,7 @@ import 'pdf/paper_link.dart';
 import 'report.dart';
 import 'repo_map_service.dart';
 import 'package:tylog_core/tylog_core.dart'
-    show GitHubRepoRef, repoOfProperties;
+    show GitHubRepoRef, RepoFileMention, RepoPathIndex, repoOfProperties;
 import 'widgets/repo_map_view.dart';
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
@@ -486,6 +486,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Launch lands in the journal editor with today's file open.
   String mode = 'normal';
   bool _editScreenshot = false;
+
+  /// Paths of the repositories mapped in [vault], for the files a note names
+  /// (Repo map); loaded once per vault and after a map update.
+  RepoPathIndex? _repoPaths;
+  Object? _repoPathsVault;
+
+  Future<void> _loadRepoPaths(Vault v) async {
+    final index = await loadRepoPathIndex(v.storage);
+    if (!mounted || !identical(_repoPathsVault, v)) return;
+    setState(() => _repoPaths = index);
+  }
+
   String? _searchRevealQuery;
   int? _searchRevealOffset;
   String? _partsSource;
@@ -3190,10 +3202,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
     if (mode == 'normal' && currentNote != null) {
-      if (repoOfProperties(currentNote.properties) case final repo?) {
+      final own = repoOfProperties(currentNote.properties);
+      final named = _filesNamedInNote(v, richController.text);
+      if (own != null || named.isNotEmpty) {
         documentContent = Column(
           children: [
-            _repoMapStrip(repo),
+            if (own != null) _repoMapStrip(own),
+            for (final repo in {for (final m in named) m.repo})
+              _namedFilesStrip(
+                GitHubRepoRef(repo.split('/').first, repo.split('/').last),
+                [
+                  for (final m in named)
+                    if (m.repo == repo) m,
+                ],
+              ),
             Expanded(child: documentContent),
           ],
         );

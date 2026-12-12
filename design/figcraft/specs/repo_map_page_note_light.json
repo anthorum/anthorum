@@ -1,0 +1,109 @@
+{
+ "name": "Repo map page, opened from a note \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/repo_map_view.dart",
+ "slot": 43,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "berlogabob/flutter-FlowGroove-app"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Repo map",
+   "pad": "s16",
+   "gap": "s8",
+   "c": [
+    {
+     "t": "col",
+     "name": "Actions",
+     "gap": "s4",
+     "c": [
+      {
+       "t": "row",
+       "c": [
+        {
+         "t": "button",
+         "v": "Update to latest commit",
+         "kind": "tonal",
+         "icon": "refresh"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "c": [
+        {
+         "t": "button",
+         "v": "Open on GitHub",
+         "kind": "text",
+         "icon": "open_in_new"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Files this note names",
+     "style": "titleSmall"
+    },
+    {
+     "t": "tile",
+     "name": "Named file",
+     "lead": "insert_drive_file_outlined",
+     "title": "test/f3.x",
+     "sub": "line 81"
+    },
+    {
+     "t": "tile",
+     "name": "Named file",
+     "lead": "insert_drive_file_outlined",
+     "title": "lib/models/f0.x"
+    },
+    {
+     "t": "text",
+     "v": "Notes about it",
+     "style": "titleSmall"
+    },
+    {
+     "t": "row",
+     "c": [
+      {
+       "t": "chip",
+       "v": "flowgroove"
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Commit 2cfd2a0 \u00b7 985 files \u00b7 98500 lines \u00b7 dart 76%, javascript 8%, shell 8%, swift 5%",
+     "style": "bodyMedium",
+     "w": "fill"
+    },
+    {
+     "t": "tile",
+     "name": "Change since last pin",
+     "lead": "difference_outlined",
+     "title": "Since 9f3c1e7",
+     "sub": "+3 files, -1, 12 changed; new area lib/audio",
+     "trail": "expand_more"
+    },
+    {
+     "t": "row",
+     "c": [
+      {
+       "t": "button",
+       "v": "Read README.md",
+       "kind": "text",
+       "icon": "description_outlined"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
