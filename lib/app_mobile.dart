@@ -150,6 +150,7 @@ import 'vault_storage.dart';
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';
+import 'widgets/sync_conflict_dialog.dart';
 import 'widgets/date_format.dart';
 import 'widgets/note_picker_sheet.dart';
 import 'widgets/share_from_sheet.dart';

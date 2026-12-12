@@ -1,0 +1,107 @@
+{
+ "name": "Devices page \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/devices_page.dart",
+ "slot": 41,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Intro",
+   "pad": "s8",
+   "gap": 0,
+   "c": [
+    {
+     "t": "text",
+     "v": "Sync this vault directly with your other devices, without a server. Both devices must have TyLog open.",
+     "style": "bodyMedium",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "This vault",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  },
+  {
+   "t": "tile",
+   "name": "Paired device",
+   "lead": "devices_outlined",
+   "title": "Pixel 8",
+   "sub": "Synced 2 min ago"
+  },
+  {
+   "t": "tile",
+   "name": "Paired device",
+   "lead": "devices_outlined",
+   "title": "MacBook Air",
+   "sub": "Synced 1 h ago \u00b7 via relay\nConflicts with this device are listed on MacBook Air"
+  },
+  {
+   "t": "divider"
+  },
+  {
+   "t": "col",
+   "name": "Pair a device",
+   "pad": "s8",
+   "gap": "s8",
+   "c": [
+    {
+     "t": "text",
+     "v": "Pair a device",
+     "style": "titleMedium"
+    },
+    {
+     "t": "text",
+     "v": "On one device show a code; on this one scan it or paste it. The code works once, for 10 minutes.",
+     "style": "bodySmall",
+     "w": "fill"
+    },
+    {
+     "t": "row",
+     "c": [
+      {
+       "t": "button",
+       "v": "Show a code",
+       "kind": "outlined"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "c": [
+      {
+       "t": "button",
+       "v": "Scan a code",
+       "kind": "tonal",
+       "icon": "qr_code_scanner"
+      }
+     ]
+    },
+    {
+     "t": "input",
+     "label": "Code from the other device"
+    },
+    {
+     "t": "row",
+     "c": [
+      {
+       "t": "button",
+       "v": "Pair",
+       "kind": "filled"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

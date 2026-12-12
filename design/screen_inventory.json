@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "about": "Every screen, sheet and dialog class in lib/ (found by test/design/screen_inventory_test.dart) is listed here once: framed (its FigCraft frames), parts (not a screen of its own) or unframed (shipped before this check, no frame yet). unframed may only shrink: a new screen needs a frame in design/figcraft/specs and a screen test before it lands.",
+  "framed": {
+    "AtlasBar": [
+      "graph_structure",
+      "graph_timeline_window",
+      "graph_local_depth"
+    ],
+    "BlockPaletteSheet": [
+      "w67_block_palette"
+    ],
+    "BoardsTab": [
+      "w64_whiteboard"
+    ],
+    "DatabaseScreen": [
+      "db_people_cards",
+      "db_board",
+      "db_people_grid_desktop",
+      "db_typst_cards"
+    ],
+    "DevicesPage": [
+      "sync_devices_page"
+    ],
+    "EntityRelationships": [
+      "main_entity_page",
+      "main_entity_page_reverse"
+    ],
+    "HomeScreen": [
+      "main_today",
+      "main_journal",
+      "main_library_sections",
+      "main_search",
+      "main_more_sheet"
+    ],
+    "SyncConflictDialog": [
+      "sync_conflict_resolve"
+    ],
+    "Whiteboard": [
+      "w64_whiteboard",
+      "w64_whiteboard_desktop"
+    ],
+    "_AddFieldDialog": [
+      "db_add_field"
+    ],
+    "_DiagramSheet": [
+      "w64_db_diagram_sheet"
+    ],
+    "_DisplayBody": [
+      "db_display_sheet"
+    ],
+    "_EdgeStyleSheet": [
+      "w64_edge_sheet"
+    ],
+    "_Peek": [
+      "db_peek_sheet",
+      "db_peek_edit"
+    ],
+    "_RichCellDialog": [
+      "db_typst_rich_cell"
+    ]
+  },
+  "parts": {
+    "AppEmptyState": "design-system component (lib/widgets/ds), drawn on the Components page",
+    "AppSheet": "design-system component (lib/widgets/ds), drawn on the Components page",
+    "AudioTranscriptRow": "a row inside a note, its menu is a sheet",
+    "PropertyField": "design-system component (lib/widgets/ds), opens a picker dialog",
+    "SettingsPage": "design-system shell every Settings page uses, not a screen",
+    "TableHost": "controller host around DatabaseScreen, draws nothing of its own"
+  },
+  "unframed": {
+    "AboutPage": "lib/widgets/settings/about_page.dart",
+    "AiPage": "lib/widgets/settings/ai_page.dart",
+    "AudioNoteScreen": "lib/widgets/audio_note_screen.dart",
+    "CalendarsPage": "lib/widgets/settings/calendars_page.dart",
+    "CommandsPage": "lib/widgets/settings/commands_page.dart",
+    "EnrichReview": "lib/widgets/enrich_review.dart",
+    "EntityBoard": "lib/widgets/entity_board.dart",
+    "ExtensionsPage": "lib/widgets/settings/extensions_page.dart",
+    "ExternalEntityPage": "lib/widgets/external_entity_page.dart",
+    "GeneralPage": "lib/widgets/settings/general_page.dart",
+    "GitHubProjectBoard": "lib/widgets/github_project_board.dart",
+    "GitHubSignIn": "lib/widgets/settings/github_sign_in.dart",
+    "HealthReportPage": "lib/widgets/settings/maintenance_page.dart",
+    "ImageCropPage": "lib/image_crop.dart",
+    "KindIconPicker": "lib/widgets/kind_icon_picker.dart",
+    "KnowledgeScreen": "lib/knowledge_screen.dart",
+    "LinkPartSheet": "lib/widgets/link_part_sheet.dart",
+    "MaintenancePage": "lib/widgets/settings/maintenance_page.dart",
+    "NextcloudConnectDialog": "lib/widgets/nextcloud_connect_dialog.dart",
+    "P2pScratchPage": "lib/widgets/settings/p2p_scratch_page.dart",
+    "PdfReaderScreen": "lib/pdf/pdf_reader_screen.dart",
+    "ProcessingScreen": "lib/widgets/processing_screen.dart",
+    "ReadingMode": "lib/widgets/reading_mode.dart",
+    "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
+    "SettingsSheet": "lib/widgets/settings_sheet.dart",
+    "SyncDashboardScreen": "lib/widgets/sync_dashboard.dart",
+    "SyncStoragePage": "lib/widgets/settings/sync_storage_page.dart",
+    "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
+    "UnifiedBoard": "lib/widgets/unified_board.dart",
+    "VaultsSheet": "lib/widgets/vaults_sheet.dart",
+    "VoronoiView": "lib/voronoi_view.dart",
+    "_ArticlesShelf": "lib/widgets/work_surface.dart",
+    "_CalendarEditor": "lib/widgets/settings/calendars_page.dart",
+    "_ConnectionEditor": "lib/widgets/ai_connections_settings.dart",
+    "_DuplicatesPage": "lib/widgets/settings/maintenance_page.dart",
+    "_IadeCalendarDialog": "lib/widgets/settings/calendars_page.dart",
+    "_NameDialog": "lib/table/display_sheet.dart",
+    "_PairingScanner": "lib/widgets/settings/devices_page.dart",
+    "_PdfPasswordDialog": "lib/pdf/pdf_reader_screen.dart",
+    "_RecorderSheet": "lib/widgets/audio_sheets.dart",
+    "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
+  },
+  "baseline": {
+    "unframed": 41
+  }
+}

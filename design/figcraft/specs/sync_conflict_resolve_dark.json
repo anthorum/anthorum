@@ -1,0 +1,86 @@
+{
+ "name": "Resolve sync conflict \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/sync_conflict_dialog.dart",
+ "slot": 31,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Resolve sync conflict",
+   "leading": "close"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "pad": "s16",
+   "gap": "s8",
+   "c": [
+    {
+     "t": "text",
+     "v": "daily/2026-12-10.typ",
+     "style": "titleMedium"
+    },
+    {
+     "t": "text",
+     "v": "Both copies changed separately, so one of them will lose changes. Choose deliberately, or edit the final version below.",
+     "style": "bodyMedium",
+     "w": "fill"
+    },
+    {
+     "t": "col",
+     "name": "Versions",
+     "gap": 0,
+     "c": [
+      {
+       "t": "tile",
+       "name": "Version choice",
+       "lead": "radio_button_unchecked",
+       "title": "Keep this device version",
+       "sub": "71 bytes"
+      },
+      {
+       "t": "tile",
+       "name": "Version choice",
+       "lead": "radio_button_unchecked",
+       "title": "Keep Nextcloud version",
+       "sub": "82 bytes"
+      }
+     ]
+    },
+    {
+     "t": "spacer",
+     "size": "s8"
+    },
+    {
+     "t": "text",
+     "v": "Final version",
+     "style": "titleMedium"
+    },
+    {
+     "t": "input",
+     "name": "Final version editor",
+     "v": "= 10 December\n- 09:12 Draft agenda for the sync\n- 09:40 Call with Ines\n",
+     "h": 288
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "pad": "s12",
+   "c": [
+    {
+     "t": "button",
+     "v": "Choose a version to keep",
+     "kind": "filled",
+     "icon": "check",
+     "state": "disabled",
+     "w": "fill"
+    }
+   ]
+  }
+ ]
+}

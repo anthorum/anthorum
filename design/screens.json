@@ -816,10 +816,18 @@
     "w67_block_palette": {
       "status": "covered",
       "test": "test/w67/block_palette_sheet_test.dart"
+    },
+    "sync_devices_page": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
+    "sync_conflict_resolve": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 38,
+    "covered": 40,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -860,7 +868,9 @@
       "w64_person_family_tree": "6ecefb3c85e1e628e2164a9ac849687a47a21bd93e6c372317ac4837b906cb56",
       "w64_whiteboard_desktop": "e468fe29f2c3f68e91f3beaca579dea422d04277eb6bb7812ac431b0daa35235",
       "w64_whiteboard": "b0581aad8bcd182fa2763c167a43a175ede16715a7a1c3f9a673f6fdb7c9a535",
-      "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45"
+      "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
+      "sync_devices_page": "ff79dd55dbcac4d3a6b27c93135f6b6ae9530dbdd5356e395defbfa264e78615",
+      "sync_conflict_resolve": "ab575cf4f38028631df2a2e5327ec714247fdeff7ae94bb4c174441d3dd37783"
     }
   }
 }

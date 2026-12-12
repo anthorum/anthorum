@@ -41,6 +41,9 @@ Naming: every token starts with `k`. Scales picked by value are named by value
 5. `design/screens.json` and `dart run tool/design_ratchet.dart` keep a matching screen from drifting: covered frames never fall, `manual` never grows, `knownDrift` never grows, and a changed frame forces its screen test to run again (then `dart run tool/design_ratchet.dart --update`).
 
 A new frame is added to `design/screens.json` as `pending` first.
+6. `design/screen_inventory.json` lists every screen, sheet and dialog class in `lib/` once: `framed` (its frames), `parts` (not a screen of its own) or `unframed` (shipped before the check, no frame yet). `test/design/screen_inventory_test.dart` finds those classes (a widget whose build puts up a `Scaffold`, `SettingsPage`, `AppSheet`, `AlertDialog` or `Dialog`) and fails on one that is not listed, so a new screen cannot land without its frame. `unframed` only shrinks: when a listed screen gets its frame, move it to `framed` and lower `baseline.unframed`.
+
+A new screen, sheet or dialog ships with its FigCraft frame in the same change: light and dark specs in `design/figcraft/specs/`, an entry in `design/screens.json` with a screen test (`test/design/*_frames_test.dart`), and its class under `framed`. Build it from the same `lib/widgets/ds` components and tokens the frame uses.
 
 ## Icons
 
