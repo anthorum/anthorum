@@ -23,7 +23,8 @@ Future<RepoMap?> readSavedRepoMap(
 /// saves the map in the vault (`_system/derived/repo-map@1/`), so every device
 /// and agent reads it without downloading the repository. An unchanged commit
 /// keeps the saved map without a download, unless it was built with older
-/// extraction rules ([repoMapRules]). The zipball is read in memory and
+/// extraction rules ([repoMapRules]). A new commit records what changed since
+/// the saved one ([RepoMap.change]): files added, removed and changed. The zipball is read in memory and
 /// never written to disk. Returns the map and the path written (null when the
 /// saved map was still current).
 Future<(RepoMap, String?)> updateRepoMap(
@@ -42,14 +43,19 @@ Future<(RepoMap, String?)> updateRepoMap(
   final zip = await client.downloadZipball(repo.slug, sha);
   onStep?.call('Mapping');
   final slug = repo.slug;
+  final previous = saved?.encode();
   final encoded = await Isolate.run(() {
     final (files, tooBig) = readRepoZip(zip);
-    return buildRepoMap(
-      files,
-      repo: slug,
-      commit: sha,
-      skipped: tooBig,
-    ).encode();
+    final map = buildRepoMap(files, repo: slug, commit: sha, skipped: tooBig);
+    if (previous != null) {
+      final before = RepoMap.decode(previous);
+      // A new commit records what changed; a rebuild on the same commit
+      // (newer rules) keeps the change it already had.
+      map.change = before.commit == sha
+          ? before.change
+          : diffRepoMaps(before, map);
+    }
+    return map.encode();
   });
   for (final dir in const ['_system', '_system/derived', repoMapDir]) {
     if (!await storage.exists(dir)) await storage.createDirectory(dir);

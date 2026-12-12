@@ -235,7 +235,7 @@ sidecars. It is not a general-purpose place for producer-owned records.
 | `_system/decisions/<device>.jsonl` | Append-only user decision ledger, partitioned by device. |
 | `_system/enrich/mentions/<note-path-without-.typ>.json` | Derived mention and keyword suggestions for a note. |
 | `_system/enrich/feedback/*.jsonl`, `_system/enrich/shown/*.jsonl` | Enrichment feedback and shown-item records. |
-| `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older); written by Repo map, read by the app and MCP `repo_map`. |
+| `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. |
 | `_system/health/YYYY-MM-DD.json` | Dated vault-health report. |
 | `_system/health/typst-cursor.json` | Resumable cursor for bounded Typst compile checks. |
 | `_index/` | Rebuildable scanner, search, and graph caches; never authoritative note data. |

@@ -145,8 +145,12 @@ void main() {
     expect(again.commit, 'c1');
     expect(client.downloads, 1);
     client.sha = 'c2';
-    expect((await updateRepoMap(storage, client, _repo)).$1.commit, 'c2');
+    final (second, _) = await updateRepoMap(storage, client, _repo);
+    expect(second.commit, 'c2');
     expect(client.downloads, 2);
+    // A new commit records what changed since the saved one.
+    expect(second.change!.from, 'c1');
+    expect(second.change!.isEmpty, isTrue);
     // A map built with older extraction rules is rebuilt on the same commit.
     final path = repoMapPath(_repo);
     final old = jsonDecode(await storage.readText(path)) as Map<String, dynamic>
@@ -155,6 +159,7 @@ void main() {
     final (rebuilt, rewritten) = await updateRepoMap(storage, client, _repo);
     expect(rewritten, path);
     expect(rebuilt.rules, repoMapRules);
+    expect(rebuilt.change!.from, 'c1', reason: 'a rebuild keeps the change');
     expect(client.downloads, 3);
   });
 

@@ -184,6 +184,7 @@ class _RepoMapViewState extends State<RepoMapView> {
         key: const Key('repo-map-summary'),
         style: theme.textTheme.bodyMedium,
       ),
+      if (map.change != null) _changeTile(context, map, map.change!),
       if (map.readme != null)
         Align(
           alignment: Alignment.centerLeft,
@@ -235,6 +236,62 @@ class _RepoMapViewState extends State<RepoMapView> {
         ),
       ),
     ];
+  }
+
+  /// What changed since the previous pin: one line, opening to the files.
+  Widget _changeTile(BuildContext context, RepoMap map, RepoMapChange change) {
+    final theme = Theme.of(context);
+    final from = change.from == null
+        ? 'the last map'
+        : change.from!.substring(0, math.min(7, change.from!.length));
+    Widget group(String label, List<String> paths, int count, String? commit) {
+      if (count == 0) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: kSpace8),
+            child: Text('$label ($count)', style: theme.textTheme.labelLarge),
+          ),
+          for (final path in paths.take(_filesPerArea))
+            ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.only(left: kSpace12),
+              title: Text(path),
+              onTap: () => widget.onOpenUrl(
+                '${widget.repo.url}/blob/${commit ?? 'HEAD'}/'
+                '${path.split('/').map(Uri.encodeComponent).join('/')}',
+              ),
+            ),
+          if (count > _filesPerArea)
+            Padding(
+              padding: const EdgeInsets.only(left: kSpace12),
+              child: Text(
+                '${count - math.min(count, _filesPerArea)} more',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+        ],
+      );
+    }
+
+    return ExpansionTile(
+      key: const Key('repo-map-change'),
+      tilePadding: EdgeInsets.zero,
+      leading: const Icon(Icons.difference_outlined),
+      title: Text('Since $from', style: theme.textTheme.titleSmall),
+      subtitle: Text(
+        change.isEmpty ? 'No file changed' : change.summary,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        group('Added', change.added, change.addedCount, map.commit),
+        group('Changed', change.changed, change.changedCount, map.commit),
+        group('Removed', change.removed, change.removedCount, change.from),
+      ],
+    );
   }
 
   Widget _areaTile(

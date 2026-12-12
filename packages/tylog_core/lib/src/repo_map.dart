@@ -240,11 +240,15 @@ class RepoMap {
     this.readme,
     this.skipped = 0,
     this.rules = repoMapRules,
+    this.change,
   });
   final String repo;
 
   /// [repoMapRules] when the map was built; 1 for maps saved before it.
   final int rules;
+
+  /// What changed since the previous pinned commit, when there was one.
+  RepoMapChange? change;
   final String? commit;
 
   /// sha1 over every input path and its content hash: the derivation key.
@@ -278,6 +282,7 @@ class RepoMap {
     'areas': [for (final a in areas) a.toJson()],
     'areaEdges': [for (final e in areaEdges) e.toJson()],
     'external': external,
+    'change': ?change?.toJson(),
     'files': [for (final f in files) f.toJson()],
   };
 
@@ -294,6 +299,9 @@ class RepoMap {
       readme: json['readme'] as String?,
       skipped: json['skipped'] as int? ?? 0,
       rules: json['rules'] as int? ?? 1,
+      change: json['change'] is Map
+          ? RepoMapChange.fromJson(json['change'] as Map<String, dynamic>)
+          : null,
       areas: [
         for (final a in json['areas'] as List)
           RepoArea.fromJson(a as Map<String, dynamic>),
@@ -312,6 +320,123 @@ class RepoMap {
 
   static RepoMap decode(String text) =>
       RepoMap.fromJson(jsonDecode(text) as Map<String, dynamic>);
+}
+
+/// Largest number of paths a [RepoMapChange] keeps per list; the counts stay
+/// exact.
+const repoMapChangeListCap = 300;
+
+/// What changed between two pinned commits of one repository: files added,
+/// removed and changed (in size, names or imports), and areas added or
+/// removed.
+class RepoMapChange {
+  RepoMapChange({
+    required this.from,
+    required this.added,
+    required this.removed,
+    required this.changed,
+    required this.addedCount,
+    required this.removedCount,
+    required this.changedCount,
+    this.areasAdded = const [],
+    this.areasRemoved = const [],
+  });
+
+  /// The previous commit.
+  final String? from;
+  final List<String> added, removed, changed, areasAdded, areasRemoved;
+  final int addedCount, removedCount, changedCount;
+
+  bool get isEmpty =>
+      addedCount == 0 &&
+      removedCount == 0 &&
+      changedCount == 0 &&
+      areasAdded.isEmpty &&
+      areasRemoved.isEmpty;
+
+  /// One line: `+3 files, -1, 12 changed; new area lib/audio`.
+  String get summary {
+    final parts = <String>[
+      '+$addedCount ${addedCount == 1 ? 'file' : 'files'}',
+      '-$removedCount',
+      '$changedCount changed',
+    ];
+    final areas = [
+      if (areasAdded.isNotEmpty)
+        '${areasAdded.length == 1 ? 'new area' : 'new areas'} ${areasAdded.join(', ')}',
+      if (areasRemoved.isNotEmpty)
+        '${areasRemoved.length == 1 ? 'area gone' : 'areas gone'} ${areasRemoved.join(', ')}',
+    ];
+    return '${parts.join(', ')}${areas.isEmpty ? '' : '; ${areas.join('; ')}'}';
+  }
+
+  Map<String, Object> toJson() => {
+    'from': ?from,
+    'addedCount': addedCount,
+    'removedCount': removedCount,
+    'changedCount': changedCount,
+    'added': added,
+    'removed': removed,
+    'changed': changed,
+    if (areasAdded.isNotEmpty) 'areasAdded': areasAdded,
+    if (areasRemoved.isNotEmpty) 'areasRemoved': areasRemoved,
+  };
+
+  factory RepoMapChange.fromJson(Map<String, dynamic> json) {
+    List<String> list(String key) => [
+      ...(json[key] as List? ?? const []).cast<String>(),
+    ];
+    return RepoMapChange(
+      from: json['from'] as String?,
+      added: list('added'),
+      removed: list('removed'),
+      changed: list('changed'),
+      addedCount: json['addedCount'] as int? ?? list('added').length,
+      removedCount: json['removedCount'] as int? ?? list('removed').length,
+      changedCount: json['changedCount'] as int? ?? list('changed').length,
+      areasAdded: list('areasAdded'),
+      areasRemoved: list('areasRemoved'),
+    );
+  }
+}
+
+/// What changed from [before] to [after]. A file counts as changed when its
+/// line count, declarations or imports differ (the map keeps no contents).
+RepoMapChange diffRepoMaps(RepoMap before, RepoMap after) {
+  final old = {for (final f in before.files) f.path: f};
+  final now = {for (final f in after.files) f.path: f};
+  String sig(RepoFile f) => jsonEncode([
+    f.lines,
+    [for (final d in f.defs) d.toJson()],
+    f.imports,
+  ]);
+  final added = [
+    for (final p in now.keys)
+      if (!old.containsKey(p)) p,
+  ]..sort();
+  final removed = [
+    for (final p in old.keys)
+      if (!now.containsKey(p)) p,
+  ]..sort();
+  final changed = [
+    for (final e in now.entries)
+      if (old[e.key] != null && sig(old[e.key]!) != sig(e.value)) e.key,
+  ]..sort();
+  final oldAreas = {for (final a in before.areas) a.id};
+  final newAreas = {for (final a in after.areas) a.id};
+  List<String> cap(List<String> l) =>
+      l.length > repoMapChangeListCap ? l.sublist(0, repoMapChangeListCap) : l;
+  return RepoMapChange(
+    from: before.commit,
+    added: cap(added),
+    removed: cap(removed),
+    changed: cap(changed),
+    addedCount: added.length,
+    removedCount: removed.length,
+    changedCount: changed.length,
+    areasAdded: (newAreas.difference(oldAreas).toList()..sort()),
+    areasRemoved: (oldAreas.difference(newAreas).toList()..sort()),
+  );
 }
 
 // ---------------------------------------------------------------- extraction
@@ -1732,6 +1857,18 @@ String repoMapSummary(RepoMap map, {String? area, int budget = 6000}) {
     '${map.lines} lines${langLine.isEmpty ? '' : ' · $langLine'}',
   );
   if (map.readme != null) add('README: ${map.readme}');
+  final change = map.change;
+  if (change != null) {
+    add('Since ${_short(change.from)}: ${change.summary}');
+    if (area == null && !change.isEmpty) {
+      final named = [
+        ...change.added.take(5).map((p) => '+$p'),
+        ...change.removed.take(3).map((p) => '-$p'),
+        ...change.changed.take(5).map((p) => '~$p'),
+      ];
+      if (named.isNotEmpty) add('  ${named.join(', ')}');
+    }
+  }
   if (area != null) {
     final files = map.files.where((f) => f.area == area).toList()
       ..sort(

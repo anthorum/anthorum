@@ -394,6 +394,49 @@ void main() {
     ]);
   });
 
+  test('change between pins: files and areas added, removed, changed', () {
+    final before = buildRepoMap(
+      _files({
+        'lib/a.dart': 'class A {}\n',
+        'lib/b.dart': 'class B {}\n',
+        'old/x.py': 'def x():\n    pass\n',
+      }),
+      repo: 'me/r',
+      commit: 'aaaaaaa1',
+    );
+    final after = buildRepoMap(
+      _files({
+        'lib/a.dart': 'class A {}\nclass A2 {}\n',
+        'lib/b.dart': 'class B {}\n',
+        'lib/c.dart': 'class C {}\n',
+        'audio/rec.dart': 'class Rec {}\n',
+      }),
+      repo: 'me/r',
+      commit: 'bbbbbbb2',
+    );
+    final change = diffRepoMaps(before, after);
+    expect(change.from, 'aaaaaaa1');
+    expect(change.added, ['audio/rec.dart', 'lib/c.dart']);
+    expect(change.removed, ['old/x.py']);
+    expect(change.changed, ['lib/a.dart']);
+    expect(change.areasAdded, ['audio']);
+    expect(change.areasRemoved, ['old']);
+    expect(
+      change.summary,
+      '+2 files, -1, 1 changed; new area audio; area gone old',
+    );
+    after.change = change;
+    final back = RepoMap.decode(after.encode());
+    expect(back.change!.toJson(), change.toJson());
+    expect(
+      repoMapSummary(back),
+      contains(
+        'Since aaaaaaa: +2 files, -1, 1 changed; new area audio; area gone old',
+      ),
+    );
+    expect(diffRepoMaps(after, after).isEmpty, isTrue);
+  });
+
   test('a map saved before rules has rules 1', () {
     final json =
         jsonDecode(buildRepoMap(_files({'a.py': ''}), repo: 'me/a').encode())

@@ -3353,8 +3353,8 @@ Andre chose the first use (orient in a clipped repository, then a map for agents
 - [x] RM.3 app: "Repo map · owner/name" strip on notes whose `url` or `github` names a repository; map page (pin, update, area circle up to 24 areas else list, files by importers, open on GitHub at the commit, notes about the repo); `test/repo_map_view_test.dart`, widget_test strip test
 - [x] RM.5 (done 2026-12-12) accuracy check against graphify (flask, gdext, llama.cpp, TyLog) and the Dart analyzer (FlowGroove, TyLog; graphify reads no Dart), then fixed the top misses as extraction rules 2: `docs/research/2026-12-12-repo-map-parity.md`, `tool/repo_map_parity/`. Dart imports 100%, Dart declarations 97%
 - ~~RM.6 "Map all clipped repos" batch~~ dropped 2026-12-12: Andre said the clipped articles are just notes, not repos to map. Test repos are his own FlowGroove app (`berlogabob/flutter-FlowGroove-app`, also in the vault) and TyLog itself
-- [ ] RM.7 note-to-file links: a note naming a path inside a mapped repo links to that file, tested on Andre's FlowGroove notes in the vault
-- [ ] RM.8 change between pins: keep the previous map and show added/removed files and areas (FlowGroove changes daily)
+- [ ] RM.7 note-to-file links, small version (Andre's choice 2026-12-12, after RM.8): Mac vault scan found 1 note naming a FlowGroove file but 6 thesis notes naming 23 TyLog files; a note naming a path inside a mapped repo links to that file
+- [x] RM.8 (done 2026-12-12) change between pins: Update on a new commit stores `change` in the map (files added, removed, changed in size/names/imports; areas added and removed; lists capped at 300, counts exact); map page "Since <commit>" line opens to the files; MCP/CLI overview prints it. Frame `repo_map_page` (light and dark), `test/design/repo_map_frames_test.dart`
 - [ ] RM.4 Mac visual check of the map page on FlowGroove and TyLog, and the P30 `.profiletest` (download size, time to map)
 
 ## P2P sync port (2026-12-11)
