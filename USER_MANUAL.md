@@ -220,7 +220,7 @@ A note about a GitHub repository shows **Repo map · owner/name** above its text
 
 ## Save agent chats
 
-TyLog's command-line tool has an MCP server: `tylog mcp <vault>`. Without the source code, download `tylog-cli-macos-arm64.tar.gz` from the latest release (install steps in docs/mcp.md). Its `save_conversation` tool saves a chat as a note in `notes/`, as the whole dialog or as a summary, and adds a linked line to today's daily page. It never overwrites a note.
+TyLog's command-line tool has an MCP server: `tylog mcp <vault>`. Without the source code, download `tylog-cli-macos-arm64.tar.gz` from the latest release (install steps in docs/mcp.md). Its `save_conversation` tool saves a chat as a note in `notes/`, as the whole dialog or as a summary, and adds a linked line to today's daily page (or to the day given as `date`; `project` sets the note's project). It never overwrites a note.
 Hermes: add the server to `~/.hermes/config.yaml` under `mcp_servers`, then say "save this chat" or "save a summary".
 Unsloth Studio: in a chat, open MCP > Import and pick a JSON file with `{"mcpServers": {"tylog": {"command": "/Users/<you>/.local/bin/tylog", "args": ["mcp", "<vault path>"]}}}`.
 Small models need a large context window (32k or more) to call the tool.

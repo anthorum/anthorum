@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Agents: `save_conversation` takes a `date` and a `project`. The note is dated that day, linked from that day's daily page, and belongs to the project. Used to keep a work log of past days.
+
 ### Fixed
 
 - Sync conflicts with a paired device can be resolved on a vault that has no Nextcloud. Before, tapping such a conflict did nothing. The conflict screen names the device ("Keep Pixel 8's version"), and resolving needs that device to have TyLog open.
