@@ -28,7 +28,8 @@ import 'package:tylog/rich_editor.dart';
 import 'package:tylog/saved_searches.dart';
 import 'package:tylog_core/search_index.dart';
 import 'package:tylog_core/scanner.dart';
-import 'package:tylog_core/tylog_core.dart' show Mount, MountSource;
+import 'package:tylog_core/tylog_core.dart'
+    show Mount, MountSource, buildRepoMap;
 import 'package:tylog/vault_registry.dart';
 import 'package:tylog/vault.dart';
 import 'package:tylog/vault_storage.dart';
@@ -419,6 +420,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Map this repository'), findsOneWidget);
     expect(find.text('Demo PR'), findsWidgets);
+  });
+  testWidgets('a note naming files of a mapped repo links to them', (
+    tester,
+  ) async {
+    final root = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('repo-map-named'),
+    );
+    addTearDown(() => root!.delete(recursive: true));
+    final map = buildRepoMap(
+      {
+        'packages/tylog_core/lib/src/repo_map.dart': utf8.encode(
+          'class RepoMap {}\n',
+        ),
+        'docs/mcp.md': utf8.encode('# MCP\n'),
+      },
+      repo: 'berlogabob/TypstSeq',
+      commit: 'c1',
+    );
+    await tester.runAsync(() async {
+      final file = File(
+        '${root!.path}/_system/derived/repo-map@1/berlogabob__TypstSeq.json',
+      );
+      await file.create(recursive: true);
+      await file.writeAsString(map.encode());
+    });
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+    );
+    await tester.pump();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.vault = Vault.withStorage(LocalVaultStorage(root!));
+    const source =
+        '#show: tylog.note.with(id: "plan", title: "Atlas plan", kind: "note")\n\n'
+        'Read `lib/src/repo_map.dart:12` and docs/mcp.md first.\n';
+    const path = 'notes/Atlas plan.typ';
+    home.workspace.index = VaultIndex(
+      notesByPath: {path: scanNote(path, source)},
+      backlinksByTarget: const {},
+    );
+    home.workspace.replaceNote(path, source);
+    home.sourceController.text = source;
+    home.richController.loadSource(source);
+    home.mode = 'normal';
+    home.primaryDestination = 0;
+    home.workspace.notifyListeners();
+    await tester.pump();
+    // The vault's path index loads off the first build.
+    final strip = find.text('Names 2 files in berlogabob/TypstSeq');
+    for (var i = 0; i < 40 && strip.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(find.text('Names 2 files in berlogabob/TypstSeq'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('note-named-files-berlogabob/TypstSeq')),
+    );
+    final section = find.text('Files this note names');
+    for (var i = 0; i < 40 && section.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(section, findsOneWidget);
+    expect(
+      find.text('packages/tylog_core/lib/src/repo_map.dart'),
+      findsWidgets,
+    );
   });
   for (final (kind, label) in [
     ('audio', 'Audio'),

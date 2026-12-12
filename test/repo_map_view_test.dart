@@ -163,6 +163,22 @@ void main() {
     expect(client.downloads, 3);
   });
 
+  test('loadRepoPathIndex reads every saved map', () async {
+    final dir = await Directory.systemTemp.createTemp('repo_paths_');
+    addTearDown(() => dir.delete(recursive: true));
+    final storage = LocalVaultStorage(dir);
+    expect((await loadRepoPathIndex(storage)).isEmpty, isTrue);
+    await updateRepoMap(
+      storage,
+      _GitHub('c1', _zip({'src/a.py': '', 'docs/b.md': ''})),
+      _repo,
+    );
+    await storage.writeText('$repoMapDir/broken.json', '{');
+    final index = await loadRepoPathIndex(storage);
+    expect(index.repos, ['me/demo']);
+    expect(index.mentionsIn('see src/a.py').single.path, 'src/a.py');
+  });
+
   test('notes about a repo come from github and url properties', () {
     NoteRef note(String path, String title, Map<String, Object?> props) =>
         NoteRef(

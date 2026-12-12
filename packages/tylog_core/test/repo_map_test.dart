@@ -437,6 +437,38 @@ void main() {
     expect(diffRepoMaps(after, after).isEmpty, isTrue);
   });
 
+  test('a note names files of mapped repos by path', () {
+    final index = RepoPathIndex()
+      ..add('berlogabob/TypstSeq', [
+        'packages/tylog_core/lib/src/repo_map.dart',
+        'packages/tylog_core/bin/mcp.dart',
+        'docs/mcp.md',
+        'README.md',
+        'lib/main.dart',
+        'packages/x/lib/main.dart',
+      ])
+      ..add('me/other', ['src/app.ts', 'README.md']);
+    final found = index.mentionsIn(
+      'See `packages/tylog_core/lib/src/repo_map.dart:120`, docs/mcp.md and '
+      'lib/src/repo_map.dart again. README.md alone, main.dart alone, '
+      'ambiguous x/lib/main.dart is unique, https://github.com/a/docs/mcp.md '
+      'is a URL, ./src/app.ts is relative.',
+    );
+    expect(
+      [
+        for (final m in found)
+          '${m.repo} ${m.path}${m.line == null ? '' : ':${m.line}'}',
+      ],
+      [
+        'berlogabob/TypstSeq packages/tylog_core/lib/src/repo_map.dart:120',
+        'berlogabob/TypstSeq docs/mcp.md',
+        'berlogabob/TypstSeq packages/x/lib/main.dart',
+        'me/other src/app.ts',
+      ],
+    );
+    expect(RepoPathIndex().mentionsIn('docs/mcp.md'), isEmpty);
+  });
+
   test('a map saved before rules has rules 1', () {
     final json =
         jsonDecode(buildRepoMap(_files({'a.py': ''}), repo: 'me/a').encode())

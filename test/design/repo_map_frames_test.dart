@@ -81,8 +81,61 @@ Set<String> _drift(String frame) =>
         .cast<String>()
         .toSet();
 
+Future<void> _pump(
+  WidgetTester tester,
+  Brightness brightness, {
+  List<RepoFileMention> named = const [],
+}) async {
+  tester.view.physicalSize = const Size(360, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: tyLogTheme(brightness),
+      home: Scaffold(
+        appBar: AppBar(title: Text(_repo.slug)),
+        body: RepoMapView(
+          repo: _repo,
+          map: _map(),
+          named: named,
+          notes: const [
+            NoteRef(
+              id: 'n',
+              path: 'notes/flowgroove.typ',
+              title: 'flowgroove',
+              outgoingLinks: [],
+            ),
+          ],
+          onOpenNote: (_) {},
+          onOpenUrl: (_) {},
+          onUpdate: (_) async => _map(),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   for (final brightness in Brightness.values) {
+    testWidgets('repo_map_page_note ${brightness.name} frame', (tester) async {
+      await _pump(
+        tester,
+        brightness,
+        named: [
+          RepoFileMention(_repo.slug, 'test/f3.x', line: 81),
+          RepoFileMention(_repo.slug, 'lib/models/f0.x'),
+        ],
+      );
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec('repo_map_page_note', brightness)),
+        brightness: brightness,
+        knownDrift: _drift('repo_map_page_note'),
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+    });
+
     testWidgets('repo_map_page ${brightness.name} frame', (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;

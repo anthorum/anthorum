@@ -1945,3 +1945,79 @@ String repoMapSummary(RepoMap map, {String? area, int budget = 6000}) {
   }
   return out.toString();
 }
+
+// ------------------------------------------------------------ note mentions
+
+/// A file of a mapped repository that a note names by path.
+class RepoFileMention {
+  const RepoFileMention(this.repo, this.path, {this.line});
+
+  /// `owner/name`.
+  final String repo;
+  final String path;
+
+  /// From `path:81` in the note.
+  final int? line;
+}
+
+/// Paths a note can name: at least one folder and a file extension, with an
+/// optional `:line`. Bare names (`README.md`) are left out: in a vault scan
+/// they matched the wrong repository far more often than the right one.
+final _mentionedPath = RegExp(
+  r'(?<![\w/.-])((?:[\w.-]+/)+[\w.-]*\w\.[A-Za-z0-9]{1,8})(?::(\d+))?(?![\w/])',
+);
+
+/// File paths of mapped repositories, for finding the files a note names.
+/// A note's path matches a file exactly, or as the end of exactly one file's
+/// path in that repository (`src/repo_map.dart` for
+/// `packages/tylog_core/lib/src/repo_map.dart`).
+class RepoPathIndex {
+  final _exact = <String, Map<String, String>>{};
+  final _suffix = <String, Map<String, String?>>{};
+
+  bool get isEmpty => _exact.isEmpty;
+  Iterable<String> get repos => _exact.keys;
+
+  /// Adds (or replaces) [repo]'s files.
+  void add(String repo, Iterable<String> paths) {
+    final exact = <String, String>{};
+    final suffix = <String, String?>{};
+    for (final path in paths) {
+      exact[path.toLowerCase()] = path;
+      final parts = path.split('/');
+      for (var i = 1; i < parts.length - 1; i++) {
+        final key = parts.sublist(i).join('/').toLowerCase();
+        // Two files with the same ending make it ambiguous: null.
+        suffix[key] = suffix.containsKey(key) ? null : path;
+      }
+    }
+    _exact[repo] = exact;
+    _suffix[repo] = suffix;
+  }
+
+  /// Files [text] names, once each per repository, in order of first mention.
+  List<RepoFileMention> mentionsIn(String text) {
+    if (_exact.isEmpty || !text.contains('/')) return const [];
+    final out = <RepoFileMention>[];
+    final seen = <String>{};
+    for (final m in _mentionedPath.allMatches(text)) {
+      var token = m.group(1)!;
+      while (token.startsWith('./')) {
+        token = token.substring(2);
+      }
+      final key = token.toLowerCase();
+      // URLs name pages, not files of a checkout.
+      if (m.start >= 3 && text.substring(m.start - 3, m.start) == '://') {
+        continue;
+      }
+      for (final repo in _exact.keys) {
+        final path = _exact[repo]![key] ?? _suffix[repo]![key];
+        if (path == null || !seen.add('$repo\u0000$path')) continue;
+        out.add(
+          RepoFileMention(repo, path, line: int.tryParse(m.group(2) ?? '')),
+        );
+      }
+    }
+    return out;
+  }
+}

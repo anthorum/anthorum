@@ -25,6 +25,7 @@ class RepoMapView extends StatefulWidget {
     required this.onOpenUrl,
     this.notes = const [],
     this.onOpenNote,
+    this.named = const [],
   });
 
   final GitHubRepoRef repo;
@@ -39,6 +40,9 @@ class RepoMapView extends StatefulWidget {
   /// Notes about this repository (the clipped page, the project).
   final List<NoteRef> notes;
   final void Function(NoteRef note)? onOpenNote;
+
+  /// Files of this repository that the note it was opened from names.
+  final List<RepoFileMention> named;
 
   @override
   State<RepoMapView> createState() => _RepoMapViewState();
@@ -118,6 +122,29 @@ class _RepoMapViewState extends State<RepoMapView> {
             style: TextStyle(color: theme.colorScheme.error),
           ),
         ),
+      if (widget.named.isNotEmpty) ...[
+        const SizedBox(height: kSpace12),
+        Text(
+          'Files this note names',
+          key: const Key('repo-map-named'),
+          style: theme.textTheme.titleSmall,
+        ),
+        for (final m in widget.named)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.insert_drive_file_outlined),
+            title: Text(m.path),
+            subtitle: _fileNote(map, m),
+            onTap: () => widget.onOpenUrl(
+              map == null
+                  ? '${widget.repo.url}/blob/HEAD/'
+                        '${m.path.split('/').map(Uri.encodeComponent).join('/')}'
+                        '${m.line == null ? '' : '#L${m.line}'}'
+                  : _blob(map, m.path, m.line),
+            ),
+          ),
+      ],
       if (widget.notes.isNotEmpty) ...[
         const SizedBox(height: kSpace12),
         Text('Notes about it', style: theme.textTheme.titleSmall),
@@ -236,6 +263,20 @@ class _RepoMapViewState extends State<RepoMapView> {
         ),
       ),
     ];
+  }
+
+  /// Line, importers and first names of a named file, from the map.
+  Widget? _fileNote(RepoMap? map, RepoFileMention m) {
+    final file = map?.files.where((f) => f.path == m.path).firstOrNull;
+    final parts = [
+      if (m.line != null) 'line ${m.line}',
+      if (file != null && file.importedBy > 0) 'imported by ${file.importedBy}',
+      if (file != null && file.mainDefs.isNotEmpty)
+        file.mainDefs.take(4).map((d) => d.name).join(', '),
+    ];
+    return parts.isEmpty
+        ? null
+        : Text(parts.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis);
   }
 
   /// What changed since the previous pin: one line, opening to the files.
