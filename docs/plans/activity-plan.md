@@ -3456,3 +3456,14 @@ Andre (P30): Incoming asked to merge `open-source` + `unsloth` + `ошибка`,
 - [x] TG.3 compact two-line cards (`TopicChangeTile`, frame `incoming_topic_changes`)
 - [ ] TG.4 P30 check after the next build: Incoming shows no topic cards from the regroup, Territory still reads well with more one-tag cells
 - [x] TG.5 `software` page kind (Andre: "Nextcloud is an organisation and software"): New pages? may propose it, Change type / New entity / missing pages offer it, enrich worker type; decision `docs/adr/0008-software-page-kind.md`, frame `incoming_new_page_type`
+
+## Agent memory: verify-first slice (2026-12-13)
+
+Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agent memory benchmarks show unverified memory often hurts; GitHub Copilot's cited, verified, expiring facts are the model. Andre chose the small slice over memo phases AM.A-AM.I. Decision `docs/adr/0009-agent-memory-verify-first.md`.
+
+- [ ] AMS.1 fact records (`notes/records/fact/<id>.typ`): statement, reason, cites (`owner/name:path[#decl]` + map commit), source, status (proposed/accepted/superseded/retracted), agent, recorded_at, last_verified; core read/write in `tylog_core`
+- [ ] AMS.2 verify citations against `_system/derived/repo-map@1/`: ok / changed / broken, plus stale after 28 days unused (logged starting value)
+- [ ] AMS.3 MCP `remember` (propose) and `recall(query, repo?, budget)`: accepted facts with verification first, then notes and work-log hits, then map overview; CLI `tylog recall` / `tylog facts` (list, accept, retract)
+- [ ] AMS.4 work-log entries keep the PR link and transcript path (`save_conversation`, `session-log`)
+- [ ] AMS.5 Incoming card for proposed facts, with FigCraft frame (after AMS.3)
+- [ ] AMS.6 three-arm replay of 20-30 past tasks with Codex on the Mac (no memory / repo map / map + facts): resolved, harm, tokens, steps; cut rules committed first

@@ -1,5 +1,7 @@
 # Tylog-Agent-Memo
 
+> **2026-12-13: build order replaced.** Andre chose the verify-first slice (`docs/adr/0009-agent-memory-verify-first.md`, research `docs/research/2026-12-13-agent-memory-foundation.md`): fact records that cite pinned code, MCP `remember` and `recall` with verify-on-read, then a three-arm measurement on past tasks. Tasks AMS.1-AMS.6 in `docs/plans/activity-plan.md`. Phases B, D, E, G and H below are deferred until that measurement or a real task needs them; the principles, research and gates in this memo still apply when they return.
+
 ## Context
 TyLog grows from a personal second brain into one reproducible knowledge system with three sources of knowledge:
 - the person: notes, dailies, media;
@@ -324,7 +326,7 @@ Checked against the four reports and against what the thesis literature already 
 ## First slice built (2026-12-11)
 Repo map, before phase A: `docs/adr/0004-repo-map-first-slice.md`. A deterministic Dart extractor in `tylog_core` (declarations and imports by line rules, areas by folder), the map saved in `_system/derived/repo-map@1/`, a scoped map page in the app and MCP `repo_map`. It does not trace calls and has no gate yet; phases C, D and F replace or absorb it.
 
-## Phases (each merges alone and passes its gate; one release at the end)
+## Phases (deferred 2026-12-13, see ADR 0009; each merges alone and passes its gate; one release at the end)
 - **A. Contract.**
   - ADR "Derivation, runs and sources": the PROV-O mapping, key format, run record.
   - Provenance columns (source, derivation, extractor, version, input_sha, status) in the schema; `kVaultIndexVersion` bump.
