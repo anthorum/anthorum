@@ -207,6 +207,15 @@ overflow). The theme gives menus and `MenuAnchor` the medium radius.
 | `LibraryFilterChip` | The filter row of a Library tab. |
 | `PropertySelectChip` | A single-value property picked from a menu (article status). |
 
+Compact layout: show content, not UI. Controls that belong to a list (Save,
+a List/Tree toggle, Open database) go at the end of its chip row
+(`FilterChipRow.trailing`, `LibraryToolbar.chipsTrailing`) or in the app bar,
+never on a row of their own under the field or chips. View toggles are
+icon-only `SegmentedButton`s with tooltips (`EntityTreeToggle`).
+A note link in running text never drops whole to the next line: in the editor
+a chip too long for the rest of its line wraps in place (hanging from the
+line's top), and read views draw links as tinted, wrapping text.
+
 ### `PropertyPill`
 Use `PropertyPill` for values of select, status and relation fields. Its
 `PropertyPillTone` can be neutral, primary or tertiary. Supply `onTap` to make

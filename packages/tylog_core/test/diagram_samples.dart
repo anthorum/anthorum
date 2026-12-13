@@ -115,6 +115,33 @@ erDiagram
 ''',
 };
 
+/// User journeys (Mermaid `journey`): sections of steps with a score each.
+const journeySamples = {
+  'journey_day': '''journey
+  title My working day
+  section Go to work
+    Make tea: 5: Me
+    Go upstairs: 3: Me
+    Do work: 1: Me, Cat
+  section Go home
+    Go downstairs: 5: Me
+    Sit down: 5: Me
+''',
+  'journey_loan': '''journey
+  title Borrowing a camera from the lab
+  section Find it
+    Search the lab site: 4: Student
+    Check it is free: 3: Student
+  section Ask
+    Write to the lab: 2: Student
+    Approve the loan: 4: Technician
+  section Pick up
+    Wait at the counter: 1: Student
+    Sign the form: 3: Student, Technician
+    Take it home: 5: Student
+''',
+};
+
 const allMermaidSamples = {
   ...flowchartSamples,
   ...flowLoopSample,

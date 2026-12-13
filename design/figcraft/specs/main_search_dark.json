@@ -30,39 +30,64 @@
   },
   {
    "t": "row",
-   "name": "Chips",
+   "name": "Chips and view",
+   "cross": "center",
    "gap": "s8",
-   "clip": true,
-   "w": "fill",
    "pad": [
     0,
-    "s16"
+    "s16",
+    0,
+    0
    ],
    "c": [
     {
-     "t": "chip",
-     "v": "All",
-     "sel": true
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "pad": [
+      0,
+      0,
+      0,
+      "s16"
+     ],
+     "c": [
+      {
+       "t": "chip",
+       "v": "Save",
+       "sel": false,
+       "icon": "add"
+      },
+      {
+       "t": "chip",
+       "v": "#indexing",
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Unread papers",
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "People without organization",
+       "sel": false
+      }
+     ]
     },
     {
-     "t": "chip",
-     "v": "Notes",
-     "sel": false
-    },
-    {
-     "t": "chip",
-     "v": "People",
-     "sel": false
-    },
-    {
-     "t": "chip",
-     "v": "Papers",
-     "sel": false
-    },
-    {
-     "t": "chip",
-     "v": "Articles",
-     "sel": false
+     "t": "segmented",
+     "items": [
+      "List",
+      "Tree"
+     ],
+     "icons": [
+      "view_list",
+      "account_tree_outlined"
+     ],
+     "sel": 0,
+     "labels": false,
+     "w": "hug"
     }
    ]
   }
@@ -211,62 +236,6 @@
     },
     {
      "t": "divider"
-    },
-    {
-     "t": "col",
-     "c": [
-      {
-       "t": "row",
-       "pad": [
-        "s16",
-        "s16",
-        "s4",
-        "s16"
-       ],
-       "c": [
-        {
-         "t": "text",
-         "v": "Saved searches",
-         "style": "labelMedium",
-         "color": "onSurfaceVariant",
-         "w": "fill"
-        }
-       ]
-      },
-      {
-       "t": "divider"
-      },
-      {
-       "t": "tile",
-       "lead": "bookmark_border",
-       "title": "Unread papers",
-       "sub": "kind:paper status:unread",
-       "trail": null,
-       "pad": [
-        "s8",
-        "s16"
-       ],
-       "radius": 0
-      },
-      {
-       "t": "divider"
-      },
-      {
-       "t": "tile",
-       "lead": "bookmark_border",
-       "title": "People without organization",
-       "sub": "kind:person organization:empty",
-       "trail": null,
-       "pad": [
-        "s8",
-        "s16"
-       ],
-       "radius": 0
-      },
-      {
-       "t": "divider"
-      }
-     ]
     }
    ]
   }

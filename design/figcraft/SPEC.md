@@ -63,6 +63,8 @@ or `main: center` (dialog) holding the node. `"modal": "sheet" | "dialog"` also 
   `w: fill` on the text.
 - Stable layout: selection changes colour, never size (selected cards keep their 1 px outline).
 - Fake data only.
+- Compact: show content, not UI. A view toggle or action (List/Tree, Save) sits at the end of the chip row or in
+  the app bar, never on a row of its own under the field or chips.
 
 ## Nodes
 
@@ -87,7 +89,7 @@ Common container keys: `gap`, `pad` (n, [v,h] or [t,r,b,l]), `bg`, `border`, `bo
 | `switchrow` | tile keys, `on` | tile with a switch |
 | `switch` / `checkbox` | `on` | controls |
 | `tabs` | `items`, `sel` | TabBar |
-| `segmented` | `items`, `sel`, `icons`, `w` | SegmentedButton |
+| `segmented` | `items`, `sel`, `icons`, `w`, `labels` (false = icon-only, items name the tooltips) | SegmentedButton |
 | `section` | `v`, `action`, `divider` | AppSection header |
 | `searchfield` | `hint`, `v`, `w` | AppSearchField |
 | `toolbar` | `hint`, `trailing` (icons), `chips` | LibraryToolbar |

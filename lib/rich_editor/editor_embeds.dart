@@ -839,10 +839,15 @@ class _ProtectedChip extends StatelessWidget {
     this.unresolved = false,
     this.textStyle,
     this.highlight = false,
+    this.maxWidth,
   });
 
   final String label;
   final bool block;
+
+  /// Set when an inline chip wraps in place in the room left on its line;
+  /// its icon then sits on the first line.
+  final double? maxWidth;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final IconData icon;
@@ -891,23 +896,33 @@ class _ProtectedChip extends StatelessWidget {
               // readable instead of being cut to "…" after a few words.
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width * 0.7,
+                  maxWidth: maxWidth ?? MediaQuery.sizeOf(context).width * 0.7,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   // Inline chips are one line — center the icon with the text
                   // so it doesn't float above the baseline. Block chips can
                   // wrap to several lines, so keep their icon on the first.
-                  crossAxisAlignment: block
+                  crossAxisAlignment: block || maxWidth != null
                       ? CrossAxisAlignment.start
                       : CrossAxisAlignment.center,
                   children: [
-                    Icon(
-                      icon,
-                      // Scales with the prose instead of fixing a 16px icon
-                      // into a possibly-smaller run.
-                      size: block ? 16 : (inline?.fontSize ?? 16) * 0.85,
-                      color: block ? null : scheme.primary,
+                    SizedBox(
+                      // A wrapping inline chip centres its icon on the first
+                      // text line rather than at the very top.
+                      height: maxWidth == null
+                          ? null
+                          : MediaQuery.textScalerOf(
+                                  context,
+                                ).scale(inline?.fontSize ?? 16) *
+                                1.55,
+                      child: Icon(
+                        icon,
+                        // Scales with the prose instead of fixing a 16px icon
+                        // into a possibly-smaller run.
+                        size: block ? 16 : (inline?.fontSize ?? 16) * 0.85,
+                        color: block ? null : scheme.primary,
+                      ),
                     ),
                     SizedBox(width: block ? 5 : 3),
                     Flexible(

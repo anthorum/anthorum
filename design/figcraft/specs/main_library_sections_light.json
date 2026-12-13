@@ -222,6 +222,8 @@
      "gap": "s8",
      "pad": [
       0,
+      0,
+      0,
       "s16"
      ],
      "c": [
@@ -268,10 +270,27 @@
      ]
     },
     {
-     "t": "iconbtn",
-     "v": "account_tree"
+     "t": "segmented",
+     "items": [
+      "List",
+      "Tree"
+     ],
+     "icons": [
+      "view_list",
+      "account_tree_outlined"
+     ],
+     "sel": 0,
+     "labels": false,
+     "w": "hug"
     }
-   ]
+   ],
+   "pad": [
+    0,
+    "s16",
+    0,
+    0
+   ],
+   "gap": "s8"
   }
  ],
  "body": [
