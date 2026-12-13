@@ -203,6 +203,20 @@ void mainDiagramsInNotes() {
       );
     });
 
+    test('a user journey prints, in a note too', () async {
+      final journey = mermaidBoard(
+        parseMermaid(journeySamples['journey_loan']!),
+      );
+      await _compile(
+        boardTypstSource(boardDiagramData(journey, titleOf: _titleOf)),
+      );
+      await _compile(
+        withMermaidDrawings(
+          '= Note\n\n```mermaid\n${journeySamples['journey_day']}```\n',
+        ),
+      );
+    });
+
     test('a note without fences is unchanged', () {
       expect(
         withMermaidDrawings('= Hi\n\n```dart\nx\n```\n'),

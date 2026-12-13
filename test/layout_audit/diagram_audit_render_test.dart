@@ -29,7 +29,7 @@ void main() {
   setUpAll(() async {
     if (_out != null) await _font();
   });
-  for (final MapEntry(key: name, value: source) in allMermaidSamples.entries) {
+  for (final MapEntry(key: name, value: source) in {...allMermaidSamples, ...journeySamples}.entries) {
     testWidgets('render $name', skip: _out == null, (tester) async {
       tester.view.physicalSize = const Size(1080, 1500);
       tester.view.devicePixelRatio = 2;

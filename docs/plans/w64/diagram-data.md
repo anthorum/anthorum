@@ -53,7 +53,7 @@ Old apps keep these keys untouched (`extra` round-trips) and draw a plain line.
   it is cut into blocks between ranks where the fewest lines cross, each block cropped to its content,
   and the blocks flow in reading order through columns (top-down boards) or rows (left-right boards) on
   as few pages as fit, portrait or landscape; blocks are numbered, and a line that does not continue
-  straight into the next block gets a "→ N" tag. If one rank is too wide even at 0.6, or with
+  straight into the next block gets a "→ N" tag. Cuts avoid going through a frame (journey sections, groups) and frames inside a block show whole. If one rank is too wide even at 0.6, or with
   `compact: false`, it prints an overview page with a numbered grid, then one page per grid part (cuts
   snap to gaps, 24 pt overlap, "→ p. N" tags). The same applies inline (`page: none`).
 - Edges are straight lines clipped to the border of each node's rect (a `point` node is its centre; a

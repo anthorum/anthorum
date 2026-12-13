@@ -1752,7 +1752,7 @@ class _WhiteboardState extends State<Whiteboard> {
                                 ? Theme.of(
                                     context,
                                   ).colorScheme.secondaryContainer
-                                : null,
+                                : cardTint(context, card),
                             shape: cardOutline(context, card),
                             child: Stack(
                               children: [
@@ -2088,6 +2088,18 @@ class _EdgePainter extends CustomPainter {
 
 /// Flowchart outlines: a decision is a diamond, start and end are stadiums.
 /// Null keeps the theme's card shape.
+/// A card's own colour (`#rrggbb`, e.g. a journey step's score) as a light
+/// tint of the card surface, so text keeps its contrast in both themes.
+Color? cardTint(BuildContext context, BoardCard card) {
+  final hex = card.color;
+  if (hex == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) return null;
+  final colour = Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
+  return Color.alphaBlend(
+    colour.withValues(alpha: 0.28),
+    Theme.of(context).colorScheme.surfaceContainerLow,
+  );
+}
+
 ShapeBorder? cardOutline(BuildContext context, BoardCard card) {
   final side = BorderSide(color: Theme.of(context).colorScheme.outline);
   return switch (cardShape(card)) {
