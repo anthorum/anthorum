@@ -3387,3 +3387,16 @@ Andre asked whether the FigCraft design covers the new line merge. The merge has
 - [x] Frames `sync_devices_page` and `sync_conflict_resolve` (light and dark), covered by `test/design/sync_frames_test.dart`; the conflict dialog moved into `lib/widgets/sync_conflict_dialog.dart` so it can be compared
 - [x] `design/screen_inventory.json` + `test/design/screen_inventory_test.dart`: a new screen, sheet or dialog class fails CI until it has a frame; AGENTS.md rule
 - [ ] Frame the 41 screens listed under `unframed` (Settings pages, Sync dashboard, Knowledge, Processing, PDF reader, Audio, Vaults sheet, ...), lowering `baseline.unframed` each time
+
+## Diagram layout audit (2026-12-13)
+
+Andre asked whether the diagrams TyLog promises really look as expected, starting with the flowchart, after the family tree board rendered badly on Android. Six realistic Mermaid samples (`packages/tylog_core/test/diagram_samples.dart`) drawn with the real Whiteboard (`test/audit/diagram_audit_render_test.dart`, `AUDIT_OUT=<dir>`): flowcharts started at the alphabetically first node, long lines ran through boxes and hid labels, mind map branches were out of order and mixed. All came from the shared layered engine (`layers_layout.dart`); the family tree has its own layout and was fixed in its own thread.
+
+- [x] DL.1 layered engine rewrite: source-order cycle breaking and ranks, dummy points for long edges, barycenter sweeps + transpose (best of 12), weighted least-squares placement (pool adjacent violators), unlinked nodes in a grid, BT/RL. Edges get bend points (`via` + `viaAt` in edge extra, `edgeRoute` in `edge_style.dart`, drawn and tapped by the whiteboard; a moved card falls back to a straight line)
+- [x] DL.2 layout rules in CI: `packages/tylog_core/test/diagram_layout_rules_test.dart` (no overlaps, no line through a box, no label on a box, crossing budget, start on top, forward edges, mind map order and grouping, parent between its children, 300-node timing); all of them fail on the old engine
+- [x] DL.3 frame `diagram_flowchart` (light and dark), `test/design/diagram_frames_test.dart`
+- [ ] DL.4 decision `{}` and stadium `([])` shapes: cards are all rectangles
+- [ ] DL.5 board print (Typst `tylog-diagram`) still draws straight lines; pass `via`
+- [ ] DL.6 `subgraph` and `A & B` are refused by the parser
+- [ ] DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
+

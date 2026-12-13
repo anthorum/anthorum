@@ -1046,8 +1046,17 @@ class _WhiteboardState extends State<Whiteboard> {
   }
 
   Widget edgeHitTarget(BoardEdge edge, Rect from, Rect to) {
-    final start = from.center;
-    final end = to.center;
+    // A bent edge is tapped on its middle part, where its label sits.
+    EdgeBox box(Rect r) => (x: r.left, y: r.top, w: r.width, h: r.height);
+    final points = [
+      for (final (x, y)
+          in edgeRoute(edge, box(from), box(to)) ??
+              [(from.center.dx, from.center.dy), (to.center.dx, to.center.dy)])
+        Offset(x, y),
+    ];
+    final at = (points.length - 1) ~/ 2;
+    final start = points[at];
+    final end = points[at + 1];
     final delta = end - start;
     final extent = delta.distance + 24;
     return Positioned(
@@ -1942,50 +1951,46 @@ class _EdgePainter extends CustomPainter {
       final a = rects[edge.from];
       final b = rects[edge.to];
       if (a == null || b == null) continue;
-      final start = Offset(
-        a.center.dx + _WhiteboardState.origin,
-        a.center.dy + _WhiteboardState.origin,
-      );
-      final end = Offset(
-        b.center.dx + _WhiteboardState.origin,
-        b.center.dy + _WhiteboardState.origin,
-      );
-      final delta = end - start;
-      if (delta.distance == 0) continue;
-      final unit = delta / delta.distance;
-      Offset border(Rect r, Offset toward) {
-        final t = math.min(
-          (r.width / 2) / (toward.dx.abs() + 0.00001),
-          (r.height / 2) / (toward.dy.abs() + 0.00001),
-        );
-        return toward * t;
-      }
-
-      final tip = end - border(b, unit);
-      final tail = start + border(a, unit);
+      const o = Offset(_WhiteboardState.origin, _WhiteboardState.origin);
+      EdgeBox box(Rect r) => (x: r.left, y: r.top, w: r.width, h: r.height);
+      final route = edgeRoute(edge, box(a), box(b));
+      if (route == null) continue;
+      final points = [for (final (x, y) in route) Offset(x, y) + o];
+      final tail = points.first;
+      final tip = points.last;
       final style = edgeStyleOf(edge);
       final color = edge.id == selected ? colors.primary : colors.outline;
       final paint = Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = edge.id == selected ? 3 : 2;
-      final length = (tip - tail).distance;
-      if (length <= 0) continue;
       if (style.style == 'solid') {
-        canvas.drawLine(tail, tip, paint);
+        final path = Path()..moveTo(tail.dx, tail.dy);
+        for (final p in points.skip(1)) {
+          path.lineTo(p.dx, p.dy);
+        }
+        canvas.drawPath(path, paint);
       } else {
         final dash = style.style == 'dashed' ? 8.0 : 2.0;
         final gap = style.style == 'dashed' ? 5.0 : 4.0;
-        for (var d = 0.0; d < length; d += dash + gap) {
-          canvas.drawLine(
-            tail + unit * d,
-            tail + unit * math.min(d + dash, length),
-            paint,
-          );
+        for (var i = 0; i + 1 < points.length; i++) {
+          final from = points[i];
+          final length = (points[i + 1] - from).distance;
+          if (length <= 0) continue;
+          final unit = (points[i + 1] - from) / length;
+          for (var d = 0.0; d < length; d += dash + gap) {
+            canvas.drawLine(
+              from + unit * d,
+              from + unit * math.min(d + dash, length),
+              paint,
+            );
+          }
         }
       }
-      _paintEnd(canvas, style.head, tip, tail, paint);
-      _paintEnd(canvas, style.tail, tail, tip, paint);
+      final tipFrom = points[points.length - 2];
+      final tailTo = points[1];
+      _paintEnd(canvas, style.head, tip, tipFrom, paint);
+      _paintEnd(canvas, style.tail, tail, tailTo, paint);
       if (edge.label.isNotEmpty) {
         final text = TextPainter(
           text: TextSpan(
@@ -1996,7 +2001,9 @@ class _EdgePainter extends CustomPainter {
           maxLines: 1,
           ellipsis: '…',
         )..layout(maxWidth: 160);
-        final mid = (tail + tip) / 2;
+        final mid = points.length.isEven
+            ? (points[points.length ~/ 2 - 1] + points[points.length ~/ 2]) / 2
+            : points[points.length ~/ 2];
         final box = Rect.fromCenter(
           center: mid,
           width: text.width + 8,

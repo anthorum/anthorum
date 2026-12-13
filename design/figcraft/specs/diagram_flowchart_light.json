@@ -1,0 +1,487 @@
+{
+ "name": "Flowchart board · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "slot": 44,
+ "source": "lib/widgets/whiteboard.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Login flow",
+   "actions": [
+    "add",
+    "crop_square",
+    "link",
+    "print",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 720,
+   "c": []
+  }
+ ],
+ "overlay": [
+  {
+   "x": 117,
+   "y": 170,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 67,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 110,
+   "y": 223,
+   "node": {
+    "t": "icon",
+    "v": "arrow_downward",
+    "size": "inline",
+    "color": "outline"
+   }
+  },
+  {
+   "x": 110,
+   "y": 284,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 33,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 90,
+   "y": 316,
+   "node": {
+    "t": "box",
+    "w": 22,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 90,
+   "y": 317,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 34,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 90,
+   "y": 351,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 47,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 90,
+   "y": 398,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 68,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 90,
+   "y": 466,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 47,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 90,
+   "y": 513,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 67,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 91,
+   "y": 580,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 47,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 91,
+   "y": 627,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 33,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 91,
+   "y": 659,
+   "node": {
+    "t": "box",
+    "w": 21,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 110,
+   "y": 660,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 34,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 103,
+   "y": 680,
+   "node": {
+    "t": "icon",
+    "v": "arrow_downward",
+    "size": "inline",
+    "color": "outline"
+   }
+  },
+  {
+   "x": 97,
+   "y": 481,
+   "node": {
+    "t": "text",
+    "v": "Yes",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 128,
+   "y": 284,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 33,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 128,
+   "y": 316,
+   "node": {
+    "t": "box",
+    "w": 34,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 160,
+   "y": 317,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 34,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 153,
+   "y": 337,
+   "node": {
+    "t": "icon",
+    "v": "arrow_downward",
+    "size": "inline",
+    "color": "outline"
+   }
+  },
+  {
+   "x": 151,
+   "y": 309,
+   "node": {
+    "t": "text",
+    "v": "No",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 171,
+   "y": 398,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 68,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 164,
+   "y": 452,
+   "node": {
+    "t": "icon",
+    "v": "arrow_downward",
+    "size": "inline",
+    "color": "outline"
+   }
+  },
+  {
+   "x": 183,
+   "y": 398,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 68,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 176,
+   "y": 384,
+   "node": {
+    "t": "icon",
+    "v": "arrow_upward",
+    "size": "inline",
+    "color": "outline"
+   }
+  },
+  {
+   "x": 190,
+   "y": 424,
+   "node": {
+    "t": "text",
+    "v": "No",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 170,
+   "y": 513,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 67,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 161,
+   "y": 566,
+   "node": {
+    "t": "icon",
+    "v": "arrow_downward",
+    "size": "inline",
+    "color": "outline"
+   }
+  },
+  {
+   "x": 176,
+   "y": 538,
+   "node": {
+    "t": "text",
+    "v": "Yes",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 156,
+   "y": 627,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 33,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 127,
+   "y": 659,
+   "node": {
+    "t": "box",
+    "w": 31,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 127,
+   "y": 660,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 34,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 120,
+   "y": 680,
+   "node": {
+    "t": "icon",
+    "v": "arrow_downward",
+    "size": "inline",
+    "color": "outline"
+   }
+  },
+  {
+   "x": 68,
+   "y": 123,
+   "node": {
+    "t": "col",
+    "name": "Card Open app",
+    "w": 101,
+    "h": 47,
+    "pad": "s8",
+    "bg": "surfaceContainerLow",
+    "border": "outline",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Open app",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 68,
+   "y": 237,
+   "node": {
+    "t": "col",
+    "name": "Card Signed in?",
+    "w": 101,
+    "h": 47,
+    "pad": "s8",
+    "bg": "surfaceContainerLow",
+    "border": "outline",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Signed in?",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 67,
+   "y": 694,
+   "node": {
+    "t": "col",
+    "name": "Card Show Today",
+    "w": 101,
+    "h": 47,
+    "pad": "s8",
+    "bg": "surfaceContainerLow",
+    "border": "outline",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Show Today",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 121,
+   "y": 351,
+   "node": {
+    "t": "col",
+    "name": "Card Login form",
+    "w": 101,
+    "h": 47,
+    "pad": "s8",
+    "bg": "surfaceContainerLow",
+    "border": "outline",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Login form",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 116,
+   "y": 466,
+   "node": {
+    "t": "col",
+    "name": "Card Password ok?",
+    "w": 111,
+    "h": 47,
+    "pad": "s8",
+    "bg": "surfaceContainerLow",
+    "border": "outline",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Password ok?",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 117,
+   "y": 580,
+   "node": {
+    "t": "col",
+    "name": "Card Start sync",
+    "w": 101,
+    "h": 47,
+    "pad": "s8",
+    "bg": "surfaceContainerLow",
+    "border": "outline",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Start sync",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  }
+ ]
+}
