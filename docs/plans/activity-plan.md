@@ -3461,9 +3461,9 @@ Andre (P30): Incoming asked to merge `open-source` + `unsloth` + `ошибка`,
 
 Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agent memory benchmarks show unverified memory often hurts; GitHub Copilot's cited, verified, expiring facts are the model. Andre chose the small slice over memo phases AM.A-AM.I. Decision `docs/adr/0009-agent-memory-verify-first.md`.
 
-- [ ] AMS.1 fact records (`notes/records/fact/<id>.typ`): statement, reason, cites (`owner/name:path[#decl]` + map commit), source, status (proposed/accepted/superseded/retracted), agent, recorded_at, last_verified; core read/write in `tylog_core`
-- [ ] AMS.2 verify citations against `_system/derived/repo-map@1/`: ok / changed / broken, plus stale after 28 days unused (logged starting value)
-- [ ] AMS.3 MCP `remember` (propose) and `recall(query, repo?, budget)`: accepted facts with verification first, then notes and work-log hits, then map overview; CLI `tylog recall` / `tylog facts` (list, accept, retract)
+- [x] AMS.1 fact records (`notes/records/fact/<id>.typ`): statement, reason, cites (`owner/name:path[#decl]` + map commit), source, status (proposed/accepted/superseded/retracted), agent, recorded_at, last_verified; core read/write in `tylog_core`
+- [x] AMS.2 verify citations against `_system/derived/repo-map@1/`: ok / changed / broken, plus stale after 28 days unused (logged starting value)
+- [x] AMS.3 MCP `remember` (propose) and `recall(query, repo?, budget)`: accepted facts with verification first, then notes and work-log hits, then map overview; CLI `tylog recall` / `tylog facts` (list, accept, retract, supersede); `agent_facts.dart`, tests `agent_facts_test.dart`, `agent_memory_cli_test.dart` (PR 95)
 - [ ] AMS.4 work-log entries keep the PR link and transcript path (`save_conversation`, `session-log`)
 - [ ] AMS.5 Incoming card for proposed facts, with FigCraft frame (after AMS.3)
 - [ ] AMS.6 three-arm replay of 20-30 past tasks with Codex on the Mac (no memory / repo map / map + facts): resolved, harm, tokens, steps; cut rules committed first

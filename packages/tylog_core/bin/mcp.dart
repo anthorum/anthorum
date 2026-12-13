@@ -206,6 +206,46 @@ const _tools = [
       'required': ['id'],
     },
   },
+  {
+    'name': 'remember',
+    'description':
+        'Propose a durable fact for agent memory (a convention, a gotcha, a decision about code). Cite the code it is about as owner/name:path or owner/name:path#declaration (the repo map\'s commit is added), or a note as note:<id>. The fact stays proposed until the user accepts it; recall only returns accepted facts.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'statement': {'type': 'string', 'minLength': 1, 'maxLength': 500},
+        'reason': {'type': 'string'},
+        'cites': {
+          'type': 'array',
+          'items': {'type': 'string'},
+        },
+        'source': {
+          'type': 'string',
+          'description': 'Work-log note ID, pull request link or transcript',
+        },
+        'agent': {'type': 'string', 'minLength': 1},
+      },
+      'required': ['statement', 'agent'],
+    },
+  },
+  {
+    'name': 'recall',
+    'description':
+        'Agent memory: accepted facts matching the query, each checked against the saved repo map (ok, changed, broken, stale; check changed or stale facts before use, never rely on broken ones), then matching notes, then the repository overview when repo is given. Call it before working on a repository.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'query': {'type': 'string'},
+        'repo': {'type': 'string', 'description': 'owner/name'},
+        'budget': {
+          'type': 'integer',
+          'minimum': 500,
+          'maximum': 40000,
+          'description': 'Characters, default 6000',
+        },
+      },
+    },
+  },
 ];
 
 /// Sent to every MCP client on `initialize`: clients that support server
@@ -221,7 +261,9 @@ Log your work: when you finish a piece of work (a change, a fix, a decision, a m
 - project: the project note ID when the work belongs to a project (search for the project note to find it).
 - agent and model: your own names.
 Keep it short and factual. Never write personal or family names, or other private details, in a log entry.
-The entry is linked from that day's daily page; the page is created if it does not exist.''';
+The entry is linked from that day's daily page; the page is created if it does not exist.
+
+Memory: before working on a repository, call recall with the task and the repository. Facts marked changed or stale may be out of date: check the cited code before relying on them; never rely on broken ones. When you learn something durable that a later agent would otherwise rediscover (a convention, a gotcha, a decision), propose it once with remember, citing the code or note it is about.''';
 
 Future<void> serveMcp(
   Directory root,
@@ -304,6 +346,8 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
   }
   final name = params['name'];
   final args = params['arguments'] as Map;
+  if (name == 'remember') return _remember(root, args, reply);
+  if (name == 'recall') return _recall(root, args, reply);
   if (name == 'short_commands') {
     final commands = await loadShortCommands(LocalVaultStorage(root));
     return reply(
@@ -1361,5 +1405,315 @@ Future<void> _checkDecisionLedger(Directory root) async {
                 : FileSystemEntityType.directory)) {
       throw const FileSystemException('Unsafe decision ledger');
     }
+  }
+}
+
+typedef _Reply = Map<String, Object> Function(String text, {bool error});
+
+/// Saved repo maps by lower-case `owner/name`, for the repositories in
+/// [repos] (all maps when null).
+Future<Map<String, RepoMap>> _loadRepoMaps(
+  Directory root, [
+  Set<String>? repos,
+]) async {
+  final maps = <String, RepoMap>{};
+  final folder = Directory('${root.path}/$repoMapDir');
+  if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+      FileSystemEntityType.directory) {
+    return maps;
+  }
+  await for (final f in folder.list(followLinks: false)) {
+    if (f is! File || !f.path.endsWith('.json')) continue;
+    final key = f.uri.pathSegments.last
+        .replaceFirst(RegExp(r'\.json$'), '')
+        .replaceFirst('__', '/')
+        .toLowerCase();
+    if (repos != null && !repos.contains(key)) continue;
+    try {
+      maps[key] = RepoMap.decode(await f.readAsString());
+    } catch (_) {
+      // A damaged map counts as no map: its citations stay unchecked.
+    }
+  }
+  return maps;
+}
+
+/// Every fact record in the vault.
+Future<List<AgentFact>> _loadFacts(Directory root) async {
+  final folder = Directory('${root.path}/notes/records/$factKind');
+  if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+      FileSystemEntityType.directory) {
+    return [];
+  }
+  final facts = <AgentFact>[];
+  await for (final f in folder.list(followLinks: false)) {
+    if (f is! File || !f.path.endsWith('.typ')) continue;
+    final path = 'notes/records/$factKind/${f.uri.pathSegments.last}';
+    final note = scanNote(path, await f.readAsString());
+    if (note.kind != factKind) continue;
+    facts.add(
+      AgentFact.fromRecord(
+        id: note.id,
+        path: path,
+        title: note.title,
+        properties: note.properties,
+      ),
+    );
+  }
+  facts.sort((a, b) => a.id.compareTo(b.id));
+  return facts;
+}
+
+Future<Object> _remember(Directory root, Map args, _Reply reply) async {
+  final statement = args['statement'], reason = args['reason'];
+  final cites = args['cites'], source = args['source'], agent = args['agent'];
+  final controls = RegExp(r'[\x00-\x1f\x7f-\x9f]');
+  bool line(Object? v, {int max = 2000}) =>
+      v is String &&
+      v.trim().isNotEmpty &&
+      v.length <= max &&
+      !controls.hasMatch(v);
+  if (!line(statement, max: 500) ||
+      !line(agent, max: 80) ||
+      (reason != null && !line(reason)) ||
+      (source != null && !line(source)) ||
+      (cites != null &&
+          (cites is! List ||
+              cites.length > 20 ||
+              cites.any((c) => !line(c, max: 400))))) {
+    return reply('Invalid arguments', error: true);
+  }
+  final parsed = <FactCitation>[];
+  for (final text in (cites as List? ?? const []).cast<String>()) {
+    final cite = FactCitation.parse(text);
+    if (cite == null) {
+      return reply(
+        'Cannot read citation "$text". Use owner/name:path, '
+        'owner/name:path#declaration or note:<id>.',
+        error: true,
+      );
+    }
+    parsed.add(cite);
+  }
+  final maps = await _loadRepoMaps(root, {
+    for (final c in parsed)
+      if (!c.isNote) c.repo!.toLowerCase(),
+  });
+  final pinned = <String>[];
+  for (final cite in parsed) {
+    if (cite.isNote) {
+      pinned.add('$cite');
+      continue;
+    }
+    final map = maps[cite.repo!.toLowerCase()];
+    final full = cite.pinned(map?.commit);
+    if (map != null && checkCodeCitation(full, map) == FactCheck.broken) {
+      return reply(
+        '$cite is not in the repo map of ${cite.repo}'
+        '${map.commit == null ? '' : ' at ${map.commit}'}: '
+        'check the path and declaration name.',
+        error: true,
+      );
+    }
+    pinned.add('$full');
+  }
+  final now = DateTime.now().toUtc();
+  final id = newFactId(statement as String, now);
+  final title = statement.trim().length <= 120
+      ? statement.trim()
+      : '${statement.trim().substring(0, 119)}…';
+  final result = await callMcpTool(root, {
+    'name': 'upsert_record',
+    'arguments': {
+      'kind': factKind,
+      'id': id,
+      'title': title,
+      'owner': (agent as String).trim(),
+      'properties': {
+        'statement': statement.trim(),
+        if (reason != null) 'reason': (reason as String).trim(),
+        if (pinned.isNotEmpty) 'cites': pinned,
+        if (source != null) 'source': (source as String).trim(),
+        'status': 'proposed',
+        'agent': agent.trim(),
+        'recorded_at': now.toIso8601String(),
+      },
+    },
+  });
+  if (result is Map && result['isError'] == true) return result;
+  return reply(
+    jsonEncode({
+      'id': id,
+      'status': 'proposed',
+      'cites': pinned,
+      'note':
+          'Saved as a proposal; recall returns it once the user accepts it.',
+    }),
+  );
+}
+
+Future<Object> _recall(Directory root, Map args, _Reply reply) async {
+  final query = args['query'], repo = args['repo'], budget = args['budget'];
+  if ((query != null && query is! String) ||
+      (repo != null && (repo is! String || parseGitHubRepo(repo) == null)) ||
+      (budget != null && (budget is! int || budget < 500 || budget > 40000))) {
+    return reply('Invalid arguments', error: true);
+  }
+  final text = (query as String? ?? '').trim();
+  final limit = budget as int? ?? 6000;
+  final ref = repo == null ? null : parseGitHubRepo(repo as String)!;
+  final repoKey = ref == null ? null : '${ref.owner}/${ref.name}'.toLowerCase();
+  try {
+    final facts = await _loadFacts(root);
+    final maps = await _loadRepoMaps(root);
+    final accepted = facts
+        .where((f) => f.status == 'accepted')
+        .where((f) => repoKey == null || f.repos.contains(repoKey))
+        .where((f) => f.matches(text))
+        .toList();
+    final proposed = facts.where((f) => f.status == 'proposed').length;
+    // One pass over the notes: ids (for note citations) and query matches.
+    final ids = <String>{};
+    final hits = <({String id, String title, String path})>[];
+    final words = text
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    for (final dir in [
+      'daily',
+      'notes',
+      'projects',
+      'articles',
+      'screenshots',
+      'ext',
+    ]) {
+      final folder = Directory('${root.path}/$dir');
+      if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+          FileSystemEntityType.directory) {
+        continue;
+      }
+      await for (final entry in folder.list(
+        recursive: true,
+        followLinks: false,
+      )) {
+        if (entry is! File || !entry.path.endsWith('.typ')) continue;
+        final path = entry.path
+            .substring(root.path.length + 1)
+            .replaceAll(Platform.pathSeparator, '/');
+        final source = await entry.readAsString();
+        final note = scanNote(path, source);
+        ids.add(note.id);
+        if (words.isEmpty || path.startsWith('notes/records/$factKind/')) {
+          continue;
+        }
+        final lower = source.toLowerCase();
+        if (words.every(lower.contains)) {
+          hits.add((id: note.id, title: note.title, path: path));
+        }
+      }
+    }
+    final seenFile = File('${root.path}/$factsSeenPath');
+    var seen = <String, String>{};
+    if (await seenFile.exists()) {
+      try {
+        seen = (jsonDecode(await seenFile.readAsString()) as Map)
+            .cast<String, String>();
+      } catch (_) {}
+    }
+    final now = DateTime.now().toUtc();
+    final today = now.toIso8601String().substring(0, 10);
+    final verdicts = {
+      for (final f in accepted)
+        f.id: verifyFact(
+          f,
+          maps: maps,
+          noteExists: ids.contains,
+          seen: DateTime.tryParse(seen[f.id] ?? ''),
+          now: now,
+        ),
+    };
+    accepted.sort((a, b) {
+      final r = verdicts[a.id]!.rank.compareTo(verdicts[b.id]!.rank);
+      return r != 0 ? r : a.id.compareTo(b.id);
+    });
+    var touched = false;
+    for (final f in accepted) {
+      if (verdicts[f.id]!.label == 'ok' && seen[f.id] != today) {
+        seen[f.id] = today;
+        touched = true;
+      }
+    }
+    if (touched) {
+      await seenFile.parent.create(recursive: true);
+      await LocalVaultStorage(root).writeBytes(
+        factsSeenPath,
+        utf8.encode(
+          '${jsonEncode(Map.fromEntries(seen.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))}\n',
+        ),
+      );
+    }
+    final out = StringBuffer();
+    var full = false;
+    void add(String line) {
+      if (full) return;
+      if (out.length + line.length + 1 > limit) {
+        out.writeln('… (budget reached)');
+        full = true;
+        return;
+      }
+      out.writeln(line);
+    }
+
+    add(
+      'Memory${text.isEmpty ? '' : ' for "$text"'}'
+      '${repo == null ? '' : ' in $repo'}:',
+    );
+    if (accepted.isEmpty) {
+      add('No accepted facts match.');
+    } else {
+      add('Facts (accepted, checked against the repo map):');
+      for (final f in accepted) {
+        final v = verdicts[f.id]!;
+        final cites = f.cites.isEmpty && f.badCites.isEmpty
+            ? ''
+            : ' — ${[...f.cites.map((c) => '$c'), ...f.badCites].join(', ')}';
+        final note = switch (v.label) {
+          'broken' =>
+            ' (cited code or note is gone: do not rely on this; ${v.checks.entries.where((e) => e.value == FactCheck.broken).map((e) => e.key).join(', ')})',
+          'changed' =>
+            ' (cited code changed since the fact was written: check before use)',
+          'unchecked' => ' (no repo map to check against)',
+          _ => v.stale ? ' (not verified for 28 days: check before use)' : '',
+        };
+        add('- [${v.tag}] ${f.statement}$cites · ${f.id}$note');
+      }
+    }
+    if (proposed > 0) {
+      add('Proposed, not yet accepted: $proposed (not returned as memory).');
+    }
+    if (hits.isNotEmpty) {
+      hits.sort((a, b) => b.path.compareTo(a.path));
+      add('Notes:');
+      for (final h in hits.take(20)) {
+        add('- ${h.title} (${h.id})');
+      }
+      if (hits.length > 20) add('- … ${hits.length - 20} more (use search)');
+    }
+    if (repoKey != null && !full) {
+      final map = maps[repoKey];
+      if (map == null) {
+        add('No repo map for $repo.');
+      } else {
+        final room = limit - out.length - 20;
+        if (room >= 200) {
+          add('Repo map:');
+          add(repoMapSummary(map, budget: room).trimRight());
+        }
+      }
+    }
+    return reply(out.toString().trimRight());
+  } catch (error) {
+    return reply('Unable to recall: $error', error: true);
   }
 }

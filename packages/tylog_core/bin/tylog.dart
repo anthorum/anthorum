@@ -52,6 +52,8 @@ Future<int> runTylog(List<String> arguments) async {
     'mcp' => _mcp(args),
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
+    'facts' => _facts(args),
+    'recall' => _recallCli(args),
     _ => throw _UsageException('Unknown command: $command'),
   };
 }
@@ -1923,6 +1925,166 @@ Directory _findRepositoryRoot() {
   );
 }
 
+String _toolText(Object result) {
+  final content = (result as Map)['content'] as List;
+  return (content.single as Map)['text'] as String;
+}
+
+/// `tylog facts`: list agent memory facts, or accept, retract or supersede
+/// one (a human decision; ADR 0009).
+Future<int> _facts(List<String> args) async {
+  String? vault, action, id;
+  var status = 'proposed';
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--status') {
+      if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
+      status = args[++i];
+      if (status != 'all' && !factStatuses.contains(status)) {
+        throw _UsageException('Unknown status: $status');
+      }
+    } else if (arg.startsWith('--')) {
+      throw _UsageException('Invalid facts option: $arg');
+    } else if (vault == null) {
+      vault = arg;
+    } else if (action == null) {
+      action = arg;
+    } else if (id == null) {
+      id = arg;
+    } else {
+      throw _UsageException('Too many arguments');
+    }
+  }
+  if (vault == null) throw _UsageException('facts requires <vault>');
+  final root = Directory(vault).absolute;
+  if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('TyLog vault marker is missing or invalid');
+  }
+  final folder = Directory('${root.path}/notes/records/$factKind');
+  final facts = <({String id, String owner, String title, AgentFact fact})>[];
+  if (await folder.exists()) {
+    await for (final f in folder.list(followLinks: false)) {
+      if (f is! File || !f.path.endsWith('.typ')) continue;
+      final path = 'notes/records/$factKind/${f.uri.pathSegments.last}';
+      final note = scanNote(path, await f.readAsString());
+      if (note.kind != factKind) continue;
+      facts.add((
+        id: note.id,
+        owner: '${note.properties['owner'] ?? ''}',
+        title: note.title,
+        fact: AgentFact.fromRecord(
+          id: note.id,
+          path: path,
+          title: note.title,
+          properties: note.properties,
+        ),
+      ));
+    }
+  }
+  facts.sort((a, b) => a.id.compareTo(b.id));
+  if (action == null) {
+    final shown = facts.where(
+      (f) => status == 'all' || f.fact.status == status,
+    );
+    if (shown.isEmpty) {
+      stdout.writeln('No $status facts.');
+      return 0;
+    }
+    for (final f in shown) {
+      stdout.writeln('${f.id} [${f.fact.status}] ${f.fact.statement}');
+      if (f.fact.reason != null) stdout.writeln('  why: ${f.fact.reason}');
+      for (final c in [...f.fact.cites.map((c) => '$c'), ...f.fact.badCites]) {
+        stdout.writeln('  cites: $c');
+      }
+      if (f.fact.source != null) stdout.writeln('  source: ${f.fact.source}');
+      stdout.writeln('  by: ${f.fact.agent ?? f.owner}');
+    }
+    return 0;
+  }
+  final next = switch (action) {
+    'accept' => 'accepted',
+    'retract' => 'retracted',
+    'supersede' => 'superseded',
+    _ => throw _UsageException('Unknown facts action: $action'),
+  };
+  if (id == null) throw _UsageException('facts $action requires <fact-id>');
+  final target = facts.where((f) => f.id == id).toList();
+  if (target.length != 1) {
+    stderr.writeln('facts: no fact $id');
+    return 1;
+  }
+  final now = DateTime.now().toUtc().toIso8601String();
+  final result = await callMcpTool(root, {
+    'name': 'upsert_record',
+    'arguments': {
+      'kind': factKind,
+      'id': id,
+      'title': target.single.title,
+      'owner': target.single.owner,
+      'properties': {
+        'status': next,
+        'decided_by': 'human',
+        'decided_at': now,
+        if (next == 'accepted') 'last_verified': now,
+      },
+    },
+  });
+  if ((result as Map)['isError'] == true) {
+    stderr.writeln('facts: ${_toolText(result)}');
+    return 1;
+  }
+  stdout.writeln('$id: $next');
+  return 0;
+}
+
+/// `tylog recall`: the same answer as MCP `recall`.
+Future<int> _recallCli(List<String> args) async {
+  String? vault, repo;
+  int? budget;
+  final words = <String>[];
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--repo' || arg == '--budget') {
+      if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
+      final value = args[++i];
+      if (arg == '--repo') {
+        repo = value;
+      } else {
+        budget = int.tryParse(value);
+        if (budget == null) throw _UsageException('Invalid budget: $value');
+      }
+    } else if (arg.startsWith('--')) {
+      throw _UsageException('Invalid recall option: $arg');
+    } else if (vault == null) {
+      vault = arg;
+    } else {
+      words.add(arg);
+    }
+  }
+  if (vault == null) throw _UsageException('recall requires <vault>');
+  final root = Directory(vault).absolute;
+  if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('TyLog vault marker is missing or invalid');
+  }
+  final result = await callMcpTool(root, {
+    'name': 'recall',
+    'arguments': {
+      if (words.isNotEmpty) 'query': words.join(' '),
+      'repo': ?repo,
+      'budget': ?budget,
+    },
+  });
+  final text = _toolText(result);
+  if ((result as Map)['isError'] == true) {
+    stderr.writeln('recall: $text');
+    return 1;
+  }
+  stdout.writeln(text);
+  return 0;
+}
+
 class _UsageException implements Exception {
   const _UsageException(this.message);
   final String message;
@@ -1933,6 +2095,9 @@ const _usage = '''TyLog repository CLI
 Usage:
   tylog mcp <vault>
   tylog session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
+  tylog facts <vault> [--status proposed|accepted|superseded|retracted|all]
+  tylog facts <vault> accept|retract|supersede <fact-id>
+  tylog recall <vault> [query] [--repo owner/name] [--budget CHARS]
   tylog repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--area A] [--budget CHARS]
   tylog init [vault=.]
   tylog import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]
