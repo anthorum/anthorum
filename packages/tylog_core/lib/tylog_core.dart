@@ -47,6 +47,7 @@ export 'src/import_contacts.dart';
 export 'src/maintenance.dart';
 export 'src/markdown_typst.dart';
 export 'src/models.dart';
+export 'src/note_edit.dart';
 export 'src/part_of.dart';
 export 'src/proposed_entities.dart';
 export 'src/module_pack.dart';

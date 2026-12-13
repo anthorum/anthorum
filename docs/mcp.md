@@ -2,7 +2,7 @@
 
 TyLog exposes a local Model Context Protocol (MCP) server over
 standard input and output. It lets an MCP client search note source text and
-read a note by its TyLog ID, list its backlinks and tasks, append text to an existing daily note, add tasks to notes, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
+read a note by its TyLog ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
 
 ## Requirements and launch command
 
@@ -88,6 +88,7 @@ Without a vault (for example a cloud session) it does nothing.
 | `backlinks` | `id`: non-empty string | Returns linking notes as JSON objects with `id`, `title`, and `path`. The target ID must be unique. |
 | `list_tasks` | None | Returns tasks as JSON objects, including their note paths, statuses, and dates. |
 | `add_task` | `id`: unique note ID; `text`: non-empty single-line string | Adds a task above the generated entities block in an existing note, and records a decision. Returns the note path and new task ID. |
+| `edit_note` | `id`: unique note ID; `mode`: `append` or `replace_section`; `text`: Markdown; `heading` (for `replace_section`) | Appends text at the end of the note, or replaces the body of the section with that heading (text matched case-insensitively, up to the next heading of the same or higher level; added at the end when missing). Always above the generated entities block; the note header can't change. Records a decision. Returns `path` and `id`. |
 | `daily_append` | `date`: YYYY-MM-DD; `text`: non-empty single-line string | Appends literal text above the generated entities block in the existing canonical daily note, and records a decision. Returns the note path. |
 | `incoming_list` | None | Returns vault notes with new attention, sorted by path, with `id`, `title`, `path`, `kind`, and `date` (which may be null). |
 | `propose_mention` | `id`: unique daily note ID; `surface`: non-empty single-line text; `type`: person, place, organization, project, or event; `line`: 1-based line number | Queues a mention present on that line in the Incoming suggestions sidecar and records a decision. Returns the note and proposal paths. |

@@ -55,6 +55,27 @@ const _tools = [
     },
   },
   {
+    'name': 'edit_note',
+    'description':
+        'Edit an existing note by its ID: append text at the end, or replace the body of one section (found by its heading; added at the end when missing). text is Markdown. The note header is never changed.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'id': {'type': 'string', 'minLength': 1},
+        'mode': {
+          'type': 'string',
+          'enum': ['append', 'replace_section'],
+        },
+        'text': {'type': 'string'},
+        'heading': {
+          'type': 'string',
+          'description': 'Section heading text, for replace_section',
+        },
+      },
+      'required': ['id', 'mode', 'text'],
+    },
+  },
+  {
     'name': 'daily_append',
     'description': 'Append literal text to an existing daily note.',
     'inputSchema': {
@@ -589,6 +610,84 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
       return reply(jsonEncode({'path': note.path, 'proposal': sidecar}));
     } catch (error) {
       return reply('Unable to propose mention: $error', error: true);
+    }
+  }
+  if (name == 'edit_note') {
+    final id = args['id'],
+        mode = args['mode'],
+        text = args['text'],
+        heading = args['heading'];
+    if (id is! String ||
+        id.trim().isEmpty ||
+        text is! String ||
+        text.length > 400000 ||
+        (mode != 'append' && mode != 'replace_section') ||
+        (mode == 'append' && text.trim().isEmpty) ||
+        (mode == 'replace_section' &&
+            (heading is! String ||
+                heading.trim().isEmpty ||
+                RegExp(r'[\x00-\x1f\x7f]').hasMatch(heading))) ||
+        (mode == 'append' && heading != null)) {
+      return reply('Invalid arguments', error: true);
+    }
+    try {
+      final path = await _uniqueNotePath(root, id);
+      await _checkDecisionLedger(root);
+      final storage = LocalVaultStorage(root);
+      final source = await storage.readText(path);
+      guardNoteWrite(path, utf8.encode(source));
+      final header = RegExp(
+        r'^\s*#show\s*:\s*tylog\.note\.with\s*\([\s\S]*?\)',
+        multiLine: true,
+      ).firstMatch(source);
+      final before = scanNote(path, source);
+      if (header == null || before.id != id) {
+        throw const FormatException('Target is not a note');
+      }
+      final String updated;
+      if (mode == 'append') {
+        updated = appendAboveAutoBlock(
+          source,
+          '\n${markdownToTypst(text, headingOffset: 1)}',
+        );
+      } else {
+        final level = noteSectionLevel(source, heading as String) ?? 2;
+        updated = replaceNoteSection(
+          source,
+          heading,
+          markdownToTypst(text, headingOffset: level),
+          headerEnd: header.end,
+        );
+      }
+      final after = scanNote(path, updated);
+      if (!updated.startsWith(source.substring(0, header.end)) ||
+          after.id != before.id ||
+          after.kind != before.kind ||
+          after.title != before.title) {
+        throw const FormatException('The edit would change the note header');
+      }
+      guardNoteWrite(path, utf8.encode(updated));
+      await storage.writeText(path, updated);
+      await storage.appendBytes(
+        '_system/decisions/mcp.jsonl',
+        utf8.encode(
+          encodeDecisions([
+            Decision(
+              at: DateTime.now().toUtc().toIso8601String(),
+              device: 'mcp',
+              item: id,
+              source: 'mcp',
+              action: mode == 'append'
+                  ? 'appended-to-note'
+                  : 'replaced-section',
+              target: path,
+            ),
+          ]),
+        ),
+      );
+      return reply(jsonEncode({'path': path, 'id': id}));
+    } catch (error) {
+      return reply('Unable to edit note: $error', error: true);
     }
   }
   if (name == 'add_task') {
@@ -1190,5 +1289,77 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
     );
   } catch (error) {
     return reply('Unable to read vault: $error', error: true);
+  }
+}
+
+/// The vault path of the one note whose ID is [id], checked for links on
+/// every part of the path.
+Future<String> _uniqueNotePath(Directory root, String id) async {
+  final matches = <String>[];
+  for (final dir in [
+    'daily',
+    'notes',
+    'projects',
+    'articles',
+    'screenshots',
+    'ext',
+  ]) {
+    final folder = Directory('${root.path}/$dir');
+    if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      continue;
+    }
+    await for (final entry in folder.list(
+      recursive: true,
+      followLinks: false,
+    )) {
+      if (entry is! File || !entry.path.endsWith('.typ')) continue;
+      final path = entry.path
+          .substring(root.path.length + 1)
+          .replaceAll(Platform.pathSeparator, '/');
+      if (scanNote(path, await entry.readAsString()).id == id) {
+        matches.add(path);
+      }
+    }
+  }
+  if (matches.length != 1) {
+    throw FormatException(
+      matches.isEmpty ? 'Note not found' : 'Note ID is ambiguous',
+    );
+  }
+  final path = matches.single;
+  final parts = path.split('/');
+  for (var i = 1; i <= parts.length; i++) {
+    final type = await FileSystemEntity.type(
+      '${root.path}/${parts.take(i).join('/')}',
+      followLinks: false,
+    );
+    if (type !=
+        (i == parts.length
+            ? FileSystemEntityType.file
+            : FileSystemEntityType.directory)) {
+      throw const FileSystemException('Unsafe note path');
+    }
+  }
+  return path;
+}
+
+Future<void> _checkDecisionLedger(Directory root) async {
+  for (final part in [
+    '_system',
+    '_system/decisions',
+    '_system/decisions/mcp.jsonl',
+  ]) {
+    final type = await FileSystemEntity.type(
+      '${root.path}/$part',
+      followLinks: false,
+    );
+    if (type != FileSystemEntityType.notFound &&
+        type !=
+            (part.endsWith('.jsonl')
+                ? FileSystemEntityType.file
+                : FileSystemEntityType.directory)) {
+      throw const FileSystemException('Unsafe decision ledger');
+    }
   }
 }

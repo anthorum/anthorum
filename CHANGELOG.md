@@ -9,6 +9,7 @@ their history is in the commit log and the GitHub release notes.
 
 - Agents log their work on their own. The MCP server tells every agent that connects to it to save a short work-log entry with `save_conversation` (what was done, why, the decision, the pull request, with the day and the project) and to leave personal names out.
 - `save_conversation` creates the day's daily page when it does not exist yet, so an agent can log before TyLog opens the day.
+- Agents: MCP `edit_note` edits an existing note by its ID: append text, or replace one section by its heading. Agents no longer need to edit vault files directly.
 - `tylog session-log`, and a Claude Code session-end hook in this repo that runs it: when an agent did not log its session, a short entry is written from the session's commits, decision trailers and pull requests.
 
 ## 0.38.3+209
