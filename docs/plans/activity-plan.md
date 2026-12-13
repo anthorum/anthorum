@@ -3433,9 +3433,10 @@ Findings:
 - [x] SH.1 `repairMergeResidue` (tylog_core) + `tylog repair-merges <vault> [--apply] [--only PATH]` (backup in ~/.tylog/backups, app must be closed, compile before/after) + health code `merge-residue`
 - [x] SH.2 `tool/vault_dedupe.py` append merges tags/aliases/title into the header; no metadata comment, no repeated title
 - [x] SH.3 app tier-1 heal: undo the whole run when broken links or problems on touched pages rise (CLI parity)
-- [ ] SH.4 run `tylog repair-merges` on the real vault (Mac, app closed, after Andre's ok); then split "google.com - Google Search" back into its searches from the pre-merge backup if Andre wants
+- [x] SH.4 real vault repaired 2026-12-13 10:26 (Andre's ok, Mac, app closed, commit 243442e): 120 pages, 152 merge notes, 156 repeated titles, 236 property lines, 0 put back; all compile; re-run finds 0. Backups: ~/.tylog/backups/vault-pre-repair-merges-202612131023.tgz and repair-merges-20261213102621635170/
+- [ ] SH.4b split "google.com - Google Search" back into its 17 searches (if Andre wants); article-internal leftovers (second `= Title` after `#line`, `+ 1. 2. 3.` on one line, dead relative links, off-topic Related blocks) stay
 - [x] SH.5 mention linker: never link a name inside `word.word` (lisbon.pike, amadora.pt) or before `(`/`[` (`_linkableIndex`)
-- [ ] SH.5b repair the 3 broken screenshots (shot-e9ef16e00b38ae8c, shot-4e32888f763c4ce1, shot-3fc124938de9210e: unlink the label) with SH.4
+- [x] SH.5b repaired the 3 broken screenshots (shot-e9ef16e00b38ae8c, shot-4e32888f763c4ce1, shot-3fc124938de9210e: unlink the label) with SH.4
 - [x] SH.6 health compile check: pages changed since the last run (up to 200, cursor `checkedAt`) every run, plus the rotating batch of 20
 - [ ] SH.6b nightly full compile pass (~15 min with 8 parallel compiles)
 - [ ] SH.7 heal on the Mac while the app is open: let the app's own tier-1 run cover it, or let the CLI apply when no page it touches is open
