@@ -144,11 +144,18 @@ class EntityTreeToggle extends StatelessWidget {
   final bool tree;
   final ValueChanged<bool> onChanged;
   @override
+  // Icon-only so it fits at the end of a chip row instead of taking a row of
+  // its own (compact layout: show content, not controls).
   Widget build(BuildContext context) => SegmentedButton<bool>(
     segments: const [
-      ButtonSegment(value: false, label: Text('List')),
-      ButtonSegment(value: true, label: Text('Tree')),
+      ButtonSegment(value: false, icon: Icon(Icons.view_list), tooltip: 'List'),
+      ButtonSegment(
+        value: true,
+        icon: Icon(Icons.account_tree_outlined),
+        tooltip: 'Tree',
+      ),
     ],
+    showSelectedIcon: false,
     selected: {tree},
     onSelectionChanged: (value) => onChanged(value.single),
   );

@@ -78,7 +78,7 @@ void main() {
     }
 
     await poll(switchReady);
-    await tester.tap(find.text('Whiteboard'));
+    await tester.tap(find.byTooltip('Whiteboard'));
     await tester.pump();
     await poll(
       () => find.byKey(const ValueKey('board-card-old')).evaluate().isNotEmpty,
@@ -160,9 +160,7 @@ void main() {
     for (var i = 0; i < 500; i++) {
       final switches = find.byType(SegmentedButton<String>);
       if (switches.evaluate().isNotEmpty &&
-          tester
-                  .widget<SegmentedButton<String>>(switches)
-                  .onSelectionChanged !=
+          tester.widget<SegmentedButton<String>>(switches).onSelectionChanged !=
               null) {
         break;
       }
@@ -171,7 +169,7 @@ void main() {
       );
       await tester.pump();
     }
-    await tester.tap(find.text('Whiteboard'));
+    await tester.tap(find.byTooltip('Whiteboard'));
     for (var i = 0; i < 30; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
