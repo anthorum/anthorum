@@ -118,7 +118,7 @@ import 'pdf/paper_link.dart';
 import 'report.dart';
 import 'repo_map_service.dart';
 import 'package:tylog_core/tylog_core.dart'
-    show GitHubRepoRef, RepoFileMention, RepoPathIndex, repoOfProperties;
+    show GitHubRepoRef, RepoFileMention, RepoPathIndex, repoOfProperties, withMermaidDrawings;
 import 'widgets/repo_map_view.dart';
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
@@ -1662,7 +1662,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     final bib = bibliographySource.trim();
     return withTreeBlocks(
-      withBibliography(sourceController.text, [
+      withBibliography(withMermaidDrawings(sourceController.text), [
         if (bib.isNotEmpty && bib != '{}') '/${Vault.bibliographyPath}',
         if (zoteroBibSource.trim().isNotEmpty) '/${Vault.zoteroBibPath}',
         for (final path in workspace.projectBibSources.keys) '/$path',

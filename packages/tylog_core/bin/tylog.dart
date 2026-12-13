@@ -1598,19 +1598,59 @@ Future<int> _export(List<String> args) async {
         : input.path.replaceFirst(RegExp(r'\.typ$'), '.pdf'),
   ).absolute;
   final root = await _vaultRoot(input.parent);
+  // Mermaid fences print as drawings, like the app's preview and PDF: a
+  // transformed copy beside the input (so relative paths still work) and the
+  // tylog-diagram package on a temporary package path.
+  final source = await input.readAsString();
+  final drawn = withMermaidDrawings(source);
+  File? copy;
+  Directory? packages;
+  final extra = <String>[];
+  if (drawn != source) {
+    final name = input.uri.pathSegments.last;
+    copy = File('${input.parent.path}/.$name.export.typ');
+    await copy.writeAsString(drawn);
+    packages = await Directory.systemTemp.createTemp('tylog-packages');
+    final target = Directory('${packages.path}/preview/tylog-diagram/0.1.0');
+    Directory? from;
+    try {
+      from = Directory(
+        '${_findRepositoryRoot().path}/typst/packages/tylog-diagram/0.1.0',
+      );
+    } catch (_) {}
+    if (from == null || !await from.exists()) {
+      from = Directory('${root.path}/_system/packages/tylog-diagram/0.1.0');
+    }
+    if (await from.exists()) {
+      await for (final entity in from.list(recursive: true)) {
+        if (entity is! File) continue;
+        final relative = entity.absolute.path.substring(
+          from.absolute.path.length + 1,
+        );
+        final file = File('${target.path}/$relative');
+        await file.parent.create(recursive: true);
+        await entity.copy(file.path);
+      }
+    }
+    extra.addAll(['--package-path', packages.path]);
+  }
   final ProcessResult result;
   try {
     result = await Process.run('typst', [
       'compile',
       '--root',
       root.path,
-      input.path,
+      ...extra,
+      (copy ?? input).path,
       output.path,
     ]);
   } on ProcessException catch (error) {
     throw StateError(
       'Typst executable not found; install Typst 0.15.0 or newer (${error.message})',
     );
+  } finally {
+    if (copy != null && await copy.exists()) await copy.delete();
+    if (packages != null) await packages.delete(recursive: true);
   }
   if (result.exitCode != 0) {
     throw StateError(result.stderr.toString().trim());

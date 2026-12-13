@@ -98,6 +98,38 @@ void main() {
     expect(await pdf.length(), greaterThan(100));
   });
 
+  test('CLI export draws Mermaid fences instead of printing code', () async {
+    final typst = await Process.run('typst', ['--version']);
+    if (typst.exitCode != 0) {
+      markTestSkipped('Typst is not installed');
+      return;
+    }
+    final repository = Directory.current.parent.parent.absolute;
+    final root = await Directory.systemTemp.createTemp('tylog_cli_mermaid_');
+    addTearDown(() => root.delete(recursive: true));
+    final environment = {
+      ...Platform.environment,
+      'TYLOG_REPOSITORY_ROOT': repository.path,
+    };
+    final note = File('${root.path}/flow.typ');
+    await note.writeAsString(
+      '= Flow\n\n```mermaid\nflowchart TD\n  A([Start]) --> B{Ok?}\n  B -->|Yes| C[Done]\n  B -->|No| A\n```\n',
+    );
+    final pdf = File('${root.path}/flow.pdf');
+    final export = await _cli(['export', note.path, pdf.path], environment);
+    expect(export.exitCode, 0, reason: export.stderr.toString());
+    expect(await pdf.length(), greaterThan(100));
+    // The transformed copy is gone again; the note is untouched.
+    expect(
+      root
+          .listSync()
+          .map((e) => e.uri.pathSegments.where((s) => s.isNotEmpty).last)
+          .toSet(),
+      {'flow.typ', 'flow.pdf'},
+    );
+    expect(await note.readAsString(), contains('```mermaid'));
+  });
+
   test('CLI inspector reports missing Typst clearly', () async {
     final root = await Directory.systemTemp.createTemp('tylog_no_typst_');
     addTearDown(() => root.delete(recursive: true));

@@ -18,7 +18,7 @@ void main() {
   test('horizontal layout swaps the axes', () {
     final positions = layoutLayers(ids, edges, sizes, horizontal: true);
 
-    expect((positions['a']!.x, positions['a']!.y), (32.0, 112.0));
+    expect((positions['a']!.x, positions['a']!.y), (32.0, 82.0)); // centered on b and c
     expect((positions['b']!.x, positions['b']!.y), (212.0, 32.0));
     expect((positions['c']!.x, positions['c']!.y), (212.0, 132.0));
   });

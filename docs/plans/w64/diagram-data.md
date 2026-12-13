@@ -21,6 +21,12 @@ ER, family tree, UML and Mermaid import are **generators that return a `Board`**
 | `point` | invisible anchor (family union point, sequence message ends) | `w = h = 0` |
 | existing `note/entity/task/asset/url/text` | unchanged | unchanged |
 
+Card `extra.shape` (Mermaid generators): `diamond | stadium | circle | round`; printed as node `outline`.
+
+Edge `extra.via` + `extra.viaAt` (layered layouts): bend points in board pixels, valid while the two cards
+sit at the top-left corners in `viaAt`; printed as edge `via`. Edge `extra.labelAt` (0..1, default 0.5):
+where on the longest part of the line the label sits; printed as `label-at`.
+
 Edge `extra`: `head` and `tail` ∈ `none | arrow | open | crow-one | crow-many | zero-one | zero-many | inherit | compose | aggregate` (defaults: head `arrow`, tail `none`); `style` ∈ `solid | dashed | dotted` (default `solid`).
 Old apps keep these keys untouched (`extra` round-trips) and draw a plain line.
 
@@ -40,8 +46,18 @@ Old apps keep these keys untouched (`extra` round-trips) and draw a plain line.
   Typst 0.15 `json` takes bytes; the JSON string is escaped as a Typst string literal.
 
 ## Typst package `typst/packages/tylog-diagram/0.1.0/` (MIT, compiler 0.15.0, no imports)
-- `board(data, page: auto)`: sets the page, draws frames, then edges, then nodes.
-- Edges are straight lines clipped to the border of each node's rect (a `point` node is its centre). The
+- `board(data, page: auto)`: sets the page, draws frames, then edges, then nodes. `page: none` draws inside
+  the surrounding text (a note's Mermaid fence), shrunk to the text width and 85% of the page height.
+- Big boards (`src/compact.typ`, `src/paginate.typ`): a board whose text would print smaller than
+  `min-scale` (0.65 of drawn size, about 7 pt) is not shrunk further. With `compact: true` (the default)
+  it is cut into blocks between ranks where the fewest lines cross, each block cropped to its content,
+  and the blocks flow in reading order through columns (top-down boards) or rows (left-right boards) on
+  as few pages as fit, portrait or landscape; blocks are numbered, and a line that does not continue
+  straight into the next block gets a "→ N" tag. If one rank is too wide even at 0.6, or with
+  `compact: false`, it prints an overview page with a numbered grid, then one page per grid part (cuts
+  snap to gaps, 24 pt overlap, "→ p. N" tags). The same applies inline (`page: none`).
+- Edges are straight lines clipped to the border of each node's rect (a `point` node is its centre; a
+  `diamond` node clips to the diamond), or polylines through `via`. The
   label sits at the midpoint on a white pad. Heads and tails are drawn with `polygon` / `line` / `circle`.
 - Node shapes: `card` (rounded rect, title bold + body 2 lines), `record` (header band + rows, divider
   at `sections`), `person` (rounded rect, name + years), `text` (no border; the app does not use it: its text cards print as `card`, boxed like the canvas), `point` (nothing).

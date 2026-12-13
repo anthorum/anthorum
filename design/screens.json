@@ -836,10 +836,14 @@
     "repo_map_page_note": {
       "status": "covered",
       "test": "test/design/repo_map_frames_test.dart"
+    },
+    "diagram_flowchart": {
+      "status": "covered",
+      "test": "test/design/diagram_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 43,
+    "covered": 44,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -885,7 +889,8 @@
       "sync_conflict_resolve": "ab575cf4f38028631df2a2e5327ec714247fdeff7ae94bb4c174441d3dd37783",
       "sync_conflict_resolve_peer": "1fdd1422fdc3327c90bf4acfbd1b704014a487ac7ebaea9cd5d17f0a6a6c4ff4",
       "repo_map_page": "da655d6b31592d5c38129c28421d1a4f37d20e3a2576d8f8adb3e9cf71e2983e",
-      "repo_map_page_note": "33c757e67c5a658d831cf67ce4d136ee9495fbad3396a1b55a1a3903af616f41"
+      "repo_map_page_note": "33c757e67c5a658d831cf67ce4d136ee9495fbad3396a1b55a1a3903af616f41",
+      "diagram_flowchart": "deecfa80ccd9182a8d89a1e13cebeb220e675266221247a2a494bb912c5e5642"
     }
   }
 }

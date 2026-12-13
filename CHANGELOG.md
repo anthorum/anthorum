@@ -3,6 +3,16 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Mermaid diagrams turned into boards look the way they read. A flowchart starts at its first node (it could start at a later one, picked alphabetically), branches keep the order they were written in, children sit under their parent, and lines that skip rows bend around the boxes instead of running through them. A loop-back line runs beside the forward one. `flowchart BT` and `RL` draw bottom-up and right-to-left. Mind maps keep their branches in order and each branch's children together. Moving a box gives its lines a straight path again.
+- Flowchart decisions `{}` are drawn as diamonds and start/end `([ ])` as rounded stadiums, on the board and in print. The two arrows of a loop (`A --> B`, `B --> A`) run side by side with their labels apart.
+- A Mermaid diagram in a note shows as a drawing in Preview, in the note's PDF and in `tylog export`, instead of as code. The note keeps the Mermaid text.
+- A diagram too big for one page no longer prints with unreadable tiny text. It is cut into blocks at its natural breaks and packed onto as few pages as possible, like a cheat sheet, with numbered blocks and "→ N" tags where a line continues elsewhere. A long flowchart now runs straight down instead of drifting sideways.
+- Printed boards (Print on a board) bend their lines around boxes like the board does.
+
 ## 0.38.3+209
 
 ### Added

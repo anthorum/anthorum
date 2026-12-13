@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 import 'package:tylog_core/tylog_core.dart';
+import 'diagram_samples.dart';
 
 const _note = NoteRef(
   id: 'n1',
@@ -69,13 +70,16 @@ Directory _repoRoot() {
     }
     final parent = current.parent;
     if (parent.path == current.path) {
-      throw StateError('Could not find repository root from ${Directory.current.path}');
+      throw StateError(
+        'Could not find repository root from ${Directory.current.path}',
+      );
     }
     current = parent;
   }
 }
 
 void main() {
+  mainDiagramsInNotes();
   test('prints the given input as a Typst board source', () {
     final data = <String, Object?>{
       'title': 't',
@@ -91,44 +95,119 @@ void main() {
     );
   });
 
-  test('compiled source supports escaped text, records, edges, and frames', () async {
-    final board = Board(
-      id: 'b',
-      title: 'He said "hi" \\ Привет',
-      layout: 'free',
-      cards: const [
-        BoardCard(id: 'c1', type: 'note', ref: 'n1', x: 0, y: 0),
-        BoardCard(
-          id: 'c2',
-          type: 'record',
-          text: 'Record',
-          x: 300,
-          y: 0,
-          extra: {'rows': ['id: int'], 'sections': [0]},
-        ),
-      ],
-      edges: const [
-        BoardEdge(
-          id: 'e1',
-          from: 'c1',
-          to: 'c2',
-          label: 'a"b',
-          extra: {'head': 'crow-many'},
-        ),
-      ],
-      frames: const [
-        BoardFrame(id: 'f1', title: 'Group', x: 0, y: 0, w: 600, h: 300),
-      ],
-    );
+  test(
+    'compiled source supports escaped text, records, edges, and frames',
+    () async {
+      final board = Board(
+        id: 'b',
+        title: 'He said "hi" \\ Привет',
+        layout: 'free',
+        cards: const [
+          BoardCard(id: 'c1', type: 'note', ref: 'n1', x: 0, y: 0),
+          BoardCard(
+            id: 'c2',
+            type: 'record',
+            text: 'Record',
+            x: 300,
+            y: 0,
+            extra: {
+              'rows': ['id: int'],
+              'sections': [0],
+            },
+          ),
+        ],
+        edges: const [
+          BoardEdge(
+            id: 'e1',
+            from: 'c1',
+            to: 'c2',
+            label: 'a"b',
+            extra: {'head': 'crow-many'},
+          ),
+        ],
+        frames: const [
+          BoardFrame(id: 'f1', title: 'Group', x: 0, y: 0, w: 600, h: 300),
+        ],
+      );
 
-    final data = boardDiagramData(board, titleOf: _titleOf);
-    await _compile(boardTypstSource(data));
-  });
+      final data = boardDiagramData(board, titleOf: _titleOf);
+      await _compile(boardTypstSource(data));
+    },
+  );
 
   test('compiled source supports an empty board', () async {
     final board = Board(id: 'empty', title: 'Empty', layout: 'free');
     final data = boardDiagramData(board, titleOf: _titleOf);
 
     await _compile(boardTypstSource(data));
+  });
+}
+
+void mainDiagramsInNotes() {
+  group('Mermaid drawings in a note', () {
+    test('bent edges print with their bend points', () async {
+      final board = mermaidBoard(
+        parseMermaid('flowchart TD\nA-->B\nB-->C\nA-->C'),
+      );
+      final data = boardDiagramData(board, titleOf: _titleOf);
+      final edges = (data['edges'] as List).cast<Map<String, Object?>>();
+      expect(edges.where((e) => e.containsKey('via')), isNotEmpty);
+      await _compile(boardTypstSource(data));
+    });
+
+    test('a moved card prints a straight line', () {
+      final board = mermaidBoard(
+        parseMermaid('flowchart TD\nA-->B\nB-->C\nA-->C'),
+      );
+      final moved = Board.fromJson({
+        ...board.toJson(),
+        'cards': [
+          for (final c in board.cards)
+            c.id == 'A' ? {...c.toJson(), 'x': c.x + 50} : c.toJson(),
+        ],
+      });
+      final data = boardDiagramData(moved, titleOf: _titleOf);
+      final edges = (data['edges'] as List).cast<Map<String, Object?>>();
+      expect(edges.where((e) => e.containsKey('via')), isEmpty);
+    });
+
+    test('fences become drawings that compile; bad fences stay text', () async {
+      const note =
+          '= Plan\n\n```mermaid\nflowchart TD\nA[Start]-->B{Ok?}\nB-->|Yes| C\n```\n\n'
+          '```mermaid\nmindmap\n  root((Thesis))\n    Research\n    Writing\n```\n\n'
+          '```mermaid\npie title X\n```\n';
+      final out = withMermaidDrawings(note);
+      expect('#tylog-board('.allMatches(out), hasLength(2));
+      expect(out, contains('pie title X'));
+      expect(
+        out,
+        startsWith(
+          '#import "@preview/tylog-diagram:0.1.0": board as tylog-board\n',
+        ),
+      );
+      await _compile(out);
+    });
+
+    test('a diagram too big for a page prints as packed blocks', () async {
+      final big = mermaidBoard(
+        parseMermaid(longProcessSample()),
+        title: 'Onboarding',
+      );
+      final data = boardDiagramData(big, titleOf: _titleOf);
+      // Its own pages, and inside a note.
+      await _compile(boardTypstSource(data));
+      await _compile(
+        withMermaidDrawings(
+          '= Note\n\n```mermaid\n${longProcessSample()}```\n',
+        ),
+      );
+    });
+
+    test('a note without fences is unchanged', () {
+      expect(
+        withMermaidDrawings('= Hi\n\n```dart\nx\n```\n'),
+        '= Hi\n\n```dart\nx\n```\n',
+      );
+    });
   });
 }
