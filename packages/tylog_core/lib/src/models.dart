@@ -523,6 +523,7 @@ const structuralNoteKinds = {
 const entityNoteKinds = {
   'person',
   'organization',
+  'software',
   'place',
   'website',
   'event',

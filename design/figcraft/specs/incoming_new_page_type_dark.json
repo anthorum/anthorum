@@ -1,0 +1,125 @@
+{
+ "name": "New page type · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/proposed_entities.dart",
+ "slot": 37,
+ "body": [
+  {
+   "t": "col",
+   "pad": "s16",
+   "gap": 0,
+   "c": [
+    {
+     "t": "text",
+     "v": "Nextcloud",
+     "style": "titleLarge"
+    },
+    {
+     "t": "spacer",
+     "size": "s4"
+    },
+    {
+     "t": "text",
+     "v": "Proposed organization · 20 notes · 2 sources",
+     "style": "bodyMedium"
+    },
+    {
+     "t": "spacer",
+     "size": "s16"
+    },
+    {
+     "t": "row",
+     "name": "Type",
+     "wrap": true,
+     "gap": "s8",
+     "crossGap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "Person"
+      },
+      {
+       "t": "chip",
+       "v": "Place"
+      },
+      {
+       "t": "chip",
+       "v": "Organization"
+      },
+      {
+       "t": "chip",
+       "v": "Software",
+       "sel": true
+      },
+      {
+       "t": "chip",
+       "v": "Project"
+      },
+      {
+       "t": "chip",
+       "v": "Topic"
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "text",
+     "v": "Mentioned in",
+     "style": "labelMedium"
+    },
+    {
+     "t": "spacer",
+     "size": "s8"
+    },
+    {
+     "t": "text",
+     "v": "2026-12-10",
+     "style": "titleSmall"
+    },
+    {
+     "t": "text",
+     "v": "Moved the photo backup to Nextcloud",
+     "style": "bodySmall",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "daily",
+     "style": "bodySmall"
+    },
+    {
+     "t": "spacer",
+     "size": "s8"
+    },
+    {
+     "t": "button",
+     "v": "Create page",
+     "kind": "filled"
+    },
+    {
+     "t": "spacer",
+     "size": "s8"
+    },
+    {
+     "t": "text",
+     "v": "Adds a link in 20 notes, you review the changes",
+     "style": "bodySmall",
+     "align": "center",
+     "w": "fill"
+    },
+    {
+     "t": "spacer",
+     "size": "s8"
+    },
+    {
+     "t": "button",
+     "v": "Not an entity",
+     "kind": "text"
+    }
+   ]
+  }
+ ]
+}

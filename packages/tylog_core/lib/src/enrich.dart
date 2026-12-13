@@ -41,7 +41,14 @@ const enrichIgnoreEntity = 'mention:ignore';
 String enrichTagEntity(String tag) => 'tag:$tag';
 
 /// Mention types worth a new page when nothing in the vault matches.
-const _pageTypes = {'person', 'place', 'organization', 'project', 'event'};
+const _pageTypes = {
+  'person',
+  'place',
+  'organization',
+  'software',
+  'project',
+  'event',
+};
 
 /// Kinds a mention may resolve to.
 /// Plain `note` pages count: people imported from Logseq or created by hand
