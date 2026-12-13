@@ -8,12 +8,13 @@ import 'package:tylog_core/maintenance.dart';
 import 'package:tylog_core/models.dart';
 import 'package:tylog_core/scanner.dart';
 import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/values.dart';
 import 'package:tylog_core/vault.dart';
-
+import 'package:tylog_core/daily_note.dart';
 import 'flutter_typst_inspector.dart';
 import 'widgets/date_format.dart';
 import 'tylog_assets.dart';
+
+export 'package:tylog_core/daily_note.dart';
 
 export 'package:tylog_core/vault.dart'
     show VaultStorageInspection, VaultStorageKind, inspectVaultStorage;
@@ -204,7 +205,7 @@ class Vault {
           id ??
           await nextNoteId(title, now: now, knownIds: knownIds);
       final source = template == null
-          ? _noteSource(id: noteId, title: title.trim(), kind: kind)
+          ? starterNoteSource(id: noteId, title: title.trim(), kind: kind)
           : replaceNoteHeader(
               await storage.readText(template),
               NoteMetadataDraft(id: noteId, title: title.trim(), kind: kind),
@@ -608,54 +609,3 @@ Directory defaultVaultDirectory(
   return Directory('${appDocuments.path}/TyLogVault');
 }
 
-/// The starter source for a brand-new note.
-///
-/// Every interpolation is escaped. This used to write `title: "$title"` raw, so
-/// a page called `He said "hi"` produced Typst that could not compile — and
-/// because the fallback parser reads a broken header back as a valid note,
-/// nothing reported it; the note just never regained real metadata. The heading
-/// is markup rather than a string literal, so it takes [escapeMarkup] instead:
-/// a `#` or `[` in the title breaks it the same way.
-///
-/// The templated path in [Vault.page] goes through `replaceNoteHeader`, which
-/// has always escaped correctly. These two are the same operation and must not
-/// disagree.
-String _noteSource({
-  required String id,
-  required String title,
-  String kind = 'note',
-  String? date,
-  List<String> tags = const [],
-}) =>
-    '''#import "/_system/tylog.typ" as tylog
-
-${serializeNoteHeader(NoteMetadataDraft(id: id, title: title, kind: kind, date: date, tags: tags))}
-
-= ${escapeMarkup(title)}
-
-''';
-
-/// The line every TyLog-written note carries. Its absence means the file was
-/// never a structured note — an empty buffer saved over a path, or foreign
-/// content that has not been converted.
-const noteHeaderMarker = '#show: tylog.note';
-
-String? emptyDailyTemplate(String path) {
-  final match = RegExp(
-    r'^daily/(\d{4})/(\d{2})/(\d{4}-\d{2}-\d{2})\.typ$',
-  ).firstMatch(path);
-  final day = match?.group(3);
-  if (day == null || !day.startsWith('${match!.group(1)}-${match.group(2)}-')) {
-    return null;
-  }
-  return _noteSource(
-    id: day,
-    title: day,
-    kind: 'daily',
-    date: day,
-    tags: const ['journal'],
-  );
-}
-
-bool isPristineStarterNote(String path, String source) =>
-    emptyDailyTemplate(path) == source;

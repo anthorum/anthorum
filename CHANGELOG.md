@@ -5,14 +5,33 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Fixed
+
+- Mermaid diagrams turned into boards look the way they read. A flowchart starts at its first node (it could start at a later one, picked alphabetically), branches keep the order they were written in, children sit under their parent, and lines that skip rows bend around the boxes instead of running through them. A loop-back line runs beside the forward one. `flowchart BT` and `RL` draw bottom-up and right-to-left. Mind maps keep their branches in order and each branch's children together. Moving a box gives its lines a straight path again.
+- Flowchart decisions `{}` are drawn as diamonds and start/end `([ ])` as rounded stadiums, on the board and in print. The two arrows of a loop (`A --> B`, `B --> A`) run side by side with their labels apart.
+- A Mermaid diagram in a note shows as a drawing in Preview, in the note's PDF and in `tylog export`, instead of as code. The note keeps the Mermaid text.
+- A diagram too big for one page no longer prints with unreadable tiny text. It is cut into blocks at its natural breaks and packed onto as few pages as possible, like a cheat sheet, with numbered blocks and "→ N" tags where a line continues elsewhere. A long flowchart now runs straight down instead of drifting sideways.
+- Printed boards (Print on a board) bend their lines around boxes like the board does.
+
+## 0.38.3+209
+
 ### Added
 
+- New app icon, Swirl: a hub of notes with three threads bending the same way. Same icon on Android (including themed icons), iOS, macOS, Windows and Linux.
+- Repo map: Update on a newer commit shows what changed since the last pin ("Since <commit>": files added, removed and changed, areas added and removed). The MCP `repo_map` and `tylog repo-map` overview print it too.
+- Repo map: a note that names files of a mapped repository (a path with a folder) shows "Names N files in owner/name". The map then opens with "Files this note names" first, each opening on GitHub at the pinned commit and line.
 - Agents: `save_conversation` takes a `date` and a `project`. The note is dated that day, linked from that day's daily page, and belongs to the project. Used to keep a work log of past days.
+- Agents log their work on their own. The MCP server tells every agent that connects to it to save a short work-log entry with `save_conversation` (what was done, why, the decision, the pull request, with the day and the project) and to leave personal names out.
+- `save_conversation` creates the day's daily page when it does not exist yet, so an agent can log before TyLog opens the day.
+- Agents: MCP `edit_note` edits an existing note by its ID: append text, or replace one section by its heading. Agents no longer need to edit vault files directly.
+- `tylog session-log`, and a Claude Code session-end hook in this repo that runs it: when an agent did not log its session, a short entry is written from the session's commits, decision trailers and pull requests.
 
 ### Fixed
 
 - Sync conflicts with a paired device can be resolved on a vault that has no Nextcloud. Before, tapping such a conflict did nothing. The conflict screen names the device ("Keep Pixel 8's version"), and resolving needs that device to have TyLog open.
 - The conflict screen's final version starts with the copy it preselects, so it shows what Save keeps.
+- Repo map reads more code correctly: Rust `use` groups and workspace crates, TypeScript path aliases, multi-line C/C++ signatures, C++ `Class::method`, Dart arrow functions and `extension type`. Build output (minified JS, `*.g.dart`) no longer counts as code. Update rebuilds a map made with older rules, even on the same commit.
+- OpenLabTwin places named like a lab (Tech Lab, Fábrica) are labs, not rooms, so they show under Labs in the IADE Contains list.
 
 ## 0.38.2+208
 

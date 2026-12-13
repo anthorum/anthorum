@@ -43,10 +43,30 @@ async fn peer(name: &str) -> Peer {
     }
 }
 
+/// `addr` with only its IPv4 port on 127.0.0.1. The nodes advertise the
+/// machine's LAN and IPv6 addresses too, and on some networks a Mac drops QUIC
+/// packets it sends to its own LAN or IPv6 address, so dialling those from the
+/// same process hangs until the test times out.
+fn loopback(addr: EndpointAddr) -> EndpointAddr {
+    let port = addr
+        .ip_addrs()
+        .find(|a| a.is_ipv4())
+        .expect("no IPv4 address")
+        .port();
+    EndpointAddr::new(addr.id).with_ip_addr(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+}
+
+/// `code` with its address narrowed to loopback (see [`loopback`]).
+fn loopback_code(code: &str) -> String {
+    let (addr, secret) = decode_code(code).unwrap();
+    encode_code(&loopback(addr), &secret)
+}
+
 /// Lets `a` dial `b` without discovery, and returns `b`'s id.
 async fn introduce(a: &Peer, b: &Peer) -> String {
     let addr = b.node.addr().await;
     assert!(addr.ip_addrs().next().is_some(), "no direct address");
+    let addr = loopback(addr);
     a.node.shared.addrs.lock().unwrap().insert(addr.id, addr);
     b.node.id()
 }
@@ -117,7 +137,7 @@ fn unpaired_node_is_refused() {
 fn pairing_needs_the_right_fresh_unused_secret() {
     run(async {
         let (a, b, c) = (peer("Ay").await, peer("Bee").await, peer("Sea").await);
-        let code = b.node.pairing_code().await.unwrap();
+        let code = loopback_code(&b.node.pairing_code().await.unwrap());
 
         let (addr, mut secret) = decode_code(&code).unwrap();
         secret[0] ^= 1;
@@ -151,7 +171,7 @@ fn pairing_needs_the_right_fresh_unused_secret() {
         assert_eq!(err.kind, PeerErrorKind::PairingRefused, "{err}");
         assert!(err.message.contains("already used"), "{err}");
 
-        let code = b.node.pairing_code().await.unwrap();
+        let code = loopback_code(&b.node.pairing_code().await.unwrap());
         for p in b.node.shared.pending.lock().unwrap().iter_mut() {
             p.expires = Instant::now() - Duration::from_secs(1);
         }

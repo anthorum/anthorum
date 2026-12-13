@@ -1,7 +1,11 @@
 import '../board.dart';
 import 'edge_style.dart';
 
-Map<String, Object?> diagramNode(BoardCard card, {required String Function(String ref) titleOf, String Function(String ref)? bodyOf}) {
+Map<String, Object?> diagramNode(
+  BoardCard card, {
+  required String Function(String ref) titleOf,
+  String Function(String ref)? bodyOf,
+}) {
   final ref = card.ref;
   final rows = card.extra['rows'];
   final sections = card.extra['sections'];
@@ -17,8 +21,15 @@ Map<String, Object?> diagramNode(BoardCard card, {required String Function(Strin
     'w': shape == 'point' ? 0 : card.w,
     'h': shape == 'point' ? 0 : card.h,
     'shape': shape,
-    'title': ref != null &&
-            const {'note', 'entity', 'task', 'asset', 'person'}.contains(card.type)
+    'title':
+        ref != null &&
+            const {
+              'note',
+              'entity',
+              'task',
+              'asset',
+              'person',
+            }.contains(card.type)
         ? titleOf(ref)
         : card.text ?? '',
     'body': ref != null && bodyOf != null ? bodyOf(ref) : '',
@@ -26,11 +37,25 @@ Map<String, Object?> diagramNode(BoardCard card, {required String Function(Strin
     'sections': sections is List ? sections.whereType<int>().toList() : <int>[],
     'color': card.color,
     'frame': card.frame,
+    'outline': ?cardShape(card),
   };
 }
 
-Map<String, Object?> diagramEdge(BoardEdge edge) {
+Map<String, Object?> diagramEdge(
+  BoardEdge edge, {
+  BoardCard? from,
+  BoardCard? to,
+}) {
   final style = edgeStyleOf(edge);
+  final via = from == null || to == null
+      ? const <(double, double)>[]
+      : edgeViaPoints(
+          edge,
+          from.x.toDouble(),
+          from.y.toDouble(),
+          to.x.toDouble(),
+          to.y.toDouble(),
+        );
   return {
     'from': edge.from,
     'to': edge.to,
@@ -38,11 +63,20 @@ Map<String, Object?> diagramEdge(BoardEdge edge) {
     'head': style.head,
     'tail': style.tail,
     'style': style.style,
+    if (via.isNotEmpty)
+      'via': [
+        for (final (x, y) in via) [x, y],
+      ],
+    if (edgeLabelAt(edge) != 0.5) 'label-at': edgeLabelAt(edge),
   };
 }
 
-Map<String, Object?> boardDiagramData(Board board, {required String Function(String ref) titleOf, String Function(String ref)? bodyOf}) {
-  final cardIds = {for (final card in board.cards) card.id};
+Map<String, Object?> boardDiagramData(
+  Board board, {
+  required String Function(String ref) titleOf,
+  String Function(String ref)? bodyOf,
+}) {
+  final cards = {for (final card in board.cards) card.id: card};
   return {
     'title': board.title,
     'nodes': [
@@ -51,8 +85,9 @@ Map<String, Object?> boardDiagramData(Board board, {required String Function(Str
     ],
     'edges': [
       for (final edge in board.edges)
-        if (cardIds.contains(edge.from) && cardIds.contains(edge.to))
-          diagramEdge(edge),
+        if (cards[edge.from] case final from?)
+          if (cards[edge.to] case final to?)
+            diagramEdge(edge, from: from, to: to),
     ],
     'frames': [
       for (final frame in board.frames)

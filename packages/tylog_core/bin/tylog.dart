@@ -49,6 +49,7 @@ Future<int> runTylog(List<String> arguments) async {
     'pack-build' => _packBuild(args),
     'pack-validate' => _packValidate(args),
     'mcp' => _mcp(args),
+    'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
     _ => throw _UsageException('Unknown command: $command'),
   };
@@ -389,6 +390,126 @@ Future<int> _mcp(List<String> args) async {
   }
   await serveMcp(Directory(args.single).absolute, stdin, stdout);
   return 0;
+}
+
+/// Logs a Claude Code session's commits and pull requests to the vault when
+/// the agent did not log the session itself (run by `.claude/session-log.sh`).
+Future<int> _sessionLog(List<String> args) async {
+  String? vault, repo, transcript, project, projectTitle, date;
+  var agent = 'Claude Code';
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg.startsWith('--')) {
+      if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
+      final value = args[++i];
+      switch (arg) {
+        case '--repo':
+          repo = value;
+        case '--transcript':
+          transcript = value;
+        case '--project':
+          project = value;
+        case '--project-title':
+          projectTitle = value;
+        case '--agent':
+          agent = value;
+        case '--date':
+          date = value;
+        default:
+          throw _UsageException('Invalid session-log option: $arg');
+      }
+    } else if (vault == null) {
+      vault = arg;
+    } else {
+      throw _UsageException('Unexpected argument: $arg');
+    }
+  }
+  if (vault == null || repo == null || transcript == null) {
+    throw _UsageException(
+      'session-log requires <vault> --repo <dir> --transcript <file>',
+    );
+  }
+  final root = Directory(vault).absolute;
+  final transcriptFile = File(transcript);
+  if (!await transcriptFile.exists()) {
+    stdout.writeln('session-log: no transcript, nothing logged');
+    return 0;
+  }
+  final session = readSessionTranscript(await transcriptFile.readAsString());
+  if (session.logged) {
+    stdout.writeln('session-log: the agent already logged this session');
+    return 0;
+  }
+  final commits = <SessionCommit>[];
+  if (session.start != null) {
+    final log = await Process.run('git', [
+      '-C',
+      repo,
+      'log',
+      'HEAD',
+      '--no-merges',
+      '--since=${session.start!.toUtc().toIso8601String()}',
+      '--format=%h%x1f%s%x1f%b%x1e',
+    ]);
+    if (log.exitCode == 0) {
+      for (final record in (log.stdout as String).split('\x1e')) {
+        final fields = record.trim().split('\x1f');
+        if (fields.length < 3) continue;
+        commits.add((hash: fields[0], subject: fields[1], body: fields[2]));
+      }
+    }
+  }
+  final repoName = Directory(
+    repo,
+  ).absolute.uri.pathSegments.where((s) => s.isNotEmpty).last;
+  final entry = buildSessionLog(
+    repo: repoName,
+    commits: commits.reversed.toList(),
+    prs: session.prs,
+  );
+  if (entry == null) {
+    stdout.writeln('session-log: no commits or pull requests, nothing logged');
+    return 0;
+  }
+  project ??= projectTitle == null
+      ? null
+      : await _projectIdByTitle(root, projectTitle);
+  final result = await callMcpTool(root, {
+    'name': 'save_conversation',
+    'arguments': {
+      'title': entry.title,
+      'agent': agent,
+      'model': ?session.model,
+      'mode': 'summary',
+      'summary': entry.summary,
+      'date': ?date,
+      'project': ?project,
+      'tags': ['work-log'],
+    },
+  });
+  final content = (result as Map)['content'] as List;
+  final text = (content.single as Map)['text'] as String;
+  if (result['isError'] == true) {
+    stderr.writeln('session-log: $text');
+    return 1;
+  }
+  stdout.writeln('session-log: $text');
+  return 0;
+}
+
+/// The ID of the project note in `projects/` titled [title] (case ignored).
+Future<String?> _projectIdByTitle(Directory root, String title) async {
+  final folder = Directory('${root.path}/projects');
+  if (!await folder.exists()) return null;
+  await for (final entry in folder.list(recursive: true, followLinks: false)) {
+    if (entry is! File || !entry.path.endsWith('.typ')) continue;
+    final path = entry.path
+        .substring(root.path.length + 1)
+        .replaceAll(Platform.pathSeparator, '/');
+    final note = scanNote(path, await entry.readAsString());
+    if (note.title.toLowerCase() == title.toLowerCase()) return note.id;
+  }
+  return null;
 }
 
 Future<int> _vaultHealth(List<String> args) async {
@@ -1477,19 +1598,59 @@ Future<int> _export(List<String> args) async {
         : input.path.replaceFirst(RegExp(r'\.typ$'), '.pdf'),
   ).absolute;
   final root = await _vaultRoot(input.parent);
+  // Mermaid fences print as drawings, like the app's preview and PDF: a
+  // transformed copy beside the input (so relative paths still work) and the
+  // tylog-diagram package on a temporary package path.
+  final source = await input.readAsString();
+  final drawn = withMermaidDrawings(source);
+  File? copy;
+  Directory? packages;
+  final extra = <String>[];
+  if (drawn != source) {
+    final name = input.uri.pathSegments.last;
+    copy = File('${input.parent.path}/.$name.export.typ');
+    await copy.writeAsString(drawn);
+    packages = await Directory.systemTemp.createTemp('tylog-packages');
+    final target = Directory('${packages.path}/preview/tylog-diagram/0.1.0');
+    Directory? from;
+    try {
+      from = Directory(
+        '${_findRepositoryRoot().path}/typst/packages/tylog-diagram/0.1.0',
+      );
+    } catch (_) {}
+    if (from == null || !await from.exists()) {
+      from = Directory('${root.path}/_system/packages/tylog-diagram/0.1.0');
+    }
+    if (await from.exists()) {
+      await for (final entity in from.list(recursive: true)) {
+        if (entity is! File) continue;
+        final relative = entity.absolute.path.substring(
+          from.absolute.path.length + 1,
+        );
+        final file = File('${target.path}/$relative');
+        await file.parent.create(recursive: true);
+        await entity.copy(file.path);
+      }
+    }
+    extra.addAll(['--package-path', packages.path]);
+  }
   final ProcessResult result;
   try {
     result = await Process.run('typst', [
       'compile',
       '--root',
       root.path,
-      input.path,
+      ...extra,
+      (copy ?? input).path,
       output.path,
     ]);
   } on ProcessException catch (error) {
     throw StateError(
       'Typst executable not found; install Typst 0.15.0 or newer (${error.message})',
     );
+  } finally {
+    if (copy != null && await copy.exists()) await copy.delete();
+    if (packages != null) await packages.delete(recursive: true);
   }
   if (result.exitCode != 0) {
     throw StateError(result.stderr.toString().trim());
@@ -1610,6 +1771,7 @@ const _usage = '''TyLog repository CLI
 
 Usage:
   tylog mcp <vault>
+  tylog session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
   tylog repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--area A] [--budget CHARS]
   tylog init [vault=.]
   tylog import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]

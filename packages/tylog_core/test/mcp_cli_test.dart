@@ -470,6 +470,24 @@ void main() {
       await vault.delete(recursive: true);
     });
 
+    test('tells every client to log its work', () async {
+      final result = await request(9, 'initialize', {
+        'protocolVersion': '2025-03-26',
+      });
+      final instructions = result['instructions'] as String;
+      expect(instructions, contains('save_conversation'));
+      for (final part in [
+        'why',
+        'decision',
+        'pull request',
+        'date',
+        'project',
+      ]) {
+        expect(instructions, contains(part));
+      }
+      expect(instructions, contains('Never write personal or family names'));
+    });
+
     test('is discoverable', () async {
       final result = await request(1, 'tools/list');
       expect(
@@ -628,8 +646,9 @@ void main() {
       expect(bad['isError'], true);
     });
 
-    test('saves without a daily file', () async {
+    test('creates the daily page when it does not exist yet', () async {
       await File('${vault.path}/$dailyPath').delete();
+      await Directory('${vault.path}/daily').delete(recursive: true);
       final result = await call(1, {
         'title': 'No daily',
         'agent': 'Hermes',
@@ -638,9 +657,58 @@ void main() {
       });
       expect(result['isError'], isNot(true));
       final saved = jsonDecode(result['content'][0]['text'] as String) as Map;
-      expect(saved['daily'], isNull);
+      expect(saved['daily'], dailyPath);
+      expect(saved['daily_created'], true);
       expect(await File('${vault.path}/${saved['path']}').exists(), true);
-      expect(await File('${vault.path}/$dailyPath').exists(), false);
+      final daily = File('${vault.path}/$dailyPath');
+      final source = await daily.readAsString();
+      // The app's own starter page, then the linked line.
+      expect(source, startsWith(emptyDailyTemplate(dailyPath)!));
+      expect(
+        source,
+        matches(
+          RegExp(
+            '- [0-2][0-9]:[0-5][0-9] #tylog\\.ref-note\\("${RegExp.escape(saved['id'] as String)}"\\)\\[No daily\\]\\n\$',
+          ),
+        ),
+      );
+      final scanned = scanNote(dailyPath, source);
+      expect(scanned.kind, 'daily');
+      expect(scanned.id, today);
+      final compile = await Process.run('typst', [
+        'compile',
+        '--root',
+        vault.path,
+        daily.path,
+        '${vault.path}/out.pdf',
+      ]);
+      expect(compile.exitCode, 0, reason: '${compile.stderr}');
+
+      // A second entry the same day goes into the page just created.
+      final again = await call(2, {
+        'title': 'Second',
+        'agent': 'Hermes',
+        'mode': 'summary',
+        'summary': 'More.',
+        'date': '2025-03-04',
+      });
+      expect(again['isError'], isNot(true));
+      final past = File('${vault.path}/daily/2025/03/2025-03-04.typ');
+      expect(await past.readAsString(), contains('- #tylog.ref-note('));
+      expect(await past.readAsString(), startsWith('#import'));
+    });
+
+    test('refuses a daily path that is not a folder', () async {
+      await Directory('${vault.path}/daily').delete(recursive: true);
+      await File('${vault.path}/daily').writeAsString('x');
+      final result = await call(1, {
+        'title': 'Blocked',
+        'agent': 'Hermes',
+        'mode': 'summary',
+        'summary': 'A summary.',
+      });
+      expect(result['isError'], true);
+      expect(await File('${vault.path}/notes/Blocked.typ').exists(), false);
     });
 
     test('rejects invalid arguments without creating files', () async {

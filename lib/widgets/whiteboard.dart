@@ -1068,8 +1068,17 @@ class _WhiteboardState extends State<Whiteboard> {
   }
 
   Widget edgeHitTarget(BoardEdge edge, Rect from, Rect to) {
-    final start = from.center;
-    final end = to.center;
+    // A bent edge is tapped on its middle part, where its label sits.
+    EdgeBox box(Rect r) => (x: r.left, y: r.top, w: r.width, h: r.height);
+    final points = [
+      for (final (x, y)
+          in edgeRoute(edge, box(from), box(to)) ??
+              [(from.center.dx, from.center.dy), (to.center.dx, to.center.dy)])
+        Offset(x, y),
+    ];
+    final at = (points.length - 1) ~/ 2;
+    final start = points[at];
+    final end = points[at + 1];
     final delta = end - start;
     final extent = delta.distance + 24;
     return Positioned(
@@ -1768,6 +1777,10 @@ class _WhiteboardState extends State<Whiteboard> {
                           selectedEdge,
                           Theme.of(context).colorScheme,
                           Theme.of(context).textTheme.bodySmall,
+                          {
+                            for (final c in displayBoard.cards)
+                              c.id: ?cardShape(c),
+                          },
                         ),
                       ),
                     ),
@@ -1821,6 +1834,7 @@ class _WhiteboardState extends State<Whiteboard> {
                                     context,
                                   ).colorScheme.secondaryContainer
                                 : null,
+                            shape: cardOutline(context, card),
                             child: Stack(
                               children: [
                                 Positioned.fill(
@@ -1828,8 +1842,24 @@ class _WhiteboardState extends State<Whiteboard> {
                                     // A record fills its card edge to edge, like the print.
                                     padding: card.type == 'record'
                                         ? EdgeInsets.zero
-                                        : const EdgeInsets.all(10),
-                                    child: ClipRect(child: content(card)),
+                                        : switch (cardShape(card)) {
+                                            // A diamond's label sits in its middle half.
+                                            'diamond' => EdgeInsets.symmetric(
+                                              horizontal: card.w * 0.25,
+                                              vertical: card.h * 0.25,
+                                            ),
+                                            'stadium' || 'circle' =>
+                                              EdgeInsets.symmetric(
+                                                horizontal: card.h * 0.25,
+                                                vertical: 6,
+                                              ),
+                                            _ => const EdgeInsets.all(10),
+                                          },
+                                    child: ClipRect(
+                                      child: cardShape(card) == null
+                                          ? content(card)
+                                          : Center(child: content(card)),
+                                    ),
                                   ),
                                 ),
                                 if (connecting)
@@ -2010,8 +2040,10 @@ class _EdgePainter extends CustomPainter {
     this.rects,
     this.selected,
     this.colors,
-    this.labelStyle,
-  );
+    this.labelStyle, [
+    this.shapes = const {},
+  ]);
+  final Map<String, String> shapes;
   final List<BoardEdge> edges;
   final Map<String, Rect> rects;
   final String? selected;
@@ -2023,50 +2055,52 @@ class _EdgePainter extends CustomPainter {
       final a = rects[edge.from];
       final b = rects[edge.to];
       if (a == null || b == null) continue;
-      final start = Offset(
-        a.center.dx + _WhiteboardState.origin,
-        a.center.dy + _WhiteboardState.origin,
+      const o = Offset(_WhiteboardState.origin, _WhiteboardState.origin);
+      EdgeBox box(Rect r) => (x: r.left, y: r.top, w: r.width, h: r.height);
+      final route = edgeRoute(
+        edge,
+        box(a),
+        box(b),
+        fromShape: shapes[edge.from],
+        toShape: shapes[edge.to],
       );
-      final end = Offset(
-        b.center.dx + _WhiteboardState.origin,
-        b.center.dy + _WhiteboardState.origin,
-      );
-      final delta = end - start;
-      if (delta.distance == 0) continue;
-      final unit = delta / delta.distance;
-      Offset border(Rect r, Offset toward) {
-        final t = math.min(
-          (r.width / 2) / (toward.dx.abs() + 0.00001),
-          (r.height / 2) / (toward.dy.abs() + 0.00001),
-        );
-        return toward * t;
-      }
-
-      final tip = end - border(b, unit);
-      final tail = start + border(a, unit);
+      if (route == null) continue;
+      final points = [for (final (x, y) in route) Offset(x, y) + o];
+      final tail = points.first;
+      final tip = points.last;
       final style = edgeStyleOf(edge);
       final color = edge.id == selected ? colors.primary : colors.outline;
       final paint = Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = edge.id == selected ? 3 : 2;
-      final length = (tip - tail).distance;
-      if (length <= 0) continue;
       if (style.style == 'solid') {
-        canvas.drawLine(tail, tip, paint);
+        final path = Path()..moveTo(tail.dx, tail.dy);
+        for (final p in points.skip(1)) {
+          path.lineTo(p.dx, p.dy);
+        }
+        canvas.drawPath(path, paint);
       } else {
         final dash = style.style == 'dashed' ? 8.0 : 2.0;
         final gap = style.style == 'dashed' ? 5.0 : 4.0;
-        for (var d = 0.0; d < length; d += dash + gap) {
-          canvas.drawLine(
-            tail + unit * d,
-            tail + unit * math.min(d + dash, length),
-            paint,
-          );
+        for (var i = 0; i + 1 < points.length; i++) {
+          final from = points[i];
+          final length = (points[i + 1] - from).distance;
+          if (length <= 0) continue;
+          final unit = (points[i + 1] - from) / length;
+          for (var d = 0.0; d < length; d += dash + gap) {
+            canvas.drawLine(
+              from + unit * d,
+              from + unit * math.min(d + dash, length),
+              paint,
+            );
+          }
         }
       }
-      _paintEnd(canvas, style.head, tip, tail, paint);
-      _paintEnd(canvas, style.tail, tail, tip, paint);
+      final tipFrom = points[points.length - 2];
+      final tailTo = points[1];
+      _paintEnd(canvas, style.head, tip, tipFrom, paint);
+      _paintEnd(canvas, style.tail, tail, tailTo, paint);
       if (edge.label.isNotEmpty) {
         final text = TextPainter(
           text: TextSpan(
@@ -2077,7 +2111,8 @@ class _EdgePainter extends CustomPainter {
           maxLines: 1,
           ellipsis: '…',
         )..layout(maxWidth: 160);
-        final mid = (tail + tip) / 2;
+        final (mx, my) = routeMidpoint(route, at: edgeLabelAt(edge));
+        final mid = Offset(mx, my) + o;
         final box = Rect.fromCenter(
           center: mid,
           width: text.width + 8,
@@ -2131,3 +2166,19 @@ class _EdgePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _EdgePainter oldDelegate) => true;
 }
+
+/// Flowchart outlines: a decision is a diamond, start and end are stadiums.
+/// Null keeps the theme's card shape.
+ShapeBorder? cardOutline(BuildContext context, BoardCard card) {
+  final side = BorderSide(color: Theme.of(context).colorScheme.outline);
+  return switch (cardShape(card)) {
+    'diamond' => StarBorder.polygon(sides: 4, squash: 1, side: side),
+    'stadium' || 'circle' => StadiumBorder(side: side),
+    'round' => RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(kRadiusLarge),
+      side: side,
+    ),
+    _ => null,
+  };
+}
+
