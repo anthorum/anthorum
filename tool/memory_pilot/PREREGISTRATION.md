@@ -36,3 +36,4 @@ Per task and arm: resolved; rescued and harmed against B (solved only with the a
 
 ## Deviations
 - 2026-12-13: validation found all 24 tasks valid; no task dropped.
+- 2026-12-13: Codex on a ChatGPT account has no plain `terra`/`luna`; stage 1 uses `gpt-6.1-terra`, stage 2 `gpt-6-luna` (Andre confirmed). Same command for every arm.
