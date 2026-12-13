@@ -2,7 +2,7 @@
  "name": "Flowchart board · Dark",
  "page": "Main pages",
  "mode": "dark",
- "slot": 44,
+ "slot": 47,
  "source": "lib/widgets/whiteboard.dart",
  "top": [
   {

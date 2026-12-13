@@ -1,0 +1,294 @@
+{
+ "name": "Family tree board zoomed · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/whiteboard.dart + packages/tylog_core/lib/src/diagram/family_layout.dart",
+ "slot": 45,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Ann Reed family tree",
+   "actions": [
+    "add",
+    "crop_square",
+    "share",
+    "print",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Canvas",
+   "bg": "surface",
+   "h": 720,
+   "clip": true,
+   "c": [
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 2,
+     "h": 42,
+     "bg": "outline",
+     "abs": [
+      75,
+      129
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 181,
+     "h": 2,
+     "bg": "outline",
+     "abs": [
+      -105,
+      128
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 64,
+     "h": 2,
+     "bg": "outline",
+     "abs": [
+      -60,
+      202
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 64,
+     "h": 2,
+     "bg": "outline",
+     "abs": [
+      148,
+      202
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 2,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      179,
+      203
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 2,
+     "h": 42,
+     "bg": "outline",
+     "abs": [
+      182,
+      277
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 3,
+     "h": 2,
+     "bg": "outline",
+     "abs": [
+      180,
+      276
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card John Reed",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      -73,
+      24
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Kate Park",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      4,
+      171
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Max Moss",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      212,
+      171
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Mia Park",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      -103,
+      318
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Lily Moss",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      111,
+      318
+     ]
+    },
+    {
+     "t": "text",
+     "v": "John Reed",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      -62,
+      35
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Father of Tom and Kate",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      -62,
+      51
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Kate Park",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      15,
+      182
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Max Moss",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      223,
+      182
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Sister of Tom",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      15,
+      198
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Ex-husband of Kate",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      223,
+      198
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Mia Park",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      -92,
+      329
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Lily Moss",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      122,
+      329
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Daughter of Kate and Leo",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      -92,
+      345
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Daughter of Kate and Max",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      122,
+      345
+     ]
+    }
+   ]
+  }
+ ]
+}

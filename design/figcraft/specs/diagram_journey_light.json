@@ -2,7 +2,7 @@
  "name": "User journey board · Light",
  "page": "Main pages",
  "mode": "light",
- "slot": 45,
+ "slot": 46,
  "source": "lib/widgets/whiteboard.dart",
  "top": [
   {

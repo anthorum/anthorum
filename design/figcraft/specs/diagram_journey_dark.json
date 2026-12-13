@@ -2,7 +2,7 @@
  "name": "User journey board · Dark",
  "page": "Main pages",
  "mode": "dark",
- "slot": 45,
+ "slot": 46,
  "source": "lib/widgets/whiteboard.dart",
  "top": [
   {

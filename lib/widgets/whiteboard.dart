@@ -67,8 +67,21 @@ String boardNotePreview(String source, {String? title}) {
       // A card shows its title already: drop heading markers and a first heading that repeats it.
       .map((line) => line.replaceFirst(RegExp(r'^=+\s+'), ''))
       .skipWhile((line) => line.trim().isEmpty || line.trim() == title)
+      .map(_plainLine)
       .join('\n')
       .trimLeft();
+}
+
+/// A preview line without Typst markup: `#tylog.ref-note("id")[Card]` shows
+/// as `Card`, other calls without content go, and list markers are dropped.
+String _plainLine(String line) {
+  const call = r'#[A-Za-z_][\w.-]*\((?:"(?:[^"\\]|\\.)*"|[^()"])*\)';
+  return line
+      .replaceAllMapped(RegExp('$call\\[([^\\]]*)\\]'), (m) => m[1]!)
+      .replaceAll(RegExp(call), '')
+      .replaceFirst(RegExp(r'^\s*[-+]\s+'), '')
+      .replaceAll(RegExp(r'\s{2,}'), ' ')
+      .trimRight();
 }
 
 /// Lets the Library FAB menu start a new board on the Boards tab (W67.A2-5).
@@ -648,18 +661,27 @@ class _WhiteboardState extends State<Whiteboard> {
       (size.width - 2 * pad) / (maxX - minX),
       (size.height - 2 * pad) / (maxY - minY),
     );
-    final z = math.min(1.0, math.max(0.25, fit));
+    // A family tree is read as a whole and opens fitted down to the pinch
+    // limit; other boards keep cards readable (0.25).
+    final floor = cs.every((c) => c.type == 'person' || c.type == 'point')
+        ? 0.1
+        : 0.25;
+    final z = math.min(1.0, math.max(floor, fit));
     // Below the zoom floor the whole box cannot show: anchor on the first card (top row, leftmost).
-    final first = fit < 0.25
+    final first = fit < floor
         ? (cs.toList()..sort(
                 (a, b) => a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x),
               ))
               .first
         : null;
     final ax = first?.x.toDouble() ?? minX, ay = first?.y.toDouble() ?? minY;
+    // Centred across, from the top: no empty band above the cards.
+    final across = first == null
+        ? math.max(pad, (size.width - (maxX - minX) * z) / 2)
+        : pad;
     transform.value = Matrix4.identity()
       ..translateByDouble(
-        pad - (ax + origin) * z,
+        across - (ax + origin) * z,
         pad - (ay + origin) * z,
         0,
         1,
@@ -1245,6 +1267,44 @@ class _WhiteboardState extends State<Whiteboard> {
     save();
   }
 
+  /// A family tree card: the name (up to two lines) and one plain line of
+  /// the person's page.
+  Widget _personCard(NoteRef note) {
+    final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          note.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: text.titleSmall?.copyWith(color: colors.onSurface),
+        ),
+        FutureBuilder<String>(
+          future: noteContent(note),
+          builder: (_, s) {
+            final line = s.data == null
+                ? ''
+                : boardNotePreview(s.data!, title: note.title)
+                      .split('\n')
+                      .firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
+            return line.isEmpty
+                ? const SizedBox.shrink()
+                : Text(
+                    line,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget content(BoardCard card) {
     final ref = card.ref;
     if (card.type == 'text') {
@@ -1335,6 +1395,10 @@ class _WhiteboardState extends State<Whiteboard> {
     }
     if (card.type == 'note' && ref == null && card.text != null) {
       return Text(card.text!, maxLines: 6, overflow: TextOverflow.ellipsis);
+    }
+    if (card.type == 'person') {
+      final note = widget.index?.notes.where((n) => n.id == ref).firstOrNull;
+      if (note != null) return _personCard(note);
     }
     if (card.type == 'note' || card.type == 'entity' || card.type == 'person') {
       final note = widget.index?.notes.where((n) => n.id == ref).firstOrNull;
@@ -1581,9 +1645,25 @@ class _WhiteboardState extends State<Whiteboard> {
               ),
           };
           final visibleIds = visible.map((c) => c.id).toSet();
+          final view = Rect.fromLTRB(
+            a.dx - origin,
+            a.dy - origin,
+            b.dx - origin,
+            b.dy - origin,
+          );
+          // A line between two connector points can cross the view with
+          // neither end in it.
           final visibleEdges = displayBoard.edges
               .where(
-                (e) => visibleIds.contains(e.from) || visibleIds.contains(e.to),
+                (e) =>
+                    visibleIds.contains(e.from) ||
+                    visibleIds.contains(e.to) ||
+                    (rects[e.from] != null &&
+                        rects[e.to] != null &&
+                        rects[e.from]!
+                            .expandToInclude(rects[e.to]!)
+                            .inflate(1)
+                            .overlaps(view)),
               )
               .toList();
           return InteractiveViewer(
@@ -1709,7 +1789,8 @@ class _WhiteboardState extends State<Whiteboard> {
                     if (rects[edge.from] case final from?)
                       if (rects[edge.to] case final to?)
                         edgeHitTarget(edge, from, to),
-                  for (final card in visible)
+                  // Connector corners ('point' cards) draw nothing.
+                  for (final card in visible.where((c) => c.type != 'point'))
                     Positioned(
                       left: card.x.toDouble() + origin,
                       top: card.y.toDouble() + origin,

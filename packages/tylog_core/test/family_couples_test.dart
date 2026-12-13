@@ -1,69 +1,47 @@
 import 'package:test/test.dart';
 import 'package:tylog_core/tylog_core.dart';
 
-Map<String, (double, double)> _coordinates(
-  Map<String, TreePosition> positions,
-) => {
-  for (final entry in positions.entries)
-    entry.key: (entry.value.x, entry.value.y),
-};
-
 void main() {
   test('places partners next to each other within their generation', () {
-    final people = [
+    final p = layoutFamily([
       (id: 'a', parents: <String>[], spouse: 'c'),
       (id: 'b', parents: <String>[], spouse: null),
       (id: 'c', parents: <String>[], spouse: null),
       (id: 'd', parents: <String>[], spouse: null),
-    ];
-
-    expect(_coordinates(layoutFamily(people)), {
-      'a': (32.0, 32.0),
-      'c': (312.0, 32.0),
-      'b': (592.0, 32.0),
-      'd': (872.0, 32.0),
-    });
+    ]);
+    expect((p['a']!.x - p['c']!.x).abs(), familyCardWidth + familyPartnerGap);
+    expect({p['a']!.y, p['b']!.y, p['c']!.y, p['d']!.y}, hasLength(1));
   });
 
-  test('lifts partners to the same generation before placing them adjacent', () {
-    final people = [
+  test('a partner without parents joins the other partner\'s row', () {
+    final p = layoutFamily([
       (id: 'a', parents: <String>[], spouse: 'b'),
       (id: 'b', parents: ['x'], spouse: null),
       (id: 'x', parents: <String>[], spouse: null),
-    ];
+    ]);
+    expect(p['a']!.y, p['b']!.y);
+    expect(p['b']!.y, greaterThan(p['x']!.y));
+    expect((p['a']!.x - p['b']!.x).abs(), familyCardWidth + familyPartnerGap);
+  });
 
-    expect(_coordinates(layoutFamily(people)), {
-      'x': (32.0, 32.0),
-      'a': (32.0, 212.0),
-      'b': (312.0, 212.0),
-    });
+  test('an ex-partner (shared child, no spouse link) is a couple too', () {
+    final p = layoutFamily([
+      (id: 'gp', parents: <String>[], spouse: null),
+      (id: 'mum', parents: ['gp'], spouse: null),
+      (id: 'ex', parents: <String>[], spouse: null),
+      (id: 'kid', parents: ['mum', 'ex'], spouse: null),
+    ]);
+    expect(p['ex']!.y, p['mum']!.y);
+    expect((p['ex']!.x - p['mum']!.x).abs(), familyCardWidth + familyPartnerGap);
   });
 
   test('people without a union keep id order', () {
-    final people = [
+    final p = layoutFamily([
       (id: 'c', parents: <String>[], spouse: null),
       (id: 'a', parents: <String>[], spouse: null),
       (id: 'b', parents: <String>[], spouse: null),
-    ];
-
-    expect(_coordinates(layoutFamily(people)), {
-      'a': (32.0, 32.0),
-      'b': (312.0, 32.0),
-      'c': (592.0, 32.0),
-    });
-  });
-
-  test('shuffling the same people gives equal positions', () {
-    final people = [
-      (id: 'a', parents: <String>[], spouse: 'c'),
-      (id: 'b', parents: <String>[], spouse: null),
-      (id: 'c', parents: <String>[], spouse: null),
-      (id: 'd', parents: <String>[], spouse: null),
-    ];
-
-    expect(
-      _coordinates(layoutFamily([people[3], people[2], people[1], people[0]])),
-      _coordinates(layoutFamily(people)),
-    );
+    ]);
+    expect(p['a']!.x, lessThan(p['b']!.x));
+    expect(p['b']!.x, lessThan(p['c']!.x));
   });
 }

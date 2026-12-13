@@ -1,135 +1,690 @@
 import '../tree_layout.dart';
 import '../board.dart';
 
+/// One person of a family tree: known parent ids and at most one spouse id.
+/// A divorced ex-partner has no spouse link; sharing a child makes them a
+/// couple of the tree all the same.
 typedef FamilyPerson = ({String id, List<String> parents, String? spouse});
-Map<String, int> familyGenerations(List<FamilyPerson> people) {
-  final byId = {for (final person in people) person.id: person};
-  final ids = byId.keys.toList()..sort();
-  final generations = <String, int>{};
-  final visiting = <String>{};
 
-  int generation(String id) {
-    final existing = generations[id];
-    if (existing != null) return existing;
-    visiting.add(id);
-    var result = 0;
-    final parents = byId[id]!.parents.toList()..sort();
-    for (final parent in parents) {
-      if (!byId.containsKey(parent) || visiting.contains(parent)) continue;
-      final candidate = generation(parent) + 1;
-      if (candidate > result) result = candidate;
-    }
-    visiting.remove(id);
-    return generations[id] = result;
-  }
+/// Size of a person card on a family board.
+const familyCardWidth = 180.0;
+const familyCardHeight = 80.0;
 
-  for (final id in ids) {
-    generation(id);
-  }
-  for (var round = 0; round < people.length; round++) {
-    var changed = false;
-    for (final id in ids) {
-      final spouse = byId[id]!.spouse;
-      if (spouse == null || !byId.containsKey(spouse)) continue;
-      final larger = generations[id]! > generations[spouse]!
-          ? generations[id]!
-          : generations[spouse]!;
-      if (generations[id] != larger || generations[spouse] != larger) {
-        generations[id] = larger;
-        generations[spouse] = larger;
-        changed = true;
-      }
-    }
-    if (!changed) break;
-  }
-  return generations;
+/// Gap between two partners (room for the joined line and the drop to the
+/// children), between siblings, and between unrelated families in a row.
+const familyPartnerGap = 80.0;
+const familySiblingGap = 40.0;
+const familyFamilyGap = 88.0;
+
+/// Vertical space between two generations, where the connectors run.
+const familyRowGap = 104.0;
+
+const _margin = 32.0;
+
+/// A partnership between two people, as genealogy files (GEDCOM FAM) keep
+/// it: a person can have several, past and present.
+///
+/// [status] is `married`, `divorced`, `separated`, `widowed`, `partner`
+/// (unmarried) or empty (unknown); [from] and [to] are dates or years as
+/// written.
+typedef FamilyPartnership = ({String a, String b, String status, String? from, String? to});
+
+/// What a family tree knows beyond [FamilyPerson]: partnerships (beyond the
+/// one `spouse`) and adoptive parents (person id -> parent ids).
+class FamilyExtras {
+  const FamilyExtras({this.partnerships = const [], this.adoptiveParents = const {}});
+  final List<FamilyPartnership> partnerships;
+  final Map<String, List<String>> adoptiveParents;
 }
 
-Map<String, TreePosition> layoutFamily(List<FamilyPerson> people, {double leafGap = 280, double levelGap = 180}) {
-  final generations = familyGenerations(people);
-  final ids = generations.keys.toList()..sort();
-  final partners = <String, Set<String>>{};
-  for (final union in familyUnions(people)) {
-    if (union.partners.length != 2) continue;
-    final first = union.partners[0];
-    final second = union.partners[1];
-    if (generations[first] != generations[second]) continue;
-    partners.putIfAbsent(first, () => <String>{}).add(second);
-    partners.putIfAbsent(second, () => <String>{}).add(first);
+List<String> _knownParents(FamilyPerson p, Map<String, FamilyPerson> byId) =>
+    (p.parents.where((q) => q != p.id && byId.containsKey(q)).toSet().toList()
+      ..sort());
+
+List<String> _knownAdoptive(FamilyPerson p, Map<String, FamilyPerson> byId, FamilyExtras extras) =>
+    ((extras.adoptiveParents[p.id] ?? const <String>[])
+        .where((q) => q != p.id && byId.containsKey(q))
+        .toSet()
+        .toList()
+      ..sort());
+
+/// Birth and adoptive parents together: both put a person below them.
+List<String> _allParents(FamilyPerson p, Map<String, FamilyPerson> byId, FamilyExtras extras) =>
+    ({..._knownParents(p, byId), ..._knownAdoptive(p, byId, extras)}.toList()..sort());
+
+/// Generation (row) of every person, 0 at the top.
+///
+/// Spouses and co-parents (also divorced ones, who share a child) always share
+/// a generation, so a partner without parents in the tree sits beside the
+/// other partner rather than with the oldest generation. Parents are at least
+/// one row above their children; within that, rows are chosen so parent to
+/// child lines are as short as possible, which keeps siblings on one row and
+/// moves a couple without parents down to just above their children.
+Map<String, int> familyGenerations(List<FamilyPerson> people, {FamilyExtras extras = const FamilyExtras()}) {
+  final byId = {for (final p in people) p.id: p};
+  final ids = byId.keys.toList()..sort();
+  if (ids.isEmpty) return {};
+
+  // People who must share a row: spouses and co-parents.
+  final root = {for (final id in ids) id: id};
+  String find(String x) {
+    while (root[x] != x) {
+      root[x] = root[root[x]!]!;
+      x = root[x]!;
+    }
+    return x;
   }
-  final rowCounts = <int, int>{};
-  final positions = <String, TreePosition>{};
+
+  void join(String a, String b) {
+    a = find(a);
+    b = find(b);
+    if (a == b) return;
+    if (a.compareTo(b) < 0) {
+      root[b] = a;
+    } else {
+      root[a] = b;
+    }
+  }
+
   for (final id in ids) {
-    if (positions.containsKey(id)) continue;
-    final generation = generations[id]!;
-    final unit = <String>[id];
-    final adjacent = partners[id]?.toList() ?? <String>[];
-    adjacent.sort();
-    if (adjacent.length == 2 &&
-        adjacent.every((partner) =>
-            partners[partner]!.length == 1 && !positions.containsKey(partner))) {
-      unit.insert(0, adjacent.first);
-      unit.add(adjacent.last);
-    } else if (adjacent.length == 1) {
-      final partner = adjacent.single;
-      final others = partners[partner]!.toList()..sort();
-      if (others.length == 1 && !positions.containsKey(partner)) {
-        unit.add(partner);
-      } else if (others.length == 2) {
-        final other = others.first == id ? others.last : others.first;
-        if (!positions.containsKey(partner) && !positions.containsKey(other)) {
-          unit.addAll([partner, other]);
-          if (partner.compareTo(other) > 0) {
-            unit.sort();
+    final spouse = byId[id]!.spouse;
+    if (spouse != null && spouse != id && byId.containsKey(spouse)) join(id, spouse);
+    // Co-parents, unless one is the other's parent (bad data, or a
+    // grandparent entered as a parent).
+    for (final parents in [_knownParents(byId[id]!, byId), _knownAdoptive(byId[id]!, byId, extras)]) {
+      for (var i = 0; i < parents.length; i++) {
+        for (var j = i + 1; j < parents.length; j++) {
+          final a = parents[i], b = parents[j];
+          if (byId[a]!.parents.contains(b) || byId[b]!.parents.contains(a)) continue;
+          join(a, b);
+        }
+      }
+    }
+  }
+  for (final p in extras.partnerships) {
+    if (p.a != p.b && byId.containsKey(p.a) && byId.containsKey(p.b)) join(p.a, p.b);
+  }
+
+  // Parent group -> child group, weighted by the number of person links.
+  final upLinks = <String, List<String>>{}; // child person -> parent persons, sorted
+  for (final id in ids) {
+    upLinks[id] = _allParents(byId[id]!, byId, extras);
+  }
+  final groups = {for (final id in ids) find(id)}.toList()..sort();
+  final members = <String, List<String>>{};
+  for (final id in ids) {
+    members.putIfAbsent(find(id), () => []).add(id);
+  }
+
+  // Drop links that close a cycle, following parents depth first in id order.
+  final up = <String, Map<String, int>>{for (final g in groups) g: {}};
+  final down = <String, Map<String, int>>{for (final g in groups) g: {}};
+  final rank = <String, int>{};
+  final onStack = <String>{};
+  void visit(String g) {
+    onStack.add(g);
+    var r = 0;
+    for (final m in members[g]!) {
+      for (final p in upLinks[m]!) {
+        final pg = find(p);
+        if (pg == g || onStack.contains(pg)) continue;
+        if (!rank.containsKey(pg)) visit(pg);
+        up[g]![pg] = (up[g]![pg] ?? 0) + 1;
+        down[pg]![g] = (down[pg]![g] ?? 0) + 1;
+        if (rank[pg]! + 1 > r) r = rank[pg]! + 1;
+      }
+    }
+    onStack.remove(g);
+    rank[g] = r;
+  }
+
+  for (final g in groups) {
+    if (!rank.containsKey(g)) visit(g);
+  }
+
+  // Shorten links: move a group (with the groups held to it by links of
+  // length one) a row down or up while that lowers the total link length.
+  // Every accepted move lowers an integer sum, so this ends.
+  // The groups that must move with [start]: those tied to it by links of
+  // length one in the direction of the move, or ([both]) in either direction.
+  Set<String> closure(String start, int step, {bool both = false}) {
+    final set = {start};
+    final todo = [start];
+    while (todo.isNotEmpty) {
+      final g = todo.removeLast();
+      for (final (next, dir) in [
+        (step == 1 ? down : up, step),
+        if (both) (step == 1 ? up : down, -step),
+      ]) {
+        for (final n in next[g]!.keys) {
+          if ((rank[n]! - rank[g]!) * dir == 1 && set.add(n)) todo.add(n);
+        }
+      }
+    }
+    return set;
+  }
+
+  int gain(Set<String> set, int step) {
+    // step +1: outgoing links shrink, incoming grow; step -1: the reverse.
+    var delta = 0;
+    for (final g in set) {
+      for (final e in down[g]!.entries) {
+        if (!set.contains(e.key)) delta -= e.value * step;
+      }
+      for (final e in up[g]!.entries) {
+        if (!set.contains(e.key)) delta += e.value * step;
+      }
+    }
+    return delta;
+  }
+
+  // Whether a move from g can pay off at all: some group it would carry has a
+  // link with slack in the direction of the move (a long chain of tight links
+  // never moves, and is not walked again and again). Cleared after a move.
+  final slack = <(String, int), bool>{};
+  bool hasSlack(String g, int step) {
+    final key = (g, step);
+    final known = slack[key];
+    if (known != null) return known;
+    slack[key] = false; // guards a revisit while walking
+    var result = false;
+    for (final n in (step == 1 ? down : up)[g]!.keys) {
+      final length = (rank[n]! - rank[g]!) * step;
+      if (length > 1 || (length == 1 && hasSlack(n, step))) {
+        result = true;
+        break;
+      }
+    }
+    return slack[key] = result;
+  }
+
+  // Tight components (both variant), evaluated once each until a move.
+  final componentOf = <String, Set<String>>{};
+  final tried = {1: <Set<String>>{}, -1: <Set<String>>{}};
+
+  bool apply(Set<String> set, int step) {
+    if (gain(set, step) >= 0) return false;
+    for (final s in set) {
+      rank[s] = rank[s]! + step;
+    }
+    slack.clear();
+    componentOf.clear();
+    tried[1]!.clear();
+    tried[-1]!.clear();
+    return true;
+  }
+
+  for (var round = 0; round < 4 * groups.length + 8; round++) {
+    var moved = false;
+    for (final g in groups) {
+      for (final step in const [1, -1]) {
+        if (hasSlack(g, step) && apply(closure(g, step), step)) moved = true;
+      }
+      for (final step in const [1, -1]) {
+        final component = componentOf[g] ??= () {
+          final c = closure(g, 1, both: true);
+          for (final m in c) {
+            componentOf[m] = c;
+          }
+          return c;
+        }();
+        if (!tried[step]!.add(component)) continue;
+        if (apply(component, step)) moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+
+  final low = rank.values.reduce((a, b) => a < b ? a : b);
+  return {for (final id in ids) id: rank[find(id)]! - low};
+}
+
+/// A couple (or a single known parent) and the children under them.
+/// [children] are by birth, [adopted] by adoption; [status], [from] and [to]
+/// as in [FamilyPartnership] (`married` for a `spouse` link, empty when only
+/// a shared child is known).
+typedef FamilyUnion = ({
+  String id,
+  List<String> partners,
+  List<String> children,
+  List<String> adopted,
+  String status,
+  String? from,
+  String? to,
+});
+
+/// Couples: the known parents of a child, spouses and partnerships (with or
+/// without children). Sorted by id; partners and children sorted too.
+List<FamilyUnion> familyUnions(List<FamilyPerson> people, {FamilyExtras extras = const FamilyExtras()}) {
+  final byId = {for (final p in people) p.id: p};
+  final children = <String, List<String>>{}, adopted = <String, List<String>>{};
+  final partners = <String, List<String>>{};
+  final status = <String, (String, String?, String?)>{};
+  String key(List<String> ids) => 'u:${ids.join('+')}';
+
+  for (final person in people) {
+    final bio = person.parents.where(byId.containsKey).toSet().toList()..sort();
+    if (bio.isNotEmpty) {
+      partners[key(bio)] = bio;
+      children.putIfAbsent(key(bio), () => []).add(person.id);
+    }
+    final adoptive = _knownAdoptive(person, byId, extras);
+    if (adoptive.isNotEmpty) {
+      partners[key(adoptive)] = adoptive;
+      adopted.putIfAbsent(key(adoptive), () => []).add(person.id);
+    }
+  }
+  for (final person in people) {
+    final spouse = person.spouse;
+    if (spouse == null || spouse == person.id || !byId.containsKey(spouse)) continue;
+    final pair = [person.id, spouse]..sort();
+    partners[key(pair)] = pair;
+    status[key(pair)] = ('married', null, null);
+  }
+  for (final p in extras.partnerships) {
+    if (p.a == p.b || !byId.containsKey(p.a) || !byId.containsKey(p.b)) continue;
+    final pair = [p.a, p.b]..sort();
+    partners[key(pair)] = pair;
+    status[key(pair)] = (p.status, p.from, p.to);
+  }
+
+  final ids = partners.keys.toList()..sort();
+  return [
+    for (final id in ids)
+      (
+        id: id,
+        partners: partners[id]!,
+        children: (children[id] ?? <String>[])..sort(),
+        adopted: (adopted[id] ?? <String>[])..sort(),
+        status: status[id]?.$1 ?? '',
+        from: status[id]?.$2,
+        to: status[id]?.$3,
+      ),
+  ];
+}
+
+/// Top-left corner of every person card.
+///
+/// Generations are rows ([familyGenerations]). Partners sit side by side
+/// (a person with two partners between them); couples and siblings are
+/// ordered so parent to child lines cross as little as possible, and parents
+/// are centred over their children.
+Map<String, TreePosition> layoutFamily(List<FamilyPerson> people, {FamilyExtras extras = const FamilyExtras()}) =>
+    _FamilyLayout(people, extras).positions;
+
+class _FamilyLayout {
+  _FamilyLayout(List<FamilyPerson> people, FamilyExtras extras) {
+    for (final p in people) {
+      byId[p.id] = p;
+    }
+    ids = byId.keys.toList()..sort();
+    if (ids.isEmpty) return;
+    generation = familyGenerations(people, extras: extras);
+    for (final id in ids) {
+      parents[id] = _allParents(byId[id]!, byId, extras);
+      children[id] = [];
+    }
+    for (final id in ids) {
+      for (final p in parents[id]!) {
+        children[p]!.add(id);
+      }
+    }
+    unions = familyUnions(people, extras: extras);
+    _buildBlocks();
+    _order();
+    _place();
+  }
+
+  final byId = <String, FamilyPerson>{};
+  late final List<String> ids;
+  Map<String, int> generation = {};
+  final parents = <String, List<String>>{};
+  final children = <String, List<String>>{};
+  List<FamilyUnion> unions = [];
+
+  /// Rows of blocks; a block is a run of partners, left to right.
+  final rows = <int, List<List<String>>>{};
+  final positions = <String, TreePosition>{};
+
+  void _buildBlocks() {
+    final partnersOf = <String, Set<String>>{};
+    for (final u in unions) {
+      for (final a in u.partners) {
+        for (final b in u.partners) {
+          if (a != b && generation[a] == generation[b]) {
+            partnersOf.putIfAbsent(a, () => {}).add(b);
           }
         }
       }
     }
-    for (final member in unit) {
-      final index = rowCounts[generation] ?? 0;
-      positions[member] = TreePosition(32 + index * leafGap, 32 + generation * levelGap);
-      rowCounts[generation] = index + 1;
+    final placed = <String>{};
+    for (final id in ids) {
+      if (placed.contains(id)) continue;
+      // The connected partners of id.
+      final component = <String>{id};
+      final todo = [id];
+      while (todo.isNotEmpty) {
+        for (final n in partnersOf[todo.removeLast()] ?? const <String>{}) {
+          if (component.add(n)) todo.add(n);
+        }
+      }
+      final sorted = component.toList()..sort();
+      // Walk it as a path from an end, so each couple is adjacent.
+      final start = sorted.firstWhere(
+        (m) => (partnersOf[m]?.length ?? 0) <= 1,
+        orElse: () => sorted.first,
+      );
+      final block = <String>[];
+      final seen = <String>{};
+      void walk(String m) {
+        if (!seen.add(m)) return;
+        block.add(m);
+        for (final n in (partnersOf[m]?.toList() ?? <String>[])..sort()) {
+          walk(n);
+        }
+      }
+
+      walk(start);
+      placed.addAll(block);
+      rows.putIfAbsent(generation[id]!, () => []).add(block);
     }
   }
-  return positions;
+
+  // --- Ordering: barycentre sweeps, keeping the order with fewest crossings.
+
+  Map<String, double> _slots() {
+    final slot = <String, double>{};
+    for (final row in rows.values) {
+      var i = 0;
+      for (final block in row) {
+        for (final m in block) {
+          slot[m] = (i++).toDouble();
+        }
+      }
+    }
+    return slot;
+  }
+
+  /// Crossings of parent to child lines between neighbouring rows, then
+  /// (as a tie break) how far apart parents and children sit.
+  double _crossings() {
+    final slot = _slots();
+    var total = 0.0;
+    final byRow = <int, List<(double, double)>>{};
+    for (final c in ids) {
+      for (final p in parents[c]!) {
+        if (generation[c]! - generation[p]! != 1) continue;
+        byRow.putIfAbsent(generation[p]!, () => []).add((slot[p]!, slot[c]!));
+      }
+    }
+    for (final edges in byRow.values) {
+      for (final (a, b) in edges) {
+        total += (a - b).abs() / 1000;
+      }
+      for (var i = 0; i < edges.length; i++) {
+        for (var j = i + 1; j < edges.length; j++) {
+          final (a1, b1) = edges[i];
+          final (a2, b2) = edges[j];
+          if ((a1 - a2) * (b1 - b2) < 0) total++;
+        }
+      }
+    }
+    return total;
+  }
+
+  double? _mean(Iterable<double> values) {
+    var sum = 0.0, n = 0;
+    for (final v in values) {
+      sum += v;
+      n++;
+    }
+    return n == 0 ? null : sum / n;
+  }
+
+  void _sweep(int g, bool downward) {
+    final row = rows[g];
+    if (row == null) return;
+    final slot = _slots();
+    final keyed = <(double, int, List<String>)>[];
+    for (var i = 0; i < row.length; i++) {
+      final block = row[i];
+      if (downward && block.length > 1) {
+        // Each partner towards their own parents.
+        double? side(String m) => _mean(parents[m]!.map((p) => slot[p]!));
+        final first = side(block.first), last = side(block.last);
+        if (first != null && last != null && first > last) {
+          row[i] = block.reversed.toList();
+        }
+      }
+      final links = [
+        for (final m in row[i])
+          for (final n in downward ? parents[m]! : children[m]!) slot[n]!,
+      ];
+      final own = _mean(row[i].map((m) => slot[m]!))!;
+      keyed.add((_mean(links) ?? own, i, row[i]));
+    }
+    keyed.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+    rows[g] = [for (final k in keyed) k.$3];
+  }
+
+  void _transpose() {
+    for (final g in rows.keys.toList()..sort()) {
+      final row = rows[g]!;
+      for (var i = 0; i + 1 < row.length; i++) {
+        final before = _crossings();
+        final a = row[i];
+        row[i] = row[i + 1];
+        row[i + 1] = a;
+        if (_crossings() >= before) {
+          row[i + 1] = row[i];
+          row[i] = a;
+        }
+      }
+    }
+  }
+
+  void _order() {
+    final gens = rows.keys.toList()..sort();
+    Map<int, List<List<String>>> snapshot() => {
+      for (final e in rows.entries) e.key: [for (final b in e.value) [...b]],
+    };
+    var best = snapshot();
+    var bestCrossings = _crossings();
+    for (var round = 0; round < 8; round++) {
+      for (final g in gens.skip(1)) {
+        _sweep(g, true);
+      }
+      for (final g in gens.reversed.skip(1)) {
+        _sweep(g, false);
+      }
+      if (ids.length <= 120) _transpose();
+      final c = _crossings();
+      if (c < bestCrossings) {
+        bestCrossings = c;
+        best = snapshot();
+      }
+    }
+    rows
+      ..clear()
+      ..addAll(best);
+    // A single down pass orients couples towards their parents.
+    for (final g in gens.skip(1)) {
+      for (var i = 0; i < rows[g]!.length; i++) {
+        final block = rows[g]![i];
+        if (block.length < 2) continue;
+        final slot = _slots();
+        double? side(String m) => _mean(parents[m]!.map((p) => slot[p]!));
+        final first = side(block.first), last = side(block.last);
+        if (first != null && last != null && first > last) {
+          rows[g]![i] = block.reversed.toList();
+        }
+      }
+    }
+  }
+
+  // --- Placement: blocks keep their order; each pass moves blocks as close
+  // as the gaps allow to their parents (down) or children (up).
+
+  final left = <List<String>, double>{};
+
+  double _offset(List<String> block, String m) =>
+      block.indexOf(m) * (familyCardWidth + familyPartnerGap);
+  double _width(List<String> block) =>
+      block.length * familyCardWidth + (block.length - 1) * familyPartnerGap;
+  double _centre(String m) {
+    final block = _blockOf[m]!;
+    return left[block]! + _offset(block, m) + familyCardWidth / 2;
+  }
+
+  final _blockOf = <String, List<String>>{};
+
+  double _gap(List<String> a, List<String> b) {
+    Set<String> parentSets(List<String> block) =>
+        {for (final m in block) if (parents[m]!.isNotEmpty) parents[m]!.join('+')};
+    return parentSets(a).intersection(parentSets(b)).isNotEmpty
+        ? familySiblingGap
+        : familyFamilyGap;
+  }
+
+  /// Weighted isotonic regression (pool adjacent violators): the closest
+  /// lefts to [want] that keep order and gaps.
+  void _fit(List<List<String>> row, List<double> want, List<double> weight) {
+    final offsets = <double>[0];
+    for (var i = 1; i < row.length; i++) {
+      offsets.add(offsets[i - 1] + _width(row[i - 1]) + _gap(row[i - 1], row[i]));
+    }
+    final values = <double>[], weights = <double>[], sizes = <int>[];
+    for (var i = 0; i < row.length; i++) {
+      values.add(want[i] - offsets[i]);
+      weights.add(weight[i]);
+      sizes.add(1);
+      while (values.length > 1 && values[values.length - 2] > values.last) {
+        final w = weights[weights.length - 2] + weights.last;
+        final v = (values[values.length - 2] * weights[weights.length - 2] +
+                values.last * weights.last) /
+            w;
+        final s = sizes[sizes.length - 2] + sizes.last;
+        values.removeLast();
+        weights.removeLast();
+        sizes.removeLast();
+        values.last = v;
+        weights.last = w;
+        sizes.last = s;
+      }
+    }
+    var i = 0;
+    for (var k = 0; k < values.length; k++) {
+      for (var j = 0; j < sizes[k]; j++, i++) {
+        left[row[i]] = values[k] + offsets[i];
+      }
+    }
+  }
+
+  void _pass(int g, bool downward) {
+    final row = rows[g];
+    if (row == null) return;
+    final want = <double>[], weight = <double>[];
+    for (var i = 0; i < row.length; i++) {
+      var block = row[i];
+      final asks = <double>[];
+      if (downward) {
+        double? target(String m) =>
+            _mean(parents[m]!.map(_centre));
+        if (block.length > 1) {
+          // Turn a couple so each partner is nearer their own parents.
+          double cost(List<String> b) {
+            var c = 0.0;
+            for (final m in b) {
+              final t = target(m);
+              if (t != null) {
+                c += (t - (left[block]! + _offset(b, m) + familyCardWidth / 2)).abs();
+              }
+            }
+            return c;
+          }
+
+          final flipped = block.reversed.toList();
+          if (cost(flipped) < cost(block) - 0.5) {
+            left[flipped] = left.remove(block)!;
+            for (final m in flipped) {
+              _blockOf[m] = flipped;
+            }
+            row[i] = flipped;
+            block = flipped;
+          }
+        }
+        for (final m in block) {
+          final t = target(m);
+          if (t != null) asks.add(t - _offset(block, m) - familyCardWidth / 2);
+        }
+      } else {
+        for (final u in unions) {
+          final kids = [...u.children, ...u.adopted];
+          if (kids.isEmpty || !u.partners.any(block.contains)) continue;
+          final inBlock = u.partners.where(block.contains).toList();
+          final anchor = _mean(inBlock.map((m) => _offset(block, m)))! + familyCardWidth / 2;
+          asks.add(_mean(kids.map(_centre))! - anchor);
+        }
+      }
+      want.add(_mean(asks) ?? left[block]!);
+      weight.add(asks.isEmpty ? 0.25 : asks.length.toDouble());
+    }
+    _fit(row, want, weight);
+  }
+
+  void _place() {
+    final gens = rows.keys.toList()..sort();
+    for (final g in gens) {
+      var x = 0.0;
+      List<String>? previous;
+      for (final block in rows[g]!) {
+        if (previous != null) x += _gap(previous, block);
+        left[block] = x;
+        for (final m in block) {
+          _blockOf[m] = block;
+        }
+        x += _width(block);
+        previous = block;
+      }
+    }
+    for (var round = 0; round < 8; round++) {
+      for (final g in gens.skip(1)) {
+        _pass(g, true);
+      }
+      for (final g in gens.reversed.skip(1)) {
+        _pass(g, false);
+      }
+    }
+    final minLeft = left.values.reduce((a, b) => a < b ? a : b);
+    for (final g in gens) {
+      for (final block in rows[g]!) {
+        for (final m in block) {
+          positions[m] = TreePosition(
+            (left[block]! - minLeft + _offset(block, m) + _margin).roundToDouble(),
+            _margin + g * (familyCardHeight + familyRowGap),
+          );
+        }
+      }
+    }
+  }
 }
 
-typedef FamilyUnion = ({String id, List<String> partners, List<String> children});
-List<FamilyUnion> familyUnions(List<FamilyPerson> people) {
-  final known = people.map((person) => person.id).toSet();
-  final unions = <String, FamilyUnion>{};
-
-  for (final person in people) {
-    final partners = person.parents.where(known.contains).toSet().toList()..sort();
-    if (partners.isEmpty) continue;
-    final id = 'u:${partners.join('+')}';
-    final union = unions.putIfAbsent(
-      id,
-      () => (id: id, partners: partners, children: <String>[]),
-    );
-    union.children.add(person.id);
-  }
-
-  for (final person in people) {
-    final spouse = person.spouse;
-    if (spouse == null || spouse == person.id || !known.contains(spouse)) continue;
-    final partners = [person.id, spouse]..sort();
-    final id = 'u:${partners.join('+')}';
-    unions.putIfAbsent(
-      id,
-      () => (id: id, partners: partners, children: <String>[]),
-    );
-  }
-
-  final result = unions.values.toList()..sort((a, b) => a.id.compareTo(b.id));
-  for (final union in result) {
-    union.children.sort();
-  }
-  return result;
-}
-
-Board familyBoard(List<FamilyPerson> people, {required String Function(String id) titleOf, String Function(String id)? bodyOf}) {
-  final positions = layoutFamily(people);
+/// A classic family tree as a free board: person cards in generation rows,
+/// partners side by side joined by a line, and from each couple a line down
+/// to a bar over their children, with a line down to each child. Connectors
+/// only run horizontally or vertically; their corners are zero-size 'point'
+/// cards.
+///
+/// The partner line is solid for a marriage (or when only a shared child is
+/// known), dashed once divorced or separated, dotted for unmarried partners,
+/// and labelled with its dates. Lines to adopted children are dashed.
+Board familyBoard(
+  List<FamilyPerson> people, {
+  required String Function(String id) titleOf,
+  String Function(String id)? bodyOf,
+  FamilyExtras extras = const FamilyExtras(),
+}) {
+  final positions = layoutFamily(people, extras: extras);
   final ids = positions.keys.toList()..sort();
   final cards = <BoardCard>[
     for (final id in ids)
@@ -139,40 +694,127 @@ Board familyBoard(List<FamilyPerson> people, {required String Function(String id
         ref: id,
         x: positions[id]!.x,
         y: positions[id]!.y,
-        w: 200,
-        h: 80,
+        w: familyCardWidth,
+        h: familyCardHeight,
       ),
   ];
   final edges = <BoardEdge>[];
-  for (final union in familyUnions(people)) {
-    final x = union.partners.fold<double>(
-      0,
-      (sum, id) => sum + positions[id]!.x,
-    ) / union.partners.length;
-    cards.add(BoardCard(
-      id: union.id,
-      type: 'point',
-      x: x + 100,
-      y: positions[union.partners.first]!.y + 40,
-      w: 0,
-      h: 0,
-    ));
-    for (final partner in union.partners) {
-      edges.add(BoardEdge(
-        id: 'e:$partner>${union.id}',
-        from: partner,
-        to: union.id,
-        extra: const {'head': 'none'},
-      ));
+  BoardCard point(String id, double x, double y) =>
+      BoardCard(id: id, type: 'point', x: x, y: y, w: 0, h: 0);
+  BoardEdge line(String id, String from, String to, {String style = 'solid', String label = ''}) => BoardEdge(
+    id: id,
+    from: from,
+    to: to,
+    label: label,
+    extra: {'head': 'none', if (style != 'solid') 'style': style},
+  );
+  double centre(String id) => positions[id]!.x + familyCardWidth / 2;
+
+  // Where each couple's line down starts, and the span of its children's bar.
+  final unions = familyUnions(people, extras: extras);
+  final drops = <String, double>{};
+  final spans = <String, (double, double)>{};
+  List<String> kids(FamilyUnion u) => [...u.children, ...u.adopted]..sort();
+  for (final u in unions) {
+    final x = u.partners.map(centre).reduce((a, b) => a + b) / u.partners.length;
+    drops[u.id] = x;
+    if (kids(u).isEmpty) continue;
+    var lo = x, hi = x;
+    for (final c in kids(u)) {
+      final cx = centre(c);
+      if (cx < lo) lo = cx;
+      if (cx > hi) hi = cx;
     }
-    for (final child in union.children) {
-      edges.add(BoardEdge(
-        id: 'e:${union.id}>$child',
-        from: union.id,
-        to: child,
-        extra: const {'head': 'none'},
-      ));
+    spans[u.id] = (lo, hi);
+  }
+  // Bars of one row that overlap get their own lanes.
+  final lanes = <String, (int, int)>{};
+  final byRow = <double, List<FamilyUnion>>{};
+  for (final u in unions) {
+    if (kids(u).isEmpty) continue;
+    byRow.putIfAbsent(positions[u.partners.first]!.y, () => []).add(u);
+  }
+  for (final row in byRow.values) {
+    row.sort((a, b) {
+      final c = spans[a.id]!.$1.compareTo(spans[b.id]!.$1);
+      return c != 0 ? c : a.id.compareTo(b.id);
+    });
+    final ends = <double>[];
+    for (final u in row) {
+      final (lo, hi) = spans[u.id]!;
+      var lane = ends.indexWhere((end) => end + 12 < lo);
+      if (lane < 0) {
+        lane = ends.length;
+        ends.add(hi);
+      } else {
+        ends[lane] = hi;
+      }
+      lanes[u.id] = (lane, 0);
+    }
+    for (final u in row) {
+      lanes[u.id] = (lanes[u.id]!.$1, ends.length);
+    }
+  }
+
+  for (final u in unions) {
+    final top = positions[u.partners.first]!.y;
+    final x = drops[u.id]!;
+    String from;
+    if (u.partners.length == 1) {
+      from = u.partners.single;
+    } else {
+      cards.add(point(u.id, x, top + familyCardHeight / 2));
+      final style = switch (u.status) {
+        'divorced' || 'separated' => 'dashed',
+        'partner' => 'dotted',
+        _ => 'solid',
+      };
+      final label = partnershipLabel(u.status, u.from, u.to);
+      if (u.partners.length == 2) {
+        // One line between the partners, through the point the drop starts at.
+        edges.add(line('e:${u.id}', u.partners[0], u.partners[1], style: style, label: label));
+      } else {
+        for (final partner in u.partners) {
+          edges.add(line('e:$partner>${u.id}', partner, u.id, style: style));
+        }
+      }
+      from = u.id;
+    }
+    if (kids(u).isEmpty) continue;
+    final (lane, count) = lanes[u.id]!;
+    final barY = (top + familyCardHeight + familyRowGap * (lane + 1) / (count + 1)).roundToDouble();
+    final bar = '${u.id}:bar';
+    final onlyAdopted = u.children.isEmpty;
+    cards.add(point(bar, x, barY));
+    edges.add(line('e:$from>$bar', from, bar, style: onlyAdopted ? 'dashed' : 'solid'));
+    final stops = <(double, String)>[(x, bar)];
+    for (final c in kids(u)) {
+      final stop = '$bar:$c';
+      cards.add(point(stop, centre(c), barY));
+      stops.add((centre(c), stop));
+      edges.add(line('e:${u.id}>$c', stop, c, style: u.adopted.contains(c) ? 'dashed' : 'solid'));
+    }
+    stops.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+    for (var i = 1; i < stops.length; i++) {
+      if (stops[i].$1 == stops[i - 1].$1) continue;
+      edges.add(line('e:${stops[i - 1].$2}>${stops[i].$2}', stops[i - 1].$2, stops[i].$2,
+          style: onlyAdopted ? 'dashed' : 'solid'));
     }
   }
   return Board(id: 'family', title: 'Family tree', layout: 'free', cards: cards, edges: edges);
+}
+
+/// A short label for a partnership line: `m. 1998`, `div. 2015`,
+/// `1998–2015`, `wid. 2020`; empty without dates.
+String partnershipLabel(String status, String? from, String? to) {
+  String year(String? d) => d == null ? '' : (RegExp(r'\d{4}').firstMatch(d)?[0] ?? d.trim());
+  final f = year(from), t = year(to);
+  if (f.isNotEmpty && t.isNotEmpty) return '$f–$t';
+  return switch (status) {
+    'divorced' || 'separated' when t.isNotEmpty => 'div. $t',
+    'widowed' when t.isNotEmpty => 'wid. $t',
+    _ when f.isNotEmpty => status == 'partner' ? 'since $f' : 'm. $f',
+    _ when t.isNotEmpty => 'until $t',
+    _ => '',
+  };
 }
