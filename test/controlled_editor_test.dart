@@ -376,7 +376,7 @@ unrelated @someone else''';
         edit(
           const MagicRequest(action: MagicAction.table, rows: 2, columns: 2),
         ).text,
-        '#table(columns: 2, table.header([Column 1], [Column 2]), [], [], [], [])\n\n',
+        '#table(columns: 2, table.header([], [Column 2]), [], [], [], [])\n\n',
       );
     },
   );
@@ -389,13 +389,13 @@ unrelated @someone else''';
     );
     expect(
       table.text,
-      'before\n\n#table(columns: 3, table.header([Column 1], [Column 2], [Column 3]), [], [], [], [], [], [])\n\nafter',
+      'before\n\n#table(columns: 3, table.header([], [Column 2], [Column 3]), [], [], [], [], [], [])\n\nafter',
     );
     expect(table.selection.baseOffset, table.text.indexOf('after'));
     expect(
       table.text.replaceRange(table.selection.start, table.selection.end, 'x'),
       contains(
-        '#table(columns: 3, table.header([Column 1], [Column 2], [Column 3]), [], [], [], [], [], [])\n\nxafter',
+        '#table(columns: 3, table.header([], [Column 2], [Column 3]), [], [], [], [], [], [])\n\nxafter',
       ),
     );
 

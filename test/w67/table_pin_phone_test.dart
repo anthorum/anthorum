@@ -11,12 +11,12 @@ const _data = TableData(
   rows: [['a', 'b']],
 );
 
-Future<void> _grid(WidgetTester tester, {required bool blank}) async {
+Future<void> _grid(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: tyLogTheme(Brightness.light),
       home: Scaffold(
-        body: TableGrid(data: _data, order: const [0], blankCorner: blank),
+        body: TableGrid(data: _data, order: const [0]),
       ),
     ),
   );
@@ -39,18 +39,10 @@ void main() {
     expect(effectivePin(off, 1200), isFalse);
   });
 
-  testWidgets('blankCorner hides the first header title, keeps the cell', (
-    tester,
-  ) async {
-    await _grid(tester, blank: true);
+  testWidgets('a pinned grid still shows the first column name', (tester) async {
+    await _grid(tester);
     final corner = find.byKey(const Key('grid-header-name'));
-    expect(corner, findsOneWidget);
-    expect(find.descendant(of: corner, matching: find.text('name')), findsNothing);
+    expect(find.descendant(of: corner, matching: find.text('name')), findsOneWidget);
     expect(find.text('role'), findsOneWidget);
-  });
-
-  testWidgets('default grid still shows the first header title', (tester) async {
-    await _grid(tester, blank: false);
-    expect(find.text('name'), findsOneWidget);
   });
 }

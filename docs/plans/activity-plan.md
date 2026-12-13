@@ -3468,4 +3468,9 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [ ] AMS.4 work-log entries keep the PR link and transcript path (`save_conversation`, `session-log`)
 - [ ] AMS.5 Incoming card to accept or retract decisions (writes the same decision row), with FigCraft frame
 - [ ] AMS.6 four-arm pilot on 20-30 past TyLog tasks with Codex on the Mac (A instructions, B + map, C + decisions unchecked, D + decisions checked; leakage rules, repeats, stop rules first; ADR 0009 Revision 5)
-  - Kit committed before any run (tool/memory_pilot: build.py, run.py, score.py, PREREGISTRATION.md, 24 tasks, all 24 valid: base fails, solution passes). Next: stage 1 arms B, C, D with Codex terra on the Mac.
+  - Kit committed before any run (tool/memory_pilot: build.py, run.py, score.py, PREREGISTRATION.md, 24 tasks, all 24 valid: base fails, solution passes). Stage 1 (arms B, C, D, gpt-6.1-terra) started on the Mac 2026-12-13.
+
+## Table first column name (2026-12-13)
+
+- [x] TC.1 the Table view shows the first column's name again when the header and first column are pinned. W66.N18/Q16 (2026-12-06) drew the pinned corner blank for "+" note tables, but it hid the real name of every table's first column (a collection's title field, a CSV's first column). Andre (2026-12-13): "why first column name didnt show". `TableGrid.blankCorner` removed; FigCraft frames `db_people_grid_desktop(_chips)`, `db_relation_picker_desktop`, `db_typst_footer` show "Name" again; test `test/w67/table_pin_phone_test.dart`
+- [x] TC.2 new "+" tables start with an empty top-left header cell (`table.header([], [Column 2], ...)`), so only they keep the blank corner N18 asked for; every other table shows its first column's name (Andre, 2026-12-13: "lets do with 0,0 cell emty"). `_tableSnippet` in `lib/controlled_editor.dart`; tests `test/controlled_editor_test.dart`, `test/w64/inserted_table_test.dart`
