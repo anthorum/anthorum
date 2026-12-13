@@ -26,8 +26,9 @@ const autoEntitiesMarker = '// tylog:auto-entities';
 /// Appends a user line above the generated entities block, never inside it.
 String appendAboveAutoBlock(String source, String line) {
   final auto = source.indexOf(autoEntitiesMarker);
-  if (auto < 0)
+  if (auto < 0) {
     return '${source.replaceFirst(RegExp(r'[\r\n]+$'), '')}\n$line\n';
+  }
   return '${source.substring(0, auto).replaceFirst(RegExp(r'[\r\n]+$'), '')}\n$line\n\n'
       '${source.substring(auto)}';
 }

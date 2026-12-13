@@ -91,21 +91,50 @@ Text.
     expect(repairMergeResidue(page, path: 'notes/a.typ'), isNull);
   });
 
-  test('converts a stranded property run below a heading, not a lone line', () {
+  test('leaves key:: runs outside merged sections alone (templates, logs)', () {
     const page = '''${_header}Intro.
 
-== Clip
+== Template
 
-title:: Other
+tags:: тег1, тег2, тег3
+title:: [Заголовок статьи]
+''';
+    expect(repairMergeResidue(page, path: 'notes/AGENTS.typ'), isNull);
+  });
+
+  test(
+    'inside a merged section: secrets stay, markup is not a tag, repeats go',
+    () {
+      const page = '''$_header
+// merged from notes/b.typ id md-1 tags tags: (), aliases aliases: (), properties properties: (:),
+== Merged from Flowgroove (2026-11-13)
+
+= Flowgroove
+
+tag:: #tylog.ref-note("m")[movie]
+alias:: Flow, FLOW
 url:: https://x.org
 
-Note:: just text
+#line(length: 100%)
+
+= flowgroove
+
+Body.
+
+login:: me
+pswrd:: hunter2
 ''';
-    final repair = repairMergeResidue(page, path: 'notes/a.typ')!;
-    expect(repair.source, contains('- url: https://x.org'));
-    expect(repair.source, contains('Note:: just text'));
-    expect(repair.addedAliases, ['Other']);
-  });
+      final repair = repairMergeResidue(page, path: 'notes/flowgroove.typ')!;
+      final text = repair.source;
+      expect(text, contains('- tag: #tylog.ref-note("m")[movie]'));
+      expect(repair.addedTags, isEmpty);
+      expect(repair.addedAliases, ['Flow']);
+      expect(text, contains('aliases: ("Flow",)'));
+      expect(text, isNot(contains('\n= flowgroove\n\nBody')));
+      expect(text, contains('Body.'));
+      expect(text, contains('login:: me\npswrd:: hunter2'));
+    },
+  );
 
   test('never touches protected thesis pages or pages without a header', () {
     expect(repairMergeResidue(_damaged, path: 'projects/thesis/a.typ'), isNull);

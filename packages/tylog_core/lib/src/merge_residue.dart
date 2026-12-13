@@ -32,6 +32,11 @@ final _isoDate = RegExp(r'\d{4}-\d{2}-\d{2}');
 final _propertyLine = RegExp(
   r'^\s*(?:[-*]\s+)?((?:\\.|[^:\\\n])+?)\s*::(?:\s+(.*?))?\s*$',
 );
+final _secretKey = RegExp(
+  r'pswrd|passw|passwd|secret|token|api[ _-]?key|backup[ _-]?code|2fa|login',
+  caseSensitive: false,
+);
+final _markup = RegExp(r'#\w|\[\[|^\[.*\]$');
 final _propertyKey = RegExp(r'^\p{L}[\p{L}\p{N} _-]{0,39}$', unicode: true);
 
 /// Import bookkeeping with no meaning for the reader once merged.
@@ -100,6 +105,10 @@ MergeRepair? repairMergeResidue(String source, {String path = ''}) {
   // never touched. Everything after the first body text is stranded.
   var seenBody = false;
   var headerDone = false;
+  // Inside a `== Merged from` section: the only place property runs and
+  // repeated titles are residue. Elsewhere a `key::` run may be a template
+  // (`tags:: тег1, тег2`) or per-block data (a movie log): left alone.
+  String? mergedTitle;
 
   void addTag(String tag) {
     final value = tag.trim();
@@ -138,7 +147,6 @@ MergeRepair? repairMergeResidue(String source, {String path = ''}) {
       while (j < lines.length && lines[j].trim().isEmpty) {
         j++;
       }
-      String? mergedTitle;
       if (j < lines.length) {
         final heading = _mergedHeading.firstMatch(lines[j].trimRight());
         if (heading != null) {
@@ -168,8 +176,20 @@ MergeRepair? repairMergeResidue(String source, {String path = ''}) {
       }
       continue;
     }
+    if (mergedTitle != null) {
+      final top = _topHeading.firstMatch(line.trimRight());
+      if (top != null) {
+        final text = _fold(unescapeMarkup(top[1]!));
+        if (text == _fold(mergedTitle) ||
+            (title != null && text == _fold(title))) {
+          headings++;
+          i++;
+          continue;
+        }
+      }
+    }
     final property = _parse(line);
-    if (property != null && seenBody) {
+    if (property != null && seenBody && mergedTitle != null) {
       // A run of property lines below body text: stranded.
       final run = <({String key, String label, String value})>[];
       var j = i;
@@ -181,12 +201,21 @@ MergeRepair? repairMergeResidue(String source, {String path = ''}) {
       }
       // One `Note:: x` line inside prose may be meant as text; a run of two
       // or more is Logseq metadata.
-      if (run.length >= 2) {
+      // Never move or rewrite a line that may hold a secret.
+      final secret = run.any(
+        (p) => _secretKey.hasMatch(p.key) || _secretKey.hasMatch(p.value),
+      );
+      if (run.length >= 2 && !secret) {
         final terms = <String>[];
         for (final p in run) {
           properties++;
           final plain = unescapeMarkup(p.value).trim();
           switch (p.key) {
+            // Markup in a value (`#tylog.ref-note(…)[movie]`) is not a name.
+            case 'tags' || 'tag' when _markup.hasMatch(plain):
+              terms.add('- ${p.label}: ${p.value.trim()}');
+            case 'title' || 'alias' || 'aliases' when _markup.hasMatch(plain):
+              terms.add('- ${p.label}: ${p.value.trim()}');
             case 'tags' || 'tag':
               legacyTagValues('tags:: $plain').forEach(addTag);
             case 'title' || 'alias' || 'aliases':
@@ -238,8 +267,14 @@ MergeRepair? repairMergeResidue(String source, {String path = ''}) {
   );
 }
 
-String _list(List<String> values) =>
-    '(${values.map(typstString).map((s) => '$s,').join(' ')})';
+String _list(List<String> values) {
+  final seen = <String>{};
+  final unique = [
+    for (final v in values)
+      if (seen.add(_fold(v))) v,
+  ];
+  return '(${unique.map(typstString).map((s) => '$s,').join(' ')})';
+}
 
 String _fold(String s) => foldPageName(s);
 

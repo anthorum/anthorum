@@ -7,7 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
-- `tylog repair-merges <vault>` cleans up pages that an old bulk duplicate merge (2026-11-13) left messy: it removes the `// merged from …` metadata lines and the repeated `= Title` headings, moves tags and titles into the page header, keeps dates as date links, turns url and source lines into a short list and drops import bookkeeping (status, processed, …). Dry run by default; `--apply` needs TyLog closed, backs every page up and puts back a page that stops compiling. Logseq `key::` lines stranded below a heading are cleaned up the same way.
+- `tylog repair-merges <vault>` cleans up pages that an old bulk duplicate merge (2026-11-13) left messy: it removes the `// merged from …` metadata lines and the repeated `= Title` headings, moves tags and titles into the page header, keeps dates as date links, turns url and source lines into a short list and drops import bookkeeping (status, processed, …). Dry run by default; `--apply` needs TyLog closed, backs every page up and puts back a page that stops compiling. Only merged sections are touched; a line that may hold a password or other secret is never moved, and a value with links or markup never becomes a tag or alias.
 - Vault health reports such pages as "Leftovers from an old merge".
 
 ### Fixed
