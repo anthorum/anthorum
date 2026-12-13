@@ -1,3 +1,5 @@
+> **Start here:** a new session (or a new Claude account) reads [`docs/plans/2026-12-13-account-handoff.md`](docs/plans/2026-12-13-account-handoff.md) first: working rules, what is done, in progress and open.
+
 ## Dev tooling
 
 ### On-device profiling (Android)

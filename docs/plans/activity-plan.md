@@ -1,5 +1,7 @@
 # Activity plan (auto mode, started 2026-10-14)
 
+> Latest handoff (account change, 2026-12-13): [2026-12-13-account-handoff.md](2026-12-13-account-handoff.md). Current work is in the sections at the bottom.
+
 Rules: Claude coordinates; codex CLI does multi-file edits; pi + Ornith 35b on Studio does new small files, scripts, docs and tests (read every diff); haiku Explore for read-only digging. Every slice: analyze + FULL flutter test green, graphify update, visual check on P30 (adb) and the Mac app, then commit. No release before the user confirms GUI. New issues go to the log below and into the queue.
 
 ## Queue (in order)
