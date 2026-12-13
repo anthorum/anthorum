@@ -198,6 +198,7 @@ void main() {
       jsonEncode({
         'schema': 1,
         'generated_at': '2026-01-01T00:00:00Z',
+        'grouping': kClusterGrouping,
         'clusters': {
           'ai': ['ai', 'llm'],
           'cooking': ['cooking', 'food'],
@@ -237,6 +238,7 @@ void main() {
       jsonEncode({
         'schema': 1,
         'generated_at': '2026-01-01T00:00:00Z',
+        'grouping': kClusterGrouping,
         'clusters': {
           'journal': ['journal', 'ai', 'llm'],
         },
@@ -256,6 +258,106 @@ void main() {
         (members) => members.contains('ai') && members.contains('llm'),
       ),
       isTrue,
+    );
+  });
+
+  group('cards only for real topic changes', () {
+    // ai+llm on 9 notes; unsloth on 5 of them, so it joins the ai topic.
+    final joined = VaultIndex(
+      notesByPath: {
+        for (var i = 1; i <= 9; i++)
+          'a$i.typ': _note('a$i', ['ai', 'llm', if (i <= 5) 'unsloth']),
+        for (var i = 1; i <= 6; i++)
+          'c$i.typ': _note('c$i', ['cooking', 'food']),
+      },
+      backlinksByTarget: const {},
+    );
+
+    Future<LocalVaultStorage> withSnapshot(String? grouping) async {
+      final root = await Directory.systemTemp.createTemp('tylog_cluster_step_');
+      addTearDown(() => root.delete(recursive: true));
+      final storage = LocalVaultStorage(root);
+      await storage.writeText(
+        '_system/clusters/snapshot.json',
+        jsonEncode({
+          'schema': 1,
+          'generated_at': '2026-01-01T00:00:00Z',
+          'grouping': ?grouping,
+          'clusters': {
+            'ai': ['ai', 'llm'],
+            'cooking': ['cooking', 'food'],
+            'unsloth': ['unsloth'],
+          },
+        }),
+      );
+      return storage;
+    }
+
+    Future<Map> clusters(VaultStorage storage) async =>
+        (jsonDecode(await storage.readText('_system/clusters/snapshot.json'))
+                as Map)['clusters']
+            as Map;
+    Future<List> proposals(VaultStorage storage) async =>
+        (jsonDecode(await storage.readText('_system/clusters/proposals.json'))
+                as Map)['changes']
+            as List;
+
+    test('one tag joining a topic is applied without a card', () async {
+      final storage = await withSnapshot(kClusterGrouping);
+      await runClusterStep(storage, joined, now: DateTime.utc(2026, 1, 2));
+      expect(
+        (await proposals(storage)).where((c) => c['kind'] == 'merge'),
+        isEmpty,
+      );
+      expect((await clusters(storage))['ai'], ['ai', 'llm', 'unsloth']);
+    });
+
+    test('two real topics joining still ask', () {
+      final change = const ClusterChange('merge', ['ai', 'ml'], ['ai']);
+      expect(
+        isTopicChange(
+          change,
+          {
+            'ai': {'ai', 'llm'},
+            'ml': {'ml', 'torch'},
+          },
+          {
+            'ai': {'ai', 'llm', 'ml', 'torch'},
+          },
+        ),
+        isTrue,
+      );
+      expect(
+        isTopicChange(
+          const ClusterChange('merge', ['chat', 'thesis'], ['chat']),
+          {
+            'chat': {'chat'},
+            'thesis': {'thesis'},
+          },
+          {
+            'chat': {'chat', 'thesis'},
+          },
+        ),
+        isFalse,
+      );
+    });
+
+    test(
+      'a snapshot from an older grouping rule starts over quietly',
+      () async {
+        final storage = await withSnapshot(null);
+        await runClusterStep(storage, joined, now: DateTime.utc(2026, 1, 2));
+        expect(
+          (await proposals(storage)).where(
+            (c) => const {'merge', 'split', 'rename'}.contains(c['kind']),
+          ),
+          isEmpty,
+        );
+        final snapshot =
+            jsonDecode(await storage.readText('_system/clusters/snapshot.json'))
+                as Map;
+        expect(snapshot['grouping'], kClusterGrouping);
+      },
     );
   });
 }

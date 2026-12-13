@@ -194,7 +194,8 @@ extension _KnowledgeFlow on _HomeScreenState {
         return;
       }
       if (!current()) return;
-      unawaited(_ensureSemanticController());
+      // Builds the vector index off the UI isolate while the user types.
+      unawaited(_ensureSemanticController().then((_) => _semantic?.warmUp()));
       final loaded = await searchStore.load();
       if (!current()) return;
       savedSearches = loaded;
