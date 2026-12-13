@@ -3468,3 +3468,7 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [ ] AMS.4 work-log entries keep the PR link and transcript path (`save_conversation`, `session-log`)
 - [ ] AMS.5 Incoming card to accept or retract decisions (writes the same decision row), with FigCraft frame
 - [ ] AMS.6 four-arm pilot on 20-30 past TyLog tasks with Codex on the Mac (A instructions, B + map, C + decisions unchecked, D + decisions checked; leakage rules, repeats, stop rules first; ADR 0009 Revision 5)
+
+## Table first column name (2026-12-13)
+
+- [x] TC.1 the Table view shows the first column's name again when the header and first column are pinned. W66.N18/Q16 (2026-12-06) drew the pinned corner blank for "+" note tables, but it hid the real name of every table's first column (a collection's title field, a CSV's first column). Andre (2026-12-13): "why first column name didnt show". `TableGrid.blankCorner` removed; FigCraft frames `db_people_grid_desktop(_chips)`, `db_relation_picker_desktop`, `db_typst_footer` show "Name" again; test `test/w67/table_pin_phone_test.dart`

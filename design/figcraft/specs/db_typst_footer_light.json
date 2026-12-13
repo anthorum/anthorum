@@ -1,5 +1,5 @@
 {
- "name": "db_typst_footer \u00b7 Light",
+ "name": "db_typst_footer · Light",
  "page": "Databases",
  "mode": "light",
  "size": "desktop",
@@ -10,7 +10,7 @@
    "t": "appbar",
    "leading": "table_chart",
    "leadingColor": "primary",
-   "v": "Roster \u00b7 3",
+   "v": "Roster · 3",
    "actions": [
     "search",
     "more_vert"
@@ -135,7 +135,21 @@
          "gap": "s8",
          "cross": "center",
          "bg": "none",
-         "c": []
+         "c": [
+          {
+           "t": "icon",
+           "v": "short_text",
+           "size": "inline",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "text",
+           "v": "Name",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
         },
         {
          "t": "divider"

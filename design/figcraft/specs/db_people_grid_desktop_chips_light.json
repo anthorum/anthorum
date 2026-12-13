@@ -135,7 +135,7 @@
        "t": "gridtable",
        "cols": [
         {
-         "title": null,
+         "title": "Name",
          "kind": "text",
          "w": 200,
          "pin": true
