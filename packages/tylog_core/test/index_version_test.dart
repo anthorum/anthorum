@@ -3,7 +3,7 @@ import 'package:tylog_core/tylog_core.dart';
 
 void main() {
   test('index and query versions match the current cache semantics', () {
-    expect(kVaultIndexVersion, 28);
+    expect(kVaultIndexVersion, 29);
     expect(kVaultQueryVersion, 1);
   });
 

@@ -165,6 +165,28 @@ void main() {
     }));
   }
 
+  testWidgets('a drawing that finds fewer people keeps the saved tree', (tester) async {
+    final full = await draw(tester);
+    expect(full.id, 'family-ann');
+    // The data loses every link (as 0.38.4 did with bare-id spouses).
+    final ann = index.notes.firstWhere((n) => n.id == 'ann');
+    index = VaultIndex(
+      notesByPath: {
+        ann.path: NoteRef(id: ann.id, path: ann.path, title: ann.title, kind: 'person', outgoingLinks: const []),
+      },
+      backlinksByTarget: const {},
+    );
+    final again = await draw(tester);
+    expect(again.id, 'family-ann');
+    expect(again.cards.where((c) => c.type == 'person').length, _people.length);
+    expect(await tester.runAsync(() => storage.exists(boardPath('family-ann-2'))), isFalse);
+  });
+
+  testWidgets('an equal or fuller drawing is saved as a new board', (tester) async {
+    expect((await draw(tester)).id, 'family-ann');
+    expect((await draw(tester)).id, 'family-ann-2');
+  });
+
   testWidgets('render: the whole tree on a wide window', (tester) async {
     final board = await draw(tester);
     await open(tester, board, Brightness.dark, size: const Size(1440, 640));

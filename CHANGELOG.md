@@ -3,6 +3,14 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Family tree shows the spouse and parents again. 0.38.4 read `spouse`, `parents` and `partners` only when written as `[[id]]` links, so a Logseq import's plain ids (`spouse: "lsq-…"`) were dropped and ⋮ > Family tree drew one person while the People chip still showed the spouse. The tree now reads ids, `[[Title]]`, titles and aliases, like the People chip.
+- ⋮ > Family tree no longer saves a tree with fewer people than one already saved for that person: it opens the saved one instead.
+- Logseq `key:: value` lines whose key the import turned into a link (`фамилия::Value` shown with a page chip) are read as the page's fields, also below `- [[Card]]` tag lines. `in relation with::` (with `relation to me:: husband/wife`) counts as a partner in the family tree.
+
 ## 0.38.5+211
 
 ### Added

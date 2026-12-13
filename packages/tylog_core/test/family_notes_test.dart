@@ -98,6 +98,103 @@ void main() {
     );
   });
 
+  // Regression: 0.38.3 read `spouse` with slotValues (bare ids and names
+  // too); 0.38.4 read only `[[id…]]` links, so a spouse written as a bare
+  // value or as `[[Title]]` showed in the People chip but not in the tree.
+  group('spouse written on the other page, any link form', () {
+    NoteRef named(String id, String title, Map<String, Object?> properties, {List<String> aliases = const []}) =>
+        NoteRef(
+          id: id,
+          path: 'people/$id.typ',
+          title: title,
+          kind: 'person',
+          outgoingLinks: const [],
+          properties: properties,
+          aliases: aliases,
+        );
+    for (final (label, value) in [
+      ('a bare id', 'john-roe'),
+      ('a link to the id', '[[john-roe|John Roe]]'),
+      ('a link to the title', '[[John Roe]]'),
+      ('a bare title', 'John Roe'),
+      ('the title in other case', 'john roe'),
+      ('an alias', '[[Johnny]]'),
+      ('a one-item list', ['[[John Roe]]']),
+    ]) {
+      test(label, () {
+        final data = familyOf('john-roe', [
+          named('john-roe', 'John Roe', {}, aliases: ['Johnny']),
+          named('jane-roe', 'Jane Roe', {'spouse': value}),
+        ]);
+        expect(data.people.map((p) => p.id), ['jane-roe', 'john-roe']);
+        expect(data.people.firstWhere((p) => p.id == 'jane-roe').spouse, 'john-roe');
+        expect(familyUnions(data.people, extras: data.extras).single.status, 'married');
+      });
+    }
+
+    test('Logseq import: bare lsq ids in spouse, a tuple of parent ids', () {
+      // As a Logseq import writes them: `spouse: "lsq-…"`,
+      // `parents: ("family-…", "family-…",)`.
+      final data = familyOf('lsq-00000000000000aa', [
+        named('lsq-00000000000000aa', 'Ivan Petrov', {
+          'spouse': 'lsq-00000000000000bb',
+          'parents': ['family-ivan-father', 'family-ivan-mother'],
+          'import_format': 'logseq',
+        }),
+        named('lsq-00000000000000bb', 'Olga Petrova', {
+          'spouse': 'lsq-00000000000000aa',
+          'parents': ['family-olga-father', 'family-olga-mother'],
+        }),
+        named('family-ivan-father', 'Pyotr Petrov', {}),
+        named('family-ivan-mother', 'Anna Petrova', {}),
+        named('family-olga-father', 'Sergei Smirnov', {}),
+        named('family-olga-mother', 'Maria Smirnova', {}),
+      ]);
+      expect(data.people, hasLength(6));
+      final ivan = data.people.firstWhere((p) => p.id == 'lsq-00000000000000aa');
+      expect(ivan.spouse, 'lsq-00000000000000bb');
+      expect(ivan.parents, ['family-ivan-father', 'family-ivan-mother']);
+    });
+
+    test('parents by title, partners by bare name', () {
+      final data = familyOf('kid', [
+        named('kid', 'Kid Roe', {'parents': 'John Roe, Jane Roe'}),
+        named('john-roe', 'John Roe', {'partners': 'Ann Poe, divorced 2010'}),
+        named('jane-roe', 'Jane Roe', {}),
+        named('ann-poe', 'Ann Poe', {}),
+      ]);
+      expect(data.people.map((p) => p.id), ['ann-poe', 'jane-roe', 'john-roe', 'kid']);
+      expect(
+        data.extras.partnerships.map((x) => (x.a, x.b, x.status, x.to)),
+        [('ann-poe', 'john-roe', 'divorced', '2010')],
+      );
+    });
+
+    test('a name two people share links neither', () {
+      final data = familyOf('a', [
+        named('a', 'Alex', {'spouse': 'Sam'}),
+        named('s1', 'Sam', {}),
+        named('s2', 'Sam', {}),
+      ]);
+      expect(data.people.map((p) => p.id), ['a']);
+    });
+
+    test('Logseq relation lines: in relation with + relation to me', () {
+      final data = familyOf('john-roe', [
+        named('john-roe', 'John Roe', {
+          'relation_to_me': 'husband',
+          'in_relation_with': 'Jane Roe',
+        }),
+        named('jane-roe', 'Jane Roe', {}),
+      ]);
+      expect(data.people.map((p) => p.id), ['jane-roe', 'john-roe']);
+      expect(
+        data.extras.partnerships.map((x) => (x.a, x.b, x.status)),
+        [('jane-roe', 'john-roe', 'married')],
+      );
+    });
+  });
+
   test('labels', () {
     expect(partnershipLabel('married', '1998-05-02', null), 'm. 1998');
     expect(partnershipLabel('divorced', null, '2015'), 'div. 2015');

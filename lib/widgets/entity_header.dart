@@ -14,6 +14,7 @@ import 'package:tylog_core/tylog_core.dart'
         VaultStorage,
         boardPath,
         familyBoard,
+        readBoard,
         familyPackJson,
         isFamilyPackV1,
         ontologyDir,
@@ -46,7 +47,8 @@ class FamilyTreeHost {
 
 /// Installs the family pack when missing (never overwrites a changed one), draws the person
 /// and every reachable relative, and saves the drawing as a new board pinned to
-/// the person.
+/// the person. When a saved tree of the person holds more people than the new
+/// drawing, that saved tree is returned and nothing is written.
 Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   final storage = host.storage;
   final pack = '$ontologyDir/family.json';
@@ -65,10 +67,21 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
     titleOf: (id) => family.titles[id] ?? id,
     extras: family.extras,
   );
+  // A drawing that finds fewer people than a saved tree of this person is
+  // missing data (0.38.4 lost every spouse written as a bare id): open the
+  // saved tree instead of saving a worse one.
+  int people(Board b) => b.cards.where((c) => c.type == 'person').length;
+  final found = people(drawn);
+  Board? best;
   var id = 'family-${person.id}';
   for (var n = 2; await storage.exists(boardPath(id)); n++) {
+    final saved = await readBoard(storage, id);
+    if (saved != null && (best == null || people(saved) > people(best))) {
+      best = saved;
+    }
     id = 'family-${person.id}-$n';
   }
+  if (best != null && people(best) > found) return best;
   final board = Board.fromJson({
     ...drawn.toJson(),
     'id': id,

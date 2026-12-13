@@ -76,4 +76,47 @@ source:: [[habr.com]]
     expect(again.properties['email'], 'fm@iade.pt');
     expect(again.aliases, ['FernandoMarson']);
   });
+
+  test('Logseq import: keys written as links, tag lines above them', () {
+    // As the Logseq import writes a contact card (made-up person): tag
+    // lines first, then keys that became ref-note links, spacing as it came.
+    final note = scanNote('people/ivan.typ', r'''#import "/_system/tylog.typ" as tylog
+
+#show: tylog.note.with(
+  id: "lsq-00000000000000aa",
+  title: "Petrov Ivan",
+  kind: "person",
+  properties: (spouse: "lsq-00000000000000bb",),
+)
+
+- #tylog.ref-note("1700000000-1700000000-01")[Card]
+#tylog.ref-note("1700000000-1700000000-02")[Contact book]
+#tylog.ref-note("1700000000-1700000000-03")[фамилия]::Петров
+#tylog.ref-note("1700000000-1700000000-04")[e\-mail work] :: #link("mailto:ivan@example.test")[ivan\@example.test]
+#tylog.ref-note("1700000000-1700000000-05")[Компания] :: #tylog.ref-note("acme")[Acme]
+#tylog.ref-note("1700000000-1700000000-06")[relation to me] ::husband
+#tylog.ref-note("1700000000-1700000000-07")[in relation with] :: #tylog.ref-note("lsq-00000000000000bb")[Petrova Olga]
+[[дата рождения]]:: 01.01.1980
+#tylog.ref-note("1700000000-1700000000-08")[relation tags] :
+- Ivan Petrov
+- NISS:: 123
+''');
+    expect(note.properties['фамилия'], 'Петров');
+    expect(note.properties['e_mail_work'], 'ivan@example.test');
+    expect(note.properties['компания'], 'acme');
+    expect(note.properties['relation_to_me'], 'husband');
+    expect(note.properties['in_relation_with'], 'lsq-00000000000000bb');
+    expect(note.properties['дата_рождения'], '01.01.1980');
+    expect(note.properties['spouse'], 'lsq-00000000000000bb');
+    expect(note.properties.containsKey('niss'), isFalse, reason: 'after other text');
+  });
+
+  test('parsePropertyLine reads a linked key', () {
+    expect(
+      parsePropertyLine('#tylog.ref-note("x")[Full name] ::Ivan'),
+      (key: 'full_name', value: 'Ivan'),
+    );
+    expect(parsePropertyLine('[[Work|Job]]:: IADE'), (key: 'job', value: 'IADE'));
+    expect(parsePropertyLine('#tylog.ref-note("x")[Card]'), isNull);
+  });
 }
