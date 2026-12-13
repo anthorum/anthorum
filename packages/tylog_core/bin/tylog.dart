@@ -663,6 +663,11 @@ bool _isAutoEntitiesMarkerLine(String line) {
 
 const _healthTypstBatchSize = 20;
 
+/// Pages changed since the last run are compiled every run, up to this many,
+/// so a page that just broke is reported the same day; the rotating batch
+/// still walks the whole vault slowly.
+const _healthTypstRecentLimit = 200;
+
 Future<Map<String, Object>> _checkTypstBatch(
   Directory root,
   Map<String, File> noteFiles,
@@ -672,12 +677,17 @@ Future<Map<String, Object>> _checkTypstBatch(
   if (paths.isEmpty) {
     return const {'checked': 0, 'batchSize': _healthTypstBatchSize};
   }
+  final startedAt = DateTime.now();
   final cursor = File('${root.path}/_system/health/typst-cursor.json');
   String? lastPath;
+  DateTime? lastRun;
   try {
     final saved = jsonDecode(await cursor.readAsString());
     if (saved is Map && saved['lastPath'] is String) {
       lastPath = saved['lastPath'] as String;
+    }
+    if (saved is Map && saved['checkedAt'] is String) {
+      lastRun = DateTime.tryParse(saved['checkedAt'] as String);
     }
   } on FileSystemException {
     // Start at the beginning on the first run.
@@ -689,11 +699,31 @@ Future<Map<String, Object>> _checkTypstBatch(
       : paths.indexWhere((path) => path.compareTo(lastPath!) > 0);
   if (start < 0) start = 0;
   final batch = paths.skip(start).take(_healthTypstBatchSize).toList();
+  final recent = <String>[];
+  if (lastRun != null) {
+    final changed = <(String, DateTime)>[];
+    for (final path in paths) {
+      try {
+        final modified = await noteFiles[path]!.lastModified();
+        if (modified.isAfter(lastRun)) changed.add((path, modified));
+      } on FileSystemException {
+        // Gone since the listing.
+      }
+    }
+    changed.sort((a, b) => b.$2.compareTo(a.$2));
+    recent.addAll(changed.take(_healthTypstRecentLimit).map((e) => e.$1));
+  }
   final output = await Directory.systemTemp.createTemp('tylog-health-typst-');
   var checked = 0;
+  final failed = <String>{};
   try {
-    for (var i = 0; i < batch.length; i++) {
-      final path = batch[i];
+    final todo = [
+      ...recent,
+      for (final path in batch)
+        if (!recent.contains(path)) path,
+    ];
+    for (var i = 0; i < todo.length; i++) {
+      final path = todo[i];
       try {
         final result = await Process.run('typst', [
           'compile',
@@ -704,8 +734,8 @@ Future<Map<String, Object>> _checkTypstBatch(
           noteFiles[path]!.path,
           '${output.path}/$i.pdf',
         ], workingDirectory: root.path);
-        checked++;
-        if (result.exitCode != 0) {
+        if (batch.contains(path)) checked++;
+        if (result.exitCode != 0 && failed.add(path)) {
           final error =
               firstTypstError(result.stderr as String) ??
               firstTypstError(result.stdout as String);
@@ -731,9 +761,13 @@ Future<Map<String, Object>> _checkTypstBatch(
   }
   final next = batch.last;
   await cursor.parent.create(recursive: true);
-  await cursor.writeAsString(jsonEncode({'lastPath': next}), flush: true);
+  await cursor.writeAsString(
+    jsonEncode({'lastPath': next, 'checkedAt': startedAt.toIso8601String()}),
+    flush: true,
+  );
   return {
     'checked': checked,
+    'recent': recent.length,
     'batchSize': _healthTypstBatchSize,
     'available': true,
   };

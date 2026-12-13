@@ -3434,8 +3434,10 @@ Findings:
 - [x] SH.2 `tool/vault_dedupe.py` append merges tags/aliases/title into the header; no metadata comment, no repeated title
 - [x] SH.3 app tier-1 heal: undo the whole run when broken links or problems on touched pages rise (CLI parity)
 - [ ] SH.4 run `tylog repair-merges` on the real vault (Mac, app closed, after Andre's ok); then split "google.com - Google Search" back into its searches from the pre-merge backup if Andre wants
-- [ ] SH.5 mention linker: never link a name inside `word.word` (lisbon.pike, amadora.pt); repair the 3 broken screenshots
-- [ ] SH.6 health compile check: recently changed pages first every run, plus the rotating batch; nightly full pass is ~15 min with 8 parallel compiles
+- [x] SH.5 mention linker: never link a name inside `word.word` (lisbon.pike, amadora.pt) or before `(`/`[` (`_linkableIndex`)
+- [ ] SH.5b repair the 3 broken screenshots (shot-e9ef16e00b38ae8c, shot-4e32888f763c4ce1, shot-3fc124938de9210e: unlink the label) with SH.4
+- [x] SH.6 health compile check: pages changed since the last run (up to 200, cursor `checkedAt`) every run, plus the rotating batch of 20
+- [ ] SH.6b nightly full compile pass (~15 min with 8 parallel compiles)
 - [ ] SH.7 heal on the Mac while the app is open: let the app's own tier-1 run cover it, or let the CLI apply when no page it touches is open
 - [ ] SH.8 self-improve feedback: count repeated "ignored" as weak negative, learn rejects by pattern (short/ambiguous names, same target), track "page broken or reverted after a machine edit" as a negative signal
 - [ ] SH.9 health detectors for content: repeated top-level titles, missing assets with a fix card (re-fetch or drop the image)

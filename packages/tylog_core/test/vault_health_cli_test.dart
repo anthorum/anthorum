@@ -173,6 +173,7 @@ exit 0
     );
     final second = await runReport();
     expect(second['typstCompile']['checked'], 1);
+    expect(second['typstCompile']['recent'], 0);
     expect(
       second['issues'],
       contains(
@@ -183,6 +184,14 @@ exit 0
         ),
       ),
     );
+    // A page changed after the last run is compiled on the next one, even
+    // when the rotating batch is elsewhere.
+    final changed = File('${vault.path}/notes/note_05.typ');
+    await changed.setLastModified(
+      DateTime.now().add(const Duration(minutes: 1)),
+    );
+    final third = await runReport();
+    expect(third['typstCompile']['recent'], 1);
   });
 
   test('reports daily formatting mistakes with a fix', () async {

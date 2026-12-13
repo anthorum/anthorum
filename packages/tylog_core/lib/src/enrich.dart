@@ -26,7 +26,8 @@ const autoEntitiesMarker = '// tylog:auto-entities';
 /// Appends a user line above the generated entities block, never inside it.
 String appendAboveAutoBlock(String source, String line) {
   final auto = source.indexOf(autoEntitiesMarker);
-  if (auto < 0) return '${source.replaceFirst(RegExp(r'[\r\n]+$'), '')}\n$line\n';
+  if (auto < 0)
+    return '${source.replaceFirst(RegExp(r'[\r\n]+$'), '')}\n$line\n';
   return '${source.substring(0, auto).replaceFirst(RegExp(r'[\r\n]+$'), '')}\n$line\n\n'
       '${source.substring(auto)}';
 }
@@ -369,15 +370,12 @@ Future<LinkEvidence> linkEvidence(
       jsonDecode(await storage.readText(enrichMentionsPath(notePath))),
     );
   } catch (_) {}
-  return LinkEvidence(
-    [
-      for (final mention in parsed?.mentions ?? <EnrichMention>[])
-        if (mention.entity == entityId ||
-            surfaces.contains(enrichKey(mention.surface)))
-          mention,
-    ],
-    decisions,
-  );
+  return LinkEvidence([
+    for (final mention in parsed?.mentions ?? <EnrichMention>[])
+      if (mention.entity == entityId ||
+          surfaces.contains(enrichKey(mention.surface)))
+        mention,
+  ], decisions);
 }
 
 /// Reads device ledgers with the app's best-effort handling of unavailable files.
@@ -1189,6 +1187,19 @@ int _linkableIndex(String line, String surface) {
       continue;
     }
     final end = hit + surface.length;
+    // `[label]` followed by `.word`, `(` or `[` continues the Typst call
+    // (`#tylog.ref-note(…)[lisbon].pike` is a field access): the page stops
+    // compiling. A name inside `lisbon.pike` or `amadora.pt` is not a
+    // mention anyway; a sentence-ending "Lisbon." still is.
+    final after = line.substring(end);
+    if (RegExp(r'^(?:\.[\p{L}\p{N}_]|[(\[])', unicode: true).hasMatch(after) ||
+        RegExp(
+          r'[\p{L}\p{N}_]\.$',
+          unicode: true,
+        ).hasMatch(line.substring(0, hit))) {
+      from = hit + 1;
+      continue;
+    }
     final start = line.lastIndexOf(RegExp(r'\s'), hit) + 1;
     final stop = line.indexOf(RegExp(r'\s'), end);
     final token = line.substring(start, stop < 0 ? line.length : stop);

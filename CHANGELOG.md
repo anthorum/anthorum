@@ -13,6 +13,8 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Automatic link repairs in the open Mac app are undone as a whole when they leave more broken links, or a new problem on a page they changed, like the command-line `tylog heal --apply` already did.
+- Links: a name inside `lisbon.pike` or `amadora.pt` (or followed by `(` or `[`) is no longer turned into a link. Such a link made the page stop compiling.
+- Vault health compiles the pages changed since its last run (up to 200) every run, besides the slow walk through the whole vault, so a page that just broke is reported the same day.
 - The duplicate-merge script (`tool/vault_dedupe.py`) puts the merged page's tags, aliases and title in the kept page's header instead of pasting its metadata into the text, and drops its repeated title heading.
 - Mermaid diagrams turned into boards look the way they read. A flowchart starts at its first node (it could start at a later one, picked alphabetically), branches keep the order they were written in, children sit under their parent, and lines that skip rows bend around the boxes instead of running through them. A loop-back line runs beside the forward one. `flowchart BT` and `RL` draw bottom-up and right-to-left. Mind maps keep their branches in order and each branch's children together. Moving a box gives its lines a straight path again.
 - Flowchart decisions `{}` are drawn as diamonds and start/end `([ ])` as rounded stadiums, on the board and in print. The two arrows of a loop (`A --> B`, `B --> A`) run side by side with their labels apart.
