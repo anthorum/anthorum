@@ -1,0 +1,43 @@
+berlogabob/TypstSeq @ b4906cd · 3601 files · 514075 lines · dart 82%, python 8%, shell 6%, rust 1%
+README: README.md
+Areas (files, main language, uses):
+- docs: 1484 files, shell → lib (1)
+- test: 583 files, dart → lib (537), packages/tylog_core (290), tool (7), packages/typst_flutter (4)
+- packages/tylog_core: 337 files, dart
+- tool: 287 files, python → lib (6), packages/typst_flutter (1)
+- lib: 284 files, dart → packages/tylog_core (122), packages/typst_flutter (7), packages/tylog_audio (5)
+- design: 277 files, python
+- packages/typst_flutter: 62 files, dart
+- ios: 48 files, swift
+- integration_test: 45 files, dart → lib (40), packages/tylog_core (10), packages/typst_flutter (6), test (1)
+- android: 43 files, kotlin
+- macos: 35 files, swift
+- windows: 18 files, c
+- linux: 10 files, cpp
+- .maestro: 8 files, shell
+- packages/tylog_audio: 8 files, dart
+- packages/tylog_import_core: 5 files, rust
+- .claude: 1 file, shell
+- scripts: 1 file, shell
+- test_driver: 1 file, dart
+- typst: 40 files
+- (root): 17 files
+- spec: 4 files
+- .github: 3 files
+Most imported files:
+- packages/tylog_core/lib/tylog_core.dart (356)
+- packages/tylog_core/lib/table.dart (140)
+- lib/widgets/constants.dart (138): tyLogColorScheme, tyLogTheme, warningColor, iconForKind
+- test/support/temp_dir.dart (123): deleteTempDir
+- lib/vault.dart (104): Vault, defaultVaultDirectory, emptyDailyTemplate, isPristineStarterNote
+- lib/rich_editor.dart (85): shouldUseVirtualPlainEditor
+- packages/tylog_core/lib/storage.dart (82)
+- lib/models.dart (79)
+- lib/vault_storage.dart (79): userHome, AndroidTreeSelection, AndroidTreeVaultStorage, deviceLocalStorage
+- lib/database/tylog_database.dart (75): DatabaseMetadata, Nodes, Edges, Sources
+- lib/table/database_controller.dart (59): DatabaseController
+- lib/widgets/app_icons.dart (59): AppIcons
+- lib/vault_registry.dart (57): readableVaultLocation, RecentNote, VaultEntry, vaultNeedsAndroidTreeMigration
+- lib/table/database_screen.dart (52): DatabaseDiagram, DatabaseScreen, _DatabaseScreenState, _DiagramSheet
+- packages/tylog_core/lib/scanner.dart (52)
+Outside packages: flutter_test (609), material_ui (426), test (212), flutter (135), crypto (87), drift (60), integration_test (44), path_provider (23), archive (20), pytest (17), flutter_rust_bridge (12), plugin_platform_interface (10), flutter_secure_storage (9), unorm_dart (9), flutter_local_notifications_platform_interface (8)

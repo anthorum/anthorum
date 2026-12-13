@@ -3468,3 +3468,4 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [ ] AMS.4 work-log entries keep the PR link and transcript path (`save_conversation`, `session-log`)
 - [ ] AMS.5 Incoming card to accept or retract decisions (writes the same decision row), with FigCraft frame
 - [ ] AMS.6 four-arm pilot on 20-30 past TyLog tasks with Codex on the Mac (A instructions, B + map, C + decisions unchecked, D + decisions checked; leakage rules, repeats, stop rules first; ADR 0009 Revision 5)
+  - Kit committed before any run (tool/memory_pilot: build.py, run.py, score.py, PREREGISTRATION.md, 24 tasks, all 24 valid: base fails, solution passes). Next: stage 1 arms B, C, D with Codex terra on the Mac.

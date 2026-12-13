@@ -1,0 +1,158 @@
+[
+  {
+    "id": "d-6f3ee187",
+    "commit": "6f3ee187d5bbe6649f17a8748a2e7d4109c44ad0",
+    "recorded_at": "2026-11-12T16:24:24+00:00",
+    "statement": "equipment resolver and loan hints parsing",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "d40a6200eabe4f15"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-426c5519",
+    "commit": "426c55190b2508ab5f7830ca75075b4010e3972f",
+    "recorded_at": "2026-11-12T16:28:53+00:00",
+    "statement": "loan offers and trackAsLoan writer in tylog_core",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "9b66c274376fc610"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "d867310c9c941760"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-0bc1d81b",
+    "commit": "0bc1d81b92d9c995c6d7aefaeba638fd2132d058",
+    "recorded_at": "2026-11-12T16:32:09+00:00",
+    "statement": "Track as loan chip and handlers",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "c2382dfd10ea6669"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "d9e806923e3ee11b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-cf959fa3",
+    "commit": "cf959fa3f43cc9f51e6fc4c719a8af1b7f9eb983",
+    "recorded_at": "2026-11-12T16:35:40+00:00",
+    "statement": "Out now and per-equipment loan history views",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "263cdfd713c5b332"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-56a91f67",
+    "commit": "56a91f670ebec6886b1f4a869678f96cb9d471fa",
+    "recorded_at": "2026-11-12T16:56:00+00:00",
+    "statement": "Shift enrich sidecar lines after Track as loan so later loans in the same note stay acceptable",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "fe03a9c775b79936"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-658ebfcc",
+    "commit": "658ebfcc8007f39bc8d79b73b3c0535be1fe4271",
+    "recorded_at": "2026-11-06T05:06:16+00:00",
+    "statement": "Guard revision envelopes missing an ID",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "8f164e1bd8903a8b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-5de97ada",
+    "commit": "5de97ada1456322d18dff0ff4ca63c9d5f36146b",
+    "recorded_at": "2026-11-04T13:27:49+00:00",
+    "statement": "Enrich: note pages compete unless a typed entity matches exactly ('Angela' finds the boss)",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "63d9c2e8b99faa13"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

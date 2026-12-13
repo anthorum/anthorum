@@ -1,0 +1,17 @@
+{
+  "id": "t07-cf959fa",
+  "base": "0bc1d81b92d9c995c6d7aefaeba638fd2132d058",
+  "solution": "cf959fa3f43cc9f51e6fc4c719a8af1b7f9eb983",
+  "base_date": "2026-11-12T16:32:09+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/loan_views_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/loan_test.dart",
+    "packages/tylog_core/test/loan_views_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/loan.dart"
+  ],
+  "text": "Task: Out now and per-equipment loan history views.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/loan_views_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

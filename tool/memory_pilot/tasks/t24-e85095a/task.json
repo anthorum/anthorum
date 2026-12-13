@@ -1,0 +1,19 @@
+{
+  "id": "t24-e85095a",
+  "base": "34bef0cde198f19c028a7e8c044d2e53209a4207",
+  "solution": "e85095a5d70ddf8a272dc7d5ed00c5b9b51b8f71",
+  "base_date": "2026-12-10T04:55:04+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/table/typst_patch_cell_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/table/typst_patch_cell_test.dart",
+    "packages/tylog_core/test/table/typst_table_parse_test.dart",
+    "packages/tylog_core/test/table/typst_table_place_test.dart",
+    "packages/tylog_core/test/table/typst_table_vault_copy_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/table/typst_table.dart"
+  ],
+  "text": "Task: inline edit of link cells in note tables (first column).\n\nBackground from the issue:\nCells that are one #tylog.ref-note/#link/#strong around plain text show\ntheir text and are edited in place, keeping the wrapper.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/table/typst_patch_cell_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

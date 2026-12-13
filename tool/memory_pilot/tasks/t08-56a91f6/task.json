@@ -1,0 +1,17 @@
+{
+  "id": "t08-56a91f6",
+  "base": "a2e3beab3df934d625ae8a278096a2442d5e5b4a",
+  "solution": "56a91f670ebec6886b1f4a869678f96cb9d471fa",
+  "base_date": "2026-11-12T16:43:26+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/loan_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/loan_test.dart",
+    "packages/tylog_core/test/loan_views_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/loan.dart"
+  ],
+  "text": "Task: Shift enrich sidecar lines after Track as loan so later loans in the same note stay acceptable.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/loan_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

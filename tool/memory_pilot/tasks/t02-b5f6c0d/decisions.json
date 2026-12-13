@@ -1,0 +1,166 @@
+[
+  {
+    "id": "d-dfaeb33d",
+    "commit": "dfaeb33da9a53424135dcfb58d8746e2a3fc4271",
+    "recorded_at": "2026-10-24T04:54:53+01:00",
+    "statement": "Mentions strip polish: tag chips open a remove menu, comment lines faint, one decision at a time",
+    "reason": "- Tapping a tag chip (not only its small x) offers \"Remove tag\"; on a phone   the x was missed and the word did nothing. - Typst comment lines (the // tylog:auto-entities marker) are drawn small and   faint in the editor; they never reach the PDF. Text and offsets unchanged. - A name already linked on its line gets no chip, whatever a stale index says   (a just-created page came back as \"+ name\" a",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "7d22027e738c8689"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-0a515e86",
+    "commit": "0a515e86814ab3789b82fa9cc380da6906793a94",
+    "recorded_at": "2026-10-20T23:32:25+01:00",
+    "statement": "Worker drops its search index after 60 s without queries",
+    "reason": "The full-text index (~250 MB on the P30) stayed in the worker isolate for the whole session after the first search. After 60 s idle the worker flushes it to disk and releases it; the next query reloads the persisted file through the existing load path.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "478d15cfbe399e9f"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-7d7df676",
+    "commit": "7d7df676072e24092b50c9b135d40d6ec1060c41",
+    "recorded_at": "2026-10-21T01:05:48+01:00",
+    "statement": "Search index v4: validate packed postings on load; a corrupt file is dropped and rebuilt",
+    "reason": "Review finding: unequal ids/frequencies, unsorted or out-of-range ids, or a malformed overflow list loaded fine and then crashed or mis-scored a query. The loader now checks them in one pass and throws FormatException; loadSearch deletes such a file and answers empty until the rebuild. hasValidSearchFile stays a header check, so the first query still loads the index once.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "a35edb71d3de666f"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "sha": "915cc66bf9e391ca"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-29c52327",
+    "commit": "29c52327fd0d5ef6c622d6e7fe876760c276b541",
+    "recorded_at": "2026-10-23T23:44:11+01:00",
+    "statement": "Markers: suggest filing journal lines under the user's own marker pages (fixit)",
+    "reason": "tasks.enrich.markers names marker pages. The worker shows the model up to 8 lines the user already filed under each (linked by id or title) and up to 4 they rejected, and returns lines that fit; validated against the line list and skipped when the line already carries the marker. The strip offers \"fixit? <line>\": a tap puts the link after the list marker and time, the way the user writes it, and k",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "6fa6bf29c303c2ca"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-21e8450c",
+    "commit": "21e8450c82c947fac7fba360c39c22c69ec1f825",
+    "recorded_at": "2026-11-03T15:30:55+00:00",
+    "statement": "P1.1 compact entity header; P2-A mounts core; P2-C GitHub client",
+    "reason": "- entity page: Part of / Contains move into the header card, tighter   header; the editor gets >= 50% of a short window (was ~90 px) - tylog_core mounts: mount registry (_system/settings/mounts.json),   ReadOnlyVaultStorage, CompositeVaultStorage routing ext/<id>/ - lib/github: device-flow auth (token in secure storage) and REST client   (commit sha, zipball, releases, contents get/put with confli",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/mounts.dart",
+        "sha": "c8848c471cb5d87b"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "d1a26d84bc77da34"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "e80dffbebba5ffcd"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/mounts.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-846a073e",
+    "commit": "846a073ea6f3aa31008fa741c594a782044bf9fd",
+    "recorded_at": "2026-10-16T08:52:26+01:00",
+    "statement": "Fast startup sync and Library recordings: list app-storage vaults in an isolate, persist seen revision stamps, prune revisions every 6 h, open new recordings without waiting for the index",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "4a97a9e200e4bc54"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-5863f600",
+    "commit": "5863f600e9230b9e31cf10e7f3b30aaccbad3b69",
+    "recorded_at": "2026-11-04T12:04:35+00:00",
+    "statement": "Fix Incoming freeze and wrong audio language",
+    "reason": "- Resolver folds entity names once per memory (all-vault resolve 562 s -> 6.5 s   on Mac); Incoming loads 7 days at a time with Show older. - Audio worker: the transcript text decides its language unless the user set   one; Studio's first-seconds guess labelled an English message pt.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "4ddd8bfe22619ccb"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "id": "t20-fc6064d",
+  "base": "96282474515021553ecc0407008956927f5514b4",
+  "solution": "fc6064d413689fe153329f70de4934e2a0d2e664",
+  "base_date": "2026-11-17T13:25:54+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/cli_test.dart",
+    "packages/tylog_core/test/loan_rows_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/cli_test.dart",
+    "packages/tylog_core/test/loan_accept_test.dart",
+    "packages/tylog_core/test/loan_due_test.dart",
+    "packages/tylog_core/test/loan_hint_test.dart",
+    "packages/tylog_core/test/loan_rows_test.dart",
+    "packages/tylog_core/test/loan_test.dart",
+    "packages/tylog_core/test/loan_usage_test.dart",
+    "packages/tylog_core/test/loan_views_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/loan.dart"
+  ],
+  "text": "Task: tylog loans --jsonl: one row per loan task for the lab bridge (codex luna); core suite 664 green.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/cli_test.dart, packages/tylog_core/test/loan_rows_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

@@ -1,0 +1,166 @@
+[
+  {
+    "id": "d-dfaeb33d",
+    "commit": "dfaeb33da9a53424135dcfb58d8746e2a3fc4271",
+    "recorded_at": "2026-10-24T04:54:53+01:00",
+    "statement": "Mentions strip polish: tag chips open a remove menu, comment lines faint, one decision at a time",
+    "reason": "- Tapping a tag chip (not only its small x) offers \"Remove tag\"; on a phone   the x was missed and the word did nothing. - Typst comment lines (the // tylog:auto-entities marker) are drawn small and   faint in the editor; they never reach the PDF. Text and offsets unchanged. - A name already linked on its line gets no chip, whatever a stale index says   (a just-created page came back as \"+ name\" a",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "7d22027e738c8689"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-6fdcfc33",
+    "commit": "6fdcfc33a9ad9768a9d62e7810f5c0f210817e19",
+    "recorded_at": "2026-11-04T14:51:40+00:00",
+    "statement": "Enrich: never link a mention inside a Typst string or call argument",
+    "reason": "Accepting 'Angela' in Incoming put #tylog.ref-note(...) inside a task's text: \"...\" string; the note stopped compiling and the editor reverted every edit (A24: keyboard opens and closes).",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "665e379da1016b30"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-b5f6c0d8",
+    "commit": "b5f6c0d8e87c49ca18beed1a955f1d5f74b2775d",
+    "recorded_at": "2026-11-10T17:10:19+00:00",
+    "statement": "Fix P30 findings: page text stays visible with references open, search survives derive-only bumps, compact phone header, instant Kanban card, no marker offers on code lines",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "da2204446f62924d"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "sha": "24f6408407ca0019"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-94a846c6",
+    "commit": "94a846c6522a914e21deff0d51837c9eee725f7a",
+    "recorded_at": "2026-10-08T12:06:36+01:00",
+    "statement": "Release 0.11.8+131: journal pages always saved with their header, broken pages repaired with text kept; task field writer and date-words parser groundwork",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/date_words.dart",
+        "sha": "9a6ab75fb2d6a646"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "6ba3ae11e12772b4"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/date_words.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-29c52327",
+    "commit": "29c52327fd0d5ef6c622d6e7fe876760c276b541",
+    "recorded_at": "2026-10-23T23:44:11+01:00",
+    "statement": "Markers: suggest filing journal lines under the user's own marker pages (fixit)",
+    "reason": "tasks.enrich.markers names marker pages. The worker shows the model up to 8 lines the user already filed under each (linked by id or title) and up to 4 they rejected, and returns lines that fit; validated against the line list and skipped when the line already carries the marker. The strip offers \"fixit? <line>\": a tap puts the link after the list marker and time, the way the user writes it, and k",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "6fa6bf29c303c2ca"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-71403384",
+    "commit": "714033848ab4f5ef8928b7f46a8c56d26b264f72",
+    "recorded_at": "2026-11-03T16:48:29+00:00",
+    "statement": "P2-F3a: GitHub mount refresh keeps queued local edits and conflict copies",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/mounts.dart",
+        "sha": "8150059e7f29285a"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/mounts.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-8f265dad",
+    "commit": "8f265dade6439f73bf7d6e2b42d15ace1879eb0e",
+    "recorded_at": "2026-11-04T15:57:26+00:00",
+    "statement": "Migrate mentions to inline links and header tags",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "851ce72341682e83"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "sha": "f449ae860faee0f8"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

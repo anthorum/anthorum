@@ -1,0 +1,190 @@
+[
+  {
+    "id": "d-fd6832a2",
+    "commit": "fd6832a275973f4460cc9161a31708fce9a4ac39",
+    "recorded_at": "2026-11-05T13:37:25+00:00",
+    "statement": "Fix analyzer issues for release CI (dart fix, braces, unused locals)",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "966b432e58eabf8a"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "sha": "92f8d2ba56ad5b7e"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "sha": "970d64bf70b75b9f"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-baafa2db",
+    "commit": "baafa2dbda4aef4644a40199cd372acbb9d1a5bc",
+    "recorded_at": "2026-10-12T22:12:47+01:00",
+    "statement": "Split scanner.dart: task mutation, header repair, link resolution into part files",
+    "reason": "Behavior unchanged; analyze clean, core 387 and app 1379 tests pass.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "09f7e06213a648d5"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "sha": "54649f16b9903541"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "sha": "fe9b3050140bd6a5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-a2e3beab",
+    "commit": "a2e3beab3df934d625ae8a278096a2442d5e5b4a",
+    "recorded_at": "2026-11-12T16:43:26+00:00",
+    "statement": "loans run alongside other Doing tasks",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "sha": "fbbd6cde22ddd360"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-9ed56536",
+    "commit": "9ed56536d538ab7872bfc281384e82b820a80825",
+    "recorded_at": "2026-11-12T21:33:14+00:00",
+    "statement": "persist skipped review lines",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "cca7eb7e49ba4edf"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_skipped.dart",
+        "sha": "0e20e647a16e42d5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_skipped.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-b94713da",
+    "commit": "b94713da62010693794dec4c0d7995c826d52b12",
+    "recorded_at": "2026-10-07T23:42:09+01:00",
+    "statement": "Release 0.11.7+130: image blocks with size, alignment and crop; task timer",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "1ba757978075d3b4"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "3960a37ccfb69d6c"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-b81e529e",
+    "commit": "b81e529e12e5bc09f1cc8004bbf24f8c2080cb0f",
+    "recorded_at": "2026-10-13T22:14:05+01:00",
+    "statement": "Audio notes (record/attach/play) and data-only module packs",
+    "reason": "tylog_audio package adapted from flutter_repsync_app; audio attachment kind, record sheet and player sheet; ModulePack install/uninstall in tylog_core with hash-verified, idempotent installs; Settings > Install module.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/module_pack.dart",
+        "sha": "15a563c143d81b34"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/module_pack.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-42c5ffca",
+    "commit": "42c5ffcab5f7412ec0477417a2178f4e443aa1f3",
+    "recorded_at": "2026-10-29T20:44:49+00:00",
+    "statement": "Links: log shown suggestions (own folder, older builds ignore it) so ignored ones are measurable",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "d4655a26b64eb528"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

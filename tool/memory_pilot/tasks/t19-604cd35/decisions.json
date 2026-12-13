@@ -1,0 +1,142 @@
+[
+  {
+    "id": "d-8ccb5bdb",
+    "commit": "8ccb5bdb4f456b260db1c772ed35a8a72bcb7bbd",
+    "recorded_at": "2026-11-04T10:58:30+00:00",
+    "statement": "Enrich: existing note pages, Russian case forms, Cyrillic->Latin and surnames find people already in the vault",
+    "reason": "Pages imported or created as kind note were never candidates, so Incoming offered to create people who exist. Plain notes are a fallback only when no typed entity matches. tool/enrich_check.dart prints decisions read-only.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "08389a67ccf6f1fc"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-0fb139ab",
+    "commit": "0fb139abf7ce734efead08d5ceda4485caa690d1",
+    "recorded_at": "2026-10-23T22:40:01+01:00",
+    "statement": "Links from the day log: a model lists mentions, TyLog resolves and learns",
+    "reason": "tool/enrich_worker.py (Mac LaunchAgent, ai.json tasks.enrich) asks any OpenAI-compatible server for the people, places, projects and topics in each day note and writes _system/enrich/mentions/<note>.json; it never edits notes. The app resolves mentions against entity pages with a naive-Bayes score over co-occurrence (entities, project, tags) and the per-device feedback ledger, writes sure links an",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "a751890700c0da4b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-5b6b58ef",
+    "commit": "5b6b58ef0f0b61bf57145f7b922dc6abbb893fad",
+    "recorded_at": "2026-10-24T12:17:22+01:00",
+    "statement": "Links in the day log become articles, and each link then points to its article",
+    "reason": "- Magic > Save links as articles: the bare links in the selection (or the   whole note) are queued for the article pipeline with the note they came   from; links whose article is done are replaced at once. - Settings > AI > Articles: \"Links in your day log\" off / soon after writing /   nightly 03:00; tool/enrich_worker.py collects bare links of the last 7 days   then (it writes only job files). Si",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/article_links.dart",
+        "sha": "aa9d04db9bc032bd"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/article_links.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-28bb5720",
+    "commit": "28bb57203e448cb6008c215f3358c821868b55cf",
+    "recorded_at": "2026-10-31T12:16:12+00:00",
+    "statement": "Scanner: only compile inputs go to the Typst engine (no audio, PDF, enrich/jobs JSON); P30 re-parse of one note 826 -> 342 MB peak, support files 5.8 s -> 57 ms",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "b5ff7ec4734454cf"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-5de97ada",
+    "commit": "5de97ada1456322d18dff0ff4ca63c9d5f36146b",
+    "recorded_at": "2026-11-04T13:27:49+00:00",
+    "statement": "Enrich: note pages compete unless a typed entity matches exactly ('Angela' finds the boss)",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "63d9c2e8b99faa13"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-8a3db2aa",
+    "commit": "8a3db2aa18ae8c4bbc7e3d6fbf525eb8427f3804",
+    "recorded_at": "2026-11-05T10:26:55+00:00",
+    "statement": "Add daily append MCP tool",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "6694f6c515ea9a97"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-b81e529e",
+    "commit": "b81e529e12e5bc09f1cc8004bbf24f8c2080cb0f",
+    "recorded_at": "2026-10-13T22:14:05+01:00",
+    "statement": "Audio notes (record/attach/play) and data-only module packs",
+    "reason": "tylog_audio package adapted from flutter_repsync_app; audio attachment kind, record sheet and player sheet; ModulePack install/uninstall in tylog_core with hash-verified, idempotent installs; Settings > Install module.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/module_pack.dart",
+        "sha": "15a563c143d81b34"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/module_pack.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

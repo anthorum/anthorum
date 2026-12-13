@@ -1,0 +1,166 @@
+[
+  {
+    "id": "d-09240535",
+    "commit": "092405354114397cb14fa624ab769d6b4233c684",
+    "recorded_at": "2026-11-12T19:16:14+00:00",
+    "statement": "Alias-driven equipment matching: body alias scan, colour aliases, Which-one chooser, prompt v6",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "13e57668268b0157"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_alias.dart",
+        "sha": "44ea55920c4fb975"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_alias.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-6f3ee187",
+    "commit": "6f3ee187d5bbe6649f17a8748a2e7d4109c44ad0",
+    "recorded_at": "2026-11-12T16:24:24+00:00",
+    "statement": "equipment resolver and loan hints parsing",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "d40a6200eabe4f15"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-2da77ef9",
+    "commit": "2da77ef9d3893f35532f951ab2de8b6a2843f156",
+    "recorded_at": "2026-11-12T17:45:08+00:00",
+    "statement": "Enrich sheet: one scroll, expandable to full height, readable link chips, loan offer for lone equipment candidates",
+    "reason": "The review strip capped itself at 20% of the screen and scrolled inside the sheet's own list, hiding every chip and loan offer after the first rows.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "41771af05944620f"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-0fb139ab",
+    "commit": "0fb139abf7ce734efead08d5ceda4485caa690d1",
+    "recorded_at": "2026-10-23T22:40:01+01:00",
+    "statement": "Links from the day log: a model lists mentions, TyLog resolves and learns",
+    "reason": "tool/enrich_worker.py (Mac LaunchAgent, ai.json tasks.enrich) asks any OpenAI-compatible server for the people, places, projects and topics in each day note and writes _system/enrich/mentions/<note>.json; it never edits notes. The app resolves mentions against entity pages with a naive-Bayes score over co-occurrence (entities, project, tags) and the per-device feedback ledger, writes sure links an",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "a751890700c0da4b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-29c52327",
+    "commit": "29c52327fd0d5ef6c622d6e7fe876760c276b541",
+    "recorded_at": "2026-10-23T23:44:11+01:00",
+    "statement": "Markers: suggest filing journal lines under the user's own marker pages (fixit)",
+    "reason": "tasks.enrich.markers names marker pages. The worker shows the model up to 8 lines the user already filed under each (linked by id or title) and up to 4 they rejected, and returns lines that fit; validated against the line list and skipped when the line already carries the marker. The strip offers \"fixit? <line>\": a tap puts the link after the list marker and time, the way the user writes it, and k",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "6fa6bf29c303c2ca"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-baafa2db",
+    "commit": "baafa2dbda4aef4644a40199cd372acbb9d1a5bc",
+    "recorded_at": "2026-10-12T22:12:47+01:00",
+    "statement": "Split scanner.dart: task mutation, header repair, link resolution into part files",
+    "reason": "Behavior unchanged; analyze clean, core 387 and app 1379 tests pass.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "09f7e06213a648d5"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "sha": "54649f16b9903541"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "sha": "fe9b3050140bd6a5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-eb7a3d28",
+    "commit": "eb7a3d28cfb016368c22cefc404cc83cd722208e",
+    "recorded_at": "2026-10-20T14:32:54+01:00",
+    "statement": "Wave 10 S2+S6b: search results open scrolled to the match with a brief highlight (editor + reading view); worker search index is persisted after an on-demand build and warm-built in the background when missing",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "2ef5358a14ef105d"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

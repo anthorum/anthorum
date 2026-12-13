@@ -1,0 +1,22 @@
+{
+  "id": "t23-ca3027b",
+  "base": "b4906cd02274f9d37a06147a08761d133dec4b89",
+  "solution": "ca3027b852ca6922a20b0277b9c7348e21dd7853",
+  "base_date": "2026-12-10T16:18:24+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/heal_actions_test.dart",
+    "packages/tylog_core/test/table/typst_patch_cell_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/heal_actions_test.dart",
+    "packages/tylog_core/test/table/typst_patch_cell_test.dart",
+    "packages/tylog_core/test/table/typst_table_parse_test.dart",
+    "packages/tylog_core/test/table/typst_table_place_test.dart",
+    "packages/tylog_core/test/table/typst_table_vault_copy_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/storage.dart",
+    "packages/tylog_core/lib/src/table/typst_table.dart"
+  ],
+  "text": "Task: Sync: keep another device's newer text; unique temp file names on Windows (AU.1, AU.12).\n\nBackground from the issue:\n* AU.1, AU.12: sync keeps a peer's newer text; unique temp names on Windows\n\nAU.1: when a note changed both locally and on the server, sync uploaded\nthe local file as local-newer if Vault.hasLocalRevision found the server\ntext. That check also searched _system/revisions, and those envelopes\nsync in from every device, so a peer's newer text was taken for this\ndevice's own earlier text and overwritten by a write on a stale copy.\nhasLocalRevision now counts only this device's receipts\n(.tylog/local-history); a match found only in envelopes is a\nboth-changed conflict. New test reproduces the overwrite on the old code.\n\nAU.12: on Windows DateTime.now() repeats for thousands of calls, so\nparallel sync workers shared one temp file. tempFileStamp() (clock +\ncounter + random) names all five temp files, and writeFileAtomic retries\nthe rename on Windows while another handle has the target open.\ntest/nextcloud_sync_test.dart on Windows: 46 failures before, 10 after,\nnone new (the 10 are logged as AU.13).\n\nPlan: Studio notes for AU.1 and AU.7, new AU.8-AU.13.\n\n\n* CI: fix three test-job failures that main also has\n\nNone comes from the sync change in this branch; the last green CI run on\nmain was dfaa1b94 (2026-12-09 11:13 UTC).\n\n- packages/tylog_core/test/heal_actions_test.dart: the \"Later\" row is\n  stamped 2026-12-03 and blocks for 7 days, but the test read the ledger\n  on the real clock, so it failed from 2026-12-10 12:00 UTC on. It now\n  passes the test's own clock.\n- tool/test_ontology_hermit_check.py: the checker imports rdflib and\n  owlready2, which the plain `pytest tool` run in CI does not install\n  (2 failures; the third test passed only because the import error also\n  exits 1). The module now skips when they are missing, as\n  test_transcribe_worker.py does for numpy. The command in its docstring\n  still runs the tests for real.\n- packages/typst_flutter/lib/src/widgets/typst_view.dart: braces for an\n  if/else that `flutter analyze` reports (2 infos, exit 1).\n\nVerified on Windows: both tests reproduce the CI failure before and pass\nor skip after; `flutter analyze` reports no issues. The `flutter test`\nstep has not run in CI since dfaa1b94 and is not verified here.\n\n\n* Table: a rich cell edited as source is written as typed again\n\nSD.3 (e85095a5, not in a release) made patchTypstCellText keep the\nwrapper of a cell that is one #strong/#link/#tylog.ref-note around plain\ntext, for the inline edit that types the shown text. The table screen\nand the record sheet edit such a cell as Typst source and go through the\nsame function, so \"#strong[4]\" typed there was written as\n\"#strong[\\#strong\\[4\\]]\", and unbalanced source was no longer refused.\n\npatchTypstCellText takes asSource: NoteTableSource.save sets it for a\ncell that was opened as source (it has a rich source), the inline edit\nkeeps the default and the wrapper.\n\nThis is what failed in CI: test/w58/note_table_save_test.dart \"an edited\nrich cell is written as typed\" and \"refuses malformed typed text and\nreports why\" (flutter test had not run in CI since dfaa1b94). Both pass\nnow, with the core table tests and the w58/w73 table tests; one core\ntest added for the new argument.\n\n\n---------\n\nCo-authored-by: Claude Fable 5.2 <noreply@anthropic.com>\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/heal_actions_test.dart, packages/tylog_core/test/table/typst_patch_cell_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

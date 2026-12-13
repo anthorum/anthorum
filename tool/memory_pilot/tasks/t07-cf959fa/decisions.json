@@ -1,0 +1,174 @@
+[
+  {
+    "id": "d-6f3ee187",
+    "commit": "6f3ee187d5bbe6649f17a8748a2e7d4109c44ad0",
+    "recorded_at": "2026-11-12T16:24:24+00:00",
+    "statement": "equipment resolver and loan hints parsing",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "d40a6200eabe4f15"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-98376919",
+    "commit": "98376919fee5af795bf56db07ca3d0c9d7aab6ff",
+    "recorded_at": "2026-10-05T10:18:19+01:00",
+    "statement": "Tasks tab becomes an agenda; Voronoi computes levels lazily",
+    "reason": "Library > Tasks listed ~3,700 tasks flat, re-sorted on every rebuild. It now groups open tasks into Overdue, Today, Upcoming by day, Later, No date by project (collapsed) and recent Done (collapsed), with Open/Done/All, project and text filters, memoized per index revision.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/voronoi.dart",
+        "sha": "d31721e14bb53195"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/voronoi.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-ef0f3f1a",
+    "commit": "ef0f3f1a8c57e25df72c3ae99d0323c351f5a0ad",
+    "recorded_at": "2026-10-06T19:28:03+01:00",
+    "statement": "Index reuse needs a per-file proof; markers cleared only by later scans; revision conflicts clear on equal content; live Search index",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "7c8b15f9be7b0600"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "c76fe68384740f27"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-5c5863f5",
+    "commit": "5c5863f54e2263929622839c92c57515cdded349",
+    "recorded_at": "2026-10-06T22:57:41+01:00",
+    "statement": "Release 0.10.1+121: keep vault images out of the Android gallery (.nomedia + folder rescan)",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "sha": "a9875e2a1955920b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-d3da535d",
+    "commit": "d3da535d18e2ec1a038fb5d374711f38a8c5d485",
+    "recorded_at": "2026-10-21T00:33:46+01:00",
+    "statement": "Search index in packed typed arrays (format v4): loaded index 540 -> 175 MB",
+    "reason": "Postings and term frequencies move from per-term Sets/Maps to packed Uint16List/Uint32List; v3 files rebuild once. Measured with tool/search_index_memory.dart on the real vault (9,848 notes, 366k terms, 3.7M postings, read-only): RSS delta after load 540 MB -> 175 MB, build 342 -> 160 MB. 40 real queries return identical paths, scores and snippets (1,772 hits) before and after.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "5e169cefc4d402e8"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "sha": "fa28ba60ca9efe2c"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-af5d0f72",
+    "commit": "af5d0f7258bfddbca11317fc6e95321af53f5f74",
+    "recorded_at": "2026-10-07T11:59:28+01:00",
+    "statement": "Index pass no longer reads sync revision envelopes as Typst compile inputs",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "9dd4228606ceb6b3"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-227e1bd4",
+    "commit": "227e1bd49687763072cf3ca72232eee725bb0438",
+    "recorded_at": "2026-10-05T00:55:34+01:00",
+    "statement": "Screenshots note kind, /time magic, timestamped day capture",
+    "reason": "- kind 'screenshot' with inbox/kept/acted/archived status and rating - Library Screenshots shelf (shared with articles; group by source app or   month), day-view thumbnail strip ordered by capture time, calendar   markers; daily notes are never written - Settings > Screenshots (OCR): Off/Watch/Schedule + Process now; macOS   drives a launchd agent, Android writes a run request to the vault - Magic",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "7e08d985306fed2b"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "9fa0b708a49735e9"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "sha": "a2eae1dc2748d9d0"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

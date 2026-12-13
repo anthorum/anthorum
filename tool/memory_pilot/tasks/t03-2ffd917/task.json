@@ -1,0 +1,16 @@
+{
+  "id": "t03-2ffd917",
+  "base": "76490464204bd30d1b0a3bb5f074493414a7de1b",
+  "solution": "2ffd917abe8137696d8623938f371f656d0420e9",
+  "base_date": "2026-11-10T17:22:54+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich.dart"
+  ],
+  "text": "Task: Inline linker never links inside Typst code (#tylog.task( was broken on 2026-11-03); marker offers skip code text.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/enrich_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

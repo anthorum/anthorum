@@ -1,0 +1,17 @@
+{
+  "id": "t06-6f3ee18",
+  "base": "a5eabd80088ed9afdf547d32ec4b411a0904d34e",
+  "solution": "6f3ee187d5bbe6649f17a8748a2e7d4109c44ad0",
+  "base_date": "2026-11-12T16:21:48+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/enrich_equipment_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/enrich_equipment_test.dart",
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich.dart"
+  ],
+  "text": "Task: equipment resolver and loan hints parsing.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/enrich_equipment_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

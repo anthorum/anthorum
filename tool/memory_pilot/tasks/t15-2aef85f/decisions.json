@@ -1,0 +1,174 @@
+[
+  {
+    "id": "d-98376919",
+    "commit": "98376919fee5af795bf56db07ca3d0c9d7aab6ff",
+    "recorded_at": "2026-10-05T10:18:19+01:00",
+    "statement": "Tasks tab becomes an agenda; Voronoi computes levels lazily",
+    "reason": "Library > Tasks listed ~3,700 tasks flat, re-sorted on every rebuild. It now groups open tasks into Overdue, Today, Upcoming by day, Later, No date by project (collapsed) and recent Done (collapsed), with Open/Done/All, project and text filters, memoized per index revision.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/voronoi.dart",
+        "sha": "d31721e14bb53195"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/voronoi.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-17c0e8b5",
+    "commit": "17c0e8b55084ca7013346a384ffff014c8aa8f23",
+    "recorded_at": "2026-10-21T11:51:17+01:00",
+    "statement": "Today agenda: timeline with start-end times and room, sorted across calendars, a moving now dot and the running event highlighted",
+    "reason": "Events used to show as bare titles. Timed events now sit on a thin rail in time order (all calendars merged), with start and end times, the room as a second line, past events dimmed, the event running now tinted, and a dot that moves along the rail through the day (today only, updated every minute). Untimed events stay plain rows. Text scales down rather than overflowing at large font sizes; long ",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "49bfc10d82889030"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-a2e3beab",
+    "commit": "a2e3beab3df934d625ae8a278096a2442d5e5b4a",
+    "recorded_at": "2026-11-12T16:43:26+00:00",
+    "statement": "loans run alongside other Doing tasks",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "sha": "fbbd6cde22ddd360"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-227e1bd4",
+    "commit": "227e1bd49687763072cf3ca72232eee725bb0438",
+    "recorded_at": "2026-10-05T00:55:34+01:00",
+    "statement": "Screenshots note kind, /time magic, timestamped day capture",
+    "reason": "- kind 'screenshot' with inbox/kept/acted/archived status and rating - Library Screenshots shelf (shared with articles; group by source app or   month), day-view thumbnail strip ordered by capture time, calendar   markers; daily notes are never written - Settings > Screenshots (OCR): Off/Watch/Schedule + Process now; macOS   drives a launchd agent, Android writes a run request to the vault - Magic",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "7e08d985306fed2b"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "9fa0b708a49735e9"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "sha": "a2eae1dc2748d9d0"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-94a846c6",
+    "commit": "94a846c6522a914e21deff0d51837c9eee725f7a",
+    "recorded_at": "2026-10-08T12:06:36+01:00",
+    "statement": "Release 0.11.8+131: journal pages always saved with their header, broken pages repaired with text kept; task field writer and date-words parser groundwork",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/date_words.dart",
+        "sha": "9a6ab75fb2d6a646"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "6ba3ae11e12772b4"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/date_words.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-c1f86f13",
+    "commit": "c1f86f1376535b940f95265a4ca60d2622fcca77",
+    "recorded_at": "2026-10-06T19:04:49+01:00",
+    "statement": "Index: donor adoption without reading note bodies; search opens during rebuild; revision files never conflict; faster remote deletes",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "7dd441dcf7e6f0b4"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "79e85ba1106bbf44"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-13e42734",
+    "commit": "13e427344c230ba9e4eb5f2250660d06467a727f",
+    "recorded_at": "2026-11-04T12:36:11+00:00",
+    "statement": "Preserve issue changes and stabilize board test",
+    "reason": "Include scanned issues in index reuse checks and wait for completed board writes.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "bb1e60942836a8f1"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

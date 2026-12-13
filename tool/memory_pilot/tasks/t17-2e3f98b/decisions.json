@@ -1,0 +1,182 @@
+[
+  {
+    "id": "d-791f5a79",
+    "commit": "791f5a79fb13606ace565c156357b351d33adb65",
+    "recorded_at": "2026-11-12T21:38:11+00:00",
+    "statement": "testable loan accept unit",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "sha": "8effb007c2e46a4d"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/loan_accept.dart",
+        "sha": "28e919e1569d27f1"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/loan_accept.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-09240535",
+    "commit": "092405354114397cb14fa624ab769d6b4233c684",
+    "recorded_at": "2026-11-12T19:16:14+00:00",
+    "statement": "Alias-driven equipment matching: body alias scan, colour aliases, Which-one chooser, prompt v6",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "13e57668268b0157"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_alias.dart",
+        "sha": "44ea55920c4fb975"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_alias.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-53e65e80",
+    "commit": "53e65e80412ca6f71624352cc7ef6f5f87b94f26",
+    "recorded_at": "2026-11-12T20:14:26+00:00",
+    "statement": "a: enrichLineCards view model",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "sha": "b288cb76418e52b1"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-b8fb3adb",
+    "commit": "b8fb3adb7d471a703907b5a960d5479df78861ca",
+    "recorded_at": "2026-11-12T21:29:21+00:00",
+    "statement": "colour in card row target",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "sha": "2e0f62421a0785f3"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-20b7126b",
+    "commit": "20b7126b6aa1bdd9b2c4f707372dc26e4405d7c5",
+    "recorded_at": "2026-11-12T21:55:44+00:00",
+    "statement": "borrower and purpose in synthesized loan hints",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_alias.dart",
+        "sha": "e98c75d9b74ce81c"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_alias.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-227e1bd4",
+    "commit": "227e1bd49687763072cf3ca72232eee725bb0438",
+    "recorded_at": "2026-10-05T00:55:34+01:00",
+    "statement": "Screenshots note kind, /time magic, timestamped day capture",
+    "reason": "- kind 'screenshot' with inbox/kept/acted/archived status and rating - Library Screenshots shelf (shared with articles; group by source app or   month), day-view thumbnail strip ordered by capture time, calendar   markers; daily notes are never written - Settings > Screenshots (OCR): Off/Watch/Schedule + Process now; macOS   drives a launchd agent, Android writes a run request to the vault - Magic",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "7e08d985306fed2b"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "9fa0b708a49735e9"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "sha": "a2eae1dc2748d9d0"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-69a8c49b",
+    "commit": "69a8c49bd026b89e84b3587a7522906d4d98b495",
+    "recorded_at": "2026-11-13T00:45:03+00:00",
+    "statement": "loan clock start in UTC with Z, naive stamps read as local",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "983410b050ca39eb"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "sha": "858c2b6c25f7a2c1"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  }
+]

@@ -1,0 +1,214 @@
+[
+  {
+    "id": "d-823299f1",
+    "commit": "823299f135db4ee897e01fd5ed5db68822935f42",
+    "recorded_at": "2026-10-09T01:33:06+01:00",
+    "statement": "Rules phase (partial): fallback task properties, canonical attachment paths, rule tests, stale docs corrected, dead code removed",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "0c7471595c57ed10"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "1c1adc3367162ab0"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/validation.dart",
+        "sha": "e57965485ffa369d"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/validation.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-dfaeb33d",
+    "commit": "dfaeb33da9a53424135dcfb58d8746e2a3fc4271",
+    "recorded_at": "2026-10-24T04:54:53+01:00",
+    "statement": "Mentions strip polish: tag chips open a remove menu, comment lines faint, one decision at a time",
+    "reason": "- Tapping a tag chip (not only its small x) offers \"Remove tag\"; on a phone   the x was missed and the word did nothing. - Typst comment lines (the // tylog:auto-entities marker) are drawn small and   faint in the editor; they never reach the PDF. Text and offsets unchanged. - A name already linked on its line gets no chip, whatever a stale index says   (a just-created page came back as \"+ name\" a",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "7d22027e738c8689"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-21e8450c",
+    "commit": "21e8450c82c947fac7fba360c39c22c69ec1f825",
+    "recorded_at": "2026-11-03T15:30:55+00:00",
+    "statement": "P1.1 compact entity header; P2-A mounts core; P2-C GitHub client",
+    "reason": "- entity page: Part of / Contains move into the header card, tighter   header; the editor gets >= 50% of a short window (was ~90 px) - tylog_core mounts: mount registry (_system/settings/mounts.json),   ReadOnlyVaultStorage, CompositeVaultStorage routing ext/<id>/ - lib/github: device-flow auth (token in secure storage) and REST client   (commit sha, zipball, releases, contents get/put with confli",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/mounts.dart",
+        "sha": "c8848c471cb5d87b"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "d1a26d84bc77da34"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "e80dffbebba5ffcd"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/mounts.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-373d3205",
+    "commit": "373d32056fdb5a9077f27c643d6242425176a94b",
+    "recorded_at": "2026-11-03T17:14:31+00:00",
+    "statement": "P2-G: issue lines to GitHub issues (send, number write-back, closed/done sync)",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/attention.dart",
+        "sha": "49952a31b9d615b4"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "a1d6bd000b38fbd1"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/issues.dart",
+        "sha": "d592dcb7d61c20e1"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/attention.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/issues.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-84ca5c8d",
+    "commit": "84ca5c8dea226152c81f932dd95d09399a0ddad6",
+    "recorded_at": "2026-11-04T01:33:25+00:00",
+    "statement": "A24 fixes: entity header actions on their own row on narrow screens; plain-text 'fixit TyLog' lines count as issues",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "a2724efb29c65a4b"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/issues.dart",
+        "sha": "f8030b035630a2aa"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/issues.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-4f2f2788",
+    "commit": "4f2f27885038c70e6376fccbc230fd9252b5e0ec",
+    "recorded_at": "2026-10-16T13:34:43+01:00",
+    "statement": "Wave 8: lock handover to UI, battery-exemption notice + boot/package receiver, empty module dirs removed on uninstall, unchanged rescan skips index encode, startup defers local walk to first poll, walk composition in sync trace",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "edc38dbefca228f0"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/module_pack.dart",
+        "sha": "f98b107a05bdac86"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "b9eef0730cacdb6d"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/module_pack.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-0fb139ab",
+    "commit": "0fb139abf7ce734efead08d5ceda4485caa690d1",
+    "recorded_at": "2026-10-23T22:40:01+01:00",
+    "statement": "Links from the day log: a model lists mentions, TyLog resolves and learns",
+    "reason": "tool/enrich_worker.py (Mac LaunchAgent, ai.json tasks.enrich) asks any OpenAI-compatible server for the people, places, projects and topics in each day note and writes _system/enrich/mentions/<note>.json; it never edits notes. The app resolves mentions against entity pages with a naive-Bayes score over co-occurrence (entities, project, tags) and the per-device feedback ledger, writes sure links an",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "a751890700c0da4b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

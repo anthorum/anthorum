@@ -1,0 +1,158 @@
+[
+  {
+    "id": "d-dfaeb33d",
+    "commit": "dfaeb33da9a53424135dcfb58d8746e2a3fc4271",
+    "recorded_at": "2026-10-24T04:54:53+01:00",
+    "statement": "Mentions strip polish: tag chips open a remove menu, comment lines faint, one decision at a time",
+    "reason": "- Tapping a tag chip (not only its small x) offers \"Remove tag\"; on a phone   the x was missed and the word did nothing. - Typst comment lines (the // tylog:auto-entities marker) are drawn small and   faint in the editor; they never reach the PDF. Text and offsets unchanged. - A name already linked on its line gets no chip, whatever a stale index says   (a just-created page came back as \"+ name\" a",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "7d22027e738c8689"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-8f265dad",
+    "commit": "8f265dade6439f73bf7d6e2b42d15ace1879eb0e",
+    "recorded_at": "2026-11-04T15:57:26+00:00",
+    "statement": "Migrate mentions to inline links and header tags",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "851ce72341682e83"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "sha": "f449ae860faee0f8"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-0fb139ab",
+    "commit": "0fb139abf7ce734efead08d5ceda4485caa690d1",
+    "recorded_at": "2026-10-23T22:40:01+01:00",
+    "statement": "Links from the day log: a model lists mentions, TyLog resolves and learns",
+    "reason": "tool/enrich_worker.py (Mac LaunchAgent, ai.json tasks.enrich) asks any OpenAI-compatible server for the people, places, projects and topics in each day note and writes _system/enrich/mentions/<note>.json; it never edits notes. The app resolves mentions against entity pages with a naive-Bayes score over co-occurrence (entities, project, tags) and the per-device feedback ledger, writes sure links an",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "a751890700c0da4b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-29c52327",
+    "commit": "29c52327fd0d5ef6c622d6e7fe876760c276b541",
+    "recorded_at": "2026-10-23T23:44:11+01:00",
+    "statement": "Markers: suggest filing journal lines under the user's own marker pages (fixit)",
+    "reason": "tasks.enrich.markers names marker pages. The worker shows the model up to 8 lines the user already filed under each (linked by id or title) and up to 4 they rejected, and returns lines that fit; validated against the line list and skipped when the line already carries the marker. The strip offers \"fixit? <line>\": a tap puts the link after the list marker and time, the way the user writes it, and k",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "6fa6bf29c303c2ca"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-1e32b872",
+    "commit": "1e32b8726170886f154de32f1b0ac6036d4c9afa",
+    "recorded_at": "2026-10-24T11:28:07+01:00",
+    "statement": "Markers are discovered: pages that start at least 5 journal lines in the past year",
+    "reason": "No list to maintain: the worker counts which pages the user puts at the start of lines (\"- 21:50 @fixit ...\", \"@\u041a\u0443\u043f\u0438\u0442\u044c ...\", \"@\u0422\u0440\u0430\u0442\u044b ...\"), most used first, up to 12 used within a year, 4 examples each when there are many. tasks.enrich.markers still overrides. A link to a page that does not exist yet counts too and is inserted by name. Inline mentions are not filings. On the real vault: \u041a\u0443\u043f\u0438\u0442\u044c, ta",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "50d349bcff8e2ed5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-697a17a1",
+    "commit": "697a17a1318822930b87995241fa32e5fbdfa7f6",
+    "recorded_at": "2026-10-14T08:18:04+01:00",
+    "statement": "Audio playback reads bypass the busy SAF read queue",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "bc802fd8881772c1"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-19b5804b",
+    "commit": "19b5804b2fa56e8e4549d427f417323e25c61982",
+    "recorded_at": "2026-10-06T19:16:25+01:00",
+    "statement": "Review fixes: dirty notes always re-read; revision snapshots kept until downloaded; cold Search keeps rebuild; lazy semantic callbacks",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "d851b99719e1db25"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "57f65e00a2ff8fdd"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

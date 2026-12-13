@@ -1,0 +1,158 @@
+[
+  {
+    "id": "d-d1016787",
+    "commit": "d10167878e74ea8591ee1f3c062cdd1da2e6e7a6",
+    "recorded_at": "2026-11-03T16:02:51+00:00",
+    "statement": "P2-B0/B1: mounts load into the controller and index under ext/<id>/",
+    "reason": "- WorkspaceController reads _system/settings/mounts.json (local override,   peer reload); folder mounts read-only, unavailable mounts skipped with a   status line; scans (incl. worker isolate) run over CompositeVaultStorage - composite storage rejects writes under ext/; Nextcloud sync skips ext/ - fix: publishing the same index object no longer clears it (self-copy)",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "25d1d9b2c9324a1a"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-e85095a5",
+    "commit": "e85095a5d70ddf8a272dc7d5ed00c5b9b51b8f71",
+    "recorded_at": "2026-12-10T05:00:23+00:00",
+    "statement": "inline edit of link cells in note tables (first column)",
+    "reason": "Cells that are one #tylog.ref-note/#link/#strong around plain text show their text and are edited in place, keeping the wrapper.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/table/typst_table.dart",
+        "sha": "4071af564ca5bdee"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/table/typst_table.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-5b6b58ef",
+    "commit": "5b6b58ef0f0b61bf57145f7b922dc6abbb893fad",
+    "recorded_at": "2026-10-24T12:17:22+01:00",
+    "statement": "Links in the day log become articles, and each link then points to its article",
+    "reason": "- Magic > Save links as articles: the bare links in the selection (or the   whole note) are queued for the article pipeline with the note they came   from; links whose article is done are replaced at once. - Settings > AI > Articles: \"Links in your day log\" off / soon after writing /   nightly 03:00; tool/enrich_worker.py collects bare links of the last 7 days   then (it writes only job files). Si",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/article_links.dart",
+        "sha": "aa9d04db9bc032bd"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/article_links.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-d3da535d",
+    "commit": "d3da535d18e2ec1a038fb5d374711f38a8c5d485",
+    "recorded_at": "2026-10-21T00:33:46+01:00",
+    "statement": "Search index in packed typed arrays (format v4): loaded index 540 -> 175 MB",
+    "reason": "Postings and term frequencies move from per-term Sets/Maps to packed Uint16List/Uint32List; v3 files rebuild once. Measured with tool/search_index_memory.dart on the real vault (9,848 notes, 366k terms, 3.7M postings, read-only): RSS delta after load 540 MB -> 175 MB, build 342 -> 160 MB. 40 real queries return identical paths, scores and snippets (1,772 hits) before and after.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "5e169cefc4d402e8"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "sha": "fa28ba60ca9efe2c"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-1e32b872",
+    "commit": "1e32b8726170886f154de32f1b0ac6036d4c9afa",
+    "recorded_at": "2026-10-24T11:28:07+01:00",
+    "statement": "Markers are discovered: pages that start at least 5 journal lines in the past year",
+    "reason": "No list to maintain: the worker counts which pages the user puts at the start of lines (\"- 21:50 @fixit ...\", \"@\u041a\u0443\u043f\u0438\u0442\u044c ...\", \"@\u0422\u0440\u0430\u0442\u044b ...\"), most used first, up to 12 used within a year, 4 examples each when there are many. tasks.enrich.markers still overrides. A link to a page that does not exist yet counts too and is inserted by name. Inline mentions are not filings. On the real vault: \u041a\u0443\u043f\u0438\u0442\u044c, ta",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "50d349bcff8e2ed5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-e94e587e",
+    "commit": "e94e587ef30f3b3154dbcbf220d0f423ba19b167",
+    "recorded_at": "2026-11-12T22:11:33+00:00",
+    "statement": "word boundaries in mention matching",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "2c4d9178c4243ca2"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "sha": "1a461d419298034f"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-697a17a1",
+    "commit": "697a17a1318822930b87995241fa32e5fbdfa7f6",
+    "recorded_at": "2026-10-14T08:18:04+01:00",
+    "statement": "Audio playback reads bypass the busy SAF read queue",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "bc802fd8881772c1"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

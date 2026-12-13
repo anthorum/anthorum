@@ -1,0 +1,20 @@
+{
+  "id": "t18-6892e3d",
+  "base": "69a8c49bd026b89e84b3587a7522906d4d98b495",
+  "solution": "6892e3dbceba24b1863638e0d08dce1fcc0935d0",
+  "base_date": "2026-11-13T00:45:03+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/enrich_cards_test.dart",
+    "packages/tylog_core/test/enrich_equipment_test.dart",
+    "packages/tylog_core/test/enrich_review_lab_test.dart",
+    "packages/tylog_core/test/enrich_skipped_test.dart",
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich.dart"
+  ],
+  "text": "Task: no raw prefix matching against plain note pages.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/enrich_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

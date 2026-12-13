@@ -1,0 +1,32 @@
+{
+  "id": "t15-2aef85f",
+  "base": "fbc13429ba9769ec750c4f0035979ab87edb3c3b",
+  "solution": "2aef85f07e9b74ad25ab0cf908760e484bc66f66",
+  "base_date": "2026-11-12T22:37:10+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/loan_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/loan_accept_test.dart",
+    "packages/tylog_core/test/loan_due_test.dart",
+    "packages/tylog_core/test/loan_hint_test.dart",
+    "packages/tylog_core/test/loan_test.dart",
+    "packages/tylog_core/test/loan_usage_test.dart",
+    "packages/tylog_core/test/loan_views_test.dart",
+    "packages/tylog_core/test/scanner_base_files_test.dart",
+    "packages/tylog_core/test/scanner_cache_test.dart",
+    "packages/tylog_core/test/scanner_daily_date_test.dart",
+    "packages/tylog_core/test/scanner_entity_migration_test.dart",
+    "packages/tylog_core/test/scanner_kind_tags_test.dart",
+    "packages/tylog_core/test/scanner_legacy_tags_test.dart",
+    "packages/tylog_core/test/scanner_missing_image_test.dart",
+    "packages/tylog_core/test/scanner_note_property_test.dart",
+    "packages/tylog_core/test/scanner_task_mutation_test.dart",
+    "packages/tylog_core/test/scanner_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/loan.dart",
+    "packages/tylog_core/lib/src/scanner.dart"
+  ],
+  "text": "Task: loans are not work timers in the UI.\n\nBackground from the issue:\nW34.G2 running-clock consumers\n\n- Core applyTaskStatus one-clock rule: ordinary work clocks are exclusive; existing loan exemptions preserve concurrent loans and work in either start order. trackAsLoan starts its own loan interval directly. Returning through applyTaskStatus(..., 'done', ...) closes the interval.\n- Mobile running-task selector, bottom bar and quick-stop: select only ordinary running clocks; loan intervals never enter the work-timer stop/discard flow.\n- Mobile cross-note _stopOtherDoingTasks and editor beforeTaskDoing guard: stop/check ordinary clocks only, and skip enforcement when starting a loan. Same-note enforcement stays in the core writer.\n- Kanban doing column: retain loans as doing tasks, but do not claim a timer was stopped when a loan is started or when the only other clocks are loans.\n- TaskRow and rich-editor task strip: retain task status and completion controls; show an open loan's coarse out duration and due date, use the existing overdue color, and label its completion control Returned. The rich editor parses the loan property into the same shared strip. Ordinary task clocks retain seconds.\n- TaskClock: the bottom-bar timer remains a work timer and only receives the filtered selection.\n- Agenda, Today, overdue counts, and task notifications: include open loans as actionable tasks with due dates; these consumers use task status/date, not work-clock exclusivity. Completed loans drop out through existing done behavior.\n- Loan lists, history, equipment usage, loanOutFor and loanOutSinceText: retain loan clocks and intervals for out durations, history, and usage accounting.\n- Generic ClockEntry/runningClock and task clock writers: retain their semantics for loans; excluding them globally would break loan accounting. Status menus, board columns and editor status glyphs remain task-status controls, not selectors of the active work timer.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/loan_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

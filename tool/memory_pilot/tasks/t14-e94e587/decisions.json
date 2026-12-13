@@ -1,0 +1,150 @@
+[
+  {
+    "id": "d-dfaeb33d",
+    "commit": "dfaeb33da9a53424135dcfb58d8746e2a3fc4271",
+    "recorded_at": "2026-10-24T04:54:53+01:00",
+    "statement": "Mentions strip polish: tag chips open a remove menu, comment lines faint, one decision at a time",
+    "reason": "- Tapping a tag chip (not only its small x) offers \"Remove tag\"; on a phone   the x was missed and the word did nothing. - Typst comment lines (the // tylog:auto-entities marker) are drawn small and   faint in the editor; they never reach the PDF. Text and offsets unchanged. - A name already linked on its line gets no chip, whatever a stale index says   (a just-created page came back as \"+ name\" a",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "7d22027e738c8689"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-b86f6e9c",
+    "commit": "b86f6e9c609c7fee744374046b73ef819c1f6310",
+    "recorded_at": "2026-10-28T13:59:28+00:00",
+    "statement": "0.20.4+162: filing a typed marker word replaces it, no speech-recognition listing, CHANGELOG, version",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "23a114c9de00c648"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-90645b39",
+    "commit": "90645b398425911af74ffd52b0d94238395bce4b",
+    "recorded_at": "2026-11-04T13:56:27+00:00",
+    "statement": "Complete mention review decisions",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "53ac8f87cf948ee0"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-6fdcfc33",
+    "commit": "6fdcfc33a9ad9768a9d62e7810f5c0f210817e19",
+    "recorded_at": "2026-11-04T14:51:40+00:00",
+    "statement": "Enrich: never link a mention inside a Typst string or call argument",
+    "reason": "Accepting 'Angela' in Incoming put #tylog.ref-note(...) inside a task's text: \"...\" string; the note stopped compiling and the editor reverted every edit (A24: keyboard opens and closes).",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "665e379da1016b30"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-6a4af66a",
+    "commit": "6a4af66a1e21ed13ea70d9f533d203f1e1818e04",
+    "recorded_at": "2026-11-04T20:05:09+00:00",
+    "statement": "Index enrichment mention candidates",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "ca2c0da36d0529cb"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-74a5c624",
+    "commit": "74a5c6241426425fea7852b581cda37fe7c3bb88",
+    "recorded_at": "2026-11-05T18:07:17+00:00",
+    "statement": "Fix namespace migration preview candidates",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/namespace_plan.dart",
+        "sha": "7917a325c250c4cf"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/namespace_plan.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-9ed56536",
+    "commit": "9ed56536d538ab7872bfc281384e82b820a80825",
+    "recorded_at": "2026-11-12T21:33:14+00:00",
+    "statement": "persist skipped review lines",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "cca7eb7e49ba4edf"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_skipped.dart",
+        "sha": "0e20e647a16e42d5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/enrich_skipped.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

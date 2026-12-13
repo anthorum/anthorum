@@ -1,0 +1,142 @@
+[
+  {
+    "id": "d-0fb139ab",
+    "commit": "0fb139abf7ce734efead08d5ceda4485caa690d1",
+    "recorded_at": "2026-10-23T22:40:01+01:00",
+    "statement": "Links from the day log: a model lists mentions, TyLog resolves and learns",
+    "reason": "tool/enrich_worker.py (Mac LaunchAgent, ai.json tasks.enrich) asks any OpenAI-compatible server for the people, places, projects and topics in each day note and writes _system/enrich/mentions/<note>.json; it never edits notes. The app resolves mentions against entity pages with a naive-Bayes score over co-occurrence (entities, project, tags) and the per-device feedback ledger, writes sure links an",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "a751890700c0da4b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-8ccb5bdb",
+    "commit": "8ccb5bdb4f456b260db1c772ed35a8a72bcb7bbd",
+    "recorded_at": "2026-11-04T10:58:30+00:00",
+    "statement": "Enrich: existing note pages, Russian case forms, Cyrillic->Latin and surnames find people already in the vault",
+    "reason": "Pages imported or created as kind note were never candidates, so Incoming offered to create people who exist. Plain notes are a fallback only when no typed entity matches. tool/enrich_check.dart prints decisions read-only.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "08389a67ccf6f1fc"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-29c52327",
+    "commit": "29c52327fd0d5ef6c622d6e7fe876760c276b541",
+    "recorded_at": "2026-10-23T23:44:11+01:00",
+    "statement": "Markers: suggest filing journal lines under the user's own marker pages (fixit)",
+    "reason": "tasks.enrich.markers names marker pages. The worker shows the model up to 8 lines the user already filed under each (linked by id or title) and up to 4 they rejected, and returns lines that fit; validated against the line list and skipped when the line already carries the marker. The strip offers \"fixit? <line>\": a tap puts the link after the list marker and time, the way the user writes it, and k",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "6fa6bf29c303c2ca"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-5de97ada",
+    "commit": "5de97ada1456322d18dff0ff4ca63c9d5f36146b",
+    "recorded_at": "2026-11-04T13:27:49+00:00",
+    "statement": "Enrich: note pages compete unless a typed entity matches exactly ('Angela' finds the boss)",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "63d9c2e8b99faa13"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-1e32b872",
+    "commit": "1e32b8726170886f154de32f1b0ac6036d4c9afa",
+    "recorded_at": "2026-10-24T11:28:07+01:00",
+    "statement": "Markers are discovered: pages that start at least 5 journal lines in the past year",
+    "reason": "No list to maintain: the worker counts which pages the user puts at the start of lines (\"- 21:50 @fixit ...\", \"@\u041a\u0443\u043f\u0438\u0442\u044c ...\", \"@\u0422\u0440\u0430\u0442\u044b ...\"), most used first, up to 12 used within a year, 4 examples each when there are many. tasks.enrich.markers still overrides. A link to a page that does not exist yet counts too and is inserted by name. Inline mentions are not filings. On the real vault: \u041a\u0443\u043f\u0438\u0442\u044c, ta",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "50d349bcff8e2ed5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-002f7863",
+    "commit": "002f78635ef475bc67a3eb12ae590d554d127b6e",
+    "recorded_at": "2026-11-06T18:21:59+00:00",
+    "statement": "KG11b: app reads cluster snapshot; Incoming lists cluster proposals with Accept/Reject and Recluster now",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "sha": "21f11c07cd27a74d"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-af5d0f72",
+    "commit": "af5d0f7258bfddbca11317fc6e95321af53f5f74",
+    "recorded_at": "2026-10-07T11:59:28+01:00",
+    "statement": "Index pass no longer reads sync revision envelopes as Typst compile inputs",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "9dd4228606ceb6b3"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

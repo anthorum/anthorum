@@ -1,0 +1,16 @@
+{
+  "id": "t05-04b4e22",
+  "base": "419327bd6f4e469e4f7b99688401604debab455f",
+  "solution": "04b4e22dd32a06e9590d904a212b1365bbb43310",
+  "base_date": "2026-11-11T22:19:57+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/article_links_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/article_links_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/article_links.dart"
+  ],
+  "text": "Task: linkArticle falls back to URL host for blank title.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/article_links_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}
