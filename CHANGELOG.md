@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- User journey diagrams: a Mermaid `journey` (a title, sections, and steps written `Task: score: people`) draws as a board with one box per section and each step placed as high as its score, from red (1) to green (5), with a line through the steps. It works on the board, in notes, in the PDF and in `tylog export`, and a long journey splits between sections when printed.
+
 ### Fixed
 
 - Incoming no longer suggests merging graph topics that have nothing in common (like `unsloth` with `ошибка`). Two tags now group only when they share a real part of their notes, not just three notes by chance, and a single tag joining a topic no longer asks for a decision. Topic cards are two short lines with accept and reject icons. The first cluster run after the update regroups once without cards.

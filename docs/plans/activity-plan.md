@@ -3415,7 +3415,7 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [ ] DL.8 family tree in a note: board file or entity call; with the family tree thread
 - [ ] DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
 - [ ] DL.10 mind maps on both sides of the root (half the height, readable in print)
-- [ ] DL.11 user journey (`journey`) diagram type
+- [x] DL.11 user journey (`journey`): `parseMermaidJourney` (title, sections, `task: score: actors`), `journeyBoard` (section frames side by side, step height by score, colour red→green via card `color`, now also tinted on the whiteboard by `cardTint`), layout rules in CI, frame `diagram_journey`; compact print never cuts through a frame
 - [ ] DL.6 `subgraph` and `A & B` are refused by the parser
 - [ ] DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
 

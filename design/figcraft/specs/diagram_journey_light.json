@@ -1,0 +1,411 @@
+{
+ "name": "User journey board · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "slot": 46,
+ "source": "lib/widgets/whiteboard.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "My working day",
+   "actions": [
+    "add",
+    "crop_square",
+    "link",
+    "print",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 720,
+   "c": []
+  }
+ ],
+ "overlay": [
+  {
+   "x": 9,
+   "y": 55,
+   "node": {
+    "t": "col",
+    "name": "Section Go to work",
+    "w": 198,
+    "h": 174,
+    "bg": "surfaceContainer",
+    "border": "outlineVariant",
+    "radius": "small",
+    "c": []
+   }
+  },
+  {
+   "x": 13,
+   "y": 59,
+   "node": {
+    "t": "text",
+    "v": "Go to work",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 218,
+   "y": 55,
+   "node": {
+    "t": "col",
+    "name": "Section Go home",
+    "w": 133,
+    "h": 174,
+    "bg": "surfaceContainer",
+    "border": "outlineVariant",
+    "radius": "small",
+    "c": []
+   }
+  },
+  {
+   "x": 221,
+   "y": 59,
+   "node": {
+    "t": "text",
+    "v": "Go home",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 71,
+   "y": 85,
+   "node": {
+    "t": "box",
+    "w": 5,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 75,
+   "y": 86,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 61,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 76,
+   "y": 146,
+   "node": {
+    "t": "box",
+    "w": 5,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 136,
+   "y": 146,
+   "node": {
+    "t": "box",
+    "w": 5,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 140,
+   "y": 147,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 62,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 141,
+   "y": 208,
+   "node": {
+    "t": "box",
+    "w": 5,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 200,
+   "y": 208,
+   "node": {
+    "t": "box",
+    "w": 12,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 211,
+   "y": 86,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 123,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 212,
+   "y": 85,
+   "node": {
+    "t": "box",
+    "w": 12,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 279,
+   "y": 85,
+   "node": {
+    "t": "box",
+    "w": 5,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 283,
+   "y": 86,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 284,
+   "y": 85,
+   "node": {
+    "t": "box",
+    "w": 5,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 16,
+   "y": 72,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Make tea",
+    "width": 55,
+    "height": 27,
+    "props": {
+     "fill": "#C9DEC9",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 16,
+   "y": 72,
+   "node": {
+    "t": "col",
+    "name": "Card Make tea",
+    "w": 55,
+    "h": 27,
+    "pad": "s4",
+    "c": [
+     {
+      "t": "text",
+      "v": "Make tea",
+      "style": "labelSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "5/5 · Me",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 81,
+   "y": 134,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Go upstairs",
+    "width": 55,
+    "height": 27,
+    "props": {
+     "fill": "#F6E3BD",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 81,
+   "y": 134,
+   "node": {
+    "t": "col",
+    "name": "Card Go upstairs",
+    "w": 55,
+    "h": 27,
+    "pad": "s4",
+    "c": [
+     {
+      "t": "text",
+      "v": "Go upstairs",
+      "style": "labelSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "3/5 · Me",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 146,
+   "y": 195,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Do work",
+    "width": 55,
+    "height": 27,
+    "props": {
+     "fill": "#EDC8C8",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 146,
+   "y": 195,
+   "node": {
+    "t": "col",
+    "name": "Card Do work",
+    "w": 55,
+    "h": 27,
+    "pad": "s4",
+    "c": [
+     {
+      "t": "text",
+      "v": "Do work",
+      "style": "labelSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "1/5 · Me, Cat",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 224,
+   "y": 72,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Go downstairs",
+    "width": 55,
+    "height": 27,
+    "props": {
+     "fill": "#C9DEC9",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 224,
+   "y": 72,
+   "node": {
+    "t": "col",
+    "name": "Card Go downstairs",
+    "w": 55,
+    "h": 27,
+    "pad": "s4",
+    "c": [
+     {
+      "t": "text",
+      "v": "Go downstairs",
+      "style": "labelSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "5/5 · Me",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 289,
+   "y": 72,
+   "node": {
+    "t": "raw",
+    "type": "rectangle",
+    "name": "Tint Sit down",
+    "width": 55,
+    "height": 27,
+    "props": {
+     "fill": "#C9DEC9",
+     "stroke": "outline",
+     "strokeWeight": 1,
+     "cornerRadius": 8
+    }
+   }
+  },
+  {
+   "x": 289,
+   "y": 72,
+   "node": {
+    "t": "col",
+    "name": "Card Sit down",
+    "w": 55,
+    "h": 27,
+    "pad": "s4",
+    "c": [
+     {
+      "t": "text",
+      "v": "Sit down",
+      "style": "labelSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "5/5 · Me",
+      "style": "labelSmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -23,7 +23,7 @@
 // Returns (tiles: blocks in board units, sheets: lists of (index, dx, dy) in
 // pt), or none when a block is wider than a sheet. `w` x `h` is the sheet in
 // pt, `k` the scale.
-#let flow(b, nodes, edges, by-id, down, w, h, k) = {
+#let flow(b, nodes, edges, by-id, down, w, h, k, frames: ()) = {
   let (lo, hi) = if down { (b.y0, b.y1) } else { (b.x0, b.x1) }
   let (room, depth) = if down { (w, h) } else { (h, w) }
   let spans = nodes.map(n => span(n, down)).sorted(key: s => s.at(0))
@@ -35,13 +35,24 @@
     }
     reach = if reach == none { s.at(1) } else { calc.max(reach, s.at(1)) }
   }
+  // Between two frames is a gap too.
+  for f in frames {
+    let e = if down { f.y + f.h } else { f.x + f.w }
+    if spans.all(s => not (s.at(0) < e + 2 and e + 2 < s.at(1))) { gaps.push(e + 2) }
+  }
   let mid(n) = { let s = span(n, down); (s.at(0) + s.at(1)) / 2 }
   let ends = edges.map(e => {
     let a = by-id.at(e.at("from"), default: none)
     let z = by-id.at(e.at("to"), default: none)
     if a == none or z == none { none } else { (mid(a), mid(z)) }
   }).filter(e => e != none)
-  let crossing(p) = ends.filter(e => (e.at(0) - p) * (e.at(1) - p) < 0).len()
+  // Lines crossing a cut, and a heavy cost for cutting through a frame
+  // (a journey section, a group), so blocks keep frames whole.
+  let fspan(f) = if down { (f.y, f.y + f.h) } else { (f.x, f.x + f.w) }
+  let crossing(p) = ends.filter(e => (e.at(0) - p) * (e.at(1) - p) < 0).len() + 100 * frames.filter(f => {
+    let (a, z) = fspan(f)
+    a < p and p < z
+  }).len()
   // A block's across extent: its nodes and the bends of lines inside it.
   let extent(u0, u1) = {
     let mine = nodes.filter(n => { let m = mid(n); m >= u0 and m <= u1 })
@@ -56,6 +67,15 @@
           v0 = calc.min(v0, pv)
           v1 = calc.max(v1, pv)
         }
+      }
+    }
+    // Frames that lie in the block show whole.
+    for f in frames {
+      let (a, z) = fspan(f)
+      if a >= u0 - 1 and z <= u1 + 1 {
+        let (c, d) = if down { (f.x, f.x + f.w) } else { (f.y, f.y + f.h) }
+        v0 = calc.min(v0, c)
+        v1 = calc.max(v1, d)
       }
     }
     (v0 - 6, v1 + 6)
