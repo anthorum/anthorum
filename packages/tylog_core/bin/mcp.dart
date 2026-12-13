@@ -207,31 +207,9 @@ const _tools = [
     },
   },
   {
-    'name': 'remember',
-    'description':
-        'Propose a durable fact for agent memory (a convention, a gotcha, a decision about code). Cite the code it is about as owner/name:path or owner/name:path#declaration (the repo map\'s commit is added), or a note as note:<id>. The fact stays proposed until the user accepts it; recall only returns accepted facts.',
-    'inputSchema': {
-      'type': 'object',
-      'properties': {
-        'statement': {'type': 'string', 'minLength': 1, 'maxLength': 500},
-        'reason': {'type': 'string'},
-        'cites': {
-          'type': 'array',
-          'items': {'type': 'string'},
-        },
-        'source': {
-          'type': 'string',
-          'description': 'Work-log note ID, pull request link or transcript',
-        },
-        'agent': {'type': 'string', 'minLength': 1},
-      },
-      'required': ['statement', 'agent'],
-    },
-  },
-  {
     'name': 'recall',
     'description':
-        'Agent memory: accepted facts matching the query, each checked against the saved repo map (ok, changed, broken, stale; check changed or stale facts before use, never rely on broken ones), then matching notes, then the repository overview when repo is given. Call it before working on a repository.',
+        'Agent memory, read only: decisions the user accepted that match the query, each with its reason and citations checked against the saved repo map (same: cited source byte-identical to when it was decided; changed: re-check the decision against the code; missing: cited file, declaration or note gone; unchecked: no map). Then the decision records (ADRs) in the repository, matching notes, and the repository overview when repo is given. Call it before working on a repository.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -263,7 +241,7 @@ Log your work: when you finish a piece of work (a change, a fix, a decision, a m
 Keep it short and factual. Never write personal or family names, or other private details, in a log entry.
 The entry is linked from that day's daily page; the page is created if it does not exist.
 
-Memory: before working on a repository, call recall with the task and the repository. Facts marked changed or stale may be out of date: check the cited code before relying on them; never rely on broken ones. When you learn something durable that a later agent would otherwise rediscover (a convention, a gotcha, a decision), propose it once with remember, citing the code or note it is about.''';
+Memory: before working on a repository, call recall with the task and the repository. It returns decisions the user accepted, with why and what supports them. A decision marked changed or missing still needs checking against the current code or a test before you rely on it; changed code may break a decision without cancelling it.''';
 
 Future<void> serveMcp(
   Directory root,
@@ -346,7 +324,15 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
   }
   final name = params['name'];
   final args = params['arguments'] as Map;
-  if (name == 'remember') return _remember(root, args, reply);
+  if (name == 'remember') {
+    // Off during the pilot (ADR 0009): decisions come from the user, through
+    // `tylog facts add`, until the measurement shows agent proposals help.
+    return reply(
+      'remember is off during the memory pilot; tell the user the decision '
+      'instead, so they can record it with tylog facts add.',
+      error: true,
+    );
+  }
   if (name == 'recall') return _recall(root, args, reply);
   if (name == 'short_commands') {
     final commands = await loadShortCommands(LocalVaultStorage(root));
@@ -400,6 +386,12 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
   }
   if (name == 'upsert_record') {
     final kind = args['kind'], id = args['id'], title = args['title'];
+    if (kind == factKind && !identical(params['trusted'], _factWrite)) {
+      return reply(
+        'Fact records are written only by the user (tylog facts add).',
+        error: true,
+      );
+    }
     final owner = args['owner'], properties = args['properties'];
     final body = args['body'];
     final identifier = RegExp(r'^[a-z0-9][a-z0-9._-]{0,79}$');
@@ -1464,12 +1456,25 @@ Future<List<AgentFact>> _loadFacts(Directory root) async {
   return facts;
 }
 
-Future<Object> _remember(Directory root, Map args, _Reply reply) async {
-  final statement = args['statement'], reason = args['reason'];
-  final cites = args['cites'], source = args['source'], agent = args['agent'];
+/// Lets [writeFactRecord] through `upsert_record`'s refusal of fact
+/// records; JSON from a client can never be this object.
+final _factWrite = Object();
+
+/// Writes a new fact record (ADR 0009) and returns its id, or throws a
+/// [FormatException] with a reason a person can act on. Code citations are
+/// pinned to the saved map's commit and the cited file's content hash; a
+/// citation the map does not know is refused.
+Future<String> writeFactRecord(
+  Directory root, {
+  required String statement,
+  String? reason,
+  List<String> cites = const [],
+  String? source,
+  required String agent,
+}) async {
   final controls = RegExp(r'[\x00-\x1f\x7f-\x9f]');
-  bool line(Object? v, {int max = 2000}) =>
-      v is String &&
+  bool line(String? v, {int max = 2000}) =>
+      v != null &&
       v.trim().isNotEmpty &&
       v.length <= max &&
       !controls.hasMatch(v);
@@ -1477,20 +1482,17 @@ Future<Object> _remember(Directory root, Map args, _Reply reply) async {
       !line(agent, max: 80) ||
       (reason != null && !line(reason)) ||
       (source != null && !line(source)) ||
-      (cites != null &&
-          (cites is! List ||
-              cites.length > 20 ||
-              cites.any((c) => !line(c, max: 400))))) {
-    return reply('Invalid arguments', error: true);
+      cites.length > 20 ||
+      cites.any((c) => !line(c, max: 400))) {
+    throw const FormatException('Invalid statement, reason, source or cite');
   }
   final parsed = <FactCitation>[];
-  for (final text in (cites as List? ?? const []).cast<String>()) {
+  for (final text in cites) {
     final cite = FactCitation.parse(text);
     if (cite == null) {
-      return reply(
+      throw FormatException(
         'Cannot read citation "$text". Use owner/name:path, '
         'owner/name:path#declaration or note:<id>.',
-        error: true,
       );
     }
     parsed.add(cite);
@@ -1499,58 +1501,71 @@ Future<Object> _remember(Directory root, Map args, _Reply reply) async {
     for (final c in parsed)
       if (!c.isNote) c.repo!.toLowerCase(),
   });
-  final pinned = <String>[];
+  final pinned = <String>[], shas = <String>[];
   for (final cite in parsed) {
     if (cite.isNote) {
       pinned.add('$cite');
+      shas.add('');
       continue;
     }
     final map = maps[cite.repo!.toLowerCase()];
     final full = cite.pinned(map?.commit);
-    if (map != null && checkCodeCitation(full, map) == FactCheck.broken) {
-      return reply(
+    if (map != null && checkCodeCitation(full, map) == FactCheck.missing) {
+      throw FormatException(
         '$cite is not in the repo map of ${cite.repo}'
         '${map.commit == null ? '' : ' at ${map.commit}'}: '
         'check the path and declaration name.',
-        error: true,
       );
     }
     pinned.add('$full');
+    shas.add(
+      map?.files.where((f) => f.path == cite.path).firstOrNull?.sha ?? '',
+    );
   }
   final now = DateTime.now().toUtc();
-  final id = newFactId(statement as String, now);
+  final id = newFactId(statement, now);
   final title = statement.trim().length <= 120
       ? statement.trim()
       : '${statement.trim().substring(0, 119)}…';
   final result = await callMcpTool(root, {
     'name': 'upsert_record',
+    'trusted': _factWrite,
     'arguments': {
       'kind': factKind,
       'id': id,
       'title': title,
-      'owner': (agent as String).trim(),
+      'owner': agent.trim(),
       'properties': {
         'statement': statement.trim(),
-        if (reason != null) 'reason': (reason as String).trim(),
+        'reason': ?reason?.trim(),
         if (pinned.isNotEmpty) 'cites': pinned,
-        if (source != null) 'source': (source as String).trim(),
-        'status': 'proposed',
+        if (shas.any((s) => s.isNotEmpty)) 'cite_shas': shas,
+        'source': ?source?.trim(),
         'agent': agent.trim(),
         'recorded_at': now.toIso8601String(),
       },
     },
   });
-  if (result is Map && result['isError'] == true) return result;
-  return reply(
-    jsonEncode({
-      'id': id,
-      'status': 'proposed',
-      'cites': pinned,
-      'note':
-          'Saved as a proposal; recall returns it once the user accepts it.',
-    }),
-  );
+  if (result is Map && result['isError'] == true) {
+    throw FormatException(
+      ((result['content'] as List).single as Map)['text'] as String,
+    );
+  }
+  return id;
 }
+
+/// Human decisions on facts, oldest first.
+Future<List<FactDecision>> loadFactDecisions(Directory root) async {
+  final file = File('${root.path}/$factDecisionsPath');
+  if (await FileSystemEntity.type(file.path, followLinks: false) !=
+      FileSystemEntityType.file) {
+    return [];
+  }
+  return parseFactDecisions(await file.readAsString());
+}
+
+/// Every fact record in the vault.
+Future<List<AgentFact>> loadFactRecords(Directory root) => _loadFacts(root);
 
 Future<Object> _recall(Directory root, Map args, _Reply reply) async {
   final query = args['query'], repo = args['repo'], budget = args['budget'];
@@ -1565,13 +1580,17 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
   final repoKey = ref == null ? null : '${ref.owner}/${ref.name}'.toLowerCase();
   try {
     final facts = await _loadFacts(root);
+    final decisions = await loadFactDecisions(root);
     final maps = await _loadRepoMaps(root);
+    final status = {for (final f in facts) f.id: factStatus(f, decisions)};
     final accepted = facts
-        .where((f) => f.status == 'accepted')
+        .where((f) => status[f.id] == 'accepted')
         .where((f) => repoKey == null || f.repos.contains(repoKey))
         .where((f) => f.matches(text))
         .toList();
-    final proposed = facts.where((f) => f.status == 'proposed').length;
+    final waiting = facts
+        .where((f) => status[f.id] == 'proposed' || status[f.id] == 'edited')
+        .length;
     // One pass over the notes: ids (for note citations) and query matches.
     final ids = <String>{};
     final hits = <({String id, String title, String path})>[];
@@ -1613,46 +1632,14 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
         }
       }
     }
-    final seenFile = File('${root.path}/$factsSeenPath');
-    var seen = <String, String>{};
-    if (await seenFile.exists()) {
-      try {
-        seen = (jsonDecode(await seenFile.readAsString()) as Map)
-            .cast<String, String>();
-      } catch (_) {}
-    }
-    final now = DateTime.now().toUtc();
-    final today = now.toIso8601String().substring(0, 10);
     final verdicts = {
       for (final f in accepted)
-        f.id: verifyFact(
-          f,
-          maps: maps,
-          noteExists: ids.contains,
-          seen: DateTime.tryParse(seen[f.id] ?? ''),
-          now: now,
-        ),
+        f.id: verifyFact(f, maps: maps, noteExists: ids.contains),
     };
     accepted.sort((a, b) {
       final r = verdicts[a.id]!.rank.compareTo(verdicts[b.id]!.rank);
       return r != 0 ? r : a.id.compareTo(b.id);
     });
-    var touched = false;
-    for (final f in accepted) {
-      if (verdicts[f.id]!.label == 'ok' && seen[f.id] != today) {
-        seen[f.id] = today;
-        touched = true;
-      }
-    }
-    if (touched) {
-      await seenFile.parent.create(recursive: true);
-      await LocalVaultStorage(root).writeBytes(
-        factsSeenPath,
-        utf8.encode(
-          '${jsonEncode(Map.fromEntries(seen.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))}\n',
-        ),
-      );
-    }
     final out = StringBuffer();
     var full = false;
     void add(String line) {
@@ -1670,27 +1657,70 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
       '${repo == null ? '' : ' in $repo'}:',
     );
     if (accepted.isEmpty) {
-      add('No accepted facts match.');
+      add('No accepted decisions match.');
     } else {
-      add('Facts (accepted, checked against the repo map):');
+      add(
+        'Decisions the user accepted (sources checked against the repo map):',
+      );
       for (final f in accepted) {
         final v = verdicts[f.id]!;
-        final cites = f.cites.isEmpty && f.badCites.isEmpty
-            ? ''
-            : ' — ${[...f.cites.map((c) => '$c'), ...f.badCites].join(', ')}';
-        final note = switch (v.label) {
-          'broken' =>
-            ' (cited code or note is gone: do not rely on this; ${v.checks.entries.where((e) => e.value == FactCheck.broken).map((e) => e.key).join(', ')})',
-          'changed' =>
-            ' (cited code changed since the fact was written: check before use)',
-          'unchecked' => ' (no repo map to check against)',
-          _ => v.stale ? ' (not verified for 28 days: check before use)' : '',
-        };
-        add('- [${v.tag}] ${f.statement}$cites · ${f.id}$note');
+        add('- [${v.label}] ${f.statement} · ${f.id}');
+        if (f.reason != null) add('  why: ${f.reason}');
+        for (final entry in v.checks.entries) {
+          add('  ${entry.value.name}: ${entry.key}');
+        }
+        switch (v.label) {
+          case 'changed':
+            add(
+              '  The cited code changed since this was decided: check that '
+              'the decision still holds (read the code or run a test).',
+            );
+          case 'missing':
+            add(
+              '  A cited source is gone: do not apply this until the code '
+              'or the user confirms it.',
+            );
+          case 'unchecked':
+            add('  No repo map to check against.');
+        }
       }
     }
-    if (proposed > 0) {
-      add('Proposed, not yet accepted: $proposed (not returned as memory).');
+    if (waiting > 0) {
+      add('Not yet decided by the user: $waiting (not returned as memory).');
+    }
+    final map = repoKey == null ? null : maps[repoKey];
+    if (map != null) {
+      final records = [
+        for (final f in map.files)
+          if (RegExp(
+            r'^docs/(adr|decisions)/[^/]+\.(md|typ)$',
+          ).hasMatch(f.path))
+            (
+              path: f.path,
+              title:
+                  f.defs.where((d) => d.kind == 'heading').firstOrNull?.name ??
+                  f.path,
+            ),
+      ]..sort((a, b) => a.path.compareTo(b.path));
+      final shown = words.isEmpty
+          ? records
+          : records
+                .where(
+                  (r) =>
+                      words.any(r.title.toLowerCase().contains) ||
+                      words.any(r.path.toLowerCase().contains),
+                )
+                .toList();
+      if (shown.isNotEmpty) {
+        add(
+          'Decision records in ${map.repo} @ ${(map.commit ?? '').padRight(7).substring(0, 7).trim()} '
+          '(read before changing related code):',
+        );
+        for (final r in shown.take(30)) {
+          add('- ${r.path}: ${r.title}');
+        }
+        if (shown.length > 30) add('- … ${shown.length - 30} more');
+      }
     }
     if (hits.isNotEmpty) {
       hits.sort((a, b) => b.path.compareTo(a.path));
@@ -1701,7 +1731,6 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
       if (hits.length > 20) add('- … ${hits.length - 20} more (use search)');
     }
     if (repoKey != null && !full) {
-      final map = maps[repoKey];
       if (map == null) {
         add('No repo map for $repo.');
       } else {

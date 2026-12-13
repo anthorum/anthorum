@@ -1,6 +1,6 @@
 # Tylog-Agent-Memo
 
-> **2026-12-13: build order replaced.** Andre chose the verify-first slice (`docs/adr/0009-agent-memory-verify-first.md`, research `docs/research/2026-12-13-agent-memory-foundation.md`): fact records that cite pinned code, MCP `remember` and `recall` with verify-on-read, then a three-arm measurement on past tasks. Tasks AMS.1-AMS.6 in `docs/plans/activity-plan.md`. Phases B, D, E, G and H below are deferred until that measurement or a real task needs them; the principles, research and gates in this memo still apply when they return.
+> **2026-12-13: build order replaced.** Andre chose the verify-first slice (`docs/adr/0009-agent-memory-verify-first.md`, research `docs/research/2026-12-13-agent-memory-foundation.md`): fact records that cite pinned code, MCP `remember` and `recall` with verify-on-read, then a three-arm measurement on past tasks. Tasks AMS.1-AMS.6 in `docs/plans/activity-plan.md`. Phases A-I below stay as options, not commitments; the principles, research and gates in this memo still apply when one is taken up. Revised the same day after Andre's review: decisions are human-signed (hash of exact text), citations are checked by content hash, no age-based expiry, `remember` off for the pilot, four-arm pilot (ADR 0009, Revision).
 
 ## Context
 TyLog grows from a personal second brain into one reproducible knowledge system with three sources of knowledge:

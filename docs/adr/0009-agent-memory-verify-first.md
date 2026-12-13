@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-13
+- Revised 2026-12-13 after Andre's review (see "Revision" below).
 - Replaces the build order of `docs/plans/2026-12-09-tylog-agent-memo/README.md` (phases AM.A-AM.I). Its principles and research stay.
 
 ## Context
@@ -31,3 +32,23 @@ On 2026-12-13 Andre chose the smaller verify-first slice over keeping the nine p
 - The memo's research, security review (reader sets, origin trust) and gates still apply when phase G returns; the fact record keeps `agent` and `source` so those labels can be added later.
 - Facts that cite notes, not code, are only checked for existence of the note.
 - The repo map keeps no per-file content hash, so `changed` is coarse: it can flag a fact whose file changed in a way that does not touch the fact.
+
+## Revision 2026-12-13: decisions, human-signed, checked by content
+
+Andre reviewed the first version (his note "TyLog: проверка памяти проекта", 2026-12-13) and found holes, confirmed in the code:
+
+- An agent could call `upsert_record` with `kind: fact, status: accepted`; "accepted" was a property anyone could write, not a human decision.
+- The repo map's change list compares lines, declarations and imports only: `int retries() => 3;` → `0` counted as 0 changed files, so "ok" could hide a changed body.
+- Copilot's expiry is 90 days by default (7-180), and reading does not extend it; the first version said 28 days with refresh on read. Age is not a reason to retire a decision.
+- The question is "why was this decided, what supports it, does it still apply here?". A code change can break a decision without cancelling it; an episode is evidence, not a rule.
+
+Changes, chosen by Andre the same day:
+
+1. **Acceptance is a human decision row.** `tylog facts accept|retract|supersede` and `tylog facts add` append `{at, fact, decision, hash, by: human}` to `_system/decisions/facts.jsonl`. The hash is sha256 over statement, reason, citations and the cited files' content hashes. A fact counts as accepted only when the latest row accepted that exact content; after any edit it is `edited` and leaves memory until decided again. The record's own `status` property is never read. No MCP tool writes this file, and `upsert_record` refuses `kind: fact`.
+2. **Checked by content, not by change lists.** Repo maps carry a 16-hex sha1 per file (`repoMapRules` 3; older maps rebuild on Update), and the change list compares those hashes. A fact stores `cite_shas` beside `cites`. `recall` labels each citation `same` (byte-identical to when it was decided), `changed` (re-check against the code or a test; not revoked), `missing` (file, declaration or note gone) or `unchecked` (no map).
+3. **No age-based state.** `stale` and `_system/derived/facts-seen.json` are gone.
+4. **`remember` is off for the pilot.** It is not listed, and a call is refused with a pointer to the user. Decisions come from the user (`tylog facts add`) and from the repository's decision records: `recall` with `repo` lists `docs/adr/*` and `docs/decisions/*` titles from the map. Agent proposals return only if the pilot shows they help.
+5. **Pilot design (replaces decision 6).** 20-30 past tasks with executable checks, one project (TyLog). Arms: A project instructions only; B + repo map; C + accepted decisions without source checks (run isolated); D + accepted decisions with checks. One fixed candidate set for C and D; same model, budget and checks; no future commits, the final PR, its log entry or any record that answers the task; repeated runs, per-task analysis; stale, irrelevant and still-true decisions included. Stop rules committed first: do not extend if checks do not reduce harm or erase the gain, or manual review does not pay. Measures: resolved, rescued, harmed, input and output tokens, steps, human minutes. A pilot, not proof of effect.
+6. **Memo phases A-I stay as options**, not commitments and not cancelled.
+7. **Raw dialogs are never stored in synced folders** (`_system/` syncs, including any `private` subfolder); work-log entries keep only links (PR, transcript path).
+8. **Scope.** The coding pilot does not test the thesis research question (cost of correct loan and return registration with manual review); it is separate engineering evidence. The novelty claim stays "none documented in the sources read"; no comparative run backs it.

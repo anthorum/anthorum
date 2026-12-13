@@ -93,23 +93,23 @@ Without a vault (for example a cloud session) it does nothing.
 | `incoming_list` | None | Returns vault notes with new attention, sorted by path, with `id`, `title`, `path`, `kind`, and `date` (which may be null). |
 | `propose_mention` | `id`: unique daily note ID; `surface`: non-empty single-line text; `type`: person, place, organization, project, or event; `line`: 1-based line number | Queues a mention present on that line in the Incoming suggestions sidecar and records a decision. Returns the note and proposal paths. |
 | `repo_map` | None; optional `repo` (`owner/name` or a GitHub URL), `area`, `budget` (200-40000 characters, default 6000) | Without `repo`, lists repositories mapped in the app (`_system/derived/repo-map@1/`). With `repo`, a plain overview: what changed since the previous pin (when there was one), areas and what each imports, the most imported files with their declarations, outside packages. With `area`, that area's files and declarations. |
-| `remember` | `statement`, `agent`; optional `reason`, `cites` (list), `source` | Proposes an agent memory fact (ADR 0009) as `notes/records/fact/<id>.typ` with status `proposed`. Citations are `owner/name:path`, `owner/name:path#declaration` (the repo map's commit is added) or `note:<id>`; a citation the saved repo map does not know is refused. |
-| `recall` | None; optional `query`, `repo` (`owner/name`), `budget` (500-40000 characters, default 6000) | Agent memory: accepted facts matching every query word, each checked against the saved repo map and labelled `ok`, `changed` (code moved on since the fact's commit), `broken` (file, declaration or note gone), `stale` (not verified for 28 days) or `unchecked` (no map); then the number of proposals, matching notes, and the repo map overview for `repo`. A fact that checks out is recorded in `_system/derived/facts-seen.json` once a day. |
+| `recall` | None; optional `query`, `repo` (`owner/name`), `budget` (500-40000 characters, default 6000) | Agent memory, read only (ADR 0009): decisions the user accepted that match every query word, with reason and each citation labelled `same` (cited source byte-identical to when it was decided), `changed` (re-check against the code), `missing` (file, declaration or note gone) or `unchecked` (no map); then how many wait for a decision, the repository's decision records (`docs/adr`, `docs/decisions`) from its map, matching notes, and the repo map overview for `repo`. `remember` is off during the pilot. |
 | `short_commands` | None | Returns the extensions' short commands (ADR 0005) as JSON objects with `name`, `help`, `writes`, optional `example`, and `extension`. Built-ins plus installed packs. To use one, write its `writes` text into a line, for example with `daily_append`. |
 | `health_report` | Optional `refresh`: boolean | Returns the latest dated report from `_system/health/` as JSON. Set `refresh` to `true` to scan the vault and generate a fresh report. |
 
-### Agent memory facts
+### Agent memory decisions
 
-Facts are owned records of kind `fact` (ADR 0009): `statement`, `reason`, `cites`, `source`, `status` (`proposed`, `accepted`, `superseded`, `retracted`), `agent`, `recorded_at`, and after a human decision `decided_by`, `decided_at`, `last_verified`. Agents only propose; the user decides on the command line:
+A decision is an owned record of kind `fact` (ADR 0009): `statement`, `reason`, `cites`, `cite_shas` (content hash of each cited file), `source`, `agent`, `recorded_at`. Only the user writes and decides them; each decision is a row in `_system/decisions/facts.jsonl` with the sha256 of the exact text and citations, so an edit takes the record out of memory until it is decided again. `upsert_record` refuses `kind: fact`.
 
 ```bash
-tylog facts <vault>                      # proposed facts, with citations and source
-tylog facts <vault> --status all
-tylog facts <vault> accept <fact-id>     # or retract / supersede
-tylog recall <vault> sync merge --repo berlogabob/TypstSeq
+tylog facts <vault> add "Retries stay at 3" --reason "The server rate-limits" \
+  --cite berlogabob/TypstSeq:lib/sync/retry.dart#retries --cite note:<id>
+tylog facts <vault> --status all           # proposed, edited, accepted, retracted, superseded
+tylog facts <vault> accept|retract|supersede <fact-id>
+tylog recall <vault> retries --repo berlogabob/TypstSeq
 ```
 
-The server's `initialize` instructions ask agents to call `recall` before working on a repository and to `remember` durable findings.
+The server's `initialize` instructions ask agents to call `recall` before working on a repository.
 
 ### `upsert_record`
 
