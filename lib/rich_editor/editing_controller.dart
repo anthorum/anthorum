@@ -182,6 +182,11 @@ class TyLogEditingController extends TextEditingController {
   final Map<String, Future<Uint8List?>> _imageCache = {};
   double? imageContentWidth;
 
+  /// Width of a text line in the editor (inside its insets, in both the
+  /// whole-document and the windowed field). Lets an inline chip wrap in
+  /// the room left on its line. Falls back to [imageContentWidth].
+  double? lineWidth;
+
   /// Renders an audio attachment as a player card; set once by the app shell.
   /// Null keeps the plain chip (tests, read-only previews).
   static Widget Function(String assetPath, String label)? audioBuilder;
@@ -1829,7 +1834,7 @@ class TyLogEditingController extends TextEditingController {
     required TextStyle style,
     required String label,
   }) {
-    final width = imageContentWidth;
+    final width = lineWidth ?? imageContentWidth;
     if (width == null || width <= 0 || prefix.isEmpty) return null;
     if (prefix.any((span) => span is! TextSpan)) return null;
     final scaler = MediaQuery.textScalerOf(context);
