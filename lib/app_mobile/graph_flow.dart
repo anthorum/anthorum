@@ -268,6 +268,13 @@ extension _GraphFlow on _HomeScreenState {
                         _atlas = _atlas.copyWith(map: 'local');
                         _graphFocusPath = path;
                       });
+                    } else if (path.startsWith(repoNodePrefix)) {
+                      // A repository hub opens the repository's map.
+                      final slug = path.substring(repoNodePrefix.length);
+                      if (parseGitHubRepo('https://github.com/$slug')
+                          case final repo?) {
+                        unawaited(_openRepoMap(repo));
+                      }
                     } else {
                       unawaited(_openPath(path));
                     }

@@ -80,13 +80,13 @@ void main() {
     expect(find.textContaining('Commit abcdef0 · 4 files'), findsOneWidget);
     expect(find.byKey(const Key('repo-area-graph')), findsOneWidget);
     expect(find.text('Update to latest commit'), findsOneWidget);
-    // Tapping the first area on the circle (top centre) opens its file list.
-    final graph = tester.getTopLeft(find.byKey(const Key('repo-area-graph')));
-    final size = tester.getSize(find.byKey(const Key('repo-area-graph')));
-    final top = RepoAreaGraph.positions(_map().areas.length, size).first;
-    await tester.tapAt(graph + top);
+    // In the layers diagram, tapping an area opens its file list.
+    await tester.tap(find.byTooltip('Layers'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('repo-area-layers')), findsOneWidget);
     final first = _map().areas.first;
+    await tester.tap(find.byKey(ValueKey('repo-layer-area:${first.id}')));
+    await tester.pumpAndSettle();
     final file = _map().files.firstWhere((f) => f.area == first.id).path;
     expect(find.text(file), findsOneWidget);
     await tester.tap(find.text(file));
@@ -98,10 +98,14 @@ void main() {
     expect(opened.last, 'https://github.com/me/demo/tree/abcdef0123456789');
   });
 
-  testWidgets('many areas become a list without a drawing', (tester) async {
-    await _pump(tester, map: _map(extraAreas: repoMapMaxDrawnAreas));
-    expect(find.byKey(const Key('repo-area-graph')), findsNothing);
-    expect(find.textContaining('too many to draw'), findsOneWidget);
+  testWidgets('many areas are still drawn, small ones grouped', (tester) async {
+    await _pump(tester, map: _map(extraAreas: 40));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('repo-area-graph')), findsOneWidget);
+    expect(find.textContaining('too many to draw'), findsNothing);
+    await tester.tap(find.byTooltip('Layers'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('repo-area-layers')), findsOneWidget);
   });
 
   testWidgets('an unmapped repo maps on request and shows errors', (

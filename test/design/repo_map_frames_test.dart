@@ -12,7 +12,7 @@ import 'support/screen_compare.dart';
 
 const _repo = GitHubRepoRef('berlogabob', 'flutter-FlowGroove-app');
 
-/// A FlowGroove-like map: more areas than the drawing takes, so they list.
+/// A FlowGroove-like map: more areas than the graph draws one by one.
 RepoMap _map() {
   const areas = [
     ('test', 379, 'dart'),

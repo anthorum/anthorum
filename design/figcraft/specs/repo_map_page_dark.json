@@ -86,35 +86,43 @@
      ]
     },
     {
-     "t": "text",
-     "v": "Areas",
-     "style": "titleMedium"
+     "t": "row",
+     "name": "Areas header",
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Areas",
+       "style": "titleMedium",
+       "w": "fill"
+      },
+      {
+       "t": "segmented",
+       "items": [
+        "Graph",
+        "Layers"
+       ],
+       "icons": [
+        "hub_outlined",
+        "account_tree_outlined"
+       ],
+       "sel": 0,
+       "labels": false
+      }
+     ]
     },
     {
      "t": "text",
-     "v": "28 areas: too many to draw, listed below.",
+     "v": "Folders sized by files; a line means one area imports the other. Smaller folders are grouped. Tap a node, then Open to expand it (a group into its areas, an area into its most imported files).",
      "style": "bodySmall"
     },
     {
-     "t": "tile",
-     "name": "Area",
-     "title": "test",
-     "sub": "379 files \u00b7 dart \u00b7 uses lib/models, lib/services",
-     "trail": "expand_more"
-    },
-    {
-     "t": "tile",
-     "name": "Area",
-     "title": "lib/services",
-     "sub": "130 files \u00b7 dart \u00b7 used by 1",
-     "trail": "expand_more"
-    },
-    {
-     "t": "tile",
-     "name": "Area",
-     "title": "lib/widgets",
-     "sub": "93 files \u00b7 dart \u00b7 used by 1",
-     "trail": "expand_more"
+     "t": "box",
+     "name": "Area graph",
+     "w": "fill",
+     "h": 420,
+     "radius": "medium",
+     "bg": "surfaceContainerLow"
     }
    ]
   }

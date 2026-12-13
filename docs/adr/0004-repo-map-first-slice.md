@@ -41,3 +41,12 @@ So the first slice is: a clipped GitHub page or a project with `github` leads to
 ## Update 2026-12-13: content hash per file (rules 3)
 
 Each file in a map carries the first 16 hex digits of its sha1 (`sha`), and the change between pins compares those hashes, so a body edit with the same lines and names counts as changed (Andre's review: `retries() => 3` → `0` was invisible). Maps with older rules rebuild on Update. Agent memory citations use the hash (ADR 0009).
+
+## Update 2026-12-13: always a graph, a layers diagram, and a place in the knowledge graph
+
+Decision 4 is replaced. Andre on 0.38.5, looking at FlowGroove's 48 areas as a list: "no real repo map? like graph thet we have?" and "graph and diagrams. it must be representative as our core concept".
+
+- The map page always draws the areas with the app's graph view (`GraphView`, the same force layout as the vault graph). The 18 biggest and most connected code areas are drawn one by one; the rest fold into one node per top folder (`lib (6 more)`) and one "Other folders" node for folders with no code. Open on a group shows its areas; Open on an area adds its 12 most imported files with the imports between them; Open on a file goes to GitHub at the pinned commit. `lib/widgets/repo_map_graph.dart`.
+- A second view, Layers, draws the same nodes with the diagram engine's layered layout (`layoutLayers`): an area sits above the areas it imports, so entry points are on top and foundations at the bottom.
+- The repository is a hub (`repo:owner/name`, a work node) in both graphs. On the map page the notes about the repository link to it, and the note the map was opened from links to the files it names. In the vault graph, a repository named in a note's `github` property, or clipped two or more times, becomes a hub linked from those notes; Open on it opens the map. A single clipped page adds no hub, so the 326 clipped repositories do not bury the graph.
+

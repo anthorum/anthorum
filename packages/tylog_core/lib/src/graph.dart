@@ -4,11 +4,21 @@ import 'models.dart';
 import 'scanner.dart' show normalizeTag;
 import 'knowledge.dart';
 import 'origin.dart';
+import 'repo_map.dart' show repoOfProperties;
 
 /// Append only: edges sort by `kind.index`.
 /// `added` joins a day to a note created then (Timeline); `cooccurs` joins two
 /// topics that share notes (Overview).
-enum GraphEdgeKind { link, citation, tag, read, finished, added, cooccurs, partOf }
+enum GraphEdgeKind {
+  link,
+  citation,
+  tag,
+  read,
+  finished,
+  added,
+  cooccurs,
+  partOf,
+}
 
 /// A tag on fewer notes than this is a pure leaf (a hub node wired to a single
 /// note connects nothing), so it is not promoted to a concept node in the note
@@ -147,6 +157,7 @@ NoteGraph buildNoteGraph(VaultIndex index) {
     nodes,
     edges,
   );
+  _addRepoNodes(index.notes, nodes, edges);
   edges.sort((a, b) {
     final byFrom = a.from.compareTo(b.from);
     if (byFrom != 0) return byFrom;
@@ -155,6 +166,50 @@ NoteGraph buildNoteGraph(VaultIndex index) {
     return a.kind.index.compareTo(b.kind.index);
   });
   return NoteGraph(nodes: nodes, edges: edges);
+}
+
+/// Node id prefix of a GitHub repository in the note graph (`repo:owner/name`).
+const repoNodePrefix = 'repo:';
+
+/// One hub per GitHub repository the vault works with, linked from the notes
+/// about it: a repository a note names in its `github` property (a project,
+/// an app), or one that two or more clipped pages come from. A single
+/// clipped page of a repository adds no hub (hundreds of one-off articles
+/// would bury the graph).
+void _addRepoNodes(
+  Iterable<NoteRef> notes,
+  List<GraphNode> nodes,
+  List<GraphEdge> edges,
+) {
+  final notesByRepo = <String, List<String>>{};
+  final declared = <String>{};
+  for (final note in notes) {
+    final repo = repoOfProperties(note.properties);
+    if (repo == null) continue;
+    (notesByRepo[repo.slug] ??= []).add(note.path);
+    if (note.properties['github'] is String) declared.add(repo.slug);
+  }
+  for (final slug in notesByRepo.keys.toList()..sort()) {
+    final paths = notesByRepo[slug]!..sort();
+    if (paths.length < 2 && !declared.contains(slug)) continue;
+    nodes.add(
+      GraphNode(
+        path: '$repoNodePrefix$slug',
+        title: slug,
+        kind: GraphNodeKind.work,
+        count: paths.length,
+      ),
+    );
+    for (final path in paths) {
+      edges.add(
+        GraphEdge(
+          from: path,
+          to: '$repoNodePrefix$slug',
+          kind: GraphEdgeKind.citation,
+        ),
+      );
+    }
+  }
 }
 
 /// Notes that take part in a part_of relation, joined by `partOf` edges drawn child to parent.
@@ -190,13 +245,14 @@ NoteGraph buildStructureGraph(VaultIndex index) {
           modifiedMillis: note.modifiedMillis,
         ),
   ];
-  final edges = <GraphEdge>[
-    for (final (child, parent) in pairs)
-      GraphEdge(from: child, to: parent, kind: GraphEdgeKind.partOf),
-  ]..sort((a, b) {
-    final byFrom = a.from.compareTo(b.from);
-    return byFrom != 0 ? byFrom : a.to.compareTo(b.to);
-  });
+  final edges =
+      <GraphEdge>[
+        for (final (child, parent) in pairs)
+          GraphEdge(from: child, to: parent, kind: GraphEdgeKind.partOf),
+      ]..sort((a, b) {
+        final byFrom = a.from.compareTo(b.from);
+        return byFrom != 0 ? byFrom : a.to.compareTo(b.to);
+      });
   return NoteGraph(nodes: nodes, edges: edges);
 }
 
