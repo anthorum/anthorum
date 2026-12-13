@@ -952,7 +952,14 @@ const _unresolvedPrefix = 'unresolved link: ';
 /// The kinds a missing page can be created as. `note` first — it is the safe
 /// default; the entity kinds are what turn an imported Logseq wikilink into a
 /// real person/place node.
-const missingPageKinds = ['note', 'person', 'place', 'organization', 'project'];
+const missingPageKinds = [
+  'note',
+  'person',
+  'place',
+  'organization',
+  'software',
+  'project',
+];
 
 /// One missing page, aggregated over every note that links to it.
 class UnresolvedTarget {

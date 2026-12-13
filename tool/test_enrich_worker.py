@@ -227,7 +227,7 @@ def test_old_prompt_version_is_read_again(tmp_path):
 
 def test_build_messages_describes_equipment_and_loans():
     system = enrich.build_messages([(1, "borrowed a kit")], [])[0]["content"]
-    assert '"type": "person|place|organization|project|event|topic|equipment"' in system
+    assert '"type": "person|place|organization|software|project|event|topic|equipment"' in system
     assert '"loans": [{"line": int' in system
     assert '"VR glasses no. 3"' in system and '"VR-очки №3"' in system
 

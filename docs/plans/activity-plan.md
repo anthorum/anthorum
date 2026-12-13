@@ -3429,3 +3429,4 @@ Andre (P30): Incoming asked to merge `open-source` + `unsloth` + `ошибка`,
 - [x] TG.2 cards only when two real topics (2+ tags) merge or split (`isTopicChange`)
 - [x] TG.3 compact two-line cards (`TopicChangeTile`, frame `incoming_topic_changes`)
 - [ ] TG.4 P30 check after the next build: Incoming shows no topic cards from the regroup, Territory still reads well with more one-tag cells
+- [x] TG.5 `software` page kind (Andre: "Nextcloud is an organisation and software"): New pages? may propose it, Change type / New entity / missing pages offer it, enrich worker type; decision `docs/adr/0008-software-page-kind.md`, frame `incoming_new_page_type`

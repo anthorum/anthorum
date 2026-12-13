@@ -5,6 +5,7 @@ const List<String> _kinds = <String>[
   'person',
   'place',
   'organization',
+  'software',
   'event',
   'project',
   'website',
@@ -22,8 +23,8 @@ const Set<String> _appKinds = <String>{
 };
 
 /// Kinds offered in the New entity dropdown: the standard entity kinds first
-/// (in this order: person, place, organization, event, project, website,
-/// equipment),
+/// (in this order: person, place, organization, software, event, project,
+/// website, equipment),
 /// then every other kind in [usedKinds] sorted alphabetically. Excludes the
 /// app's own note kinds (note, daily, article, screenshot, audio, idea) and
 /// blank values. Values are trimmed and lower-cased; no duplicates.

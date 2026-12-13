@@ -52,6 +52,11 @@ const kCoreOntology = <String, Object?>{
       'is_a': 'thing',
       'fields': ['address', 'link'],
     },
+    // An app, program or online service (Nextcloud, TikTok, Ollama).
+    'software': {
+      'is_a': 'thing',
+      'fields': ['link'],
+    },
     'event': {
       'is_a': 'thing',
       'fields': ['link'],

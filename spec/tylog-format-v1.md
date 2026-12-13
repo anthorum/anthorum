@@ -52,7 +52,7 @@ exact duplicate pairs. Readers also accept the older top-level `clocked`
 argument; the writer moves it into properties when edited.
 
 The standard note kinds are `note`, `daily`, `project`, `article`, `research`,
-`screenshot`, `idea`, `person`, `organization`, `place`, `website`, and `event`. Other non-empty values are extensions and produce validation
+`screenshot`, `idea`, `person`, `organization`, `software`, `place`, `website`, and `event`. Other non-empty values are extensions and produce validation
 warnings, not read failures.
 
 Three `properties` keys are reserved with cross-tool meaning on imported
