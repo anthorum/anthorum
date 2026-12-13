@@ -3,9 +3,16 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.38.6+212
+
+### Changed
+
+- Repo map always draws a graph, also for a big repository (it showed only a list before). The biggest and best-connected areas are drawn one by one and the rest fold into one node per top folder; Open on a group shows its areas, Open on an area adds its most imported files. A second Layers diagram puts entry points on top and foundations at the bottom.
+- The repository is a hub in the knowledge graph: notes about it link to it, and the note the map was opened from links to the files it names. Repos named in a `github` property or clipped twice become `repo:` hubs in the vault graph.
 
 ### Fixed
+
+- Table view shows the first column's name again when the header row and first column are pinned. Only new "+" tables start with an empty corner.
 
 - Family tree shows the spouse and parents again. 0.38.4 read `spouse`, `parents` and `partners` only when written as `[[id]]` links, so a Logseq import's plain ids (`spouse: "lsq-…"`) were dropped and ⋮ > Family tree drew one person while the People chip still showed the spouse. The tree now reads ids, `[[Title]]`, titles and aliases, like the People chip.
 - ⋮ > Family tree no longer saves a tree with fewer people than one already saved for that person: it opens the saved one instead.
