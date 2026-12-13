@@ -87,7 +87,8 @@ void main() {
     final saved = await boards(tester);
     expect(saved, hasLength(1));
     expect(saved.single.cards.where((c) => c.type == 'person'), hasLength(3));
-    expect(saved.single.cards.where((c) => c.type == 'point'), hasLength(1));
+    // The couple's join, the bar over the children and the child's stop on it.
+    expect(saved.single.cards.where((c) => c.type == 'point'), hasLength(3));
     expect(saved.single.scopeEntity, 'kid');
     expect(opened.single.id, saved.single.id);
   });

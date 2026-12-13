@@ -3387,3 +3387,15 @@ Andre asked whether the FigCraft design covers the new line merge. The merge has
 - [x] Frames `sync_devices_page` and `sync_conflict_resolve` (light and dark), covered by `test/design/sync_frames_test.dart`; the conflict dialog moved into `lib/widgets/sync_conflict_dialog.dart` so it can be compared
 - [x] `design/screen_inventory.json` + `test/design/screen_inventory_test.dart`: a new screen, sheet or dialog class fails CI until it has a frame; AGENTS.md rule
 - [ ] Frame the 41 screens listed under `unframed` (Settings pages, Sync dashboard, Knowledge, Processing, PDF reader, Audio, Vaults sheet, ...), lowering `baseline.unframed` each time
+
+## Family tree board layout (2026-12-13)
+
+Andre (P30, real family): the Family tree board did not read as a family tree. A sister's ex-husband sat with the grandparents, the person and his wife sat with the children, couples were split, lines ran straight and crossed, cards showed raw `#tylog.ref-note(...)`, and the board opened small under a big empty band.
+
+- [x] Generations (`familyGenerations`): spouses and co-parents (also divorced ones, who share a child) share a row; ranks start from the longest parent chain, then whole groups move up or down while that shortens parent to child links, so siblings share a row and in-laws without parents sit beside their partner
+- [x] Rows: partners side by side (a person with two partners between them); couples and siblings ordered by barycentre sweeps and swaps that minimise crossings, then sibling distance; parents centred over children (isotonic fit)
+- [x] Connectors: partners joined at mid height; from the couple a line down to a bar over the children and one line down to each child, all horizontal or vertical (zero-size `point` cards as corners, which draw nothing); overlapping bars in one row get lanes
+- [x] Cards: name (two lines) and one plain line of the page; previews drop Typst calls (`#tylog.ref-note("id")[Card]` reads `Card`) and list markers
+- [x] Opening fit: centred across, from the top; a board of only person cards fits down to zoom 0.1
+- [x] Frames `w64_family_tree_board` (fitted) and `w64_family_tree_board_zoom`, covered by `test/w64/family_tree_board_test.dart` (made-up family; `RENDER_DIR` saves PNGs)
+- [ ] P30 check on the real family with the next build (draw a new board: ⋮ > Family tree; old boards keep their saved layout)

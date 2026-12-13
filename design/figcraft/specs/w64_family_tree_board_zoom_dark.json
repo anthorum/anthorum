@@ -1,0 +1,30 @@
+{
+ "name": "Family tree board zoomed · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/whiteboard.dart + packages/tylog_core/lib/src/diagram/family_layout.dart",
+ "slot": 45,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Ann Reed family tree",
+   "actions": [
+    "add",
+    "crop_square",
+    "share",
+    "print",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surface",
+   "h": 720,
+   "c": []
+  }
+ ],
+ "overlay": []
+}

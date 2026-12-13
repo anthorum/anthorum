@@ -6,76 +6,120 @@ void main() {
     (id: 'a', parents: <String>[], spouse: 'b'),
     (id: 'b', parents: <String>[], spouse: null),
     (id: 'c', parents: <String>['a', 'b'], spouse: null),
+    (id: 'd', parents: <String>['a', 'b'], spouse: null),
   ];
 
-  test('builds sorted person cards, union point and partner/child edges', () {
+  BoardCard card(Board board, String id) => board.cards.singleWhere((c) => c.id == id);
+  Offset centre(BoardCard c) => Offset(c.x + c.w / 2, c.y + c.h / 2);
+
+  test('person cards, then connector points', () {
     final board = familyBoard(
       people,
       titleOf: (id) => throw StateError('titleOf must not be called: $id'),
       bodyOf: (id) => throw StateError('bodyOf must not be called: $id'),
     );
-
     expect(board.id, 'family');
     expect(board.title, 'Family tree');
     expect(board.layout, 'free');
-    expect(board.cards.map((card) => card.id), ['a', 'b', 'c', 'u:a+b']);
-    expect(
-      board.cards.map((card) => card.toJson()),
-      [
-        {'id': 'a', 'type': 'person', 'ref': 'a', 'x': 32.0, 'y': 32.0, 'w': 200, 'h': 80, 'color': null, 'frame': null},
-        {'id': 'b', 'type': 'person', 'ref': 'b', 'x': 312.0, 'y': 32.0, 'w': 200, 'h': 80, 'color': null, 'frame': null},
-        {'id': 'c', 'type': 'person', 'ref': 'c', 'x': 32.0, 'y': 212.0, 'w': 200, 'h': 80, 'color': null, 'frame': null},
-        {'id': 'u:a+b', 'type': 'point', 'x': 272.0, 'y': 72.0, 'w': 0, 'h': 0, 'color': null, 'frame': null},
-      ],
-    );
-    expect(
-      board.edges.map((edge) => edge.toJson()),
-      [
-        {'head': 'none', 'id': 'e:a>u:a+b', 'from': 'a', 'to': 'u:a+b', 'label': ''},
-        {'head': 'none', 'id': 'e:b>u:a+b', 'from': 'b', 'to': 'u:a+b', 'label': ''},
-        {'head': 'none', 'id': 'e:u:a+b>c', 'from': 'u:a+b', 'to': 'c', 'label': ''},
-      ],
-    );
+    expect(board.cards.where((c) => c.type == 'person').map((c) => c.id), ['a', 'b', 'c', 'd']);
+    for (final c in board.cards) {
+      if (c.type == 'person') {
+        expect((c.w, c.h), (familyCardWidth, familyCardHeight));
+      } else {
+        expect(c.type, 'point');
+        expect((c.w, c.h), (0, 0));
+      }
+    }
+    expect(board.edges.every((e) => e.extra['head'] == 'none'), isTrue);
   });
 
-  test('places a union at the mean partner centre', () {
+  test('every connector is horizontal or vertical', () {
     final board = familyBoard(people, titleOf: (id) => id);
-    final union = board.cards.singleWhere((card) => card.id == 'u:a+b');
+    for (final e in board.edges) {
+      final a = centre(card(board, e.from)), b = centre(card(board, e.to));
+      expect(a.dx == b.dx || a.dy == b.dy, isTrue, reason: e.id);
+    }
+  });
 
-    expect(union.x, (32 + 312) / 2 + 100);
-    expect(union.y, 32 + 40);
+  test('partners are joined at mid height; a bar runs over the children', () {
+    final board = familyBoard(people, titleOf: (id) => id);
+    final a = card(board, 'a'), b = card(board, 'b'), u = card(board, 'u:a+b');
+    expect(u.y, a.y + familyCardHeight / 2);
+    expect(u.x, (centre(a).dx + centre(b).dx) / 2);
+    final bar = card(board, 'u:a+b:bar');
+    expect(bar.x, u.x);
+    expect(bar.y, greaterThan(a.y + familyCardHeight));
+    expect(bar.y, lessThan(card(board, 'c').y));
+    expect(board.edges.map((e) => e.id), containsAll([
+      'e:a>u:a+b',
+      'e:b>u:a+b',
+      'e:u:a+b>u:a+b:bar',
+      'e:u:a+b>c',
+      'e:u:a+b>d',
+    ]));
+    // Each child hangs from its own stop on the bar, straight above it.
+    final stop = card(board, 'u:a+b:bar:c');
+    expect(stop.x, centre(card(board, 'c')).dx);
+    expect(stop.y, bar.y);
+  });
+
+  test('a single known parent drops straight from the card', () {
+    final board = familyBoard([
+      (id: 'p', parents: <String>[], spouse: null),
+      (id: 'k', parents: <String>['p'], spouse: null),
+    ], titleOf: (id) => id);
+    expect(board.cards.map((c) => c.id), isNot(contains('u:p')));
+    expect(board.edges.map((e) => e.id), contains('e:p>u:p:bar'));
+  });
+
+  test('bars in one row never overlap', () {
+    final board = familyBoard([
+      (id: 'a', parents: <String>[], spouse: null),
+      (id: 'b', parents: <String>[], spouse: null),
+      (id: 'c', parents: <String>[], spouse: null),
+      (id: 'x1', parents: ['a', 'b'], spouse: null),
+      (id: 'x2', parents: ['a', 'b'], spouse: null),
+      (id: 'x3', parents: ['a', 'b'], spouse: null),
+      (id: 'y1', parents: ['b', 'c'], spouse: null),
+      (id: 'y2', parents: ['b', 'c'], spouse: null),
+      (id: 'y3', parents: ['b', 'c'], spouse: null),
+    ], titleOf: (id) => id);
+    // Two bars at one height never share any stretch of x.
+    final spans = <(num, num, num)>[];
+    for (final bar in board.cards.where((c) => c.id.endsWith(':bar'))) {
+      final xs = [
+        bar.x,
+        for (final c in board.cards)
+          if (c.id.startsWith('${bar.id}:')) c.x,
+      ];
+      spans.add((bar.y, xs.reduce((a, b) => a < b ? a : b), xs.reduce((a, b) => a > b ? a : b)));
+    }
+    expect(spans, hasLength(2));
+    final (y1, lo1, hi1) = spans[0];
+    final (y2, lo2, hi2) = spans[1];
+    expect(y1 != y2 || hi1 < lo2 || hi2 < lo1, isTrue);
   });
 
   test('a person without relatives has one card and no edges', () {
-    final board = familyBoard(
-      [(id: 'solo', parents: <String>[], spouse: null)],
-      titleOf: (id) => id,
-    );
-
+    final board = familyBoard([(id: 'solo', parents: <String>[], spouse: null)], titleOf: (id) => id);
     expect(board.cards.map((card) => card.id), ['solo']);
     expect(board.edges, isEmpty);
   });
 
   test('empty people produce an empty family board', () {
     final board = familyBoard([], titleOf: (id) => id);
-
-    expect(board.id, 'family');
-    expect(board.title, 'Family tree');
-    expect(board.layout, 'free');
     expect(board.cards, isEmpty);
     expect(board.edges, isEmpty);
   });
 
-  test('board survives a JSON round trip', () {
+  test('board survives a JSON round trip and is deterministic', () {
     final board = familyBoard(people, titleOf: (id) => id);
-
     expect(Board.fromJson(board.toJson()).toJson(), board.toJson());
+    expect(familyBoard(people.reversed.toList(), titleOf: (id) => id).toJson(), board.toJson());
   });
+}
 
-  test('board generation is deterministic', () {
-    final first = familyBoard(people, titleOf: (id) => id);
-    final second = familyBoard(people, titleOf: (id) => id);
-
-    expect(second.toJson(), first.toJson());
-  });
+class Offset {
+  const Offset(this.dx, this.dy);
+  final num dx, dy;
 }
