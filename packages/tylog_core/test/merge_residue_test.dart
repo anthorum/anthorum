@@ -139,7 +139,12 @@ pswrd:: hunter2
   test('aliases drop Logseq brackets and numbered duplicate copies', () {
     const page = '''$_header
 // merged from notes/a (1).typ id md-1 tags tags: (), aliases aliases: (), properties properties: (:),
-== Merged from flowgroove (1) (2026-11-13)
+== Merged from Groove page (1) (2026-11-13)
+
+Copy zero.
+
+// merged from notes/c (2).typ id md-3 tags tags: (), aliases aliases: (), properties properties: (:),
+== Merged from Groove page (2) (2026-11-13)
 
 Copy one.
 
@@ -149,7 +154,7 @@ Copy one.
 Copy two.
 ''';
     final repair = repairMergeResidue(page, path: 'notes/flowgroove.typ')!;
-    expect(repair.addedAliases, ['Flow in Groove']);
+    expect(repair.addedAliases, ['Groove page', 'Flow in Groove']);
   });
 
   test('never touches protected thesis pages or pages without a header', () {
