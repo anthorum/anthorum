@@ -2,7 +2,7 @@
 
 TyLog exposes a local Model Context Protocol (MCP) server over
 standard input and output. It lets an MCP client search note source text and
-read a note by its TyLog ID, list its backlinks and tasks, append text to an existing daily note, add tasks to notes, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
+read a note by its TyLog ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
 
 ## Requirements and launch command
 
@@ -52,6 +52,33 @@ for your machine:
 }
 ```
 
+## Work log
+
+On `initialize` the server sends `instructions` (MCP 2025-03-26): every
+connected agent is asked to call `save_conversation` with mode `summary` when
+it finishes a piece of work, without being asked. The entry is at most six
+short lines (what was done, why, the decision, the pull request or commit),
+carries `date` and `project`, and never names people or private details.
+`save_conversation` creates the day's daily page from the app's starter page
+when it does not exist, so an entry can be saved before TyLog opens the day.
+
+Claude Code sessions in this repository also run `.claude/session-log.sh` when
+they end (`.claude/settings.json`, `SessionEnd`). If the transcript has no
+`save_conversation` call, it runs
+
+```sh
+tylog session-log <vault> --repo <dir> --transcript <file.jsonl> --project-title TyLog
+```
+
+which saves an entry listing the commits made on `HEAD` since the session
+started (at most eight), their `Decision:` trailers and the pull request links
+the agent wrote. Lines that mention family words are left out. The hook finds
+the vault in `$TYLOG_VAULT_DIR`, `~/Nextcloud/TyLogVault`, a Nextcloud folder
+in `~/Library/CloudStorage` or `~/Documents/TyLogVault`, and the CLI in
+`$TYLOG_BIN`, `tylog` on `PATH` or `~/.local/bin/tylog` (falling back to
+`dart run` on this checkout). `$TYLOG_PROJECT` sets the project note ID.
+Without a vault (for example a cloud session) it does nothing.
+
 ## Available tools
 
 | Tool | Required argument | Result |
@@ -61,6 +88,7 @@ for your machine:
 | `backlinks` | `id`: non-empty string | Returns linking notes as JSON objects with `id`, `title`, and `path`. The target ID must be unique. |
 | `list_tasks` | None | Returns tasks as JSON objects, including their note paths, statuses, and dates. |
 | `add_task` | `id`: unique note ID; `text`: non-empty single-line string | Adds a task above the generated entities block in an existing note, and records a decision. Returns the note path and new task ID. |
+| `edit_note` | `id`: unique note ID; `mode`: `append` or `replace_section`; `text`: Markdown; `heading` (for `replace_section`) | Appends text at the end of the note, or replaces the body of the section with that heading (text matched case-insensitively, up to the next heading of the same or higher level; added at the end when missing). Always above the generated entities block; the note header can't change. Records a decision. Returns `path` and `id`. |
 | `daily_append` | `date`: YYYY-MM-DD; `text`: non-empty single-line string | Appends literal text above the generated entities block in the existing canonical daily note, and records a decision. Returns the note path. |
 | `incoming_list` | None | Returns vault notes with new attention, sorted by path, with `id`, `title`, `path`, `kind`, and `date` (which may be null). |
 | `propose_mention` | `id`: unique daily note ID; `surface`: non-empty single-line text; `type`: person, place, organization, project, or event; `line`: 1-based line number | Queues a mention present on that line in the Incoming suggestions sidecar and records a decision. Returns the note and proposal paths. |
