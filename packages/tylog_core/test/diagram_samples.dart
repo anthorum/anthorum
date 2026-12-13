@@ -121,3 +121,31 @@ const allMermaidSamples = {
   ...mindmapSamples,
   ...erSamples,
 };
+
+/// A long process: six phases, each review with a decision, a fix loop and
+/// a backlog branch that joins again. Too big for one page.
+String longProcessSample() {
+  final b = StringBuffer('flowchart TD\n  S([Start]) --> P0a\n');
+  const phases = [
+    'Apply',
+    'Interview',
+    'Offer',
+    'Contract',
+    'Equipment',
+    'First week',
+  ];
+  for (var p = 0; p < phases.length; p++) {
+    final n = phases[p];
+    b
+      ..writeln('  P${p}a[$n: collect papers] --> P${p}b[$n: review]')
+      ..writeln('  P${p}b --> P${p}c{$n ok?}')
+      ..writeln('  P${p}c -->|No| P${p}d[$n: fix and resend]')
+      ..writeln('  P${p}d --> P${p}b')
+      ..writeln('  P${p}c -->|Yes| P${p}e[$n: notify team]')
+      ..writeln('  P${p}c -->|Later| P${p}f[$n: park in backlog]')
+      ..writeln('  P${p}f --> P${p}e');
+    if (p + 1 < phases.length) b.writeln('  P${p}e --> P${p + 1}a');
+  }
+  b.writeln('  P5e --> E([Done])');
+  return b.toString();
+}

@@ -3397,6 +3397,8 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [x] DL.3 frame `diagram_flowchart` (light and dark), `test/design/diagram_frames_test.dart`
 - [x] DL.4 decision `{}` diamonds, stadium `([])` and circle outlines (card `extra.shape`, whiteboard `cardOutline`, print `outline`); diamond edges clip to the diamond; two-arrow loops split to both sides with `labelAt` 0.3 (FlowGroove user-flow test)
 - [x] DL.5 print: edges carry `via` (`boardDiagramData`), the package draws polylines; `board(..., page: none)` draws inside text, fit to width and 85% of the page height. `withMermaidDrawings` turns fences into drawings for Preview, the note PDF and `tylog export` (CLI copies the package to a temp `--package-path`)
+- [x] DL.12 big diagrams in print: never smaller than about 7 pt; compact mode (default) packs blocks cut at natural breaks into columns or rows on as few pages as fit, numbered with "→ N" tags; `compact: false` gives an overview plus a grid of parts. Layout keeps the main path straight (trunk edges weigh 64). Long-process sample: 19 → 5 pages. Andre's old cheat-sheet Typst skill was not found in the reachable repos
+- [ ] DL.13 print dialog option for compact vs. overview + parts (now only `compact:` in Typst); mind map blocks cut the lines from the root
 - [ ] DL.8 family tree in a note: board file or entity call; with the family tree thread
 - [ ] DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
 - [ ] DL.10 mind maps on both sides of the root (half the height, readable in print)

@@ -48,6 +48,14 @@ Old apps keep these keys untouched (`extra` round-trips) and draw a plain line.
 ## Typst package `typst/packages/tylog-diagram/0.1.0/` (MIT, compiler 0.15.0, no imports)
 - `board(data, page: auto)`: sets the page, draws frames, then edges, then nodes. `page: none` draws inside
   the surrounding text (a note's Mermaid fence), shrunk to the text width and 85% of the page height.
+- Big boards (`src/compact.typ`, `src/paginate.typ`): a board whose text would print smaller than
+  `min-scale` (0.65 of drawn size, about 7 pt) is not shrunk further. With `compact: true` (the default)
+  it is cut into blocks between ranks where the fewest lines cross, each block cropped to its content,
+  and the blocks flow in reading order through columns (top-down boards) or rows (left-right boards) on
+  as few pages as fit, portrait or landscape; blocks are numbered, and a line that does not continue
+  straight into the next block gets a "→ N" tag. If one rank is too wide even at 0.6, or with
+  `compact: false`, it prints an overview page with a numbered grid, then one page per grid part (cuts
+  snap to gaps, 24 pt overlap, "→ p. N" tags). The same applies inline (`page: none`).
 - Edges are straight lines clipped to the border of each node's rect (a `point` node is its centre; a
   `diamond` node clips to the diamond), or polylines through `via`. The
   label sits at the midpoint on a white pad. Heads and tails are drawn with `polygon` / `line` / `circle`.

@@ -190,7 +190,9 @@ LayeredLayout layoutLayersRouted(
     },
     {
       for (final MapEntry(:key, :value) in via.entries)
-        key: [for (final (x, y) in value) (x.roundToDouble(), y.roundToDouble())],
+        key: [
+          for (final (x, y) in value) (x.roundToDouble(), y.roundToDouble()),
+        ],
     },
   );
 }
@@ -350,6 +352,39 @@ class _Layered {
       lower.up.add(upper);
       chains[i] = [vertices[top]!, ...chain, lower];
     }
+    // The main path stays straight: each node's parent is its first line in
+    // (forward lines before loops back), and a node whose parent-children
+    // include one clearly longer path than the rest keeps that child right
+    // under it, so a long process doesn't drift sideways at every merge.
+    final parent = <_Vertex, _Vertex>{};
+    final firstIn = <_Vertex, (bool, int)>{};
+    for (final MapEntry(key: i, value: chain) in chains.entries) {
+      for (var k = 1; k < chain.length - 1; k++) {
+        parent[chain[k]] = chain[k - 1];
+      }
+      final lower = chain.last;
+      final key = (graph.back.contains(i), i);
+      final had = firstIn[lower];
+      if (had == null || (key.$1 != had.$1 ? !key.$1 : key.$2 < had.$2)) {
+        firstIn[lower] = key;
+        parent[lower] = chain[chain.length - 2];
+      }
+    }
+    final height = <_Vertex, int>{};
+    final kids = <_Vertex, List<_Vertex>>{};
+    for (final MapEntry(key: v, value: u) in parent.entries) {
+      (kids[u] ??= []).add(v);
+    }
+    for (final layer in order.reversed) {
+      for (final u in layer) {
+        final list = kids[u] ?? const <_Vertex>[];
+        final hs = [for (final v in list) (height[v] ?? 0) + 1]
+          ..sort((a, b) => b.compareTo(a));
+        height[u] = hs.isEmpty ? 0 : hs.first;
+        if (hs.isEmpty || (hs.length > 1 && hs[0] < hs[1] + 2)) continue;
+        trunk[u] = list.firstWhere((v) => (height[v] ?? 0) + 1 == hs.first);
+      }
+    }
     _initialOrder();
     _reduceCrossings();
   }
@@ -361,6 +396,7 @@ class _Layered {
   final bool horizontal;
   late final List<List<_Vertex>> order;
   final chains = <int, List<_Vertex>>{};
+  final trunk = <_Vertex, _Vertex>{};
   final depthStart = <double>[];
   final depthSize = <double>[];
 
@@ -550,8 +586,10 @@ class _Layered {
     }
   }
 
-  double _pull(_Vertex v, _Vertex u) =>
-      v.dummy && u.dummy ? 8 : (v.dummy || u.dummy ? 2 : 1);
+  double _pull(_Vertex v, _Vertex u) {
+    if (trunk[u] == v || trunk[v] == u) return 64;
+    return v.dummy && u.dummy ? 8 : (v.dummy || u.dummy ? 2 : 1);
+  }
 
   void _align(bool downward) {
     final ranks = downward

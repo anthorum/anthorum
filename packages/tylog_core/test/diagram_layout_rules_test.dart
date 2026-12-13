@@ -378,6 +378,21 @@ void main() {
     expect(at(rl, 'A', true), greaterThan(at(rl, 'B', true)));
   });
 
+  test('a long process runs straight down instead of drifting sideways', () {
+    final board = mermaidBoard(parseMermaid(longProcessSample()));
+    double centre(String id) {
+      final c = board.cards.firstWhere((c) => c.id == id);
+      return c.x + c.w / 2;
+    }
+
+    // The main path: each phase's first step, phase after phase.
+    final steps = [for (var p = 0; p < 6; p++) centre('P${p}a')];
+    for (var p = 1; p < steps.length; p++) {
+      expect((steps[p] - steps[p - 1]).abs(), lessThan(40), reason: 'phase $p');
+    }
+    expect((steps.last - steps.first).abs(), lessThan(160));
+  });
+
   test('a 300-node flowchart lays out in under two seconds', () {
     final lines = ['flowchart TD'];
     for (var i = 1; i < 300; i++) {
