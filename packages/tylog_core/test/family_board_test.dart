@@ -51,8 +51,7 @@ void main() {
     expect(bar.y, greaterThan(a.y + familyCardHeight));
     expect(bar.y, lessThan(card(board, 'c').y));
     expect(board.edges.map((e) => e.id), containsAll([
-      'e:a>u:a+b',
-      'e:b>u:a+b',
+      'e:u:a+b',
       'e:u:a+b>u:a+b:bar',
       'e:u:a+b>c',
       'e:u:a+b>d',

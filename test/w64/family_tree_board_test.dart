@@ -24,6 +24,11 @@ import '../design/support/screen_compare.dart';
 import '../support/temp_dir.dart';
 
 /// (id, name, first body line, parents, spouse)
+/// Partnerships beyond `spouse`: Kate divorced Max and married Leo.
+const _partners = {
+  'kate': ['[[max|Max Moss]] married 2008, divorced 2015', '[[leo|Leo Park]] married 2018'],
+};
+
 const _people = [
   ('may', 'May Hart', 'Grandmother of Ann', <String>[], null),
   ('rose', 'Rose Hart', 'Mother of Ann', ['may'], 'bob'),
@@ -34,9 +39,11 @@ const _people = [
   ('jane', 'Jane Reed', 'Mother of Tom and Kate', <String>[], 'john'),
   ('ann', 'Ann Reed', '- #tylog.ref-note("lsq-1f2e")[Card]', ['rose', 'bob'], 'tom'),
   ('tom', 'Tom Reed', 'Husband of Ann', ['john', 'jane'], 'ann'),
-  ('kate', 'Kate Moss', 'Sister of Tom', ['john', 'jane'], null),
+  ('kate', 'Kate Park', 'Sister of Tom', ['john', 'jane'], null),
   ('max', 'Max Moss', 'Ex-husband of Kate', <String>[], null),
   ('lily', 'Lily Moss', 'Daughter of Kate and Max', ['kate', 'max'], null),
+  ('leo', 'Leo Park', 'Second husband of Kate', <String>[], null),
+  ('mia', 'Mia Park', 'Daughter of Kate and Leo', ['kate', 'leo'], null),
   ('sam', 'Sam Hart', 'Son of Paul and Iris', ['paul', 'iris'], null),
   ('gus', 'Gus Hart', 'Son of Paul and Iris', ['paul', 'iris'], null),
 ];
@@ -51,7 +58,8 @@ NoteRef _note((String, String, String, List<String>, String?) p) => NoteRef(
   outgoingLinks: const [],
   properties: {
     if (p.$4.isNotEmpty) 'parents': p.$4.map(_link).join(', '),
-    if (p.$5 != null) 'spouse': _link(p.$5!),
+    if (p.$5 case final spouse?) 'spouse': _link(spouse),
+    'partners': ?_partners[p.$1],
   },
 );
 
@@ -151,7 +159,7 @@ void main() {
     File('$renderDir/$name.json').writeAsStringSync(jsonEncode({
       'board': board.toJson(),
       'cards': rects,
-      'zoom': m.getMaxScaleOnAxis(),
+      'zoom': m.storage[0],
       'tx': m.storage[12] + canvas.dx,
       'ty': m.storage[13] + canvas.dy,
     }));
@@ -187,6 +195,11 @@ void main() {
       expect(row('tom'), row('ann'));
       expect(row('kate'), row('ann'));
       expect(row('max'), row('kate'));
+      expect(row('leo'), row('kate'));
+      // Kate between her ex and her husband, a daughter under each couple.
+      final kate = cards['kate']!.left, max = cards['max']!.left, leo = cards['leo']!.left;
+      expect((kate - max).sign, -(kate - leo).sign);
+      expect(row('mia'), row('lily'));
       expect(row('john'), lessThan(row('tom')));
       expect(row('lily'), greaterThan(row('kate')));
       // Connector corners draw no card; nothing shows raw markup.
@@ -203,14 +216,15 @@ void main() {
 
     testWidgets('w64_family_tree_board_zoom ${brightness.name}: cards show names and a plain line', (tester) async {
       final drawn = await draw(tester);
-      // Zoomed in on Tom and Ann, their parents above.
+      // Zoomed in on Kate and her ex-husband Max (divorced: dashed, with years).
       final board = Board.fromJson({
         ...drawn.toJson(),
-        'viewport': const BoardViewport(x: -378, y: -149, zoom: 0.8).toJson(),
+        'viewport': const BoardViewport(x: -729, y: -149, zoom: 0.8).toJson(),
       });
       await open(tester, board, brightness);
       await save(tester, 'family_tree_board_zoom_${brightness.name}', board);
-      expect(find.text('Card'), findsWidgets);
+      expect(find.text('Kate Park'), findsOneWidget);
+      expect(find.text('Max Moss'), findsOneWidget);
       expect(find.textContaining('#tylog'), findsNothing);
       final result = compareScreen(
         tester,

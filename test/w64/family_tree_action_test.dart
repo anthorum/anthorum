@@ -1,4 +1,5 @@
 // frame: w64_person_family_tree
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -102,5 +103,15 @@ void main() {
     expect(File('${dir.path}/$ontologyDir/family.json').readAsStringSync(), '{"mine": true}');
     await tapFamilyTree(tester);
     expect(await boards(tester), hasLength(2));
+  });
+
+  testWidgets('the untouched first family.json gains partners', (tester) async {
+    await tester.runAsync(() async {
+      Directory('${dir.path}/$ontologyDir').createSync(recursive: true);
+      File('${dir.path}/$ontologyDir/family.json')
+          .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(kFamilyOntologyV1));
+    });
+    await tapFamilyTree(tester);
+    expect(File('${dir.path}/$ontologyDir/family.json').readAsStringSync(), familyPackJson());
   });
 }

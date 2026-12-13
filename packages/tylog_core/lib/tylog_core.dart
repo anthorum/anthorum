@@ -16,6 +16,7 @@ export 'src/diagram/mermaid/mermaid_board.dart';
 export 'src/diagram/er_board.dart';
 export 'src/diagram/family_pack.dart';
 export 'src/diagram/family_layout.dart';
+export 'src/diagram/family_notes.dart';
 export 'src/attention.dart';
 export 'src/date_words.dart';
 export 'src/enrich.dart';

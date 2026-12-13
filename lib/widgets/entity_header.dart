@@ -8,13 +8,14 @@ import 'package:tylog_core/table.dart';
 import 'package:tylog_core/tylog_core.dart'
     show
         Board,
-        FamilyPerson,
-        Ontology,
+        familyOf,
+
         VaultIndex,
         VaultStorage,
         boardPath,
         familyBoard,
         familyPackJson,
+        isFamilyPackV1,
         ontologyDir,
         writeBoard;
 
@@ -43,7 +44,7 @@ class FamilyTreeHost {
   final void Function(BuildContext context, Board board)? onOpenBoard;
 }
 
-/// Installs the family pack when missing (never overwrites), draws the person
+/// Installs the family pack when missing (never overwrites a changed one), draws the person
 /// and every reachable relative, and saves the drawing as a new board pinned to
 /// the person.
 Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
@@ -52,35 +53,18 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   if (!await storage.exists(pack)) {
     await storage.createDirectory(ontologyDir);
     await storage.writeText(pack, familyPackJson());
+  } else if (isFamilyPackV1(await storage.readText(pack))) {
+    // The untouched first pack gains partners and adoptive parents.
+    await storage.writeText(pack, familyPackJson());
   }
-  final byId = {for (final n in host.index.notes) if (n.id.isNotEmpty) n.id: n};
-  List<String> links(NoteRef n, String key) =>
-      Ontology.slotValues(n.properties[key], entity: true);
-  // Parents, spouse and children, until no new person turns up.
-  final seen = <String>{person.id};
-  final queue = [person];
-  while (queue.isNotEmpty) {
-    final n = queue.removeLast();
-    final next = [
-      ...links(n, 'parents'),
-      ...links(n, 'spouse'),
-      for (final c in byId.values)
-        if (links(c, 'parents').contains(n.id) || links(c, 'spouse').contains(n.id)) c.id,
-    ];
-    for (final id in next) {
-      final found = byId[id];
-      if (found != null && seen.add(id)) queue.add(found);
-    }
-  }
-  final people = <FamilyPerson>[
-    for (final id in seen.toList()..sort())
-      (
-        id: id,
-        parents: links(byId[id] ?? person, 'parents').where(byId.containsKey).toList(),
-        spouse: links(byId[id] ?? person, 'spouse').where(byId.containsKey).firstOrNull,
-      ),
-  ];
-  final drawn = familyBoard(people, titleOf: (id) => byId[id]?.title ?? id);
+  // Parents, adoptive parents, spouses and partners, until no new person
+  // turns up.
+  final family = familyOf(person.id, host.index.notes);
+  final drawn = familyBoard(
+    family.people,
+    titleOf: (id) => family.titles[id] ?? id,
+    extras: family.extras,
+  );
   var id = 'family-${person.id}';
   for (var n = 2; await storage.exists(boardPath(id)); n++) {
     id = 'family-${person.id}-$n';

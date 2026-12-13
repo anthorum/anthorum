@@ -12,7 +12,7 @@ const familyCardHeight = 80.0;
 
 /// Gap between two partners (room for the joined line and the drop to the
 /// children), between siblings, and between unrelated families in a row.
-const familyPartnerGap = 56.0;
+const familyPartnerGap = 80.0;
 const familySiblingGap = 40.0;
 const familyFamilyGap = 88.0;
 
@@ -21,9 +21,36 @@ const familyRowGap = 104.0;
 
 const _margin = 32.0;
 
+/// A partnership between two people, as genealogy files (GEDCOM FAM) keep
+/// it: a person can have several, past and present.
+///
+/// [status] is `married`, `divorced`, `separated`, `widowed`, `partner`
+/// (unmarried) or empty (unknown); [from] and [to] are dates or years as
+/// written.
+typedef FamilyPartnership = ({String a, String b, String status, String? from, String? to});
+
+/// What a family tree knows beyond [FamilyPerson]: partnerships (beyond the
+/// one `spouse`) and adoptive parents (person id -> parent ids).
+class FamilyExtras {
+  const FamilyExtras({this.partnerships = const [], this.adoptiveParents = const {}});
+  final List<FamilyPartnership> partnerships;
+  final Map<String, List<String>> adoptiveParents;
+}
+
 List<String> _knownParents(FamilyPerson p, Map<String, FamilyPerson> byId) =>
     (p.parents.where((q) => q != p.id && byId.containsKey(q)).toSet().toList()
       ..sort());
+
+List<String> _knownAdoptive(FamilyPerson p, Map<String, FamilyPerson> byId, FamilyExtras extras) =>
+    ((extras.adoptiveParents[p.id] ?? const <String>[])
+        .where((q) => q != p.id && byId.containsKey(q))
+        .toSet()
+        .toList()
+      ..sort());
+
+/// Birth and adoptive parents together: both put a person below them.
+List<String> _allParents(FamilyPerson p, Map<String, FamilyPerson> byId, FamilyExtras extras) =>
+    ({..._knownParents(p, byId), ..._knownAdoptive(p, byId, extras)}.toList()..sort());
 
 /// Generation (row) of every person, 0 at the top.
 ///
@@ -33,7 +60,7 @@ List<String> _knownParents(FamilyPerson p, Map<String, FamilyPerson> byId) =>
 /// one row above their children; within that, rows are chosen so parent to
 /// child lines are as short as possible, which keeps siblings on one row and
 /// moves a couple without parents down to just above their children.
-Map<String, int> familyGenerations(List<FamilyPerson> people) {
+Map<String, int> familyGenerations(List<FamilyPerson> people, {FamilyExtras extras = const FamilyExtras()}) {
   final byId = {for (final p in people) p.id: p};
   final ids = byId.keys.toList()..sort();
   if (ids.isEmpty) return {};
@@ -64,20 +91,24 @@ Map<String, int> familyGenerations(List<FamilyPerson> people) {
     if (spouse != null && spouse != id && byId.containsKey(spouse)) join(id, spouse);
     // Co-parents, unless one is the other's parent (bad data, or a
     // grandparent entered as a parent).
-    final parents = _knownParents(byId[id]!, byId);
-    for (var i = 0; i < parents.length; i++) {
-      for (var j = i + 1; j < parents.length; j++) {
-        final a = parents[i], b = parents[j];
-        if (byId[a]!.parents.contains(b) || byId[b]!.parents.contains(a)) continue;
-        join(a, b);
+    for (final parents in [_knownParents(byId[id]!, byId), _knownAdoptive(byId[id]!, byId, extras)]) {
+      for (var i = 0; i < parents.length; i++) {
+        for (var j = i + 1; j < parents.length; j++) {
+          final a = parents[i], b = parents[j];
+          if (byId[a]!.parents.contains(b) || byId[b]!.parents.contains(a)) continue;
+          join(a, b);
+        }
       }
     }
+  }
+  for (final p in extras.partnerships) {
+    if (p.a != p.b && byId.containsKey(p.a) && byId.containsKey(p.b)) join(p.a, p.b);
   }
 
   // Parent group -> child group, weighted by the number of person links.
   final upLinks = <String, List<String>>{}; // child person -> parent persons, sorted
   for (final id in ids) {
-    upLinks[id] = _knownParents(byId[id]!, byId);
+    upLinks[id] = _allParents(byId[id]!, byId, extras);
   }
   final groups = {for (final id in ids) find(id)}.toList()..sort();
   final members = <String, List<String>>{};
@@ -208,41 +239,68 @@ Map<String, int> familyGenerations(List<FamilyPerson> people) {
   return {for (final id in ids) id: rank[find(id)]! - low};
 }
 
-typedef FamilyUnion = ({String id, List<String> partners, List<String> children});
+/// A couple (or a single known parent) and the children under them.
+/// [children] are by birth, [adopted] by adoption; [status], [from] and [to]
+/// as in [FamilyPartnership] (`married` for a `spouse` link, empty when only
+/// a shared child is known).
+typedef FamilyUnion = ({
+  String id,
+  List<String> partners,
+  List<String> children,
+  List<String> adopted,
+  String status,
+  String? from,
+  String? to,
+});
 
-/// Couples: the known parents of a child, and spouses (with or without
-/// children). Sorted by id; partners and children sorted too.
-List<FamilyUnion> familyUnions(List<FamilyPerson> people) {
-  final known = people.map((person) => person.id).toSet();
-  final unions = <String, FamilyUnion>{};
+/// Couples: the known parents of a child, spouses and partnerships (with or
+/// without children). Sorted by id; partners and children sorted too.
+List<FamilyUnion> familyUnions(List<FamilyPerson> people, {FamilyExtras extras = const FamilyExtras()}) {
+  final byId = {for (final p in people) p.id: p};
+  final children = <String, List<String>>{}, adopted = <String, List<String>>{};
+  final partners = <String, List<String>>{};
+  final status = <String, (String, String?, String?)>{};
+  String key(List<String> ids) => 'u:${ids.join('+')}';
 
   for (final person in people) {
-    final partners = person.parents.where(known.contains).toSet().toList()..sort();
-    if (partners.isEmpty) continue;
-    final id = 'u:${partners.join('+')}';
-    final union = unions.putIfAbsent(
-      id,
-      () => (id: id, partners: partners, children: <String>[]),
-    );
-    union.children.add(person.id);
+    final bio = person.parents.where(byId.containsKey).toSet().toList()..sort();
+    if (bio.isNotEmpty) {
+      partners[key(bio)] = bio;
+      children.putIfAbsent(key(bio), () => []).add(person.id);
+    }
+    final adoptive = _knownAdoptive(person, byId, extras);
+    if (adoptive.isNotEmpty) {
+      partners[key(adoptive)] = adoptive;
+      adopted.putIfAbsent(key(adoptive), () => []).add(person.id);
+    }
   }
-
   for (final person in people) {
     final spouse = person.spouse;
-    if (spouse == null || spouse == person.id || !known.contains(spouse)) continue;
-    final partners = [person.id, spouse]..sort();
-    final id = 'u:${partners.join('+')}';
-    unions.putIfAbsent(
-      id,
-      () => (id: id, partners: partners, children: <String>[]),
-    );
+    if (spouse == null || spouse == person.id || !byId.containsKey(spouse)) continue;
+    final pair = [person.id, spouse]..sort();
+    partners[key(pair)] = pair;
+    status[key(pair)] = ('married', null, null);
+  }
+  for (final p in extras.partnerships) {
+    if (p.a == p.b || !byId.containsKey(p.a) || !byId.containsKey(p.b)) continue;
+    final pair = [p.a, p.b]..sort();
+    partners[key(pair)] = pair;
+    status[key(pair)] = (p.status, p.from, p.to);
   }
 
-  final result = unions.values.toList()..sort((a, b) => a.id.compareTo(b.id));
-  for (final union in result) {
-    union.children.sort();
-  }
-  return result;
+  final ids = partners.keys.toList()..sort();
+  return [
+    for (final id in ids)
+      (
+        id: id,
+        partners: partners[id]!,
+        children: (children[id] ?? <String>[])..sort(),
+        adopted: (adopted[id] ?? <String>[])..sort(),
+        status: status[id]?.$1 ?? '',
+        from: status[id]?.$2,
+        to: status[id]?.$3,
+      ),
+  ];
 }
 
 /// Top-left corner of every person card.
@@ -251,19 +309,19 @@ List<FamilyUnion> familyUnions(List<FamilyPerson> people) {
 /// (a person with two partners between them); couples and siblings are
 /// ordered so parent to child lines cross as little as possible, and parents
 /// are centred over their children.
-Map<String, TreePosition> layoutFamily(List<FamilyPerson> people) =>
-    _FamilyLayout(people).positions;
+Map<String, TreePosition> layoutFamily(List<FamilyPerson> people, {FamilyExtras extras = const FamilyExtras()}) =>
+    _FamilyLayout(people, extras).positions;
 
 class _FamilyLayout {
-  _FamilyLayout(List<FamilyPerson> people) {
+  _FamilyLayout(List<FamilyPerson> people, FamilyExtras extras) {
     for (final p in people) {
       byId[p.id] = p;
     }
     ids = byId.keys.toList()..sort();
     if (ids.isEmpty) return;
-    generation = familyGenerations(people);
+    generation = familyGenerations(people, extras: extras);
     for (final id in ids) {
-      parents[id] = _knownParents(byId[id]!, byId);
+      parents[id] = _allParents(byId[id]!, byId, extras);
       children[id] = [];
     }
     for (final id in ids) {
@@ -271,7 +329,7 @@ class _FamilyLayout {
         children[p]!.add(id);
       }
     }
-    unions = familyUnions(people);
+    unions = familyUnions(people, extras: extras);
     _buildBlocks();
     _order();
     _place();
@@ -561,10 +619,11 @@ class _FamilyLayout {
         }
       } else {
         for (final u in unions) {
-          if (u.children.isEmpty || !u.partners.any(block.contains)) continue;
+          final kids = [...u.children, ...u.adopted];
+          if (kids.isEmpty || !u.partners.any(block.contains)) continue;
           final inBlock = u.partners.where(block.contains).toList();
           final anchor = _mean(inBlock.map((m) => _offset(block, m)))! + familyCardWidth / 2;
-          asks.add(_mean(u.children.map(_centre))! - anchor);
+          asks.add(_mean(kids.map(_centre))! - anchor);
         }
       }
       want.add(_mean(asks) ?? left[block]!);
@@ -615,8 +674,17 @@ class _FamilyLayout {
 /// to a bar over their children, with a line down to each child. Connectors
 /// only run horizontally or vertically; their corners are zero-size 'point'
 /// cards.
-Board familyBoard(List<FamilyPerson> people, {required String Function(String id) titleOf, String Function(String id)? bodyOf}) {
-  final positions = layoutFamily(people);
+///
+/// The partner line is solid for a marriage (or when only a shared child is
+/// known), dashed once divorced or separated, dotted for unmarried partners,
+/// and labelled with its dates. Lines to adopted children are dashed.
+Board familyBoard(
+  List<FamilyPerson> people, {
+  required String Function(String id) titleOf,
+  String Function(String id)? bodyOf,
+  FamilyExtras extras = const FamilyExtras(),
+}) {
+  final positions = layoutFamily(people, extras: extras);
   final ids = positions.keys.toList()..sort();
   final cards = <BoardCard>[
     for (final id in ids)
@@ -633,20 +701,26 @@ Board familyBoard(List<FamilyPerson> people, {required String Function(String id
   final edges = <BoardEdge>[];
   BoardCard point(String id, double x, double y) =>
       BoardCard(id: id, type: 'point', x: x, y: y, w: 0, h: 0);
-  BoardEdge line(String id, String from, String to) =>
-      BoardEdge(id: id, from: from, to: to, extra: const {'head': 'none'});
+  BoardEdge line(String id, String from, String to, {String style = 'solid', String label = ''}) => BoardEdge(
+    id: id,
+    from: from,
+    to: to,
+    label: label,
+    extra: {'head': 'none', if (style != 'solid') 'style': style},
+  );
   double centre(String id) => positions[id]!.x + familyCardWidth / 2;
 
   // Where each couple's line down starts, and the span of its children's bar.
-  final unions = familyUnions(people);
+  final unions = familyUnions(people, extras: extras);
   final drops = <String, double>{};
   final spans = <String, (double, double)>{};
+  List<String> kids(FamilyUnion u) => [...u.children, ...u.adopted]..sort();
   for (final u in unions) {
     final x = u.partners.map(centre).reduce((a, b) => a + b) / u.partners.length;
     drops[u.id] = x;
-    if (u.children.isEmpty) continue;
+    if (kids(u).isEmpty) continue;
     var lo = x, hi = x;
-    for (final c in u.children) {
+    for (final c in kids(u)) {
       final cx = centre(c);
       if (cx < lo) lo = cx;
       if (cx > hi) hi = cx;
@@ -657,7 +731,7 @@ Board familyBoard(List<FamilyPerson> people, {required String Function(String id
   final lanes = <String, (int, int)>{};
   final byRow = <double, List<FamilyUnion>>{};
   for (final u in unions) {
-    if (u.children.isEmpty) continue;
+    if (kids(u).isEmpty) continue;
     byRow.putIfAbsent(positions[u.partners.first]!.y, () => []).add(u);
   }
   for (final row in byRow.values) {
@@ -690,29 +764,57 @@ Board familyBoard(List<FamilyPerson> people, {required String Function(String id
       from = u.partners.single;
     } else {
       cards.add(point(u.id, x, top + familyCardHeight / 2));
-      for (final partner in u.partners) {
-        edges.add(line('e:$partner>${u.id}', partner, u.id));
+      final style = switch (u.status) {
+        'divorced' || 'separated' => 'dashed',
+        'partner' => 'dotted',
+        _ => 'solid',
+      };
+      final label = partnershipLabel(u.status, u.from, u.to);
+      if (u.partners.length == 2) {
+        // One line between the partners, through the point the drop starts at.
+        edges.add(line('e:${u.id}', u.partners[0], u.partners[1], style: style, label: label));
+      } else {
+        for (final partner in u.partners) {
+          edges.add(line('e:$partner>${u.id}', partner, u.id, style: style));
+        }
       }
       from = u.id;
     }
-    if (u.children.isEmpty) continue;
+    if (kids(u).isEmpty) continue;
     final (lane, count) = lanes[u.id]!;
     final barY = (top + familyCardHeight + familyRowGap * (lane + 1) / (count + 1)).roundToDouble();
     final bar = '${u.id}:bar';
+    final onlyAdopted = u.children.isEmpty;
     cards.add(point(bar, x, barY));
-    edges.add(line('e:$from>$bar', from, bar));
+    edges.add(line('e:$from>$bar', from, bar, style: onlyAdopted ? 'dashed' : 'solid'));
     final stops = <(double, String)>[(x, bar)];
-    for (final c in u.children) {
+    for (final c in kids(u)) {
       final stop = '$bar:$c';
       cards.add(point(stop, centre(c), barY));
       stops.add((centre(c), stop));
-      edges.add(line('e:${u.id}>$c', stop, c));
+      edges.add(line('e:${u.id}>$c', stop, c, style: u.adopted.contains(c) ? 'dashed' : 'solid'));
     }
     stops.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
     for (var i = 1; i < stops.length; i++) {
       if (stops[i].$1 == stops[i - 1].$1) continue;
-      edges.add(line('e:${stops[i - 1].$2}>${stops[i].$2}', stops[i - 1].$2, stops[i].$2));
+      edges.add(line('e:${stops[i - 1].$2}>${stops[i].$2}', stops[i - 1].$2, stops[i].$2,
+          style: onlyAdopted ? 'dashed' : 'solid'));
     }
   }
   return Board(id: 'family', title: 'Family tree', layout: 'free', cards: cards, edges: edges);
+}
+
+/// A short label for a partnership line: `m. 1998`, `div. 2015`,
+/// `1998–2015`, `wid. 2020`; empty without dates.
+String partnershipLabel(String status, String? from, String? to) {
+  String year(String? d) => d == null ? '' : (RegExp(r'\d{4}').firstMatch(d)?[0] ?? d.trim());
+  final f = year(from), t = year(to);
+  if (f.isNotEmpty && t.isNotEmpty) return '$f–$t';
+  return switch (status) {
+    'divorced' || 'separated' when t.isNotEmpty => 'div. $t',
+    'widowed' when t.isNotEmpty => 'wid. $t',
+    _ when f.isNotEmpty => status == 'partner' ? 'since $f' : 'm. $f',
+    _ when t.isNotEmpty => 'until $t',
+    _ => '',
+  };
 }
