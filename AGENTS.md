@@ -25,7 +25,7 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:47821 claude   # in a new terminal
 Caveat: imaging is lossy — byte-exact recall of long hex/IDs/secrets is imperfect, so keep those as text. Metrics log to `~/.pxpipe/events.jsonl`.
 
 ## Sessions
-`/session:end` (plugin `session@berloga`) closes a session; `/session:continue` resumes. Task list: `docs/plans/activity-plan.md`. Handoffs: `docs/plans/YYYY-MM-DD-<topic>-handoff.md`. Project steps: `.claude/session-end.sh` (graphify before the commit; main fast-forwarded after the push).
+`/session:end` (plugin `session@berloga`) closes a session; `/session:continue` resumes. Task list: `docs/plans/activity-plan.md`. Handoffs: `docs/plans/YYYY-MM-DD-<topic>-handoff.md`. Project steps: `.claude/session-end.sh` (graphify before the commit; main fast-forwarded after the push). Work log: log each finished piece of work with TyLog MCP `save_conversation` (mode summary: what, why, decision, PR; `date`, `project`; no personal names). If you don't, the `SessionEnd` hook `.claude/session-log.sh` logs the session's commits and PRs (docs/mcp.md → Work log).
 
 ## graphify
 

@@ -52,6 +52,33 @@ for your machine:
 }
 ```
 
+## Work log
+
+On `initialize` the server sends `instructions` (MCP 2025-03-26): every
+connected agent is asked to call `save_conversation` with mode `summary` when
+it finishes a piece of work, without being asked. The entry is at most six
+short lines (what was done, why, the decision, the pull request or commit),
+carries `date` and `project`, and never names people or private details.
+`save_conversation` creates the day's daily page from the app's starter page
+when it does not exist, so an entry can be saved before TyLog opens the day.
+
+Claude Code sessions in this repository also run `.claude/session-log.sh` when
+they end (`.claude/settings.json`, `SessionEnd`). If the transcript has no
+`save_conversation` call, it runs
+
+```sh
+tylog session-log <vault> --repo <dir> --transcript <file.jsonl> --project-title TyLog
+```
+
+which saves an entry listing the commits made on `HEAD` since the session
+started (at most eight), their `Decision:` trailers and the pull request links
+the agent wrote. Lines that mention family words are left out. The hook finds
+the vault in `$TYLOG_VAULT_DIR`, `~/Nextcloud/TyLogVault`, a Nextcloud folder
+in `~/Library/CloudStorage` or `~/Documents/TyLogVault`, and the CLI in
+`$TYLOG_BIN`, `tylog` on `PATH` or `~/.local/bin/tylog` (falling back to
+`dart run` on this checkout). `$TYLOG_PROJECT` sets the project note ID.
+Without a vault (for example a cloud session) it does nothing.
+
 ## Available tools
 
 | Tool | Required argument | Result |

@@ -69,7 +69,7 @@ const _tools = [
   {
     'name': 'save_conversation',
     'description':
-        'Save a conversation with an agent as a TyLog note and link it from its day\'s daily page (today unless date is given). project links it to a project note by ID.',
+        'Save a conversation with an agent as a TyLog note and link it from its day\'s daily page (today unless date is given; the daily page is created when it does not exist yet). project links it to a project note by ID. Use mode summary to log work.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -187,6 +187,21 @@ const _tools = [
   },
 ];
 
+/// Sent to every MCP client on `initialize`: clients that support server
+/// instructions add it to the agent's context, so logging does not depend on
+/// an agent or a prompt remembering it.
+const mcpInstructions =
+    '''TyLog is the user's journal. It keeps a work log for a thesis.
+
+Log your work: when you finish a piece of work (a change, a fix, a decision, a merged or opened pull request), call save_conversation once with mode "summary". Do it before you end the session, without being asked.
+- title: what was done, a few words.
+- summary: at most 6 short lines: what was done, why, the decision taken, and the pull request or commit link.
+- date: the day the work happened (YYYY-MM-DD).
+- project: the project note ID when the work belongs to a project (search for the project note to find it).
+- agent and model: your own names.
+Keep it short and factual. Never write personal or family names, or other private details, in a log entry.
+The entry is linked from that day's daily page; the page is created if it does not exist.''';
+
 Future<void> serveMcp(
   Directory root,
   Stream<List<int>> input,
@@ -221,13 +236,14 @@ Future<void> serveMcp(
                 : '2025-03-26',
             'capabilities': {'tools': {}},
             'serverInfo': {'name': 'tylog', 'version': '0.1.0'},
+            'instructions': mcpInstructions,
           };
         case 'ping':
           result = <String, Object>{};
         case 'tools/list':
           result = {'tools': _tools};
         case 'tools/call':
-          result = await _call(root, params);
+          result = await callMcpTool(root, params);
         default:
           output.writeln(
             jsonEncode({
@@ -254,7 +270,8 @@ Future<void> serveMcp(
   await output.flush();
 }
 
-Future<Object> _call(Directory root, Object? params) async {
+/// Runs one `tools/call` request; `params` holds `name` and `arguments`.
+Future<Object> callMcpTool(Directory root, Object? params) async {
   Map<String, Object> reply(String text, {bool error = false}) => {
     'content': [
       {'type': 'text', 'text': text},
@@ -767,7 +784,9 @@ Future<Object> _call(Directory root, Object? params) async {
       final dailyPath =
           'daily/${date.substring(0, 4)}/${date.substring(5, 7)}/$date.typ';
       String? dailySource;
-      var missing = false;
+      // Parts of the daily path that do not exist yet, created in order once
+      // the note is saved: an agent can log before the app opens the day.
+      final missing = <String>[];
       for (final part in [
         'daily',
         'daily/${date.substring(0, 4)}',
@@ -779,8 +798,11 @@ Future<Object> _call(Directory root, Object? params) async {
           followLinks: false,
         );
         if (type == FileSystemEntityType.notFound) {
-          missing = true;
-          break;
+          missing.add(part);
+          continue;
+        }
+        if (missing.isNotEmpty) {
+          throw const FileSystemException('Unsafe daily path');
         }
         if (type !=
             (part == dailyPath
@@ -790,7 +812,7 @@ Future<Object> _call(Directory root, Object? params) async {
         }
       }
       final storage = LocalVaultStorage(root);
-      if (!missing) {
+      if (missing.isEmpty) {
         dailySource = await storage.readText(dailyPath);
         guardNoteWrite(dailyPath, utf8.encode(dailySource));
         final note = scanNote(dailyPath, dailySource);
@@ -804,7 +826,6 @@ Future<Object> _call(Directory root, Object? params) async {
           throw const FormatException('Target is not the requested daily note');
         }
       }
-      // shortcut: no daily creation in the CLI, add it when chats are saved before the app opens the day
       final base = safeNoteFileName(title);
       var number = 1;
       var path = 'notes/$base.typ';
@@ -852,15 +873,24 @@ Future<Object> _call(Directory root, Object? params) async {
       final file = File('${root.path}/$path');
       await file.create(exclusive: true);
       await file.writeAsString(source);
+      final dailyLine =
+          // A past day gets no clock time: the time of saving is not when the work happened.
+          '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#tylog.ref-note(${typstString(id)})[${escapeMarkup(title)}]';
       if (dailySource != null) {
         await storage.writeText(
           dailyPath,
-          appendAboveAutoBlock(
-            dailySource,
-            // A past day gets no clock time: the time of saving is not when the work happened.
-            '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#tylog.ref-note(${typstString(id)})[${escapeMarkup(title)}]',
-          ),
+          appendAboveAutoBlock(dailySource, dailyLine),
         );
+      } else {
+        for (final part in missing) {
+          if (part != dailyPath) await Directory('${root.path}/$part').create();
+        }
+        // The app's own starter page, so the day reads as if TyLog opened it.
+        final created = '${emptyDailyTemplate(dailyPath)!}$dailyLine\n';
+        guardNoteWrite(dailyPath, utf8.encode(created));
+        final daily = File('${root.path}/$dailyPath');
+        await daily.create(exclusive: true);
+        await daily.writeAsString(created);
       }
       await storage.appendBytes(
         '_system/decisions/mcp.jsonl',
@@ -881,7 +911,8 @@ Future<Object> _call(Directory root, Object? params) async {
         jsonEncode({
           'path': path,
           'id': id,
-          'daily': dailySource == null ? null : dailyPath,
+          'daily': dailyPath,
+          if (missing.isNotEmpty) 'daily_created': true,
         }),
       );
     } catch (error) {
