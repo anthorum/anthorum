@@ -14,6 +14,10 @@ string with {model} and {dir}; the prompt is sent on stdin. Default:
 
   codex exec --model {model} --sandbox workspace-write --skip-git-repo-check --json -C {dir} -
 
+For Claude Code (the agent runs inside the task tree):
+
+  PILOT_AGENT_CMD='claude -p --model {model} --output-format stream-json --verbose --dangerously-skip-permissions'
+
 After the agent stops, the check tests are restored (given tests from the
 solution, others from the base) and run with `dart test`. One JSON line per
 run is appended to tool/memory_pilot/results/runs.jsonl.
@@ -148,7 +152,17 @@ def usage_from(log_text):
         except ValueError:
             continue
         flat = json.dumps(e)
-        if re.search(r'"type": "(exec_command|command|tool_call|function_call)', flat) \
+        if isinstance(e, dict) and e.get("type") == "result" \
+                and isinstance(e.get("usage"), dict):
+            # Claude Code stream-json: the final result carries the totals;
+            # count cached prompt tokens as input, like Codex does.
+            u = e["usage"]
+            tokens_in = max(tokens_in, sum(int(u.get(k) or 0) for k in (
+                "input_tokens", "cache_creation_input_tokens",
+                "cache_read_input_tokens")))
+            tokens_out = max(tokens_out, int(u.get("output_tokens") or 0))
+            continue
+        if re.search(r'"type": "(exec_command|command|tool_call|function_call|tool_use)', flat) \
                 or '"command_execution"' in flat:
             steps += 1
         for key, value in re.findall(r'"(input_tokens|output_tokens)": (\d+)', flat):
@@ -219,7 +233,8 @@ def main():
             start = time.time()
             try:
                 agent = subprocess.run(cmd, input=prompt, capture_output=True,
-                                       text=True, timeout=AGENT_TIMEOUT)
+                                       text=True, timeout=AGENT_TIMEOUT,
+                                       cwd=tree)
                 log, code, timed_out = agent.stdout, agent.returncode, False
             except subprocess.TimeoutExpired as e:
                 log = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) \

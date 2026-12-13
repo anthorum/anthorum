@@ -37,3 +37,5 @@ Per task and arm: resolved; rescued and harmed against B (solved only with the a
 ## Deviations
 - 2026-12-13: validation found all 24 tasks valid; no task dropped.
 - 2026-12-13: Codex on a ChatGPT account has no plain `terra`/`luna`; stage 1 uses `gpt-6.1-terra`, stage 2 `gpt-6-luna` (Andre confirmed). Same command for every arm.
+- 2026-12-13: the Codex usage limit ran out at task t20 in stage 1; 14 runs ended in seconds with 0 tokens and were set aside (raw file kept) and rerun after the limit reset. They are agent failures to start, not task results.
+- 2026-12-13: Andre asked to continue on Claude instead of waiting. A full stage 1 block (arms B, C, D, all 24 tasks) runs with Claude Code (`claude -p --model opus`). `score.py` scores each model on its own; arms are never compared across models. Claude's input tokens count cached prompt tokens, like Codex's, but token numbers are compared only within a model.

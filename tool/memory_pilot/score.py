@@ -5,7 +5,8 @@ Reads results/validity.jsonl and results/runs.jsonl, keeps valid tasks only,
 and prints per arm: resolved, rescued and harmed against arm B, tokens,
 steps, plus the stop-rule verdict from PREREGISTRATION.md. Results are per
 task; repeats are averaged per task (a task counts as resolved in an arm
-when at least half of its runs resolved).
+when at least half of its runs resolved). Each model is scored on its own:
+arms are never compared across models.
 """
 
 import json
@@ -30,6 +31,14 @@ def main():
     if not runs:
         print("No runs on valid tasks yet.")
         return 1
+    for model in sorted({r["model"] for r in runs}):
+        print(f"== model {model}")
+        score([r for r in runs if r["model"] == model], valid)
+        print()
+    return 0
+
+
+def score(runs, valid):
     by = defaultdict(list)
     for r in runs:
         by[(r["task"], r["arm"])].append(r)
@@ -67,7 +76,6 @@ def main():
             print("Verdict: source checks do not reduce harm; do not extend checks (rule S3).")
         else:
             print("Verdict: continue to the next step (rule G): repeat with the second model, then AMS.5.")
-    return 0
 
 
 if __name__ == "__main__":
