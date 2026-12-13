@@ -202,9 +202,7 @@ Future<void> _prepareSearchResult(dynamic home) async {
 
 Future<void> _showRunSearch(WidgetTester tester, dynamic home) async {
   await _prepareSearchResult(home);
-  tester
-      .widget<NavigationRail>(find.byType(NavigationRail))
-      .onDestinationSelected!(3);
+  await tester.tap(find.byKey(const Key('page-header-search')));
   await tester.pumpAndSettle();
   await tester.enterText(
     find.byWidgetPredicate(
@@ -220,8 +218,7 @@ Future<void> _showRunSearch(WidgetTester tester, dynamic home) async {
 
 Future<void> _openCervejariaResult(WidgetTester tester, dynamic home) async {
   await _prepareSearchResult(home);
-  final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-  nav.onDestinationSelected!(3);
+  await tester.tap(find.byKey(const Key('page-header-search')));
   await tester.pumpAndSettle();
   await tester.enterText(
     find.byWidgetPredicate(
@@ -427,18 +424,14 @@ void main() {
     expect(find.byType(TyLogRichEditor), findsNothing);
   });
 
-  for (final destination in [1, 2, 3]) {
+  for (final destination in [1, 2]) {
     testWidgets('system back from destination $destination returns to Today', (
       tester,
     ) async {
       final home = await _mountToday(tester, const Size(400, 800));
-      // Search must return to Today even when opened from Library.
-      final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      if (destination == 3) {
-        nav.onDestinationSelected!(2);
-        await tester.pumpAndSettle();
-      }
-      nav.onDestinationSelected!(destination);
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(destination);
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -448,37 +441,73 @@ void main() {
     });
   }
 
+  testWidgets('nav bar has four items: Search is part of Library', (
+    tester,
+  ) async {
+    await _mountToday(tester, const Size(400, 800));
+    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(nav.destinations, hasLength(4));
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Search'),
+      ),
+      findsNothing,
+    );
+  });
+
+  for (final (destination, mode) in [
+    (0, 'normal'),
+    (1, 'journal'),
+    (2, 'library'),
+  ]) {
+    testWidgets('back from Search opened on $mode returns there', (
+      tester,
+    ) async {
+      final home = await _mountToday(tester, const Size(400, 800));
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(destination);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('page-header-search')));
+      await tester.pumpAndSettle();
+      expect(find.byType(KnowledgeScreen), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(KnowledgeScreen), findsNothing);
+      expect(home.primaryDestination, destination);
+      expect(home.mode, mode);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   Finder inSearch(Finder finder) =>
       find.descendant(of: find.byType(KnowledgeScreen), matching: finder);
 
   testWidgets('Search shows the bottom bar at 400 wide', (tester) async {
     await _mountToday(tester, const Size(400, 800));
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     expect(inSearch(find.byType(NavigationBar)), findsOneWidget);
     expect(
       tester
           .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
           .selectedIndex,
-      3,
+      2,
     );
     expect(inSearch(find.byType(NavigationRail)), findsNothing);
   });
 
   testWidgets('Search shows the rail at 1100 wide', (tester) async {
     await _mountToday(tester, const Size(1100, 800));
-    tester
-        .widget<NavigationRail>(find.byType(NavigationRail))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     expect(inSearch(find.byType(NavigationRail)), findsOneWidget);
     expect(
       tester
           .widget<NavigationRail>(inSearch(find.byType(NavigationRail)))
           .selectedIndex,
-      3,
+      2,
     );
     expect(inSearch(find.byType(NavigationBar)), findsNothing);
   });
@@ -486,9 +515,7 @@ void main() {
   testWidgets('Search opens without moving the bar', (tester) async {
     await _mountToday(tester, const Size(400, 800));
     final before = tester.getRect(find.byType(NavigationBar));
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pump();
     expect(tester.getRect(inSearch(find.byType(NavigationBar))), before);
   });
@@ -502,9 +529,7 @@ void main() {
       tester,
     ) async {
       final home = await _mountToday(tester, const Size(400, 800));
-      tester
-          .widget<NavigationBar>(find.byType(NavigationBar))
-          .onDestinationSelected!(3);
+      await tester.tap(find.byKey(const Key('page-header-search')));
       await tester.pumpAndSettle();
       tester
           .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
@@ -522,9 +547,7 @@ void main() {
 
   testWidgets('Search rail Journal tap leaves Search', (tester) async {
     final home = await _mountToday(tester, const Size(1100, 800));
-    tester
-        .widget<NavigationRail>(find.byType(NavigationRail))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     tester
         .widget<NavigationRail>(inSearch(find.byType(NavigationRail)))
@@ -541,9 +564,7 @@ void main() {
 
   testWidgets('More keeps Search open', (tester) async {
     await _mountToday(tester, const Size(400, 800));
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     tester
         .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
@@ -555,7 +576,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Library header search toggles and More opens its sheet', (
+  testWidgets('Library header search opens Search and More opens its sheet', (
     tester,
   ) async {
     await _mountToday(tester, const Size(400, 800));
@@ -566,47 +587,16 @@ void main() {
     expect(find.byKey(const Key('page-header-search')), findsOneWidget);
     // W66.N17: one More, in the nav bar; the header has none.
     expect(find.byKey(const Key('page-header-more')), findsNothing);
-    expect(find.byKey(const Key('notes-search')), findsNothing);
     await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('notes-search')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('page-header-search')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('notes-search')), findsNothing);
-
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('T51 Library search closes when the shell leaves Library', (
-    tester,
-  ) async {
-    final home = await _mountToday(tester, const Size(400, 800));
-    final storage = home.workspace.vault.storage as _GatedStorage;
-    await storage.writeText('notes/Seen.typ', 'Seen');
-    home.workspace.index = VaultIndex(
-      notesByPath: {
-        'notes/Seen.typ': NoteRef(
-          id: 'Seen',
-          path: 'notes/Seen.typ',
-          title: 'Seen',
-          outgoingLinks: const [],
-        ),
-      },
-      backlinksByTarget: const {},
+    expect(find.byType(KnowledgeScreen), findsOneWidget);
+    // Library stays highlighted: Search is Library's search.
+    expect(
+      tester
+          .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
+          .selectedIndex,
+      2,
     );
-    home.workspace.notifyListeners();
-    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    nav.onDestinationSelected!(2);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('page-header-search')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('notes-search')), findsOneWidget);
-    await tester.tap(find.text('Seen'));
-    await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('page-header-search')), findsOneWidget);
-    expect(find.byKey(const Key('notes-search')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -687,7 +677,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(button, findsNothing);
     tester.view.resetViewInsets();
-    nav.onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     expect(button, findsNothing);
     expect(home.primaryDestination, 3);
@@ -732,19 +722,6 @@ void main() {
         .top;
     expect(rowBottom, lessThan(buttonTop));
     await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('Search tap on Search is a no-op', (tester) async {
-    await _mountToday(tester, const Size(400, 800));
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(3);
-    await tester.pumpAndSettle();
-    tester
-        .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
-        .onDestinationSelected!(3);
-    await tester.pumpAndSettle();
-    expect(find.byType(KnowledgeScreen), findsOneWidget);
   });
 
   for (final tab in [
@@ -922,9 +899,7 @@ void main() {
     tester,
   ) async {
     final home = await _mountToday(tester, const Size(400, 800));
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     tester
         .widget<KnowledgeScreen>(find.byType(KnowledgeScreen))
@@ -945,9 +920,7 @@ void main() {
     tester,
   ) async {
     final home = await _mountToday(tester, const Size(400, 800));
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     final storage = home.workspace.vault.storage as _GatedStorage;
     storage.failWrites = true;
@@ -985,9 +958,8 @@ void main() {
   ) async {
     final home = await _mountToday(tester, const Size(1100, 800));
     expect(find.byType(NavigationRail), findsOneWidget);
-    final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
     await _prepareSearchResult(home);
-    rail.onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byWidgetPredicate(
@@ -1294,9 +1266,7 @@ void main() {
     expect(find.byTooltip('Previous day'), findsNothing);
     expect(find.byTooltip('Next day'), findsNothing);
     await _prepareSearchResult(home);
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byWidgetPredicate(
@@ -1321,9 +1291,7 @@ void main() {
   ) async {
     final home = await _mountToday(tester, const Size(370, 890));
     await _prepareSearchResult(home);
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byWidgetPredicate(
@@ -1364,8 +1332,7 @@ void main() {
   ) async {
     final home = await _mountToday(tester, const Size(400, 800));
     await _prepareSearchResult(home);
-    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    nav.onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     final searchField = find.byWidgetPredicate(
       (widget) =>
@@ -1563,7 +1530,7 @@ void main() {
       expect(find.byType(NavigationBar), findsNothing);
       final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
       expect(rail.labelType, NavigationRailLabelType.none);
-      expect(rail.destinations, hasLength(5));
+      expect(rail.destinations, hasLength(4));
       expect(rail.scrollable, isTrue);
       expect(tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight, 48);
       expect(tester.takeException(), isNull);
@@ -1631,7 +1598,12 @@ void main() {
       final release = Completer<void>();
       storage.writeGate = release.future;
       final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      nav.onDestinationSelected!(destination);
+      if (destination == 3) {
+        // Search opens from the top bar now, not a nav item.
+        await tester.tap(find.byKey(const Key('page-header-search')));
+      } else {
+        nav.onDestinationSelected!(destination);
+      }
       await tester.pump();
       expect(storage.blockedWrites, greaterThan(0));
       expect(home.primaryDestination, destination);
@@ -1701,7 +1673,7 @@ void main() {
     storage.gatedReadPath = '_system/saved-searches.json';
     storage.readGate = release.future;
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    nav.onDestinationSelected!(3);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(storage.blockedReads, 1);

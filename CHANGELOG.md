@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- Search is part of Library. The bottom bar has four items (Today, Journal, Library, More); the search icon in the top bar of Today, Journal and Library opens Search, Library stays highlighted, and Back returns to where you were. Results narrow by shelf with Notes, Articles, Screenshots, Tasks and Audio chips. Problems moved to More → Views.
+
 ### Added
 
 - A family tree in a note: a ```` ```family ```` block with a person link (`[[ana]]`) draws that person's family tree in Preview, in the note's PDF and in `tylog export`.

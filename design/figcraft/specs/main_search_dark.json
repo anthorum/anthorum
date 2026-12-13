@@ -9,8 +9,9 @@
    "t": "appbar",
    "v": "Search",
    "actions": [
-    "more_vert"
-   ]
+    "more_time"
+   ],
+   "leading": "arrow_back"
   },
   {
    "t": "row",
@@ -71,6 +72,31 @@
       {
        "t": "chip",
        "v": "People without organization",
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Notes",
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Articles",
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Screenshots",
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Tasks",
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Audio",
        "sel": false
       }
      ]
@@ -243,7 +269,7 @@
  "bottom": [
   {
    "t": "bottomnav",
-   "sel": "Search"
+   "sel": "Library"
   }
  ]
 }

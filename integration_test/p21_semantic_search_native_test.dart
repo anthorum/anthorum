@@ -252,7 +252,7 @@ Future<void> main() async {
     expect(find.textContaining('Ready'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsOneWidget);
 
@@ -275,7 +275,7 @@ Future<void> main() async {
       expect(home.mode, 'normal');
       // A note citation leaves search for the editor, like a keyword hit.
       expect(find.byType(KnowledgeScreen), findsNothing);
-      await tester.tap(find.text('Search'));
+      await tester.tap(find.byKey(const Key('page-header-search')));
       await tester.pumpAndSettle();
       expect(find.byType(KnowledgeScreen), findsOneWidget);
     }

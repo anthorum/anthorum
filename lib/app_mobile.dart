@@ -119,7 +119,12 @@ import 'pdf/paper_link.dart';
 import 'report.dart';
 import 'repo_map_service.dart';
 import 'package:tylog_core/tylog_core.dart'
-    show GitHubRepoRef, RepoFileMention, RepoPathIndex, repoOfProperties, withMermaidDrawings;
+    show
+        GitHubRepoRef,
+        RepoFileMention,
+        RepoPathIndex,
+        repoOfProperties,
+        withMermaidDrawings;
 import 'widgets/repo_map_view.dart';
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
@@ -699,7 +704,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _lastSnackedSyncError;
   int _lastSnackedConflictCount = 0;
   bool _newPageInFlight = false;
-  bool _librarySearchOpen = false;
   final _oltClient = OltClient();
   Map<String, List> _oltCache = const {};
   Set<String> _oltDecided = <String>{};
@@ -1663,11 +1667,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     final bib = bibliographySource.trim();
     return withTreeBlocks(
-      withBibliography(withMermaidDrawings(sourceController.text, notes: index?.notes), [
-        if (bib.isNotEmpty && bib != '{}') '/${Vault.bibliographyPath}',
-        if (zoteroBibSource.trim().isNotEmpty) '/${Vault.zoteroBibPath}',
-        for (final path in workspace.projectBibSources.keys) '/$path',
-      ]),
+      withBibliography(
+        withMermaidDrawings(sourceController.text, notes: index?.notes),
+        [
+          if (bib.isNotEmpty && bib != '{}') '/${Vault.bibliographyPath}',
+          if (zoteroBibSource.trim().isNotEmpty) '/${Vault.zoteroBibPath}',
+          for (final path in workspace.projectBibSources.keys) '/$path',
+        ],
+      ),
     );
   }
 
@@ -2594,7 +2601,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ++_openGeneration;
     _backViews.clear();
     _closeDatabase();
-    _librarySearchOpen = false;
     switch (destination) {
       case 1:
         setState(() {
@@ -2705,6 +2711,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     _ShellAction.processing,
                     Icons.hourglass_top,
                     'Processing',
+                  ),
+                // Problems left Search's menu when Search joined Library.
+                if (vault != null)
+                  tile(
+                    _ShellAction.problems,
+                    Icons.report_problem_outlined,
+                    'Problems',
                   ),
               ],
             ),
@@ -2828,6 +2841,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await _showProcessing();
       case _ShellAction.review:
         await _showEnrichIncoming();
+      case _ShellAction.problems:
+        await _showKnowledge(initialView: KnowledgeView.problems);
     }
   }
 
@@ -3448,8 +3463,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
 
-    // The search belongs to the Library: any other mode closes it.
-    if (mode != 'library') _librarySearchOpen = false;
     return _homeShell(
       v: v,
       currentDaily: currentDaily,
@@ -3532,6 +3545,7 @@ enum _ShellAction {
   backlinks,
   settings,
   review,
+  problems,
 }
 
 List<String> _csvValues(String value) =>
