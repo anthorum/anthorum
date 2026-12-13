@@ -1911,19 +1911,47 @@ final _propertyLine = RegExp(
 );
 final _wikiLinkValue = RegExp(r'^\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$');
 
+// `#tylog.ref-note("target", …)[label]` or `[[target|label]]`.
+const _refNoteSrc = r'#tylog\.ref-note\("((?:[^"\\]|\\.)*)"[^)\n]*\)\[([^\]\n]*)\]';
+const _wikiSrc = r'\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]';
+final _linkedKey = RegExp(
+  '^(\\s*(?:[-*]\\s+)?)(?:$_refNoteSrc|$_wikiSrc)(?=\\s*::)',
+);
+final _wholeRefNote = RegExp('^$_refNoteSrc\$');
+final _wholeLink = RegExp(r'^#link\("(?:[^"\\]|\\.)*"\)\[([^\]\n]+)\]$');
+final _linksOnlyLine = RegExp(
+  '^\\s*(?:[-*]\\s+)?(?:(?:$_refNoteSrc|$_wikiSrc)\\s*)+\$',
+);
+
 /// One Logseq-style `key:: value` line (a leading `- ` is allowed). The key is
 /// lower-cased with spaces and hyphens as `_`; null when the line is not one.
+/// An import may have turned the key into a link (`#tylog.ref-note("…")[name]::
+/// value` or `[[name]]:: value`): its label is the key. A value that is one
+/// `ref-note` link becomes `[[target|label]]`, so it links like a header value;
+/// one `#link(…)[text]` becomes its text.
 ({String key, String value})? parsePropertyLine(String line) {
+  line = line.replaceFirstMapped(
+    _linkedKey,
+    (m) => '${m[1]}${unescapeMarkup(m[3] ?? m[5] ?? m[4]!).trim()}',
+  );
   final match = _propertyLine.firstMatch(line);
   if (match == null) return null;
+  var value = match[2]!.trim();
+  if (_wholeRefNote.firstMatch(value) case final m?) {
+    final target = m[1]!.replaceAllMapped(RegExp(r'\\(.)'), (e) => e[1]!);
+    value = '[[$target|${m[2]!.trim()}]]';
+  } else if (_wholeLink.firstMatch(value) case final m?) {
+    value = unescapeMarkup(m[1]!).trim(); // `#link("mailto:…")[a@b.c]`
+  }
   return (
     key: match[1]!.trim().toLowerCase().replaceAll(RegExp(r'[ -]+'), '_'),
-    value: match[2]!.trim(),
+    value: value,
   );
 }
 
 /// Logseq-style `key:: value` lines at the top of a page (after the header,
-/// blank lines and a `= Title` heading; a leading `- ` is allowed). The run
+/// blank lines, a `= Title` heading and lines of links only; a leading `- `
+/// is allowed). The run
 /// stops at the first other line. `alias::` adds aliases, `part of::` adds
 /// parents (titles or ids, comma-separated); other keys become properties,
 /// lower-cased with spaces and hyphens as `_`. A `[[Title]]` value is stored
@@ -1941,7 +1969,11 @@ _bodyProperties(String source) {
   for (final line in body.split('\n')) {
     final trimmed = line.trim();
     if (!started &&
-        (trimmed.isEmpty || trimmed == ')' || trimmed.startsWith('= '))) {
+        (trimmed.isEmpty ||
+            trimmed == ')' ||
+            trimmed.startsWith('= ') ||
+            // Logseq tag lines above the properties: `- [[Card]]`.
+            (_linksOnlyLine.hasMatch(line) && !trimmed.contains('::')))) {
       continue;
     }
     final parsed = parsePropertyLine(line);

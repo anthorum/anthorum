@@ -3474,3 +3474,10 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 
 - [x] TC.1 the Table view shows the first column's name again when the header and first column are pinned. W66.N18/Q16 (2026-12-06) drew the pinned corner blank for "+" note tables, but it hid the real name of every table's first column (a collection's title field, a CSV's first column). Andre (2026-12-13): "why first column name didnt show". `TableGrid.blankCorner` removed; FigCraft frames `db_people_grid_desktop(_chips)`, `db_relation_picker_desktop`, `db_typst_footer` show "Name" again; test `test/w67/table_pin_phone_test.dart`
 - [x] TC.2 new "+" tables start with an empty top-left header cell (`table.header([], [Column 2], ...)`), so only they keep the blank corner N18 asked for; every other table shows its first column's name (Andre, 2026-12-13: "lets do with 0,0 cell emty"). `_tableSnippet` in `lib/controlled_editor.dart`; tests `test/controlled_editor_test.dart`, `test/w64/inserted_table_test.dart`
+
+## Family tree spouse and Logseq fields (2026-12-13)
+
+- [x] FT.1 family tree reads spouse/parents/partners as ids, `[[Title]]`, titles and aliases (People chip's rule). PR 79 (0.38.4) read only `[[id…]]` links, so Logseq-imported plain `lsq-…` ids dropped out and the tree showed one person. Tests `packages/tylog_core/test/family_notes_test.dart`
+- [x] FT.2 Family tree keeps a saved tree with more people instead of saving a smaller one. Test `test/w64/family_tree_board_test.dart`
+- [x] FT.3 body `key:: value` lines with a linked key (`#tylog.ref-note("…")[key]::`) below link-only tag lines become properties; `in_relation_with` + `relation_to_me` count as partners. Index version 29 (derive-only). Test `packages/tylog_core/test/body_properties_test.dart`
+- [ ] FT.4 optional: move a page's body `key:: value` lines into its header fields (dry run, backup), as `repair-merges` does for merged sections
