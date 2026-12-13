@@ -722,7 +722,12 @@ String taskSnippet({
 
 String _tableSnippet(int rows, int columns) {
   // A real header row: the grid editor reads the first row as column names.
-  final names = [for (var c = 1; c <= columns; c++) '[Column $c]'].join(', ');
+  // The top-left cell starts empty (Andre, 2026-12-13): a new table reads as
+  // a matrix, row labels down column 1 and column labels along row 1.
+  final names = [
+    '[]',
+    for (var c = 2; c <= columns; c++) '[Column $c]',
+  ].join(', ');
   final cells = List.filled(rows * columns, '[]').join(', ');
   return '#table(columns: $columns, table.header($names), $cells)';
 }
