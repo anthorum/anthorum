@@ -8,9 +8,6 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - Family tree boards read as a family tree: one row per generation, couples side by side, square connectors from parents to children, and the tree fits the screen. Second marriages, divorces with years, and adoptive parents are supported (`partners` and `adoptive_parents` in a person's data; `spouse` still works). Family boards made before keep their saved layout: use ⋮ > Family tree again to draw a new one.
-
-### Added
-
 - A family tree in a note: a ```` ```family ```` block with a person link (`[[ana]]`) draws that person's family tree in Preview, in the note's PDF and in `tylog export`.
 - User journey diagrams: a Mermaid `journey` (a title, sections, and steps written `Task: score: people`) draws as a board with one box per section and each step placed as high as its score, from red (1) to green (5), with a line through the steps. It works on the board, in notes, in the PDF and in `tylog export`, and a long journey splits between sections when printed.
 
