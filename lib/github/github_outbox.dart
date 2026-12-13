@@ -99,10 +99,15 @@ class GitHubOutbox {
     final entries = <GitHubOutboxEntry>[];
     await for (final file in folder.list()) {
       if (file is File && file.path.endsWith('.json')) {
+        final String text;
+        try {
+          text = await file.readAsString();
+        } on PathNotFoundException {
+          // A push finished and removed this entry between list and read.
+          continue;
+        }
         entries.add(
-          GitHubOutboxEntry.fromJson(
-            jsonDecode(await file.readAsString()) as Map<String, dynamic>,
-          ),
+          GitHubOutboxEntry.fromJson(jsonDecode(text) as Map<String, dynamic>),
         );
       }
     }
