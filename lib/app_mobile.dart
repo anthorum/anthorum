@@ -4,6 +4,7 @@ import 'widgets/ds/page_header.dart';
 import 'reading_log.dart';
 import 'review_queue.dart';
 import 'widgets/heal_cards.dart';
+import 'widgets/topic_change_tile.dart';
 import 'package:tylog_core/tylog_core.dart'
     show
         EnrichArticleTag,

@@ -30,10 +30,12 @@ Future<ClusterStepResult> runClusterStep(
   // PlatformException, ...), so test for it instead of catching one type.
   try {
     if (await storage.exists('_system/clusters/snapshot.json')) {
-      previous = ClusterSnapshot.fromJson(
+      final snapshot = ClusterSnapshot.fromJson(
         jsonDecode(await storage.readText('_system/clusters/snapshot.json'))
             as Map,
-      ).clusters;
+      );
+      // Made by another grouping rule: start over without cards.
+      if (snapshot.grouping == kClusterGrouping) previous = snapshot.clusters;
     }
   } on FormatException {
     // Rebuild malformed snapshots.
@@ -80,7 +82,7 @@ Future<ClusterStepResult> runClusterStep(
   }
   final generatedAt = now.toUtc().toIso8601String();
   final snapshot =
-      '${const JsonEncoder.withIndent('  ').convert(ClusterSnapshot(generatedAt: generatedAt, clusters: clusters).toJson())}\n';
+      '${const JsonEncoder.withIndent('  ').convert(ClusterSnapshot(generatedAt: generatedAt, clusters: clusters, grouping: kClusterGrouping).toJson())}\n';
   await storage.writeText('_system/clusters/snapshot.json', snapshot);
   const history = '_system/clusters/history';
   await storage.writeText(

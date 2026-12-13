@@ -65,4 +65,30 @@ void main() {
     expect(snapshot.noteToCluster.containsKey('n7'), isFalse);
     expect(snapshot.clusterOrder, ['large', 'small']);
   });
+
+  test('a small tag meeting a big tag by chance stays its own topic', () {
+    // `big` sits on 60 notes; `rare` shares 3 of its 7 notes with it
+    // (cosine 3 / sqrt(7 * 60) = 0.15).
+    final c = computeCommunities(
+      _index([
+        for (var i = 0; i < 60; i++)
+          _note('b$i', ['big', 'other', if (i < 3) 'rare']),
+        for (var i = 0; i < 4; i++) _note('r$i', ['rare']),
+      ]),
+    );
+    expect(c.tagToCluster['rare'], 'rare');
+    expect(c.tagToCluster['other'], c.tagToCluster['big']);
+    // Without the floor, three shared notes were enough.
+    expect(
+      computeCommunities(
+        _index([
+          for (var i = 0; i < 60; i++)
+            _note('b$i', ['big', 'other', if (i < 3) 'rare']),
+          for (var i = 0; i < 4; i++) _note('r$i', ['rare']),
+        ]),
+        minCosine: 0,
+      ).tagToCluster['rare'],
+      isNot('rare'),
+    );
+  });
 }

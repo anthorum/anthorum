@@ -22,7 +22,12 @@ const kConceptMapMinNotes = 5;
 
 /// Least cosine (`shared / sqrt(notesA * notesB)`) for two tags to count as
 /// linked when grouping topics; see [computeCommunities].
-const kCommunityMinCosine = 0.15;
+///
+/// 0.2 on a real 13k-note vault (834 tags): tags that share three notes with
+/// a big tag by chance (`unsloth`, `ошибка` with `open-source`, cosine under
+/// 0.1) stay apart, tags that really go together (`chat`, `thesis`,
+/// `worklog`, 0.93) stay together. Changing it changes [kClusterGrouping].
+const kCommunityMinCosine = 0.2;
 
 /// What a node represents. Notes are documents; concepts are tags promoted to
 /// hubs; works are cited bibliographic entries. Concept/work nodes turn a tag

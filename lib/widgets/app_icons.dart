@@ -49,6 +49,7 @@ class AppIcons {
   static const IconData overflow = Icons.more_horiz;
   static const IconData overflowVertical = Icons.more_vert;
   static const IconData close = Icons.close;
+  static const IconData accept = Icons.check;
   static const IconData delete = Icons.delete_outline;
   static const IconData expand = Icons.unfold_more;
   static const IconData collapse = Icons.unfold_less;

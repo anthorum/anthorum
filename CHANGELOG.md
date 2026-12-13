@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Incoming no longer suggests merging graph topics that have nothing in common (like `unsloth` with `ошибка`). Two tags now group only when they share a real part of their notes, not just three notes by chance, and a single tag joining a topic no longer asks for a decision. Topic cards are two short lines with accept and reject icons. The first cluster run after the update regroups once without cards.
 - Mermaid diagrams turned into boards look the way they read. A flowchart starts at its first node (it could start at a later one, picked alphabetically), branches keep the order they were written in, children sit under their parent, and lines that skip rows bend around the boxes instead of running through them. A loop-back line runs beside the forward one. `flowchart BT` and `RL` draw bottom-up and right-to-left. Mind maps keep their branches in order and each branch's children together. Moving a box gives its lines a straight path again.
 - Flowchart decisions `{}` are drawn as diamonds and start/end `([ ])` as rounded stadiums, on the board and in print. The two arrows of a loop (`A --> B`, `B --> A`) run side by side with their labels apart.
 - A Mermaid diagram in a note shows as a drawing in Preview, in the note's PDF and in `tylog export`, instead of as code. The note keeps the Mermaid text.

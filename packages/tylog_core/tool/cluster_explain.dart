@@ -12,7 +12,9 @@ import 'package:tylog_core/tylog_core.dart';
 
 Future<void> main(List<String> args) async {
   if (args.isEmpty) {
-    stderr.writeln('usage: dart run tool/cluster_explain.dart <vault> [tag ...]');
+    stderr.writeln(
+      'usage: dart run tool/cluster_explain.dart <vault> [tag ...]',
+    );
     exit(64);
   }
   final storage = LocalVaultStorage(Directory(args.first));
