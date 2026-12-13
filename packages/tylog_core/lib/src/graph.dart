@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'models.dart';
 import 'scanner.dart' show normalizeTag;
 import 'knowledge.dart';
@@ -17,6 +19,10 @@ const kConceptMinNotes = 2;
 /// Threshold for the aggregated concept-map overview — higher than
 /// [kConceptMinNotes] so the map shows only substantial topics, not every pair.
 const kConceptMapMinNotes = 5;
+
+/// Least cosine (`shared / sqrt(notesA * notesB)`) for two tags to count as
+/// linked when grouping topics; see [computeCommunities].
+const kCommunityMinCosine = 0.15;
 
 /// What a node represents. Notes are documents; concepts are tags promoted to
 /// hubs; works are cited bibliographic entries. Concept/work nodes turn a tag
@@ -333,7 +339,11 @@ class CommunityMap {
 
 /// Groups tags into communities by **label propagation** over the tag
 /// co-occurrence graph (only tags on >= [minNotes] notes participate; an edge
-/// exists when two tags share >= [minCoOccur] notes, weighted by that count).
+/// exists when two tags share >= [minCoOccur] notes **and** the share is a real
+/// part of both tags: cosine `shared / sqrt(notesA * notesB)` >= [minCosine].
+/// Without the cosine floor a big tag (`open-source` on hundreds of clipped
+/// READMEs) linked to every small tag it met three times, and label
+/// propagation chained unrelated topics through it).
 /// Each note is then assigned the community of its dominant tag — the promoted
 /// tag it carries that spans the most notes. Deterministic (sorted iteration,
 /// lexicographic tie-breaks) so it is safe to run in a background isolate.
@@ -342,6 +352,7 @@ CommunityMap computeCommunities(
   VaultIndex index, {
   int minNotes = kConceptMapMinNotes,
   int minCoOccur = 3,
+  double minCosine = kCommunityMinCosine,
 }) {
   final byTag = tagToNotes(index);
   final promoted = {
@@ -354,8 +365,10 @@ CommunityMap computeCommunities(
   final adj = {for (final t in tags) t: <String, int>{}};
   for (var i = 0; i < tags.length; i++) {
     for (var j = i + 1; j < tags.length; j++) {
-      final shared = promoted[tags[i]]!.intersection(promoted[tags[j]]!).length;
-      if (shared >= minCoOccur) {
+      final a = promoted[tags[i]]!, b = promoted[tags[j]]!;
+      final shared = a.intersection(b).length;
+      if (shared >= minCoOccur &&
+          shared >= minCosine * math.sqrt(a.length * b.length)) {
         adj[tags[i]]![tags[j]] = shared;
         adj[tags[j]]![tags[i]] = shared;
       }

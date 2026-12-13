@@ -39,6 +39,10 @@ Future<ClusterStepResult> runClusterStep(
     // Rebuild malformed snapshots.
   }
   final match = matchClusters(previous, next);
+  final changes = [
+    for (final change in match.changes)
+      if (isTopicChange(change, previous, next)) change,
+  ];
   final decisions = await _clusterChangeDecisions(storage);
   final liveTags = {for (final s in next.values) ...s};
   final clusters = <String, Set<String>>{};
@@ -46,7 +50,7 @@ Future<ClusterStepResult> runClusterStep(
     final label = match.stableLabel[entry.key] ?? entry.key;
     clusters[(liveTags.contains(label) ? label : entry.key)] = entry.value;
   }
-  for (final change in match.changes) {
+  for (final change in changes) {
     if (!const {'rename', 'merge', 'split'}.contains(change.kind)) continue;
     final id = _clusterChangeId(change);
     if (decisions.accepted.contains(id)) {
@@ -101,7 +105,7 @@ Future<ClusterStepResult> runClusterStep(
     await storage.delete(path);
   }
   final proposals = [
-    for (final change in match.changes)
+    for (final change in changes)
       if (!decisions.rejected.contains(_clusterChangeId(change)) &&
           !decisions.accepted.contains(_clusterChangeId(change)))
         {
@@ -119,6 +123,25 @@ Future<ClusterStepResult> runClusterStep(
     clusterCount: clusters.length,
     proposalCount: proposals.length,
   );
+}
+
+/// Whether [change] is worth asking about. A merge counts only when at least
+/// two of the topics it joins had two or more tags, and a split only when at
+/// least two of its parts do: one tag joining or leaving a topic is the
+/// clustering settling, not two topics becoming one, and it is applied
+/// without a card.
+bool isTopicChange(
+  ClusterChange change,
+  Map<String, Set<String>> previous,
+  Map<String, Set<String>> next,
+) {
+  int real(List<String> labels, Map<String, Set<String>> clusters) =>
+      labels.where((label) => (clusters[label]?.length ?? 0) >= 2).length;
+  return switch (change.kind) {
+    'merge' => real(change.from, previous) >= 2,
+    'split' => real(change.to, next) >= 2,
+    _ => true,
+  };
 }
 
 String _clusterChangeId(ClusterChange change) =>
