@@ -105,6 +105,7 @@ dart run bin/tylog.dart doctor [vault=.]
 dart run bin/tylog.dart vault-health <vault>
 dart run bin/tylog.dart dedupe <vault> [--apply]
 dart run bin/tylog.dart migrate-mentions <vault> [--apply]
+dart run bin/tylog.dart repair-merges <vault> [--apply] [--only PATH]
 dart run bin/tylog.dart export <file.typ> [output.pdf]
 dart run bin/tylog.dart pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
 dart run bin/tylog.dart pack-validate <file.tylogpack>

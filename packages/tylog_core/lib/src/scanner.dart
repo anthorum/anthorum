@@ -2024,6 +2024,22 @@ Set<String> _legacyTags(String source) {
   return result;
 }
 
+/// Tags a Logseq-style `tags:: …` [line] (or text holding such lines) names.
+Set<String> legacyTagValues(String line) => _legacyTags(line);
+
+/// The tags and aliases written in the note header itself, without tags
+/// recovered from legacy `tags::` lines; null when [source] has no header.
+({List<String> tags, List<String> aliases})? headerTagsAndAliases(
+  String source,
+) {
+  final call = _noteHeader(source);
+  if (call == null) return null;
+  return (
+    tags: _parseList(call.source, 'tags'),
+    aliases: _parseList(call.source, 'aliases'),
+  );
+}
+
 List<String> _parseList(String source, String field) {
   final match = RegExp(
     '$field\\s*:\\s*\\(([^)]*)\\)',

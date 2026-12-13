@@ -957,6 +957,29 @@ void main() {
       );
     });
 
+    test(
+      'inline link skips a name inside word.word, links one ending a sentence',
+      () {
+        final target = entity('lis', 'Lisbon');
+        const mention = EnrichMention(
+          surface: 'lisbon',
+          type: 'place',
+          line: 3,
+        );
+        // `[lisbon].pike` would be a Typst field access: the page breaks.
+        const handle = '= d\n\nat lisbon.pike tonight\n';
+        expect(linkMentionInline(handle, mention, target), handle);
+        const domain = '= d\n\nsee paodelo.lisbon now\n';
+        expect(linkMentionInline(domain, mention, target), domain);
+        const call = '= d\n\nlisbon(PT) trip\n';
+        expect(linkMentionInline(call, mention, target), call);
+        expect(
+          linkMentionInline('= d\n\nback in lisbon.\n', mention, target),
+          '= d\n\nback in #tylog.ref-note("lis")[lisbon].\n',
+        );
+      },
+    );
+
     test('inline link never lands inside a string or a call argument', () {
       const task =
           '= d\n\n#tylog.task(\n  id: "1",\n  text: "Angela. remind morning",\n  status: "done",\n)\n'

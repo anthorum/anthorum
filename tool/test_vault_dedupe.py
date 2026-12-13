@@ -92,7 +92,9 @@ def test_apply_plan_dryrun_sha_and_apply(tmp_path, monkeypatch):
     pp=tmp_path/"p.json"; pp.write_text(json.dumps(plan)); mf=tmp_path/"mf"; backup=tmp_path/"backup"
     before=(vault/"target.typ").read_bytes(); vd.apply_plan(vault,pp,backup,mf); assert (vault/"target.typ").read_bytes()==before
     vd.apply_plan(vault,pp,backup,mf,True)
-    assert not (vault/"source.typ").exists() and "Merged from A" in (vault/"target.typ").read_text()
+    merged=(vault/"target.typ").read_text()
+    assert not (vault/"source.typ").exists() and "Merged from A" in merged
+    assert "// merged from" not in merged and "merged body" in merged
     assert "id: \"dup-2\"" in (vault/"rename.typ").read_text() and (backup/"source.typ").exists()
     put(vault,"source2.typ",note("x","A","note"))
     plan["groups"][0]["steps"][0]["path"]="source2.typ"; plan["groups"][0]["steps"][0]["sha256"]="bad"
@@ -122,3 +124,18 @@ def test_apply_plan_escapes_merged_title(tmp_path, monkeypatch):
     vd.apply_plan(vault, pp, tmp_path / "backup", tmp_path / "manifest", True)
     text = (vault / "target.typ").read_text()
     assert r"== Merged from Storyboarding\]\] in \[\[Blender (" + dt.date.today().isoformat() + ")" in text.splitlines()
+
+
+def test_apply_plan_moves_metadata_into_header(tmp_path, monkeypatch):
+    monkeypatch.setenv("VAULT_DEDUPE_SKIP_APP_CHECK", "1")
+    vault = tmp_path / "v"; vault.mkdir()
+    put(vault, "target.typ", note("target", "flowgroove", "project", body="= flowgroove\n"))
+    src = note("src", "FlowGroove Sync", "article", body="Text.\n").replace("tags: ()", 'tags: ("music",)')
+    put(vault, "source.typ", src)
+    plan = {"groups": [{"target": {"path": "target.typ", "id": "target"}, "steps": [{"action": "append", "path": "source.typ", "id": "src", "sha256": vd._sha(vault / "source.typ")}]}]}
+    pp = tmp_path / "plan.json"; pp.write_text(json.dumps(plan))
+    vd.apply_plan(vault, pp, tmp_path / "backup", tmp_path / "manifest", True)
+    text = (vault / "target.typ").read_text()
+    assert "// merged from" not in text
+    assert "\n= FlowGroove Sync" not in text and "Text." in text
+    assert '"music",' in text and '"FlowGroove Sync",' in text

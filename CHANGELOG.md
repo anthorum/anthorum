@@ -11,12 +11,19 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Vault health flags pages that contain a plaintext password without showing the password.
+- `tylog repair-merges <vault>` cleans up pages that an old bulk duplicate merge (2026-11-13) left messy: it removes the `// merged from …` metadata lines and the repeated `= Title` headings, moves tags and titles into the page header, keeps dates as date links, turns url and source lines into a short list and drops import bookkeeping (status, processed, …). Dry run by default; `--apply` needs TyLog closed, backs every page up and puts back a page that stops compiling. Only merged sections are touched; a line that may hold a password or other secret is never moved, and a value with links or markup never becomes a tag or alias.
+- Vault health reports such pages as "Leftovers from an old merge".
 - A family tree in a note: a ```` ```family ```` block with a person link (`[[ana]]`) draws that person's family tree in Preview, in the note's PDF and in `tylog export`.
 - User journey diagrams: a Mermaid `journey` (a title, sections, and steps written `Task: score: people`) draws as a board with one box per section and each step placed as high as its score, from red (1) to green (5), with a line through the steps. It works on the board, in notes, in the PDF and in `tylog export`, and a long journey splits between sections when printed.
 - Software is a page kind, for apps, programs and online services such as Nextcloud, TikTok or Ollama. New pages? can suggest it, and Change type, New entity and missing-page creation offer it. The local model learns the type on its next run; until then, pick Software with Change type.
 
 ### Fixed
 
+- Automatic link repairs in the open Mac app are undone as a whole when they leave more broken links, or a new problem on a page they changed, like the command-line `tylog heal --apply` already did.
+- Links: a name inside `lisbon.pike` or `amadora.pt` (or followed by `(` or `[`) is no longer turned into a link. Such a link made the page stop compiling.
+- Vault health compiles the pages changed since its last run (up to 200) every run, besides the slow walk through the whole vault, so a page that just broke is reported the same day.
+- The duplicate-merge script (`tool/vault_dedupe.py`) puts the merged page's tags, aliases and title in the kept page's header instead of pasting its metadata into the text, and drops its repeated title heading.
 - Incoming no longer suggests merging graph topics that have nothing in common (like `unsloth` with `ошибка`). Two tags now group only when they share a real part of their notes, not just three notes by chance, and a single tag joining a topic no longer asks for a decision. Topic cards are two short lines with accept and reject icons. The first cluster run after the update regroups once without cards.
 - Search keeps its controls on one row under the field: Save, tag suggestions, saved searches and the List/Tree switch (now two small icons) no longer stack into rows of their own, so results start right under the field. Library Notes puts List/Tree and Open database at the end of the filter chips, and a Board's Kanban/Whiteboard switch moved into the top bar.
 - A long note link after a time on the Today page ("• 01:44 Automatic work logging…") stays on the time's line and wraps in place, title under title, instead of dropping below the time and taking three lines. In the Journal and reading views a link wraps like ordinary words.
