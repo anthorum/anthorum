@@ -147,17 +147,58 @@ Map<String, int> familyGenerations(List<FamilyPerson> people) {
     return delta;
   }
 
+  // Whether a move from g can pay off at all: some group it would carry has a
+  // link with slack in the direction of the move (a long chain of tight links
+  // never moves, and is not walked again and again). Cleared after a move.
+  final slack = <(String, int), bool>{};
+  bool hasSlack(String g, int step) {
+    final key = (g, step);
+    final known = slack[key];
+    if (known != null) return known;
+    slack[key] = false; // guards a revisit while walking
+    var result = false;
+    for (final n in (step == 1 ? down : up)[g]!.keys) {
+      final length = (rank[n]! - rank[g]!) * step;
+      if (length > 1 || (length == 1 && hasSlack(n, step))) {
+        result = true;
+        break;
+      }
+    }
+    return slack[key] = result;
+  }
+
+  // Tight components (both variant), evaluated once each until a move.
+  final componentOf = <String, Set<String>>{};
+  final tried = {1: <Set<String>>{}, -1: <Set<String>>{}};
+
+  bool apply(Set<String> set, int step) {
+    if (gain(set, step) >= 0) return false;
+    for (final s in set) {
+      rank[s] = rank[s]! + step;
+    }
+    slack.clear();
+    componentOf.clear();
+    tried[1]!.clear();
+    tried[-1]!.clear();
+    return true;
+  }
+
   for (var round = 0; round < 4 * groups.length + 8; round++) {
     var moved = false;
     for (final g in groups) {
-      for (final (step, both) in const [(1, false), (-1, false), (1, true), (-1, true)]) {
-        final set = closure(g, step, both: both);
-        if (gain(set, step) < 0) {
-          for (final s in set) {
-            rank[s] = rank[s]! + step;
+      for (final step in const [1, -1]) {
+        if (hasSlack(g, step) && apply(closure(g, step), step)) moved = true;
+      }
+      for (final step in const [1, -1]) {
+        final component = componentOf[g] ??= () {
+          final c = closure(g, 1, both: true);
+          for (final m in c) {
+            componentOf[m] = c;
           }
-          moved = true;
-        }
+          return c;
+        }();
+        if (!tried[step]!.add(component)) continue;
+        if (apply(component, step)) moved = true;
       }
     }
     if (!moved) break;
