@@ -227,4 +227,21 @@ void main() {
       expect(await f.storage.exists('_system/heal/devA.jsonl'), isFalse);
     },
   );
+
+  test('undoes the run when a page it touched gains a problem', () async {
+    final f = await _fixture({'notes/a.typ': 'x #tylog.ref-note("")[kept] y'});
+    addTearDown(f.close);
+    await _claim(f, 'mac-1');
+    // The scan here has no Typst, so every page carries metadata-fallback.
+    // Hiding it from the index the run starts from makes the fixed page look
+    // as if it stopped compiling after the fix.
+    f.controller.index!.problems.removeWhere(
+      (p) => p.code == 'metadata-fallback',
+    );
+    final before = await f.storage.readText('notes/a.typ');
+    expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
+    expect(await f.storage.readText('notes/a.typ'), before);
+    final statuses = (await _ledger(f)).map((l) => l['status']).toList();
+    expect(statuses, ['applied', 'reverted']);
+  });
 }

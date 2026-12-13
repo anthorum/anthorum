@@ -466,6 +466,12 @@
         "lead": "autorenew",
         "title": "Processing",
         "minH": 48
+       },
+       {
+        "t": "tile",
+        "lead": "report_problem",
+        "title": "Problems",
+        "minH": 48
        }
       ]
      }

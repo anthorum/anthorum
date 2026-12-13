@@ -45,6 +45,7 @@ Future<int> runTylog(List<String> arguments) async {
     'heal' => _heal(args),
     'dedupe' => _dedupe(args),
     'migrate-mentions' => _migrateMentions(args),
+    'repair-merges' => _repairMerges(args),
     'export' => _export(args),
     'pack-build' => _packBuild(args),
     'pack-validate' => _packValidate(args),
@@ -578,6 +579,22 @@ Future<String> generateHealthReport(Directory root) async {
       if (source.split('\n').any(_isAutoEntitiesMarkerLine)) {
         issues.add({'path': path, 'code': 'auto-entities'});
       }
+      if (!path.startsWith('projects/thesis/')) {
+        final lines = source.split('\n');
+        for (var i = 0; i < lines.length; i++) {
+          if (_plaintextCredential.hasMatch(lines[i])) {
+            issues.add({
+              'path': path,
+              'code': 'plaintext-secret',
+              'line': i + 1,
+              'message': 'Looks like a password is written in this page',
+            });
+          }
+        }
+      }
+      if (repairMergeResidue(source, path: path) != null) {
+        issues.add({'path': path, 'code': 'merge-residue'});
+      }
       if (path.startsWith('daily/')) {
         for (final finding in pageFormatFindings(
           source,
@@ -613,6 +630,11 @@ Future<String> generateHealthReport(Directory root) async {
   await temporary.rename(report.path);
   return report.readAsString();
 }
+
+final _plaintextCredential = RegExp(
+  r'\b(?:pswrd|password|passwd|backup\s+code|2fa\s+code)\s*::?\s*\S',
+  caseSensitive: false,
+);
 
 /// Link lookups for format fixes, from the cached index; null without one.
 Future<({bool Function(String) resolves, String? Function(String) suggest})?>
@@ -659,6 +681,11 @@ bool _isAutoEntitiesMarkerLine(String line) {
 
 const _healthTypstBatchSize = 20;
 
+/// Pages changed since the last run are compiled every run, up to this many,
+/// so a page that just broke is reported the same day; the rotating batch
+/// still walks the whole vault slowly.
+const _healthTypstRecentLimit = 200;
+
 Future<Map<String, Object>> _checkTypstBatch(
   Directory root,
   Map<String, File> noteFiles,
@@ -668,12 +695,17 @@ Future<Map<String, Object>> _checkTypstBatch(
   if (paths.isEmpty) {
     return const {'checked': 0, 'batchSize': _healthTypstBatchSize};
   }
+  final startedAt = DateTime.now();
   final cursor = File('${root.path}/_system/health/typst-cursor.json');
   String? lastPath;
+  DateTime? lastRun;
   try {
     final saved = jsonDecode(await cursor.readAsString());
     if (saved is Map && saved['lastPath'] is String) {
       lastPath = saved['lastPath'] as String;
+    }
+    if (saved is Map && saved['checkedAt'] is String) {
+      lastRun = DateTime.tryParse(saved['checkedAt'] as String);
     }
   } on FileSystemException {
     // Start at the beginning on the first run.
@@ -685,11 +717,31 @@ Future<Map<String, Object>> _checkTypstBatch(
       : paths.indexWhere((path) => path.compareTo(lastPath!) > 0);
   if (start < 0) start = 0;
   final batch = paths.skip(start).take(_healthTypstBatchSize).toList();
+  final recent = <String>[];
+  if (lastRun != null) {
+    final changed = <(String, DateTime)>[];
+    for (final path in paths) {
+      try {
+        final modified = await noteFiles[path]!.lastModified();
+        if (modified.isAfter(lastRun)) changed.add((path, modified));
+      } on FileSystemException {
+        // Gone since the listing.
+      }
+    }
+    changed.sort((a, b) => b.$2.compareTo(a.$2));
+    recent.addAll(changed.take(_healthTypstRecentLimit).map((e) => e.$1));
+  }
   final output = await Directory.systemTemp.createTemp('tylog-health-typst-');
   var checked = 0;
+  final failed = <String>{};
   try {
-    for (var i = 0; i < batch.length; i++) {
-      final path = batch[i];
+    final todo = [
+      ...recent,
+      for (final path in batch)
+        if (!recent.contains(path)) path,
+    ];
+    for (var i = 0; i < todo.length; i++) {
+      final path = todo[i];
       try {
         final result = await Process.run('typst', [
           'compile',
@@ -700,8 +752,8 @@ Future<Map<String, Object>> _checkTypstBatch(
           noteFiles[path]!.path,
           '${output.path}/$i.pdf',
         ], workingDirectory: root.path);
-        checked++;
-        if (result.exitCode != 0) {
+        if (batch.contains(path)) checked++;
+        if (result.exitCode != 0 && failed.add(path)) {
           final error =
               firstTypstError(result.stderr as String) ??
               firstTypstError(result.stdout as String);
@@ -727,9 +779,13 @@ Future<Map<String, Object>> _checkTypstBatch(
   }
   final next = batch.last;
   await cursor.parent.create(recursive: true);
-  await cursor.writeAsString(jsonEncode({'lastPath': next}), flush: true);
+  await cursor.writeAsString(
+    jsonEncode({'lastPath': next, 'checkedAt': startedAt.toIso8601String()}),
+    flush: true,
+  );
   return {
     'checked': checked,
+    'recent': recent.length,
     'batchSize': _healthTypstBatchSize,
     'available': true,
   };
@@ -855,6 +911,107 @@ Future<int> _migrateMentions(List<String> args) async {
       await file.writeAsString(result, flush: true);
     }
   }
+  return 0;
+}
+
+/// Repairs pages damaged by the 2026-11-13 bulk merge and Logseq property
+/// lines stranded below a heading ([repairMergeResidue]). Dry run by default.
+/// `--apply` needs the app closed, backs every page up to
+/// `~/.tylog/backups/repair-merges-<stamp>/` and puts back a page that
+/// compiled before and not after.
+Future<int> _repairMerges(List<String> args) async {
+  final apply = args.remove('--apply');
+  String? only;
+  final onlyAt = args.indexOf('--only');
+  if (onlyAt >= 0) {
+    if (onlyAt + 1 >= args.length) {
+      throw _UsageException('--only requires a vault-relative path');
+    }
+    only = args[onlyAt + 1];
+    args.removeRange(onlyAt, onlyAt + 2);
+  }
+  if (args.length != 1 || args.single.startsWith('--')) {
+    throw _UsageException(
+      'repair-merges requires <vault> [--apply] [--only PATH]',
+    );
+  }
+  final root = Directory(args.single).absolute;
+  final storage = LocalVaultStorage(root);
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('TyLog vault marker is missing or invalid');
+  }
+  if (apply && tylogAppRunning()) {
+    stderr.writeln('repair-merges: quit TyLog first (it may hold a page open)');
+    return 1;
+  }
+  final stamp = DateTime.now().toIso8601String().replaceAll(
+    RegExp(r'[^0-9]'),
+    '',
+  );
+  final home = Platform.environment['HOME'] ?? Directory.systemTemp.path;
+  final backupDir = Directory('$home/.tylog/backups/repair-merges-$stamp');
+  var pages = 0, markers = 0, headings = 0, properties = 0, reverted = 0;
+  for (final folder in const [
+    'daily',
+    'notes',
+    'projects',
+    'articles',
+    'screenshots',
+  ]) {
+    final directory = Directory('${root.path}/$folder');
+    if (!await directory.exists()) continue;
+    final files = await directory
+        .list(recursive: true, followLinks: false)
+        .where((e) => e is File && e.path.endsWith('.typ'))
+        .cast<File>()
+        .toList();
+    files.sort((a, b) => a.path.compareTo(b.path));
+    for (final file in files) {
+      final relative = file.path
+          .substring(root.path.length + 1)
+          .replaceAll(Platform.pathSeparator, '/');
+      if (only != null && relative != only) continue;
+      final String source;
+      try {
+        source = await file.readAsString();
+      } on FileSystemException {
+        continue;
+      } on FormatException {
+        continue;
+      }
+      final repair = repairMergeResidue(source, path: relative);
+      if (repair == null) continue;
+      pages++;
+      markers += repair.markers;
+      headings += repair.headings;
+      properties += repair.propertyLines;
+      stdout.writeln(
+        '$relative | merge notes ${repair.markers} | repeated titles ${repair.headings} | property lines ${repair.propertyLines}'
+        '${repair.addedTags.isEmpty ? '' : ' | tags + ${repair.addedTags.join(', ')}'}'
+        '${repair.addedAliases.isEmpty ? '' : ' | aliases + ${repair.addedAliases.join(', ')}'}',
+      );
+      if (!apply) continue;
+      final compiledBefore = await typstCompiles(root, relative);
+      final backup = File('${backupDir.path}/$relative');
+      await backup.parent.create(recursive: true);
+      await backup.writeAsString(source, flush: true);
+      if (await file.readAsString() != source) {
+        throw StateError('File changed during repair: $relative');
+      }
+      await file.writeAsString(repair.source, flush: true);
+      if (compiledBefore && !await typstCompiles(root, relative)) {
+        await file.writeAsString(source, flush: true);
+        reverted++;
+        stdout.writeln('$relative | put back: did not compile after repair');
+      }
+    }
+  }
+  stdout.writeln(
+    'repair-merges ${apply ? 'applied' : 'dry-run'}: $pages pages, '
+    '$markers merge notes, $headings repeated titles, $properties property lines'
+    '${apply ? ', $reverted put back, backup ${backupDir.path}' : ''}',
+  );
   return 0;
 }
 
@@ -1786,6 +1943,7 @@ Usage:
   tylog heal <vault> [--only D] [--json OUT | --apply] | --claim | --undo ID
   tylog dedupe <vault> [--apply]
   tylog migrate-mentions <vault> [--apply]
+  tylog repair-merges <vault> [--apply] [--only PATH]
   tylog export <file.typ> [output.pdf]
   tylog pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
   tylog pack-validate <file.tylogpack>

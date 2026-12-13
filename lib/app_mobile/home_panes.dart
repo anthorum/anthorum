@@ -45,7 +45,6 @@ extension _HomePanes on _HomeScreenState {
     searchPaths: _searchPaths,
     searchReady: workspace.searchReady,
     searchRevision: workspace.searchRevision,
-    searchOpen: _librarySearchOpen,
     favoriteIds: _favoriteIds,
     recentPaths: _recentPaths(),
     boardStorage: v?.storage,
@@ -555,12 +554,14 @@ extension _HomePanes on _HomeScreenState {
             ? null
             : PageHeader(
                 compact: compactHeight,
-                onSearch: mode == 'library'
-                    ? () => _rebuild(
-                        () => _librarySearchOpen = !_librarySearchOpen,
-                      )
+                // Search is part of Library (no nav item of its own): the
+                // icon opens it from Today, Journal and Library in one tap.
+                onSearch:
+                    mode == 'library' ||
+                        mode == 'journal' ||
+                        (mode == 'normal' && primaryDestination == 0)
+                    ? () => unawaited(_showKnowledge())
                     : null,
-                searchActive: _librarySearchOpen,
                 // No header More: the nav bar's More opens the same menu (W66.N17).
                 // The slot is always there, so the title never jumps when the
                 // back button appears (e.g. stepping from Today to another day).
@@ -750,6 +751,9 @@ extension _HomePanes on _HomeScreenState {
                 builder: (context, onBoards, _) =>
                     FloatingActionButton.extended(
                       key: const ValueKey('library-new'),
+                      // Search pops back onto Library while the old New is
+                      // still animating out; two default hero tags collide.
+                      heroTag: null,
                       onPressed: onBoards
                           ? () => unawaited(_showNewBoardMenu())
                           : () => unawaited(_newPage()),

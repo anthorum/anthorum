@@ -449,6 +449,8 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   Widget build(BuildContext context) {
     final screen = Scaffold(
       appBar: PageHeader(
+        // Opened from a top-bar icon, so it gets a way back on desktop too.
+        leading: Navigator.of(context).canPop() ? const BackButton() : null,
         title: switch (view) {
           KnowledgeView.search => 'Search',
           KnowledgeView.problems => 'Problems',
@@ -460,25 +462,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               icon: const Icon(Icons.more_time),
               onPressed: widget.onCaptureTimestamp,
             ),
-          PopupMenuButton<KnowledgeView>(
-            tooltip: 'Knowledge sections',
-            initialValue: view,
-            onSelected: (next) => setState(() => view = next),
-            itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: KnowledgeView.search,
-                child: Text('Search'),
-              ),
-              PopupMenuItem(
-                value: KnowledgeView.problems,
-                child: Text(
-                  _problemList.isEmpty
-                      ? 'Problems'
-                      : 'Problems · ${_problemList.length}',
-                ),
-              ),
-            ],
-          ),
         ],
       ),
       body: switch (view) {
@@ -550,14 +533,17 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     return _tasksByKey[(result.id, result.path)];
   }
 
-  List<EntityTreeNode> _treeOf(Set<String> matchedPaths) {
+  List<EntityTreeNode> _treeOf(
+    List<PkmsSearchResult> shown,
+    Set<String> matchedPaths,
+  ) {
     final key = _treeFor;
     if (key != null &&
         identical(key.$1, widget.index) &&
-        identical(key.$2, _results)) {
+        identical(key.$2, shown)) {
       return _treeNodes;
     }
-    _treeFor = (widget.index, _results);
+    _treeFor = (widget.index, shown);
     return _treeNodes = buildEntityTree(
       widget.index.notes,
       matchedPaths,
@@ -565,7 +551,45 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     );
   }
 
+  /// The Library shelves as filters over one answer: Search is Library's
+  /// search now, so its results narrow by the same names as the tabs.
+  static const _kinds = ['Notes', 'Articles', 'Screenshots', 'Tasks', 'Audio'];
+  String? _kind;
+  (List<PkmsSearchResult>, String?)? _shownFor;
+  List<PkmsSearchResult> _shownResults = const [];
+
+  static bool _ofKind(PkmsSearchResult result, String kind) => switch (kind) {
+    'Articles' => result.kind == 'article',
+    'Screenshots' => result.kind == 'screenshot',
+    'Tasks' => result.kind == 'task',
+    'Audio' => result.kind == 'audio',
+    _ => !const {
+      'article',
+      'screenshot',
+      'task',
+      'audio',
+      'file',
+    }.contains(result.kind),
+  };
+
+  /// [_results] narrowed to the chosen shelf, kept while neither changes so
+  /// the tree memo below still sees the same list.
+  List<PkmsSearchResult> get _shown {
+    final kind = _kind;
+    if (kind == null) return _results;
+    final key = _shownFor;
+    if (key != null && identical(key.$1, _results) && key.$2 == kind) {
+      return _shownResults;
+    }
+    _shownFor = (_results, kind);
+    return _shownResults = [
+      for (final r in _results)
+        if (_ofKind(r, kind)) r,
+    ];
+  }
+
   Widget _search() {
+    final shown = _shown;
     final tagCounts = _tagCountsOf(widget.index);
     final tagSuggestions = query.isEmpty
         ? const <String>[]
@@ -573,7 +597,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                 ..sort((a, b) => tagCounts[b]!.compareTo(tagCounts[a]!)))
               .take(8)
               .toList();
-    final matchedPaths = _results
+    final matchedPaths = shown
         .where(
           (r) =>
               r.kind != 'task' &&
@@ -582,9 +606,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         )
         .map((r) => r.path)
         .toSet();
-    final treeNodes = _tree ? _treeOf(matchedPaths) : <EntityTreeNode>[];
+    final treeNodes = _tree ? _treeOf(shown, matchedPaths) : <EntityTreeNode>[];
     final results = _tree
-        ? _results
+        ? shown
               .where(
                 (r) =>
                     r.kind == 'task' ||
@@ -592,7 +616,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                     !matchedPaths.contains(r.path),
               )
               .toList()
-        : _results;
+        : shown;
     final titleKindCounts = <String, int>{};
     final titleKindFolderCounts = <String, int>{};
     String resultTitleKindKey(PkmsSearchResult result) =>
@@ -629,7 +653,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         .map((entry) => entry.key)
         .toSet();
     final hasTree = treeNodes.isNotEmpty;
-    final citations = _citations;
+    // Passages are notes and docs; a shelf filter other than Notes hides them.
+    final citations = _kind == null || _kind == 'Notes'
+        ? _citations
+        : const <ChunkCitation>[];
     return ListView.builder(
       padding: const EdgeInsets.all(kSpace16),
       itemCount:
@@ -719,6 +746,16 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                         },
                       ),
                     ),
+                  // The Library shelves, last: active filters and
+                  // suggestions read first.
+                  for (final kind in _kinds)
+                    LibraryFilterChip(
+                      key: ValueKey('search-kind-$kind'),
+                      label: kind,
+                      selected: _kind == kind,
+                      onSelected: (_) =>
+                          setState(() => _kind = _kind == kind ? null : kind),
+                    ),
                 ],
                 trailing: EntityTreeToggle(
                   tree: _tree,
@@ -745,7 +782,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           return EntityTree(
             nodes: treeNodes,
             reasonFor: (path) {
-              final result = _results.firstWhere((r) => r.path == path);
+              final result = shown.firstWhere((r) => r.path == path);
               return searchMatchLabel(labelForKind(result.kind), result);
             },
             expand:

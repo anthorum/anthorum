@@ -133,7 +133,7 @@ Future<void> main() async {
     await tester.pumpAndSettle();
 
     // 1. The saved-search chip exercises both tag and status filtering seams.
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Research set'), findsOneWidget);
@@ -155,7 +155,7 @@ Future<void> main() async {
 
     // 5. Delete a note after its row is rendered; the real open-note seam must
     // not fall through to another path.
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'old row');
     await _waitFor(tester, () => find.text('Stale').evaluate().isNotEmpty);

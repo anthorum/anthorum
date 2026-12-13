@@ -3,26 +3,18 @@ part of 'workspace_controller.dart';
 extension _WorkspaceHeal on WorkspaceController {
   Future<({List<HealCard> cards, List<HealRecord> recent, String? refused})>
   _loadHealCards(DateTime? now) async {
-    const empty = (
-      cards: <HealCard>[],
-      recent: <HealRecord>[],
-      refused: null,
-    );
+    const empty = (cards: <HealCard>[], recent: <HealRecord>[], refused: null);
     final opened = vault;
     final current = index;
     if (opened == null || current == null) return empty;
     final clock = now ?? DateTime.now();
     final ledger = await loadHealLedger(opened.storage, now: clock);
-    final recent =
-        ledger.latest.values
-            .where((r) {
-              final at = DateTime.tryParse(r.at);
-              return r.status == 'applied' &&
-                  at != null &&
-                  clock.difference(at) <= const Duration(days: 30);
-            })
-            .toList()
-          ..sort((a, b) => b.at.compareTo(a.at));
+    final recent = ledger.latest.values.where((r) {
+      final at = DateTime.tryParse(r.at);
+      return r.status == 'applied' &&
+          at != null &&
+          clock.difference(at) <= const Duration(days: 30);
+    }).toList()..sort((a, b) => b.at.compareTo(a.at));
     List<HealRecord> records;
     try {
       records = await detectHeal(
@@ -110,7 +102,9 @@ extension _WorkspaceHeal on WorkspaceController {
     if (await opened.storage.exists(path)) return mutateNote(path, transform);
     try {
       final slash = path.lastIndexOf('/');
-      if (slash > 0) await opened.storage.createDirectory(path.substring(0, slash));
+      if (slash > 0) {
+        await opened.storage.createDirectory(path.substring(0, slash));
+      }
       await opened.storage.writeText(path, transform(''));
       return true;
     } catch (_) {
@@ -155,20 +149,57 @@ extension _WorkspaceHeal on WorkspaceController {
     } on HealRefused {
       return 0;
     }
-    var done = 0;
+    Future<String?> read(String path) async =>
+        await opened.storage.exists(path) ? opened.readText(path) : null;
+    final applied = <HealRecord>[];
     for (final record in records.where((r) => r.tier == 1)) {
+      HealRecord? row;
       final outcome = await applyHealRecord(
         record,
-        read: (path) async =>
-            await opened.storage.exists(path) ? opened.readText(path) : null,
+        read: read,
         write: (path, transform) => _healWrite(opened, path, transform),
-        append: (rows) => _appendHeal(opened, rows),
+        append: (rows) async {
+          await _appendHeal(opened, rows);
+          for (final r in rows) {
+            if (r.status == 'applied') row = r;
+          }
+        },
         status: 'applied',
         device: deviceId ?? 'unknown',
         now: clock,
       );
-      if (outcome == HealOutcome.done) done++;
+      if (outcome == HealOutcome.done && row != null) applied.add(row!);
     }
-    return done;
+    if (applied.isEmpty) return 0;
+    // The CLI's safety net, in the app: a run that leaves more broken links,
+    // or more problems on a page it touched, is undone as a whole.
+    final touched = {for (final r in applied) ...r.edits.map((e) => e.path)};
+    bool isLink(PkmsProblem p) =>
+        p.code == 'broken-link' || p.code == 'ambiguous-link';
+    int broken(VaultIndex i) => i.problems.where(isLink).length;
+    int onTouched(VaultIndex i) => i.problems
+        .where((p) => !isLink(p) && touched.contains(p.subject))
+        .length;
+    // Counted now: the refresh updates the index object in place.
+    final brokenBefore = broken(current);
+    final touchedBefore = onTouched(current);
+    await refreshIndex(always: true);
+    final after = index;
+    if (after != null &&
+        (broken(after) > brokenBefore || onTouched(after) > touchedBefore)) {
+      for (final record in applied.reversed) {
+        await undoHealRecord(
+          record,
+          read: read,
+          write: (path, transform) => _healWrite(opened, path, transform),
+          append: (rows) => _appendHeal(opened, rows),
+          device: deviceId ?? 'unknown',
+          now: clock,
+        );
+      }
+      await refreshIndex(always: true);
+      return 0;
+    }
+    return applied.length;
   }
 }

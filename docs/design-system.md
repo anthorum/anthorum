@@ -128,7 +128,7 @@ fills it ("Record or import audio to get started.").
 
 ### `AppSearchField`
 The one search field: outlined, dense, a search icon in front and a clear
-button once there is text. Used by `LibraryToolbar`, the Search tab, Settings
+button once there is text. Used by `LibraryToolbar`, Search (Library's search), Settings
 and every search inside a sheet.
 
 | Property | Type | Default | Meaning |
