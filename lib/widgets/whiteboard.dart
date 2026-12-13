@@ -1764,12 +1764,12 @@ class _WhiteboardState extends State<Whiteboard> {
                                         : switch (cardShape(card)) {
                                             // A diamond's label sits in its middle half.
                                             'diamond' => EdgeInsets.symmetric(
-                                              horizontal: card.w / 4,
-                                              vertical: card.h / 4,
+                                              horizontal: card.w * 0.25,
+                                              vertical: card.h * 0.25,
                                             ),
                                             'stadium' || 'circle' =>
                                               EdgeInsets.symmetric(
-                                                horizontal: card.h / 4,
+                                                horizontal: card.h * 0.25,
                                                 vertical: 6,
                                               ),
                                             _ => const EdgeInsets.all(10),
@@ -2094,7 +2094,7 @@ ShapeBorder? cardOutline(BuildContext context, BoardCard card) {
     'diamond' => StarBorder.polygon(sides: 4, squash: 1, side: side),
     'stadium' || 'circle' => StadiumBorder(side: side),
     'round' => RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(kRadiusLarge),
       side: side,
     ),
     _ => null,
