@@ -94,6 +94,9 @@ class MermaidDiagram {
     this.nodes = const [],
     this.edges = const [],
     this.members = const {},
+    this.title,
+    this.sections = const {},
+    this.scores = const {},
   });
 
   final String kind;
@@ -103,6 +106,14 @@ class MermaidDiagram {
 
   /// ER attributes / class members per entity, in source order (empty for flowcharts).
   final Map<String, List<String>> members;
+
+  /// The diagram's own `title` line (user journey), if any.
+  final String? title;
+
+  /// User journey: each step's section name and score (1 to 5), by node id.
+  /// Actors are in [members].
+  final Map<String, String> sections;
+  final Map<String, int> scores;
 }
 
 class MermaidParseError extends FormatException {

@@ -43,7 +43,7 @@
     // At the readable scale, or a little smaller (about 6.5 pt text) when
     // one rank is just too wide for the page.
     for k in (min-scale, 0.6) {
-      let f = flow(b, nodes, edges, by-id, down, w, h, k)
+      let f = flow(b, nodes, edges, by-id, down, w, h, k, frames: frames)
       if f != none { return (tiles: f.tiles, sheets: f.sheets, w: w, h: h, k: k) }
     }
     none

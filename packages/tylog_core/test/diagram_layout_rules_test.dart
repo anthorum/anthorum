@@ -346,6 +346,76 @@ void main() {
     });
   }
 
+  for (final MapEntry(key: name, value: source) in journeySamples.entries) {
+    group(name, () {
+      final diagram = parseMermaid(source);
+      final board = mermaidBoard(diagram);
+      final drawn = _Drawn(board);
+      final cards = {for (final c in board.cards) c.id: c};
+
+      test('no two boxes overlap', () => expect(drawn.overlaps(), isEmpty));
+      test(
+        'no line runs through another box',
+        () => expect(drawn.edgesThroughCards(), isEmpty),
+      );
+      test('steps run left to right in the order written', () {
+        for (var i = 1; i < diagram.nodes.length; i++) {
+          expect(
+            cards[diagram.nodes[i].id]!.x,
+            greaterThan(cards[diagram.nodes[i - 1].id]!.x),
+          );
+        }
+      });
+      test('a better score sits higher', () {
+        for (final a in diagram.nodes) {
+          for (final b in diagram.nodes) {
+            final (sa, sb) = (diagram.scores[a.id]!, diagram.scores[b.id]!);
+            if (sa > sb) {
+              expect(cards[a.id]!.y, lessThan(cards[b.id]!.y));
+            }
+          }
+        }
+      });
+      test('each step is inside its section, sections side by side', () {
+        final frames = {for (final f in board.frames) f.id: f};
+        expect(
+          board.frames.map((f) => f.title).toList(),
+          diagram.nodes.map((n) => diagram.sections[n.id]).toSet().toList(),
+        );
+        for (final c in board.cards) {
+          final f = frames[c.frame]!;
+          expect(diagram.sections[c.id], f.title);
+          expect(c.x, greaterThanOrEqualTo(f.x));
+          expect(c.y, greaterThanOrEqualTo(f.y + 24));
+          expect(c.x + c.w, lessThanOrEqualTo(f.x + f.w));
+          expect(c.y + c.h, lessThanOrEqualTo(f.y + f.h));
+        }
+        for (var i = 1; i < board.frames.length; i++) {
+          final (a, b) = (board.frames[i - 1], board.frames[i]);
+          expect(b.x, greaterThanOrEqualTo(a.x + a.w));
+        }
+      });
+    });
+  }
+
+  test('journey title, actors and bad lines', () {
+    final d = parseMermaid(journeySamples['journey_day']!);
+    expect(mermaidBoard(d).title, 'My working day');
+    expect(d.members['j2'], ['Me', 'Cat']);
+    expect(parseMermaid('journey\n  Wake up: 9\n  Nap: 0: Me').scores.values, [
+      5,
+      1,
+    ]);
+    expect(
+      () => parseMermaid('journey\n  section A\n  Wake up'),
+      throwsA(isA<MermaidParseError>()),
+    );
+    expect(
+      () => parseMermaid('journey\n  Wake up: soon: Me'),
+      throwsA(isA<MermaidParseError>()),
+    );
+  });
+
   test('a moved box gets a straight line again', () {
     final board = mermaidBoard(parseMermaid(flowchartSamples['flow_order']!));
     final edge = board.edges.firstWhere(

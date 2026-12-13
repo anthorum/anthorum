@@ -841,6 +841,10 @@
       "status": "covered",
       "test": "test/design/diagram_frames_test.dart"
     },
+    "diagram_journey": {
+      "status": "covered",
+      "test": "test/design/diagram_frames_test.dart"
+    },
     "w64_family_tree_board": {
       "status": "covered",
       "test": "test/w64/family_tree_board_test.dart"
@@ -851,7 +855,7 @@
     }
   },
   "baseline": {
-    "covered": 46,
+    "covered": 47,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -898,7 +902,8 @@
       "sync_conflict_resolve_peer": "1fdd1422fdc3327c90bf4acfbd1b704014a487ac7ebaea9cd5d17f0a6a6c4ff4",
       "repo_map_page": "da655d6b31592d5c38129c28421d1a4f37d20e3a2576d8f8adb3e9cf71e2983e",
       "repo_map_page_note": "33c757e67c5a658d831cf67ce4d136ee9495fbad3396a1b55a1a3903af616f41",
-      "diagram_flowchart": "deecfa80ccd9182a8d89a1e13cebeb220e675266221247a2a494bb912c5e5642",
+      "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
+      "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
       "w64_family_tree_board": "2e049c5e18deb5a3af5c5d0e9c048b51c98740fbabd7b4661b116621fc7f6160",
       "w64_family_tree_board_zoom": "10188cef34f3bee0bcb580f2f2bd54798a77dd7d94d8eac249e5859e2cd8dd11"
     }
