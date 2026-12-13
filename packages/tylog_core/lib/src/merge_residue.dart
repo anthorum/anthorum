@@ -119,8 +119,17 @@ MergeRepair? repairMergeResidue(String source, {String path = ''}) {
   }
 
   void addAlias(String alias) {
-    final value = alias.trim();
-    if (value.isEmpty || !names.add(_fold(value))) return;
+    // Logseq brackets in a title (`Storyboarding]] in [[Blender`) are not
+    // part of the name.
+    final value = alias.replaceAll(RegExp(r'\[\[|\]\]'), '').trim();
+    // A duplicate copy's file name, `Google Search (3)`, is noise once the
+    // base name is known.
+    final base = value.replaceFirst(RegExp(r'\s*\(\d{1,3}\)$'), '');
+    if (value.isEmpty ||
+        (base != value && names.contains(_fold(base))) ||
+        !names.add(_fold(value))) {
+      return;
+    }
     aliases.add(value);
   }
 

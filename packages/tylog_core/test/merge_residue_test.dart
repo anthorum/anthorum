@@ -136,6 +136,22 @@ pswrd:: hunter2
     },
   );
 
+  test('aliases drop Logseq brackets and numbered duplicate copies', () {
+    const page = '''$_header
+// merged from notes/a (1).typ id md-1 tags tags: (), aliases aliases: (), properties properties: (:),
+== Merged from flowgroove (1) (2026-11-13)
+
+Copy one.
+
+// merged from notes/b.typ id md-2 tags tags: (), aliases aliases: (), properties properties: (:),
+== Merged from Flow]] in [[Groove (2026-11-13)
+
+Copy two.
+''';
+    final repair = repairMergeResidue(page, path: 'notes/flowgroove.typ')!;
+    expect(repair.addedAliases, ['Flow in Groove']);
+  });
+
   test('never touches protected thesis pages or pages without a header', () {
     expect(repairMergeResidue(_damaged, path: 'projects/thesis/a.typ'), isNull);
     expect(repairMergeResidue('// merged from a id b tags ()\n'), isNull);
