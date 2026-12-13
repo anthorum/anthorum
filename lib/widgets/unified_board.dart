@@ -9,6 +9,7 @@ import 'entity_board.dart';
 import 'whiteboard.dart';
 import 'snack.dart';
 import 'loading.dart';
+import 'constants.dart';
 
 class UnifiedBoard extends StatefulWidget {
   const UnifiedBoard({
@@ -230,21 +231,38 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('${widget.entity.title} Board')),
+    // The view switch sits in the app bar, icon-only, so the board keeps
+    // the whole body (compact layout: no control row of its own).
+    appBar: AppBar(
+      title: Text('${widget.entity.title} Board'),
+      actions: [
+        if (board != null)
+          Padding(
+            padding: const EdgeInsets.only(right: kSpace8),
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: 'columns',
+                  icon: Icon(Icons.view_kanban_outlined),
+                  tooltip: 'Kanban',
+                ),
+                ButtonSegment(
+                  value: 'free',
+                  icon: Icon(Icons.gesture),
+                  tooltip: 'Whiteboard',
+                ),
+              ],
+              selected: {layout},
+              onSelectionChanged: busy ? null : (value) => select(value.single),
+            ),
+          ),
+      ],
+    ),
     body: board == null
         ? const Center(child: LoadingIndicator())
         : Column(
             children: [
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'columns', label: Text('Kanban')),
-                  ButtonSegment(value: 'free', label: Text('Whiteboard')),
-                ],
-                selected: {layout},
-                onSelectionChanged: busy
-                    ? null
-                    : (value) => select(value.single),
-              ),
               Expanded(
                 child: layout == 'columns'
                     ? EntityBoard(

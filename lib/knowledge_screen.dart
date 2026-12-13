@@ -390,6 +390,61 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     }
   }
 
+  /// Asks for a name and saves the current query, tag and status as a preset.
+  Future<void> _saveCurrentSearch() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final controller = TextEditingController();
+        return AlertDialog(
+          title: const Text('Save search'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              border: kFieldBorder,
+              hintText: 'Search name',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, controller.text),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+    if (name != null && name.isNotEmpty && mounted) {
+      final search = SavedSearch(
+        name: name,
+        query: query,
+        tag: selectedTag,
+        status: selectedStatus,
+      );
+      setState(() => _presetBusy = true);
+      try {
+        await widget.onSaveSearch?.call(search);
+        if (mounted) {
+          setState(() {
+            _savedSearches.removeWhere((s) => s.name == search.name);
+            _savedSearches.add(search);
+          });
+        }
+      } catch (error) {
+        if (mounted) {
+          showSnack(context, 'Could not save search: $error');
+        }
+      } finally {
+        if (mounted) setState(() => _presetBusy = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final screen = Scaffold(
@@ -598,152 +653,82 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                   _runSearch();
                 },
               ),
-              if (widget.savedSearches.isNotEmpty ||
-                  widget.onSaveSearch != null) ...[
-                const SizedBox(height: kSpace8),
-                Wrap(
-                  spacing: kSpace8,
-                  runSpacing: kSpace8,
-                  children: [
-                    for (final preset in _savedSearches)
-                      GestureDetector(
-                        onLongPress: () => _confirmDeletePreset(preset),
-                        child: InputChip(
-                          label: Text(preset.name),
-                          onDeleted: widget.onDeleteSearch == null
-                              ? null
-                              : () => _confirmDeletePreset(preset),
-                          deleteButtonTooltipMessage: 'Delete saved search',
-                          selected: _activePreset == preset.name,
-                          onSelected: (_) {
-                            if (_activePreset == preset.name) {
-                              // Deselect
-                              setState(() => _activePreset = null);
-                            } else {
-                              // Select and apply the preset
-                              setState(() {
-                                _activePreset = preset.name;
-                                query = preset.query;
-                                selectedTag = preset.tag;
-                                selectedStatus = preset.status;
-                                _searchController.text = preset.query;
-                              });
-                              _runSearch(immediate: true);
-                            }
-                          },
-                        ),
-                      ),
-                    if (widget.onSaveSearch != null &&
-                        !_presetBusy &&
-                        (query.isNotEmpty ||
-                            selectedTag != null ||
-                            selectedStatus != null))
-                      ActionChip(
-                        avatar: const Icon(Icons.add),
-                        label: const Text('Save'),
-                        onPressed: () async {
-                          final name = await showDialog<String>(
-                            context: context,
-                            builder: (context) {
-                              final controller = TextEditingController();
-                              return AlertDialog(
-                                title: const Text('Save search'),
-                                content: TextField(
-                                  controller: controller,
-                                  autofocus: true,
-                                  decoration: const InputDecoration(
-                                    border: kFieldBorder,
-                                    hintText: 'Search name',
-                                  ),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(context),
-                                    child: const Text('Cancel'),
-                                  ),
-                                  FilledButton(
-                                    onPressed: () =>
-                                        Navigator.pop(context, controller.text),
-                                    child: const Text('Save'),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                          if (name != null && name.isNotEmpty && mounted) {
-                            final search = SavedSearch(
-                              name: name,
-                              query: query,
-                              tag: selectedTag,
-                              status: selectedStatus,
-                            );
-                            setState(() => _presetBusy = true);
-                            try {
-                              await widget.onSaveSearch?.call(search);
-                              if (mounted) {
-                                setState(() {
-                                  _savedSearches.removeWhere(
-                                    (s) => s.name == search.name,
-                                  );
-                                  _savedSearches.add(search);
-                                });
-                              }
-                            } catch (error) {
-                              if (context.mounted) {
-                                showSnack(
-                                  context,
-                                  'Could not save search: $error',
-                                );
-                              }
-                            } finally {
-                              if (mounted) setState(() => _presetBusy = false);
-                            }
+              // One tight row under the field: active tag, Save, tag
+              // suggestions and saved searches scroll; the List/Tree toggle is
+              // pinned at its end. Controls never stack into rows of their own.
+              const SizedBox(height: kSpace8),
+              FilterChipRow(
+                rowKey: const Key('search-controls'),
+                chips: [
+                  if (selectedTag != null)
+                    InputChip(
+                      label: Text('#$selectedTag'),
+                      onDeleted: () {
+                        setState(() => selectedTag = null);
+                        _runSearch(immediate: true);
+                      },
+                    ),
+                  if (widget.onSaveSearch != null &&
+                      !_presetBusy &&
+                      (query.isNotEmpty ||
+                          selectedTag != null ||
+                          selectedStatus != null))
+                    ActionChip(
+                      avatar: const Icon(Icons.add),
+                      label: const Text('Save'),
+                      onPressed: _saveCurrentSearch,
+                    ),
+                  for (final tag in tagSuggestions)
+                    LibraryFilterChip(
+                      label: '#$tag',
+                      selected: false,
+                      onSelected: (_) {
+                        setState(() {
+                          selectedTag = tag;
+                          query = '';
+                          _searchController.clear();
+                        });
+                        _runSearch(immediate: true);
+                      },
+                    ),
+                  for (final preset in _savedSearches)
+                    GestureDetector(
+                      onLongPress: () => _confirmDeletePreset(preset),
+                      child: InputChip(
+                        label: Text(preset.name),
+                        onDeleted: widget.onDeleteSearch == null
+                            ? null
+                            : () => _confirmDeletePreset(preset),
+                        deleteButtonTooltipMessage: 'Delete saved search',
+                        selected: _activePreset == preset.name,
+                        onSelected: (_) {
+                          if (_activePreset == preset.name) {
+                            // Deselect
+                            setState(() => _activePreset = null);
+                          } else {
+                            // Select and apply the preset
+                            setState(() {
+                              _activePreset = preset.name;
+                              query = preset.query;
+                              selectedTag = preset.tag;
+                              selectedStatus = preset.status;
+                              _searchController.text = preset.query;
+                            });
+                            _runSearch(immediate: true);
                           }
                         },
                       ),
-                  ],
+                    ),
+                ],
+                trailing: EntityTreeToggle(
+                  tree: _tree,
+                  onChanged: (value) {
+                    setState(() => _tree = value);
+                    widget.onShelfPrefsChanged?.call({
+                      'knowledge.view': value ? 'tree' : 'list',
+                    });
+                  },
                 ),
-              ],
-              if (tagSuggestions.isNotEmpty) ...[
-                const SizedBox(height: kSpace8),
-                FilterChipRow(
-                  chips: [
-                    for (final tag in tagSuggestions)
-                      LibraryFilterChip(
-                        label: '#$tag',
-                        selected: false,
-                        onSelected: (_) {
-                          setState(() {
-                            selectedTag = tag;
-                            query = '';
-                            _searchController.clear();
-                          });
-                          _runSearch(immediate: true);
-                        },
-                      ),
-                  ],
-                ),
-              ],
-              if (selectedTag != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: kSpace8),
-                  child: InputChip(
-                    label: Text('#$selectedTag'),
-                    onDeleted: () {
-                      setState(() => selectedTag = null);
-                      _runSearch(immediate: true);
-                    },
-                  ),
-                ),
-              const SizedBox(height: kSpace8),
-              EntityTreeToggle(
-                tree: _tree,
-                onChanged: (value) {
-                  setState(() => _tree = value);
-                  widget.onShelfPrefsChanged?.call({
-                    'knowledge.view': value ? 'tree' : 'list',
-                  });
-                },
               ),
               // Old results stay readable while the next answer (or its
               // semantic half) is on its way; a 2 px bar says so.

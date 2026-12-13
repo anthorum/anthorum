@@ -217,6 +217,35 @@ void mainDiagramsInNotes() {
       );
     });
 
+    test('a family fence draws that person\'s family tree', () async {
+      NoteRef person(String id, Map<String, Object?> properties) => NoteRef(
+        id: id,
+        path: 'people/$id.typ',
+        title: 'Name $id',
+        kind: 'person',
+        outgoingLinks: const [],
+        properties: properties,
+      );
+      final notes = [
+        person('dad', {
+          'partners': ['[[mum1|M1]] married 1990, divorced 2000', '[[mum2|M2]] married 2003'],
+        }),
+        person('mum1', {}),
+        person('mum2', {'spouse': '[[dad|D]]'}),
+        person('a', {'parents': '[[dad|D]], [[mum1|M1]]'}),
+        person('b', {'parents': '[[dad|D]], [[mum2|M2]]'}),
+      ];
+      const note = '= Us\n\n```family\n[[a|Ana]]\n```\n\n```family\nnobody\n```\n';
+      final out = withMermaidDrawings(note, notes: notes);
+      expect('#tylog-board('.allMatches(out), hasLength(1));
+      expect(out, contains('Name a family tree'));
+      expect(out, contains('Name mum2'));
+      expect(out, contains('```family\nnobody\n```'));
+      // Without the vault's people a family fence stays text.
+      expect(withMermaidDrawings(note), note);
+      await _compile(out);
+    });
+
     test('a note without fences is unchanged', () {
       expect(
         withMermaidDrawings('= Hi\n\n```dart\nx\n```\n'),
