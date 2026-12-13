@@ -19,7 +19,7 @@ void main() {
     expect(positions['b']!.x, lessThan(positions['c']!.x));
   });
 
-  test('shared partner is centered when its id sorts before one partner', () {
+  test('a shared partner sits between both partners whatever the ids', () {
     final people = [
       (id: 'a', parents: <String>[], spouse: null),
       (id: 'm', parents: <String>[], spouse: null),
@@ -29,8 +29,10 @@ void main() {
     ];
 
     final positions = layoutFamily(people);
-    expect(positions['m']!.x, greaterThan(positions['a']!.x));
-    expect(positions['m']!.x, lessThan(positions['z']!.x));
+    // z has two partners: it sits between them.
+    final xs = [positions['a']!.x, positions['m']!.x]..sort();
+    expect(positions['z']!.x, greaterThan(xs.first));
+    expect(positions['z']!.x, lessThan(xs.last));
   });
 
   test('parent cycle returns all positions in under one second', () {

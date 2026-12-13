@@ -1,0 +1,570 @@
+{
+ "name": "Family tree board · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/whiteboard.dart + packages/tylog_core/lib/src/diagram/family_layout.dart",
+ "slot": 44,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Ann Reed family tree",
+   "actions": [
+    "add",
+    "crop_square",
+    "share",
+    "print",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Canvas",
+   "bg": "surface",
+   "h": 720,
+   "clip": true,
+   "c": [
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 14,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      74,
+      89
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 14,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      48,
+      56
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      55,
+      56
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      57,
+      73
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 3,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      55,
+      72
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 14,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      297,
+      56
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      304,
+      56
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      284,
+      73
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      324,
+      73
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 20,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      285,
+      72
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 20,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      305,
+      72
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 14,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      143,
+      56
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      149,
+      56
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      190,
+      73
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      104,
+      73
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 45,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      104,
+      72
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 40,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      150,
+      72
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 14,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      160,
+      89
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      167,
+      89
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      166,
+      106
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      166,
+      105
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 14,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      206,
+      89
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      213,
+      89
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      214,
+      106
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      214,
+      105
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      180,
+      30
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      281,
+      40
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 9,
+     "bg": "outline",
+     "abs": [
+      78,
+      40
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 101,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      79,
+      39
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 101,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      180,
+      39
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card May Hart",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      164,
+      16
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Bob Hart",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      16,
+      49
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Rose Hart",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      63,
+      49
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Jane Reed",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      111,
+      49
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card John Reed",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      157,
+      49
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Paul Hart",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      265,
+      49
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Iris Hart",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      312,
+      49
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Ann Reed",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      42,
+      82
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Tom Reed",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      88,
+      82
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Leo Park",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      128,
+      82
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Kate Park",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      174,
+      82
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Max Moss",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      221,
+      82
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Gus Hart",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      269,
+      82
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Sam Hart",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      308,
+      82
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Mia Park",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      150,
+      115
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Lily Moss",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      198,
+      115
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -3388,6 +3388,19 @@ Andre asked whether the FigCraft design covers the new line merge. The merge has
 - [x] `design/screen_inventory.json` + `test/design/screen_inventory_test.dart`: a new screen, sheet or dialog class fails CI until it has a frame; AGENTS.md rule
 - [ ] Frame the 41 screens listed under `unframed` (Settings pages, Sync dashboard, Knowledge, Processing, PDF reader, Audio, Vaults sheet, ...), lowering `baseline.unframed` each time
 
+## Family tree board layout (2026-12-13)
+
+Andre (P30, real family): the Family tree board did not read as a family tree. A sister's ex-husband sat with the grandparents, the person and his wife sat with the children, couples were split, lines ran straight and crossed, cards showed raw `#tylog.ref-note(...)`, and the board opened small under a big empty band.
+
+- [x] Generations (`familyGenerations`): spouses and co-parents (also divorced ones, who share a child) share a row; ranks start from the longest parent chain, then whole groups move up or down while that shortens parent to child links, so siblings share a row and in-laws without parents sit beside their partner
+- [x] Rows: partners side by side (a person with two partners between them); couples and siblings ordered by barycentre sweeps and swaps that minimise crossings, then sibling distance; parents centred over children (isotonic fit)
+- [x] Connectors: partners joined at mid height; from the couple a line down to a bar over the children and one line down to each child, all horizontal or vertical (zero-size `point` cards as corners, which draw nothing); overlapping bars in one row get lanes
+- [x] Cards: name (two lines) and one plain line of the page; previews drop Typst calls (`#tylog.ref-note("id")[Card]` reads `Card`) and list markers
+- [x] Opening fit: centred across, from the top; a board of only person cards fits down to zoom 0.1
+- [x] Frames `w64_family_tree_board` (fitted) and `w64_family_tree_board_zoom`, covered by `test/w64/family_tree_board_test.dart` (made-up family; `RENDER_DIR` saves PNGs)
+- [x] Partnerships (Andre: second marriage, child with another person): GEDCOM-style unions. Person fields `partners` (every partnership; a link, optionally with status and years, `[[id|Name]] married 1998, divorced 2015`, or a dictionary `(person:, status:, from:, to:)`) and `adoptive_parents`; `spouse` still reads as a marriage. Each couple has its own children (half-siblings under their own parent pair); the partner line is solid (married or unknown), dashed (divorced, separated), dotted (unmarried partner), labelled with years; lines to adopted children dashed. Reader `familyOf(person, notes)` in tylog_core (also for printing a tree in a note). An untouched first `family.json` pack is upgraded with the new fields.
+- [ ] P30 check on the real family with the next build (draw a new board: ⋮ > Family tree; old boards keep their saved layout)
+
 ## Diagram layout audit (2026-12-13)
 
 Andre asked whether the diagrams TyLog promises really look as expected, starting with the flowchart, after the family tree board rendered badly on Android. Six realistic Mermaid samples (`packages/tylog_core/test/diagram_samples.dart`) drawn with the real Whiteboard (`test/audit/diagram_audit_render_test.dart`, `AUDIT_OUT=<dir>`): flowcharts started at the alphabetically first node, long lines ran through boxes and hid labels, mind map branches were out of order and mixed. All came from the shared layered engine (`layers_layout.dart`); the family tree has its own layout and was fixed in its own thread.

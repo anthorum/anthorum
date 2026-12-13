@@ -11,22 +11,26 @@ void main() {
       'email',
       'link',
       'parents',
+      'adoptive_parents',
       'spouse',
+      'partners',
       'born',
       'died',
     ]);
   });
 
-  test('parents is a many-valued person relation', () {
-    final slot = Ontology([
-      kCoreOntology,
-      kFamilyOntology,
-    ]).slotFor('person', 'parents');
+  for (final field in ['parents', 'adoptive_parents', 'partners']) {
+    test('$field is a many-valued person relation', () {
+      final slot = Ontology([
+        kCoreOntology,
+        kFamilyOntology,
+      ]).slotFor('person', field);
 
-    expect(slot?['type'], 'entity');
-    expect(slot?['range'], 'person');
-    expect(slot?['max'], isNull);
-  });
+      expect(slot?['type'], 'entity');
+      expect(slot?['range'], 'person');
+      expect(slot?['max'], isNull);
+    });
+  }
 
   test('spouse is a single-valued person relation', () {
     expect(
@@ -71,9 +75,18 @@ void main() {
       'email',
       'link',
       'parents',
+      'adoptive_parents',
       'spouse',
+      'partners',
       'born',
       'died',
     ]);
+  });
+
+  test('the first pack is recognised only when untouched', () {
+    expect(isFamilyPackV1(const JsonEncoder.withIndent('  ').convert(kFamilyOntologyV1)), isTrue);
+    expect(isFamilyPackV1(familyPackJson()), isFalse);
+    expect(isFamilyPackV1('{"mine": true}'), isFalse);
+    expect(isFamilyPackV1('not json'), isFalse);
   });
 }
