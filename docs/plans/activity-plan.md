@@ -3470,6 +3470,7 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [ ] AMS.5 Incoming card to accept or retract decisions (writes the same decision row), with FigCraft frame
 - [ ] AMS.6 four-arm pilot on 20-30 past TyLog tasks with Codex on the Mac (A instructions, B + map, C + decisions unchecked, D + decisions checked; leakage rules, repeats, stop rules first; ADR 0009 Revision 5)
   - Kit committed before any run (tool/memory_pilot: build.py, run.py, score.py, PREREGISTRATION.md, 24 tasks, all 24 valid: base fails, solution passes). Stage 1 (arms B, C, D, gpt-6.1-terra) started on the Mac 2026-12-13.
+  - Stage 1 stopped 2026-12-13 22:11 at Andre's request (`tool/memory_pilot/RESULTS-stage1.md`): Codex gpt-6.1-terra 72/72 and Claude opus 65/72 runs, all solved in every arm (B, C, D), rule G. Ceiling effect: with the solution's tests given, B already solves everything, so success can't differ. Tokens: Codex C/D about 9% fewer than B; opus C about 2% fewer, D about 12% more. Next if resumed: harder tasks (hide tests or pick B-failing tasks), then arm A and repeats.
 
 ## Table first column name (2026-12-13)
 
