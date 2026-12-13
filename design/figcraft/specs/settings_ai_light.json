@@ -1,0 +1,227 @@
+{
+ "name": "Settings AI \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/ai_page.dart",
+ "slot": 54,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "AI",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "name": "Settings row",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Servers",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Connections and worker status",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "icon",
+       "v": "chevron_right",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Settings row",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Audio",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Transcription, translation, and languages",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "icon",
+       "v": "chevron_right",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Settings row",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Articles",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Article extraction server and model",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "icon",
+       "v": "chevron_right",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Settings row",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Links",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "People, places and topics found in your day log",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "icon",
+       "v": "chevron_right",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Settings row",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Screenshots",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "OCR model, schedule, and folder",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "icon",
+       "v": "chevron_right",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

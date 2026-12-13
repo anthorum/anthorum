@@ -860,10 +860,42 @@
     "w64_family_tree_board_zoom": {
       "status": "covered",
       "test": "test/w64/family_tree_board_test.dart"
+    },
+    "settings_home": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_general": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_sync_storage": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_ai": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_calendars": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_about": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_commands": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "vaults_sheet": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 49,
+    "covered": 57,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -915,7 +947,15 @@
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
       "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
       "w64_family_tree_board": "2e049c5e18deb5a3af5c5d0e9c048b51c98740fbabd7b4661b116621fc7f6160",
-      "w64_family_tree_board_zoom": "10188cef34f3bee0bcb580f2f2bd54798a77dd7d94d8eac249e5859e2cd8dd11"
+      "w64_family_tree_board_zoom": "10188cef34f3bee0bcb580f2f2bd54798a77dd7d94d8eac249e5859e2cd8dd11",
+      "settings_home": "f7d817208a19ad4c36ab5148b51878710c01b4206313841d9d5a741b0b556a28",
+      "settings_general": "6cf2c779c208433578898abf410ff80773d946b47491946ffe31c5bec6d8b9c6",
+      "settings_sync_storage": "afd88b6a9fca7a64c3a6125cb4da2d608af1cc651c73b5f91cf3f7885d7c87f9",
+      "settings_ai": "9be33545bae38274f015a7905d7626b9f057e9c30a066f72c7787ed52b4f26af",
+      "settings_calendars": "08fae0252e58cc9a145f67c2b107ae745da6058b2199a9ccc7209aac68aeca99",
+      "settings_about": "61c676d3970915cf4c07a1447dc7b783dfac0ec21d3ff2d180a25c26d08d0c5c",
+      "settings_commands": "4a79c7125e4f02e81fffe8a44d5fe69d6d8371d2c2362a9be23f2b7affff9874",
+      "vaults_sheet": "3cf107cfaa1a027d9683d1a68f10ecd7b6a57ce6e260dc85c48334060adcafb0"
     }
   }
 }

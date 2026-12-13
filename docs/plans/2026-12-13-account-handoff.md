@@ -75,7 +75,7 @@ Full detail per release: `CHANGELOG.md`. Per feature: the matching section of `a
 | Diagrams | FlowGroove user flow diagram; DL.6, DL.7, DL.9, DL.10, DL.13 | activity-plan "Diagram layout audit" |
 | Self-heal | SH.4b, SH.6b, SH.7-SH.10 | activity-plan "Self-improve and self-heal audit" |
 | Sync | P2P battery cost and real-vault decision (test on the second user's vault first); watch `auto-merged-lines` for a week | activity-plan "P2P", "Sync merge" |
-| Design | Frame the 41 unframed screens; Database phone header still stacks two control rows | activity-plan "FigCraft sync screens" |
+| Design | Frame the 33 unframed screens (batch 1 of Settings done); Database phone header still stacks two control rows | activity-plan "FigCraft sync screens" |
 | Agent memo | AM.A-AM.I code atlas: deferred by Andre ("come back later") | `docs/plans/2026-12-09-tylog-agent-memo/` |
 | Thesis template | IADE master's thesis Typst template (thesis + MOD-175 submission form). It lived only in the old project's files; a copy is on the Mac in `~/Documents/tylog-handoff-2026-12-13/iade-thesis/` (fonts and margins are assumptions: no official IADE rules found; REG-008 Art. 29: 100 pages max, digital delivery) | Mac |
 | Paper archive | Paper and photo archive (Studio results, checking forms): moved to Monday 2026-12-14 | none in repo |

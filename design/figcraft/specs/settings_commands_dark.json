@@ -1,0 +1,231 @@
+{
+ "name": "Settings Short commands \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/commands_page.dart",
+ "slot": 61,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Short commands",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "name": "Intro",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Type / in a note and pick a command. It writes the text shown, which TyLog reads like anything you type.",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Extension",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "OpenLabTwin",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Command",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "extension_outlined",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "/loan",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Lend equipment: who, then the items\nWrites /loan\ne.g. - 17:38 student Petya 20262033 /loan esp32, ultrasonic sensor",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Extension",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "GitHub issues",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Command",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "extension_outlined",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "/bug",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Issue for a project: name the project, then the bug\nWrites @fixit\ne.g. TyLog /bug crash when saving a table",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Command",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "extension_outlined",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "/featurerequest",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Feature request for a project: name the project, then the idea\nWrites @featurerequest\ne.g. TyLog /featurerequest dark mode for boards",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

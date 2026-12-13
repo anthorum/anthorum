@@ -2,6 +2,12 @@
   "schema": 1,
   "about": "Every screen, sheet and dialog class in lib/ (found by test/design/screen_inventory_test.dart) is listed here once: framed (its FigCraft frames), parts (not a screen of its own) or unframed (shipped before this check, no frame yet). unframed may only shrink: a new screen needs a frame in design/figcraft/specs and a screen test before it lands.",
   "framed": {
+    "AboutPage": [
+      "settings_about"
+    ],
+    "AiPage": [
+      "settings_ai"
+    ],
     "AtlasBar": [
       "graph_structure",
       "graph_timeline_window",
@@ -12,6 +18,12 @@
     ],
     "BoardsTab": [
       "w64_whiteboard"
+    ],
+    "CalendarsPage": [
+      "settings_calendars"
+    ],
+    "CommandsPage": [
+      "settings_commands"
     ],
     "DatabaseScreen": [
       "db_people_cards",
@@ -26,6 +38,9 @@
       "main_entity_page",
       "main_entity_page_reverse"
     ],
+    "GeneralPage": [
+      "settings_general"
+    ],
     "HomeScreen": [
       "main_today",
       "main_journal",
@@ -33,9 +48,18 @@
       "main_search",
       "main_more_sheet"
     ],
+    "SettingsSheet": [
+      "settings_home"
+    ],
     "SyncConflictDialog": [
       "sync_conflict_resolve",
       "sync_conflict_resolve_peer"
+    ],
+    "SyncStoragePage": [
+      "settings_sync_storage"
+    ],
+    "VaultsSheet": [
+      "vaults_sheet"
     ],
     "Whiteboard": [
       "w64_whiteboard",
@@ -70,16 +94,11 @@
     "TableHost": "controller host around DatabaseScreen, draws nothing of its own"
   },
   "unframed": {
-    "AboutPage": "lib/widgets/settings/about_page.dart",
-    "AiPage": "lib/widgets/settings/ai_page.dart",
     "AudioNoteScreen": "lib/widgets/audio_note_screen.dart",
-    "CalendarsPage": "lib/widgets/settings/calendars_page.dart",
-    "CommandsPage": "lib/widgets/settings/commands_page.dart",
     "EnrichReview": "lib/widgets/enrich_review.dart",
     "EntityBoard": "lib/widgets/entity_board.dart",
     "ExtensionsPage": "lib/widgets/settings/extensions_page.dart",
     "ExternalEntityPage": "lib/widgets/external_entity_page.dart",
-    "GeneralPage": "lib/widgets/settings/general_page.dart",
     "GitHubProjectBoard": "lib/widgets/github_project_board.dart",
     "GitHubSignIn": "lib/widgets/settings/github_sign_in.dart",
     "HealthReportPage": "lib/widgets/settings/maintenance_page.dart",
@@ -94,12 +113,9 @@
     "ProcessingScreen": "lib/widgets/processing_screen.dart",
     "ReadingMode": "lib/widgets/reading_mode.dart",
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
-    "SettingsSheet": "lib/widgets/settings_sheet.dart",
     "SyncDashboardScreen": "lib/widgets/sync_dashboard.dart",
-    "SyncStoragePage": "lib/widgets/settings/sync_storage_page.dart",
     "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
     "UnifiedBoard": "lib/widgets/unified_board.dart",
-    "VaultsSheet": "lib/widgets/vaults_sheet.dart",
     "VoronoiView": "lib/voronoi_view.dart",
     "_ArticlesShelf": "lib/widgets/work_surface.dart",
     "_CalendarEditor": "lib/widgets/settings/calendars_page.dart",
@@ -113,6 +129,6 @@
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 41
+    "unframed": 33
   }
 }
