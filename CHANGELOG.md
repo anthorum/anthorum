@@ -3,7 +3,11 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.38.4+210
+
+### Added
+
+- Family tree boards read as a family tree: one row per generation, couples side by side, square connectors from parents to children, and the tree fits the screen. Second marriages, divorces with years, and adoptive parents are supported (`partners` and `adoptive_parents` in a person's data; `spouse` still works). Family boards made before keep their saved layout: use ⋮ > Family tree again to draw a new one.
 
 ### Fixed
 
