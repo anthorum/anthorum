@@ -1672,62 +1672,43 @@ extension _EnrichIncoming on _HomeScreenState {
                             ),
                           ),
                           for (final change in clusters)
-                            ListTile(
-                              title: Text(clusterChangeTitle(change)),
-                              subtitle: Text(
-                                clusterChangeSubtitle(
-                                  change,
-                                  workspace.clusterSnapshot,
-                                ),
-                              ),
-                              trailing: Wrap(
-                                children: [
-                                  TextButton(
-                                    onPressed: () => decide(() async {
-                                      final device = vaultRegistry?.deviceId;
-                                      if (device == null) return;
-                                      await _appendIncomingDecision(
-                                        v,
-                                        device,
-                                        Decision(
-                                          at: DateTime.now().toIso8601String(),
-                                          device: device,
-                                          item: change['id'] as String,
-                                          source: 'clusters',
-                                          action: 'accepted',
-                                          target: change['id'] as String,
-                                        ),
-                                      );
-                                      decidedClusters.add(
-                                        change['id'] as String,
-                                      );
-                                    }),
-                                    child: const Text('Accept'),
+                            TopicChangeTile(
+                              change: change,
+                              snapshot: workspace.clusterSnapshot,
+                              onAccept: () => decide(() async {
+                                final device = vaultRegistry?.deviceId;
+                                if (device == null) return;
+                                await _appendIncomingDecision(
+                                  v,
+                                  device,
+                                  Decision(
+                                    at: DateTime.now().toIso8601String(),
+                                    device: device,
+                                    item: change['id'] as String,
+                                    source: 'clusters',
+                                    action: 'accepted',
+                                    target: change['id'] as String,
                                   ),
-                                  TextButton(
-                                    onPressed: () => decide(() async {
-                                      final device = vaultRegistry?.deviceId;
-                                      if (device == null) return;
-                                      await _appendIncomingDecision(
-                                        v,
-                                        device,
-                                        Decision(
-                                          at: DateTime.now().toIso8601String(),
-                                          device: device,
-                                          item: change['id'] as String,
-                                          source: 'clusters',
-                                          action: 'rejected',
-                                          target: change['id'] as String,
-                                        ),
-                                      );
-                                      decidedClusters.add(
-                                        change['id'] as String,
-                                      );
-                                    }),
-                                    child: const Text('Reject'),
+                                );
+                                decidedClusters.add(change['id'] as String);
+                              }),
+                              onReject: () => decide(() async {
+                                final device = vaultRegistry?.deviceId;
+                                if (device == null) return;
+                                await _appendIncomingDecision(
+                                  v,
+                                  device,
+                                  Decision(
+                                    at: DateTime.now().toIso8601String(),
+                                    device: device,
+                                    item: change['id'] as String,
+                                    source: 'clusters',
+                                    action: 'rejected',
+                                    target: change['id'] as String,
                                   ),
-                                ],
-                              ),
+                                );
+                                decidedClusters.add(change['id'] as String);
+                              }),
                             ),
                           if (loadError != null || snapshot.hasError)
                             ListTile(

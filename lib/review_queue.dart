@@ -593,35 +593,47 @@ List<T> _page<T>(List<T> rows, int offset, int limit) {
   return rows.sublist(start, end);
 }
 
-/// Plain wording for a cluster (graph topic) change in Incoming.
+/// Short title for a cluster (graph topic) change in Incoming: the topics
+/// themselves, joined the way they change (`chat + thesis`, `ai → llm`,
+/// `art → 3d-art, painting`). A merge names its result only when that is a
+/// new name.
 String clusterChangeTitle(Map<dynamic, dynamic> change) {
   List<String> names(Object? value) => [
-    for (final label in value as List? ?? const []) '"$label"',
+    for (final label in value as List? ?? const []) '$label',
   ];
-  String list(List<String> items) => items.length <= 2
-      ? items.join(' and ')
-      : '${items.sublist(0, items.length - 1).join(', ')} and ${items.last}';
   final from = names(change['from']);
   final to = names(change['to']);
   return switch (change['kind']) {
-    'rename' => 'Topic ${list(from)} is now called ${list(to)}',
-    'merge' => 'Topics ${list(from)} became one topic ${list(to)}',
-    _ => 'Topic ${list(from)} split into ${list(to)}',
+    'rename' => '${from.join(', ')} → ${to.join(', ')}',
+    'merge' =>
+      to.every(from.contains)
+          ? from.join(' + ')
+          : '${from.join(' + ')} → ${to.join(', ')}',
+    _ => '${from.join(', ')} → ${to.join(', ')}',
   };
 }
 
-/// Up to four sample tags per topic the change starts from, so the user can
-/// see what the topics are; the note text is never changed by a decision.
+/// One line under the title: what the change does, then up to four sample
+/// tags of the topics it starts from (the topic names themselves left out),
+/// so the user sees what the topics hold. Notes are never changed.
 String clusterChangeSubtitle(
   Map<dynamic, dynamic> change,
   Map<String, List<String>>? snapshot,
 ) {
-  final samples = [
-    for (final label in change['from'] as List? ?? const [])
-      if ((snapshot?[label] ?? const <String>[]).isNotEmpty)
-        '$label: ${snapshot![label]!.take(4).join(', ')}',
+  final from = [for (final label in change['from'] as List? ?? const []) '$label'];
+  final samples = <String>[
+    for (final label in from)
+      for (final tag in snapshot?[label] ?? const <String>[])
+        if (!from.contains(tag)) tag,
   ];
-  return [...samples, 'Changes only how the graph groups tags'].join('\n');
+  final what = switch (change['kind']) {
+    'rename' => 'Rename graph topic',
+    'merge' => 'Merge graph topics',
+    _ => 'Split graph topic',
+  };
+  if (samples.isEmpty) return what;
+  final extra = samples.length > 4 ? ' +${samples.length - 4}' : '';
+  return '$what · ${samples.take(4).join(', ')}$extra';
 }
 
 /// A "Fill info" draft written by the enrich worker for one entity page.

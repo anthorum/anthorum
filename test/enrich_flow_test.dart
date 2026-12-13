@@ -694,8 +694,8 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
-    expect(find.text('Topic "ai" is now called "agents"'), findsOneWidget);
-    await tester.tap(find.text('Accept'));
+    expect(find.text('ai → agents'), findsOneWidget);
+    await tester.tap(find.byTooltip('Accept topic change'));
     await _pump(tester);
     final decision = Decision.parseLog(
       await storage.readText('_system/decisions/dev1.jsonl'),
@@ -703,7 +703,7 @@ void main() {
     expect(decision.source, 'clusters');
     expect(decision.action, 'accepted');
     expect(decision.target, 'rename:ai->agents');
-    expect(find.text('Topic "ai" is now called "agents"'), findsNothing);
+    expect(find.text('ai → agents'), findsNothing);
     await tester.tap(find.byTooltip('Recluster now'));
     await _pump(tester);
     expect(await storage.exists('_system/clusters/snapshot.json'), isTrue);

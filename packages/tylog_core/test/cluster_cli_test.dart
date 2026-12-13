@@ -102,6 +102,7 @@ void main() {
     await write('_system/clusters/snapshot.json', {
       'schema': 1,
       'generated_at': '2026-11-06T17:00:00Z',
+      'grouping': 'cosine-0.2',
       'clusters': {
         'ai': ['ai', 'llm'],
         'cooking': ['cooking', 'food'],

@@ -3420,3 +3420,12 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [ ] DL.6 `subgraph` and `A & B` are refused by the parser
 - [ ] DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
 
+
+## Graph topic cards in Incoming (2026-12-13)
+
+Andre (P30): Incoming asked to merge `open-source` + `unsloth` + `ошибка`, `local-models` into `tech-software` (3D art tags) and `chat` + `thesis`, in tall wordy cards. Read-only check of the real vault with `packages/tylog_core/tool/cluster_explain.dart`: tags were linked on 3 shared notes, so small tags chained into 300-tag topics, and every card was a one-tag topic joining another. Decision `docs/adr/0007-topic-grouping-needs-real-overlap.md`.
+
+- [x] TG.1 tag link needs cosine >= 0.2 (`kCommunityMinCosine`); snapshot records `grouping`, a new rule regroups once without cards
+- [x] TG.2 cards only when two real topics (2+ tags) merge or split (`isTopicChange`)
+- [x] TG.3 compact two-line cards (`TopicChangeTile`, frame `incoming_topic_changes`)
+- [ ] TG.4 P30 check after the next build: Incoming shows no topic cards from the regroup, Territory still reads well with more one-tag cells
