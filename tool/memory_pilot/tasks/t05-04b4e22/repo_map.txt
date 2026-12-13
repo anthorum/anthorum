@@ -1,0 +1,41 @@
+berlogabob/TypstSeq @ 419327b · 1261 files · 290286 lines · dart 82%, python 6%, shell 4%, rust 3%
+README: README.md
+Areas (files, main language, uses):
+- test: 256 files, dart → lib (233), packages/tylog_core (76), packages/typst_flutter (3), tool (3)
+- docs: 245 files, dart → lib (1)
+- lib: 193 files, dart → packages/tylog_core (62), packages/typst_flutter (7), packages/tylog_audio (5)
+- tool: 141 files, python → lib (4), packages/typst_flutter (1)
+- packages/tylog_core: 128 files, dart
+- packages/typst_flutter: 58 files, dart
+- ios: 48 files, swift
+- integration_test: 44 files, dart → lib (39), packages/tylog_core (8), packages/typst_flutter (6)
+- android: 42 files, kotlin
+- macos: 35 files, swift
+- windows: 18 files, c
+- linux: 10 files, cpp
+- packages/tylog_audio: 8 files, dart
+- packages/tylog_import_core: 5 files, rust
+- scripts: 1 file, shell
+- test_driver: 1 file, dart
+- (root): 14 files
+- typst: 10 files
+- .github: 2 files
+- graphify-out: 1 file
+- spec: 1 file
+Most imported files:
+- packages/tylog_core/lib/tylog_core.dart (111)
+- lib/models.dart (70)
+- lib/database/tylog_database.dart (67): DatabaseMetadata, Nodes, Edges, Sources
+- lib/vault.dart (66): Vault, defaultVaultDirectory, emptyDailyTemplate, isPristineStarterNote
+- test/support/temp_dir.dart (65): deleteTempDir
+- lib/widgets/constants.dart (63): tyLogColorScheme, tyLogTheme, warningColor, iconForKind
+- lib/vault_storage.dart (58): userHome, AndroidTreeSelection, AndroidTreeVaultStorage, deviceLocalStorage
+- packages/tylog_core/lib/storage.dart (55)
+- lib/vault_registry.dart (40): readableVaultLocation, RecentNote, VaultEntry, vaultNeedsAndroidTreeMigration
+- lib/nextcloud_sync.dart (34): NextcloudConfig, RemoteVaultKind, InitialSyncMode, initialSyncModeFor
+- lib/widgets/app_icons.dart (34): AppIcons
+- lib/scanner.dart (32)
+- lib/rich_editor.dart (31): shouldUseVirtualPlainEditor
+- packages/tylog_core/lib/scanner.dart (29)
+- lib/workspace_controller.dart (27): WorkspaceSyncNotConfigured, WorkspaceController, shouldRolloverToday, friendlySyncError
+Outside packages: flutter_test (289), flutter (220), test (68), crypto (62), drift (56), integration_test (43), path_provider (23), archive (16), flutter_rust_bridge (12), flutter_secure_storage (9), android.content (7), numpy (7), unorm_dart (7), vm_service (7), android.os (5)

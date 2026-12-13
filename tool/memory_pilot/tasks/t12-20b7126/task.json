@@ -1,0 +1,16 @@
+{
+  "id": "t12-20b7126",
+  "base": "d63bf7d9ef6e1977ad64ca2d4054e3b8890fdbed",
+  "solution": "20b7126b6aa1bdd9b2c4f707372dc26e4405d7c5",
+  "base_date": "2026-11-12T21:52:04+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/loan_hint_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/loan_hint_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich_alias.dart"
+  ],
+  "text": "Task: borrower and purpose in synthesized loan hints.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/loan_hint_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

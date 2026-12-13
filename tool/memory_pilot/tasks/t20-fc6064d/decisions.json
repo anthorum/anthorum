@@ -1,0 +1,142 @@
+[
+  {
+    "id": "d-34c22714",
+    "commit": "34c2271401e6e9801eaec87e3b57bdfb7c70e49d",
+    "recorded_at": "2026-11-04T00:35:51+00:00",
+    "statement": "Decision ledgers append instead of rewrite; worker test teardown race fixed",
+    "reason": "- VaultStorage.appendBytes: local FileMode.append, Android SAF \"wa\" with a   read+write fallback when a provider rejects append, composite routing - all decision/feedback/github JSONL writers append one line per call - worker publish test awaits controller shutdown before deleting its vault",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "e6d9934aeaa4e78c"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-cf959fa3",
+    "commit": "cf959fa3f43cc9f51e6fc4c719a8af1b7f9eb983",
+    "recorded_at": "2026-11-12T16:35:40+00:00",
+    "statement": "Out now and per-equipment loan history views",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "263cdfd713c5b332"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-a2e3beab",
+    "commit": "a2e3beab3df934d625ae8a278096a2442d5e5b4a",
+    "recorded_at": "2026-11-12T16:43:26+00:00",
+    "statement": "loans run alongside other Doing tasks",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "sha": "fbbd6cde22ddd360"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-56a91f67",
+    "commit": "56a91f670ebec6886b1f4a869678f96cb9d471fa",
+    "recorded_at": "2026-11-12T16:56:00+00:00",
+    "statement": "Shift enrich sidecar lines after Track as loan so later loans in the same note stay acceptable",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "fe03a9c775b79936"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-f364a38b",
+    "commit": "f364a38b3fd34d3d05cef4701f0d27d53cd19ed8",
+    "recorded_at": "2026-11-12T22:24:08+00:00",
+    "statement": "equipment usage, tylog loans CLI, Loans sheet totals",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "e9da6899864c36ed"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-25915bc7",
+    "commit": "25915bc7da1faed41cb82de3ed34c69c28089284",
+    "recorded_at": "2026-10-30T02:01:39+00:00",
+    "statement": "Agenda: approved OLT bookings on Today; CalendarItem carries its source (ics, openlabtwin)",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "8190684a6c79adf2"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-8e309334",
+    "commit": "8e3093343bade4e9c2a5db370f96c0f859854c77",
+    "recorded_at": "2026-10-14T08:38:03+01:00",
+    "statement": "Attachments: chip first, background copy with visible status",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "6af4984b620f327c"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

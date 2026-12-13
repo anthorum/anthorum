@@ -1,0 +1,18 @@
+{
+  "id": "t09-09c0542",
+  "base": "59d850a517fcead6ac50d182f4917adb2321a188",
+  "solution": "09c0542611d0a0f5e8d11db3941880e221c04e8b",
+  "base_date": "2026-11-12T19:37:51+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/enrich_review_lab_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/enrich_equipment_test.dart",
+    "packages/tylog_core/test/enrich_review_lab_test.dart",
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich.dart"
+  ],
+  "text": "Task: Chooser for LLM-only ambiguous equipment.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/enrich_review_lab_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

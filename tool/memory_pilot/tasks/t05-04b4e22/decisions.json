@@ -1,0 +1,150 @@
+[
+  {
+    "id": "d-5b6b58ef",
+    "commit": "5b6b58ef0f0b61bf57145f7b922dc6abbb893fad",
+    "recorded_at": "2026-10-24T12:17:22+01:00",
+    "statement": "Links in the day log become articles, and each link then points to its article",
+    "reason": "- Magic > Save links as articles: the bare links in the selection (or the   whole note) are queued for the article pipeline with the note they came   from; links whose article is done are replaced at once. - Settings > AI > Articles: \"Links in your day log\" off / soon after writing /   nightly 03:00; tool/enrich_worker.py collects bare links of the last 7 days   then (it writes only job files). Si",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/article_links.dart",
+        "sha": "aa9d04db9bc032bd"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/article_links.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-75ac4c04",
+    "commit": "75ac4c048f56cca9c750f1d3fcc1de3713dc3be8",
+    "recorded_at": "2026-10-04T18:01:23+01:00",
+    "statement": "Theme upgrade: match real v1 copies that lack the trailing blank line",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "sha": "ccdfc724ab04bcb9"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-d45e4047",
+    "commit": "d45e40471e7b3e8cb1969d6e26840e22b907f7a5",
+    "recorded_at": "2026-10-06T13:35:17+01:00",
+    "statement": "Search finds screenshot text; @ popup order/placement; journal feed events and @ event links",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "sha": "8d668363cc3ecaf7"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-96a2c209",
+    "commit": "96a2c2099b5bb60ae15575624b188b16e39f108b",
+    "recorded_at": "2026-10-22T14:57:57+01:00",
+    "statement": "Timeline graph: only articles you opened or finished, with added, opened and finished days",
+    "reason": "The 200-node layout bound used to drop read articles under thousands of pipeline-added ones. Finishing an article now stores a finished day.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "sha": "101c1e22f493faf0"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-0fb139ab",
+    "commit": "0fb139abf7ce734efead08d5ceda4485caa690d1",
+    "recorded_at": "2026-10-23T22:40:01+01:00",
+    "statement": "Links from the day log: a model lists mentions, TyLog resolves and learns",
+    "reason": "tool/enrich_worker.py (Mac LaunchAgent, ai.json tasks.enrich) asks any OpenAI-compatible server for the people, places, projects and topics in each day note and writes _system/enrich/mentions/<note>.json; it never edits notes. The app resolves mentions against entity pages with a naive-Bayes score over co-occurrence (entities, project, tags) and the per-device feedback ledger, writes sure links an",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "a751890700c0da4b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-2ffd917a",
+    "commit": "2ffd917abe8137696d8623938f371f656d0420e9",
+    "recorded_at": "2026-11-10T17:31:31+00:00",
+    "statement": "Inline linker never links inside Typst code (#tylog.task( was broken on 2026-11-03); marker offers skip code text",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "9354fcc701f8b86b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-154daf39",
+    "commit": "154daf39eda62a8247191324e912da45ff526cf8",
+    "recorded_at": "2026-11-11T14:11:12+00:00",
+    "statement": "Structural tags (journal, daily, inbox, years) never anchor or name clusters; dead snapshot labels drop",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/cluster_step.dart",
+        "sha": "83d31ca3092812e9"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "sha": "d00303548f3d3f16"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/cluster_step.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  }
+]

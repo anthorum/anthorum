@@ -1,0 +1,150 @@
+[
+  {
+    "id": "d-b762a306",
+    "commit": "b762a30614bd1df5749d2ee447d63258fbc765c0",
+    "recorded_at": "2026-10-29T20:36:55+00:00",
+    "statement": "tylog eval-links: gold-set evaluation of the resolver with and without the decision ledger",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "32695ad39e69d5cf"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/eval_links.dart",
+        "sha": "b069a427f896b0e2"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/eval_links.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-5863f600",
+    "commit": "5863f600e9230b9e31cf10e7f3b30aaccbad3b69",
+    "recorded_at": "2026-11-04T12:04:35+00:00",
+    "statement": "Fix Incoming freeze and wrong audio language",
+    "reason": "- Resolver folds entity names once per memory (all-vault resolve 562 s -> 6.5 s   on Mac); Incoming loads 7 days at a time with Show older. - Audio worker: the transcript text decides its language unless the user set   one; Studio's first-seconds guess labelled an English message pt.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "4ddd8bfe22619ccb"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-0fb139ab",
+    "commit": "0fb139abf7ce734efead08d5ceda4485caa690d1",
+    "recorded_at": "2026-10-23T22:40:01+01:00",
+    "statement": "Links from the day log: a model lists mentions, TyLog resolves and learns",
+    "reason": "tool/enrich_worker.py (Mac LaunchAgent, ai.json tasks.enrich) asks any OpenAI-compatible server for the people, places, projects and topics in each day note and writes _system/enrich/mentions/<note>.json; it never edits notes. The app resolves mentions against entity pages with a naive-Bayes score over co-occurrence (entities, project, tags) and the per-device feedback ledger, writes sure links an",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "a751890700c0da4b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-29c52327",
+    "commit": "29c52327fd0d5ef6c622d6e7fe876760c276b541",
+    "recorded_at": "2026-10-23T23:44:11+01:00",
+    "statement": "Markers: suggest filing journal lines under the user's own marker pages (fixit)",
+    "reason": "tasks.enrich.markers names marker pages. The worker shows the model up to 8 lines the user already filed under each (linked by id or title) and up to 4 they rejected, and returns lines that fit; validated against the line list and skipped when the line already carries the marker. The strip offers \"fixit? <line>\": a tap puts the link after the list marker and time, the way the user writes it, and k",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "6fa6bf29c303c2ca"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-dfaeb33d",
+    "commit": "dfaeb33da9a53424135dcfb58d8746e2a3fc4271",
+    "recorded_at": "2026-10-24T04:54:53+01:00",
+    "statement": "Mentions strip polish: tag chips open a remove menu, comment lines faint, one decision at a time",
+    "reason": "- Tapping a tag chip (not only its small x) offers \"Remove tag\"; on a phone   the x was missed and the word did nothing. - Typst comment lines (the // tylog:auto-entities marker) are drawn small and   faint in the editor; they never reach the PDF. Text and offsets unchanged. - A name already linked on its line gets no chip, whatever a stale index says   (a just-created page came back as \"+ name\" a",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "7d22027e738c8689"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-357ae4c5",
+    "commit": "357ae4c5de5a0df9593afce49859241569ccc9dd",
+    "recorded_at": "2026-11-04T15:59:12+00:00",
+    "statement": "Enrich: inline links only on whole words outside URLs; M1 migration applied",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "077eca7656403b4a"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-7e052029",
+    "commit": "7e052029d2583aedbd3424a757656afd4b029516",
+    "recorded_at": "2026-11-10T15:41:21+00:00",
+    "statement": "E3b: one details editor with key:: value lines for aliases, tags, part of and properties",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "d4942689346a5fdb"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  }
+]

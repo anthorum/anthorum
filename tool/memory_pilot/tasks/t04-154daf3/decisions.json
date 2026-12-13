@@ -1,0 +1,158 @@
+[
+  {
+    "id": "d-c579f960",
+    "commit": "c579f9605847c54c15f795bae3d2a27c21689740",
+    "recorded_at": "2026-11-06T17:42:24+00:00",
+    "statement": "KG10: tylog cluster (stable labels, proposals, rejected changes respected) + LaunchAgent template",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/cluster_snapshot.dart",
+        "sha": "69b26ae0a2f2c1e7"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/cluster_snapshot.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-002f7863",
+    "commit": "002f78635ef475bc67a3eb12ae590d554d127b6e",
+    "recorded_at": "2026-11-06T18:21:59+00:00",
+    "statement": "KG11b: app reads cluster snapshot; Incoming lists cluster proposals with Accept/Reject and Recluster now",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "sha": "21f11c07cd27a74d"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-304974f6",
+    "commit": "304974f67a09a322a6d3226ea66d839f05869065",
+    "recorded_at": "2026-11-06T19:50:49+00:00",
+    "statement": "KG13: clustering runs inside the app (Recluster now, daily on desktop); CLI and LaunchAgent optional for headless vaults",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/cluster_step.dart",
+        "sha": "e88ab664e944e734"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/cluster_step.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-227e1bd4",
+    "commit": "227e1bd49687763072cf3ca72232eee725bb0438",
+    "recorded_at": "2026-10-05T00:55:34+01:00",
+    "statement": "Screenshots note kind, /time magic, timestamped day capture",
+    "reason": "- kind 'screenshot' with inbox/kept/acted/archived status and rating - Library Screenshots shelf (shared with articles; group by source app or   month), day-view thumbnail strip ordered by capture time, calendar   markers; daily notes are never written - Settings > Screenshots (OCR): Off/Watch/Schedule + Process now; macOS   drives a launchd agent, Android writes a run request to the vault - Magic",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "7e08d985306fed2b"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "9fa0b708a49735e9"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "sha": "a2eae1dc2748d9d0"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-96a2c209",
+    "commit": "96a2c2099b5bb60ae15575624b188b16e39f108b",
+    "recorded_at": "2026-10-22T14:57:57+01:00",
+    "statement": "Timeline graph: only articles you opened or finished, with added, opened and finished days",
+    "reason": "The 200-node layout bound used to drop read articles under thousands of pipeline-added ones. Finishing an article now stores a finished day.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "sha": "101c1e22f493faf0"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-cc841586",
+    "commit": "cc8415860d884fb458fcccee955a311953d8bb43",
+    "recorded_at": "2026-11-06T05:30:39+00:00",
+    "statement": "Guard incomplete revision records without history",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "f4e43200581823a3"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-d1016787",
+    "commit": "d10167878e74ea8591ee1f3c062cdd1da2e6e7a6",
+    "recorded_at": "2026-11-03T16:02:51+00:00",
+    "statement": "P2-B0/B1: mounts load into the controller and index under ext/<id>/",
+    "reason": "- WorkspaceController reads _system/settings/mounts.json (local override,   peer reload); folder mounts read-only, unavailable mounts skipped with a   status line; scans (incl. worker isolate) run over CompositeVaultStorage - composite storage rejects writes under ext/; Nextcloud sync skips ext/ - fix: publishing the same index object no longer clears it (self-copy)",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "25d1d9b2c9324a1a"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

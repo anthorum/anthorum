@@ -1,0 +1,20 @@
+{
+  "id": "t02-b5f6c0d",
+  "base": "42131a1b4879df938520c5d79b916cdaa70695cf",
+  "solution": "b5f6c0d8e87c49ca18beed1a955f1d5f74b2775d",
+  "base_date": "2026-11-10T16:05:14+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/enrich_test.dart",
+    "packages/tylog_core/test/search_index_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/enrich_test.dart",
+    "packages/tylog_core/test/search_index_benchmark_test.dart",
+    "packages/tylog_core/test/search_index_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich.dart",
+    "packages/tylog_core/lib/src/search_index.dart"
+  ],
+  "text": "Task: Fix P30 findings: page text stays visible with references open, search survives derive-only bumps, compact phone header, instant Kanban card, no marker offers on code lines.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/enrich_test.dart, packages/tylog_core/test/search_index_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

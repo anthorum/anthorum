@@ -1,0 +1,23 @@
+{
+  "id": "t17-2e3f98b",
+  "base": "d250042d752ac783d8c612213bf57ad6ab791c9c",
+  "solution": "2e3f98b9ea168bfcf05876a36a9bc3cff3b440f5",
+  "base_date": "2026-11-13T00:46:56+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/enrich_cards_test.dart",
+    "packages/tylog_core/test/enrich_review_lab_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/enrich_cards_test.dart",
+    "packages/tylog_core/test/enrich_equipment_test.dart",
+    "packages/tylog_core/test/enrich_review_lab_test.dart",
+    "packages/tylog_core/test/enrich_skipped_test.dart",
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich.dart",
+    "packages/tylog_core/lib/src/enrich_alias.dart",
+    "packages/tylog_core/lib/src/enrich_cards.dart"
+  ],
+  "text": "Task: unit numbers without special characters: 'Quest 3 unit 1', all written variants, ordinals.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/enrich_cards_test.dart, packages/tylog_core/test/enrich_review_lab_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

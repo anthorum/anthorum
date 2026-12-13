@@ -1,0 +1,18 @@
+{
+  "id": "t10-92ca01b",
+  "base": "9b896d667bf48a8dc3201f38a63f395035210b2b",
+  "solution": "92ca01b44bee71be714e848cba4038af567d77af",
+  "base_date": "2026-11-12T19:42:30+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/loan_views_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/loan_due_test.dart",
+    "packages/tylog_core/test/loan_test.dart",
+    "packages/tylog_core/test/loan_views_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/loan.dart"
+  ],
+  "text": "Task: Double-loan warning and confirmation.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/loan_views_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

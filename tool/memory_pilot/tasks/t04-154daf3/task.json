@@ -1,0 +1,20 @@
+{
+  "id": "t04-154daf3",
+  "base": "344c587fad57deaefa87914e0d4853063da330ba",
+  "solution": "154daf39eda62a8247191324e912da45ff526cf8",
+  "base_date": "2026-11-11T14:00:34+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/cluster_step_test.dart",
+    "packages/tylog_core/test/graph_kind_exclusion_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/cluster_step_test.dart",
+    "packages/tylog_core/test/graph_kind_exclusion_test.dart",
+    "packages/tylog_core/test/graph_source_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/cluster_step.dart",
+    "packages/tylog_core/lib/src/graph.dart"
+  ],
+  "text": "Task: Structural tags (journal, daily, inbox, years) never anchor or name clusters; dead snapshot labels drop.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/cluster_step_test.dart, packages/tylog_core/test/graph_kind_exclusion_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

@@ -1,0 +1,150 @@
+[
+  {
+    "id": "d-6fdcfc33",
+    "commit": "6fdcfc33a9ad9768a9d62e7810f5c0f210817e19",
+    "recorded_at": "2026-11-04T14:51:40+00:00",
+    "statement": "Enrich: never link a mention inside a Typst string or call argument",
+    "reason": "Accepting 'Angela' in Incoming put #tylog.ref-note(...) inside a task's text: \"...\" string; the note stopped compiling and the editor reverted every edit (A24: keyboard opens and closes).",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "665e379da1016b30"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-17c0e8b5",
+    "commit": "17c0e8b55084ca7013346a384ffff014c8aa8f23",
+    "recorded_at": "2026-10-21T11:51:17+01:00",
+    "statement": "Today agenda: timeline with start-end times and room, sorted across calendars, a moving now dot and the running event highlighted",
+    "reason": "Events used to show as bare titles. Timed events now sit on a thin rail in time order (all calendars merged), with start and end times, the room as a second line, past events dimmed, the event running now tinted, and a dot that moves along the rail through the day (today only, updated every minute). Untimed events stay plain rows. Text scales down rather than overflowing at large font sizes; long ",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "49bfc10d82889030"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-1e32b872",
+    "commit": "1e32b8726170886f154de32f1b0ac6036d4c9afa",
+    "recorded_at": "2026-10-24T11:28:07+01:00",
+    "statement": "Markers are discovered: pages that start at least 5 journal lines in the past year",
+    "reason": "No list to maintain: the worker counts which pages the user puts at the start of lines (\"- 21:50 @fixit ...\", \"@\u041a\u0443\u043f\u0438\u0442\u044c ...\", \"@\u0422\u0440\u0430\u0442\u044b ...\"), most used first, up to 12 used within a year, 4 examples each when there are many. tasks.enrich.markers still overrides. A link to a page that does not exist yet counts too and is inserted by name. Inline mentions are not filings. On the real vault: \u041a\u0443\u043f\u0438\u0442\u044c, ta",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "50d349bcff8e2ed5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-84ca5c8d",
+    "commit": "84ca5c8dea226152c81f932dd95d09399a0ddad6",
+    "recorded_at": "2026-11-04T01:33:25+00:00",
+    "statement": "A24 fixes: entity header actions on their own row on narrow screens; plain-text 'fixit TyLog' lines count as issues",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "a2724efb29c65a4b"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/issues.dart",
+        "sha": "f8030b035630a2aa"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/issues.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-5863f600",
+    "commit": "5863f600e9230b9e31cf10e7f3b30aaccbad3b69",
+    "recorded_at": "2026-11-04T12:04:35+00:00",
+    "statement": "Fix Incoming freeze and wrong audio language",
+    "reason": "- Resolver folds entity names once per memory (all-vault resolve 562 s -> 6.5 s   on Mac); Incoming loads 7 days at a time with Show older. - Audio worker: the transcript text decides its language unless the user set   one; Studio's first-seconds guess labelled an English message pt.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "4ddd8bfe22619ccb"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-b8fb3adb",
+    "commit": "b8fb3adb7d471a703907b5a960d5479df78861ca",
+    "recorded_at": "2026-11-12T21:29:21+00:00",
+    "statement": "colour in card row target",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "sha": "2e0f62421a0785f3"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-186be87b",
+    "commit": "186be87ba77522ea2dc4e8907839f4eae506ebc8",
+    "recorded_at": "2026-10-05T17:07:50+01:00",
+    "statement": "Release 0.8.0+107",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "43c6600147bbfd56"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

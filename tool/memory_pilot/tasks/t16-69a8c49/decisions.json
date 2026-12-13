@@ -1,0 +1,198 @@
+[
+  {
+    "id": "d-baafa2db",
+    "commit": "baafa2dbda4aef4644a40199cd372acbb9d1a5bc",
+    "recorded_at": "2026-10-12T22:12:47+01:00",
+    "statement": "Split scanner.dart: task mutation, header repair, link resolution into part files",
+    "reason": "Behavior unchanged; analyze clean, core 387 and app 1379 tests pass.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "09f7e06213a648d5"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "sha": "54649f16b9903541"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "sha": "fe9b3050140bd6a5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/header_repair.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-fd6832a2",
+    "commit": "fd6832a275973f4460cc9161a31708fce9a4ac39",
+    "recorded_at": "2026-11-05T13:37:25+00:00",
+    "statement": "Fix analyzer issues for release CI (dart fix, braces, unused locals)",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "966b432e58eabf8a"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "sha": "92f8d2ba56ad5b7e"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "sha": "970d64bf70b75b9f"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/link_resolution.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-a2e3beab",
+    "commit": "a2e3beab3df934d625ae8a278096a2442d5e5b4a",
+    "recorded_at": "2026-11-12T16:43:26+00:00",
+    "statement": "loans run alongside other Doing tasks",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "sha": "fbbd6cde22ddd360"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-748172df",
+    "commit": "748172dfa74f48aef833689061a3a0554d2a0883",
+    "recorded_at": "2026-11-12T22:07:10+00:00",
+    "statement": "task lines in review cards",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "sha": "22afb817ea31bb67"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "sha": "26fe73cae65f7d40"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich_cards.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner/task_mutation.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-2aef85f0",
+    "commit": "2aef85f07e9b74ad25ab0cf908760e484bc66f66",
+    "recorded_at": "2026-11-12T22:41:44+00:00",
+    "statement": "loans are not work timers in the UI",
+    "reason": "W34.G2 running-clock consumers",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "f1fe300e9f67c25b"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "46a22578a07a5fb5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-b9330497",
+    "commit": "b9330497c963455d01e6b71878b8ad5d731b0352",
+    "recorded_at": "2026-10-07T10:03:56+01:00",
+    "statement": "Release 0.11.2+125: concurrent remote folder listing, index stage timings",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "sha": "03429bda13da23cc"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "02fc3086e5356de4"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/maintenance.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-e71c4a5c",
+    "commit": "e71c4a5cd4e097df8f775d9e6f04c24375fb22e1",
+    "recorded_at": "2026-10-15T10:23:43+01:00",
+    "statement": "Reschedule keeps edited notes marked edited so uninstall cannot delete them",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/module_pack.dart",
+        "sha": "98785924a66bd373"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/module_pack.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

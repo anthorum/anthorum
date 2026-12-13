@@ -1,0 +1,22 @@
+{
+  "id": "t14-e94e587",
+  "base": "748172dfa74f48aef833689061a3a0554d2a0883",
+  "solution": "e94e587ef30f3b3154dbcbf220d0f423ba19b167",
+  "base_date": "2026-11-12T22:07:10+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/enrich_cards_test.dart",
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/enrich_cards_test.dart",
+    "packages/tylog_core/test/enrich_equipment_test.dart",
+    "packages/tylog_core/test/enrich_review_lab_test.dart",
+    "packages/tylog_core/test/enrich_skipped_test.dart",
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich.dart",
+    "packages/tylog_core/lib/src/enrich_cards.dart"
+  ],
+  "text": "Task: word boundaries in mention matching.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/enrich_cards_test.dart, packages/tylog_core/test/enrich_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

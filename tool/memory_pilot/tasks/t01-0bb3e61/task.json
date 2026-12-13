@@ -1,0 +1,27 @@
+{
+  "id": "t01-0bb3e61",
+  "base": "e1b37f8b347790169b52043b8c792b848963bead",
+  "solution": "0bb3e619572de01532f0d41e8fde6398f90d4b2c",
+  "base_date": "2026-11-10T15:06:10+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/body_properties_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/body_properties_test.dart",
+    "packages/tylog_core/test/scanner_base_files_test.dart",
+    "packages/tylog_core/test/scanner_cache_test.dart",
+    "packages/tylog_core/test/scanner_daily_date_test.dart",
+    "packages/tylog_core/test/scanner_entity_migration_test.dart",
+    "packages/tylog_core/test/scanner_kind_tags_test.dart",
+    "packages/tylog_core/test/scanner_legacy_tags_test.dart",
+    "packages/tylog_core/test/scanner_missing_image_test.dart",
+    "packages/tylog_core/test/scanner_note_property_test.dart",
+    "packages/tylog_core/test/scanner_task_mutation_test.dart",
+    "packages/tylog_core/test/scanner_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/models.dart",
+    "packages/tylog_core/lib/src/scanner.dart"
+  ],
+  "text": "Task: Logseq-style key:: lines at the top of a page become aliases, part_of and properties (index v18).\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/body_properties_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

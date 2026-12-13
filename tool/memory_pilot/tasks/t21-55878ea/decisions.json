@@ -1,0 +1,142 @@
+[
+  {
+    "id": "d-fc6064d4",
+    "commit": "fc6064d413689fe153329f70de4934e2a0d2e664",
+    "recorded_at": "2026-11-17T13:28:49+00:00",
+    "statement": "tylog loans --jsonl: one row per loan task for the lab bridge (codex luna); core suite 664 green",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "sha": "bf8ab96576f52904"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/loan.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-6fdcfc33",
+    "commit": "6fdcfc33a9ad9768a9d62e7810f5c0f210817e19",
+    "recorded_at": "2026-11-04T14:51:40+00:00",
+    "statement": "Enrich: never link a mention inside a Typst string or call argument",
+    "reason": "Accepting 'Angela' in Incoming put #tylog.ref-note(...) inside a task's text: \"...\" string; the note stopped compiling and the editor reverted every edit (A24: keyboard opens and closes).",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "665e379da1016b30"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-0fb139ab",
+    "commit": "0fb139abf7ce734efead08d5ceda4485caa690d1",
+    "recorded_at": "2026-10-23T22:40:01+01:00",
+    "statement": "Links from the day log: a model lists mentions, TyLog resolves and learns",
+    "reason": "tool/enrich_worker.py (Mac LaunchAgent, ai.json tasks.enrich) asks any OpenAI-compatible server for the people, places, projects and topics in each day note and writes _system/enrich/mentions/<note>.json; it never edits notes. The app resolves mentions against entity pages with a naive-Bayes score over co-occurrence (entities, project, tags) and the per-device feedback ledger, writes sure links an",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "a751890700c0da4b"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-34c22714",
+    "commit": "34c2271401e6e9801eaec87e3b57bdfb7c70e49d",
+    "recorded_at": "2026-11-04T00:35:51+00:00",
+    "statement": "Decision ledgers append instead of rewrite; worker test teardown race fixed",
+    "reason": "- VaultStorage.appendBytes: local FileMode.append, Android SAF \"wa\" with a   read+write fallback when a provider rejects append, composite routing - all decision/feedback/github JSONL writers append one line per call - worker publish test awaits controller shutdown before deleting its vault",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "sha": "e6d9934aeaa4e78c"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/storage.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-ade7b59e",
+    "commit": "ade7b59e48e8df1efdd89f2ac8667cd041b9a0de",
+    "recorded_at": "2026-11-06T17:51:39+00:00",
+    "statement": "KG6: graph shows pending suggestions as dashed edges; Suggestions chip; reason says not yet accepted",
+    "reason": "",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "sha": "ff13b05ed9361401"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-98376919",
+    "commit": "98376919fee5af795bf56db07ca3d0c9d7aab6ff",
+    "recorded_at": "2026-10-05T10:18:19+01:00",
+    "statement": "Tasks tab becomes an agenda; Voronoi computes levels lazily",
+    "reason": "Library > Tasks listed ~3,700 tasks flat, re-sorted on every rebuild. It now groups open tasks into Overdue, Today, Upcoming by day, Later, No date by project (collapsed) and recent Done (collapsed), with Open/Done/All, project and text filters, memoized per index revision.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/voronoi.dart",
+        "sha": "d31721e14bb53195"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/voronoi.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-1e32b872",
+    "commit": "1e32b8726170886f154de32f1b0ac6036d4c9afa",
+    "recorded_at": "2026-10-24T11:28:07+01:00",
+    "statement": "Markers are discovered: pages that start at least 5 journal lines in the past year",
+    "reason": "No list to maintain: the worker counts which pages the user puts at the start of lines (\"- 21:50 @fixit ...\", \"@\u041a\u0443\u043f\u0438\u0442\u044c ...\", \"@\u0422\u0440\u0430\u0442\u044b ...\"), most used first, up to 12 used within a year, 4 examples each when there are many. tasks.enrich.markers still overrides. A link to a page that does not exist yet counts too and is inserted by name. Inline mentions are not filings. On the real vault: \u041a\u0443\u043f\u0438\u0442\u044c, ta",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "sha": "50d349bcff8e2ed5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/enrich.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

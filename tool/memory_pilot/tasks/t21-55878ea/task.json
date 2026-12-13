@@ -1,0 +1,23 @@
+{
+  "id": "t21-55878ea",
+  "base": "2eadea30d77ea5e0da45bf093e48cf94b384a926",
+  "solution": "55878ea16094044b55fb6ba433e8954e04e82eb2",
+  "base_date": "2026-11-17T13:51:33+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/lab_results_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/lab_results_test.dart",
+    "packages/tylog_core/test/loan_accept_test.dart",
+    "packages/tylog_core/test/loan_due_test.dart",
+    "packages/tylog_core/test/loan_hint_test.dart",
+    "packages/tylog_core/test/loan_rows_test.dart",
+    "packages/tylog_core/test/loan_test.dart",
+    "packages/tylog_core/test/loan_usage_test.dart",
+    "packages/tylog_core/test/loan_views_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/loan.dart"
+  ],
+  "text": "Task: OLT answer on TyLog loans: _system/lab/results/*.jsonl -> 'OLT: recorded/refused/pending' chip on loan tasks (reason in tooltip); a refusal is one Incoming item (source lab) that opens the task's note and logs a Decision on dismiss, never a .typ write (codex terra, 2 runs + review).\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/lab_results_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

@@ -1,0 +1,38 @@
+{
+  "id": "t11-17a405d",
+  "base": "791f5a79fb13606ace565c156357b351d33adb65",
+  "solution": "17a405dce4e75a156aaee352dbd3e0538672de16",
+  "base_date": "2026-11-12T21:38:11+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/loan_accept_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/enrich_cards_test.dart",
+    "packages/tylog_core/test/enrich_equipment_test.dart",
+    "packages/tylog_core/test/enrich_review_lab_test.dart",
+    "packages/tylog_core/test/enrich_skipped_test.dart",
+    "packages/tylog_core/test/enrich_test.dart",
+    "packages/tylog_core/test/loan_accept_test.dart",
+    "packages/tylog_core/test/loan_due_test.dart",
+    "packages/tylog_core/test/loan_test.dart",
+    "packages/tylog_core/test/loan_views_test.dart",
+    "packages/tylog_core/test/scanner_base_files_test.dart",
+    "packages/tylog_core/test/scanner_cache_test.dart",
+    "packages/tylog_core/test/scanner_daily_date_test.dart",
+    "packages/tylog_core/test/scanner_entity_migration_test.dart",
+    "packages/tylog_core/test/scanner_kind_tags_test.dart",
+    "packages/tylog_core/test/scanner_legacy_tags_test.dart",
+    "packages/tylog_core/test/scanner_missing_image_test.dart",
+    "packages/tylog_core/test/scanner_note_property_test.dart",
+    "packages/tylog_core/test/scanner_task_mutation_test.dart",
+    "packages/tylog_core/test/scanner_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich.dart",
+    "packages/tylog_core/lib/src/enrich_cards.dart",
+    "packages/tylog_core/lib/src/loan.dart",
+    "packages/tylog_core/lib/src/loan_accept.dart",
+    "packages/tylog_core/lib/src/scanner.dart"
+  ],
+  "text": "Task: loan conversion consumes line mentions, optimistic accept.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/loan_accept_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

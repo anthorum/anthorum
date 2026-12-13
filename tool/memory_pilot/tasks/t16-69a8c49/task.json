@@ -1,0 +1,23 @@
+{
+  "id": "t16-69a8c49",
+  "base": "da7092b0824d26b54318cfa65e422c078bffa811",
+  "solution": "69a8c49bd026b89e84b3587a7522906d4d98b495",
+  "base_date": "2026-11-13T00:44:24+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/loan_test.dart",
+    "packages/tylog_core/test/loan_usage_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/loan_accept_test.dart",
+    "packages/tylog_core/test/loan_due_test.dart",
+    "packages/tylog_core/test/loan_hint_test.dart",
+    "packages/tylog_core/test/loan_test.dart",
+    "packages/tylog_core/test/loan_usage_test.dart",
+    "packages/tylog_core/test/loan_views_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/loan.dart",
+    "packages/tylog_core/lib/src/scanner/task_mutation.dart"
+  ],
+  "text": "Task: loan clock start in UTC with Z, naive stamps read as local.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/loan_test.dart, packages/tylog_core/test/loan_usage_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}

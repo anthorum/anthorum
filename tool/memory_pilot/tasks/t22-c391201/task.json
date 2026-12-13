@@ -1,0 +1,20 @@
+{
+  "id": "t22-c391201",
+  "base": "06fac2116bbaf162c2655ae287097ef051775c81",
+  "solution": "c391201e6465b902ecfa82fb8bab1fc264ecaea7",
+  "base_date": "2026-11-23T19:33:16+00:00",
+  "given_tests": [
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "check_tests": [
+    "packages/tylog_core/test/enrich_cards_test.dart",
+    "packages/tylog_core/test/enrich_equipment_test.dart",
+    "packages/tylog_core/test/enrich_review_lab_test.dart",
+    "packages/tylog_core/test/enrich_skipped_test.dart",
+    "packages/tylog_core/test/enrich_test.dart"
+  ],
+  "solution_lib_files": [
+    "packages/tylog_core/lib/src/enrich.dart"
+  ],
+  "text": "Task: Resolver: an exactly named page beats partial title matches.\n\nBackground from the issue:\nA page named exactly as the user wrote it lost to notes whose titles\nonly contain the word (\"Blender\" against Blender tutorials) and the\nmention went to review. One exact-name candidate now wins, unless the\nuser already accepted another page for that word.\n\nOn 181 draft-labelled mentions: correct links 47 -> 72, wrong 1 -> 2,\nreview 60 -> 34. Not a held-out result; see docs/ontology/README.md.\n\ntool/link_misses.dart classifies gold mentions by cause.\n\nThe tests that describe the wanted behaviour are already in the working tree: packages/tylog_core/test/enrich_test.dart. Make them pass in packages/tylog_core without breaking other tests. Change code, not those tests."
+}
