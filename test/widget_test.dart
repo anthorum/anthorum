@@ -4263,12 +4263,13 @@ void main() {
                 score: 1,
               ),
             ],
+            initialQuery: 'hybrid',
             vectorSearch: (_) async => const [VectorHit(id: 'b', score: 0.9)],
           ),
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     final titles = tester
         .widgetList<Text>(find.byType(Text))
         .map((text) => text.data)
@@ -4297,9 +4298,9 @@ void main() {
     );
     await tester.pump();
     await tester.enterText(find.byType(TextField), 'old');
-    await tester.pump(const Duration(milliseconds: 130));
+    await tester.pump(const Duration(milliseconds: 260));
     await tester.enterText(find.byType(TextField), 'new');
-    await tester.pump(const Duration(milliseconds: 130));
+    await tester.pump(const Duration(milliseconds: 260));
     newResult.complete(const [
       PkmsSearchResult(
         id: 'new',
@@ -4636,6 +4637,7 @@ KnowledgeScreen _knowledgeScreen({
   Listenable? searchState,
   bool Function()? searchReady,
   int Function()? searchRevision,
+  String initialQuery = '',
   Future<List<VectorHit>> Function(String query)? vectorSearch,
   Future<List<PkmsSearchResult>> Function(
     String query,
@@ -4645,6 +4647,7 @@ KnowledgeScreen _knowledgeScreen({
   search,
 }) => KnowledgeScreen(
   initialView: initialView,
+  initialQuery: initialQuery,
   index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
   search: search ?? (_, _, _) async => const [],
   problems: problems,

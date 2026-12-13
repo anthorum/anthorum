@@ -168,7 +168,9 @@ void main() {
 
   for (final vector in [false, true]) {
     testWidgets(
-      '${vector ? "vector" : "keyword"} search failure keeps query and Retry recovers without reflow',
+      vector
+          ? 'vector search failure keeps the keyword answer'
+          : 'keyword search failure keeps query and Retry recovers without reflow',
       (tester) async {
         var fail = false;
         final pending = Completer<List<PkmsSearchResult>>();
@@ -200,6 +202,12 @@ void main() {
         expect(find.text('No matches'), findsNothing);
         pending.complete(const []);
         await tester.pumpAndSettle();
+        if (vector) {
+          // Semantic search is optional: its failure keeps the keyword answer.
+          expect(find.text('Search failed. Try again.'), findsNothing);
+          expect(find.text('No matches'), findsOneWidget);
+          return;
+        }
         expect(find.text('Search failed. Try again.'), findsOneWidget);
         expect(tester.getRect(find.byType(TextField)), before);
         expect(
@@ -214,6 +222,81 @@ void main() {
       },
     );
   }
+
+  testWidgets('keyword hits show before the semantic half finishes', (
+    tester,
+  ) async {
+    final vector = Completer<List<VectorHit>>();
+    final keyword = Completer<List<PkmsSearchResult>>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          initialQuery: 'running',
+          search: (_, _, _) => keyword.future,
+          vectorSearch: (_) => vector.future,
+          problems: const [],
+          onOpenNote: (_) {},
+        ),
+      ),
+    );
+    await tester.pump();
+    // Waiting is visible instead of a blank list.
+    expect(find.text('Searching…'), findsOneWidget);
+    keyword.complete(const [
+      PkmsSearchResult(
+        id: 'a',
+        path: 'notes/a.typ',
+        title: 'Morning run',
+        kind: 'note',
+        tags: [],
+        score: 1,
+      ),
+    ]);
+    await tester.pump();
+    expect(find.text('Morning run'), findsOneWidget);
+    expect(find.byKey(const ValueKey('search-progress')), findsOneWidget);
+    vector.complete(const []);
+    await tester.pumpAndSettle();
+    expect(find.text('Morning run'), findsOneWidget);
+    expect(find.byKey(const ValueKey('search-progress')), findsNothing);
+  });
+
+  testWidgets('a new query keeps the previous results until it answers', (
+    tester,
+  ) async {
+    final second = Completer<List<PkmsSearchResult>>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          search: (query, _, _) async => query.isEmpty
+              ? const [
+                  PkmsSearchResult(
+                    id: 'a',
+                    path: 'notes/a.typ',
+                    title: 'First answer',
+                    kind: 'note',
+                    tags: [],
+                    score: 1,
+                  ),
+                ]
+              : second.future,
+          problems: const [],
+          onOpenNote: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'next');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('First answer'), findsOneWidget);
+    expect(find.byKey(const ValueKey('search-progress')), findsOneWidget);
+    second.complete(const []);
+    await tester.pumpAndSettle();
+    expect(find.text('First answer'), findsNothing);
+    expect(find.text('No matches'), findsOneWidget);
+  });
 
   testWidgets('search top bar exposes timestamp capture', (tester) async {
     var captures = 0;
@@ -477,6 +560,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: KnowledgeScreen(
+            initialQuery: 'proof',
             index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
             search: (_, _, _) async => const [],
             citedSearch: (_) async => const [citation],
@@ -558,6 +642,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: KnowledgeScreen(
+              initialQuery: 'proof',
               index: const VaultIndex(
                 notesByPath: {
                   'articles/source.typ': NoteRef(
@@ -599,6 +684,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: KnowledgeScreen(
+            initialQuery: 'vector',
             index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
             search: (_, _, _) async => const [],
             vectorSearch: (_) async => const [

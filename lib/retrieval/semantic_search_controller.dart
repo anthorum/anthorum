@@ -13,7 +13,7 @@ import 'native_embedding.dart';
 import 'note_chunk_sync.dart';
 import 'semantic_indexer.dart';
 import 'semantic_model.dart';
-import 'vector_index.dart';
+import 'vector_index_worker.dart';
 
 typedef SemanticEmbedderFactory =
     ChunkEmbedder Function(String model, String tokenizer);
@@ -79,7 +79,10 @@ class SemanticSearchController extends ChangeNotifier {
   ({String query, Future<List<VectorHit>> hits})? _lastQuery;
 
   /// fp16 scan copy of the embedded chunks; rebuilt when [_indexDirty].
-  CompactVectorIndex? _index;
+  Future<VectorIndexWorker>? _worker;
+  Future<void>? _indexBuild;
+  int _indexLength = 0;
+  int _indexDimension = 0;
   bool _indexDirty = true;
   DateTime _indexBuiltAt = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -151,6 +154,12 @@ class SemanticSearchController extends ChangeNotifier {
         for (final entry in stamps.entries)
           if (previous == null || previous[entry.key] != entry.value) entry.key,
       ];
+      // A refresh with nothing new must not throw away the vector index: it
+      // used to force a full rebuild (127k vectors) on the next query.
+      final unchanged =
+          previous != null &&
+          changed.isEmpty &&
+          previous.length == stamps.length;
       final notes = <String, ({String title, String text})>{};
       for (var i = 0; i < changed.length; i += 500) {
         final batch = changed.sublist(i, (i + 500).clamp(0, changed.length));
@@ -185,8 +194,10 @@ class SemanticSearchController extends ChangeNotifier {
       }
       await syncDocChunks(db, docs);
       _synced = stamps;
-      _lastQuery = null;
-      _indexDirty = true;
+      if (!unchanged) {
+        _lastQuery = null;
+        _indexDirty = true;
+      }
       final embed =
           _passageFactory?.call(files.model, files.tokenizer) ??
           nativeEmbedder(
@@ -294,9 +305,10 @@ class SemanticSearchController extends ChangeNotifier {
       throw StateError('invalid query embedding');
     }
     final vector = Uint8List.fromList(bytes).buffer.asFloat32List().toList();
-    final index = await _currentIndex(vector.length);
+    if (!await _ensureIndex(vector.length)) return const [];
+    final worker = await _worker!;
     // fp16 ranks candidates; the exact Float32 rerank decides the scores.
-    final candidates = index.top(vector, 200);
+    final candidates = await worker.top(vector, 200);
     return topCosineHits(
       query: vector,
       candidates: await db.embeddingsForChunks(
@@ -307,36 +319,65 @@ class SemanticSearchController extends ChangeNotifier {
     );
   }
 
-  Future<CompactVectorIndex> _currentIndex(int dimension) async {
-    final existing = _index;
-    // ponytail: rebuild the whole index when dirty, at most once a minute
-    // while indexing adds vectors; append-only updates if rebuilds get hot.
-    final throttled =
-        state is SemanticIndexing &&
-        DateTime.now().difference(_indexBuiltAt) < const Duration(minutes: 1);
-    if (existing != null &&
-        existing.dimension == dimension &&
-        (!_indexDirty || throttled)) {
-      return existing;
+  /// The scan copy lives in its own isolate (see [VectorIndexWorker]): a
+  /// query only waits for a build when there is no index at all yet. A dirty
+  /// index keeps answering while its replacement builds in the background.
+  Future<bool> _ensureIndex(int dimension) async {
+    if (_indexDimension == dimension && _indexLength > 0) {
+      final throttled =
+          state is SemanticIndexing &&
+          DateTime.now().difference(_indexBuiltAt) < const Duration(minutes: 1);
+      if (_indexDirty && !throttled) unawaited(_buildIndex(dimension));
+      return true;
     }
+    await _buildIndex(dimension);
+    return _indexDimension == dimension && _indexLength > 0;
+  }
+
+  /// Starts the vector index build early (when Search opens), so the first
+  /// typed query finds it ready.
+  Future<void> warmUp() async {
+    if (!searchable || (!_indexDirty && _indexLength > 0)) return;
+    try {
+      await _buildIndex(384);
+    } catch (_) {
+      // A failed warm-up just leaves the first query to build it.
+    }
+  }
+
+  Future<void> _buildIndex(int dimension) {
+    final active = _indexBuild;
+    if (active != null) return active;
+    late Future<void> flight;
+    flight = _buildIndexNow(dimension).whenComplete(() {
+      if (identical(_indexBuild, flight)) _indexBuild = null;
+    });
+    return _indexBuild = flight;
+  }
+
+  Future<void> _buildIndexNow(int dimension) async {
+    if (_stopping) return;
+    final worker = await (_worker ??= VectorIndexWorker.spawn());
+    // Cleared first: vectors added while this build pages through SQLite mark
+    // it dirty again, so the next query picks them up.
+    _indexDirty = false;
     final count = await db.embeddedChunkCount(model: kSemanticModelId);
-    final builder = CompactVectorIndexBuilder(count + 1024, dimension);
+    await worker.begin(count + 1024, dimension);
     String? after;
-    while (!builder.isFull) {
+    while (!_stopping) {
       final page = await db.embeddedChunkPage(
         model: kSemanticModelId,
         afterId: after,
       );
       if (page.isEmpty) break;
-      for (final row in page) {
-        if (builder.isFull) break;
-        builder.addBytes(row.id, row.embedding);
-      }
+      await worker.addPage(page);
+      if (await worker.isFull()) break;
       after = page.last.id;
     }
-    _indexDirty = false;
+    _indexLength = await worker.finish();
+    _indexDimension = dimension;
     _indexBuiltAt = DateTime.now();
-    return _index = builder.build();
+    _lastQuery = null;
   }
 
   Future<List<ChunkCitation>> citations(String query) async {
@@ -381,12 +422,20 @@ class SemanticSearchController extends ChangeNotifier {
     _stopping = true;
     _cancelled = true;
     await _refreshInFlight;
+    _closeWorker();
+  }
+
+  void _closeWorker() {
+    final worker = _worker;
+    _worker = null;
+    unawaited(worker?.then((w) => w.close(), onError: (_) {}));
   }
 
   @override
   void dispose() {
     _stopping = true;
     _cancelled = true;
+    _closeWorker();
     super.dispose();
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/app_icons.dart';
+import 'widgets/loading.dart';
 import 'widgets/primary_nav.dart';
 import 'widgets/entity_tree.dart';
 import 'models.dart';
@@ -275,22 +276,24 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       return;
     }
     if (!_isSearchReady || revision != _observedSearchRevision) {
-      setState(() {
-        _isSearchReady = true;
-        _observedSearchRevision = revision;
-        _results = const [];
-        _citations = const [];
-      });
+      // The index changed under an open screen: re-ask, but keep the current
+      // answer on screen until the new one arrives (it used to blank first).
+      _isSearchReady = true;
+      _observedSearchRevision = revision;
       _runSearch(immediate: true);
     }
   }
 
   /// Re-queries for the current [query]/[selectedTag]/[selectedStatus].
   ///
-  /// Debounced because it now crosses an isolate boundary and the field fires on
-  /// every keystroke. [immediate] skips the wait for the paths where the user did
-  /// not type — first open, and picking or clearing a tag chip — so those feel
-  /// instant.
+  /// Debounced because it crosses an isolate boundary and the field fires on
+  /// every keystroke. [immediate] skips the wait for the paths where the user
+  /// did not type — first open, and picking or clearing a tag chip.
+  ///
+  /// Progressive: keyword hits (SQLite FTS + the worker index, tens of ms)
+  /// show as soon as they arrive; semantic hits and passages (a query
+  /// embedding plus a vector scan) are merged in when they follow. The previous
+  /// answer stays on screen, under a progress bar, until the new one lands.
   void _runSearch({bool immediate = false}) {
     _searchDebounce?.cancel();
     final generation = ++_searchGeneration;
@@ -298,51 +301,66 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     setState(() {
       _searchPending = true;
       _searchFailed = false;
-      _results = const [];
-      _citations = const [];
     });
+    bool stale() => !mounted || generation != _searchGeneration;
     Future<void> run() async {
+      final text = query;
+      final List<PkmsSearchResult> keyword;
       try {
-        var results = await widget.search(query, selectedTag, selectedStatus);
-        final vectorSearch = widget.vectorSearch;
-        if (vectorSearch != null) {
-          results = mergeHybridSearchResults(
-            keywordResults: results,
-            vectorHits: await vectorSearch(query),
-            resolveMissing: widget.resolveMissing,
-            limit: results.length < 20 ? 20 : results.length,
-            query: query,
-          );
-        }
-        var citations = const <ChunkCitation>[];
-        try {
-          citations = await widget.citedSearch?.call(query) ?? const [];
-        } catch (_) {
-          // Citations are optional; keep ordinary FTS results usable.
-        }
-        // A newer query was issued while this one was in flight; its own reply owns
-        // the results now.
-        if (!mounted || generation != _searchGeneration) return;
-        setState(() {
-          _results = results;
-          _citations = citations;
-          _searchPending = false;
-        });
+        keyword = await widget.search(text, selectedTag, selectedStatus);
       } catch (error, stack) {
         debugPrint('search failed: $error\n$stack');
-        if (!mounted || generation != _searchGeneration) return;
+        if (stale()) return;
         setState(() {
           _searchPending = false;
           _searchFailed = true;
         });
+        return;
       }
+      if (stale()) return;
+      final vectorSearch = widget.vectorSearch;
+      final citedSearch = widget.citedSearch;
+      // A one- or two-letter query has no meaning to embed; skip the model.
+      final semantic =
+          text.trim().length >= 3 &&
+          (vectorSearch != null || citedSearch != null);
+      setState(() {
+        _results = keyword;
+        _citations = const [];
+        _searchPending = semantic;
+      });
+      if (!semantic) return;
+      final (hits, citations) = await (
+        vectorSearch == null
+            ? Future.value(const <VectorHit>[])
+            : vectorSearch(text).catchError((Object _) => const <VectorHit>[]),
+        citedSearch == null
+            ? Future.value(const <ChunkCitation>[])
+            : citedSearch(
+                text,
+              ).catchError((Object _) => const <ChunkCitation>[]),
+      ).wait;
+      if (stale()) return;
+      setState(() {
+        if (hits.isNotEmpty) {
+          _results = mergeHybridSearchResults(
+            keywordResults: keyword,
+            vectorHits: hits,
+            resolveMissing: widget.resolveMissing,
+            limit: keyword.length < 20 ? 20 : keyword.length,
+            query: text,
+          );
+        }
+        _citations = citations;
+        _searchPending = false;
+      });
     }
 
     if (immediate) {
       unawaited(run());
       return;
     }
-    _searchDebounce = Timer(const Duration(milliseconds: 120), () {
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
       unawaited(run());
     });
   }
@@ -501,13 +519,54 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         : KnowledgeScreen.withNavigation(context, screen, onNavigate);
   }
 
-  Widget _search() {
-    final tagCounts = <String, int>{};
-    for (final note in widget.index.notes) {
+  // Derived from the whole vault index (13k notes in Andre's vault), so they
+  // are kept until the index or the results change instead of being rebuilt
+  // on every keystroke and every workspace notification.
+  VaultIndex? _tagCountsFor;
+  Map<String, int> _tagCounts = const {};
+  VaultIndex? _tasksFor;
+  Map<(String, String), TaskRef> _tasksByKey = const {};
+  (VaultIndex, List<PkmsSearchResult>)? _treeFor;
+  List<EntityTreeNode> _treeNodes = const [];
+
+  Map<String, int> _tagCountsOf(VaultIndex index) {
+    if (identical(_tagCountsFor, index)) return _tagCounts;
+    final counts = <String, int>{};
+    for (final note in index.notes) {
       for (final tag in note.tags) {
-        tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+        counts[tag] = (counts[tag] ?? 0) + 1;
       }
     }
+    _tagCountsFor = index;
+    return _tagCounts = counts;
+  }
+
+  TaskRef? _taskFor(PkmsSearchResult result) {
+    final index = widget.index;
+    if (!identical(_tasksFor, index)) {
+      _tasksFor = index;
+      _tasksByKey = {for (final t in index.tasks) (t.id, t.notePath): t};
+    }
+    return _tasksByKey[(result.id, result.path)];
+  }
+
+  List<EntityTreeNode> _treeOf(Set<String> matchedPaths) {
+    final key = _treeFor;
+    if (key != null &&
+        identical(key.$1, widget.index) &&
+        identical(key.$2, _results)) {
+      return _treeNodes;
+    }
+    _treeFor = (widget.index, _results);
+    return _treeNodes = buildEntityTree(
+      widget.index.notes,
+      matchedPaths,
+      ranked: true,
+    );
+  }
+
+  Widget _search() {
+    final tagCounts = _tagCountsOf(widget.index);
     final tagSuggestions = query.isEmpty
         ? const <String>[]
         : (tagCounts.keys.where((tag) => tag.contains(query)).toList()
@@ -523,9 +582,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         )
         .map((r) => r.path)
         .toSet();
-    final treeNodes = _tree
-        ? buildEntityTree(widget.index.notes, matchedPaths, ranked: true)
-        : <EntityTreeNode>[];
+    final treeNodes = _tree ? _treeOf(matchedPaths) : <EntityTreeNode>[];
     final results = _tree
         ? _results
               .where(
@@ -561,9 +618,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         .toSet();
     final taskTextCounts = <String, int>{};
     for (final result in results.where((result) => result.kind == 'task')) {
-      final task = widget.index.tasks
-          .where((t) => t.id == result.id && t.notePath == result.path)
-          .firstOrNull;
+      final task = _taskFor(result);
       if (task != null) {
         final key = task.text.trim().toLowerCase();
         taskTextCounts.update(key, (count) => count + 1, ifAbsent: () => 1);
@@ -675,6 +730,14 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                   },
                 ),
               ),
+              // Old results stay readable while the next answer (or its
+              // semantic half) is on its way; a 2 px bar says so.
+              if (_searchPending && _results.isNotEmpty)
+                const Padding(
+                  key: ValueKey('search-progress'),
+                  padding: EdgeInsets.only(top: kSpace4),
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
             ],
           );
         }
@@ -738,7 +801,15 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         }
         final resultIndex = i - 1;
         if (results.isEmpty || resultIndex >= results.length) {
-          if (_searchPending || _searchFailed) return const SizedBox.shrink();
+          if (_searchFailed) return const SizedBox.shrink();
+          if (_searchPending) {
+            // A blank list read as a frozen app; say that work is running.
+            return const ListTile(
+              key: ValueKey('search-pending'),
+              leading: LoadingIndicator(size: kSpace16, strokeWidth: 2),
+              title: Text('Searching…'),
+            );
+          }
           return ListTile(
             leading: Icon(
               _isSearchReady ? Icons.search_off : Icons.hourglass_top,
@@ -755,11 +826,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             ? result.path.substring(result.path.lastIndexOf('/') + 1)
             : folder;
         final subtitle = searchMatchLabel(labelForKind(result.kind), result);
-        final task = result.kind == 'task'
-            ? widget.index.tasks
-                  .where((t) => t.id == result.id && t.notePath == result.path)
-                  .firstOrNull
-            : null;
+        final task = result.kind == 'task' ? _taskFor(result) : null;
         if (task != null) {
           final taskTextKey = task.text.trim().toLowerCase();
           final taskDay = journalTaskDay(task, widget.index.notesByPath);
