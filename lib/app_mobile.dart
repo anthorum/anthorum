@@ -1662,7 +1662,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     final bib = bibliographySource.trim();
     return withTreeBlocks(
-      withBibliography(withMermaidDrawings(sourceController.text), [
+      withBibliography(withMermaidDrawings(sourceController.text, notes: index?.notes), [
         if (bib.isNotEmpty && bib != '{}') '/${Vault.bibliographyPath}',
         if (zoteroBibSource.trim().isNotEmpty) '/${Vault.zoteroBibPath}',
         for (final path in workspace.projectBibSources.keys) '/$path',

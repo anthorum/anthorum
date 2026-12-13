@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import '../../models.dart';
 import '../board_print.dart';
+import '../family_layout.dart';
+import '../family_notes.dart';
 import '../board_source.dart';
 import 'flowchart.dart';
 import 'mermaid_board.dart';
@@ -80,15 +83,42 @@ String boardLinkLine(String id, String title) =>
 /// drawing (laid out like the board it converts to), for the preview and
 /// the note's PDF; the stored note keeps the Mermaid text. A fence that does
 /// not parse stays as text.
-String withMermaidDrawings(String source) {
-  final fence = RegExp(r'^```mermaid[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$', multiLine: true);
+/// A note's diagrams as drawings for print and preview: each ```mermaid
+/// fence, and, when [notes] is given, each ```family fence naming a person
+/// (`[[person-id]]` or the bare id) becomes that person's family tree. A
+/// fence that doesn't parse, or names no known person, stays as it is.
+String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
+  final fence = RegExp(
+    r'^```(mermaid|family)[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$',
+    multiLine: true,
+  );
   var replaced = false;
+  String draw(Map<String, Object?> data) {
+    replaced = true;
+    return '#tylog-board(json(bytes(${typstStringLiteral(jsonEncode(data))})), page: none)';
+  }
+
   final transformed = source.replaceAllMapped(fence, (match) {
+    final body = match.group(2)!;
+    if (match.group(1) == 'family') {
+      if (notes == null) return match.group(0)!;
+      final id =
+          RegExp(r'\[\[([^\[\]|]+)').firstMatch(body)?.group(1)?.trim() ??
+          body.trim();
+      if (id.isEmpty || !notes.any((n) => n.id == id)) return match.group(0)!;
+      final family = familyOf(id, notes);
+      String title(String ref) => family.titles[ref] ?? ref;
+      final board = familyBoard(
+        family.people,
+        titleOf: title,
+        extras: family.extras,
+      );
+      final data = boardDiagramData(board, titleOf: title);
+      return draw({...data, 'title': '${title(id)} family tree'});
+    }
     try {
-      final board = mermaidBoard(parseMermaid(match.group(1)!));
-      final data = jsonEncode(boardDiagramData(board, titleOf: (ref) => ref));
-      replaced = true;
-      return '#tylog-board(json(bytes(${typstStringLiteral(data)})), page: none)';
+      final board = mermaidBoard(parseMermaid(body));
+      return draw(boardDiagramData(board, titleOf: (ref) => ref));
     } on MermaidParseError {
       return match.group(0)!;
     }
