@@ -21,6 +21,7 @@ const reviewQueueTypes = ReviewQueueType.values;
 
 /// Plain words for a health report code; an unknown code is returned as is (W67.D-2).
 String healthCodeText(String code) => switch (code) {
+  'plaintext-secret' => 'Looks like a password is written in this page',
   'missing-note-header' => 'No TyLog header, so the app cannot read this page',
   'auto-entities' =>
     'Contains an auto-generated entities block that should not be saved in the page',

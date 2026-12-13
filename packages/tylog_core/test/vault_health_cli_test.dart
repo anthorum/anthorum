@@ -57,6 +57,50 @@ void main() {
     );
   });
 
+  test('flags plaintext credentials without including their text', () async {
+    final vault = await Directory.systemTemp.createTemp('tylog_health_secret_');
+    addTearDown(() => vault.delete(recursive: true));
+    File('${vault.path}/.tylog/settings.json')
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('{"version":5}');
+    final notes = Directory('${vault.path}/notes')..createSync();
+    File('${notes.path}/secret.typ').writeAsStringSync(
+      '#show: tylog.note.with(id: "secret", title: "Secret")\n'
+      '\n'
+      'pswrd:: abc123\n'
+      'Remember to request a password reset.\n',
+    );
+    final result = await Process.run(Platform.resolvedExecutable, [
+      'run',
+      'bin/tylog.dart',
+      'vault-health',
+      vault.path,
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    final report = await Directory('${vault.path}/_system/health')
+        .listSync()
+        .whereType<File>()
+        .singleWhere(
+          (file) => RegExp(r'\d{4}-\d{2}-\d{2}\.json$').hasMatch(file.path),
+        )
+        .readAsString();
+    final issues = ((jsonDecode(report) as Map)['issues'] as List).cast<Map>();
+    final secret = issues.singleWhere(
+      (issue) => issue['code'] == 'plaintext-secret',
+    );
+    expect(secret, {
+      'path': 'notes/secret.typ',
+      'code': 'plaintext-secret',
+      'line': 3,
+      'message': 'Looks like a password is written in this page',
+    });
+    expect(report, isNot(contains('abc123')));
+    expect(
+      issues.where((issue) => issue['code'] == 'plaintext-secret'),
+      hasLength(1),
+    );
+  });
+
   test('reports auto-entities only on standalone non-list lines', () async {
     final vault = await Directory.systemTemp.createTemp('tylog_health_marker_');
     addTearDown(() => vault.delete(recursive: true));

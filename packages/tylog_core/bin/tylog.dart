@@ -579,6 +579,19 @@ Future<String> generateHealthReport(Directory root) async {
       if (source.split('\n').any(_isAutoEntitiesMarkerLine)) {
         issues.add({'path': path, 'code': 'auto-entities'});
       }
+      if (!path.startsWith('projects/thesis/')) {
+        final lines = source.split('\n');
+        for (var i = 0; i < lines.length; i++) {
+          if (_plaintextCredential.hasMatch(lines[i])) {
+            issues.add({
+              'path': path,
+              'code': 'plaintext-secret',
+              'line': i + 1,
+              'message': 'Looks like a password is written in this page',
+            });
+          }
+        }
+      }
       if (repairMergeResidue(source, path: path) != null) {
         issues.add({'path': path, 'code': 'merge-residue'});
       }
@@ -617,6 +630,11 @@ Future<String> generateHealthReport(Directory root) async {
   await temporary.rename(report.path);
   return report.readAsString();
 }
+
+final _plaintextCredential = RegExp(
+  r'\b(?:pswrd|password|passwd|backup\s+code|2fa\s+code)\s*::?\s*\S',
+  caseSensitive: false,
+);
 
 /// Link lookups for format fixes, from the cached index; null without one.
 Future<({bool Function(String) resolves, String? Function(String) suggest})?>

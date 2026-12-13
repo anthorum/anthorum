@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Vault health flags pages that contain a plaintext password without showing the password.
 - `tylog repair-merges <vault>` cleans up pages that an old bulk duplicate merge (2026-11-13) left messy: it removes the `// merged from …` metadata lines and the repeated `= Title` headings, moves tags and titles into the page header, keeps dates as date links, turns url and source lines into a short list and drops import bookkeeping (status, processed, …). Dry run by default; `--apply` needs TyLog closed, backs every page up and puts back a page that stops compiling. Only merged sections are touched; a line that may hold a password or other secret is never moved, and a value with links or markup never becomes a tag or alias.
 - Vault health reports such pages as "Leftovers from an old merge".
 - A family tree in a note: a ```` ```family ```` block with a person link (`[[ana]]`) draws that person's family tree in Preview, in the note's PDF and in `tylog export`.

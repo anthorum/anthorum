@@ -3443,5 +3443,5 @@ Findings:
 - [ ] SH.8 self-improve feedback: count repeated "ignored" as weak negative, learn rejects by pattern (short/ambiguous names, same target), track "page broken or reverted after a machine edit" as a negative signal
 - [x] SH.1b real-vault dry run: 154 pages flagged, scratch apply on 3 pages compiles. Narrowed to merged sections only (it would have turned a prompt template's placeholders and a movie log's `tag:: #tylog.ref-note(…)` into header tags), never touches lines with secrets, dedupes aliases, also drops repeated titles later in a merged section
 - [ ] SH.10 the 34 pages with `key::` lines stranded outside merges (Omnivore, lecture notes, movie logs): decide per kind; templates and per-block data must stay
-- [ ] SH.11 health: flag pages with plaintext credentials (`pswrd::`, password, backup code); three pages found in the audit
+- [x] SH.11 health: flag pages with plaintext credentials (`pswrd::`, password, backup code); report only page, line and fixed message, never the secret value
 - [ ] SH.9 health detectors for content: repeated top-level titles, missing assets with a fix card (re-fetch or drop the image)
