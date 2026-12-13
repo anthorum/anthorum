@@ -1,21 +1,22 @@
-// Agent memory facts (ADR 0009): small owned records of kind `fact` that cite
-// pinned code or notes, checked against the saved repo map whenever they are
-// recalled.
+// Agent memory decisions (ADR 0009): small owned records of kind `fact` that
+// say what was decided and why, cite the code or notes it is about, and count
+// as memory only after a human decision row that hashes their exact text.
+
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 
 import 'repo_map.dart';
 
 /// Record kind of a fact: `notes/records/fact/<id>.typ`.
 const factKind = 'fact';
 
-/// A fact not used or verified for this long is labelled stale (Copilot
-/// Memory's period; a logged starting value, not a measured one).
-const factStaleAfter = Duration(days: 28);
+/// Human decisions on facts, one JSON row per decision, appended only by
+/// `tylog facts` (never by an MCP tool).
+const factDecisionsPath = '_system/decisions/facts.jsonl';
 
-/// Where recall remembers the last day each fact checked out, so staleness
-/// does not need a note write on every read.
-const factsSeenPath = '_system/derived/facts-seen.json';
-
-const factStatuses = ['proposed', 'accepted', 'superseded', 'retracted'];
+/// Decisions a human can record on a fact.
+const factDecisions = ['accepted', 'retracted', 'superseded'];
 
 /// One citation: `owner/name[@commit]:path[#declaration]` for code, or
 /// `note:<id>` for a vault note.
@@ -73,31 +74,30 @@ class FactCitation {
 }
 
 /// Result of checking one citation, worst last.
-enum FactCheck { ok, unknown, changed, broken }
+///
+/// `same` only says the cited source is byte-identical to when the fact was
+/// written; `changed` says re-check the decision against the code, not that
+/// it no longer holds.
+enum FactCheck { same, unknown, changed, missing }
 
 /// Checks a code citation against the repository's saved map (null when the
-/// repository is not mapped).
-FactCheck checkCodeCitation(FactCitation cite, RepoMap? map) {
+/// repository is not mapped). [sha] is the cited file's content hash when the
+/// fact was written.
+FactCheck checkCodeCitation(FactCitation cite, RepoMap? map, {String? sha}) {
   if (cite.isNote) throw ArgumentError('not a code citation');
   if (map == null) return FactCheck.unknown;
   final file = map.files.where((f) => f.path == cite.path).firstOrNull;
-  if (file == null) return FactCheck.broken;
+  if (file == null) return FactCheck.missing;
   if (cite.decl != null && !file.defs.any((d) => d.name == cite.decl)) {
-    return FactCheck.broken;
+    return FactCheck.missing;
+  }
+  if (sha != null && file.sha != null) {
+    return sha == file.sha ? FactCheck.same : FactCheck.changed;
   }
   final pin = cite.commit, now = map.commit;
-  if (pin == null || now == null || now.startsWith(pin)) return FactCheck.ok;
-  // The map moved on since the fact was written. Its last change says which
-  // files differ from the previous pin; only when that pin is the fact's and
-  // the (capped) list is complete is "not listed" proof of "not changed".
-  final change = map.change;
-  if (change == null ||
-      change.from == null ||
-      !change.from!.startsWith(pin) ||
-      change.changed.length < change.changedCount) {
-    return FactCheck.changed;
-  }
-  return change.changed.contains(cite.path) ? FactCheck.changed : FactCheck.ok;
+  return pin != null && now != null && now.startsWith(pin)
+      ? FactCheck.same
+      : FactCheck.changed;
 }
 
 /// A fact read from its record page.
@@ -106,23 +106,29 @@ class AgentFact {
     required this.id,
     required this.path,
     required this.statement,
-    required this.status,
     this.reason,
     this.source,
     this.agent,
     this.recordedAt,
-    this.lastVerified,
     this.cites = const [],
+    this.citeTexts = const [],
     this.badCites = const [],
+    this.shas = const {},
   });
 
-  final String id, path, statement, status;
+  final String id, path, statement;
   final String? reason, source, agent;
-  final DateTime? recordedAt, lastVerified;
+  final DateTime? recordedAt;
   final List<FactCitation> cites;
 
-  /// Citation texts that did not parse; they count as broken.
+  /// Citation texts as written, in order (hashed with the statement).
+  final List<String> citeTexts;
+
+  /// Citation texts that did not parse; they count as missing.
   final List<String> badCites;
+
+  /// Cited file content hash per citation text, when known.
+  final Map<String, String> shas;
 
   /// Reads a fact from a scanned record's id, path, title and properties.
   static AgentFact fromRecord({
@@ -136,32 +142,55 @@ class AgentFact {
       return value is String && value.trim().isNotEmpty ? value.trim() : null;
     }
 
-    final raw = properties['cites'];
-    final texts = raw is String
-        ? [raw]
-        : raw is List
-        ? [for (final v in raw) '$v']
-        : const <String>[];
+    List<String> list(String key) {
+      final raw = properties[key];
+      return raw is String
+          ? [raw]
+          : raw is List
+          ? [for (final v in raw) '$v']
+          : const <String>[];
+    }
+
+    final texts = list('cites').where((t) => t.trim().isNotEmpty).toList();
     final cites = <FactCitation>[], bad = <String>[];
-    for (final t in texts.where((t) => t.trim().isNotEmpty)) {
+    for (final t in texts) {
       final cite = FactCitation.parse(t);
       cite == null ? bad.add(t) : cites.add(cite);
     }
-    final status = text('status');
+    final hashes = list('cite_shas');
     return AgentFact(
       id: id,
       path: path,
       statement: text('statement') ?? title,
-      status: factStatuses.contains(status) ? status! : 'proposed',
       reason: text('reason'),
       source: text('source'),
       agent: text('agent') ?? text('owner'),
       recordedAt: DateTime.tryParse(text('recorded_at') ?? ''),
-      lastVerified: DateTime.tryParse(text('last_verified') ?? ''),
       cites: cites,
+      citeTexts: texts,
       badCites: bad,
+      shas: {
+        for (var i = 0; i < texts.length && i < hashes.length; i++)
+          if (RegExp(r'^[0-9a-f]{16}$').hasMatch(hashes[i]))
+            texts[i]: hashes[i],
+      },
     );
   }
+
+  /// sha256 over the statement, reason, citations and their hashes: what a
+  /// human decision is about. Any edit makes earlier decisions not apply.
+  String get contentHash => sha256
+      .convert(
+        utf8.encode(
+          jsonEncode([
+            statement,
+            reason ?? '',
+            citeTexts,
+            [for (final t in citeTexts) shas[t] ?? ''],
+          ]),
+        ),
+      )
+      .toString();
 
   /// Repositories this fact cites.
   Set<String> get repos => {
@@ -185,65 +214,109 @@ class AgentFact {
   }
 }
 
-/// How a recalled fact stands right now.
-class FactVerdict {
-  const FactVerdict(this.label, this.checks, {this.stale = false});
+/// One human decision row from [factDecisionsPath].
+class FactDecision {
+  const FactDecision(this.fact, this.decision, this.hash, this.at);
+  final String fact, decision, hash, at;
 
-  /// `ok`, `changed`, `broken`, or `unchecked` (no citation could be checked).
+  Map<String, Object> toJson() => {
+    'at': at,
+    'fact': fact,
+    'decision': decision,
+    'hash': hash,
+    'by': 'human',
+  };
+
+  static FactDecision? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final fact = json['fact'], decision = json['decision'];
+    final hash = json['hash'], at = json['at'];
+    if (fact is! String ||
+        !factDecisions.contains(decision) ||
+        hash is! String ||
+        at is! String) {
+      return null;
+    }
+    return FactDecision(fact, decision as String, hash, at);
+  }
+}
+
+/// Reads decision rows (bad lines skipped), oldest first.
+List<FactDecision> parseFactDecisions(String text) => [
+  for (final line in const LineSplitter().convert(text))
+    if (line.trim().isNotEmpty) ?_decode(line),
+];
+
+FactDecision? _decode(String line) {
+  try {
+    return FactDecision.fromJson(jsonDecode(line));
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Where a fact stands: `accepted` only when the latest human decision on it
+/// accepted this exact content; `edited` when it was decided on and changed
+/// since; otherwise the latest decision, or `proposed`. A status property on
+/// the record itself is never read.
+String factStatus(AgentFact fact, List<FactDecision> decisions) {
+  final mine = decisions.where((d) => d.fact == fact.id).toList();
+  if (mine.isEmpty) return 'proposed';
+  final last = mine.last;
+  if (last.hash != fact.contentHash) return 'edited';
+  return last.decision;
+}
+
+/// How a recalled fact's sources stand right now.
+class FactVerdict {
+  const FactVerdict(this.label, this.checks);
+
+  /// `same`, `changed`, `missing`, or `unchecked` (nothing could be checked).
   final String label;
   final Map<String, FactCheck> checks;
-  final bool stale;
 
-  /// Sort key: ok first, then unchecked, changed, broken; stale after fresh.
+  /// Sort key: same first, then unchecked, changed, missing.
   int get rank =>
-      const ['ok', 'unchecked', 'changed', 'broken'].indexOf(label) * 2 +
-      (stale ? 1 : 0);
-
-  String get tag => stale && label == 'ok' ? 'stale' : label;
+      const ['same', 'unchecked', 'changed', 'missing'].indexOf(label);
 }
 
 /// Checks [fact]'s citations. [maps] holds the saved map per lower-case
 /// `owner/name` (missing = not mapped); [noteExists] says whether a cited
-/// note id exists. [seen] is the last day the fact checked out, if any.
+/// note id exists. Age never changes the verdict.
 FactVerdict verifyFact(
   AgentFact fact, {
   required Map<String, RepoMap> maps,
   required bool Function(String id) noteExists,
-  DateTime? seen,
-  required DateTime now,
 }) {
   final checks = <String, FactCheck>{
-    for (final bad in fact.badCites) bad: FactCheck.broken,
+    for (final bad in fact.badCites) bad: FactCheck.missing,
   };
   for (final cite in fact.cites) {
     checks['$cite'] = cite.isNote
-        ? (noteExists(cite.note!) ? FactCheck.ok : FactCheck.broken)
-        : checkCodeCitation(cite, maps[cite.repo!.toLowerCase()]);
+        ? (noteExists(cite.note!) ? FactCheck.same : FactCheck.missing)
+        : checkCodeCitation(
+            cite,
+            maps[cite.repo!.toLowerCase()],
+            sha: fact.shas['$cite'],
+          );
   }
   final worst = checks.values.fold(
-    FactCheck.ok,
+    FactCheck.same,
     (a, b) => b.index > a.index ? b : a,
   );
   final label =
       checks.isEmpty || checks.values.every((c) => c == FactCheck.unknown)
       ? 'unchecked'
       : switch (worst) {
-          FactCheck.broken => 'broken',
+          FactCheck.missing => 'missing',
           FactCheck.changed => 'changed',
-          _ => 'ok',
+          _ => 'same',
         };
-  final last = [fact.lastVerified, fact.recordedAt, seen]
-      .whereType<DateTime>()
-      .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
-  return FactVerdict(
-    label,
-    checks,
-    stale: last != null && now.difference(last) > factStaleAfter,
-  );
+  return FactVerdict(label, checks);
 }
 
 /// A record id for a new fact: `fact-<yyyymmdd-hhmmss>-<slug>`, at most 80
-/// characters and valid for `upsert_record`.
+/// characters and valid for owned records.
 String newFactId(String statement, DateTime now) {
   String two(int v) => v.toString().padLeft(2, '0');
   final stamp =

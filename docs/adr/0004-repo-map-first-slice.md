@@ -37,3 +37,7 @@ So the first slice is: a clipped GitHub page or a project with `github` leads to
 - Maps carry `rules` (`repoMapRules`, now 2). A map with older rules is rebuilt on "Update" even on the same commit. The folder stays `repo-map@1`, since the file format did not change.
 - Build output (minified JS, `*.g.dart`) is listed as `generated` and not read as code.
 - Test repositories are Andre's FlowGroove app and TyLog itself. Bulk mapping of the clipped GitHub articles is dropped.
+
+## Update 2026-12-13: content hash per file (rules 3)
+
+Each file in a map carries the first 16 hex digits of its sha1 (`sha`), and the change between pins compares those hashes, so a body edit with the same lines and names counts as changed (Andre's review: `retries() => 3` → `0` was invisible). Maps with older rules rebuild on Update. Agent memory citations use the hash (ADR 0009).

@@ -14,7 +14,7 @@ The repo map (ADR 0004), owned records, Incoming proposals and the work log (ADR
 6. Work-log summaries drop process; MemDev-Bench found raw trajectories cut tokens and steps.
 
 ## Competitors (2026)
-- GitHub Copilot Memory: repo facts with citations to code, checked before use, rewritten if wrong, expire after 28 days unused; merge rate 83% to 90% (vendor-reported). The model to copy.
+- GitHub Copilot Memory: repo facts with citations to code, checked before use, rewritten if wrong; expire after 90 days by default (7-180) unless reinforced, reads do not extend them (an older docs copy said 28); merge rate 83% to 90% (vendor-reported). The model to copy.
 - Claude Code auto memory: `MEMORY.md` index (first 200 lines / 25 KB loaded) + topic files, per machine, no provenance or staleness check.
 - Cursor: automatic Memories removed in 2.1 (Nov 2025); users moved them to Rules.
 - Letta Context Repositories (Feb 2026): git-backed markdown memory, reflection and defragmentation subagents (15-25 files).

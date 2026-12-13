@@ -1930,18 +1930,36 @@ String _toolText(Object result) {
   return (content.single as Map)['text'] as String;
 }
 
-/// `tylog facts`: list agent memory facts, or accept, retract or supersede
-/// one (a human decision; ADR 0009).
+/// `tylog facts`: list agent memory decisions, add one (the user's own,
+/// accepted at once), or accept, retract or supersede one. Every decision is
+/// a row in `_system/decisions/facts.jsonl` holding the hash of the exact
+/// text and citations it is about (ADR 0009).
 Future<int> _facts(List<String> args) async {
-  String? vault, action, id;
+  String? vault, action, target, reason, source;
   var status = 'proposed';
+  final cites = <String>[];
   for (var i = 0; i < args.length; i++) {
     final arg = args[i];
-    if (arg == '--status') {
+    if (['--status', '--reason', '--cite', '--source'].contains(arg)) {
       if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
-      status = args[++i];
-      if (status != 'all' && !factStatuses.contains(status)) {
-        throw _UsageException('Unknown status: $status');
+      final value = args[++i];
+      switch (arg) {
+        case '--status':
+          status = value;
+          if (![
+            'all',
+            'proposed',
+            'edited',
+            ...factDecisions,
+          ].contains(status)) {
+            throw _UsageException('Unknown status: $status');
+          }
+        case '--reason':
+          reason = value;
+        case '--cite':
+          cites.add(value);
+        case '--source':
+          source = value;
       }
     } else if (arg.startsWith('--')) {
       throw _UsageException('Invalid facts option: $arg');
@@ -1949,8 +1967,8 @@ Future<int> _facts(List<String> args) async {
       vault = arg;
     } else if (action == null) {
       action = arg;
-    } else if (id == null) {
-      id = arg;
+    } else if (target == null) {
+      target = arg;
     } else {
       throw _UsageException('Too many arguments');
     }
@@ -1961,44 +1979,59 @@ Future<int> _facts(List<String> args) async {
       VaultStorageKind.validVault) {
     throw StateError('TyLog vault marker is missing or invalid');
   }
-  final folder = Directory('${root.path}/notes/records/$factKind');
-  final facts = <({String id, String owner, String title, AgentFact fact})>[];
-  if (await folder.exists()) {
-    await for (final f in folder.list(followLinks: false)) {
-      if (f is! File || !f.path.endsWith('.typ')) continue;
-      final path = 'notes/records/$factKind/${f.uri.pathSegments.last}';
-      final note = scanNote(path, await f.readAsString());
-      if (note.kind != factKind) continue;
-      facts.add((
-        id: note.id,
-        owner: '${note.properties['owner'] ?? ''}',
-        title: note.title,
-        fact: AgentFact.fromRecord(
-          id: note.id,
-          path: path,
-          title: note.title,
-          properties: note.properties,
-        ),
-      ));
-    }
+  Future<void> decide(AgentFact fact, String decision) async {
+    await LocalVaultStorage(root).appendBytes(
+      factDecisionsPath,
+      utf8.encode(
+        '${jsonEncode(FactDecision(fact.id, decision, fact.contentHash, DateTime.now().toUtc().toIso8601String()).toJson())}\n',
+      ),
+    );
   }
-  facts.sort((a, b) => a.id.compareTo(b.id));
+
+  if (action == 'add') {
+    if (target == null) {
+      throw _UsageException('facts add requires "<statement>"');
+    }
+    final String id;
+    try {
+      id = await writeFactRecord(
+        root,
+        statement: target,
+        reason: reason,
+        cites: cites,
+        source: source,
+        agent: 'user',
+      );
+    } on FormatException catch (error) {
+      stderr.writeln('facts: ${error.message}');
+      return 1;
+    }
+    final fact = (await loadFactRecords(root)).singleWhere((f) => f.id == id);
+    await decide(fact, 'accepted');
+    stdout.writeln('$id: accepted');
+    return 0;
+  }
+  if (reason != null || cites.isNotEmpty || source != null) {
+    throw _UsageException('--reason, --cite and --source go with facts add');
+  }
+  final facts = await loadFactRecords(root);
+  final decisions = await loadFactDecisions(root);
   if (action == null) {
     final shown = facts.where(
-      (f) => status == 'all' || f.fact.status == status,
+      (f) => status == 'all' || factStatus(f, decisions) == status,
     );
     if (shown.isEmpty) {
       stdout.writeln('No $status facts.');
       return 0;
     }
     for (final f in shown) {
-      stdout.writeln('${f.id} [${f.fact.status}] ${f.fact.statement}');
-      if (f.fact.reason != null) stdout.writeln('  why: ${f.fact.reason}');
-      for (final c in [...f.fact.cites.map((c) => '$c'), ...f.fact.badCites]) {
+      stdout.writeln('${f.id} [${factStatus(f, decisions)}] ${f.statement}');
+      if (f.reason != null) stdout.writeln('  why: ${f.reason}');
+      for (final c in f.citeTexts) {
         stdout.writeln('  cites: $c');
       }
-      if (f.fact.source != null) stdout.writeln('  source: ${f.fact.source}');
-      stdout.writeln('  by: ${f.fact.agent ?? f.owner}');
+      if (f.source != null) stdout.writeln('  source: ${f.source}');
+      stdout.writeln('  by: ${f.agent ?? 'unknown'}');
     }
     return 0;
   }
@@ -2008,33 +2041,16 @@ Future<int> _facts(List<String> args) async {
     'supersede' => 'superseded',
     _ => throw _UsageException('Unknown facts action: $action'),
   };
-  if (id == null) throw _UsageException('facts $action requires <fact-id>');
-  final target = facts.where((f) => f.id == id).toList();
-  if (target.length != 1) {
-    stderr.writeln('facts: no fact $id');
+  if (target == null) {
+    throw _UsageException('facts $action requires <fact-id>');
+  }
+  final match = facts.where((f) => f.id == target).toList();
+  if (match.length != 1) {
+    stderr.writeln('facts: no fact $target');
     return 1;
   }
-  final now = DateTime.now().toUtc().toIso8601String();
-  final result = await callMcpTool(root, {
-    'name': 'upsert_record',
-    'arguments': {
-      'kind': factKind,
-      'id': id,
-      'title': target.single.title,
-      'owner': target.single.owner,
-      'properties': {
-        'status': next,
-        'decided_by': 'human',
-        'decided_at': now,
-        if (next == 'accepted') 'last_verified': now,
-      },
-    },
-  });
-  if ((result as Map)['isError'] == true) {
-    stderr.writeln('facts: ${_toolText(result)}');
-    return 1;
-  }
-  stdout.writeln('$id: $next');
+  await decide(match.single, next);
+  stdout.writeln('$target: $next');
   return 0;
 }
 
@@ -2095,7 +2111,8 @@ const _usage = '''TyLog repository CLI
 Usage:
   tylog mcp <vault>
   tylog session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
-  tylog facts <vault> [--status proposed|accepted|superseded|retracted|all]
+  tylog facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
+  tylog facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S]
   tylog facts <vault> accept|retract|supersede <fact-id>
   tylog recall <vault> [query] [--repo owner/name] [--budget CHARS]
   tylog repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--area A] [--budget CHARS]

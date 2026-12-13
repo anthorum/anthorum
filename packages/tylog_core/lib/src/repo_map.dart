@@ -17,8 +17,10 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// Revision of the extraction rules. A saved map with older rules is rebuilt
 /// on "Update" even when the commit did not change. 2: graphify parity fixes
 /// (Rust `use` groups and crate names, TS path aliases, multi-line C/C++
-/// signatures, header prototypes, constants and macros).
-const repoMapRules = 2;
+/// signatures, header prototypes, constants and macros). 3: a content hash
+/// per file, so "unchanged" means byte-identical (agent memory citations,
+/// ADR 0009).
+const repoMapRules = 3;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -139,9 +141,14 @@ class RepoFile {
     this.imports = const [],
     this.external = const [],
     this.importedBy = 0,
+    this.sha,
   });
   final String path, lang, area;
   final int lines;
+
+  /// First 16 hex digits of the sha1 of the file's bytes; null in maps built
+  /// before rules 3.
+  final String? sha;
   final List<RepoDef> defs;
 
   /// Repository paths this file imports; a path ending in `/` is a folder
@@ -171,6 +178,7 @@ class RepoFile {
     if (imports.isNotEmpty) 'imports': imports,
     if (external.isNotEmpty) 'external': external,
     if (importedBy > 0) 'importedBy': importedBy,
+    'sha': ?sha,
   };
 
   factory RepoFile.fromJson(Map<String, dynamic> json) => RepoFile(
@@ -185,6 +193,7 @@ class RepoFile {
     imports: [...(json['imports'] as List? ?? const []).cast<String>()],
     external: [...(json['external'] as List? ?? const []).cast<String>()],
     importedBy: json['importedBy'] as int? ?? 0,
+    sha: json['sha'] as String?,
   );
 }
 
@@ -401,15 +410,18 @@ class RepoMapChange {
 }
 
 /// What changed from [before] to [after]. A file counts as changed when its
-/// line count, declarations or imports differ (the map keeps no contents).
+/// content hash differs; in maps without hashes (rules < 3), when its line
+/// count, declarations or imports differ.
 RepoMapChange diffRepoMaps(RepoMap before, RepoMap after) {
   final old = {for (final f in before.files) f.path: f};
   final now = {for (final f in after.files) f.path: f};
-  String sig(RepoFile f) => jsonEncode([
-    f.lines,
-    [for (final d in f.defs) d.toJson()],
-    f.imports,
-  ]);
+  String sig(RepoFile f, RepoFile other) => f.sha != null && other.sha != null
+      ? f.sha!
+      : jsonEncode([
+          f.lines,
+          [for (final d in f.defs) d.toJson()],
+          f.imports,
+        ]);
   final added = [
     for (final p in now.keys)
       if (!old.containsKey(p)) p,
@@ -420,7 +432,9 @@ RepoMapChange diffRepoMaps(RepoMap before, RepoMap after) {
   ]..sort();
   final changed = [
     for (final e in now.entries)
-      if (old[e.key] != null && sig(old[e.key]!) != sig(e.value)) e.key,
+      if (old[e.key] != null &&
+          sig(old[e.key]!, e.value) != sig(e.value, old[e.key]!))
+        e.key,
   ]..sort();
   final oldAreas = {for (final a in before.areas) a.id};
   final newAreas = {for (final a in after.areas) a.id};
@@ -719,12 +733,15 @@ RepoMap buildRepoMap(
   final left = skipped + input.length - paths.length;
   final key = StringBuffer();
   final texts = <String, String?>{};
+  final shas = <String, String>{};
   for (final path in paths) {
     final bytes = input[path]!;
+    final hash = sha1.convert(bytes).toString();
+    shas[path] = hash.substring(0, 16);
     key
       ..write(path)
       ..write('\u0000')
-      ..write(sha1.convert(bytes))
+      ..write(hash)
       ..write('\n');
     final head = bytes.length > 8000 ? bytes.sublist(0, 8000) : bytes;
     texts[path] = head.contains(0)
@@ -780,6 +797,7 @@ RepoMap buildRepoMap(
             : defs,
         imports: imports,
         external: external,
+        sha: shas[path],
       ),
     );
   }

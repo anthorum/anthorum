@@ -14,6 +14,20 @@ void main() {
     await file.writeAsString(text);
   }
 
+  Future<void> saveMap(String body, String commit) => write(
+    'vault/${repoMapPath(const GitHubRepoRef('me', 'app'))}',
+    buildRepoMap(
+      {
+        'lib/sync.dart': utf8.encode(
+          'class SyncMerge {}\nint retries() => $body;\n',
+        ),
+        'docs/adr/0001-retries.md': utf8.encode('# 0001 - Retries stay low\n'),
+      },
+      repo: 'me/app',
+      commit: commit,
+    ).encode(),
+  );
+
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('tylog_agent_memory_');
     vault = Directory('${temp.path}/vault');
@@ -22,21 +36,9 @@ void main() {
       'vault/notes/sync-notes.typ',
       '#import "/_system/tylog.typ" as tylog\n\n'
           '#show: tylog.note.with(id: "sync-notes", title: "Sync notes", kind: "note")\n\n'
-          'Line merge and deletions on two devices.\n',
+          'Retries and the rate limit on two devices.\n',
     );
-    final map = buildRepoMap(
-      {
-        'lib/sync.dart': utf8.encode(
-          'class SyncMerge {}\nvoid mergeLines() {}\n',
-        ),
-      },
-      repo: 'me/app',
-      commit: 'feedbeef00',
-    );
-    await write(
-      'vault/${repoMapPath(const GitHubRepoRef('me', 'app'))}',
-      map.encode(),
-    );
+    await saveMap('3', 'feedbeef00');
   });
   tearDown(() => temp.delete(recursive: true));
 
@@ -46,7 +48,7 @@ void main() {
   );
 
   test(
-    'remember proposes, recall returns only accepted facts, checked',
+    'agents cannot write or accept facts; recall checks the exact sources',
     () async {
       final process = await Process.start(Platform.resolvedExecutable, [
         'run',
@@ -58,121 +60,144 @@ void main() {
         process.stdout.transform(utf8.decoder).transform(const LineSplitter()),
       );
       var id = 0;
-      Future<Map> tool(String name, Map<String, Object> args) async {
+      Future<Map> call(String method, Map<String, Object> params) async {
         process.stdin.writeln(
           jsonEncode({
             'jsonrpc': '2.0',
             'id': ++id,
-            'method': 'tools/call',
-            'params': {'name': name, 'arguments': args},
+            'method': method,
+            'params': params,
           }),
         );
         expect(await lines.moveNext(), true);
         return (jsonDecode(lines.current) as Map)['result'] as Map;
       }
 
+      Future<Map> tool(String name, Map<String, Object> args) =>
+          call('tools/call', {'name': name, 'arguments': args});
       String text(Map result) => result['content'][0]['text'] as String;
 
-      // A citation the map does not know is refused, with the reason.
-      final wrong = await tool('remember', {
-        'statement': 'Merge lives in sync',
-        'agent': 'Claude Code',
-        'cites': ['me/app:lib/sync.dart#NoSuchThing'],
+      final names = [
+        for (final t in (await call('tools/list', {}))['tools']) t['name'],
+      ];
+      expect(names, contains('recall'));
+      expect(names, isNot(contains('remember')));
+      expect(
+        (await tool('remember', {'statement': 'x', 'agent': 'a'}))['isError'],
+        true,
+      );
+      // An agent cannot write a fact record, accepted or not.
+      final forged = await tool('upsert_record', {
+        'kind': 'fact',
+        'id': 'fact-forged',
+        'title': 'Retries are 0',
+        'owner': 'agent',
+        'properties': {'statement': 'Retries are 0', 'status': 'accepted'},
       });
-      expect(wrong['isError'], true);
-      expect(text(wrong), contains('not in the repo map'));
+      expect(forged['isError'], true);
+      expect(text(forged), contains('only by the user'));
+      // Even a trusted-looking flag in the JSON does not help.
+      process.stdin.writeln(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'id': ++id,
+          'method': 'tools/call',
+          'params': {
+            'name': 'upsert_record',
+            'trusted': true,
+            'arguments': {
+              'kind': 'fact',
+              'id': 'fact-forged',
+              'title': 't',
+              'owner': 'a',
+              'properties': <String, Object>{},
+            },
+          },
+        }),
+      );
+      expect(await lines.moveNext(), true);
       expect(
-        (await tool('remember', {
-          'statement': 'x',
-          'agent': 'a',
-          'cites': ['lib/sync.dart'],
-        }))['isError'],
+        ((jsonDecode(lines.current) as Map)['result'] as Map)['isError'],
         true,
       );
-
-      final saved =
-          jsonDecode(
-                text(
-                  await tool('remember', {
-                    'statement': 'Line merge keeps deletions',
-                    'reason': 'PR 71 fixed lost deletions',
-                    'agent': 'Claude Code',
-                    'cites': [
-                      'me/app:lib/sync.dart#mergeLines',
-                      'note:sync-notes',
-                    ],
-                    'source': 'https://github.com/me/app/pull/71',
-                  }),
-                ),
-              )
-              as Map;
-      expect(saved['status'], 'proposed');
-      expect(saved['cites'], [
-        'me/app@feedbeef00:lib/sync.dart#mergeLines',
-        'note:sync-notes',
-      ]);
-      final factId = saved['id'] as String;
-      expect(
-        File('${vault.path}/notes/records/fact/$factId.typ').existsSync(),
-        true,
-      );
-
-      var recalled = text(
-        await tool('recall', {'query': 'merge', 'repo': 'me/app'}),
-      );
-      expect(recalled, contains('No accepted facts match.'));
-      expect(recalled, contains('Proposed, not yet accepted: 1'));
-      expect(recalled, contains('- Sync notes (sync-notes)'));
-      expect(recalled, contains('Repo map:'));
-      expect(recalled, contains('me/app @ feedbee'));
-
+      expect(Directory('${vault.path}/notes/records/fact').existsSync(), false);
       await process.stdin.close();
       expect(await process.exitCode, 0);
       await lines.cancel();
 
-      final listed = await cli(['facts', vault.path]);
-      expect(listed.exitCode, 0, reason: '${listed.stderr}');
-      expect(listed.stdout, contains('$factId [proposed] Line merge keeps'));
-      expect(listed.stdout, contains('cites: note:sync-notes'));
-
-      final accepted = await cli(['facts', vault.path, 'accept', factId]);
-      expect(accepted.exitCode, 0, reason: '${accepted.stderr}');
-      expect(accepted.stdout, contains('$factId: accepted'));
-
-      var result = await cli(['recall', vault.path, 'merge deletions']);
+      // The user records a decision; a citation the map lacks is refused.
+      var result = await cli([
+        'facts',
+        vault.path,
+        'add',
+        'Retries stay at 3',
+        '--cite',
+        'me/app:lib/sync.dart#nope',
+      ]);
+      expect(result.exitCode, 1);
+      expect(result.stderr, contains('not in the repo map'));
+      result = await cli([
+        'facts',
+        vault.path,
+        'add',
+        'Retries stay at 3',
+        '--reason',
+        'The server rate-limits',
+        '--cite',
+        'me/app:lib/sync.dart#retries',
+        '--cite',
+        'note:sync-notes',
+      ]);
       expect(result.exitCode, 0, reason: '${result.stderr}');
+      final factId = (result.stdout as String).split(':').first.trim();
+      final rows = parseFactDecisions(
+        File('${vault.path}/$factDecisionsPath').readAsStringSync(),
+      );
+      expect(rows.single.fact, factId);
+      expect(rows.single.decision, 'accepted');
+
+      result = await cli(['recall', vault.path, 'retries', '--repo', 'me/app']);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      final out = result.stdout as String;
+      expect(out, contains('- [same] Retries stay at 3 · $factId'));
+      expect(out, contains('  why: The server rate-limits'));
+      expect(out, contains('  same: me/app@feedbeef00:lib/sync.dart#retries'));
+      expect(out, contains('  same: note:sync-notes'));
       expect(
-        result.stdout,
-        contains(
-          '- [ok] Line merge keeps deletions — '
-          'me/app@feedbeef00:lib/sync.dart#mergeLines, note:sync-notes · $factId',
+        out,
+        contains('- docs/adr/0001-retries.md: 0001 - Retries stay low'),
+      );
+      expect(out, contains('- Sync notes (sync-notes)'));
+
+      // A body edit with the same lines and names: re-check, not revoked.
+      await saveMap('0', 'cafe000000');
+      result = await cli(['recall', vault.path, 'retries']);
+      expect(result.stdout, contains('- [changed] Retries stay at 3'));
+      expect(result.stdout, contains('check that the decision still holds'));
+
+      // Editing the record after the decision takes it out of memory.
+      final file = File('${vault.path}/notes/records/fact/$factId.typ');
+      file.writeAsStringSync(
+        file.readAsStringSync().replaceAll(
+          'Retries stay at 3',
+          'Retries stay at 9',
         ),
       );
-      final seen =
-          jsonDecode(File('${vault.path}/$factsSeenPath').readAsStringSync())
-              as Map;
-      expect(seen.keys, [factId]);
-
-      // The code moves on and the declaration is gone: the fact is broken.
-      final moved = buildRepoMap(
-        {'lib/sync.dart': utf8.encode('class SyncMerge {}\n')},
-        repo: 'me/app',
-        commit: 'cafe000000',
-      );
-      await write(
-        'vault/${repoMapPath(const GitHubRepoRef('me', 'app'))}',
-        moved.encode(),
-      );
-      result = await cli(['recall', vault.path, '--repo', 'me/app']);
-      expect(result.stdout, contains('- [broken] Line merge keeps deletions'));
-      expect(result.stdout, contains('do not rely on this'));
-
-      final retracted = await cli(['facts', vault.path, 'retract', factId]);
-      expect(retracted.exitCode, 0, reason: '${retracted.stderr}');
       result = await cli(['recall', vault.path]);
-      expect(result.stdout, contains('No accepted facts match.'));
+      expect(result.stdout, contains('No accepted decisions match.'));
+      expect(result.stdout, contains('Not yet decided by the user: 1'));
+      result = await cli(['facts', vault.path, '--status', 'edited']);
+      expect(result.stdout, contains('$factId [edited] Retries stay at 9'));
+
+      // Accepting again covers the new text; retracting takes it out.
+      expect((await cli(['facts', vault.path, 'accept', factId])).exitCode, 0);
+      result = await cli(['recall', vault.path, 'retries']);
+      expect(result.stdout, contains('Retries stay at 9'));
+      expect((await cli(['facts', vault.path, 'retract', factId])).exitCode, 0);
+      result = await cli(['recall', vault.path]);
+      expect(result.stdout, contains('No accepted decisions match.'));
       expect((await cli(['facts', vault.path, 'accept', 'nope'])).exitCode, 1);
     },
-    timeout: const Timeout(Duration(minutes: 3)),
+    timeout: const Timeout(Duration(minutes: 4)),
   );
 }

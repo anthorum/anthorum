@@ -4,41 +4,50 @@ import 'package:test/test.dart';
 import 'package:tylog_core/tylog_core.dart';
 
 void main() {
-  RepoMap map({String commit = 'feedbeef00', RepoMapChange? change}) {
-    final m = buildRepoMap(
-      {
-        'lib/sync.dart': utf8.encode(
-          'class SyncMerge {}\nvoid mergeLines() {}\n',
-        ),
-        'lib/other.dart': utf8.encode('class Other {}\n'),
-      },
-      repo: 'me/app',
-      commit: commit,
-    );
-    m.change = change;
-    return m;
-  }
-
-  RepoMapChange change({
-    String from = 'abc1234',
-    List<String> changed = const [],
-    int? count,
-  }) => RepoMapChange(
-    from: from,
-    added: const [],
-    removed: const [],
-    changed: changed,
-    addedCount: 0,
-    removedCount: 0,
-    changedCount: count ?? changed.length,
+  RepoMap map(String body, {String commit = 'feedbeef00'}) => buildRepoMap(
+    {
+      'lib/sync.dart': utf8.encode(
+        'class SyncMerge {}\nint retries() => $body;\n',
+      ),
+      'lib/other.dart': utf8.encode('class Other {}\n'),
+    },
+    repo: 'me/app',
+    commit: commit,
   );
+
+  group('repo map content hash (rules 3)', () {
+    test('a body edit with the same lines and names counts as changed', () {
+      final before = map('3'), after = map('0', commit: 'cafe000000');
+      final file = before.files.firstWhere((f) => f.path == 'lib/sync.dart');
+      expect(file.sha, hasLength(16));
+      expect(
+        RepoMap.decode(before.encode()).files.first.sha,
+        before.files.first.sha,
+      );
+      final change = diffRepoMaps(before, after);
+      expect(change.changed, ['lib/sync.dart']);
+      expect(change.changedCount, 1);
+    });
+
+    test('maps without hashes still compare by lines, names and imports', () {
+      RepoMap old(String body) {
+        final json = jsonDecode(map(body).encode()) as Map<String, dynamic>;
+        for (final f in json['files'] as List) {
+          (f as Map).remove('sha');
+        }
+        return RepoMap.decode(jsonEncode(json));
+      }
+
+      expect(diffRepoMaps(old('3'), old('0')).changedCount, 0);
+    });
+  });
 
   group('FactCitation', () {
     test('parses code and note citations and round-trips them', () {
       for (final text in [
         'me/app:lib/sync.dart',
         'me/app:lib/sync.dart#SyncMerge',
-        'me/app@abc1234:lib/sync.dart#mergeLines',
+        'me/app@abc1234:lib/sync.dart#retries',
         'note:20261213-agent-memory',
       ]) {
         expect('${FactCitation.parse(text)}', text);
@@ -60,104 +69,136 @@ void main() {
         expect(FactCitation.parse(text), isNull, reason: text);
       }
     });
-
-    test('pinned adds the map commit only when missing', () {
-      expect(
-        '${FactCitation.parse('me/app:lib/sync.dart')!.pinned('feedbeef00')}',
-        'me/app@feedbeef00:lib/sync.dart',
-      );
-      expect(
-        '${FactCitation.parse('me/app@abc1234:lib/sync.dart')!.pinned('feedbeef00')}',
-        'me/app@abc1234:lib/sync.dart',
-      );
-    });
   });
 
   group('checkCodeCitation', () {
-    FactCheck check(String text, RepoMap? m) =>
-        checkCodeCitation(FactCitation.parse(text)!, m);
+    final cite = FactCitation.parse('me/app@feedbeef00:lib/sync.dart#retries')!;
+    final sha = map('3').files.firstWhere((f) => f.path == 'lib/sync.dart').sha;
 
-    test('ok at the same commit, broken when file or declaration is gone', () {
-      final m = map();
-      expect(check('me/app@feedbeef:lib/sync.dart#SyncMerge', m), FactCheck.ok);
-      expect(check('me/app:lib/sync.dart#mergeLines', m), FactCheck.ok);
-      expect(check('me/app:lib/gone.dart', m), FactCheck.broken);
-      expect(check('me/app:lib/sync.dart#Gone', m), FactCheck.broken);
-      expect(check('me/app:lib/sync.dart', null), FactCheck.unknown);
+    test('same only when the cited file is byte-identical', () {
+      expect(checkCodeCitation(cite, map('3'), sha: sha), FactCheck.same);
+      expect(
+        checkCodeCitation(cite, map('3', commit: 'cafe000000'), sha: sha),
+        FactCheck.same,
+      );
+      expect(
+        checkCodeCitation(cite, map('0', commit: 'cafe000000'), sha: sha),
+        FactCheck.changed,
+      );
     });
 
-    test(
-      'a newer map is ok only when its change proves the file unchanged',
-      () {
-        const cite = 'me/app@abc1234:lib/sync.dart';
-        expect(check(cite, map()), FactCheck.changed);
-        expect(check(cite, map(change: change())), FactCheck.ok);
-        expect(
-          check(cite, map(change: change(changed: ['lib/sync.dart']))),
-          FactCheck.changed,
-        );
-        expect(
-          check(cite, map(change: change(from: '9999999'))),
-          FactCheck.changed,
-        );
-        // A capped change list cannot prove a file unchanged.
-        expect(
-          check(cite, map(change: change(changed: ['x'], count: 400))),
-          FactCheck.changed,
-        );
-      },
-    );
+    test('without a hash, only the same commit counts as same', () {
+      expect(checkCodeCitation(cite, map('3')), FactCheck.same);
+      expect(
+        checkCodeCitation(cite, map('3', commit: 'cafe000000')),
+        FactCheck.changed,
+      );
+    });
+
+    test('missing file or declaration; unknown without a map', () {
+      expect(
+        checkCodeCitation(
+          FactCitation.parse('me/app:lib/gone.dart')!,
+          map('3'),
+        ),
+        FactCheck.missing,
+      );
+      expect(
+        checkCodeCitation(
+          FactCitation.parse('me/app:lib/sync.dart#Gone')!,
+          map('3'),
+        ),
+        FactCheck.missing,
+      );
+      expect(checkCodeCitation(cite, null), FactCheck.unknown);
+    });
   });
 
-  group('verifyFact', () {
-    final now = DateTime.utc(2026, 12, 13);
-    AgentFact fact(List<String> cites, {String? recorded}) =>
+  group('decisions', () {
+    AgentFact fact({String statement = 'Retries stay at 3', String? sha}) =>
         AgentFact.fromRecord(
           id: 'fact-1',
           path: 'notes/records/fact/fact-1.typ',
-          title: 'Merges keep deletions',
+          title: statement,
           properties: {
-            'statement': 'Line merge keeps deletions',
+            'statement': statement,
+            'reason': 'The server rate-limits',
             'status': 'accepted',
-            'cites': cites,
-            'recorded_at': recorded ?? '2026-12-10T00:00:00Z',
+            'cites': ['me/app@feedbeef00:lib/sync.dart#retries', 'note:n1'],
+            'cite_shas': [sha ?? '0123456789abcdef', ''],
           },
         );
-    FactVerdict verify(AgentFact f, {DateTime? seen}) => verifyFact(
-      f,
-      maps: {'me/app': map()},
-      noteExists: (id) => id == 'n1',
-      seen: seen,
-      now: now,
-    );
+    FactDecision row(AgentFact f, String decision) =>
+        FactDecision(f.id, decision, f.contentHash, '2026-12-13T00:00:00Z');
 
-    test('labels by the worst citation', () {
-      expect(verify(fact(['me/app:lib/sync.dart', 'note:n1'])).label, 'ok');
-      expect(
-        verify(fact(['me/app:lib/sync.dart', 'note:missing'])).label,
-        'broken',
-      );
-      expect(verify(fact(['me/app@abc1234:lib/sync.dart'])).label, 'changed');
-      expect(verify(fact(['other/repo:x.dart'])).label, 'unchecked');
-      expect(verify(fact([])).label, 'unchecked');
-      expect(verify(fact(['not a citation'])).label, 'broken');
+    test('a status property on the record is never read', () {
+      expect(factStatus(fact(), const []), 'proposed');
     });
 
-    test('stale after 28 days without a check, refreshed by seen', () {
-      final old = fact([
-        'me/app:lib/sync.dart',
-      ], recorded: '2026-10-01T00:00:00Z');
-      expect(verify(old).stale, true);
-      expect(verify(old).tag, 'stale');
-      expect(verify(old, seen: DateTime.utc(2026, 12, 1)).stale, false);
+    test('accepted only for the exact content that was decided', () {
+      final f = fact();
+      expect(factStatus(f, [row(f, 'accepted')]), 'accepted');
+      expect(
+        factStatus(fact(statement: 'Retries 0'), [row(f, 'accepted')]),
+        'edited',
+      );
+      expect(
+        factStatus(fact(sha: 'ffffffffffffffff'), [row(f, 'accepted')]),
+        'edited',
+      );
+      expect(
+        factStatus(f, [row(f, 'accepted'), row(f, 'retracted')]),
+        'retracted',
+      );
+    });
+
+    test('decision rows round-trip; bad lines are skipped', () {
+      final f = fact();
+      final text = [
+        jsonEncode(row(f, 'accepted').toJson()),
+        'not json',
+        jsonEncode({'fact': 'x', 'decision': 'maybe', 'hash': 'h', 'at': 't'}),
+      ].join('\n');
+      final rows = parseFactDecisions(text);
+      expect(rows, hasLength(1));
+      expect(rows.single.hash, f.contentHash);
+      expect(row(f, 'accepted').toJson()['by'], 'human');
+    });
+  });
+
+  group('verifyFact', () {
+    AgentFact fact(List<String> cites, [List<String> shas = const []]) =>
+        AgentFact.fromRecord(
+          id: 'fact-1',
+          path: 'notes/records/fact/fact-1.typ',
+          title: 'Retries stay at 3',
+          properties: {'cites': cites, 'cite_shas': shas},
+        );
+    FactVerdict verify(AgentFact f, RepoMap m) =>
+        verifyFact(f, maps: {'me/app': m}, noteExists: (id) => id == 'n1');
+    final sha = map(
+      '3',
+    ).files.firstWhere((f) => f.path == 'lib/sync.dart').sha!;
+
+    test('labels by the worst citation; age plays no part', () {
+      final cites = ['me/app@feedbeef00:lib/sync.dart#retries', 'note:n1'];
+      expect(verify(fact(cites, [sha, '']), map('3')).label, 'same');
+      expect(
+        verify(fact(cites, [sha, '']), map('0', commit: 'cafe000000')).label,
+        'changed',
+      );
+      expect(verify(fact(['note:missing']), map('3')).label, 'missing');
+      expect(verify(fact(['other/repo:x.dart']), map('3')).label, 'unchecked');
+      expect(verify(fact([]), map('3')).label, 'unchecked');
+      expect(verify(fact(['not a citation']), map('3')).label, 'missing');
     });
 
     test('matches needs every query word', () {
       final f = fact(['me/app:lib/sync.dart#SyncMerge']);
       expect(f.matches(''), true);
-      expect(f.matches('merge DELETIONS'), true);
+      expect(f.matches('retries'), true);
       expect(f.matches('syncmerge'), true);
-      expect(f.matches('merge photos'), false);
+      expect(f.matches('retries photos'), false);
       expect(f.repos, {'me/app'});
     });
   });
