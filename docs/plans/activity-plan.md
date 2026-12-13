@@ -3419,3 +3419,23 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [ ] DL.6 `subgraph` and `A & B` are refused by the parser
 - [ ] DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
 
+
+## Self-improve and self-heal audit (2026-12-13)
+
+Andre saw nonsense suggestions in Incoming and pages that "show errors" (example: the flowgroove project page). Read-only audit of both layers and of the Mac vault (13,090 pages compiled; feedback ledgers; heal ledger; clusters).
+
+Findings:
+- The flowgroove page compiles; its content is wrong. The 2026-11-13 bulk merge (`tool/vault_dedupe.py`, no decision row) pasted 3 articles into it with their metadata as `// merged from …` comments, repeated `= FlowGroove` titles and escaped Logseq `key::` lines. Same run: 120 pages, 152 merges (mostly AI-course concept notes; worst: "google.com - Google Search", 17 unrelated searches merged by shared title). Another 16 pages have `key::` lines stranded mid-page from imports.
+- 15 of 13,090 pages fail to compile: 8 x.com clips and 3 Logseq pages with a missing image, 3 screenshots where the mention linker linked `lisbon` inside `lisbon.pike` (`#tylog.ref-note(…)[lisbon].pike` is a field access), 1 article with `## # Conclusion`. The health compile check does 20 pages a run in name order (would need ~650 runs for one pass), so it found none of them.
+- Self-heal only knows links (11 detectors). The Mac indexer job refused 603 times ("TyLog is running"); last applied fixes Dec 3 (raw-ref 22) and Dec 8 (case-only 29). The in-app tier-1 run had no regression guard.
+- Self-improve: 30 days, 3,901 link suggestions shown, 98% ignored, 394 accepted, 5 rejected; rejects block only the exact surface → page pair. Clusters: 2 catch-alls (311 and 244 labels) out of 60; 46 single-label clusters (topic cards: thread "Fix bad topic merge suggestions").
+
+- [x] SH.1 `repairMergeResidue` (tylog_core) + `tylog repair-merges <vault> [--apply] [--only PATH]` (backup in ~/.tylog/backups, app must be closed, compile before/after) + health code `merge-residue`
+- [x] SH.2 `tool/vault_dedupe.py` append merges tags/aliases/title into the header; no metadata comment, no repeated title
+- [x] SH.3 app tier-1 heal: undo the whole run when broken links or problems on touched pages rise (CLI parity)
+- [ ] SH.4 run `tylog repair-merges` on the real vault (Mac, app closed, after Andre's ok); then split "google.com - Google Search" back into its searches from the pre-merge backup if Andre wants
+- [ ] SH.5 mention linker: never link a name inside `word.word` (lisbon.pike, amadora.pt); repair the 3 broken screenshots
+- [ ] SH.6 health compile check: recently changed pages first every run, plus the rotating batch; nightly full pass is ~15 min with 8 parallel compiles
+- [ ] SH.7 heal on the Mac while the app is open: let the app's own tier-1 run cover it, or let the CLI apply when no page it touches is open
+- [ ] SH.8 self-improve feedback: count repeated "ignored" as weak negative, learn rejects by pattern (short/ambiguous names, same target), track "page broken or reverted after a machine edit" as a negative signal
+- [ ] SH.9 health detectors for content: repeated top-level titles, missing assets with a fix card (re-fetch or drop the image)

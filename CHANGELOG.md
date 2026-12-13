@@ -5,8 +5,15 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- `tylog repair-merges <vault>` cleans up pages that an old bulk duplicate merge (2026-11-13) left messy: it removes the `// merged from …` metadata lines and the repeated `= Title` headings, moves tags and titles into the page header, keeps dates as date links, turns url and source lines into a short list and drops import bookkeeping (status, processed, …). Dry run by default; `--apply` needs TyLog closed, backs every page up and puts back a page that stops compiling. Logseq `key::` lines stranded below a heading are cleaned up the same way.
+- Vault health reports such pages as "Leftovers from an old merge".
+
 ### Fixed
 
+- Automatic link repairs in the open Mac app are undone as a whole when they leave more broken links, or a new problem on a page they changed, like the command-line `tylog heal --apply` already did.
+- The duplicate-merge script (`tool/vault_dedupe.py`) puts the merged page's tags, aliases and title in the kept page's header instead of pasting its metadata into the text, and drops its repeated title heading.
 - Mermaid diagrams turned into boards look the way they read. A flowchart starts at its first node (it could start at a later one, picked alphabetically), branches keep the order they were written in, children sit under their parent, and lines that skip rows bend around the boxes instead of running through them. A loop-back line runs beside the forward one. `flowchart BT` and `RL` draw bottom-up and right-to-left. Mind maps keep their branches in order and each branch's children together. Moving a box gives its lines a straight path again.
 - Flowchart decisions `{}` are drawn as diamonds and start/end `([ ])` as rounded stadiums, on the board and in print. The two arrows of a loop (`A --> B`, `B --> A`) run side by side with their labels apart.
 - A Mermaid diagram in a note shows as a drawing in Preview, in the note's PDF and in `tylog export`, instead of as code. The note keeps the Mermaid text.

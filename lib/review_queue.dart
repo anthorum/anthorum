@@ -26,6 +26,8 @@ String healthCodeText(String code) => switch (code) {
     'Contains an auto-generated entities block that should not be saved in the page',
   'articles-off' =>
     'Articles is off: links in your log are not fetched. Turn it on in Settings > AI.',
+  'merge-residue' =>
+    'Leftovers from an old merge: metadata lines shown as text, repeated titles',
   'unreadable' => 'File cannot be read (bad encoding or permissions)',
   'typst-compile-error' => 'Typst cannot compile this page',
   'metadata-fallback' => 'Page details could not be read',

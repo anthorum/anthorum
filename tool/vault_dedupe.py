@@ -341,6 +341,23 @@ def merge_list(vault, out_md, out_json):
     return plan
 
 
+def _merge_header_lists(target_text: str, source_header: str, source_title: str) -> str:
+    """Adds the source page's tags, aliases and title to the target header."""
+    def items(header, key):
+        m=re.search(rf'(?m)^(\s*{key}:\s*)\((.*)\)(\s*,?\s*)$',header)
+        return (m, [_unquote(x) for x in re.findall(r'"((?:\\.|[^"\\])*)"',m.group(2))]) if m else (None,[])
+    text=target_text
+    for key, extra in (("tags",[]),("aliases",[source_title])):
+        m,current=items(text.split("\n)\n",1)[0]+"\n)",key)
+        _,incoming=items(source_header,key)
+        title=_field(text,"title") or ""
+        add=[v for v in incoming+extra if v and v not in current and v.casefold()!=title.casefold()]
+        if not m or not add: continue
+        values=current+list(dict.fromkeys(add))
+        text=text.replace(m.group(0),m.group(1)+"("+" ".join(json.dumps(v,ensure_ascii=False)+"," for v in values)+")"+m.group(3),1)
+    return text
+
+
 def apply_plan(vault, plan_file, backup, manifest, apply=False):
     plan=json.loads(Path(plan_file).read_text()); actions=[]; counts={}; kept=[]; removed=[]; mapping={}
     own_ids={n["path"].relative_to(vault).as_posix():n["id"] for n in iter_notes(vault) if "error" not in n and n.get("id")}
@@ -357,9 +374,13 @@ def apply_plan(vault, plan_file, backup, manifest, apply=False):
             backup_file(vault,step["path"],backup)
             if step["action"]=="append":
                 srcnote=parse_note(src); targetnote=parse_note(target)
-                date=dt.date.today().isoformat(); tags=re.search(r'(?m)^\s*tags:.*$',srcnote["header"]); aliases=re.search(r'(?m)^\s*aliases:.*$',srcnote["header"]); props=re.search(r'(?m)^\s*properties:.*$',srcnote["header"])
-                extra=f"\n// merged from {step['path']} id {step['id']} tags {tags.group(0).strip() if tags else '()'} aliases {aliases.group(0).strip() if aliases else '()'} properties {props.group(0).strip() if props else '(:)'}\n== Merged from {_escape_typst_markup(srcnote['title'])} ({date})\n"+srcnote["body"]
-                atomic_write(target,targetnote["text"]+extra)
+                date=dt.date.today().isoformat()
+                # Provenance lives in the manifest and the backup. The page gets
+                # only a readable heading: no metadata comment, no repeated
+                # `= Title` (2026-11-13 run: tylog repair-merges cleans those up).
+                body=re.sub(r'\A\s*=[ \t]+[^\n]*\n?','',srcnote["body"],count=1).lstrip("\n")
+                extra=f"\n== Merged from {_escape_typst_markup(srcnote['title'])} ({date})\n\n"+body
+                atomic_write(target,_merge_header_lists(targetnote["text"],srcnote["header"],srcnote["title"])+extra)
             mapping[step["id"]]=group["target"]["id"]
             src.unlink()
     if apply and mapping:

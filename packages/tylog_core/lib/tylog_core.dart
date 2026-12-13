@@ -38,6 +38,7 @@ export 'src/graph.dart';
 export 'src/heal_actions.dart';
 export 'src/heal_apply.dart';
 export 'src/heal_detect.dart';
+export 'src/merge_residue.dart';
 export 'src/heal_record.dart';
 export 'src/heal_run.dart';
 export 'src/origin.dart';
