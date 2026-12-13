@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- A family tree in a note: a ```` ```family ```` block with a person link (`[[ana]]`) draws that person's family tree in Preview, in the note's PDF and in `tylog export`.
 - User journey diagrams: a Mermaid `journey` (a title, sections, and steps written `Task: score: people`) draws as a board with one box per section and each step placed as high as its score, from red (1) to green (5), with a line through the steps. It works on the board, in notes, in the PDF and in `tylog export`, and a long journey splits between sections when printed.
 
 ### Fixed
