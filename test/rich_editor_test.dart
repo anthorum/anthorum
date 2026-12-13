@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tylog/controlled_editor.dart';
 import 'package:tylog/rich_editor.dart';
 
+import 'support/read_link.dart';
 import 'support/temp_dir.dart';
 
 final _tinyPng = base64Decode(
@@ -420,10 +421,7 @@ void main() {
     });
 
     test('replaces a bare stamp at the end', () {
-      expect(
-        stamp('Text para.\n\n- 09:30\n'),
-        '\n\nText para.\n\n- 09:38 \n',
-      );
+      expect(stamp('Text para.\n\n- 09:30\n'), '\n\nText para.\n\n- 09:38 \n');
     });
 
     test('does not replace a stamp with text', () {
@@ -1009,7 +1007,7 @@ void main() {
 
     expect(find.byIcon(Icons.add_circle_outline), findsOneWidget);
     expect(find.byIcon(Icons.description_outlined), findsOneWidget);
-    final ghost = tester.widget<Text>(find.text('Ghost'));
+    final ghost = readLinkSpan(tester, 'Ghost');
     expect(ghost.style?.decoration, TextDecoration.underline);
     expect(ghost.style?.decorationStyle, TextDecorationStyle.dashed);
   });
@@ -1027,7 +1025,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Ann'));
+    await tapReadLink(tester, 'Ann');
 
     expect(tapped, startsWith('#tylog.ref-note("p")'));
   });
@@ -1043,8 +1041,85 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Ann'));
+    expect(readLinkSpan(tester, 'Ann').recognizer, isNull);
+    await tapReadLink(tester, 'Ann');
     await tester.pump();
+  });
+
+  testWidgets('a long note link stays on the time line and wraps in place', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const title = 'Automatic work logging for TyLog agents';
+    final controller = TyLogEditingController(
+      source: '- 01:44 #tylog.ref-note("log")[$title]',
+      onSourceChanged: (_) {},
+      onError: (_) {},
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+        ),
+      ),
+    );
+    await tester.pump();
+    final label = find.text(title);
+    final editable = tester
+        .state<EditableTextState>(find.byType(EditableText).first)
+        .renderEditable;
+    final at = controller.text.indexOf('01:44');
+    final timeTop = editable
+        .getBoxesForSelection(
+          TextSelection(baseOffset: at, extentOffset: at + 5),
+        )
+        .first
+        .toRect()
+        .shift(editable.localToGlobal(Offset.zero))
+        .top;
+    final labelRect = tester.getRect(label);
+    // Same line as the time (not dropped below it), wrapped to two lines.
+    expect(labelRect.top, lessThan(timeTop + 8));
+    expect(labelRect.height, greaterThan(40));
+    expect(labelRect.right, lessThanOrEqualTo(400));
+  });
+
+  testWidgets('a long read-mode link wraps after the time like text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const title = 'Automatic work logging for TyLog agents and more words';
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: TyLogReadView(source: '- 01:44 #tylog.ref-note("log")[$title]'),
+        ),
+      ),
+    );
+    await tester.pump();
+    final paragraph = readParagraphWith(tester, title);
+    final plain = paragraph.text.toPlainText();
+    final timeBox = paragraph
+        .getBoxesForSelection(
+          TextSelection(
+            baseOffset: plain.indexOf('01:44'),
+            extentOffset: plain.indexOf('01:44') + 5,
+          ),
+        )
+        .first;
+    final start = plain.indexOf(title);
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: start, extentOffset: start + title.length),
+    );
+    // Starts on the time's line and continues on the next, like words.
+    expect(boxes.first.top, moreOrLessEquals(timeBox.top, epsilon: 4));
+    expect(boxes.last.top, greaterThan(boxes.first.top));
   });
 
   testWidgets('atom labels drop importer markup escapes', (tester) async {
@@ -1058,8 +1133,8 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('GitHub-репозиторий'), findsOneWidget);
-    expect(find.textContaining(r'\-'), findsNothing);
+    readLinkSpan(tester, 'GitHub-репозиторий');
+    expect(find.textContaining(r'\-', findRichText: true), findsNothing);
   });
 
   testWidgets('inline chips never overlap the surrounding text lines', (
@@ -1084,7 +1159,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final chipRect = tester.getRect(find.text('link label'));
+      final chipRect = readLinkRect(tester, 'link label');
       final paragraph = tester.renderObject<RenderParagraph>(
         find.byWidgetPredicate(
           (w) => w is RichText && w.text.toPlainText().contains('next'),

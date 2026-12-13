@@ -1602,7 +1602,11 @@ Future<int> _export(List<String> args) async {
   // transformed copy beside the input (so relative paths still work) and the
   // tylog-diagram package on a temporary package path.
   final source = await input.readAsString();
-  final drawn = withMermaidDrawings(source);
+  // A family fence needs the vault's people; without an index it stays text.
+  final index = source.contains('```family')
+      ? await loadVaultIndex(LocalVaultStorage(root))
+      : null;
+  final drawn = withMermaidDrawings(source, notes: index?.notes);
   File? copy;
   Directory? packages;
   final extra = <String>[];

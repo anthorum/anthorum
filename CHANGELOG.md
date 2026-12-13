@@ -7,11 +7,14 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- A family tree in a note: a ```` ```family ```` block with a person link (`[[ana]]`) draws that person's family tree in Preview, in the note's PDF and in `tylog export`.
 - User journey diagrams: a Mermaid `journey` (a title, sections, and steps written `Task: score: people`) draws as a board with one box per section and each step placed as high as its score, from red (1) to green (5), with a line through the steps. It works on the board, in notes, in the PDF and in `tylog export`, and a long journey splits between sections when printed.
 
 ### Fixed
 
 - Incoming no longer suggests merging graph topics that have nothing in common (like `unsloth` with `ошибка`). Two tags now group only when they share a real part of their notes, not just three notes by chance, and a single tag joining a topic no longer asks for a decision. Topic cards are two short lines with accept and reject icons. The first cluster run after the update regroups once without cards.
+- Search keeps its controls on one row under the field: Save, tag suggestions, saved searches and the List/Tree switch (now two small icons) no longer stack into rows of their own, so results start right under the field. Library Notes puts List/Tree and Open database at the end of the filter chips, and a Board's Kanban/Whiteboard switch moved into the top bar.
+- A long note link after a time on the Today page ("• 01:44 Automatic work logging…") stays on the time's line and wraps in place, title under title, instead of dropping below the time and taking three lines. In the Journal and reading views a link wraps like ordinary words.
 - Mermaid diagrams turned into boards look the way they read. A flowchart starts at its first node (it could start at a later one, picked alphabetically), branches keep the order they were written in, children sit under their parent, and lines that skip rows bend around the boxes instead of running through them. A loop-back line runs beside the forward one. `flowchart BT` and `RL` draw bottom-up and right-to-left. Mind maps keep their branches in order and each branch's children together. Moving a box gives its lines a straight path again.
 - Flowchart decisions `{}` are drawn as diamonds and start/end `([ ])` as rounded stadiums, on the board and in print. The two arrows of a loop (`A --> B`, `B --> A`) run side by side with their labels apart.
 - A Mermaid diagram in a note shows as a drawing in Preview, in the note's PDF and in `tylog export`, instead of as code. The note keeps the Mermaid text.

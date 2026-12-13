@@ -182,6 +182,11 @@ class TyLogEditingController extends TextEditingController {
   final Map<String, Future<Uint8List?>> _imageCache = {};
   double? imageContentWidth;
 
+  /// Width of a text line in the editor (inside its insets, in both the
+  /// whole-document and the windowed field). Lets an inline chip wrap in
+  /// the room left on its line. Falls back to [imageContentWidth].
+  double? lineWidth;
+
   /// Renders an audio attachment as a player card; set once by the app shell.
   /// Null keeps the plain chip (tests, read-only previews).
   static Widget Function(String assetPath, String label)? audioBuilder;
@@ -195,6 +200,9 @@ class TyLogEditingController extends TextEditingController {
   final List<_Snapshot> _redo = [];
   static _RichClipboard? _richClipboard;
   final Map<int, TapGestureRecognizer> _foldRecognizers = {};
+
+  /// Read-mode link recognizers by atom id (links render as wrapping text).
+  final Map<String, TapGestureRecognizer> _linkRecognizers = {};
   late TextEditingValue _lastValue;
   _Snapshot? _compositionStart;
   bool _updating = false;
@@ -229,6 +237,10 @@ class TyLogEditingController extends TextEditingController {
       recognizer.dispose();
     }
     _foldRecognizers.clear();
+    for (final recognizer in _linkRecognizers.values) {
+      recognizer.dispose();
+    }
+    _linkRecognizers.clear();
     _pendingTasks.clear();
     onAutocompleteEnter = null;
     super.dispose();
@@ -1768,6 +1780,93 @@ class TyLogEditingController extends TextEditingController {
     revealRange: searchReveal,
   );
 
+  /// A link atom as wrapping text: a small icon, then the label as a tinted
+  /// [TextSpan] that breaks across lines like any other words.
+  List<InlineSpan> _inlineLinkSpans(
+    BuildContext context, {
+    required String id,
+    required String label,
+    required IconData icon,
+    required TextStyle style,
+    required bool unresolved,
+    required VoidCallback? onTap,
+    required bool highlight,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final fontSize = style.fontSize ?? 16;
+    TapGestureRecognizer? recognizer;
+    if (onTap != null) {
+      recognizer = _linkRecognizers[id] ??= TapGestureRecognizer();
+      recognizer.onTap = onTap;
+    }
+    final tint = highlight
+        ? kSearchRevealFill
+        : scheme.primary.withValues(alpha: 0.08);
+    return [
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 3),
+          child: Icon(icon, size: fontSize * 0.85, color: scheme.primary),
+        ),
+      ),
+      TextSpan(
+        text: label,
+        recognizer: recognizer,
+        semanticsLabel: label,
+        style: style.copyWith(
+          backgroundColor: tint,
+          color: unresolved ? scheme.onSurfaceVariant : null,
+          decoration: unresolved ? TextDecoration.underline : null,
+          decorationStyle: unresolved ? TextDecorationStyle.dashed : null,
+        ),
+      ),
+    ];
+  }
+
+  /// The width left on the current line after [prefix] (the spans of this
+  /// block so far), when a chip with [label] does not fit there but enough
+  /// room is left for it to wrap in place. Null: the chip fits, or there is
+  /// too little room and it may move to the next line as before.
+  double? _chipFitWidth(
+    BuildContext context, {
+    required List<InlineSpan> prefix,
+    required TextStyle style,
+    required String label,
+  }) {
+    final width = lineWidth ?? imageContentWidth;
+    if (width == null || width <= 0 || prefix.isEmpty) return null;
+    if (prefix.any((span) => span is! TextSpan)) return null;
+    final scaler = MediaQuery.textScalerOf(context);
+    final inline = style.copyWith(height: 1.55);
+    final before = TextPainter(
+      text: TextSpan(style: inline, children: prefix),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout(maxWidth: width);
+    final plainLength = before.plainText.length;
+    final x = before
+        .getOffsetForCaret(TextPosition(offset: plainLength), Rect.zero)
+        .dx;
+    before.dispose();
+    final labelPainter = TextPainter(
+      text: TextSpan(text: label, style: inline),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final fontSize = scaler.scale(inline.fontSize ?? 16);
+    // Icon, its gap, the chip's padding and margin (see _ProtectedChip).
+    final natural = labelPainter.width + fontSize * 0.85 + 3 + 2 * kSpace4 + 2;
+    labelPainter.dispose();
+    // A few px of slack: the editor reserves room for the caret, and a chip
+    // one pixel too wide would still drop to the next line.
+    final left = width - x - 8;
+    if (natural <= left || left < width * 0.35) return null;
+    // The label's own width: the chip's padding and margin sit outside it.
+    return left - 2 * kSpace4 - 2;
+  }
+
   TextSpan readTextSpan(
     BuildContext context, {
     TextStyle? style,
@@ -2085,6 +2184,7 @@ class TyLogEditingController extends TextEditingController {
         final comment =
             block.style == TyLogBlockStyle.paragraph &&
             block.visibleText.trimLeft().startsWith('//');
+        final blockStart = children.length;
         for (final part in block.parts) {
           if (part.isAtom) {
             if (issueStatusMetadata.hasMatch(part.source!)) {
@@ -2204,9 +2304,57 @@ class TyLogEditingController extends TextEditingController {
             final isImage =
                 imagePath != null &&
                 (imageResolver != null || _imageLayout(part.source!) != null);
+            // Read mode: a link reads as words, so a long title wraps like
+            // text after whatever precedes it (a timeline's "• 01:44")
+            // instead of a chip box that drops to the next line whole.
+            if (!interactive && imagePath == null) {
+              final partStyle = _styleFor(
+                context,
+                style,
+                block.style,
+                block.headingLevel,
+                part.style,
+              );
+              children.addAll(
+                _inlineLinkSpans(
+                  context,
+                  id: part.id!,
+                  label: _chipLabel(part),
+                  icon: _atomIcon(part.source!, resolvedKind: resolvedKind),
+                  style: partStyle,
+                  unresolved: resolvedKind == 'unresolved',
+                  onTap: onTap,
+                  highlight:
+                      revealRange != null &&
+                      revealRange.start <= global &&
+                      revealRange.end > global,
+                ),
+              );
+              global++;
+              continue;
+            }
+            final chipStyle = _styleFor(
+              context,
+              style,
+              block.style,
+              block.headingLevel,
+              part.style,
+            );
+            // A link too long for the rest of its line stays on that line and
+            // wraps inside itself (title under title), instead of dropping
+            // whole below the text before it ("• 01:44").
+            final fitWidth = isImage
+                ? null
+                : _chipFitWidth(
+                    context,
+                    prefix: children.sublist(blockStart),
+                    style: chipStyle,
+                    label: _chipLabel(part),
+                  );
             final chip = _ProtectedChip(
               label: _chipLabel(part),
               block: false,
+              maxWidth: fitWidth,
               onTap: isImage ? null : onTap,
               onLongPress:
                   interactive &&
@@ -2234,9 +2382,13 @@ class TyLogEditingController extends TextEditingController {
               widgetSpan(
                 offset: global,
                 // A chip sits on the text baseline like a word; an inline
-                // image is a block and stays centred on the line.
+                // image is a block and stays centred on the line. A wrapping
+                // chip hangs from the line's top so its first line is level
+                // with the text before it.
                 alignment: isImage
                     ? PlaceholderAlignment.middle
+                    : fitWidth != null
+                    ? PlaceholderAlignment.top
                     : PlaceholderAlignment.baseline,
                 baseline: TextBaseline.alphabetic,
                 child: Padding(

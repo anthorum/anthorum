@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tylog/widgets/entity_relationships.dart';
+import 'package:tylog/widgets/entity_tree.dart';
 import 'package:tylog/widgets/work_surface.dart';
 import 'package:tylog_core/models.dart';
 
@@ -78,13 +79,13 @@ void main() {
   ) async {
     await tester.pumpWidget(library(onOpenKindTable: (_) {}));
     await tester.pumpAndSettle();
-    final labelTop = tester.getTopLeft(find.text('List')).dy;
+    final labelTop = tester.getTopLeft(find.byType(EntityTreeToggle)).dy;
     final listTop = tester.getTopLeft(find.byType(ListView).first).dy;
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'People · 2'));
     await tester.pumpAndSettle();
 
-    expect(tester.getTopLeft(find.text('List')).dy, labelTop);
+    expect(tester.getTopLeft(find.byType(EntityTreeToggle)).dy, labelTop);
     expect(tester.getTopLeft(find.byType(ListView).first).dy, listTop);
   });
 
