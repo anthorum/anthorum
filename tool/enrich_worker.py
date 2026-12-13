@@ -24,10 +24,10 @@ import transcribe_worker as tw
 
 
 AUTO_MARKER = "// tylog:auto-entities"
-ENTITY_KINDS = ("person", "organization", "place", "event", "website", "project", "equipment")
+ENTITY_KINDS = ("person", "organization", "software", "place", "event", "website", "project", "equipment")
 # "thing" is the ontology root: a domain class directly under it is linkable too.
 LINKABLE = ENTITY_KINDS + ("thing",)
-MENTION_TYPES = ("person", "place", "organization", "project", "event", "topic", "equipment")
+MENTION_TYPES = ("person", "place", "organization", "software", "project", "event", "topic", "equipment")
 SETTLE_SECONDS = 300
 # Bump when the prompt or reply shape changes: older mentions files are
 # re-read once so every day carries the same fields.
@@ -319,7 +319,7 @@ def parse_reply(reply, lines, markers=(), domain_types=()):
 
 SYSTEM_PROMPT = """You read one day of a personal journal and list what it mentions.
 Return only a JSON object:
-{"mentions": [{"surface": str, "type": "person|place|organization|project|event|topic|equipment",
+{"mentions": [{"surface": str, "type": "person|place|organization|software|project|event|topic|equipment",
   "line": int, "hints": [str], "entity": str?}], "keywords": [str],
  "loans": [{"line": int, "borrower": str?, "purpose": "class|lab|research|take-home|consultation"?, "topic": str?}]}
 Rules:
@@ -342,7 +342,10 @@ Rules:
   lab = working in the lab, research = research work,
   take-home = taken away, consultation = booked an appointment/help. topic is the problem or subject
   in a few words, copied or shortened, in the line language. Omit unknown fields; never invent.
-- Only real named people, places, organizations, projects and events, plus at most a few
+- software: an app, program, online service or platform (Nextcloud, TikTok, Ollama). A name that
+  is both a company and its product is software when the line is about using it, organization
+  when the line is about the company itself.
+- Only real named people, places, organizations, software, projects and events, plus at most a few
   topics the user clearly worked on. No pronouns, dates, times or generic nouns.
 - keywords: up to 8 short topic words for the whole day, in the journal's language.
 - MARKERS: the user starts some lines with a marker page to file them (e.g. "fixit"). Return

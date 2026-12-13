@@ -31,10 +31,17 @@ extension _SettingsFlow on _HomeScreenState {
             ),
     ];
     final activeEntry = workspace.entry;
+    Future<List<PkmsSearchResult>>? workerResults;
     if (activeEntry != null) {
       try {
         final db = await _databaseForVault(activeEntry);
         if (db != null && await db.nodeProjectionComplete()) {
+          // SQLite FTS and the worker's index answer side by side.
+          workerResults = workspace.searchNotes(
+            query,
+            tag: tag,
+            status: status,
+          );
           final ids = await db.searchNodeIds(query);
           final byId = {for (final note in fallbackIndex.notes) note.id: note};
           final pathsById = await db.nodePathsForIds(ids);
@@ -55,7 +62,7 @@ extension _SettingsFlow on _HomeScreenState {
                       tags: note.tags,
                       score: ids.length - i,
                     ),
-            ], await workspace.searchNotes(query, tag: tag, status: status)),
+            ], await workerResults),
           ];
         }
       } catch (_) {
@@ -64,7 +71,8 @@ extension _SettingsFlow on _HomeScreenState {
     }
     return [
       ...externalResults,
-      ...await workspace.searchNotes(query, tag: tag, status: status),
+      ...await (workerResults ??
+          workspace.searchNotes(query, tag: tag, status: status)),
     ];
   }
 

@@ -10,6 +10,7 @@ their history is in the commit log and the GitHub release notes.
 - Family tree boards read as a family tree: one row per generation, couples side by side, square connectors from parents to children, and the tree fits the screen. Second marriages, divorces with years, and adoptive parents are supported (`partners` and `adoptive_parents` in a person's data; `spouse` still works). Family boards made before keep their saved layout: use ⋮ > Family tree again to draw a new one.
 - A family tree in a note: a ```` ```family ```` block with a person link (`[[ana]]`) draws that person's family tree in Preview, in the note's PDF and in `tylog export`.
 - User journey diagrams: a Mermaid `journey` (a title, sections, and steps written `Task: score: people`) draws as a board with one box per section and each step placed as high as its score, from red (1) to green (5), with a line through the steps. It works on the board, in notes, in the PDF and in `tylog export`, and a long journey splits between sections when printed.
+- Software is a page kind, for apps, programs and online services such as Nextcloud, TikTok or Ollama. New pages? can suggest it, and Change type, New entity and missing-page creation offer it. The local model learns the type on its next run; until then, pick Software with Change type.
 
 ### Fixed
 
@@ -21,6 +22,7 @@ their history is in the commit log and the GitHub release notes.
 - A Mermaid diagram in a note shows as a drawing in Preview, in the note's PDF and in `tylog export`, instead of as code. The note keeps the Mermaid text.
 - A diagram too big for one page no longer prints with unreadable tiny text. It is cut into blocks at its natural breaks and packed onto as few pages as possible, like a cheat sheet, with numbered blocks and "→ N" tags where a line continues elsewhere. A long flowchart now runs straight down instead of drifting sideways.
 - Printed boards (Print on a board) bend their lines around boxes like the board does.
+- Search no longer freezes or looks stuck on a big vault. Note and task matches show as soon as they are found (tens of milliseconds); related passages from semantic search join a moment later. While a search runs, the screen says "Searching…" or shows a thin bar over the previous results instead of going blank. Semantic search ranks its 127k passages in a background thread instead of the screen's own, and no longer rebuilds that ranking copy from scratch every time the vault is re-checked. A semantic search error no longer hides the ordinary matches. Typing waits a quarter second before searching, and one- and two-letter queries skip the semantic model.
 
 ## 0.38.3+209
 

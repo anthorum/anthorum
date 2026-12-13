@@ -157,6 +157,7 @@ class _ProposedEntitySheetState extends State<ProposedEntitySheet> {
               'person',
               'place',
               'organization',
+              'software',
               'project',
               'topic',
             ])
@@ -212,8 +213,8 @@ class _ProposedEntitySheetState extends State<ProposedEntitySheet> {
 Widget _mentionLine(String line, String name, TextStyle? style) {
   final match = proposalBoldRange(line, name);
   return Text.rich(
+    style: style,
     TextSpan(
-      style: style,
       children: match == null
           ? [TextSpan(text: line)]
           : [
