@@ -76,6 +76,7 @@ Directory _repoRoot() {
 }
 
 void main() {
+  mainDiagramsInNotes();
   test('prints the given input as a Typst board source', () {
     final data = <String, Object?>{
       'title': 't',
@@ -130,5 +131,46 @@ void main() {
     final data = boardDiagramData(board, titleOf: _titleOf);
 
     await _compile(boardTypstSource(data));
+  });
+}
+
+void mainDiagramsInNotes() {
+  group('Mermaid drawings in a note', () {
+    test('bent edges print with their bend points', () async {
+      final board = mermaidBoard(parseMermaid('flowchart TD\nA-->B\nB-->C\nA-->C'));
+      final data = boardDiagramData(board, titleOf: _titleOf);
+      final edges = (data['edges'] as List).cast<Map<String, Object?>>();
+      expect(edges.where((e) => e.containsKey('via')), isNotEmpty);
+      await _compile(boardTypstSource(data));
+    });
+
+    test('a moved card prints a straight line', () {
+      final board = mermaidBoard(parseMermaid('flowchart TD\nA-->B\nB-->C\nA-->C'));
+      final moved = Board.fromJson({
+        ...board.toJson(),
+        'cards': [
+          for (final c in board.cards)
+            c.id == 'A' ? {...c.toJson(), 'x': c.x + 50} : c.toJson(),
+        ],
+      });
+      final data = boardDiagramData(moved, titleOf: _titleOf);
+      final edges = (data['edges'] as List).cast<Map<String, Object?>>();
+      expect(edges.where((e) => e.containsKey('via')), isEmpty);
+    });
+
+    test('fences become drawings that compile; bad fences stay text', () async {
+      const note = '= Plan\n\n```mermaid\nflowchart TD\nA[Start]-->B{Ok?}\nB-->|Yes| C\n```\n\n'
+          '```mermaid\nmindmap\n  root((Thesis))\n    Research\n    Writing\n```\n\n'
+          '```mermaid\npie title X\n```\n';
+      final out = withMermaidDrawings(note);
+      expect('#tylog-board('.allMatches(out), hasLength(2));
+      expect(out, contains('pie title X'));
+      expect(out, startsWith('#import "@preview/tylog-diagram:0.1.0": board as tylog-board\n'));
+      await _compile(out);
+    });
+
+    test('a note without fences is unchanged', () {
+      expect(withMermaidDrawings('= Hi\n\n```dart\nx\n```\n'), '= Hi\n\n```dart\nx\n```\n');
+    });
   });
 }

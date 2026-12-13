@@ -20,10 +20,17 @@ Board mermaidBoard(
     final height = isEr ? 28 + 20 * rows.length : 56;
     final minWidth = isEr ? 160 : 120;
     final minHeight = isEr ? 48 : 56;
-    sizes[node.id] = (
-      (width > minWidth ? width : minWidth).toDouble(),
-      (height > minHeight ? height : minHeight).toDouble(),
-    );
+    var w = (width > minWidth ? width : minWidth).toDouble();
+    var h = (height > minHeight ? height : minHeight).toDouble();
+    // A diamond needs room for its label in the middle half.
+    if (!isEr && node.shape == 'diamond') {
+      w = (w * 1.6).roundToDouble();
+      h = 80;
+    } else if (!isEr && node.shape == 'circle') {
+      w = w < 96 ? 96 : w;
+      h = w > 120 ? 72 : w * 0.75;
+    }
+    sizes[node.id] = (w, h);
   }
   final layout = layoutLayersRouted(
     diagram.nodes.map((node) => node.id).toList(),
@@ -49,7 +56,15 @@ Board mermaidBoard(
           h: sizes[node.id]!.$2,
           extra: isEr
               ? {'rows': diagram.members[node.id] ?? <String>[], 'sections': []}
-              : const {},
+              : {
+                  if (const {
+                    'diamond',
+                    'stadium',
+                    'circle',
+                    'round',
+                  }.contains(node.shape))
+                    'shape': node.shape,
+                },
         ),
     ],
     edges: [
@@ -63,6 +78,13 @@ Board mermaidBoard(
             'head': diagram.edges[i].head,
             'tail': diagram.edges[i].tail,
             'style': diagram.edges[i].style,
+            // The two arrows of a loop: labels toward each one's start.
+            if (diagram.edges.any(
+              (t) =>
+                  t.from == diagram.edges[i].to &&
+                  t.to == diagram.edges[i].from,
+            ))
+              'labelAt': 0.3,
             if (layout.via[i] case final via?)
               ...edgeVia(
                 via,

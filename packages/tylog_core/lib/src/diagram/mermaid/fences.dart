@@ -1,3 +1,11 @@
+import 'dart:convert';
+
+import '../board_print.dart';
+import '../board_source.dart';
+import 'flowchart.dart';
+import 'mermaid_board.dart';
+import 'parse.dart';
+
 typedef MermaidFence = ({int index, String body, int endOffset});
 List<MermaidFence> mermaidFences(String text) {
   final fences = <MermaidFence>[];
@@ -67,3 +75,24 @@ String linkBoardUnderFence(String text, int fenceIndex, String link) {
 /// the app routes to the board screen; it prints as plain text.
 String boardLinkLine(String id, String title) =>
     '#link("board:$id")[Board: $title]'; // shortcut: id/title are [A-Za-z0-9 -] by construction, no escaping
+
+/// [source] with each top-level ```` ```mermaid ```` fence replaced by its
+/// drawing (laid out like the board it converts to), for the preview and
+/// the note's PDF; the stored note keeps the Mermaid text. A fence that does
+/// not parse stays as text.
+String withMermaidDrawings(String source) {
+  final fence = RegExp(r'^```mermaid[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$', multiLine: true);
+  var replaced = false;
+  final transformed = source.replaceAllMapped(fence, (match) {
+    try {
+      final board = mermaidBoard(parseMermaid(match.group(1)!));
+      final data = jsonEncode(boardDiagramData(board, titleOf: (ref) => ref));
+      replaced = true;
+      return '#tylog-board(json(bytes(${typstStringLiteral(data)})), page: none)';
+    } on MermaidParseError {
+      return match.group(0)!;
+    }
+  });
+  if (!replaced) return source;
+  return '#import "@preview/tylog-diagram:0.1.0": board as tylog-board\n$transformed';
+}

@@ -106,11 +106,17 @@ LayeredLayout layoutLayersRouted(
       positions[v.id] = TreePosition(x, y);
     }
   }
+  final pairs = {...graph.edges.values};
   for (final MapEntry(key: index, value: chain) in layered.chains.entries) {
     // Leave and enter each rank band straight, cross the gaps diagonally,
     // so a line never cuts through a neighbour of its own ends.
     // A loop-back edge runs beside the forward one instead of on top of it.
-    final shift = graph.back.contains(index) ? gapX / 4 : 0.0;
+    // A pair of opposite edges (a two-arrow loop) splits to both sides.
+    final (ea, eb) = graph.edges[index]!;
+    final twin = pairs.contains((eb, ea));
+    final shift = graph.back.contains(index)
+        ? gapX / 4
+        : (twin ? -gapX / 4 : 0.0);
     final points = <(double, double)>[];
     for (var k = 0; k < chain.length; k++) {
       final v = chain[k];

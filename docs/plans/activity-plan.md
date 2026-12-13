@@ -3395,8 +3395,12 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [x] DL.1 layered engine rewrite: source-order cycle breaking and ranks, dummy points for long edges, barycenter sweeps + transpose (best of 12), weighted least-squares placement (pool adjacent violators), unlinked nodes in a grid, BT/RL. Edges get bend points (`via` + `viaAt` in edge extra, `edgeRoute` in `edge_style.dart`, drawn and tapped by the whiteboard; a moved card falls back to a straight line)
 - [x] DL.2 layout rules in CI: `packages/tylog_core/test/diagram_layout_rules_test.dart` (no overlaps, no line through a box, no label on a box, crossing budget, start on top, forward edges, mind map order and grouping, parent between its children, 300-node timing); all of them fail on the old engine
 - [x] DL.3 frame `diagram_flowchart` (light and dark), `test/design/diagram_frames_test.dart`
-- [ ] DL.4 decision `{}` and stadium `([])` shapes: cards are all rectangles
-- [ ] DL.5 board print (Typst `tylog-diagram`) still draws straight lines; pass `via`
+- [x] DL.4 decision `{}` diamonds, stadium `([])` and circle outlines (card `extra.shape`, whiteboard `cardOutline`, print `outline`); diamond edges clip to the diamond; two-arrow loops split to both sides with `labelAt` 0.3 (FlowGroove user-flow test)
+- [x] DL.5 print: edges carry `via` (`boardDiagramData`), the package draws polylines; `board(..., page: none)` draws inside text, fit to width and 85% of the page height. `withMermaidDrawings` turns fences into drawings for Preview, the note PDF and `tylog export` (CLI copies the package to a temp `--package-path`)
+- [ ] DL.8 family tree in a note: board file or entity call; with the family tree thread
+- [ ] DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
+- [ ] DL.10 mind maps on both sides of the root (half the height, readable in print)
+- [ ] DL.11 user journey (`journey`) diagram type
 - [ ] DL.6 `subgraph` and `A & B` are refused by the parser
 - [ ] DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
 

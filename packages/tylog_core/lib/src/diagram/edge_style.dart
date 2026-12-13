@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../board.dart';
 import '../tree_layout.dart';
 
@@ -29,7 +31,12 @@ EdgeStyle edgeStyleOf(BoardEdge edge) {
   );
 }
 
-BoardEdge edgeWithStyle(BoardEdge edge, {String? head, String? tail, String? style}) {
+BoardEdge edgeWithStyle(
+  BoardEdge edge, {
+  String? head,
+  String? tail,
+  String? style,
+}) {
   const ends = {
     'none',
     'arrow',
@@ -43,8 +50,12 @@ BoardEdge edgeWithStyle(BoardEdge edge, {String? head, String? tail, String? sty
     'aggregate',
   };
   const styles = {'solid', 'dashed', 'dotted'};
-  if (head != null && !ends.contains(head)) throw ArgumentError.value(head, 'head');
-  if (tail != null && !ends.contains(tail)) throw ArgumentError.value(tail, 'tail');
+  if (head != null && !ends.contains(head)) {
+    throw ArgumentError.value(head, 'head');
+  }
+  if (tail != null && !ends.contains(tail)) {
+    throw ArgumentError.value(tail, 'tail');
+  }
   if (style != null && !styles.contains(style)) {
     throw ArgumentError.value(style, 'style');
   }
@@ -53,12 +64,7 @@ BoardEdge edgeWithStyle(BoardEdge edge, {String? head, String? tail, String? sty
     from: edge.from,
     to: edge.to,
     label: edge.label,
-    extra: {
-      ...edge.extra,
-      'head': ?head,
-      'tail': ?tail,
-      'style': ?style,
-    },
+    extra: {...edge.extra, 'head': ?head, 'tail': ?tail, 'style': ?style},
   );
 }
 
@@ -105,7 +111,14 @@ typedef EdgeBox = ({double x, double y, double w, double h});
 /// The line the board draws for [edge] between boxes [a] and [b]: from the
 /// border of [a] through the bend points to the border of [b]. Null when the
 /// boxes share a center. The whiteboard and the layout tests both use it.
-List<(double, double)>? edgeRoute(BoardEdge edge, EdgeBox a, EdgeBox b) {
+/// A card whose [cardShape] is `diamond` is clipped to the diamond.
+List<(double, double)>? edgeRoute(
+  BoardEdge edge,
+  EdgeBox a,
+  EdgeBox b, {
+  String? fromShape,
+  String? toShape,
+}) {
   final ca = (a.x + a.w / 2, a.y + a.h / 2);
   final cb = (b.x + b.w / 2, b.y + b.h / 2);
   final points = [ca, ...edgeViaPoints(edge, a.x, a.y, b.x, b.y), cb];
@@ -113,9 +126,14 @@ List<(double, double)>? edgeRoute(BoardEdge edge, EdgeBox a, EdgeBox b) {
     EdgeBox r,
     (double, double) c,
     (double, double) toward,
+    String? shape,
   ) {
     final dx = toward.$1 - c.$1;
     final dy = toward.$2 - c.$2;
+    if (shape == 'diamond' && r.w > 0 && r.h > 0) {
+      final t = 1 / (dx.abs() / (r.w / 2) + dy.abs() / (r.h / 2));
+      return t >= 1 ? toward : (c.$1 + dx * t, c.$2 + dy * t);
+    }
     final t = [
       if (dx.abs() > 1e-9) (r.w / 2) / dx.abs(),
       if (dy.abs() > 1e-9) (r.h / 2) / dy.abs(),
@@ -133,8 +151,8 @@ List<(double, double)>? edgeRoute(BoardEdge edge, EdgeBox a, EdgeBox b) {
       dist(points[points.length - 2], points.last) == 0) {
     return null;
   }
-  final tail = border(a, ca, points[1]);
-  final tip = border(b, cb, points[points.length - 2]);
+  final tail = border(a, ca, points[1], fromShape);
+  final tip = border(b, cb, points[points.length - 2], toShape);
   points[0] = tail;
   points[points.length - 1] = tip;
   // A bend point on a card's border repeats the clipped end.
@@ -148,9 +166,46 @@ List<(double, double)>? edgeRoute(BoardEdge edge, EdgeBox a, EdgeBox b) {
   return points;
 }
 
+/// The outline a card is drawn with: `diamond`, `stadium`, `circle`, `round`, or null (box).
+String? cardShape(BoardCard card) => switch (card.extra['shape']) {
+  final String s
+      when const {'diamond', 'stadium', 'circle', 'round'}.contains(s) =>
+    s,
+  _ => null,
+};
+
 EdgeBox edgeBoxOf(BoardCard card) => (
   x: card.x.toDouble(),
   y: card.y.toDouble(),
   w: card.w.toDouble(),
   h: card.h.toDouble(),
 );
+
+/// Where an edge's label sits: [at] of the way along the longest part of
+/// [route] (the gap the line crosses, clear of the boxes at its ends).
+(double, double) routeMidpoint(
+  List<(double, double)> route, {
+  double at = 0.5,
+}) {
+  var best = 0;
+  var bestLength = -1.0;
+  for (var i = 0; i + 1 < route.length; i++) {
+    final dx = route[i + 1].$1 - route[i].$1;
+    final dy = route[i + 1].$2 - route[i].$2;
+    final l = math.sqrt(dx * dx + dy * dy);
+    if (l > bestLength + 0.5) {
+      best = i;
+      bestLength = l;
+    }
+  }
+  final a = route[best];
+  final b = route[best + 1];
+  return (a.$1 + (b.$1 - a.$1) * at, a.$2 + (b.$2 - a.$2) * at);
+}
+
+/// How far along its line an edge's label sits: 0.5, or `labelAt` from the
+/// edge's extra (the two arrows of a loop put theirs apart).
+double edgeLabelAt(BoardEdge edge) => switch (edge.extra['labelAt']) {
+  final num v when v > 0 && v < 1 => v.toDouble(),
+  _ => 0.5,
+};

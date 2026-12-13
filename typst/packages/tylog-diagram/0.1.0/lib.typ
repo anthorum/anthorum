@@ -18,9 +18,7 @@
     by-id.insert(n.at("id"), n)
   }
 
-  // `set page` must sit in the same block as the drawing: a set rule inside an `if` ends with the `if`.
-  set page(width: fit.width, height: fit.height, margin: 28pt) if page-option == auto
-  scale(fit.scale * 100%, origin: top + left, reflow: true, box(
+  let drawing = box(
     width: (b.x1 - b.x0) * 1pt,
     height: (b.y1 - b.y0) * 1pt,
     move(dx: -b.x0 * 1pt, dy: -b.y0 * 1pt, [
@@ -28,5 +26,21 @@
       #for e in edges { draw-edge(e, by-id) }
       #for n in nodes { draw-node(n) }
     ]),
-  ))
+  )
+  // `page: none` draws inside the text (a note or report), shrunk to the
+  // text width; otherwise the board gets a page of its own.
+  if page-option == none {
+    // Also shrunk to 85% of the page height, so a tall diagram fits one page.
+    layout(size => {
+      let s = calc.min(1.0, size.width / ((b.x1 - b.x0) * 1pt))
+      if size.height.to-absolute() < 1e5pt {
+        s = calc.min(s, 0.85 * size.height / ((b.y1 - b.y0) * 1pt))
+      }
+      block(breakable: false, scale(s * 100%, origin: top + left, reflow: true, drawing))
+    })
+  } else {
+    // `set page` must sit in the same block as the drawing: a set rule inside an `if` ends with the `if`.
+    set page(width: fit.width, height: fit.height, margin: 28pt) if page-option == auto
+    scale(fit.scale * 100%, origin: top + left, reflow: true, drawing)
+  }
 }

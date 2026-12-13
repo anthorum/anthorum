@@ -12,6 +12,8 @@
   #assert.eq(type(draw-edge((from: "a", to: "b", label: "", head: "crow-many", tail: "zero-one", style: "solid"), by-id)), content)
   #assert.eq(type(draw-edge((from: "a", to: "b", label: "", head: "inherit", tail: "none", style: "solid"), by-id)), content)
   #assert.eq(type(draw-edge((from: "a", to: "p", label: "", head: "arrow", tail: "none", style: "solid"), by-id)), content)
+  #assert.eq(type(draw-edge((from: "a", to: "b", label: "bent", head: "arrow", tail: "none", style: "solid", via: ((50, 120), (300, 120))), by-id)), content)
+  #assert.eq(type(draw-edge((from: "a", to: "b", label: "", head: "arrow", tail: "none", style: "dashed", via: ((50, 50),)), by-id)), content)
   #assert.eq(draw-edge((from: "zz", to: "b", label: "", head: "arrow", tail: "none", style: "solid"), by-id), [])
   #assert.eq(draw-edge((from: "a", to: "a", label: "", head: "arrow", tail: "none", style: "solid"), by-id), [])
 ]

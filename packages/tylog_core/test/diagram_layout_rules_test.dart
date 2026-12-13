@@ -1,5 +1,7 @@
 // Layout rules for generated diagrams (flowchart, mind map, ER): what a user
 // expects to see, checked on the board geometry the whiteboard draws.
+import 'dart:math' as math;
+
 import 'package:test/test.dart';
 import 'package:tylog_core/tylog_core.dart';
 
@@ -62,7 +64,14 @@ class _Drawn {
       boxes[c.id] = edgeBoxOf(c);
     }
     for (final e in board.edges) {
-      routes[e.id] = edgeRoute(e, boxes[e.from]!, boxes[e.to]!)!;
+      final shapes = {for (final c in board.cards) c.id: cardShape(c)};
+      routes[e.id] = edgeRoute(
+        e,
+        boxes[e.from]!,
+        boxes[e.to]!,
+        fromShape: shapes[e.from],
+        toShape: shapes[e.to],
+      )!;
     }
   }
   final Board board;
@@ -111,18 +120,30 @@ class _Drawn {
     return n;
   }
 
+  /// Two edge labels that cover each other.
+  List<String> labelsOnLabels() {
+    final boxes = <(String, EdgeBox)>[];
+    for (final e in board.edges) {
+      if (e.label.isEmpty) continue;
+      final mid = routeMidpoint(routes[e.id]!, at: edgeLabelAt(e));
+      final w = 7.0 * e.label.length + 8;
+      boxes.add((e.label, (x: mid.$1 - w / 2, y: mid.$2 - 9, w: w, h: 18.0)));
+    }
+    return [
+      for (var i = 0; i < boxes.length; i++)
+        for (var j = i + 1; j < boxes.length; j++)
+          if (_boxesOverlap(boxes[i].$2, boxes[j].$2, 0))
+            '${boxes[i].$1} / ${boxes[j].$1}',
+    ];
+  }
+
   /// Edge labels (drawn at the middle of the route) that sit on a card.
   List<String> labelsOnCards() {
     final hits = <String>[];
     for (final e in board.edges) {
       if (e.label.isEmpty) continue;
       final r = routes[e.id]!;
-      final mid = r.length.isEven
-          ? (
-              (r[r.length ~/ 2 - 1].$1 + r[r.length ~/ 2].$1) / 2,
-              (r[r.length ~/ 2 - 1].$2 + r[r.length ~/ 2].$2) / 2,
-            )
-          : r[r.length ~/ 2];
+      final mid = routeMidpoint(r, at: edgeLabelAt(e));
       final w = 7.0 * e.label.length + 8;
       final label = (x: mid.$1 - w / 2, y: mid.$2 - 9, w: w, h: 18.0);
       for (final c in board.cards) {
@@ -143,7 +164,50 @@ const _crossingBudget = <String, int>{
   'flow_triage': 0,
   'mindmap_thesis': 0,
   'er_lab': 0,
+  'flow_host_loop': 0,
 };
+
+/// Edges that close a loop, so they point back up.
+const _loopsBack = <String, int>{
+  'flow_login': 1,
+  'flow_triage': 1,
+  'flow_pipeline_lr': 1,
+  'flow_host_loop': 2,
+};
+
+double _pointSegment(P p, P a, P b) {
+  final dx = b.$1 - a.$1, dy = b.$2 - a.$2;
+  final len = dx * dx + dy * dy;
+  var t = len == 0 ? 0.0 : ((p.$1 - a.$1) * dx + (p.$2 - a.$2) * dy) / len;
+  t = t.clamp(0.0, 1.0);
+  final x = a.$1 + dx * t - p.$1, y = a.$2 + dy * t - p.$2;
+  return math.sqrt(x * x + y * y);
+}
+
+/// Closest approach of the middle parts of two routes (ends excluded).
+double _routeGap(List<P> a, List<P> b) {
+  var best = double.infinity;
+  List<P> inner(List<P> r) {
+    final out = <P>[];
+    for (var i = 0; i + 1 < r.length; i++) {
+      for (var k = 1; k < 10; k++) {
+        out.add((
+          r[i].$1 + (r[i + 1].$1 - r[i].$1) * k / 10,
+          r[i].$2 + (r[i + 1].$2 - r[i].$2) * k / 10,
+        ));
+      }
+    }
+    return out;
+  }
+
+  for (final p in inner(a)) {
+    for (var i = 0; i + 1 < b.length; i++) {
+      final d = _pointSegment(p, b[i], b[i + 1]);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
 
 void main() {
   for (final MapEntry(key: name, value: source) in allMermaidSamples.entries) {
@@ -165,6 +229,10 @@ void main() {
         'no label sits on a box',
         () => expect(drawn.labelsOnCards(), isEmpty),
       );
+      test(
+        'no label covers another',
+        () => expect(drawn.labelsOnLabels(), isEmpty),
+      );
       test('lines cross at most the budget', () {
         expect(drawn.crossings(), lessThanOrEqualTo(_crossingBudget[name]!));
       });
@@ -185,6 +253,36 @@ void main() {
           );
         }
       });
+      test('the two arrows of a loop stay apart', () {
+        for (final e in diagram.edges) {
+          final twins = diagram.edges.where(
+            (t) => t.from == e.to && t.to == e.from,
+          );
+          for (final t in twins) {
+            final a = drawn.board.edges[diagram.edges.indexOf(e)];
+            final b = drawn.board.edges[diagram.edges.indexOf(t)];
+            expect(
+              _routeGap(drawn.routes[a.id]!, drawn.routes[b.id]!),
+              greaterThanOrEqualTo(20),
+              reason: '${e.from} <-> ${e.to}',
+            );
+          }
+        }
+      });
+      test('decisions are diamonds, start and end stadiums', () {
+        for (final n in diagram.nodes) {
+          final card = drawn.board.cards.firstWhere((c) => c.id == n.id);
+          final want = switch (n.shape) {
+            'diamond' || 'stadium' || 'circle' || 'round' => n.shape,
+            _ => null,
+          };
+          expect(
+            cardShape(card),
+            diagram.kind == 'er' ? null : want,
+            reason: n.label,
+          );
+        }
+      });
       test('most edges point forward', () {
         // Only loop-back edges may point back; a DAG sample has none.
         final backward = [
@@ -193,13 +291,7 @@ void main() {
         ];
         expect(
           backward.length,
-          lessThanOrEqualTo(
-            name == 'flow_login' ||
-                    name == 'flow_triage' ||
-                    name == 'flow_pipeline_lr'
-                ? 1
-                : 0,
-          ),
+          lessThanOrEqualTo(_loopsBack[name] ?? 0),
           reason: '$backward',
         );
       });

@@ -51,6 +51,19 @@ flowchart TD
 ''',
 };
 
+/// The FlowGroove "Waiting for the host" loop: two opposite arrows.
+const flowLoopSample = <String, String>{
+  'flow_host_loop': '''
+flowchart TD
+  Join([Join session]) --> Wait[Waiting for the host]
+  Wait -->|Host starts| Live[Live session]
+  Live -->|Host pauses| Wait
+  Live --> Leave{Leave?}
+  Leave -->|Yes| End([Done])
+  Leave -->|No| Live
+''',
+};
+
 const mindmapSamples = <String, String>{
   'mindmap_thesis': '''
 mindmap
@@ -104,6 +117,7 @@ erDiagram
 
 const allMermaidSamples = {
   ...flowchartSamples,
+  ...flowLoopSample,
   ...mindmapSamples,
   ...erSamples,
 };
