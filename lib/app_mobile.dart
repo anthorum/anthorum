@@ -123,6 +123,8 @@ import 'package:tylog_core/tylog_core.dart'
         GitHubRepoRef,
         RepoFileMention,
         RepoPathIndex,
+        parseGitHubRepo,
+        repoNodePrefix,
         repoOfProperties,
         withMermaidDrawings;
 import 'widgets/repo_map_view.dart';
@@ -3231,6 +3233,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   for (final m in named)
                     if (m.repo == repo) m,
                 ],
+                currentNote,
               ),
             Expanded(child: documentContent),
           ],

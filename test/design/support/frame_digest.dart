@@ -106,6 +106,8 @@ FrameDigest frameDigest(Map<String, Object?> spec) {
       } else if (type == 'text') {
         add(node['v'],
             style: node['style'] as String?, color: node['color'] as String?);
+      } else if (type == 'segmented' && node['labels'] == false) {
+        // Icon-only: the items name the tooltips, not visible text.
       } else {
         add(node[key],
             style: type == 'appbar' && key == 'v' ? 'titleLarge' : null,

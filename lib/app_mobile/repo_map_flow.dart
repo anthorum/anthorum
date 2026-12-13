@@ -31,29 +31,31 @@ extension _RepoMapFlow on _HomeScreenState {
 
   /// A strip above a note that names files of a mapped repository by path,
   /// opening the map with those files listed first.
-  Widget _namedFilesStrip(GitHubRepoRef repo, List<RepoFileMention> named) =>
-      Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: kSpace12),
-          child: TextButton.icon(
-            key: ValueKey('note-named-files-${repo.slug}'),
-            onPressed: () => unawaited(_openRepoMap(repo, named: named)),
-            icon: const Icon(
-              Icons.insert_drive_file_outlined,
-              size: kIconSmall,
-            ),
-            label: Text(
-              'Names ${named.length} ${named.length == 1 ? 'file' : 'files'} '
-              'in ${repo.slug}',
-            ),
-          ),
+  Widget _namedFilesStrip(
+    GitHubRepoRef repo,
+    List<RepoFileMention> named,
+    NoteRef note,
+  ) => Align(
+    alignment: Alignment.centerLeft,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: kSpace12),
+      child: TextButton.icon(
+        key: ValueKey('note-named-files-${repo.slug}'),
+        onPressed: () =>
+            unawaited(_openRepoMap(repo, named: named, namedBy: note)),
+        icon: const Icon(Icons.insert_drive_file_outlined, size: kIconSmall),
+        label: Text(
+          'Names ${named.length} ${named.length == 1 ? 'file' : 'files'} '
+          'in ${repo.slug}',
         ),
-      );
+      ),
+    ),
+  );
 
   Future<void> _openRepoMap(
     GitHubRepoRef repo, {
     List<RepoFileMention> named = const [],
+    NoteRef? namedBy,
   }) async {
     final v = vault;
     if (v == null) return;
@@ -68,6 +70,7 @@ extension _RepoMapFlow on _HomeScreenState {
             map: saved,
             notes: notesAboutRepo(index?.notes ?? const [], repo),
             named: named,
+            namedBy: namedBy,
             onOpenUrl: _openUrl,
             onOpenNote: (note) {
               Navigator.pop(context);

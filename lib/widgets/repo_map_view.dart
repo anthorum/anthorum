@@ -3,12 +3,13 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:tylog_core/tylog_core.dart';
 
+import '../graph.dart';
 import 'constants.dart';
 import 'loading.dart';
+import 'repo_map_graph.dart';
 
-/// The area map draws at most this many areas; more become a list only
-/// (node-link reads worse than a list past a few dozen nodes, Ghoniem 2005).
-const repoMapMaxDrawnAreas = 24;
+/// Height of the area graph on the map page.
+const repoMapGraphHeight = 420.0;
 
 /// Files listed per area before "Show all".
 const _filesPerArea = 40;
@@ -26,6 +27,7 @@ class RepoMapView extends StatefulWidget {
     this.notes = const [],
     this.onOpenNote,
     this.named = const [],
+    this.namedBy,
   });
 
   final GitHubRepoRef repo;
@@ -44,6 +46,9 @@ class RepoMapView extends StatefulWidget {
   /// Files of this repository that the note it was opened from names.
   final List<RepoFileMention> named;
 
+  /// The note that names [named]; drawn in the graph, linked to its files.
+  final NoteRef? namedBy;
+
   @override
   State<RepoMapView> createState() => _RepoMapViewState();
 }
@@ -54,6 +59,12 @@ class _RepoMapViewState extends State<RepoMapView> {
   String? _error;
   String? _selected;
   final _showAll = <String>{};
+
+  /// Graph nodes opened in place: groups show their areas, areas their files.
+  final _expanded = <String>{};
+
+  /// Areas drawn as layers (the diagram) instead of the graph.
+  bool _layers = false;
 
   Future<void> _update() async {
     setState(() {
@@ -191,7 +202,6 @@ class _RepoMapViewState extends State<RepoMapView> {
     final commit = map.commit == null
         ? 'unpinned'
         : map.commit!.substring(0, math.min(7, map.commit!.length));
-    final drawn = map.areas.length <= repoMapMaxDrawnAreas;
     final files = <String, List<RepoFile>>{};
     for (final f in map.files) {
       (files[f.area] ??= []).add(f);
@@ -222,22 +232,82 @@ class _RepoMapViewState extends State<RepoMapView> {
           ),
         ),
       const SizedBox(height: kSpace12),
-      Text('Areas', style: theme.textTheme.titleMedium),
+      Row(
+        children: [
+          Expanded(child: Text('Areas', style: theme.textTheme.titleMedium)),
+          if (map.areas.length > 1)
+            SegmentedButton<bool>(
+              key: const Key('repo-map-view-switch'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: false,
+                  icon: Icon(Icons.hub_outlined),
+                  tooltip: 'Graph',
+                ),
+                ButtonSegment(
+                  value: true,
+                  icon: Icon(Icons.account_tree_outlined),
+                  tooltip: 'Layers',
+                ),
+              ],
+              selected: {_layers},
+              onSelectionChanged: (v) => setState(() => _layers = v.first),
+            ),
+        ],
+      ),
       Text(
-        drawn
-            ? 'Folders sized by files; a line means one area imports the other. '
-                  'Tap an area to list its files.'
-            : '${map.areas.length} areas: too many to draw, listed below.',
+        _layers
+            ? 'Each area sits above the areas it imports: entry points on '
+                  'top, foundations at the bottom. Tap an area for its files.'
+            : 'Folders sized by files; a line means one area imports the '
+                  'other. Smaller folders are grouped. Tap a node, then Open '
+                  'to expand it (a group into its areas, an area into its '
+                  'most imported files).',
         style: theme.textTheme.bodySmall,
       ),
-      if (drawn && map.areas.length > 1)
+      if (map.areas.length > 1)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: kSpace8),
-          child: RepoAreaGraph(
-            map: map,
-            selected: _selected,
-            onSelect: (id) =>
-                setState(() => _selected = _selected == id ? null : id),
+          child: SizedBox(
+            key: Key(_layers ? 'repo-area-layers' : 'repo-area-graph'),
+            height: repoMapGraphHeight,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.all(
+                Radius.circular(kRadiusMedium),
+              ),
+              child: ColoredBox(
+                color: theme.colorScheme.surfaceContainerLow,
+                child: _layers
+                    ? RepoLayersView(
+                        layers: repoLayers(map),
+                        selected: _selected == null
+                            ? null
+                            : '$repoGraphArea$_selected',
+                        onTap: (id) => setState(() {
+                          if (id.startsWith(repoGraphArea)) {
+                            final area = id.substring(repoGraphArea.length);
+                            _selected = _selected == area ? null : area;
+                          } else {
+                            // A folded group opens in the graph.
+                            _layers = false;
+                            _expanded.add(id);
+                          }
+                        }),
+                      )
+                    : GraphView(
+                        graph: repoMapGraph(
+                          map,
+                          _expanded,
+                          notes: widget.notes,
+                          namedBy: widget.namedBy,
+                          named: [for (final m in widget.named) m.path],
+                        ),
+                        currentPath: widget.namedBy?.path,
+                        onOpenPath: (id) => _openGraphNode(map, id),
+                      ),
+              ),
+            ),
           ),
         ),
       for (final area in map.areas)
@@ -263,6 +333,33 @@ class _RepoMapViewState extends State<RepoMapView> {
         ),
       ),
     ];
+  }
+
+  /// Open on a graph node: a group or area expands (or folds back), a file
+  /// opens on GitHub at the pinned commit.
+  void _openGraphNode(RepoMap map, String id) {
+    if (id.startsWith(repoGraphFile)) {
+      widget.onOpenUrl(_blob(map, id.substring(repoGraphFile.length)));
+      return;
+    }
+    if (id.startsWith(repoGraphRepo)) {
+      widget.onOpenUrl('${widget.repo.url}/tree/${map.commit ?? 'HEAD'}');
+      return;
+    }
+    if (!id.startsWith(repoGraphArea) && !id.startsWith(repoGraphGroup)) {
+      final note = [
+        ...widget.notes,
+        ?widget.namedBy,
+      ].where((n) => n.path == id).firstOrNull;
+      if (note != null) widget.onOpenNote?.call(note);
+      return;
+    }
+    setState(() {
+      if (!_expanded.remove(id)) _expanded.add(id);
+      if (id.startsWith(repoGraphArea)) {
+        _selected = id.substring(repoGraphArea.length);
+      }
+    });
   }
 
   /// Line, importers and first names of a named file, from the map.
@@ -396,148 +493,131 @@ class _RepoMapViewState extends State<RepoMapView> {
   }
 }
 
-/// The areas of one repository as nodes on a circle (in map order, so the same
-/// map always draws the same picture), with a line where one area imports
-/// another. Node area follows file count, line width the number of importing
-/// files.
-class RepoAreaGraph extends StatelessWidget {
-  const RepoAreaGraph({
+/// The layers diagram: area boxes placed by the diagram engine's layered
+/// layout, an arrow from each area to the areas it imports. Pans and zooms.
+class RepoLayersView extends StatelessWidget {
+  const RepoLayersView({
     super.key,
-    required this.map,
-    required this.onSelect,
+    required this.layers,
+    required this.onTap,
     this.selected,
-    this.height = 300,
   });
-  final RepoMap map;
-  final String? selected;
-  final void Function(String area) onSelect;
-  final double height;
 
-  static List<Offset> positions(int count, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = math.max(0.0, math.min(size.width, size.height) / 2 - 36);
-    return [
-      for (var i = 0; i < count; i++)
-        count == 1
-            ? center
-            : center +
-                  Offset(
-                    radius * math.cos(-math.pi / 2 + 2 * math.pi * i / count),
-                    radius * math.sin(-math.pi / 2 + 2 * math.pi * i / count),
-                  ),
-    ];
-  }
+  final RepoLayers layers;
+  final ValueChanged<String> onTap;
+  final String? selected;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, height);
-        final points = positions(map.areas.length, size);
-        return GestureDetector(
-          key: const Key('repo-area-graph'),
-          onTapUp: (details) {
-            var best = -1;
-            var bestDistance = 40.0;
-            for (var i = 0; i < points.length; i++) {
-              final d = (points[i] - details.localPosition).distance;
-              if (d < bestDistance) {
-                best = i;
-                bestDistance = d;
-              }
-            }
-            if (best >= 0) onSelect(map.areas[best].id);
-          },
-          child: CustomPaint(
-            size: size,
-            painter: _AreaPainter(
-              map: map,
-              points: points,
-              selected: selected,
-              scheme: Theme.of(context).colorScheme,
-              textStyle:
-                  Theme.of(context).textTheme.labelSmall ?? const TextStyle(),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return InteractiveViewer(
+      constrained: false,
+      minScale: 0.3,
+      maxScale: 2.5,
+      boundaryMargin: const EdgeInsets.all(kSpace24),
+      child: SizedBox(
+        width: layers.width,
+        height: layers.height,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _LayersPainter(layers, scheme.outline),
+              ),
             ),
-          ),
-        );
-      },
-    ),
-  );
+            for (final box in layers.boxes)
+              Positioned(
+                left: box.rect.$1,
+                top: box.rect.$2,
+                width: box.rect.$3,
+                height: box.rect.$4,
+                child: Material(
+                  key: ValueKey('repo-layer-${box.id}'),
+                  color: box.id == selected
+                      ? scheme.primaryContainer
+                      : box.id.startsWith(repoGraphGroup)
+                      ? scheme.surfaceContainerHigh
+                      : scheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(kSpace8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(kSpace8),
+                    onTap: () => onTap(box.id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            box.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelMedium,
+                          ),
+                          Text(
+                            '${box.files} ${box.files == 1 ? 'file' : 'files'}',
+                            style: text.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _AreaPainter extends CustomPainter {
-  _AreaPainter({
-    required this.map,
-    required this.points,
-    required this.selected,
-    required this.scheme,
-    required this.textStyle,
-  });
-  final RepoMap map;
-  final List<Offset> points;
-  final String? selected;
-  final ColorScheme scheme;
-  final TextStyle textStyle;
+class _LayersPainter extends CustomPainter {
+  _LayersPainter(this.layers, this.color);
+  final RepoLayers layers;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final index = {
-      for (var i = 0; i < map.areas.length; i++) map.areas[i].id: i,
+    final rects = {
+      for (final b in layers.boxes)
+        b.id: Rect.fromLTWH(b.rect.$1, b.rect.$2, b.rect.$3, b.rect.$4),
     };
-    final most = map.areas.fold(1, (m, a) => math.max(m, a.files));
-    double radius(RepoArea a) => 6 + 16 * math.sqrt(a.files / most);
-    for (final edge in map.areaEdges) {
-      final from = index[edge.from], to = index[edge.to];
-      if (from == null || to == null) continue;
-      final lit =
-          selected == null || selected == edge.from || selected == edge.to;
-      canvas.drawLine(
-        points[from],
-        points[to],
-        Paint()
-          ..color = (lit ? scheme.primary : scheme.outlineVariant).withValues(
-            alpha: lit ? 0.55 : 0.25,
-          )
-          ..strokeWidth = 1 + math.log(edge.count) / math.ln2 * 0.8,
-      );
-    }
-    for (var i = 0; i < map.areas.length; i++) {
-      final area = map.areas[i];
-      final isSelected = area.id == selected;
-      canvas.drawCircle(
-        points[i],
-        radius(area),
-        Paint()
-          ..color = isSelected ? scheme.primary : scheme.secondaryContainer,
-      );
-      canvas.drawCircle(
-        points[i],
-        radius(area),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..color = scheme.outline,
-      );
-      final label = TextPainter(
-        text: TextSpan(
-          text: area.id,
-          style: textStyle.copyWith(
-            color: scheme.onSurface,
-            fontWeight: isSelected ? FontWeight.bold : null,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-        ellipsis: '…',
-      )..layout(maxWidth: 120);
-      label.paint(
-        canvas,
-        points[i] + Offset(-label.width / 2, radius(area) + 2),
-      );
+    for (final (from, to, count) in layers.edges) {
+      final a = rects[from], b = rects[to];
+      if (a == null || b == null) continue;
+      final down = b.center.dy >= a.center.dy;
+      final start = down ? a.bottomCenter : a.topCenter;
+      final end = down ? b.topCenter : b.bottomCenter;
+      final paint = Paint()
+        ..color = color.withValues(alpha: 0.7)
+        ..strokeWidth = 1 + math.min(3.0, math.log(count + 1) / math.ln2 / 2)
+        ..style = PaintingStyle.stroke;
+      canvas.drawLine(start, end, paint);
+      final dir = (end - start);
+      final len = dir.distance;
+      if (len == 0) continue;
+      final unit = dir / len;
+      final normal = Offset(-unit.dy, unit.dx);
+      final tip = end;
+      final path = Path()
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo(
+          (tip - unit * 8 + normal * 4).dx,
+          (tip - unit * 8 + normal * 4).dy,
+        )
+        ..lineTo(
+          (tip - unit * 8 - normal * 4).dx,
+          (tip - unit * 8 - normal * 4).dy,
+        )
+        ..close();
+      canvas.drawPath(path, Paint()..color = color);
     }
   }
 
   @override
-  bool shouldRepaint(_AreaPainter old) =>
-      old.map != map || old.selected != selected || old.scheme != scheme;
+  bool shouldRepaint(_LayersPainter old) =>
+      old.layers != layers || old.color != color;
 }
