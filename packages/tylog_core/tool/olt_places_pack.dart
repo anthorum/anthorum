@@ -53,7 +53,9 @@ void main(List<String> args) {
     notes[id] = NoteMetadataDraft(
       id: id,
       title: '${place['name']}',
-      kind: place['kind'] == 'storage' ? 'storage' : 'room',
+      kind: place['kind'] == 'storage'
+          ? 'storage'
+          : _kindOf('${place['name']}') ?? 'room',
       properties: {
         'part_of': [
           place['parent_id'] == null
