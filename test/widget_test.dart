@@ -581,7 +581,7 @@ void main() {
       home.workspace.notifyListeners();
       await tester.pumpAndSettle();
       if (fromSearch) {
-        await tester.tap(find.text('Search').last);
+        await tester.tap(find.byKey(const Key('page-header-search')));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.widgetWithText(
@@ -892,12 +892,13 @@ void main() {
           'Graph',
           'Review',
           'Processing',
+          // Problems left Search's menu when Search joined Library.
+          'Problems',
         ],
       );
       for (final label in [
         'Audio',
         'Maintenance',
-        'Problems',
         'Rebuild index',
         'Relink vault',
         'Semantic search',
@@ -1965,7 +1966,7 @@ void main() {
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(_FailingStorage());
     home.workspace.index = null;
-    await tester.tap(find.text('Search').last);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsOneWidget);
     expect(home.workspace.index, isNull);
@@ -1982,7 +1983,7 @@ void main() {
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(_FailingStorage());
     home.workspace.index = null;
-    await tester.tap(find.text('Search').last);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'coldtag');
     await tester.pump(const Duration(milliseconds: 400));
@@ -2020,7 +2021,7 @@ void main() {
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(_FailingStorage());
-    await tester.tap(find.text('Search').last);
+    await tester.tap(find.byKey(const Key('page-header-search')));
     await tester.pumpAndSettle();
     final route = tester.widget<KnowledgeScreen>(find.byType(KnowledgeScreen));
     expect(route.vectorSearch, isNotNull);
@@ -2054,7 +2055,9 @@ void main() {
     expect(find.text('Save'), findsNothing);
     expect(find.byTooltip('Save'), findsNothing);
     expect(find.byTooltip('Graph'), findsNothing);
-    expect(find.text('Search'), findsOneWidget);
+    // Search is a top-bar icon now (part of Library), not a nav item.
+    expect(find.text('Search'), findsNothing);
+    expect(find.byKey(const Key('page-header-search')), findsOneWidget);
     expect(find.byTooltip('View mode'), findsOneWidget);
     expect(find.text('More'), findsOneWidget);
     expect(find.byType(Drawer), findsNothing);
@@ -3239,7 +3242,7 @@ void main() {
       final Future<void> rebuild = controller.rebuildIndex();
       await tester.pump();
       expect(controller.rebuilding, isTrue);
-      await tester.tap(find.text('Search').last);
+      await tester.tap(find.byKey(const Key('page-header-search')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
@@ -3950,7 +3953,11 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: _knowledgeScreen()));
 
     expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
-    expect(find.byTooltip('Knowledge sections'), findsOneWidget);
+    // Problems opens from More now; Search has no section menu.
+    expect(find.byTooltip('Knowledge sections'), findsNothing);
+    for (final shelf in ['Notes', 'Articles', 'Screenshots', 'Tasks']) {
+      expect(find.byKey(ValueKey('search-kind-$shelf')), findsOneWidget);
+    }
   });
 
   testWidgets('knowledge search fits a phone-width screen', (tester) async {

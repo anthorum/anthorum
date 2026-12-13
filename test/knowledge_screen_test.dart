@@ -759,8 +759,9 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'read');
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
+    // Shelf chips (Notes, Articles…) come first; one tag suggestion follows.
     final suggestions = find.byType(LibraryFilterChip);
-    expect(suggestions, findsOneWidget);
+    expect(suggestions, findsNWidgets(6));
     expect(
       find.byType(ChoiceChip),
       findsNWidgets(suggestions.evaluate().length),
