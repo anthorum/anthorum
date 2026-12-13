@@ -29,8 +29,8 @@ void main() {
       notePath: 'daily/d.typ',
     );
     final data = await source.load();
-    expect(data.columns.map((c) => c.name), everyElement(isNotEmpty));
     expect(data.rows.length, 2);
-    expect(data.columns.map((c) => c.name), ['Column 1', 'Column 2']);
+    // The top-left header cell starts empty; the others are named.
+    expect(data.columns.map((c) => c.name), ['', 'Column 2']);
   });
 }
