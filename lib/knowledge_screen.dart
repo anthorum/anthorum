@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/app_icons.dart';
+import 'widgets/loading.dart';
 import 'widgets/primary_nav.dart';
 import 'widgets/entity_tree.dart';
 import 'models.dart';
@@ -820,10 +821,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             // A blank list read as a frozen app; say that work is running.
             return const ListTile(
               key: ValueKey('search-pending'),
-              leading: SizedBox.square(
-                dimension: kSpace16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              leading: LoadingIndicator(size: kSpace16, strokeWidth: 2),
               title: Text('Searching…'),
             );
           }
