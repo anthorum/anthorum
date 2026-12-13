@@ -3,6 +3,21 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## 0.38.5+211
+
+### Added
+
+- Agent memory, read only (ADR 0009). Connected agents get a `recall` tool: before working on a repository they see the decisions you accepted, each with its reason and its sources checked against the saved repo map (`same` when the cited code is byte-identical to when you decided, `changed` when it needs re-checking, `missing` when a cited file, declaration or note is gone), the repository's decision records (ADRs), matching notes and the repo overview.
+- `tylog facts <vault> add "<decision>" --reason … --cite owner/name:path#declaration` records a decision; `tylog facts <vault> accept|retract|supersede <id>` decides on one, and `tylog recall` answers like the agent tool. Every decision is stored with a hash of its exact text and sources, so an edit takes it out of memory until you accept it again. Agents cannot write or accept decisions, and nothing expires by age.
+
+### Fixed
+
+- The GitHub push outbox no longer fails when a push finishes while the queue is being read.
+
+### Changed
+
+- Repo maps store a content hash per file, so "Since <commit>" also counts files whose code changed without changing their size, names or imports. Maps rebuild once on the next Update.
+
 ## 0.38.4+210
 
 ### Changed
