@@ -8,6 +8,9 @@ Board mermaidBoard(
   String id = 'mermaid',
   String title = 'Mermaid',
 }) {
+  if (diagram.kind == 'journey') {
+    return journeyBoard(diagram, id: id, title: title);
+  }
   final isEr = diagram.kind == 'er';
   final sizes = <String, (double, double)>{};
   for (final node in diagram.nodes) {
@@ -92,6 +95,105 @@ Board mermaidBoard(
                 positions[diagram.edges[i].to]!,
               ),
           },
+        ),
+    ],
+  );
+}
+
+/// Card colour per journey score, 1 (bad, red) to 5 (good, green).
+const journeyScoreColors = {
+  1: '#c62828',
+  2: '#ef6c00',
+  3: '#f9a825',
+  4: '#7cb342',
+  5: '#2e7d32',
+};
+
+/// A user journey as a board: one frame per section, side by side; inside,
+/// one column per step, left to right, each step's card as high as its score
+/// (5 at the top, 1 at the bottom), and a line through the steps in order,
+/// so the board reads as the mood of the journey.
+Board journeyBoard(
+  MermaidDiagram diagram, {
+  String id = 'mermaid',
+  String title = 'Mermaid',
+}) {
+  const header = 40.0;
+  const pad = 16.0;
+  const gap = 24.0;
+  const step = 72.0; // height per score point
+  const cardH = 64.0;
+  var colW = 120.0;
+  for (final node in diagram.nodes) {
+    final actors = (diagram.members[node.id] ?? const <String>[]).join(', ');
+    final longest = [
+      node.label.length,
+      actors.length + 6,
+    ].reduce((a, b) => a > b ? a : b);
+    final w = (8.0 * longest + 24).clamp(120.0, 240.0);
+    if (w > colW) colW = w;
+  }
+  final frameH = header + 4 * step + cardH + pad;
+  final cards = <BoardCard>[];
+  final frames = <BoardFrame>[];
+  var x = 0.0;
+  var i = 0;
+  while (i < diagram.nodes.length) {
+    final name = diagram.sections[diagram.nodes[i].id] ?? '';
+    final start = x;
+    x += pad;
+    final frameId = 'section${frames.length}';
+    while (i < diagram.nodes.length &&
+        (diagram.sections[diagram.nodes[i].id] ?? '') == name) {
+      final node = diagram.nodes[i];
+      final score = diagram.scores[node.id] ?? 3;
+      final actors = diagram.members[node.id] ?? const <String>[];
+      cards.add(
+        BoardCard(
+          id: node.id,
+          type: 'note',
+          text: [
+            node.label,
+            ['$score/5', if (actors.isNotEmpty) actors.join(', ')].join(' · '),
+          ].join('\n'),
+          x: x,
+          y: header + (5 - score) * step,
+          w: colW,
+          h: cardH,
+          color: journeyScoreColors[score],
+          frame: frameId,
+          extra: {'score': score, 'actors': actors},
+        ),
+      );
+      x += colW + gap;
+      i++;
+    }
+    x += pad - gap;
+    frames.add(
+      BoardFrame(
+        id: frameId,
+        title: name,
+        x: start,
+        y: 0,
+        w: x - start,
+        h: frameH,
+      ),
+    );
+    x += gap;
+  }
+  return Board(
+    id: id,
+    title: title == 'Mermaid' && diagram.title != null ? diagram.title! : title,
+    layout: 'free',
+    cards: cards,
+    frames: frames,
+    edges: [
+      for (var e = 0; e < diagram.edges.length; e++)
+        BoardEdge(
+          id: 'e$e',
+          from: diagram.edges[e].from,
+          to: diagram.edges[e].to,
+          extra: {'head': 'none', 'tail': 'none', 'style': 'solid'},
         ),
     ],
   );
