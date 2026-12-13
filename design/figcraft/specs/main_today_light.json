@@ -351,6 +351,92 @@
      "v": "Idea: show how many notes link to a person right on the person page, not only in the graph.",
      "style": "bodyLarge",
      "color": "onSurface"
+    },
+    {
+     "t": "row",
+     "name": "Timeline 01:44",
+     "gap": "s4",
+     "cross": "min",
+     "c": [
+      {
+       "t": "text",
+       "v": "\u2022 01:44",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "hug"
+      },
+      {
+       "t": "row",
+       "name": "Note link (wraps in place)",
+       "w": "fill",
+       "gap": "s4",
+       "cross": "min",
+       "pad": [
+        0,
+        "s4"
+       ],
+       "radius": "small",
+       "bg": "surfaceContainerHighest",
+       "c": [
+        {
+         "t": "icon",
+         "v": "description_outlined",
+         "size": "dense",
+         "color": "primary"
+        },
+        {
+         "t": "text",
+         "v": "Automatic work logging for the lab agents",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Timeline 01:54",
+     "gap": "s4",
+     "cross": "min",
+     "c": [
+      {
+       "t": "text",
+       "v": "\u2022 01:54",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "hug"
+      },
+      {
+       "t": "row",
+       "name": "Note link (wraps in place)",
+       "w": "hug",
+       "gap": "s4",
+       "cross": "min",
+       "pad": [
+        0,
+        "s4"
+       ],
+       "radius": "small",
+       "bg": "surfaceContainerHighest",
+       "c": [
+        {
+         "t": "icon",
+         "v": "description_outlined",
+         "size": "dense",
+         "color": "primary"
+        },
+        {
+         "t": "text",
+         "v": "Lab log 2026-12-13",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "hug"
+        }
+       ]
+      }
+     ]
     }
    ]
   }

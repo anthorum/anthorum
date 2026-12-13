@@ -704,14 +704,16 @@ def m_tabs(e, n, parent, pdir):
 def m_segmented(e, n, parent, pdir):
     """SegmentedButton: outlined pill row, selected segment secondaryContainer."""
     items, sel, icons = n.get("items", []), n.get("sel", 0), n.get("icons") or []
+    labels = n.get("labels", True)  # False: icon-only segments (items name them, as tooltips do)
     kids = []
     for i, it in enumerate(items):
         on = i == sel
         fg = "onSecondaryContainer" if on else "onSurface"
-        kids.append({"t": "row", "name": f"Segment/{it}", "w": "fill", "h": "tap", "main": "center", "cross": "center",
-                     "gap": "s8", "bg": "secondaryContainer" if on else "none",
+        kids.append({"t": "row", "name": f"Segment/{it}", "w": "fill" if labels else "tap", "h": "tap",
+                     "main": "center", "cross": "center", "gap": "s8", "bg": "secondaryContainer" if on else "none",
+                     "pad": [0, 0] if labels else [0, "s12"],
                      "c": ([ic(icons[i], "dense", fg)] if i < len(icons) and icons[i] else []) +
-                          [tx(it, "labelLarge", fg, w="hug", name="Label")]})
+                          ([tx(it, "labelLarge", fg, w="hug", name="Label")] if labels else [])})
     return m_container("h")(e, {"name": "Segmented", "radius": "full", "border": "outline", "clip": True,
                                 "c": kids, "w": n.get("w", "fill" if pdir == "v" else "hug")}, parent, pdir)
 

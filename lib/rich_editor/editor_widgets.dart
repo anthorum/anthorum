@@ -1140,6 +1140,8 @@ class _TyLogRichEditorState extends State<TyLogRichEditor>
               builder: (context, constraints) {
                 widget.controller.imageContentWidth =
                     constraints.maxWidth - (_window == null ? 36 : 0);
+                widget.controller.lineWidth =
+                    constraints.maxWidth - 2 * kEditorInset;
                 Widget editorBody() => ListenableBuilder(
                   listenable: Listenable.merge([
                     widget.controller,

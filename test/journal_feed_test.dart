@@ -36,6 +36,7 @@ import 'package:tylog/rich_editor.dart';
 import 'package:tylog/vault.dart';
 import 'package:tylog/vault_registry.dart';
 import 'package:tylog/widgets/journal_feed.dart';
+import 'support/read_link.dart';
 import 'support/temp_dir.dart';
 
 const _pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
@@ -455,9 +456,12 @@ void main() {
         ),
       ),
     );
-    await pumpUntilFound(tester, find.text('Ann'));
+    await pumpUntilFound(
+      tester,
+      find.textContaining('Ann', findRichText: true),
+    );
 
-    await tester.tap(find.text('Ann'));
+    await tapReadLink(tester, 'Ann');
     expect(tapped.single, startsWith('#tylog.ref-note("p")'));
     expect(opened, isEmpty);
 

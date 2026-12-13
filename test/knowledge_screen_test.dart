@@ -7,6 +7,8 @@ import 'package:tylog/retrieval/cosine_search.dart';
 import 'package:tylog_core/models.dart';
 import 'package:tylog_core/search_index.dart';
 import 'package:tylog/widgets/date_format.dart';
+import 'package:tylog/saved_searches.dart';
+import 'package:tylog/widgets/entity_tree.dart';
 import 'package:tylog/widgets/ds/ds.dart';
 import 'package:tylog/widgets/task_row.dart';
 
@@ -673,7 +675,10 @@ void main() {
 
     final suggestions = find.byType(LibraryFilterChip);
     expect(suggestions, findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNWidgets(suggestions.evaluate().length));
+    expect(
+      find.byType(ChoiceChip),
+      findsNWidgets(suggestions.evaluate().length),
+    );
     await tester.tap(find.text('#reading').first);
     await tester.pumpAndSettle();
     expect(find.byType(InputChip), findsOneWidget);
@@ -722,5 +727,36 @@ void main() {
       ),
       findsNWidgets(tiles.length - 1),
     );
+  });
+
+  testWidgets('Save, saved searches and List/Tree share one row', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          search: (_, _, _) async => const [],
+          problems: const [],
+          onOpenNote: (_) {},
+          savedSearches: const [SavedSearch(name: 'Unread', query: 'x')],
+          onSaveSearch: (_) async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'dyakov');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+
+    final save = find.widgetWithText(ActionChip, 'Save');
+    final preset = find.widgetWithText(InputChip, 'Unread');
+    final toggle = find.byType(EntityTreeToggle);
+    expect(save, findsOneWidget);
+    double mid(Finder f) => tester.getCenter(f).dy;
+    expect(mid(preset), moreOrLessEquals(mid(save), epsilon: 1));
+    expect(mid(toggle), moreOrLessEquals(mid(save), epsilon: 1));
+    // One control row under the field, not one row per control.
+    final fieldBottom = tester.getBottomLeft(find.byType(TextField).first).dy;
+    expect(tester.getTopLeft(toggle).dy - fieldBottom, lessThan(kSpace16 * 2));
   });
 }

@@ -19,6 +19,7 @@ class LibraryToolbar extends StatelessWidget {
     this.filtersKey,
     this.trailing = const [],
     this.chips = const [],
+    this.chipsTrailing = const [],
     this.showSearch = true,
   });
 
@@ -29,6 +30,10 @@ class LibraryToolbar extends StatelessWidget {
   final Key? filtersKey;
   final List<Widget> trailing;
   final List<Widget> chips;
+
+  /// Controls pinned at the end of the chip row (view toggle, table button),
+  /// so they never take a row of their own under the chips.
+  final List<Widget> chipsTrailing;
   final bool showSearch;
 
   @override
@@ -36,9 +41,13 @@ class LibraryToolbar extends StatelessWidget {
     // Phone landscape (< 480 dp tall) has no room for the roomy layout.
     final compact = MediaQuery.sizeOf(context).height < 480;
     final gap = compact ? 0.0 : kSpace8;
-    if (!showSearch && chips.isEmpty && trailing.isEmpty) {
+    if (!showSearch &&
+        chips.isEmpty &&
+        trailing.isEmpty &&
+        chipsTrailing.isEmpty) {
       return const SizedBox.shrink();
     }
+    final pinned = [if (!showSearch) ...trailing, ...chipsTrailing];
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: kSpace16, vertical: gap),
       child: Column(
@@ -58,14 +67,15 @@ class LibraryToolbar extends StatelessWidget {
                 ...trailing,
               ],
             ),
-          if (showSearch && chips.isNotEmpty) SizedBox(height: gap),
-          if (chips.isNotEmpty || !showSearch)
+          if (showSearch && (chips.isNotEmpty || chipsTrailing.isNotEmpty))
+            SizedBox(height: gap),
+          if (chips.isNotEmpty || chipsTrailing.isNotEmpty || !showSearch)
             FilterChipRow(
               chips: chips,
               rowKey: filtersKey,
-              trailing: showSearch || trailing.isEmpty
+              trailing: pinned.isEmpty
                   ? null
-                  : Row(mainAxisSize: MainAxisSize.min, children: trailing),
+                  : Row(mainAxisSize: MainAxisSize.min, children: pinned),
             ),
         ],
       ),

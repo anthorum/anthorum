@@ -865,29 +865,24 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
                 }),
               ),
           ],
-        ),
-        SizedBox(
-          height: kMinInteractiveDimension,
-          child: Row(
-            children: [
-              EntityTreeToggle(
-                tree: _tree,
-                onChanged: (value) {
-                  setState(() => _tree = value);
-                  widget.onShelfPrefsChanged?.call({
-                    'notes.view': value ? 'tree' : 'list',
-                  });
-                },
+          chipsTrailing: [
+            if (selected != null && widget.onOpenKindTable != null)
+              TextButton.icon(
+                key: const Key('notes-kind-table'),
+                icon: const Icon(Icons.table_chart_outlined),
+                label: const Text('Open database'),
+                onPressed: () => widget.onOpenKindTable!(selected),
               ),
-              if (selected != null && widget.onOpenKindTable != null)
-                TextButton.icon(
-                  key: const Key('notes-kind-table'),
-                  icon: const Icon(Icons.table_chart_outlined),
-                  label: const Text('Open database'),
-                  onPressed: () => widget.onOpenKindTable!(selected),
-                ),
-            ],
-          ),
+            EntityTreeToggle(
+              tree: _tree,
+              onChanged: (value) {
+                setState(() => _tree = value);
+                widget.onShelfPrefsChanged?.call({
+                  'notes.view': value ? 'tree' : 'list',
+                });
+              },
+            ),
+          ],
         ),
         Expanded(
           child: notes.isEmpty
