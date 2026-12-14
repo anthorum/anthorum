@@ -1,0 +1,36 @@
+{
+ "name": "Scan \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/scan/scan_screens.dart",
+ "slot": 70,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Scan \u00b7 2 saved",
+   "leading": "arrow_back",
+   "trail": [
+    {
+     "t": "iconbtn",
+     "v": "motion_photos_auto_outlined"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "box",
+   "name": "Camera with page outline",
+   "bg": "surfaceContainerHighest",
+   "w": 360,
+   "h": 480
+  }
+ ],
+ "bottom": [
+  {
+   "t": "fab",
+   "icon": "camera_alt_outlined",
+   "name": "Take the page"
+  }
+ ]
+}

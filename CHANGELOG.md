@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Digitisation (Settings > Extensions > Built in, off by default): scan paper into collections. On a phone the camera finds the page and outlines it live, takes it when it holds still, and flattens it; drag the corners if the outline is wrong. Desktops import photos. Each scan keeps the photo as taken and the flat colour page; a black-and-white view (contrast and gamma) helps reading faint pencil. Loan-form collections are read on the lab PC (tylog-form-ocr `scan-watch`) and checked in TyLog's Review screen; reviewed scans go to the lab archive as text only. Use it in its own vault (an Archive vault synced to the PC by P2P), so photos stay off the cloud.
+
 ### Changed
 
 - New app icon, Three muses: a round head with three curved limbs (Mneme remembers, Melete reflects, Aoide creates). Thicker limbs and a ring around the head keep it readable at small sizes; the Android adaptive and themed icons now fit inside the launcher's safe zone instead of being cut at the edges. The story behind the name and logo: `docs/brand/name-and-logo.md`.

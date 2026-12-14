@@ -1,0 +1,50 @@
+{
+ "name": "Digitisation \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/scan/scan_screens.dart",
+ "slot": 67,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Digitisation",
+   "leading": "arrow_back",
+   "trail": [
+    {
+     "t": "iconbtn",
+     "v": "add"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "section",
+     "v": "Collections",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "lead": "science_outlined",
+     "title": "IADE loan forms",
+     "sub": "3 scans \u00b7 1 new \u00b7 1 read \u00b7 1 reviewed"
+    },
+    {
+     "t": "tile",
+     "lead": "document_scanner_outlined",
+     "title": "Lab notes",
+     "sub": "No scans yet"
+    }
+   ]
+  }
+ ]
+}

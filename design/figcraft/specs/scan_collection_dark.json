@@ -1,0 +1,54 @@
+{
+ "name": "Collection \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/scan/scan_screens.dart",
+ "slot": 69,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "IADE loan forms",
+   "leading": "arrow_back",
+   "trail": [
+    {
+     "t": "iconbtn",
+     "v": "add_photo_alternate_outlined"
+    },
+    {
+     "t": "iconbtn",
+     "v": "document_scanner_outlined"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Scans",
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "name": "Scan",
+     "lead": "image",
+     "title": "Scan 2026-12-14 19:05",
+     "sub": "Waiting for the reader"
+    },
+    {
+     "t": "tile",
+     "name": "Scan",
+     "lead": "image",
+     "title": "batch01/GOPR1912.JPG",
+     "sub": "Read, check it"
+    },
+    {
+     "t": "tile",
+     "name": "Scan",
+     "lead": "image",
+     "title": "Ana Example",
+     "sub": "Reviewed"
+    }
+   ]
+  }
+ ]
+}

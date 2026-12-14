@@ -218,13 +218,17 @@ void main() {
       // OpenLabTwin starts off: no section of its own under Sources.
       expect(find.text('OpenLabTwin'), findsOneWidget);
       expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('extensions-olt')),
+            )
+            .value,
         isFalse,
       );
       expect(find.byType(ExpansionTile), findsNothing);
 
       await tester.runAsync(() async {
-        await tester.tap(find.byType(SwitchListTile));
+        await tester.tap(find.byKey(const ValueKey('extensions-olt')));
         for (
           var i = 0;
           i < 200 && !workspace.enabledExtensions.value.contains('olt');
@@ -236,7 +240,11 @@ void main() {
       await tester.pump();
       expect(workspace.enabledExtensions.value, {'olt'});
       expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('extensions-olt')),
+            )
+            .value,
         isTrue,
       );
       expect(find.byType(ExpansionTile), findsOneWidget);
@@ -488,6 +496,8 @@ void main() {
     await tester.pump();
     // Editing and Push now sit in the source's menu, not in rows of their
     // own (EXT.4).
+    await tester.ensureVisible(find.byTooltip('More for Repo'));
+    await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -536,6 +546,8 @@ void main() {
     // The toggle keeps the page busy until its rescan ends, so the menu stays
     // disabled until then; tapping earlier hung slow Linux CI (CI1).
     await _waitIdle(tester, 'Refresh Repo');
+    await tester.ensureVisible(find.byTooltip('More for Repo'));
+    await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -600,6 +612,8 @@ void main() {
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
+    await tester.pump();
+    await tester.ensureVisible(find.byTooltip('More for Repo'));
     await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
@@ -863,6 +877,8 @@ void main() {
     });
     await tester.pump();
     await tester.runAsync(() async {
+      await tester.ensureVisible(find.byTooltip('Refresh Bot'));
+      await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
       while (workspace.index?.notesByPath['ext/bot/new.typ'] == null) {
@@ -875,6 +891,8 @@ void main() {
     });
     await _waitIdle(tester, 'Refresh Bot');
     await tester.runAsync(() async {
+      await tester.ensureVisible(find.byTooltip('Refresh Bot'));
+      await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
       while (!(workspace.mountWarning ?? '').contains('needs newer TyLog')) {
@@ -893,6 +911,8 @@ void main() {
     expect(workspace.index?.notesByPath['ext/bot/new.typ'], isNull);
     await tester.runAsync(() async {
       await File('${bot.path}/bot-vault.json').writeAsString('{"schema":1}');
+      await tester.ensureVisible(find.byTooltip('Refresh Bot'));
+      await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
       while (workspace.index?.notesByPath['ext/bot/new.typ'] == null) {
@@ -1009,6 +1029,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.runAsync(() async {
+      await tester.ensureVisible(find.text('Remove'));
+      await tester.pump();
       await tester.tap(find.text('Remove'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
       while (workspace.mounts.isNotEmpty ||
@@ -1053,6 +1075,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: ExtensionsPage(workspace: workspace)),
     );
+    await tester.ensureVisible(find.text('Add GitHub repo'));
+    await tester.pump();
     await tester.runAsync(() => tester.tap(find.text('Add GitHub repo')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

@@ -1,0 +1,33 @@
+{
+ "name": "Check page \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/scan/scan_screens.dart",
+ "slot": 72,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Check page",
+   "leading": "arrow_back",
+   "trail": [
+    {
+     "t": "iconbtn",
+     "v": "contrast"
+    },
+    {
+     "t": "iconbtn",
+     "v": "check"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "box",
+   "name": "Photo with draggable corners",
+   "bg": "surfaceContainerHighest",
+   "w": 328,
+   "h": 440
+  }
+ ]
+}

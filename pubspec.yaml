@@ -40,6 +40,9 @@ dependencies:
     path: packages/tylog_core
   tylog_audio:
     path: packages/tylog_audio
+  tylog_scan:
+    path: packages/tylog_scan
+  camera: ^0.12.2
   just_audio: ^0.10.0
   just_audio_media_kit: 2.1.0
   just_waveform: ^0.0.7

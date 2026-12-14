@@ -3544,8 +3544,9 @@ Andre: "do we fix app re-reading when (for example You) add new note to vault?" 
 
 Andre: phone scanning with paper detection and distortion correction, a B/W contrast/gamma filter, and a digitisation section (scan + collections) for the paper archive, as an optional extension. Eight choices made step by step; plan and tasks DS.1–DS.15 in [2026-12-14-digitisation-extension-plan.md](2026-12-14-digitisation-extension-plan.md). Summary: own Archive vault synced by P2P to the Studio PC; our own Scan screen with OpenCV on the phone; original + flat colour page kept; tylog-form-ocr watches the vault and reads with Gemma; review in TyLog, reviewed text rows to openlabtwin (decision 0055 there); the 113 existing photos are imported too; `packages/tylog_scan`, off by default.
 
-- [ ] DS.1 layout and status model (tylog_core)
-- [ ] DS.2 opencv_dart spike on P30 `.profiletest` and Windows (times, APK size)
+- [x] DS.1 layout and status model (tylog_core)
+- [ ] DS.2 speed of the pure-Dart detection and flattening on the P30 `.profiletest` and Windows (opencv_dart dropped: builds OpenCV from source)
 - [ ] DS.9 PC side of P2P for a second vault (second profile or serving a not-open vault)
-- [ ] DS.3–DS.8 package, FigCraft frames, Scan, filter, Collections, Review
-- [ ] DS.10–DS.13 PC watch reader, import of the 113 photos, send to openlabtwin, accuracy table
+- [x] DS.3, DS.6–DS.8 package, switch, filter, Collections, Review; DS.4 specs and frame tests (live FigCraft document on the Mac left); DS.5 camera screen (P30 run left)
+- [x] DS.10 PC watch reader (tylog-form-ocr PR 2), DS.12 send to openlabtwin (openlabtwin PR 6)
+- [ ] DS.11 import of the 113 photos, DS.13 accuracy table

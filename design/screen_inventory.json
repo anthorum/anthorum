@@ -22,6 +22,12 @@
     "CalendarsPage": [
       "settings_calendars"
     ],
+    "CaptureScreen": [
+      "scan_capture"
+    ],
+    "CollectionScreen": [
+      "scan_collection"
+    ],
     "CommandsPage": [
       "settings_commands"
     ],
@@ -33,6 +39,9 @@
     ],
     "DevicesPage": [
       "sync_devices_page"
+    ],
+    "DigitisationScreen": [
+      "scan_collections"
     ],
     "EntityRelationships": [
       "main_entity_page",
@@ -60,8 +69,17 @@
     "MaintenancePage": [
       "settings_maintenance"
     ],
+    "NewCollectionDialog": [
+      "scan_new_collection"
+    ],
     "NextcloudConnectDialog": [
       "nextcloud_connect"
+    ],
+    "PageCheckScreen": [
+      "scan_page_check"
+    ],
+    "ScanReviewScreen": [
+      "scan_review"
     ],
     "SettingsSheet": [
       "settings_home"
