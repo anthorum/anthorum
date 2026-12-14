@@ -24,6 +24,14 @@ run is appended to tool/memory_pilot/results/runs.jsonl.
 
 --validate checks every task once without an agent: the base must fail the
 checks and the solution must pass them; results go to validity.jsonl.
+
+Stage 2 (PREREGISTRATION.md, "Stage 2"): --stage 2 hides the tests. The tree
+is the plain base and the prompt is tasks/<id>/hidden.json (task text plus the
+signatures the checks call; built by stage2.py). Checks are unchanged. Runs go
+to runs-stage2.jsonl. The calibration that picks the stage 2 tasks:
+
+  python3 tool/memory_pilot/run.py --stage 2 --calibrate --rep 1-3 --model terra
+  python3 tool/memory_pilot/score.py --calibration
 """
 
 import argparse
@@ -54,7 +62,7 @@ def git_bytes(*args):
     return r.stdout if r.returncode == 0 else None
 
 
-def fresh_tree(task, target, version="base"):
+def fresh_tree(task, target, version="base", give_tests=True):
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
@@ -62,7 +70,7 @@ def fresh_tree(task, target, version="base"):
         ["git", "archive", task[version]], cwd=ROOT, capture_output=True, check=True
     ).stdout
     subprocess.run(["tar", "-x", "-C", str(target)], input=archive, check=True)
-    if version == "base":
+    if version == "base" and give_tests:
         for path in task["given_tests"]:
             data = git_bytes("show", f"{task['solution']}:{path}")
             (target / path).parent.mkdir(parents=True, exist_ok=True)
@@ -114,9 +122,12 @@ def run_checks(task, tree):
                 "seconds": round(time.time() - start, 1)}
 
 
-def prompt_for(task, arm):
+def prompt_for(task, arm, stage=1):
     folder = TASKS / task["id"]
-    parts = [task["text"]]
+    if stage == 2:
+        parts = [json.loads((folder / "hidden.json").read_text())["text"]]
+    else:
+        parts = [task["text"]]
     if arm in "BCD":
         parts.append("Repository map (TyLog repo map of this tree):\n"
                      + (folder / "repo_map.txt").read_text().strip())
@@ -143,9 +154,21 @@ def prompt_for(task, arm):
     return "\n\n".join(parts) + "\n"
 
 
+CLAUDE_INPUT_KEYS = ("input_tokens", "cache_creation_input_tokens",
+                     "cache_read_input_tokens")
+
+
 def usage_from(log_text):
-    """Best-effort token and step counts from the agent's JSON event log."""
+    """Best-effort token and step counts from the agent's JSON event log.
+
+    Claude Code stream-json writes its totals only in the final `result`
+    event, which a run cut by the timeout never writes. Then the totals are
+    summed from the per-message usage of the `assistant` events (one message
+    can span several events with the same id; the last one counts).
+    """
     tokens_in = tokens_out = steps = 0
+    result_seen = False
+    per_message = {}
     for line in log_text.splitlines():
         try:
             e = json.loads(line)
@@ -154,13 +177,22 @@ def usage_from(log_text):
         flat = json.dumps(e)
         if isinstance(e, dict) and e.get("type") == "result" \
                 and isinstance(e.get("usage"), dict):
-            # Claude Code stream-json: the final result carries the totals;
-            # count cached prompt tokens as input, like Codex does.
+            # count cached prompt tokens as input, like Codex does
             u = e["usage"]
-            tokens_in = max(tokens_in, sum(int(u.get(k) or 0) for k in (
-                "input_tokens", "cache_creation_input_tokens",
-                "cache_read_input_tokens")))
+            tokens_in = max(tokens_in, sum(int(u.get(k) or 0) for k in CLAUDE_INPUT_KEYS))
             tokens_out = max(tokens_out, int(u.get("output_tokens") or 0))
+            result_seen = True
+            continue
+        if isinstance(e, dict) and e.get("type") == "assistant" \
+                and isinstance(e.get("message"), dict):
+            msg = e["message"]
+            u = msg.get("usage")
+            if isinstance(u, dict):
+                per_message[msg.get("id") or len(per_message)] = (
+                    sum(int(u.get(k) or 0) for k in CLAUDE_INPUT_KEYS),
+                    int(u.get("output_tokens") or 0))
+            steps += sum(1 for c in msg.get("content") or []
+                         if isinstance(c, dict) and c.get("type") == "tool_use")
             continue
         if re.search(r'"type": "(exec_command|command|tool_call|function_call|tool_use)', flat) \
                 or '"command_execution"' in flat:
@@ -170,7 +202,12 @@ def usage_from(log_text):
                 tokens_in = max(tokens_in, int(value))
             else:
                 tokens_out = max(tokens_out, int(value))
-    return {"input_tokens": tokens_in, "output_tokens": tokens_out, "steps": steps}
+    if per_message and not result_seen:
+        tokens_in = sum(i for i, _ in per_message.values())
+        tokens_out = sum(o for _, o in per_message.values())
+    return {"input_tokens": tokens_in, "output_tokens": tokens_out, "steps": steps,
+            "usage_from": "result" if result_seen
+            else ("messages" if per_message else "events")}
 
 
 def load_tasks(only):
@@ -194,14 +231,35 @@ def append(name, row):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--arms", default="B,C,D")
-    ap.add_argument("--rep", type=int, default=1)
+    ap.add_argument("--rep", default="1", help="a repeat number or a range, 1-3")
+    ap.add_argument("--stage", type=int, default=1, choices=(1, 2))
+    ap.add_argument("--calibrate", action="store_true",
+                    help="stage 2 calibration: arm B only, into calibration.jsonl")
+    ap.add_argument("--results", default="",
+                    help="results file (default runs.jsonl, stage 2 runs-stage2.jsonl)")
     ap.add_argument("--model", default="terra")
     ap.add_argument("--work", default=str(Path.home() / "memory-pilot-work"))
     ap.add_argument("--tasks", default="")
     ap.add_argument("--validate", action="store_true")
     args = ap.parse_args()
+    if args.calibrate:
+        if args.stage != 2:
+            ap.error("--calibrate needs --stage 2")
+        args.arms = "B"
+    lo, _, hi = args.rep.partition("-")
+    reps = list(range(int(lo), int(hi or lo) + 1))
+    results_name = args.results or ("calibration.jsonl" if args.calibrate else
+                                    "runs-stage2.jsonl" if args.stage == 2 else
+                                    "runs.jsonl")
     work = Path(os.path.expanduser(args.work))
     tasks = load_tasks([t for t in args.tasks.split(",") if t])
+    if args.stage == 2 and not args.calibrate and not args.validate:
+        chosen = RESULTS / "stage2_tasks.json"
+        if not chosen.exists():
+            sys.exit("stage 2 runs need results/stage2_tasks.json "
+                     "(score.py --calibration --write)")
+        keep = set(json.loads(chosen.read_text())["tasks"])
+        tasks = [t for t in tasks if t["id"] in keep]
     if args.validate:
         for task in tasks:
             row = {"task": task["id"]}
@@ -216,44 +274,45 @@ def main():
         return
     template = os.environ.get("PILOT_AGENT_CMD", DEFAULT_CMD)
     done = set()
-    runs = RESULTS / "runs.jsonl"
+    runs = RESULTS / results_name
     if runs.exists():
         for line in runs.read_text().splitlines():
             r = json.loads(line)
             done.add((r["task"], r["arm"], r["rep"], r["model"]))
-    for task in tasks:
-        for arm in args.arms.split(","):
-            key = (task["id"], arm, args.rep, args.model)
-            if key in done:
-                continue
-            tree = work / f"{task['id']}-{arm}-r{args.rep}-{args.model}"
-            fresh_tree(task, tree)
-            prompt = prompt_for(task, arm)
-            cmd = shlex.split(template.format(model=args.model, dir=str(tree)))
-            start = time.time()
-            try:
-                agent = subprocess.run(cmd, input=prompt, capture_output=True,
-                                       text=True, timeout=AGENT_TIMEOUT,
-                                       cwd=tree)
-                log, code, timed_out = agent.stdout, agent.returncode, False
-            except subprocess.TimeoutExpired as e:
-                log = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) \
-                    else (e.stdout or "")
-                code, timed_out = None, True
-            seconds = round(time.time() - start, 1)
-            logs = RESULTS / "logs"
-            logs.mkdir(parents=True, exist_ok=True)
-            (logs / f"{tree.name}.jsonl").write_text(log)
-            restore_checks(task, tree)
-            check = run_checks(task, tree)
-            row = {"task": task["id"], "arm": arm, "rep": args.rep,
-                   "model": args.model, "agent_exit": code,
-                   "agent_timeout": timed_out, "agent_seconds": seconds,
-                   "resolved": check["passed"], "check": check,
-                   **usage_from(log)}
-            append("runs.jsonl", row)
-            print(json.dumps(row), flush=True)
-            shutil.rmtree(tree, ignore_errors=True)
+    plan = [(task, arm, rep) for rep in reps for task in tasks
+            for arm in args.arms.split(",")]
+    for task, arm, rep in plan:
+        key = (task["id"], arm, rep, args.model)
+        if key in done:
+            continue
+        tree = work / f"{task['id']}-{arm}-r{rep}-{args.model}-s{args.stage}"
+        fresh_tree(task, tree, give_tests=args.stage == 1)
+        prompt = prompt_for(task, arm, args.stage)
+        cmd = shlex.split(template.format(model=args.model, dir=str(tree)))
+        start = time.time()
+        try:
+            agent = subprocess.run(cmd, input=prompt, capture_output=True,
+                                   text=True, timeout=AGENT_TIMEOUT,
+                                   cwd=tree)
+            log, code, timed_out = agent.stdout, agent.returncode, False
+        except subprocess.TimeoutExpired as e:
+            log = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) \
+                else (e.stdout or "")
+            code, timed_out = None, True
+        seconds = round(time.time() - start, 1)
+        logs = RESULTS / "logs"
+        logs.mkdir(parents=True, exist_ok=True)
+        (logs / f"{tree.name}.jsonl").write_text(log)
+        restore_checks(task, tree)
+        check = run_checks(task, tree)
+        row = {"task": task["id"], "arm": arm, "rep": rep,
+               "stage": args.stage, "model": args.model, "agent_exit": code,
+               "agent_timeout": timed_out, "agent_seconds": seconds,
+               "resolved": check["passed"], "check": check,
+               **usage_from(log)}
+        append(results_name, row)
+        print(json.dumps(row), flush=True)
+        shutil.rmtree(tree, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,4 @@
+{
+  "text": "Task: unit numbers without special characters: 'Quest 3 unit 1', all written variants, ordinals.\n\nTests in packages/tylog_core will check the result after you stop; they are not in the working tree. Make the change in packages/tylog_core without breaking the existing tests. You may add your own tests.",
+  "api": []
+}

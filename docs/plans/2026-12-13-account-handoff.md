@@ -8,7 +8,7 @@ Read order for a fresh session:
 3. `docs/plans/activity-plan.md`: the live tracker. The newest sections are at the bottom.
 4. The handoff of the area you work on (list under "Handoffs" below).
 
-State at handoff: `main` at `3653f1a` (PR 102), version `0.38.6+212` published. PR 104 (memory pilot results, docs only) is open.
+State at handoff: `main` at `3653f1a` (PR 102), version `0.38.6+212` published. PR 104 (memory pilot results) and PR 105 (this file) merged on 2026-12-13.
 
 ## Working rules carried over from the old project
 
@@ -51,7 +51,7 @@ Full detail per release: `CHANGELOG.md`. Per feature: the matching section of `a
 ## In progress when the account changed
 
 ### Agent memory pilot (AMS.6): stopped 2026-12-13 22:11 Lisbon
-- Kit: `tool/memory_pilot/` (PR 98 + PR 102). Results and deviations: `tool/memory_pilot/RESULTS-stage1.md` and `docs/plans/2026-12-13-agent-memory-pilot-handoff.md` in **PR 104** (merge it if it is still open).
+- Kit: `tool/memory_pilot/` (PR 98 + PR 102). Results and deviations: `tool/memory_pilot/RESULTS-stage1.md` and `docs/plans/2026-12-13-agent-memory-pilot-handoff.md` (PR 104, merged). Stage 2 kit: see the pre-registration's "Stage 2" (2026-12-14).
 - Stage 1, arms B (repo map), C (+ unchecked decisions), D (+ checked decisions): Codex `gpt-6.1-terra` 72/72 runs; Claude `opus` 65/72 (stopped). Every run solved its task in every arm: the tasks are too easy (given tests make arm B hit the ceiling). Codex used about 9% fewer input tokens with decisions; not established from one run per cell. No stop rule fired (rule G: continue).
 - Raw data (transcripts, not for the repo): Mac `~/Documents/tylog-memory-pilot-2026-12-13/`. Pilot worktree: Mac `~/Documents/GitHub/TypstSeq-pilot` (remove with `git worktree remove` when done).
 - Vault note: "Agent memory - release 0.38.5 and pilot stage 1".
@@ -105,4 +105,4 @@ Product decisions worth knowing
 
 ## Handoffs
 
-Newest first: `2026-12-13-agent-memory-pilot-handoff.md` (PR 104), `2026-12-11-repo-map-handoff.md`, `2026-12-10-app-audit-handoff.md`, `2026-12-10-agent-memo-fixes-handoff.md`, `2026-12-10-windows-check-handoff.md`, `2026-12-09-thesis-proposal-handoff.md`. Older ones are in `docs/plans/`.
+Newest first: `2026-12-13-agent-memory-pilot-handoff.md` (PR 104, merged), `2026-12-11-repo-map-handoff.md`, `2026-12-10-app-audit-handoff.md`, `2026-12-10-agent-memo-fixes-handoff.md`, `2026-12-10-windows-check-handoff.md`, `2026-12-09-thesis-proposal-handoff.md`. Older ones are in `docs/plans/`.

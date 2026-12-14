@@ -1,0 +1,6 @@
+{
+  "text": "Task: Shift enrich sidecar lines after Track as loan so later loans in the same note stay acceptable.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- Map<String, Object?> shiftEnrichLines( Map<String, Object?> json, int after, int delta, )\n\nTests in packages/tylog_core will check the result after you stop; they are not in the working tree. Make the change in packages/tylog_core without breaking the existing tests. You may add your own tests.",
+  "api": [
+    "Map<String, Object?> shiftEnrichLines( Map<String, Object?> json, int after, int delta, )"
+  ]
+}

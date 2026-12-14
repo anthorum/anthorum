@@ -1,0 +1,13 @@
+{
+  "text": "Task: equipment resolver and loan hints parsing.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- String enrichEquipmentKey(String s)\n- class EnrichLoanHint\n- class EnrichLoanHint: final int line\n- class EnrichLoanHint: final String? borrower\n- class EnrichLoanHint: final String? purpose\n- class EnrichLoanHint: final String? topic\n- class EnrichMentions: const EnrichMentions({ required this.note, required this.contentSha, this.model, this.mentions = const [], this.keywords = const [], this.markers = const [], this.loans = const [], })\n- class EnrichMentions: final List<EnrichLoanHint> loans\n\nTests in packages/tylog_core will check the result after you stop; they are not in the working tree. Make the change in packages/tylog_core without breaking the existing tests. You may add your own tests.",
+  "api": [
+    "String enrichEquipmentKey(String s)",
+    "class EnrichLoanHint",
+    "class EnrichLoanHint: final int line",
+    "class EnrichLoanHint: final String? borrower",
+    "class EnrichLoanHint: final String? purpose",
+    "class EnrichLoanHint: final String? topic",
+    "class EnrichMentions: const EnrichMentions({ required this.note, required this.contentSha, this.model, this.mentions = const [], this.keywords = const [], this.markers = const [], this.loans = const [], })",
+    "class EnrichMentions: final List<EnrichLoanHint> loans"
+  ]
+}
