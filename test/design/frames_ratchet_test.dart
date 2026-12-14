@@ -40,8 +40,8 @@ void main() {
       'review_slm_card',
     };
     expect(frames.keys.toSet(), equals({...specHashes.keys, ...planned}));
-    expect(specHashes, hasLength(83)); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the three sync frames + the two repo map frames + the flowchart and journey boards + the two family tree board frames + the Incoming topic changes frame + the New page type frame + 9 Settings page frames + 5 Settings dialog frames + the Extensions page (EXT.4)
-    expect(frames, hasLength(83));
+    expect(specHashes, hasLength(84)); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the three sync frames + the two repo map frames + the flowchart and journey boards + the two family tree board frames + the Incoming topic changes frame + the New page type frame + 9 Settings page frames + 5 Settings dialog frames + the Extensions page (EXT.4) + the Incoming decisions frame (AMS.5)
+    expect(frames, hasLength(84));
     for (final name in planned) {
       expect((frames[name] as Map)['status'], anyOf('pending', 'covered'), reason: '$name is planned by W60.F1 to W60.F4');
     }

@@ -1395,6 +1395,7 @@ extension _EnrichIncoming on _HomeScreenState {
       refused: null as String?,
     );
     var slmCards = <ClassReadiness>[];
+    var factCards = <({AgentFact fact, String status})>[];
     Future<
       (
         Map<String, _EnrichView>,
@@ -1462,6 +1463,14 @@ extension _EnrichIncoming on _HomeScreenState {
           slmCards = await loadSlmCards(v.storage, currentIndex);
         } catch (_) {
           slmCards = <ClassReadiness>[];
+        }
+        try {
+          factCards = factsAwaitingDecision(
+            await readFactRecords(v.storage),
+            await readFactDecisions(v.storage),
+          );
+        } catch (_) {
+          factCards = [];
         }
         final queue = await Future.wait<Object>([
           loadOcrReviewRows(
@@ -1708,6 +1717,27 @@ extension _EnrichIncoming on _HomeScreenState {
                                   ),
                                 );
                                 decidedClusters.add(change['id'] as String);
+                              }),
+                            ),
+                          // Agent memory decisions (ADR 0009, AMS.5): the
+                          // same human decision row as `tylog facts`.
+                          for (final item in factCards)
+                            FactDecisionTile(
+                              fact: item.fact,
+                              status: item.status,
+                              onAccept: () => decide(() async {
+                                await recordFactDecision(
+                                  v.storage,
+                                  item.fact,
+                                  'accepted',
+                                );
+                              }),
+                              onRetract: () => decide(() async {
+                                await recordFactDecision(
+                                  v.storage,
+                                  item.fact,
+                                  'retracted',
+                                );
                               }),
                             ),
                           if (loadError != null || snapshot.hasError)

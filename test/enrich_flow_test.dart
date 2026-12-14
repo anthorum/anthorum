@@ -655,6 +655,43 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+  testWidgets('a waiting decision can be accepted or retracted (AMS.5)', (
+    tester,
+  ) async {
+    final (_, storage) = await _mount(tester);
+    for (final (id, statement) in [
+      ('fact-a', 'Search lives inside Library'),
+      ('fact-b', 'Short commands write words'),
+    ]) {
+      await storage.writeText(
+        'notes/records/fact/$id.typ',
+        '#import "/_system/tylog.typ" as tylog\n\n'
+            '#show: tylog.note.with(\n  id: "$id",\n  title: "$statement",\n'
+            '  kind: "fact",\n  properties: (statement: "$statement", agent: "user"),\n)\n',
+      );
+    }
+    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+    await _pump(tester);
+    await _openIncoming(tester);
+    expect(find.text('Search lives inside Library'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Accept decision').first);
+    await tester.tap(find.byTooltip('Accept decision').first);
+    await _pump(tester);
+    expect(find.text('Search lives inside Library'), findsNothing);
+    await tester.ensureVisible(find.byTooltip('Retract decision'));
+    await tester.tap(find.byTooltip('Retract decision'));
+    await _pump(tester);
+    final rows = parseFactDecisions(
+      await storage.readText('_system/decisions/facts.jsonl'),
+    );
+    expect(rows.map((r) => (r.fact, r.decision)), [
+      ('fact-a', 'accepted'),
+      ('fact-b', 'retracted'),
+    ]);
+    expect(find.byTooltip('Accept decision'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('Incoming can request suggestions immediately', (tester) async {
     final (_, storage) = await _mount(tester);
     final action = find.byTooltip('Run suggestions now');
