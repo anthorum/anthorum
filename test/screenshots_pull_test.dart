@@ -17,6 +17,19 @@ Future<(HttpServer, List<String>)> _fakeDav(
     final path = Uri.decodeComponent(request.uri.path);
     log.add('${request.method} $path');
     final rel = path.substring(prefix.length);
+    if (request.method == 'MKCOL') {
+      request.response.statusCode = 201;
+      await request.response.close();
+      return;
+    }
+    if (request.method == 'PUT') {
+      final bytes = <int>[];
+      await request.forEach(bytes.addAll);
+      files[rel] = (bytes, DateTime.now().toUtc());
+      request.response.statusCode = 201;
+      await request.response.close();
+      return;
+    }
     if (request.method == 'GET') {
       final file = files[rel];
       request.response.statusCode = file == null ? 404 : 200;
@@ -154,6 +167,116 @@ void main() {
     File('${local.path}/Screenshot_1.png').deleteSync();
     expect((await run())!.downloaded, ['Screenshot_1.png']);
     expect(starts, ['V']);
+  });
+
+  test('a device sends its own new screenshots to the inbox once', () async {
+    final files = <String, (List<int>, DateTime)>{};
+    final (server, log) = await _fakeDav(files);
+    addTearDown(server.close);
+    final shots = await Directory.systemTemp.createTemp('shots');
+    addTearDown(() => shots.delete(recursive: true));
+    final since = DateTime(2026, 12, 13);
+    File('${shots.path}/Screenshot new.png')
+      ..writeAsBytesSync([1, 2])
+      ..setLastModifiedSync(DateTime(2026, 12, 14, 9));
+    File('${shots.path}/Screenshot old.png')
+      ..writeAsBytesSync([3])
+      ..setLastModifiedSync(DateTime(2026, 11, 2));
+    File('${shots.path}/notes.txt').writeAsStringSync('x');
+
+    Future<List<String>> send() => sendOwnScreenshots(
+      config: _config(server),
+      sources: [
+        (dir: shots, namedOnly: false),
+        (dir: Directory('${shots.path}/missing'), namedOnly: false),
+      ],
+      since: since,
+    );
+    expect(await send(), ['2026/12/Screenshot new.png']);
+    expect(files.keys, [
+      'InstantUpload/Screenshots/2026/12/Screenshot new.png',
+    ]);
+    expect(files.values.single.$1, [1, 2]);
+    expect(log.where((l) => l.startsWith('DELETE')), isEmpty);
+
+    // Already in the inbox: not sent again, and the host's pull gets it.
+    expect(await send(), isEmpty);
+    final pulled = await pullScreenshotUploads(
+      _config(server),
+      local,
+      imagesSince: since,
+    );
+    expect(pulled.downloaded, ['2026/12/Screenshot new.png']);
+  });
+
+  test('with no login, shots go to the Nextcloud client folder', () async {
+    final shots = await Directory.systemTemp.createTemp('desk');
+    addTearDown(() => shots.delete(recursive: true));
+    final at = DateTime(2026, 12, 14, 9);
+    for (final name in [
+      'Screenshot 2026-12-14 at 09.00.00.png',
+      'Снимок экрана 2026-12-14 в 09.01.00.png',
+      '2026-12-14_09-02-00.png',
+      'holiday.png',
+    ]) {
+      File('${shots.path}/$name')
+        ..writeAsBytesSync([1])
+        ..setLastModifiedSync(at);
+    }
+    Future<List<String>> send() => sendOwnScreenshots(
+      clientFolder: local,
+      sources: [(dir: shots, namedOnly: true)],
+      since: DateTime(2026, 12, 13),
+    );
+    expect((await send())..sort(), [
+      '2026/12/2026-12-14_09-02-00.png',
+      '2026/12/Screenshot 2026-12-14 at 09.00.00.png',
+      '2026/12/Снимок экрана 2026-12-14 в 09.01.00.png',
+    ]);
+    expect(
+      File('${local.path}/2026/12/holiday.png').existsSync(),
+      isFalse,
+    );
+    expect(await send(), isEmpty);
+  });
+
+  test('native screenshot folders per OS', () {
+    String path(ScreenshotSource s) =>
+        s.dir.path.replaceAll(Platform.pathSeparator, '/');
+    final mac = nativeScreenshotSources('/Users/a', os: 'macos');
+    expect(mac.map(path), ['/Users/a/Desktop']);
+    expect(mac.single.namedOnly, isTrue);
+    expect(
+      nativeScreenshotSources(
+        '/Users/a',
+        os: 'macos',
+        macLocation: '~/Pictures/Shots\n',
+      ).map(path),
+      ['/Users/a/Pictures/Shots'],
+    );
+    final pc = nativeScreenshotSources('C:/Users/b', os: 'windows');
+    expect(pc.map(path), [
+      'C:/Users/b/Pictures/Screenshots',
+      'C:/Users/b/OneDrive/Pictures/Screenshots',
+    ]);
+    expect(pc.every((s) => !s.namedOnly), isTrue);
+    final linux = nativeScreenshotSources(
+      '/home/c',
+      os: 'linux',
+      xdgPictures: r'$HOME/Изображения',
+    );
+    expect(linux.map((s) => '${path(s)} ${s.namedOnly}'), [
+      '/home/c/Изображения/Screenshots false',
+      '/home/c/Pictures/Screenshots false',
+      '/home/c/Изображения true',
+      '/home/c/Pictures true',
+      '/home/c true',
+    ]);
+    expect(
+      xdgPicturesDir('# x\nXDG_DESKTOP_DIR="\$HOME/Desktop"\n'
+          'XDG_PICTURES_DIR="\$HOME/Pictures"\n'),
+      r'$HOME/Pictures',
+    );
   });
 
   test('host and cut-off helpers', () {

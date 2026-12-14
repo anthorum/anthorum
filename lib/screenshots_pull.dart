@@ -230,6 +230,220 @@ DateTime? screenshotsPullSince(Map<String, Object?>? status) {
   return at?.subtract(const Duration(days: 1));
 }
 
+/// One folder where this device's OS saves screenshots. [namedOnly]: the
+/// folder holds other files too (the macOS Desktop), so only files named
+/// like a screenshot count.
+typedef ScreenshotSource = ({Directory dir, bool namedOnly});
+
+/// Name starts screenshot tools give their files, in the languages in use
+/// here: macOS, gnome-screenshot, Spectacle, xfce4-screenshooter (MX Linux).
+const _screenshotNamePrefixes = [
+  'screenshot',
+  'screen shot',
+  'снимок экрана',
+  'captura de ecrã',
+  'captura de tela',
+  'captura de pantalla',
+  'bildschirmfoto',
+];
+
+bool _namedLikeScreenshot(String name) {
+  final lower = name.toLowerCase();
+  return _screenshotNamePrefixes.any(lower.startsWith) ||
+      // Flameshot's default: 2026-12-14_14-30-15.png
+      RegExp(r'^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}').hasMatch(lower);
+}
+
+/// Where this device's OS saves screenshots, for [os] as
+/// `Platform.operatingSystem` names it.
+/// - macOS: the folder set in `com.apple.screencapture location`
+///   ([macLocation]), else the Desktop.
+/// - Windows (Win+PrtScn, Snipping Tool): Pictures/Screenshots, which
+///   OneDrive can move under itself.
+/// - Linux: Pictures/Screenshots (GNOME, Spectacle), then Pictures and the
+///   home folder (xfce4-screenshooter on MX Linux, Flameshot), where only
+///   screenshot-named files count. [xdgPictures] is `XDG_PICTURES_DIR` from
+///   `~/.config/user-dirs.dirs`, which a localised desktop renames.
+List<ScreenshotSource> nativeScreenshotSources(
+  String home, {
+  required String os,
+  String? macLocation,
+  String? xdgPictures,
+}) {
+  Directory dir(String path) =>
+      Directory(path.replaceAll('/', Platform.pathSeparator));
+  String expand(String path) {
+    var p = path.trim();
+    if (p.startsWith('~')) p = '$home${p.substring(1)}';
+    if (p.startsWith(r'$HOME')) p = '$home${p.substring(5)}';
+    return p;
+  }
+
+  switch (os) {
+    case 'macos':
+      final location = expand(macLocation ?? '');
+      return [
+        (
+          dir: dir(location.isEmpty ? '$home/Desktop' : location),
+          namedOnly: true,
+        ),
+      ];
+    case 'linux':
+      final pictures = {
+        if (xdgPictures != null && expand(xdgPictures).isNotEmpty)
+          expand(xdgPictures),
+        '$home/Pictures',
+      };
+      return [
+        for (final p in pictures) (dir: dir('$p/Screenshots'), namedOnly: false),
+        for (final p in pictures) (dir: dir(p), namedOnly: true),
+        (dir: dir(home), namedOnly: true),
+      ];
+    default:
+      return [
+        (dir: dir('$home/Pictures/Screenshots'), namedOnly: false),
+        (dir: dir('$home/OneDrive/Pictures/Screenshots'), namedOnly: false),
+      ];
+  }
+}
+
+/// `XDG_PICTURES_DIR` from a `user-dirs.dirs` file's text, if set.
+String? xdgPicturesDir(String userDirs) => RegExp(
+  r'^XDG_PICTURES_DIR="([^"]*)"',
+  multiLine: true,
+).firstMatch(userDirs)?.group(1);
+
+/// This device's screenshots taken since [since], each with the dated path
+/// it gets in the inbox (`2026/12/<name>`, like the phone's uploads).
+Future<List<(File, String)>> _newScreenshots(
+  List<ScreenshotSource> sources,
+  DateTime since,
+) async {
+  final found = <(File, String)>[];
+  for (final source in sources) {
+    if (!await source.dir.exists()) continue;
+    await for (final entity in source.dir.list(followLinks: false)) {
+      if (entity is! File || !_isImage(entity.path)) continue;
+      final name = entity.uri.pathSegments.last;
+      if (source.namedOnly && !_namedLikeScreenshot(name)) continue;
+      final modified = (await entity.lastModified()).toLocal();
+      if (modified.isBefore(since)) continue;
+      final month = modified.month.toString().padLeft(2, '0');
+      found.add((entity, '${modified.year}/$month/$name'));
+    }
+  }
+  return found;
+}
+
+/// Sends this device's own new screenshots (from [sources], taken since
+/// [since]) into the one screenshots inbox, `InstantUpload/Screenshots`,
+/// where the screenshots host pulls and processes them with the phone's.
+/// With [config] they go up over the vault's Nextcloud login (TyLog's own
+/// sync); without one, they are copied into [clientFolder], the local copy
+/// of the inbox a Nextcloud desktop client uploads. A shot already in the
+/// inbox under the same dated name is skipped. Never deletes anything.
+/// Returns the inbox paths sent.
+Future<List<String>> sendOwnScreenshots({
+  NextcloudConfig? config,
+  Directory? clientFolder,
+  required List<ScreenshotSource> sources,
+  required DateTime since,
+  String remoteFolder = screenshotsRemoteFolder,
+  HttpClient? client,
+}) async {
+  final pending = await _newScreenshots(sources, since);
+  if (pending.isEmpty) return const [];
+  if (config == null || config.isWebDav) {
+    if (clientFolder == null || !await clientFolder.exists()) {
+      return const [];
+    }
+    final sent = <String>[];
+    for (final (file, rel) in pending) {
+      final target = File(
+        [clientFolder.path, ...rel.split('/')].join(Platform.pathSeparator),
+      );
+      if (await target.exists()) continue;
+      await target.parent.create(recursive: true);
+      await file.copy(target.path);
+      sent.add(rel);
+    }
+    return sent;
+  }
+  final http = client ?? HttpClient();
+  final auth =
+      'Basic ${base64Encode(utf8.encode('${config.username.trim()}:${config.password}'))}';
+  final root = config.filesUri.resolve(
+    '${remoteFolder.split('/').where((s) => s.isNotEmpty).map(Uri.encodeComponent).join('/')}/',
+  );
+  final present = <String>{};
+  Future<int> send(String method, String rel, {File? body}) async {
+    final request = await http.openUrl(method, root.resolve(rel));
+    request.headers.set(HttpHeaders.authorizationHeader, auth);
+    if (method == 'PROPFIND') {
+      request.headers
+        ..set('Depth', '1')
+        ..contentType = ContentType('application', 'xml', charset: 'utf-8');
+      request.write(
+        '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>'
+        '<d:resourcetype/></d:prop></d:propfind>',
+      );
+    }
+    if (body != null) {
+      request.headers.contentLength = await body.length();
+      await request.addStream(body.openRead());
+    }
+    final response = await request.close();
+    if (method == 'PROPFIND' && response.statusCode == 207) {
+      final text = await response.transform(utf8.decoder).join();
+      for (final item in parseScreenshotsPropfind(text, root.path)) {
+        if (!item.isFolder) present.add(item.path);
+      }
+    } else {
+      await response.drain<void>();
+    }
+    return response.statusCode;
+  }
+
+  try {
+    // What the inbox already holds, one listing per month folder.
+    final months = {for (final (_, rel) in pending) rel.substring(0, 8)};
+    for (final month in months) {
+      await send('PROPFIND', month);
+    }
+    final made = <String>{};
+    Future<void> mkcol(String rel) async {
+      if (!made.add(rel)) return;
+      final status = await send('MKCOL', rel);
+      // 405: it exists already.
+      if (status != 201 && status != 405) {
+        throw HttpException('Creating $remoteFolder/$rel failed ($status)');
+      }
+    }
+
+    final sent = <String>[];
+    for (final (file, rel) in pending) {
+      if (present.contains(rel)) continue;
+      final parts = rel.split('/');
+      await mkcol('');
+      await mkcol('${parts[0]}/');
+      await mkcol('${parts[0]}/${parts[1]}/');
+      final status = await send(
+        'PUT',
+        parts.map(Uri.encodeComponent).join('/'),
+        body: file,
+      );
+      if (status != 201 && status != 204) {
+        throw HttpException('Upload $rel failed ($status)');
+      }
+      present.add(rel);
+      sent.add(rel);
+    }
+    return sent;
+  } finally {
+    if (client == null) http.close(force: true);
+  }
+}
+
 /// One pull-and-process pass for a non-Mac host: mirror new uploads into
 /// [folder], then, when images arrived and the scripts are there, start the
 /// same `backfill.py` the Mac's schedule runs. Returns the pull result, or
