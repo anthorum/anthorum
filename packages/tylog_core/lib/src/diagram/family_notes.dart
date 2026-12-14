@@ -8,7 +8,16 @@ typedef FamilyTreeData = ({
   List<FamilyPerson> people,
   FamilyExtras extras,
   Map<String, String> titles,
+
+  /// Birth date as written (`born`), for people who have one.
+  Map<String, String> born,
+
+  /// People tagged `family-tree-unsure` (a doubtful reading or link).
+  Set<String> unsure,
 });
+
+/// The tag that marks a doubtful person in a family tree.
+const familyUnsureTag = 'family-tree-unsure';
 
 /// Fields a person page uses for the family tree:
 /// - `parents`: birth parents (links);
@@ -214,5 +223,10 @@ FamilyTreeData familyOf(String personId, Iterable<NoteRef> notes) {
       adoptiveParents: adoptive,
     ),
     titles: {for (final id in ids) id: byId[id]!.title},
+    born: {
+      for (final id in ids)
+        if ('${byId[id]!.properties['born'] ?? ''}'.trim() case final b when b.isNotEmpty) id: b,
+    },
+    unsure: {for (final id in ids) if (byId[id]!.tags.contains(familyUnsureTag)) id},
   );
 }
