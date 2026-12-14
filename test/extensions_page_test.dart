@@ -273,7 +273,13 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
         storage: LocalVaultStorage(Directory('${root.path}/vault')),
       );
-      await workspace.reloadKindRegistry();
+      for (
+        var i = 0;
+        i < 200 && !workspace.enabledExtensions.value.contains('olt');
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
     });
     expect(workspace.enabledExtensions.value, {'olt'});
     await tester.runAsync(() async {

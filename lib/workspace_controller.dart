@@ -145,6 +145,20 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
+  /// Turns OpenLabTwin on for a vault that has not chosen yet when this
+  /// device is signed in to it (EXT.3).
+  Future<void> _adoptOltSignIn(Vault opened, int generation) async {
+    if (!await _oltSignedIn() || !_owns(opened, generation)) return;
+    try {
+      if ((await readExtensionChoices(opened.storage)).containsKey('olt')) {
+        return;
+      }
+      await setExtensionEnabled('olt', true);
+    } catch (_) {
+      // The switch on the Extensions page still works.
+    }
+  }
+
   /// Switches an optional built-in extension on or off for the whole vault.
   Future<void> setExtensionEnabled(String id, bool enabled) async {
     final opened = vault;
@@ -730,10 +744,10 @@ class WorkspaceController extends ChangeNotifier {
         opened.storage,
         domains: domains,
       );
-      var choices = await readExtensionChoices(opened.storage);
-      if (!choices.containsKey('olt') && await _oltSignedIn()) {
-        await writeExtensionChoice(opened.storage, 'olt', true);
-        choices = {...choices, 'olt': true};
+      final choices = await readExtensionChoices(opened.storage);
+      if (!choices.containsKey('olt')) {
+        // In the background: a keychain read must not hold up the registry.
+        unawaited(_adoptOltSignIn(opened, generation));
       }
       final commands = await loadShortCommands(opened.storage);
       if (_owns(opened, generation)) {
