@@ -1,0 +1,31 @@
+{
+  "model": "gpt-6.1-terra",
+  "tasks": [
+    "t01-0bb3e61",
+    "t02-b5f6c0d",
+    "t03-2ffd917",
+    "t04-154daf3",
+    "t05-04b4e22",
+    "t06-6f3ee18",
+    "t07-cf959fa",
+    "t08-56a91f6",
+    "t09-09c0542",
+    "t10-92ca01b",
+    "t11-17a405d",
+    "t12-20b7126",
+    "t13-748172d",
+    "t14-e94e587",
+    "t15-2aef85f",
+    "t16-69a8c49",
+    "t17-2e3f98b",
+    "t18-6892e3d",
+    "t19-604cd35",
+    "t20-fc6064d",
+    "t21-55878ea",
+    "t22-c391201",
+    "t23-ca3027b",
+    "t24-e85095a"
+  ],
+  "arm_b_from": "calibration.jsonl",
+  "note": "All 24 tasks: the calibration kept none (B solved each task 0/3 or 3/3). Andre chose 2026-12-14 to run every task, with the calibration as arm B."
+}

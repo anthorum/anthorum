@@ -83,8 +83,15 @@ def main():
         if not chosen.exists():
             print("No results/stage2_tasks.json yet (score.py --calibration --write).")
             return 1
-        valid &= set(json.loads(chosen.read_text())["tasks"])
+        plan = json.loads(chosen.read_text())
+        valid &= set(plan["tasks"])
     runs = [r for r in rows(name) if r["task"] in valid]
+    if args.stage == 2 and plan.get("arm_b_from") == "calibration.jsonl":
+        # Deviation 2026-12-14: no task was selected on the calibration, so
+        # its arm B runs are the stage 2 arm B runs (PREREGISTRATION.md).
+        runs = [r for r in runs if r["arm"] != "B"] + [
+            r for r in rows("calibration.jsonl")
+            if r["task"] in valid and r["arm"] == "B" and r["model"] == plan["model"]]
     if not runs:
         print("No runs on valid tasks yet.")
         return 1
