@@ -3391,7 +3391,8 @@ Andre asked whether the FigCraft design covers the new line merge. The merge has
 - [x] Frames `sync_devices_page` and `sync_conflict_resolve` (light and dark), covered by `test/design/sync_frames_test.dart`; the conflict dialog moved into `lib/widgets/sync_conflict_dialog.dart` so it can be compared
 - [x] `design/screen_inventory.json` + `test/design/screen_inventory_test.dart`: a new screen, sheet or dialog class fails CI until it has a frame; AGENTS.md rule
 - [x] Batch 1 (2026-12-13): Settings home, General, Sync and storage, AI, Calendars, About, Short commands and the Vaults sheet (over Sync and storage), light and dark, `test/design/settings_frames_test.dart`; `unframed` 41 → 33
-- [ ] Frame the 33 screens still under `unframed` (Extensions, Maintenance, Sync dashboard, Knowledge, Processing, PDF reader, Audio, dialogs, ...), lowering `baseline.unframed` each time
+- [x] Batch 2 (2026-12-14): Maintenance page; Edit calendar, IADE calendars, View name, Connect Nextcloud and the GitHub sign-in code dialogs, each over the page that opens it (`test/design/settings_dialog_frames_test.dart`); the Nextcloud Backend menu overflowed a phone-width dialog, now expanded; `unframed` 33 → 27
+- [ ] Frame the 27 screens still under `unframed` (Extensions, Health report, Duplicates, Sync dashboard, Knowledge, Processing, PDF reader, Audio, dialogs, ...), lowering `baseline.unframed` each time
 
 ## Family tree board layout (2026-12-13)
 

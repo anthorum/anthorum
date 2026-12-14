@@ -12,6 +12,7 @@ import 'package:tylog/widgets/settings/ai_page.dart';
 import 'package:tylog/widgets/settings/calendars_page.dart';
 import 'package:tylog/widgets/settings/commands_page.dart';
 import 'package:tylog/widgets/settings/general_page.dart';
+import 'package:tylog/widgets/settings/maintenance_page.dart';
 import 'package:tylog/widgets/settings/sync_storage_page.dart';
 import 'package:tylog/widgets/settings_sheet.dart';
 import 'package:tylog/widgets/vaults_sheet.dart';
@@ -160,6 +161,13 @@ void main() {
     testWidgets('settings_calendars ${brightness.name} frame', (tester) async {
       await _pump(tester, brightness, CalendarsPage(settings: _settings()));
       _expectFrame(tester, 'settings_calendars', brightness);
+    });
+
+    testWidgets('settings_maintenance ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _pump(tester, brightness, MaintenancePage(settings: _settings()));
+      _expectFrame(tester, 'settings_maintenance', brightness);
     });
 
     testWidgets('settings_about ${brightness.name} frame', (tester) async {

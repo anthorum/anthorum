@@ -41,12 +41,21 @@
     "GeneralPage": [
       "settings_general"
     ],
+    "GitHubSignIn": [
+      "github_sign_in_code"
+    ],
     "HomeScreen": [
       "main_today",
       "main_journal",
       "main_library_sections",
       "main_search",
       "main_more_sheet"
+    ],
+    "MaintenancePage": [
+      "settings_maintenance"
+    ],
+    "NextcloudConnectDialog": [
+      "nextcloud_connect"
     ],
     "SettingsSheet": [
       "settings_home"
@@ -68,6 +77,9 @@
     "_AddFieldDialog": [
       "db_add_field"
     ],
+    "_CalendarEditor": [
+      "calendar_editor"
+    ],
     "_DiagramSheet": [
       "w64_db_diagram_sheet"
     ],
@@ -76,6 +88,12 @@
     ],
     "_EdgeStyleSheet": [
       "w64_edge_sheet"
+    ],
+    "_IadeCalendarDialog": [
+      "iade_calendar_dialog"
+    ],
+    "_NameDialog": [
+      "view_name_dialog"
     ],
     "_Peek": [
       "db_peek_sheet",
@@ -100,14 +118,11 @@
     "ExtensionsPage": "lib/widgets/settings/extensions_page.dart",
     "ExternalEntityPage": "lib/widgets/external_entity_page.dart",
     "GitHubProjectBoard": "lib/widgets/github_project_board.dart",
-    "GitHubSignIn": "lib/widgets/settings/github_sign_in.dart",
     "HealthReportPage": "lib/widgets/settings/maintenance_page.dart",
     "ImageCropPage": "lib/image_crop.dart",
     "KindIconPicker": "lib/widgets/kind_icon_picker.dart",
     "KnowledgeScreen": "lib/knowledge_screen.dart",
     "LinkPartSheet": "lib/widgets/link_part_sheet.dart",
-    "MaintenancePage": "lib/widgets/settings/maintenance_page.dart",
-    "NextcloudConnectDialog": "lib/widgets/nextcloud_connect_dialog.dart",
     "P2pScratchPage": "lib/widgets/settings/p2p_scratch_page.dart",
     "PdfReaderScreen": "lib/pdf/pdf_reader_screen.dart",
     "ProcessingScreen": "lib/widgets/processing_screen.dart",
@@ -118,17 +133,14 @@
     "UnifiedBoard": "lib/widgets/unified_board.dart",
     "VoronoiView": "lib/voronoi_view.dart",
     "_ArticlesShelf": "lib/widgets/work_surface.dart",
-    "_CalendarEditor": "lib/widgets/settings/calendars_page.dart",
     "_ConnectionEditor": "lib/widgets/ai_connections_settings.dart",
     "_DuplicatesPage": "lib/widgets/settings/maintenance_page.dart",
-    "_IadeCalendarDialog": "lib/widgets/settings/calendars_page.dart",
-    "_NameDialog": "lib/table/display_sheet.dart",
     "_PairingScanner": "lib/widgets/settings/devices_page.dart",
     "_PdfPasswordDialog": "lib/pdf/pdf_reader_screen.dart",
     "_RecorderSheet": "lib/widgets/audio_sheets.dart",
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 33
+    "unframed": 27
   }
 }

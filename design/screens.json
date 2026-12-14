@@ -892,10 +892,34 @@
     "vaults_sheet": {
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_maintenance": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "calendar_editor": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "iade_calendar_dialog": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "view_name_dialog": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "nextcloud_connect": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "github_sign_in_code": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 57,
+    "covered": 63,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -955,7 +979,13 @@
       "settings_calendars": "08fae0252e58cc9a145f67c2b107ae745da6058b2199a9ccc7209aac68aeca99",
       "settings_about": "61c676d3970915cf4c07a1447dc7b783dfac0ec21d3ff2d180a25c26d08d0c5c",
       "settings_commands": "4a79c7125e4f02e81fffe8a44d5fe69d6d8371d2c2362a9be23f2b7affff9874",
-      "vaults_sheet": "3cf107cfaa1a027d9683d1a68f10ecd7b6a57ce6e260dc85c48334060adcafb0"
+      "vaults_sheet": "3cf107cfaa1a027d9683d1a68f10ecd7b6a57ce6e260dc85c48334060adcafb0",
+      "settings_maintenance": "4701a3c9bc59986620a31191cc2203e1f50520104d717a1f00253960a990c392",
+      "calendar_editor": "35e5e0c02c6f671875c279350b4dcce1442800c5354fd5a70b9446d8e757a367",
+      "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
+      "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
+      "nextcloud_connect": "046abe0ec68b03b7d536b91bc5c2aa09d44dd84cc543c6b4a35657a9a1e75f2c",
+      "github_sign_in_code": "0aa3b9b88ae32fee729d17f492319eff7b50df8ca3563a742dc06f9b464be0bf"
     }
   }
 }
