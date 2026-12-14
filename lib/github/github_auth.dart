@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../secure_storage.dart';
 
 class DeviceCodeResponse {
   const DeviceCodeResponse({
@@ -40,7 +41,7 @@ class GitHubAuth {
              defaultValue: 'Ov23liaWEIBMqoe3CbA3',
            ),
        _baseUri = baseUri ?? Uri.parse('https://github.com'),
-       _storage = storage ?? const FlutterSecureStorage(),
+       _storage = storage ?? const SafeSecureStorage(),
        _delay = delay ?? Future<void>.delayed;
   final HttpClient _client;
   final String _clientId;

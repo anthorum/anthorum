@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../secure_storage.dart';
 
 import '../vault_storage.dart' show userHome;
 
-const _storage = FlutterSecureStorage();
+const _storage = SafeSecureStorage();
 
 Future<String?> readApiKey(String connectionId) =>
     _storage.read(key: 'ai-key:$connectionId');

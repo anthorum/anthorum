@@ -13,7 +13,7 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart'
     show compute, listEquals, visibleForTesting;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'secure_storage.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -158,7 +158,7 @@ class NextcloudConfig {
     peerId: json['peerId'] as String?,
   );
 
-  static const _secure = FlutterSecureStorage();
+  static const _secure = SafeSecureStorage();
   static String _secretKey(String? vaultId) =>
       'nextcloud-password-${vaultId ?? '__default__'}';
 
