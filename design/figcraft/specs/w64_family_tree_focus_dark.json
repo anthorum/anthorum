@@ -1,0 +1,196 @@
+{
+ "name": "Family tree focus · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
+ "slot": 81,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Reed Ann family tree",
+   "actions": [
+    "add",
+    "crop_square",
+    "share",
+    "print",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Family toolbar",
+   "h": "tap",
+   "w": "fill",
+   "cross": "center",
+   "gap": 0,
+   "pad": [
+    0,
+    "s8"
+   ],
+   "c": [
+    {
+     "t": "iconbtn",
+     "v": "south"
+    },
+    {
+     "t": "iconbtn",
+     "v": "calendar_month"
+    },
+    {
+     "t": "row",
+     "name": "Chip",
+     "h": 32,
+     "radius": "small",
+     "pad": [
+      0,
+      "s8"
+     ],
+     "gap": "s4",
+     "cross": "center",
+     "border": "outlineVariant",
+     "c": [
+      {
+       "t": "icon",
+       "v": "center_focus_strong",
+       "size": "dense",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "text",
+       "v": "Reed Ann",
+       "style": "labelLarge",
+       "color": "onSurfaceVariant",
+       "w": "hug",
+       "name": "Label"
+      },
+      {
+       "t": "icon",
+       "v": "close",
+       "size": "dense",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Stepper",
+     "h": "tap",
+     "pad": [
+      0,
+      "s4"
+     ],
+     "cross": "center",
+     "gap": 0,
+     "c": [
+      {
+       "t": "icon",
+       "v": "north",
+       "size": "small",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "text",
+       "v": "1",
+       "style": "bodyMedium",
+       "color": "onSurface",
+       "w": "hug"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Stepper",
+     "h": "tap",
+     "pad": [
+      0,
+      "s4"
+     ],
+     "cross": "center",
+     "gap": 0,
+     "c": [
+      {
+       "t": "icon",
+       "v": "south",
+       "size": "small",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "text",
+       "v": "2",
+       "style": "bodyMedium",
+       "color": "onSurface",
+       "w": "hug"
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "undo"
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "iconbtn",
+     "v": "filter_list"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Canvas",
+   "bg": "surface",
+   "h": 664,
+   "clip": true,
+   "c": [
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 150,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -57401,
+      -57399
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 150,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -57476,
+      -57505
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 53,
+     "bg": "outline",
+     "abs": [
+      -57401,
+      -57505
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 53,
+     "bg": "outline",
+     "abs": [
+      -57401,
+      -57452
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,434 @@
+{
+ "name": "Family tree card menu · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
+ "slot": 57,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Reed Ann family tree",
+   "actions": [
+    "add",
+    "crop_square",
+    "share",
+    "print",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Family toolbar",
+   "h": "tap",
+   "w": "fill",
+   "cross": "center",
+   "gap": 0,
+   "pad": [
+    0,
+    "s8"
+   ],
+   "c": [
+    {
+     "t": "iconbtn",
+     "v": "south"
+    },
+    {
+     "t": "iconbtn",
+     "v": "calendar_month"
+    },
+    {
+     "t": "iconbtn",
+     "v": "home"
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "iconbtn",
+     "v": "filter_list"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Canvas",
+   "bg": "surface",
+   "h": 664,
+   "clip": true,
+   "c": [
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 208,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -80440,
+      -79808
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 208,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -80555,
+      -79955
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -80451,
+      -79955
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -80440,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 11,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -80451,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 208,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -79442,
+      -79955
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79338,
+      -79955
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79426,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79250,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 88,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -79426,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 88,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -79338,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 208,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -80133,
+      -79955
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -80029,
+      -79955
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79848,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -80232,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 203,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -80232,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 181,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -80029,
+      -79882
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 208,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -80056,
+      -79808
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79952,
+      -79808
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79955,
+      -79734
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 3,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -79955,
+      -79734
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 208,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -79848,
+      -79808
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79744,
+      -79808
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79741,
+      -79734
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 3,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -79744,
+      -79734
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79894,
+      -80102
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -79442,
+      -80029
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 74,
+     "bg": "outline",
+     "abs": [
+      -80347,
+      -80029
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 453,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -80347,
+      -80029
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 453,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -79894,
+      -80029
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 64,
+   "y": 240,
+   "node": {
+    "t": "col",
+    "name": "Menu",
+    "w": 260,
+    "gap": 0,
+    "pad": [
+     "s8",
+     0
+    ],
+    "bg": "surfaceContainer",
+    "border": "outlineVariant",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "tile",
+      "title": "Focus here",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     },
+     {
+      "t": "tile",
+      "title": "How are we related to Reed Ann?",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     }
+    ]
+   }
+  }
+ ]
+}
