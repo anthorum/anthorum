@@ -3,6 +3,14 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## 0.38.9+215
+
+### Fixed
+
+- Linux: the app filled only the bottom-left quarter of its window on MX Linux (Xfce, X11), with NVIDIA and with software rendering. TyLog now draws with Skia on Linux instead of Impeller's OpenGL backend; `TYLOG_IMPELLER=1` switches Impeller back on for testing.
+- Linux: the window shows the TyLog icon and the title "TyLog" (it was "tylog" with no icon). The AppImage carries a desktop entry and icons named after the app ID, so docks and menus match the window.
+- Linux screenshots: the folder set in xfce4-screenshooter is watched too, also when it is saved as `file:~/Pictures` or a `file:///…` URI.
+
 ## 0.38.8+214
 
 ### Fixed
