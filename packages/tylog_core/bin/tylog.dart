@@ -2036,14 +2036,8 @@ Future<int> _facts(List<String> args) async {
       VaultStorageKind.validVault) {
     throw StateError('TyLog vault marker is missing or invalid');
   }
-  Future<void> decide(AgentFact fact, String decision) async {
-    await LocalVaultStorage(root).appendBytes(
-      factDecisionsPath,
-      utf8.encode(
-        '${jsonEncode(FactDecision(fact.id, decision, fact.contentHash, DateTime.now().toUtc().toIso8601String()).toJson())}\n',
-      ),
-    );
-  }
+  Future<void> decide(AgentFact fact, String decision) =>
+      recordFactDecision(LocalVaultStorage(root), fact, decision);
 
   if (action == 'add') {
     if (target == null) {

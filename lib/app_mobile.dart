@@ -4,6 +4,7 @@ import 'widgets/ds/page_header.dart';
 import 'reading_log.dart';
 import 'review_queue.dart';
 import 'widgets/heal_cards.dart';
+import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
 import 'package:tylog_core/tylog_core.dart'
     show
@@ -121,12 +122,17 @@ import 'report.dart';
 import 'repo_map_service.dart';
 import 'package:tylog_core/tylog_core.dart'
     show
+        AgentFact,
         GitHubRepoRef,
         RepoFileMention,
         RepoPathIndex,
         parseGitHubRepo,
         repoNodePrefix,
         repoOfProperties,
+        factsAwaitingDecision,
+        readFactDecisions,
+        readFactRecords,
+        recordFactDecision,
         withMermaidDrawings;
 import 'widgets/repo_map_view.dart';
 import 'retrieval/graph_svg.dart';

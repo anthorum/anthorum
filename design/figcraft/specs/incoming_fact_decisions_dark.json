@@ -1,0 +1,36 @@
+{
+ "name": "Incoming decisions · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/fact_decision_tile.dart",
+ "slot": 51,
+ "body": [
+  {
+   "t": "col",
+   "gap": 0,
+   "name": "Decisions",
+   "c": [
+    {
+     "t": "tile",
+     "name": "Decision",
+     "title": "Search lives inside Library, not as its own tab",
+     "sub": "New decision · user · berlogabob/TypstSeq:docs/adr/0007-search-in-library.md",
+     "trail": [
+      "check",
+      "close"
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Decision",
+     "title": "Short commands write readable words into notes",
+     "sub": "Edited since accepted · user · berlogabob/TypstSeq:lib/src/short_commands.dart +1",
+     "trail": [
+      "check",
+      "close"
+     ]
+    }
+   ]
+  }
+ ]
+}

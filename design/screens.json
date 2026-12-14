@@ -844,6 +844,10 @@
       "status": "covered",
       "test": "test/design/incoming_new_page_frames_test.dart"
     },
+    "incoming_fact_decisions": {
+      "status": "covered",
+      "test": "test/design/incoming_fact_frames_test.dart"
+    },
     "repo_map_page": {
       "status": "covered",
       "test": "test/design/repo_map_frames_test.dart"
@@ -930,7 +934,7 @@
     }
   },
   "baseline": {
-    "covered": 64,
+    "covered": 65,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -977,6 +981,7 @@
       "sync_conflict_resolve_peer": "1fdd1422fdc3327c90bf4acfbd1b704014a487ac7ebaea9cd5d17f0a6a6c4ff4",
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
       "incoming_new_page_type": "c96d3ce7d3e17e0c0450d8194d9c6edfcf4c8d3458505c52ab0703198b2fe58e",
+      "incoming_fact_decisions": "459247182710a9db0ea077326acc329d57c74cae0d874f8d4a9b4acb0e75a145",
       "repo_map_page": "fdf922ecf8948115538292445226e86c7f03fae49e8b1e636a4037128c027c5a",
       "repo_map_page_note": "33c757e67c5a658d831cf67ce4d136ee9495fbad3396a1b55a1a3903af616f41",
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
