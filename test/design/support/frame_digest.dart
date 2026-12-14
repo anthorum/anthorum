@@ -110,7 +110,10 @@ FrameDigest frameDigest(Map<String, Object?> spec) {
         // Icon-only: the items name the tooltips, not visible text.
       } else {
         add(node[key],
-            style: type == 'appbar' && key == 'v' ? 'titleLarge' : null,
+            // build.py draws the app bar title in `titleStyle` (default titleLarge).
+            style: type == 'appbar' && key == 'v'
+                ? (node['titleStyle'] as String? ?? 'titleLarge')
+                : null,
             prefix: type == 'chip');
       }
     }

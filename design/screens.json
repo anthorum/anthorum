@@ -619,7 +619,14 @@
         "Sven Lindgren": "frame: placeholder data (89 people, sample names, counts)",
         "Editor": "screen: the reverse list sorts people by title and shows different rows first"
       },
-      "test": "test/design/relations_frames_test.dart"
+      "test": "test/design/relations_frames_test.dart",
+      "unordered": [
+        "Hide details",
+        "Part of",
+        "Harbor Group",
+        "+ add",
+        "Contains · 3"
+      ]
     },
     "db_saved_undo": {
       "status": "covered",
@@ -940,7 +947,7 @@
       "db_people_grid_desktop_chips": "9bd6ead03c382c16f7fd8566c864148c872667eec67ca1313b26eb6bf49612d9",
       "db_relation_picker_desktop": "49fb352b7f7834e83e4f0f80de573eaa51eb57593fd8106f0969578cd6dcb9c5",
       "db_relation_picker_phone": "ed3cfa143035a29a714c82adb3f8ecb62525acfeeb107b488206e10bc2596d9c",
-      "db_reverse_list_sheet": "2c49802d25288679b893491b9690566b7ae4de3d3d8a35c1f0885555e4c65d1a",
+      "db_reverse_list_sheet": "4aadf45c016557d7332aa1c0b6465e7d29e79193b0f00f6f5806306f3002b4a2",
       "db_saved_undo": "81c37c495416c0c2242ebd6e8bcc1159bdfc2891fedef49406a756a223419054",
       "db_typst_cards": "864860dec33b25a1da9b64304e70e5b3a26b6bd306518cba50ec1f2dded05ac9",
       "db_typst_footer": "21bd013811b3bfa38ef58051c256b876d95b082d34c29449ff3f9c0303c78a84",

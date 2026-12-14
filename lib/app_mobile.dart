@@ -3470,6 +3470,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       v: v,
       currentDaily: currentDaily,
       currentTitle: currentTitle,
+      // An entity page shows its kind under the title: the page itself no
+      // longer repeats title and kind in a header block.
+      currentSubtitle: mode == 'normal' && isEntity
+          ? (labelForKind(currentNote.kind) == 'Entity'
+                ? currentNote.kind
+                : labelForKind(currentNote.kind))
+          : null,
       desktopManaged: desktopManaged,
       documentModes: documentModes,
       keyboardUp: keyboardUp,

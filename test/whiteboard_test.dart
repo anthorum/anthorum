@@ -646,6 +646,8 @@ Body
         ),
       ),
     );
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('entity-board-button')));
     await tester.pump();
     for (var i = 0; i < 10 && find.byType(Whiteboard).evaluate().isEmpty; i++) {
@@ -715,6 +717,8 @@ Body
           ),
         ),
       );
+      await tester.tap(find.byKey(const Key('entity-more')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('entity-board-button')));
       await tester.pump();
       for (

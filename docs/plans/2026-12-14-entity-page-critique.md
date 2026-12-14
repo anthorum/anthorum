@@ -31,7 +31,7 @@ The frame `main_entity_page` is `manual` in `design/screens.json` ("needs the wh
 
 ## Proposed layout
 
-Frame: `design/figcraft/specs/alternatives/alt_entity_page_compact_{light,dark}.json` (Alternatives page, slots 38/39).
+Frame: `design/figcraft/specs/main_entity_page_{light,dark}.json` (built 2026-12-14; first drawn as `alt_entity_page_compact`). Details sits first in the chip row so the page's own fields never scroll out of view.
 
 1. App bar: back, **title with the kind as subtitle** ("Northwind Labs / Project"), the same four actions.
 2. **One chip row, 48 dp, scrolls on one line**: `Part of +` · `Contains 3` · `Mentioned 27` · `Details 2`, with Timeline and an entity menu (⋮) pinned at its end. The menu holds Board, Fill info (with "Mark public to search the web" as its hint when private), Change kind icon, Edit details, Loans, Family tree, Add to Google Calendar.

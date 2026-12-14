@@ -3752,7 +3752,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('expanded linked references leave the page text visible on a phone', (
+  testWidgets('entity page text keeps the screen; references open from Mentioned', (
     tester,
   ) async {
     final storage = _FailingStorage();
@@ -3775,14 +3775,25 @@ void main() {
     home.primaryDestination = 0;
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
-    final linked = find.textContaining('Linked references');
-    expect(linked, findsOneWidget);
-    if (find.byIcon(Icons.chevron_right).evaluate().isNotEmpty) {
-      await tester.tap(linked);
-      await tester.pumpAndSettle();
-    }
+    // Entity page (EP.1-EP.5): title and kind in the app bar, no fixed
+    // references panel; the Mentioned chip opens them in a sheet, so the
+    // page text keeps most of the screen.
+    expect(find.byKey(const Key('entity-app-bar-title')), findsOneWidget);
+    expect(find.textContaining('Linked references'), findsNothing);
     final editor = find.byKey(const Key('rich-journal-editor'));
-    expect(tester.getSize(editor).height, greaterThanOrEqualTo(150));
+    expect(tester.getSize(editor).height, greaterThanOrEqualTo(780 * 0.55));
+    // The chip row scrolls sideways on one line.
+    await tester.ensureVisible(find.byKey(const Key('mentioned-in-count')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('mentioned-in-count')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(AppSheet),
+        matching: find.textContaining('Linked references'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
