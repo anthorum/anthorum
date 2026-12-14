@@ -17,6 +17,19 @@ Future<(HttpServer, List<String>)> _fakeDav(
     final path = Uri.decodeComponent(request.uri.path);
     log.add('${request.method} $path');
     final rel = path.substring(prefix.length);
+    if (request.method == 'MKCOL') {
+      request.response.statusCode = 201;
+      await request.response.close();
+      return;
+    }
+    if (request.method == 'PUT') {
+      final bytes = <int>[];
+      await request.forEach(bytes.addAll);
+      files[rel] = (bytes, DateTime.now().toUtc());
+      request.response.statusCode = 201;
+      await request.response.close();
+      return;
+    }
     if (request.method == 'GET') {
       final file = files[rel];
       request.response.statusCode = file == null ? 404 : 200;
@@ -154,6 +167,43 @@ void main() {
     File('${local.path}/Screenshot_1.png').deleteSync();
     expect((await run())!.downloaded, ['Screenshot_1.png']);
     expect(starts, ['V']);
+  });
+
+  test('the PC uploads its own new screenshots, dated, once', () async {
+    final files = <String, (List<int>, DateTime)>{};
+    final (server, log) = await _fakeDav(files);
+    addTearDown(server.close);
+    final shots = await Directory.systemTemp.createTemp('shots');
+    addTearDown(() => shots.delete(recursive: true));
+    final since = DateTime(2026, 12, 13);
+    File('${shots.path}/Screenshot new.png')
+      ..writeAsBytesSync([1, 2])
+      ..setLastModifiedSync(DateTime(2026, 12, 14, 9));
+    File('${shots.path}/Screenshot old.png')
+      ..writeAsBytesSync([3])
+      ..setLastModifiedSync(DateTime(2026, 11, 2));
+    File('${shots.path}/notes.txt').writeAsStringSync('x');
+
+    Future<List<String>> push() => pushLocalScreenshots(
+      _config(server),
+      sources: [shots, Directory('${shots.path}/missing')],
+      mirror: local,
+      since: since,
+    );
+    expect(await push(), ['2026/12/Screenshot new.png']);
+    expect(files.keys, [
+      'InstantUpload/Screenshots/2026/12/Screenshot new.png',
+    ]);
+    expect(log.where((l) => l.startsWith('DELETE')), isEmpty);
+
+    // The pull brings it back into the mirror, and then it is not sent again.
+    final pulled = await pullScreenshotUploads(
+      _config(server),
+      local,
+      imagesSince: since,
+    );
+    expect(pulled.downloaded, ['2026/12/Screenshot new.png']);
+    expect(await push(), isEmpty);
   });
 
   test('host and cut-off helpers', () {

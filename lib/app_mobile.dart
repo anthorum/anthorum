@@ -2459,6 +2459,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             defaultScreenshotsFolder(userHome()!),
         imagesSince: screenshotsPullSince(status),
         runAnyway: !_screenshotsPulledOnce,
+        localSources: localScreenshotFolders(userHome()!),
       );
       _screenshotsPulledOnce = true;
       _logScreenshotsPull(
