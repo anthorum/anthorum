@@ -13,30 +13,39 @@ NoteRef note(String kind, [Map<String, Object?> properties = const {}]) =>
       properties: properties,
     );
 
-Future<void> pump(WidgetTester tester, NoteRef n) => tester.pumpWidget(
-  MaterialApp(
-    home: Scaffold(
-      body: EntityHeader(note: n, onOpenUrl: (_) {}, onFillInfo: () {}),
+// Fill info lives in the entity menu; the private hint is its subtitle
+// there, not a row of its own under the title (EP.3).
+Future<void> pump(WidgetTester tester, NoteRef n) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: EntityHeader(note: n, onOpenUrl: (_) {}, onFillInfo: () {}),
+      ),
     ),
-  ),
-);
+  );
+  expect(find.text('Mark public to search the web'), findsNothing);
+  await tester.tap(find.byKey(const Key('entity-more')));
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('a person without public: true shows the fill button and the private hint', (
-    tester,
-  ) async {
-    await pump(tester, note('person'));
-    expect(find.byKey(const Key('entity-fill-info')), findsOneWidget);
-    expect(find.text('Mark public to search the web'), findsOneWidget);
-  });
+  testWidgets(
+    'a person without public: true shows the fill button and the private hint',
+    (tester) async {
+      await pump(tester, note('person'));
+      expect(find.byKey(const Key('entity-fill-info')), findsOneWidget);
+      expect(find.text('Mark public to search the web'), findsOneWidget);
+    },
+  );
 
-  testWidgets('a company without public: true shows the fill button and the private hint', (
-    tester,
-  ) async {
-    await pump(tester, note('company'));
-    expect(find.byKey(const Key('entity-fill-info')), findsOneWidget);
-    expect(find.text('Mark public to search the web'), findsOneWidget);
-  });
+  testWidgets(
+    'a company without public: true shows the fill button and the private hint',
+    (tester) async {
+      await pump(tester, note('company'));
+      expect(find.byKey(const Key('entity-fill-info')), findsOneWidget);
+      expect(find.text('Mark public to search the web'), findsOneWidget);
+    },
+  );
 
   testWidgets('a person with public: true keeps Fill info', (tester) async {
     await pump(tester, note('person', {'public': true}));

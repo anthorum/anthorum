@@ -40,7 +40,9 @@ final _ontology = Ontology([
 ]);
 
 void main() {
-  testWidgets('entity chips sit 4 apart vertically', (tester) async {
+  testWidgets('entity chips sit on one line (Compact UI, EP.2)', (
+    tester,
+  ) async {
     final northwind = _note(
       'o1',
       'Northwind Labs',
@@ -146,7 +148,15 @@ void main() {
     final scheme = Theme.of(tester.element(find.text('+ add'))).colorScheme;
     expect(style.color, scheme.onSurfaceVariant);
     expect(style.fontWeight, FontWeight.w400);
-    // Two chip-only rows: the frame draws 4 between them.
-    expect(rects[rects.length - 1].top - rects[rects.length - 2].bottom, 4);
+    // One line that scrolls sideways: every chip shares the row's centre,
+    // and the row is one tap target tall (no second row of chips).
+    expect(rects.length, greaterThan(2));
+    for (final rect in rects) {
+      expect(rect.center.dy, rects.first.center.dy);
+    }
+    expect(
+      tester.getSize(find.byKey(const Key('entity-chip-row'))).height,
+      kMinTapTarget,
+    );
   });
 }

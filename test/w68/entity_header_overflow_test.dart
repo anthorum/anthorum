@@ -66,15 +66,13 @@ void main() {
         onEditDetails: () => edits++,
       );
 
-      for (final key in [
-        'entity-timeline',
-        'entity-board-button',
-        'entity-fill-info',
-        'entity-more',
-      ]) {
+      // Only Timeline and More stay on the chip row (EP.2).
+      for (final key in ['entity-timeline', 'entity-more']) {
         expect(find.byKey(Key(key)), findsOneWidget);
       }
       for (final key in [
+        'entity-board-button',
+        'entity-fill-info',
         'entity-loans',
         'entity-family-tree',
         'entity-edit-details',
@@ -86,6 +84,8 @@ void main() {
       await tester.tap(find.byKey(const Key('entity-more')));
       await tester.pumpAndSettle();
       for (final key in [
+        'entity-board-button',
+        'entity-fill-info',
         'entity-loans',
         'entity-family-tree',
         'entity-edit-details',
