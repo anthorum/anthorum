@@ -80,7 +80,7 @@ class NewsDecision {
     'at': at.toUtc().toIso8601String(),
     'from': 'tylog',
     if (fields.isNotEmpty) 'fields': fields,
-    if (reason != null) 'reason': reason!,
+    'reason': ?reason,
   };
 
   static NewsDecision? fromJson(Object? json) {
