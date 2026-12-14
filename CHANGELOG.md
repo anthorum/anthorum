@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Changed
+
+- New app icon, Three muses: a round head with three curved limbs (Mneme remembers, Melete reflects, Aoide creates). Thicker limbs and a ring around the head keep it readable at small sizes; the Android adaptive and themed icons now fit inside the launcher's safe zone instead of being cut at the edges. The story behind the name and logo: `docs/brand/name-and-logo.md`.
+
 ## 0.38.6+212
 
 ### Changed

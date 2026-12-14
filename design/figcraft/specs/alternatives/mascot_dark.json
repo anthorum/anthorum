@@ -1,0 +1,631 @@
+{
+ "name": "Mascot · Dark",
+ "page": "Alternatives",
+ "mode": "dark",
+ "size": "desktop",
+ "source": "docs/brand/name-and-logo.md",
+ "slot": 39,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Mascot: the three muses",
+   "sub": "Same mark as the app icon, with a face from 128 px up"
+  }
+ ],
+ "pad": "s24",
+ "gap": "s24",
+ "body": [
+  {
+   "t": "row",
+   "gap": "s24",
+   "cross": "min",
+   "w": "fill",
+   "c": [
+    {
+     "t": "logo",
+     "name": "Mascot",
+     "size": 320,
+     "bg": "surfaceContainerLowest",
+     "shapes": [
+      {
+       "k": "path",
+       "name": "Mneme",
+       "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
+       "stroke": "primary",
+       "sw": 10.0
+      },
+      {
+       "k": "circle",
+       "name": "Mneme end",
+       "c": [
+        50.0,
+        22.19
+       ],
+       "r": 7.5,
+       "fill": "primary"
+      },
+      {
+       "k": "path",
+       "name": "Aoide",
+       "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+       "stroke": "tertiary",
+       "sw": 10.0
+      },
+      {
+       "k": "circle",
+       "name": "Aoide end",
+       "c": [
+        79.44,
+        73.19
+       ],
+       "r": 7.5,
+       "fill": "tertiary"
+      },
+      {
+       "k": "path",
+       "name": "Melete",
+       "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+       "stroke": "secondary",
+       "sw": 10.0
+      },
+      {
+       "k": "circle",
+       "name": "Melete end",
+       "c": [
+        20.56,
+        73.19
+       ],
+       "r": 7.5,
+       "fill": "secondary"
+      },
+      {
+       "k": "circle",
+       "name": "Head",
+       "c": [
+        50.0,
+        56.19
+       ],
+       "r": 13.5,
+       "fill": "primary",
+       "stroke": "surfaceContainerLowest",
+       "sw": 3.5
+      },
+      {
+       "k": "circle",
+       "name": "Eye",
+       "c": [
+        45.6,
+        54.99
+       ],
+       "r": 2.0,
+       "fill": "onPrimary"
+      },
+      {
+       "k": "circle",
+       "name": "Eye",
+       "c": [
+        54.4,
+        54.99
+       ],
+       "r": 2.0,
+       "fill": "onPrimary"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s16",
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "Remember. Connect. Reflect.",
+       "style": "headlineSmall",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Muse Mneme",
+         "size": 64,
+         "bg": "surfaceContainerLowest",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
+           "stroke": "primary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Mneme end",
+           "c": [
+            50.0,
+            22.19
+           ],
+           "r": 7.5,
+           "fill": "primary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+           "stroke": "outlineVariant",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "outlineVariant"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+           "stroke": "outlineVariant",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "outlineVariant"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50.0,
+            56.19
+           ],
+           "r": 13.5,
+           "fill": "surfaceContainerHigh",
+           "stroke": "surfaceContainerLowest",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "col",
+         "gap": "s4",
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Mneme · remembers",
+           "style": "titleMedium",
+           "color": "onSurface",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "memory: every note, photo and log entry is kept and found again.",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Muse Melete",
+         "size": 64,
+         "bg": "surfaceContainerLowest",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
+           "stroke": "outlineVariant",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Mneme end",
+           "c": [
+            50.0,
+            22.19
+           ],
+           "r": 7.5,
+           "fill": "outlineVariant"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+           "stroke": "outlineVariant",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "outlineVariant"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+           "stroke": "secondary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "secondary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50.0,
+            56.19
+           ],
+           "r": 13.5,
+           "fill": "surfaceContainerHigh",
+           "stroke": "surfaceContainerLowest",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "col",
+         "gap": "s4",
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Melete · reflects",
+           "style": "titleMedium",
+           "color": "onSurface",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "practice and thought: review, recall, the daily page and the agent's checked facts.",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Muse Aoide",
+         "size": 64,
+         "bg": "surfaceContainerLowest",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
+           "stroke": "outlineVariant",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Mneme end",
+           "c": [
+            50.0,
+            22.19
+           ],
+           "r": 7.5,
+           "fill": "outlineVariant"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+           "stroke": "tertiary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "tertiary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+           "stroke": "outlineVariant",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "outlineVariant"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50.0,
+            56.19
+           ],
+           "r": 13.5,
+           "fill": "surfaceContainerHigh",
+           "stroke": "surfaceContainerLowest",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "col",
+         "gap": "s4",
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Aoide · creates",
+           "style": "titleMedium",
+           "color": "onSurface",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "song: linking notes into something new, the anthology the name promises.",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "gap": "s16",
+       "cross": "max",
+       "c": [
+        {
+         "t": "col",
+         "gap": "s8",
+         "cross": "center",
+         "w": "hug",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Face 128",
+           "size": 128,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "name": "Mneme",
+             "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
+             "stroke": "onPrimary",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Mneme end",
+             "c": [
+              50.0,
+              22.19
+             ],
+             "r": 7.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "name": "Aoide",
+             "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+             "stroke": "onPrimary",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Aoide end",
+             "c": [
+              79.44,
+              73.19
+             ],
+             "r": 7.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "name": "Melete",
+             "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+             "stroke": "onPrimary",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Melete end",
+             "c": [
+              20.56,
+              73.19
+             ],
+             "r": 7.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "name": "Head",
+             "c": [
+              50.0,
+              56.19
+             ],
+             "r": 13.5,
+             "fill": "inversePrimary",
+             "stroke": "primary",
+             "sw": 3.5
+            },
+            {
+             "k": "circle",
+             "name": "Eye",
+             "c": [
+              45.6,
+              54.99
+             ],
+             "r": 2.0,
+             "fill": "primary"
+            },
+            {
+             "k": "circle",
+             "name": "Eye",
+             "c": [
+              54.4,
+              54.99
+             ],
+             "r": 2.0,
+             "fill": "primary"
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "Face, 128 px and up",
+           "style": "labelMedium",
+           "color": "onSurface",
+           "w": "hug"
+          }
+         ]
+        },
+        {
+         "t": "col",
+         "gap": "s8",
+         "cross": "center",
+         "w": "hug",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Face 64",
+           "size": 64,
+           "bg": "primary",
+           "shapes": [
+            {
+             "k": "path",
+             "name": "Mneme",
+             "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
+             "stroke": "onPrimary",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Mneme end",
+             "c": [
+              50.0,
+              22.19
+             ],
+             "r": 7.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "name": "Aoide",
+             "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+             "stroke": "onPrimary",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Aoide end",
+             "c": [
+              79.44,
+              73.19
+             ],
+             "r": 7.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "name": "Melete",
+             "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+             "stroke": "onPrimary",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Melete end",
+             "c": [
+              20.56,
+              73.19
+             ],
+             "r": 7.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "circle",
+             "name": "Head",
+             "c": [
+              50.0,
+              56.19
+             ],
+             "r": 13.5,
+             "fill": "inversePrimary",
+             "stroke": "primary",
+             "sw": 3.5
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "No face below 128",
+           "style": "labelMedium",
+           "color": "onSurface",
+           "w": "hug"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
