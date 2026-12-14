@@ -3526,6 +3526,6 @@ Andre: "lets improve our logo in figcraft + add a note about name, meanings." Th
 - [x] LG.2 mascot frames `mascot_{light,dark}` (Alternatives 38/39): face from 128 px, one colour per muse, tagline "Remember. Connect. Reflect."
 - [x] LG.3 `app_icon.py` draws the Android adaptive foreground and themed icon at 68% (they overflowed the 66 dp safe zone before); every platform icon re-rendered
 - [x] LG.4 brand note `docs/brand/name-and-logo.md`: name meaning, tagline, logo and muses, drawing rules, names rejected, Hermes stays internal
-- [ ] LG.5 build the new frames in the live FigCraft document on the Mac (`build.py screen` for the four specs)
+- [x] LG.5 frames built in the live FigCraft document on the Mac (2026-12-14, `build.py screen`, 0 failures; saved copy on the Mac), vault work log written
 - [ ] LG.6 phone check after the next build: launcher icon, themed icon, round mask
 
