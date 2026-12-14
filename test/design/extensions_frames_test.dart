@@ -94,9 +94,12 @@ void main() {
           ),
         );
       });
+      // Packs and the source line load on their own: wait for both.
       for (
         var i = 0;
-        i < 200 && find.textContaining('2cfd2a0').evaluate().isEmpty;
+        i < 200 &&
+            (find.textContaining('2cfd2a0').evaluate().isEmpty ||
+                find.text('Meu português').evaluate().isEmpty);
         i++
       ) {
         await tester.runAsync(
