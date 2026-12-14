@@ -1103,11 +1103,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         () => unawaited(_applyWantedScreenshots()),
       );
     }
-    if ((Platform.isWindows || Platform.isLinux) &&
+    if ((Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
         !Platform.environment.containsKey('FLUTTER_TEST')) {
-      // A PC named as the screenshots host (ai.json) pulls the phone's
-      // uploads over the vault's Nextcloud login and processes them, so the
-      // job no longer needs the Mac awake.
+      // Every desktop sends its own new screenshots to the one inbox
+      // (InstantUpload/Screenshots, where the phone uploads too). A PC named
+      // as the screenshots host (ai.json) also pulls the inbox over the
+      // vault's Nextcloud login and processes it, so the job no longer needs
+      // the Mac awake.
       _screenshotsPullTimer = Timer.periodic(
         const Duration(minutes: 2),
         (_) => unawaited(_pullScreenshotsHere()),
@@ -2431,6 +2433,51 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_screenshotsPulling) return;
     _screenshotsPulling = true;
     try {
+      Map<String, Object?>? status;
+      try {
+        final text = await opened.storage.readText(
+          '_system/screenshots/status.json',
+        );
+        status = (jsonDecode(text) as Map).cast<String, Object?>();
+      } catch (_) {}
+      final since = screenshotsPullSince(status);
+      final cloud = workspace.cloud;
+      final login = cloud != null && cloud.isReady && !cloud.isWebDav
+          ? cloud
+          : null;
+      final home = userHome()!;
+      final inbox =
+          vaultRegistry?.screenshotsFolder ?? defaultScreenshotsFolder(home);
+      // This device's own screenshots go to the inbox first, so the host's
+      // pull (here or on another PC) processes them with the phone's. No
+      // processing run recorded yet: nothing is sent, so old shots stay put.
+      if (since != null) {
+        String? macLocation;
+        if (Platform.isMacOS) {
+          try {
+            final read = await Process.run('defaults', [
+              'read',
+              'com.apple.screencapture',
+              'location',
+            ]);
+            if (read.exitCode == 0) macLocation = '${read.stdout}'.trim();
+          } catch (_) {}
+        }
+        final sources = nativeScreenshotSources(
+          home,
+          macOS: Platform.isMacOS,
+          macLocation: macLocation,
+        ).where((s) => !s.dir.absolute.path.startsWith(inbox)).toList();
+        final sent = await sendOwnScreenshots(
+          config: login,
+          // The Mac's Nextcloud client uploads its local copy of the inbox.
+          clientFolder: Platform.isMacOS ? Directory(inbox) : null,
+          sources: sources,
+          since: since,
+        );
+        if (sent.isNotEmpty) _logScreenshotsPull('sent ${sent.length} own');
+      }
+      if (Platform.isMacOS) return;
       final task = (await readAiSettings(opened.storage)).screenshots;
       if (!screenshotsHostIsHere(task.host, task.mode, aiDeviceName())) {
         _logScreenshotsPull(
@@ -2439,27 +2486,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return;
       }
       // The open vault's own login (the registry entry the sync uses).
-      final cloud = workspace.cloud;
-      if (cloud == null || !cloud.isReady || cloud.isWebDav) {
+      if (login == null) {
         _logScreenshotsPull('no Nextcloud login for this vault');
         return;
       }
-      Map<String, Object?>? status;
-      try {
-        final text = await opened.storage.readText(
-          '_system/screenshots/status.json',
-        );
-        status = (jsonDecode(text) as Map).cast<String, Object?>();
-      } catch (_) {}
       final result = await pullAndProcessScreenshots(
-        config: cloud,
+        config: login,
         vault: path,
         folder:
             vaultRegistry?.screenshotsFolder ??
             defaultScreenshotsFolder(userHome()!),
-        imagesSince: screenshotsPullSince(status),
+        imagesSince: since,
         runAnyway: !_screenshotsPulledOnce,
-        localSources: localScreenshotFolders(userHome()!),
       );
       _screenshotsPulledOnce = true;
       _logScreenshotsPull(

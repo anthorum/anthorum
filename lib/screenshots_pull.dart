@@ -230,52 +230,105 @@ DateTime? screenshotsPullSince(Map<String, Object?>? status) {
   return at?.subtract(const Duration(days: 1));
 }
 
-/// Where this PC keeps its own screenshots: Windows (Win+PrtScn and the
-/// Snipping Tool) and GNOME save to Pictures/Screenshots, and OneDrive can
-/// move Pictures under itself.
-List<Directory> localScreenshotFolders(String home) => [
-  for (final path in [
-    '$home/Pictures/Screenshots',
-    '$home/OneDrive/Pictures/Screenshots',
-  ])
-    Directory(path.replaceAll('/', Platform.pathSeparator)),
+/// One folder where this device's OS saves screenshots. [namedOnly]: the
+/// folder holds other files too (the macOS Desktop), so only files named
+/// like a screenshot count.
+typedef ScreenshotSource = ({Directory dir, bool namedOnly});
+
+/// Name starts macOS gives screenshots, in the languages in use here.
+const _screenshotNamePrefixes = [
+  'screenshot',
+  'screen shot',
+  'снимок экрана',
+  'captura de ecrã',
+  'captura de tela',
+  'captura de pantalla',
+  'bildschirmfoto',
 ];
 
-/// Uploads this PC's own screenshots taken since [since] into the phone's
-/// upload folder, dated like the phone's (`2026/12/<name>`), so the same pull
-/// and backfill handle them and the server keeps every shot. Upload only:
-/// nothing is deleted. A shot already in the local [mirror] at that path was
-/// uploaded before (the pull brings each upload back), so it is skipped.
-/// Returns the relative paths uploaded.
-Future<List<String>> pushLocalScreenshots(
-  NextcloudConfig config, {
-  required List<Directory> sources,
-  required Directory mirror,
+bool _namedLikeScreenshot(String name) {
+  final lower = name.toLowerCase();
+  return _screenshotNamePrefixes.any(lower.startsWith);
+}
+
+/// Where this device's OS saves screenshots. macOS: the folder set in
+/// `com.apple.screencapture location` ([macLocation]), else the Desktop.
+/// Windows (Win+PrtScn, Snipping Tool) and GNOME: Pictures/Screenshots,
+/// which OneDrive can move under itself.
+List<ScreenshotSource> nativeScreenshotSources(
+  String home, {
+  required bool macOS,
+  String? macLocation,
+}) {
+  Directory dir(String path) =>
+      Directory(path.replaceAll('/', Platform.pathSeparator));
+  if (macOS) {
+    var location = macLocation?.trim() ?? '';
+    if (location.startsWith('~')) location = '$home${location.substring(1)}';
+    if (location.isEmpty) location = '$home/Desktop';
+    return [(dir: dir(location), namedOnly: true)];
+  }
+  return [
+    (dir: dir('$home/Pictures/Screenshots'), namedOnly: false),
+    (dir: dir('$home/OneDrive/Pictures/Screenshots'), namedOnly: false),
+  ];
+}
+
+/// This device's screenshots taken since [since], each with the dated path
+/// it gets in the inbox (`2026/12/<name>`, like the phone's uploads).
+Future<List<(File, String)>> _newScreenshots(
+  List<ScreenshotSource> sources,
+  DateTime since,
+) async {
+  final found = <(File, String)>[];
+  for (final source in sources) {
+    if (!await source.dir.exists()) continue;
+    await for (final entity in source.dir.list(followLinks: false)) {
+      if (entity is! File || !_isImage(entity.path)) continue;
+      final name = entity.uri.pathSegments.last;
+      if (source.namedOnly && !_namedLikeScreenshot(name)) continue;
+      final modified = (await entity.lastModified()).toLocal();
+      if (modified.isBefore(since)) continue;
+      final month = modified.month.toString().padLeft(2, '0');
+      found.add((entity, '${modified.year}/$month/$name'));
+    }
+  }
+  return found;
+}
+
+/// Sends this device's own new screenshots (from [sources], taken since
+/// [since]) into the one screenshots inbox, `InstantUpload/Screenshots`,
+/// where the screenshots host pulls and processes them with the phone's.
+/// With [config] they go up over the vault's Nextcloud login (TyLog's own
+/// sync); without one, they are copied into [clientFolder], the local copy
+/// of the inbox a Nextcloud desktop client uploads. A shot already in the
+/// inbox under the same dated name is skipped. Never deletes anything.
+/// Returns the inbox paths sent.
+Future<List<String>> sendOwnScreenshots({
+  NextcloudConfig? config,
+  Directory? clientFolder,
+  required List<ScreenshotSource> sources,
   required DateTime since,
   String remoteFolder = screenshotsRemoteFolder,
   HttpClient? client,
 }) async {
-  final pending = <(File, String)>[];
-  for (final source in sources) {
-    if (!await source.exists()) continue;
-    await for (final entity in source.list(followLinks: false)) {
-      if (entity is! File || !_isImage(entity.path)) continue;
-      final modified = await entity.lastModified();
-      if (modified.isBefore(since)) continue;
-      final name = entity.uri.pathSegments.last;
-      final local = modified.toLocal();
-      final rel =
-          '${local.year}/${local.month.toString().padLeft(2, '0')}/$name';
-      final mirrored = File(
-        [mirror.path, ...rel.split('/')].join(Platform.pathSeparator),
-      );
-      if (await mirrored.exists()) continue;
-      pending.add((entity, rel));
-    }
-  }
+  final pending = await _newScreenshots(sources, since);
   if (pending.isEmpty) return const [];
-  if (config.isWebDav) {
-    throw StateError('Screenshot uploads need a Nextcloud account');
+  if (config == null || config.isWebDav) {
+    if (clientFolder == null || !await clientFolder.exists()) {
+      return const [];
+    }
+    final sent = <String>[];
+    for (final (file, rel) in pending) {
+      final target = File(
+        [clientFolder.path, ...rel.split('/')].join(Platform.pathSeparator),
+      );
+      if (await target.exists()) continue;
+      await target.parent.create(recursive: true);
+      await file.copy(target.path);
+      sent.add(rel);
+    }
+    return sent;
   }
   final http = client ?? HttpClient();
   final auth =
@@ -283,53 +336,77 @@ Future<List<String>> pushLocalScreenshots(
   final root = config.filesUri.resolve(
     '${remoteFolder.split('/').where((s) => s.isNotEmpty).map(Uri.encodeComponent).join('/')}/',
   );
-  final made = <String>{};
-  Future<void> mkcol(String rel) async {
-    if (!made.add(rel)) return;
-    final request = await http.openUrl('MKCOL', root.resolve(rel));
+  final present = <String>{};
+  Future<int> send(String method, String rel, {File? body}) async {
+    final request = await http.openUrl(method, root.resolve(rel));
     request.headers.set(HttpHeaders.authorizationHeader, auth);
-    final response = await request.close();
-    await response.drain<void>();
-    // 405: it exists already.
-    if (response.statusCode != 201 && response.statusCode != 405) {
-      throw HttpException(
-        'Creating $remoteFolder/$rel failed (${response.statusCode})',
+    if (method == 'PROPFIND') {
+      request.headers
+        ..set('Depth', '1')
+        ..contentType = ContentType('application', 'xml', charset: 'utf-8');
+      request.write(
+        '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>'
+        '<d:resourcetype/></d:prop></d:propfind>',
       );
     }
+    if (body != null) {
+      request.headers.contentLength = await body.length();
+      await request.addStream(body.openRead());
+    }
+    final response = await request.close();
+    if (method == 'PROPFIND' && response.statusCode == 207) {
+      final text = await response.transform(utf8.decoder).join();
+      for (final item in parseScreenshotsPropfind(text, root.path)) {
+        if (!item.isFolder) present.add(item.path);
+      }
+    } else {
+      await response.drain<void>();
+    }
+    return response.statusCode;
   }
 
   try {
-    final uploaded = <String>[];
+    // What the inbox already holds, one listing per month folder.
+    final months = {for (final (_, rel) in pending) rel.substring(0, 8)};
+    for (final month in months) {
+      await send('PROPFIND', month);
+    }
+    final made = <String>{};
+    Future<void> mkcol(String rel) async {
+      if (!made.add(rel)) return;
+      final status = await send('MKCOL', rel);
+      // 405: it exists already.
+      if (status != 201 && status != 405) {
+        throw HttpException('Creating $remoteFolder/$rel failed ($status)');
+      }
+    }
+
+    final sent = <String>[];
     for (final (file, rel) in pending) {
+      if (present.contains(rel)) continue;
       final parts = rel.split('/');
-      // Folders first: the upload root, then year, then month.
       await mkcol('');
       await mkcol('${parts[0]}/');
       await mkcol('${parts[0]}/${parts[1]}/');
-      final request = await http.openUrl(
+      final status = await send(
         'PUT',
-        root.resolve(parts.map(Uri.encodeComponent).join('/')),
+        parts.map(Uri.encodeComponent).join('/'),
+        body: file,
       );
-      request.headers
-        ..set(HttpHeaders.authorizationHeader, auth)
-        ..contentLength = await file.length();
-      await request.addStream(file.openRead());
-      final response = await request.close();
-      await response.drain<void>();
-      if (response.statusCode != 201 && response.statusCode != 204) {
-        throw HttpException('Upload $rel failed (${response.statusCode})');
+      if (status != 201 && status != 204) {
+        throw HttpException('Upload $rel failed ($status)');
       }
-      uploaded.add(rel);
+      present.add(rel);
+      sent.add(rel);
     }
-    return uploaded;
+    return sent;
   } finally {
     if (client == null) http.close(force: true);
   }
 }
 
-/// One pull-and-process pass for a non-Mac host: upload this PC's own new
-/// screenshots from [localSources] (when [imagesSince] is known, so years of
-/// old shots stay put), mirror new uploads into [folder], then, when images arrived and the scripts are there, start the
+/// One pull-and-process pass for a non-Mac host: mirror new uploads into
+/// [folder], then, when images arrived and the scripts are there, start the
 /// same `backfill.py` the Mac's schedule runs. Returns the pull result, or
 /// null when the scripts are missing (nothing to run yet).
 Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
@@ -340,18 +417,7 @@ Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
   Future<String?> Function()? uv,
   Future<void> Function(String uv, String folder, String vault)? start,
   bool runAnyway = false,
-  List<Directory> localSources = const [],
 }) async {
-  // This PC's own screenshots go up first, so this same pass pulls them
-  // back into the mirror and processes them with the phone's.
-  if (imagesSince != null && localSources.isNotEmpty) {
-    await pushLocalScreenshots(
-      config,
-      sources: localSources,
-      mirror: Directory(folder),
-      since: imagesSince,
-    );
-  }
   final result = await pullScreenshotUploads(
     config,
     Directory(folder),
