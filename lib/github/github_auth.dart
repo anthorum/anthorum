@@ -99,7 +99,12 @@ class GitHubAuth {
     );
   }
 
-  Future<String> pollForToken(DeviceCodeResponse code) async {
+  /// Polls until the user enters [code] on GitHub. Throws `cancelled` once
+  /// [isCancelled] returns true (the code dialog was closed).
+  Future<String> pollForToken(
+    DeviceCodeResponse code, {
+    bool Function()? isCancelled,
+  }) async {
     var interval = code.interval;
     final expires = DateTime.now().add(Duration(seconds: code.expiresIn));
     while (true) {
@@ -107,6 +112,9 @@ class GitHubAuth {
         throw const GitHubDeviceFlowError('expired_token');
       }
       await _delay(Duration(seconds: interval));
+      if (isCancelled?.call() ?? false) {
+        throw const GitHubDeviceFlowError('cancelled');
+      }
       if (!DateTime.now().isBefore(expires)) {
         throw const GitHubDeviceFlowError('expired_token');
       }

@@ -32,7 +32,9 @@ final _ontology = Ontology([
       },
     },
     'classes': {
-      'person': {'fields': ['organization']},
+      'person': {
+        'fields': ['organization'],
+      },
     },
   },
 ]);
@@ -129,9 +131,10 @@ void main() {
       expect(actual.color, color);
     }
 
-    final scheme = Theme.of(tester.element(find.text('Northwind Labs')))
-        .colorScheme;
-    expectStyle('Northwind Labs', 'headlineSmall', scheme.onSurface);
+    final scheme = Theme.of(tester.element(find.text('Part of'))).colorScheme;
+    // The title and kind live in the app bar (EP.1); the header does not
+    // repeat them.
+    expect(find.text('Northwind Labs'), findsNothing);
     expectStyle('Part of', 'labelMedium', scheme.onSurfaceVariant);
     expectStyle('+ add', 'bodyMedium', scheme.onSurfaceVariant);
     expectStyle('Contains · 3', 'labelLarge', scheme.onSurfaceVariant);

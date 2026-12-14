@@ -1,0 +1,99 @@
+{
+ "name": "Settings Extensions \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/extensions_page.dart",
+ "slot": 64,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Extensions",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "section",
+     "v": "Packs",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "lead": "school_outlined",
+     "title": "Meu portugu\u00eas",
+     "sub": "Version 1 \u00b7 personal"
+    },
+    {
+     "t": "section",
+     "v": "Built in"
+    },
+    {
+     "t": "tile",
+     "name": "OpenLabTwin",
+     "lead": "science_outlined",
+     "title": "OpenLabTwin",
+     "sub": "Lab loans, students and /loan",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "keyboard_outlined",
+     "title": "Short commands",
+     "sub": "What / offers in a note, per extension"
+    },
+    {
+     "t": "section",
+     "v": "Sources"
+    },
+    {
+     "t": "tile",
+     "lead": "account_circle_outlined",
+     "title": "Sign in with GitHub"
+    },
+    {
+     "t": "tile",
+     "name": "GitHub source",
+     "lead": "extension_outlined",
+     "title": "owner/field-notes",
+     "sub": "main \u00b7 2cfd2a0 \u00b7 12 Dec 08:03 \u00b7 0 pending",
+     "trail": [
+      {
+       "t": "iconbtn",
+       "v": "refresh",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "iconbtn",
+       "v": "more_vert",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "code",
+     "title": "Add GitHub repo"
+    },
+    {
+     "t": "tile",
+     "lead": "refresh",
+     "title": "Refresh"
+    }
+   ]
+  }
+ ]
+}

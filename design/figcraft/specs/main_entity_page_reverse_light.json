@@ -8,48 +8,68 @@
   {
    "t": "appbar",
    "leading": "arrow_back",
-   "v": "Organizations",
+   "v": "Northwind Labs",
+   "sub": "Organization",
+   "titleStyle": "titleMedium",
    "actions": [
-    "more_vert"
+    "more_time",
+    "edit",
+    "cloud_done",
+    "search"
    ]
   }
  ],
  "body": [
   {
-   "t": "col",
-   "gap": "s12",
+   "t": "row",
+   "name": "Entity chip row",
+   "h": "tap",
+   "cross": "center",
+   "w": "fill",
    "pad": [
-    "s8",
-    "s16",
-    "s8",
-    "s16"
+    0,
+    "s4",
+    0,
+    "s12"
    ],
    "c": [
     {
      "t": "row",
-     "gap": "s16",
-     "cross": "center",
-     "c": [
-      {
-       "t": "avatar",
-       "icon": "business",
-       "size": 48
-      },
-      {
-       "t": "text",
-       "v": "Northwind Labs",
-       "style": "headlineSmall",
-       "color": "onSurface",
-       "w": "fill"
-      }
-     ]
-    },
-    {
-     "t": "row",
+     "name": "Chips (scroll on one line)",
      "gap": "s8",
+     "clip": true,
+     "w": "fill",
      "cross": "center",
-     "wrap": true,
      "c": [
+      {
+       "t": "row",
+       "name": "Chip",
+       "h": 32,
+       "radius": "small",
+       "pad": [
+        0,
+        "s12"
+       ],
+       "gap": "s4",
+       "cross": "center",
+       "border": "outlineVariant",
+       "c": [
+        {
+         "t": "icon",
+         "v": "expand_less",
+         "size": "dense",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Hide details",
+         "style": "labelLarge",
+         "color": "onSurfaceVariant",
+         "w": "hug",
+         "name": "Label"
+        }
+       ]
+      },
       {
        "t": "text",
        "v": "Part of",
@@ -86,17 +106,7 @@
        "color": "onSurfaceVariant",
        "w": "hug",
        "name": "Add"
-      }
-     ]
-    },
-    {
-     "t": "row",
-     "name": "Reverse chips",
-     "gap": "s8",
-     "crossGap": "s8",
-     "wrap": true,
-     "w": "fill",
-     "c": [
+      },
       {
        "t": "row",
        "name": "Chip",
@@ -106,6 +116,7 @@
         0,
         "s12"
        ],
+       "gap": "s4",
        "cross": "center",
        "border": "outlineVariant",
        "c": [
@@ -128,6 +139,7 @@
         0,
         "s12"
        ],
+       "gap": "s4",
        "cross": "center",
        "border": "outlineVariant",
        "c": [
@@ -150,6 +162,7 @@
         0,
         "s12"
        ],
+       "gap": "s4",
        "cross": "center",
        "border": "outlineVariant",
        "c": [
@@ -172,6 +185,7 @@
         0,
         "s12"
        ],
+       "gap": "s4",
        "cross": "center",
        "border": "outlineVariant",
        "c": [

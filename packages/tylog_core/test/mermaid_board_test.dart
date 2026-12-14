@@ -6,13 +6,10 @@ void main() {
     final board = mermaidBoard(parseMermaid('flowchart TD\nA-->B'));
 
     expect(board.layout, 'free');
-    expect(
-      board.cards.map((card) => card.toJson()).toList(),
-      [
-        containsPair('id', 'A'),
-        containsPair('id', 'B'),
-      ],
-    );
+    expect(board.cards.map((card) => card.toJson()).toList(), [
+      containsPair('id', 'A'),
+      containsPair('id', 'B'),
+    ]);
     for (final card in board.cards) {
       expect(card.type, 'note');
       expect(card.text, card.id);
@@ -45,8 +42,16 @@ void main() {
       ),
     );
 
-    expect(board.cards.map((card) => card.id), ['CUSTOMER', 'ORDER', 'LINE-ITEM']);
-    expect(board.cards.map((card) => card.type), ['record', 'record', 'record']);
+    expect(board.cards.map((card) => card.id), [
+      'CUSTOMER',
+      'ORDER',
+      'LINE-ITEM',
+    ]);
+    expect(board.cards.map((card) => card.type), [
+      'record',
+      'record',
+      'record',
+    ]);
     expect(board.cards.first.extra, {
       'rows': ['name: string', 'id: int PK'],
       'sections': [],
@@ -69,8 +74,11 @@ void main() {
       for (var j = i + 1; j < board.cards.length; j++) {
         final a = board.cards[i];
         final b = board.cards[j];
-        final overlaps = a.x < b.x + b.w && b.x < a.x + a.w &&
-            a.y < b.y + b.h && b.y < a.y + a.h;
+        final overlaps =
+            a.x < b.x + b.w &&
+            b.x < a.x + a.w &&
+            a.y < b.y + b.h &&
+            b.y < a.y + a.h;
         expect(overlaps, isFalse);
       }
     }
@@ -80,5 +88,43 @@ void main() {
     final diagram = parseMermaid('flowchart TD\nA-->B');
 
     expect(mermaidBoard(diagram).toJson(), mermaidBoard(diagram).toJson());
+  });
+
+  test('a subgraph becomes a titled frame around its cards', () {
+    final board = mermaidBoard(
+      parseMermaid(
+        'flowchart TD\n'
+        'Edit --> Save\n'
+        'subgraph phone [Phone]\n'
+        '  subgraph local [On disk]\n'
+        '    Save --> Index\n'
+        '  end\n'
+        '  Index --> Queue\n'
+        'end\n'
+        'Queue --> Server',
+      ),
+    );
+    expect(board.frames.map((f) => (f.id, f.title)), [
+      ('phone', 'Phone'),
+      ('local', 'On disk'),
+    ]);
+    final frameOf = {for (final c in board.cards) c.id: c.frame};
+    expect(frameOf, {
+      'Edit': null,
+      'Save': 'local',
+      'Index': 'local',
+      'Queue': 'phone',
+      'Server': null,
+    });
+    // A saved board keeps the frames.
+    final again = Board.fromJson(board.toJson());
+    expect(again.frames.map((f) => f.id), ['phone', 'local']);
+    expect(again.cards.firstWhere((c) => c.id == 'Save').frame, 'local');
+  });
+
+  test('a diagram without subgraphs has no frames', () {
+    final board = mermaidBoard(parseMermaid('flowchart TD\nA & B --> C'));
+    expect(board.frames, isEmpty);
+    expect(board.edges.map((e) => '${e.from}-${e.to}'), ['A-C', 'B-C']);
   });
 }

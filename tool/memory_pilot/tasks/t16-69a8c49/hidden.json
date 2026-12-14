@@ -1,0 +1,4 @@
+{
+  "text": "Task: loan clock start in UTC with Z, naive stamps read as local.\n\nTests in packages/tylog_core will check the result after you stop; they are not in the working tree. Make the change in packages/tylog_core without breaking the existing tests. You may add your own tests.",
+  "api": []
+}

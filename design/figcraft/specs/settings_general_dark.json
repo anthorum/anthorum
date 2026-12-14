@@ -1,0 +1,178 @@
+{
+ "name": "Settings General \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/general_page.dart",
+ "slot": 51,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "General",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "name": "Appearance",
+     "pad": "s8",
+     "gap": 0,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s12",
+       "cross": "center",
+       "c": [
+        {
+         "t": "icon",
+         "v": "brightness_6_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Appearance",
+         "style": "bodyMedium"
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "This device",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "spacer",
+       "size": 8
+      },
+      {
+       "t": "row",
+       "name": "Theme choice",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "chip",
+         "v": "Auto",
+         "sel": true
+        },
+        {
+         "t": "chip",
+         "v": "Light"
+        },
+        {
+         "t": "chip",
+         "v": "Dark"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "List tile",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "picture_as_pdf_outlined",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "PDF page size",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "This device",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Dropdown",
+       "gap": "s4",
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "A4",
+         "style": "bodyLarge"
+        },
+        {
+         "t": "icon",
+         "v": "arrow_drop_down",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "List tile",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "notifications_outlined",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Task reminders",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "This device",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

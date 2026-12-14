@@ -16,6 +16,7 @@ class EntityRelationships extends StatefulWidget {
     required this.onAdd,
     required this.onRemove,
     required this.onOpen,
+    this.onOpenMentions,
     this.onOpenKindTable,
     this.ontology,
     this.kindTitle,
@@ -27,6 +28,10 @@ class EntityRelationships extends StatefulWidget {
   final VoidCallback onAdd;
   final ValueChanged<String> onRemove;
   final ValueChanged<String> onOpen;
+
+  /// Opens the notes that mention this one (the linked references sheet).
+  /// Without it the count is a plain label.
+  final VoidCallback? onOpenMentions;
   final ValueChanged<String>? onOpenKindTable;
 
   /// Needed for the incoming-link chips; without it none are shown.
@@ -178,8 +183,7 @@ class _EntityRelationshipsState extends State<EntityRelationships> {
   Widget build(BuildContext context) {
     final note = widget.note;
     final children = _children[note.id] ?? const <NoteRef>[];
-    final mentionedIn =
-        widget.index?.backlinksByTarget[note.path]?.length ?? 0;
+    final mentionedIn = widget.index?.backlinksByTarget[note.path]?.length ?? 0;
     final groups = <String, List<NoteRef>>{};
     for (final child in children) {
       (groups[child.kind] ??= []).add(child);
@@ -292,7 +296,18 @@ class _EntityRelationshipsState extends State<EntityRelationships> {
             ),
           ),
         ),
-        if (mentionedIn > 0)
+        if (mentionedIn > 0 && widget.onOpenMentions != null)
+          ActionChip(
+            key: const Key('mentioned-in-count'),
+            label: Text(
+              'Mentioned in $mentionedIn',
+              style: theme.textTheme.labelLarge?.copyWith(color: muted),
+            ),
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onPressed: widget.onOpenMentions,
+          )
+        else if (mentionedIn > 0)
           Text(
             'Mentioned in $mentionedIn',
             key: const Key('mentioned-in-count'),

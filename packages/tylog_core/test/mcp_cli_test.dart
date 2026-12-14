@@ -497,13 +497,22 @@ void main() {
     });
 
     test('short_commands lists the extension commands', () async {
-      final result = await request(2, 'tools/call', {
-        'name': 'short_commands',
-        'arguments': <String, Object>{},
-      });
-      final rows =
-          jsonDecode((result['content'] as List).single['text'] as String)
-              as List;
+      Future<List> commands(int id) async {
+        final result = await request(id, 'tools/call', {
+          'name': 'short_commands',
+          'arguments': <String, Object>{},
+        });
+        return jsonDecode((result['content'] as List).single['text'] as String)
+            as List;
+      }
+
+      // OpenLabTwin is optional and starts off (EXT.3): no /loan yet.
+      expect(
+        (await commands(2)).map((r) => r['name']),
+        isNot(contains('loan')),
+      );
+      await writeExtensionChoice(LocalVaultStorage(vault), 'olt', true);
+      final rows = await commands(3);
       expect(rows.first, {
         'name': 'loan',
         'help': 'Lend equipment: who, then the items',

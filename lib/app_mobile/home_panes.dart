@@ -528,6 +528,7 @@ extension _HomePanes on _HomeScreenState {
     required Vault? v,
     required DateTime? currentDaily,
     required String currentTitle,
+    String? currentSubtitle,
     required bool desktopManaged,
     required Set<String> documentModes,
     required bool keyboardUp,
@@ -625,11 +626,36 @@ extension _HomePanes on _HomeScreenState {
                       )
                     : ValueListenableBuilder<bool>(
                         valueListenable: workspace.dirtyNotifier,
-                        builder: (context, dirty, _) => Text(
-                          dirty ? '$currentTitle •' : currentTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        builder: (context, dirty, _) {
+                          final title = Text(
+                            dirty ? '$currentTitle •' : currentTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: currentSubtitle == null
+                                ? null
+                                : Theme.of(context).textTheme.titleMedium,
+                          );
+                          if (currentSubtitle == null) return title;
+                          return Column(
+                            key: const Key('entity-app-bar-title'),
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              title,
+                              Text(
+                                currentSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                 actions: [
                   ProcessingBadge(
@@ -811,7 +837,8 @@ extension _HomePanes on _HomeScreenState {
   }) {
     Widget? dailyReferences;
     final v = vault;
-    final references = (backlinks.isEmpty && citedIn.isEmpty) || v == null
+    LinkedReferences? referencesWith(ValueChanged<String> onOpenPath) =>
+        (backlinks.isEmpty && citedIn.isEmpty) || v == null
         ? null
         : LinkedReferences(
             title: currentNote.kind == 'paper' ? 'Thoughts elsewhere' : null,
@@ -830,11 +857,26 @@ extension _HomePanes on _HomeScreenState {
                 return '';
               }
             },
-            onOpenPath: _openPath,
+            onOpenPath: onOpenPath,
             parts: _pagePartsOf(sourceController.text),
             citedIn: citedIn,
             citeKey: citeKey is String ? citeKey : null,
           );
+    final references = referencesWith(_openPath);
+    // Entity pages (not papers, whose "Thoughts elsewhere" lead the page)
+    // open their references from the Mentioned chip in a sheet instead of a
+    // fixed panel: the panel repeated the chip and took a fifth of the screen.
+    final referencesInSheet = isEntity && currentNote.kind != 'paper';
+    Future<void> openReferencesSheet() => showAppSheet<void>(
+      context,
+      builder: (sheetContext) => AppSheet.body(
+        title: currentNote.title,
+        child: referencesWith((path) {
+          Navigator.pop(sheetContext);
+          _openPath(path);
+        })!,
+      ),
+    );
     final plainContent = documentContent;
     if (currentDaily != null && references != null) {
       dailyReferences = references;
@@ -957,6 +999,9 @@ extension _HomePanes on _HomeScreenState {
               onAdd: _addParent,
               onRemove: (id) => _updatePartOf(id, remove: true),
               onOpen: _openPath,
+              onOpenMentions: references == null || !referencesInSheet
+                  ? null
+                  : () => unawaited(openReferencesSheet()),
               onOpenKindTable: (kind) => unawaited(
                 _openEntityKindTable(kind, partOfId: currentNote.id),
               ),
@@ -1025,7 +1070,11 @@ extension _HomePanes on _HomeScreenState {
             },
           ),
         Expanded(
-          child: references == null || keyboardUp || currentDaily != null
+          child:
+              references == null ||
+                  keyboardUp ||
+                  currentDaily != null ||
+                  referencesInSheet
               ? content
               // The references panel may take at most 40% of what is left
               // under the header, so the page text always stays visible

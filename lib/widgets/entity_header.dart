@@ -9,7 +9,6 @@ import 'package:tylog_core/tylog_core.dart'
     show
         Board,
         familyOf,
-
         VaultIndex,
         VaultStorage,
         boardPath,
@@ -196,9 +195,141 @@ class _EntityHeaderState extends State<EntityHeader> {
     }
   }
 
+  /// The whole header when collapsed: one 48 dp row. Relationship chips and
+  /// Details scroll sideways on one line; Timeline and the entity menu stay
+  /// pinned at the row's end (Compact UI rule: no control row of its own).
+  /// The title and kind are in the app bar, so the header does not repeat them.
+  Widget _chipRow(
+    BuildContext context, {
+    required bool expanded,
+    required bool showDetails,
+    required int detailCount,
+    required String? calendarUrl,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final menu = <PopupMenuEntry<VoidCallback>>[
+      if (onOpenBoard != null)
+        PopupMenuItem(
+          key: const Key('entity-board-button'),
+          value: onOpenBoard!,
+          child: const Text('Board'),
+        ),
+      if (onFillInfo != null)
+        PopupMenuItem(
+          key: const Key('entity-fill-info'),
+          value: onFillInfo!,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Fill info'),
+            // Private pages fill from the vault only; say how to widen it
+            // here instead of on a row of its own under the title.
+            subtitle: _isPublic
+                ? null
+                : const Text('Mark public to search the web'),
+          ),
+        ),
+      if (onOpenLoans != null)
+        PopupMenuItem(
+          key: const Key('entity-loans'),
+          value: onOpenLoans!,
+          child: const Text('Loans'),
+        ),
+      if (widget.familyTree != null && note.kind == 'person')
+        PopupMenuItem(
+          key: const Key('entity-family-tree'),
+          value: () => unawaited(_familyTree()),
+          child: const Text('Family tree'),
+        ),
+      if (onEditDetails != null)
+        PopupMenuItem(
+          key: const Key('entity-edit-details'),
+          value: onEditDetails!,
+          child: const Text('Edit details'),
+        ),
+      if (calendarUrl != null)
+        PopupMenuItem(
+          key: const Key('entity-google-calendar'),
+          value: () => onOpenUrl(calendarUrl),
+          child: const Text('Add to Google Calendar'),
+        ),
+      if (onChangeKindIcon != null)
+        PopupMenuItem(
+          key: const Key('entity-kind-icon'),
+          value: onChangeKindIcon!,
+          child: const Text('Change kind icon'),
+        ),
+    ];
+    return SizedBox(
+      key: const Key('entity-chip-row'),
+      height: kMinTapTarget,
+      child: Row(
+        children: [
+          if (_avatarPath != null && imageResolver != null) ...[
+            _Avatar(
+              path: _avatarPath,
+              kind: note.kind,
+              imageResolver: imageResolver,
+            ),
+            const SizedBox(width: kSpace8),
+          ],
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  // Details first: the page's own fields, never scrolled
+                  // out of view behind a long relationship list.
+                  if (showDetails) ...[
+                    ActionChip(
+                      key: const Key('entity-details-toggle'),
+                      avatar: Icon(
+                        expanded ? Icons.expand_less : Icons.expand_more,
+                        size: kIconDense,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      label: Text(
+                        expanded ? 'Hide details' : 'Details ($detailCount)',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onPressed: () => setState(() {
+                        if (!_expandedIds.remove(note.id)) {
+                          _expandedIds.add(note.id);
+                        }
+                      }),
+                    ),
+                    const SizedBox(width: kSpace8),
+                  ],
+                  ?relationships,
+                ],
+              ),
+            ),
+          ),
+          if (onOpenTimeline != null)
+            IconButton(
+              key: const Key('entity-timeline'),
+              tooltip: 'Timeline',
+              onPressed: onOpenTimeline,
+              icon: const Icon(Icons.timeline),
+            ),
+          if (menu.isNotEmpty)
+            PopupMenuButton<VoidCallback>(
+              key: const Key('entity-more'),
+              tooltip: 'More',
+              icon: const Icon(AppIcons.overflow, size: kIcon),
+              onSelected: (callback) => callback(),
+              itemBuilder: (context) => menu,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final expanded = _expandedIds.contains(note.id);
     final calendarUrl = note.kind == 'event'
         ? googleCalendarTemplateUrl(note)
@@ -224,174 +355,17 @@ class _EntityHeaderState extends State<EntityHeader> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: kSpace12,
-            vertical: kSpace4,
-          ),
+          padding: const EdgeInsets.only(left: kSpace12, right: kSpace4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final narrow = constraints.maxWidth < 600;
-                  // Narrow (phone): one row of icons with tooltips; labelled
-                  // buttons wrapped onto two lines on the P30.
-                  Widget action(
-                    String key,
-                    IconData icon,
-                    String label,
-                    VoidCallback onPressed,
-                  ) => narrow
-                      ? IconButton(
-                          key: Key(key),
-                          tooltip: label,
-                          onPressed: onPressed,
-                          icon: Icon(icon),
-                        )
-                      : TextButton.icon(
-                          key: Key(key),
-                          onPressed: onPressed,
-                          icon: Icon(icon),
-                          label: Text(label),
-                        );
-                  final actions = <Widget>[
-                    if (onOpenTimeline != null)
-                      action(
-                        'entity-timeline',
-                        Icons.timeline,
-                        'Timeline',
-                        onOpenTimeline!,
-                      ),
-                    if (onOpenBoard != null)
-                      action(
-                        'entity-board-button',
-                        Icons.view_kanban_outlined,
-                        'Board',
-                        onOpenBoard!,
-                      ),
-                    if (onFillInfo != null)
-                      action(
-                        'entity-fill-info',
-                        Icons.auto_awesome_outlined,
-                        'Fill info',
-                        onFillInfo!,
-                      ),
-                    if (onOpenLoans != null ||
-                        (widget.familyTree != null && note.kind == 'person') ||
-                        onEditDetails != null ||
-                        calendarUrl != null)
-                      PopupMenuButton<VoidCallback>(
-                        key: const Key('entity-more'),
-                        tooltip: 'More',
-                        icon: const Icon(AppIcons.overflow, size: kIcon),
-                        onSelected: (callback) => callback(),
-                        itemBuilder: (context) => [
-                          if (onOpenLoans != null)
-                            PopupMenuItem(
-                              key: const Key('entity-loans'),
-                              value: onOpenLoans!,
-                              child: const Text('Loans'),
-                            ),
-                          if (widget.familyTree != null && note.kind == 'person')
-                            PopupMenuItem(
-                              key: const Key('entity-family-tree'),
-                              value: () => unawaited(_familyTree()),
-                              child: const Text('Family tree'),
-                            ),
-                          if (onEditDetails != null)
-                            PopupMenuItem(
-                              key: const Key('entity-edit-details'),
-                              value: onEditDetails!,
-                              child: const Text('Edit details'),
-                            ),
-                          if (calendarUrl != null)
-                            PopupMenuItem(
-                              key: const Key('entity-google-calendar'),
-                              value: () => onOpenUrl(calendarUrl),
-                              child: const Text('Add to Google Calendar'),
-                            ),
-                        ],
-                      ),
-                  ];
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          IconButton(
-                            tooltip: 'Change kind icon',
-                            onPressed: onChangeKindIcon,
-                            icon: _Avatar(
-                              path: _avatarPath,
-                              kind: note.kind,
-                              imageResolver: imageResolver,
-                            ),
-                          ),
-                          const SizedBox(width: kSpace8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  note.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.headlineSmall
-                                      ?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface,
-                                      ),
-                                ),
-                                Text(
-                                  labelForKind(note.kind),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelMedium
-                                      ?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (!narrow) ...actions,
-                        ],
-                      ),
-                      if (narrow) Wrap(children: actions),
-                      if (!_isPublic)
-                        Text(
-                          'Mark public to search the web',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                    ],
-                  );
-                },
+              _chipRow(
+                context,
+                expanded: expanded,
+                showDetails: showDetails,
+                detailCount: detailCount,
+                calendarUrl: calendarUrl,
               ),
-              ?relationships,
-              if (showDetails)
-                Row(
-                  children: [
-                    if (showDetails)
-                      TextButton.icon(
-                        key: const Key('entity-details-toggle'),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        onPressed: () => setState(() {
-                          if (!_expandedIds.remove(note.id)) {
-                            _expandedIds.add(note.id);
-                          }
-                        }),
-                        icon: Icon(
-                          expanded ? Icons.expand_less : Icons.expand_more,
-                        ),
-                        label: Text(
-                          expanded ? 'Hide details' : 'Details ($detailCount)',
-                        ),
-                      ),
-                  ],
-                ),
               if (expanded && note.aliases.isNotEmpty) ...[
                 const SizedBox(height: kSpace4),
                 _Chips(labels: note.aliases),

@@ -122,7 +122,9 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('link-add-organization')));
       await tester.pump();
-      expect(picks, [(organization, '[[o1|Acme]], [[Nobody]]', 'notes/link-header.typ')]);
+      expect(picks, [
+        (organization, '[[o1|Acme]], [[Nobody]]', 'notes/link-header.typ'),
+      ]);
       expect(changed, [
         ('organization', '[[o1|Acme]], [[Nobody]], [[o2|Beta, Inc.]]'),
       ]);
@@ -152,7 +154,9 @@ void main() {
         await pumpHeader(
           tester,
           resolver: resolve,
-          picker: options.picker ? (_, _, _, {anchor, rowPath, allowCreate = true}) async => null : null,
+          picker: options.picker
+              ? (_, _, _, {anchor, rowPath, allowCreate = true}) async => null
+              : null,
           lockedReason: options.locked ? 'pack' : null,
         );
         expect(find.byKey(const Key('link-remove-o1')), findsNothing);
@@ -170,9 +174,12 @@ void main() {
     });
   });
 
-  testWidgets('narrow header keeps title and actions accessible', (
+  testWidgets('narrow header is one row with every action (EP.7)', (
     tester,
   ) async {
+    // Compact UI: on a 360 x 800 phone the collapsed header is the chip row
+    // (48) and its divider (1), however many actions the page has. Title and
+    // kind are in the app bar; Board, Fill info and the rest sit in More.
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -181,25 +188,38 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: EntityHeader(
-            note: _note(id: 'tylog', title: 'TyLog', kind: 'project'),
-            onOpenUrl: (_) {},
-            onOpenBoard: () => opened.add('Board'),
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: EntityHeader(
+              note: _note(
+                id: 'tylog',
+                title: 'TyLog',
+                kind: 'project',
+                aliases: ['Typst log'],
+              ),
+              onOpenUrl: (_) {},
+              onOpenBoard: () => opened.add('Board'),
+              onOpenTimeline: () {},
+              onFillInfo: () {},
+              onOpenLoans: () {},
+              onEditDetails: () {},
+              onChangeKindIcon: () {},
+              onGithubChanged: (_) {},
+            ),
           ),
         ),
       ),
     );
-    final title = tester.widget<Text>(find.text('TyLog'));
-    expect(title.maxLines, 1);
-    expect(title.overflow, TextOverflow.ellipsis);
-    expect(find.byKey(const Key('entity-board-button')), findsOneWidget);
-    expect(find.text('Tree'), findsNothing);
-    expect(find.text('Whiteboard'), findsNothing);
-    expect(
-      tester.getTopLeft(find.byKey(const Key('entity-board-button'))).dy,
-      greaterThan(tester.getTopLeft(find.text('TyLog')).dy),
-    );
+    expect(tester.getSize(find.byType(EntityHeader)).height, lessThan(50));
+    expect(find.text('TyLog'), findsNothing);
+    expect(find.text('Mark public to search the web'), findsNothing);
+    expect(find.byKey(const Key('entity-timeline')), findsOneWidget);
+    expect(find.byKey(const Key('entity-board-button')), findsNothing);
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('entity-kind-icon')), findsOneWidget);
     await tester.tap(find.byKey(const Key('entity-board-button')));
+    await tester.pumpAndSettle();
     expect(opened, ['Board']);
     expect(tester.takeException(), isNull);
   });
@@ -267,8 +287,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Fernando Marson'), findsOneWidget);
-    expect(find.text('Person'), findsOneWidget);
+    // Title and kind are in the app bar, not repeated here (EP.1).
+    expect(find.text('Fernando Marson'), findsNothing);
+    expect(find.text('Person'), findsNothing);
     // Collapsed by default: details stay hidden so the body is on screen.
     expect(find.text('Fernando'), findsNothing);
     expect(find.text('fernando@example.com'), findsNothing);
@@ -363,7 +384,11 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: EntityHeader(
-            note: _note(id: 'locked-header', title: 'Locked', properties: {'role': 'Writer'}),
+            note: _note(
+              id: 'locked-header',
+              title: 'Locked',
+              properties: {'role': 'Writer'},
+            ),
             onOpenUrl: (_) {},
             columns: const [
               TableColumn('Title', ColumnType.text, readOnly: true),
@@ -386,39 +411,45 @@ void main() {
     expect(changed, isEmpty);
   });
 
-  testWidgets('typed URL and email properties open, empty values have no button', (tester) async {
-    final opened = <String>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: EntityHeader(
-            note: _note(
-              id: 'typed-links',
-              title: 'Typed links',
-              properties: {'website': 'https://example.com', 'email': 'a@example.com'},
+  testWidgets(
+    'typed URL and email properties open, empty values have no button',
+    (tester) async {
+      final opened = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: EntityHeader(
+              note: _note(
+                id: 'typed-links',
+                title: 'Typed links',
+                properties: {
+                  'website': 'https://example.com',
+                  'email': 'a@example.com',
+                },
+              ),
+              onOpenUrl: opened.add,
+              columns: const [
+                TableColumn('Title', ColumnType.text, readOnly: true),
+                TableColumn('website', ColumnType.url),
+                TableColumn('email', ColumnType.email),
+                TableColumn('empty', ColumnType.url),
+              ],
             ),
-            onOpenUrl: opened.add,
-            columns: const [
-              TableColumn('Title', ColumnType.text, readOnly: true),
-              TableColumn('website', ColumnType.url),
-              TableColumn('email', ColumnType.email),
-              TableColumn('empty', ColumnType.url),
-            ],
           ),
         ),
-      ),
-    );
-    await tester.tap(find.text('Details (2)'));
-    await tester.pump();
-    final website = find.byKey(const Key('property-open-website'));
-    final email = find.byKey(const Key('property-open-email'));
-    expect(website, findsOneWidget);
-    expect(email, findsOneWidget);
-    expect(find.byKey(const Key('property-open-empty')), findsNothing);
-    await tester.tap(website);
-    await tester.tap(email);
-    expect(opened, ['https://example.com', 'mailto:a@example.com']);
-  });
+      );
+      await tester.tap(find.text('Details (2)'));
+      await tester.pump();
+      final website = find.byKey(const Key('property-open-website'));
+      final email = find.byKey(const Key('property-open-email'));
+      expect(website, findsOneWidget);
+      expect(email, findsOneWidget);
+      expect(find.byKey(const Key('property-open-empty')), findsNothing);
+      await tester.tap(website);
+      await tester.tap(email);
+      expect(opened, ['https://example.com', 'mailto:a@example.com']);
+    },
+  );
 
   testWidgets('columns null preserves legacy property rows', (tester) async {
     await tester.pumpWidget(

@@ -273,10 +273,22 @@ void main() {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // The app bar's title and kind (EP.1), as the shell draws them.
                 Builder(
-                  builder: (context) => Text(
-                    'Organizations',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  builder: (context) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Northwind Labs',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        'Organization',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 EntityHeader(
@@ -345,6 +357,11 @@ void main() {
             await tester.tap(find.byKey(const Key('entity-details-toggle')));
             await tester.pumpAndSettle();
           }
+          // The chip row scrolls sideways on one line (EP.2).
+          await tester.ensureVisible(
+            find.textContaining('People (Organization)'),
+          );
+          await tester.pumpAndSettle();
           await tester.tap(find.textContaining('People (Organization)'));
           await tester.pumpAndSettle();
         } else {
@@ -410,11 +427,18 @@ void main() {
             ((frames[frame] as Map)['knownDrift'] as List? ?? const [])
                 .cast<String>()
                 .toSet();
+        // Texts on one chip row: their boxes differ in height, so top-then-
+        // left order does not follow the row; check them in any order.
+        final unordered =
+            ((frames[frame] as Map)['unordered'] as List? ?? const [])
+                .cast<String>()
+                .toSet();
         final result = compareScreen(
           tester,
           frameDigest(spec),
           brightness: brightness,
           knownDrift: drift,
+          unordered: unordered,
         );
         expect(result.ok, isTrue, reason: result.toString());
       });

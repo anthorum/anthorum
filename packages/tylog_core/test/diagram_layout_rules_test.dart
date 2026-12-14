@@ -162,6 +162,8 @@ const _crossingBudget = <String, int>{
   'flow_order': 0,
   'flow_pipeline_lr': 0,
   'flow_triage': 0,
+  'flow_sync_groups': 0,
+  'flow_thesis_nested_lr': 0,
   'mindmap_thesis': 0,
   'er_lab': 0,
   'flow_host_loop': 0,
@@ -207,6 +209,81 @@ double _routeGap(List<P> a, List<P> b) {
     }
   }
   return best;
+}
+
+/// Subgraph frames: each card inside its own frames (below the title), a
+/// nested frame inside its parent, no frame over a card or a frame that is
+/// not its own, and no line between two outside cards through a frame.
+List<String> _groupProblems(MermaidDiagram diagram, _Drawn drawn) {
+  final board = drawn.board;
+  final parent = {for (final g in diagram.groups) g.id: g.parent};
+  final frames = {for (final f in board.frames) f.id: f};
+  Set<String> chainOf(String? g) {
+    final out = <String>{};
+    while (g != null) {
+      out.add(g);
+      g = parent[g];
+    }
+    return out;
+  }
+
+  EdgeBox box(BoardFrame f) => (
+    x: f.x.toDouble(),
+    y: f.y.toDouble(),
+    w: f.w.toDouble(),
+    h: f.h.toDouble(),
+  );
+  bool within(EdgeBox inner, EdgeBox outer, {double top = 0}) =>
+      inner.x >= outer.x &&
+      inner.y >= outer.y + top &&
+      inner.x + inner.w <= outer.x + outer.w &&
+      inner.y + inner.h <= outer.y + outer.h;
+
+  final problems = <String>[];
+  if (frames.length != diagram.groups.length) problems.add('frame count');
+  final members = <String, Set<String>>{};
+  for (final c in board.cards) {
+    final chain = chainOf(c.frame);
+    for (final g in chain) {
+      (members[g] ??= {}).add(c.id);
+    }
+    for (final g in frames.keys) {
+      final f = box(frames[g]!);
+      if (chain.contains(g)) {
+        if (!within(drawn.boxes[c.id]!, f, top: 24)) {
+          problems.add('${c.text} outside $g');
+        }
+      } else if (_boxesOverlap(drawn.boxes[c.id]!, f, 0)) {
+        problems.add('${c.text} under $g');
+      }
+    }
+  }
+  for (final a in frames.values) {
+    for (final b in frames.values) {
+      if (a.id == b.id) continue;
+      if (parent[a.id] == b.id && !within(box(a), box(b), top: 24)) {
+        problems.add('${a.id} outside ${b.id}');
+      }
+      final related =
+          chainOf(a.id).contains(b.id) || chainOf(b.id).contains(a.id);
+      if (!related && _boxesOverlap(box(a), box(b), 0)) {
+        problems.add('${a.id} overlaps ${b.id}');
+      }
+    }
+  }
+  for (final e in board.edges) {
+    for (final f in frames.values) {
+      final inside = members[f.id] ?? const {};
+      if (inside.contains(e.from) || inside.contains(e.to)) continue;
+      final r = drawn.routes[e.id]!;
+      for (var k = 0; k + 1 < r.length; k++) {
+        if (_segmentHitsBox(r[k], r[k + 1], box(f), 1)) {
+          problems.add('${e.from}->${e.to} through ${f.id}');
+        }
+      }
+    }
+  }
+  return problems;
 }
 
 void main() {
@@ -295,6 +372,12 @@ void main() {
           reason: '$backward',
         );
       });
+      if (diagram.groups.isNotEmpty) {
+        test(
+          'subgraph frames hold their own cards and nothing else',
+          () => expect(_groupProblems(diagram, drawn), isEmpty),
+        );
+      }
       if (diagram.kind == 'mindmap') {
         test('children keep their written order and stay with their parent', () {
           final children = <String, List<String>>{};
@@ -447,6 +530,24 @@ void main() {
     expect(at(bt, 'A', false), greaterThan(at(bt, 'B', false)));
     expect(at(rl, 'A', true), greaterThan(at(rl, 'B', true)));
   });
+
+  for (final direction in ['TD', 'BT', 'LR', 'RL']) {
+    test('subgraphs keep the rules when drawn $direction', () {
+      for (final name in ['flow_sync_groups', 'flow_thesis_nested_lr']) {
+        final source = flowchartSamples[name]!.replaceFirst(
+          RegExp(r'flowchart \w+'),
+          'flowchart $direction',
+        );
+        final diagram = parseMermaid(source);
+        final drawn = _Drawn(mermaidBoard(diagram));
+        expect(drawn.overlaps(), isEmpty, reason: name);
+        expect(drawn.edgesThroughCards(), isEmpty, reason: name);
+        expect(drawn.labelsOnCards(), isEmpty, reason: name);
+        expect(_groupProblems(diagram, drawn), isEmpty, reason: name);
+        expect(drawn.crossings(), 0, reason: name);
+      }
+    });
+  }
 
   test('a long process runs straight down instead of drifting sideways', () {
     final board = mermaidBoard(parseMermaid(longProcessSample()));

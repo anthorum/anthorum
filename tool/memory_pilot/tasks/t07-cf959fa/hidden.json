@@ -1,0 +1,8 @@
+{
+  "text": "Task: Out now and per-equipment loan history views.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- List<TaskRef> openLoanTasks(VaultIndex index)\n- List<TaskRef> loanHistoryFor(VaultIndex index, String equipmentId)\n- Duration? loanOutFor(TaskRef task, DateTime now)\n\nTests in packages/tylog_core will check the result after you stop; they are not in the working tree. Make the change in packages/tylog_core without breaking the existing tests. You may add your own tests.",
+  "api": [
+    "List<TaskRef> openLoanTasks(VaultIndex index)",
+    "List<TaskRef> loanHistoryFor(VaultIndex index, String equipmentId)",
+    "Duration? loanOutFor(TaskRef task, DateTime now)"
+  ]
+}

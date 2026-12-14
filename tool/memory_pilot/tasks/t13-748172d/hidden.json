@@ -1,0 +1,9 @@
+{
+  "text": "Task: task lines in review cards.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- class EnrichLineCard: const EnrichLineCard({ required this.line, this.taskId, required this.text, required this.rows, required this.loan, required this.due, required this.warning, required this.willLinkCount, required this.primaryLabel, required this.key, })\n- class EnrichLineCard: final String? taskId\n- String addTaskAssignee(String source, String id, String personId)\n- String addTaskEquipment(String source, String id, String equipmentId)\n\nTests in packages/tylog_core will check the result after you stop; they are not in the working tree. Make the change in packages/tylog_core without breaking the existing tests. You may add your own tests.",
+  "api": [
+    "class EnrichLineCard: const EnrichLineCard({ required this.line, this.taskId, required this.text, required this.rows, required this.loan, required this.due, required this.warning, required this.willLinkCount, required this.primaryLabel, required this.key, })",
+    "class EnrichLineCard: final String? taskId",
+    "String addTaskAssignee(String source, String id, String personId)",
+    "String addTaskEquipment(String source, String id, String equipmentId)"
+  ]
+}

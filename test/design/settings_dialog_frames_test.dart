@@ -1,0 +1,207 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tylog/github/github_auth.dart';
+import 'package:tylog/table/display_sheet.dart';
+import 'package:tylog/widgets/constants.dart';
+import 'package:tylog/widgets/nextcloud_connect_dialog.dart';
+import 'package:tylog/widgets/settings/calendars_page.dart';
+import 'package:tylog/widgets/settings/github_sign_in.dart';
+import 'package:tylog/widgets/settings/settings_page.dart';
+import 'package:tylog/widgets/settings/sync_storage_page.dart';
+import 'package:tylog/widgets/settings_sheet.dart';
+
+import 'support/frame_digest.dart';
+import 'support/screen_compare.dart';
+
+/// Settings dialogs against their FigCraft frames, each opened from the page
+/// that opens it in the app (made-up calendars and accounts).
+Map<String, Object?> _spec(String frame, Brightness brightness) =>
+    (jsonDecode(
+              File(
+                'design/figcraft/specs/${frame}_${brightness.name}.json',
+              ).readAsStringSync(),
+            )
+            as Map)
+        .cast<String, Object?>();
+
+Set<String> _drift(String frame) =>
+    ((((jsonDecode(File('design/screens.json').readAsStringSync())
+                            as Map)['frames']
+                        as Map)[frame]
+                    as Map)['knownDrift']
+                as List? ??
+            const [])
+        .cast<String>()
+        .toSet();
+
+SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
+  calendarSettings: const {
+    'feeds': [
+      {'id': 'lectures', 'name': 'Lectures', 'kind': 'iade-timetable'},
+      {
+        'id': 'family',
+        'name': 'Family',
+        'kind': 'ics',
+        'url': 'https://calendar.example.org/family.ics',
+        'hours': 6,
+      },
+    ],
+    'cache': {
+      'lectures': {'fetched': '2026-12-12T08:00:00'},
+      'family': {'error': '404 Not Found'},
+    },
+  },
+  vaultPath:
+      'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FJournal',
+  cloud: null,
+  syncing: false,
+  syncStatusSubtitle: 'Nextcloud · synced 2 min ago',
+  onNextcloud: onNextcloud ?? () {},
+  onDevices: () {},
+  vaultCount: 2,
+  themeMode: ThemeMode.system,
+  onThemeModeChanged: (_) {},
+  onManageVaults: () {},
+  onEnableReminders: () async {},
+  onMigrateEntityTypes: () async {},
+  onStripImportNoise: () async {},
+  onImportVault: () async {},
+  onInstallModule: () async {},
+);
+
+/// Hands out a device code and never finishes, so the code dialog stays up.
+class _PendingAuth extends GitHubAuth {
+  @override
+  Future<String?> token() async => null;
+  @override
+  Future<DeviceCodeResponse> requestDeviceCode() async =>
+      const DeviceCodeResponse(
+        deviceCode: 'device',
+        userCode: 'WDJB-MJHT',
+        verificationUri: 'https://github.com/login/device',
+        expiresIn: 900,
+        interval: 5,
+      );
+  @override
+  Future<String> pollForToken(
+    DeviceCodeResponse code, {
+    bool Function()? isCancelled,
+  }) =>
+      Completer<String>().future;
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  Brightness brightness,
+  Widget home,
+) async {
+  tester.view.physicalSize = const Size(360, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(theme: tyLogTheme(brightness), home: home),
+  );
+  await tester.pumpAndSettle();
+}
+
+void _expectFrame(WidgetTester tester, String frame, Brightness brightness) {
+  final result = compareScreen(
+    tester,
+    frameDigest(_spec(frame, brightness)),
+    brightness: brightness,
+    knownDrift: _drift(frame),
+    // Cancel sits left of the dialog's main action on the same row.
+    unordered: const {'Cancel'},
+  );
+  expect(result.ok, isTrue, reason: result.toString());
+}
+
+void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets('calendar_editor ${brightness.name} frame', (tester) async {
+      await _pump(tester, brightness, CalendarsPage(settings: _settings()));
+      await tester.tap(find.text('Family'));
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'calendar_editor', brightness);
+    });
+
+    testWidgets('iade_calendar_dialog ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _pump(tester, brightness, CalendarsPage(settings: _settings()));
+      await tester.tap(find.text('Add calendar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('IADE'));
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'iade_calendar_dialog', brightness);
+    });
+
+    testWidgets('view_name_dialog ${brightness.name} frame', (tester) async {
+      await _pump(
+        tester,
+        brightness,
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => askViewName(context, initial: 'Reading list'),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'view_name_dialog', brightness);
+    });
+
+    testWidgets('nextcloud_connect ${brightness.name} frame', (tester) async {
+      late BuildContext pageContext;
+      await _pump(
+        tester,
+        brightness,
+        Builder(
+          builder: (context) {
+            pageContext = context;
+            return SyncStoragePage(
+              settings: _settings(
+                onNextcloud: () => showDialog<void>(
+                  context: pageContext,
+                  builder: (_) => const NextcloudConnectDialog(),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.tap(find.text('Sync'));
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'nextcloud_connect', brightness);
+    });
+
+    testWidgets('github_sign_in_code ${brightness.name} frame', (tester) async {
+      await _pump(
+        tester,
+        brightness,
+        SettingsPage(
+          title: 'Extensions',
+          children: [
+            GitHubSignIn(
+              auth: _PendingAuth(),
+              resolveToken: () async => null,
+              openUrl: (_) async => true,
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.text('Sign in with GitHub'));
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'github_sign_in_code', brightness);
+    });
+  }
+}

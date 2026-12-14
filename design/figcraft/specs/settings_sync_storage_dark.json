@@ -1,0 +1,74 @@
+{
+ "name": "Settings Sync and storage \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/sync_storage_page.dart",
+ "slot": 53,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Sync and storage",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "name": "Local folder",
+     "pad": "s8",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "Local folder",
+       "style": "bodyLarge"
+      },
+      {
+       "t": "text",
+       "v": "This device",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "spacer",
+       "size": 4
+      },
+      {
+       "t": "text",
+       "v": "Documents/Journal",
+       "style": "bodyMedium",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "folder_outlined",
+     "title": "Vaults",
+     "sub": "2 vaults \u00b7 manage and switch"
+    },
+    {
+     "t": "tile",
+     "lead": "sync_outlined",
+     "title": "Sync",
+     "sub": "Nextcloud \u00b7 synced 2 min ago"
+    },
+    {
+     "t": "tile",
+     "lead": "devices_outlined",
+     "title": "Devices",
+     "sub": "Sync directly with your other devices"
+    }
+   ]
+  }
+ ]
+}

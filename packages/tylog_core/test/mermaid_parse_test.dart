@@ -80,8 +80,8 @@ void main() {
 
   test('passes through flowchart parser errors', () {
     expect(
-      () => parseMermaid('flowchart TD\nA-->B\nsubgraph X'),
-      throwsA(isA<MermaidParseError>().having((error) => error.line, 'line', 3).having((error) => error.text, 'text', 'subgraph X')),
+      () => parseMermaid('flowchart TD\nA-->B\nend'),
+      throwsA(isA<MermaidParseError>().having((error) => error.line, 'line', 3).having((error) => error.text, 'text', 'end')),
     );
   });
 }

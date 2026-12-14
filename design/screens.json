@@ -619,7 +619,14 @@
         "Sven Lindgren": "frame: placeholder data (89 people, sample names, counts)",
         "Editor": "screen: the reverse list sorts people by title and shows different rows first"
       },
-      "test": "test/design/relations_frames_test.dart"
+      "test": "test/design/relations_frames_test.dart",
+      "unordered": [
+        "Hide details",
+        "Part of",
+        "Harbor Group",
+        "+ add",
+        "Contains · 3"
+      ]
     },
     "db_saved_undo": {
       "status": "covered",
@@ -860,10 +867,70 @@
     "w64_family_tree_board_zoom": {
       "status": "covered",
       "test": "test/w64/family_tree_board_test.dart"
+    },
+    "settings_home": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_general": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_sync_storage": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_ai": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_calendars": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_about": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_commands": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "vaults_sheet": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_maintenance": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "calendar_editor": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "iade_calendar_dialog": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "view_name_dialog": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "nextcloud_connect": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "github_sign_in_code": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "settings_extensions": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 49,
+    "covered": 64,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -884,7 +951,7 @@
       "db_people_grid_desktop_chips": "9bd6ead03c382c16f7fd8566c864148c872667eec67ca1313b26eb6bf49612d9",
       "db_relation_picker_desktop": "49fb352b7f7834e83e4f0f80de573eaa51eb57593fd8106f0969578cd6dcb9c5",
       "db_relation_picker_phone": "ed3cfa143035a29a714c82adb3f8ecb62525acfeeb107b488206e10bc2596d9c",
-      "db_reverse_list_sheet": "2c49802d25288679b893491b9690566b7ae4de3d3d8a35c1f0885555e4c65d1a",
+      "db_reverse_list_sheet": "4aadf45c016557d7332aa1c0b6465e7d29e79193b0f00f6f5806306f3002b4a2",
       "db_saved_undo": "81c37c495416c0c2242ebd6e8bcc1159bdfc2891fedef49406a756a223419054",
       "db_typst_cards": "864860dec33b25a1da9b64304e70e5b3a26b6bd306518cba50ec1f2dded05ac9",
       "db_typst_footer": "21bd013811b3bfa38ef58051c256b876d95b082d34c29449ff3f9c0303c78a84",
@@ -915,7 +982,22 @@
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
       "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
       "w64_family_tree_board": "2e049c5e18deb5a3af5c5d0e9c048b51c98740fbabd7b4661b116621fc7f6160",
-      "w64_family_tree_board_zoom": "10188cef34f3bee0bcb580f2f2bd54798a77dd7d94d8eac249e5859e2cd8dd11"
+      "w64_family_tree_board_zoom": "10188cef34f3bee0bcb580f2f2bd54798a77dd7d94d8eac249e5859e2cd8dd11",
+      "settings_home": "f7d817208a19ad4c36ab5148b51878710c01b4206313841d9d5a741b0b556a28",
+      "settings_general": "6cf2c779c208433578898abf410ff80773d946b47491946ffe31c5bec6d8b9c6",
+      "settings_sync_storage": "afd88b6a9fca7a64c3a6125cb4da2d608af1cc651c73b5f91cf3f7885d7c87f9",
+      "settings_ai": "9be33545bae38274f015a7905d7626b9f057e9c30a066f72c7787ed52b4f26af",
+      "settings_calendars": "08fae0252e58cc9a145f67c2b107ae745da6058b2199a9ccc7209aac68aeca99",
+      "settings_about": "61c676d3970915cf4c07a1447dc7b783dfac0ec21d3ff2d180a25c26d08d0c5c",
+      "settings_commands": "4a79c7125e4f02e81fffe8a44d5fe69d6d8371d2c2362a9be23f2b7affff9874",
+      "vaults_sheet": "3cf107cfaa1a027d9683d1a68f10ecd7b6a57ce6e260dc85c48334060adcafb0",
+      "settings_maintenance": "4701a3c9bc59986620a31191cc2203e1f50520104d717a1f00253960a990c392",
+      "calendar_editor": "35e5e0c02c6f671875c279350b4dcce1442800c5354fd5a70b9446d8e757a367",
+      "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
+      "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
+      "nextcloud_connect": "046abe0ec68b03b7d536b91bc5c2aa09d44dd84cc543c6b4a35657a9a1e75f2c",
+      "github_sign_in_code": "b62695d7e3370ae79be9a44cde9878f6fc8d746ae773b9a42f7a983ce794d918",
+      "settings_extensions": "30765cef573bcc5e718443f612e068f6fe6166d255e424561479c7f3010fd313"
     }
   }
 }

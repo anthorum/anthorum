@@ -3390,7 +3390,9 @@ Andre asked whether the FigCraft design covers the new line merge. The merge has
 
 - [x] Frames `sync_devices_page` and `sync_conflict_resolve` (light and dark), covered by `test/design/sync_frames_test.dart`; the conflict dialog moved into `lib/widgets/sync_conflict_dialog.dart` so it can be compared
 - [x] `design/screen_inventory.json` + `test/design/screen_inventory_test.dart`: a new screen, sheet or dialog class fails CI until it has a frame; AGENTS.md rule
-- [ ] Frame the 41 screens listed under `unframed` (Settings pages, Sync dashboard, Knowledge, Processing, PDF reader, Audio, Vaults sheet, ...), lowering `baseline.unframed` each time
+- [x] Batch 1 (2026-12-13): Settings home, General, Sync and storage, AI, Calendars, About, Short commands and the Vaults sheet (over Sync and storage), light and dark, `test/design/settings_frames_test.dart`; `unframed` 41 → 33
+- [x] Batch 2 (2026-12-14): Maintenance page; Edit calendar, IADE calendars, View name, Connect Nextcloud and the GitHub sign-in code dialogs, each over the page that opens it (`test/design/settings_dialog_frames_test.dart`); the Nextcloud Backend menu overflowed a phone-width dialog, now expanded; `unframed` 33 → 27
+- [ ] Frame the 27 screens still under `unframed` (Extensions, Health report, Duplicates, Sync dashboard, Knowledge, Processing, PDF reader, Audio, dialogs, ...), lowering `baseline.unframed` each time
 
 ## Family tree board layout (2026-12-13)
 
@@ -3420,7 +3422,7 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [ ] DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
 - [ ] DL.10 mind maps on both sides of the root (half the height, readable in print)
 - [x] DL.11 user journey (`journey`): `parseMermaidJourney` (title, sections, `task: score: actors`), `journeyBoard` (section frames side by side, step height by score, colour red→green via card `color`, now also tinted on the whiteboard by `cardTint`), layout rules in CI, frame `diagram_journey`; compact print never cuts through a frame
-- [ ] DL.6 `subgraph` and `A & B` are refused by the parser
+- [x] DL.6 `subgraph` and `A & B` (2026-12-14): `A & B --> C & D` links every node on the left to every one on the right, also inside chains. `subgraph id [Title]` / `subgraph "Title"` / nested subgraphs parse into `MermaidDiagram.groups` (a node belongs to the first subgraph that closes around it, as in Mermaid; `direction` inside a subgraph is skipped; a line to a subgraph goes to its first node, from one leaves its last). `layoutLayerGroups` (`group_layout.dart`) lays each group out on its own and places it as one box in its parent, so a frame never covers another card or frame; lines leave a group through ports on its border. Cards carry `frame`; frames print, and a print block that cuts a wide group still shows its title. Rules in CI (`flow_sync_groups`, `flow_thesis_nested_lr`, TD/BT/LR/RL)
 - [ ] DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
 
 
@@ -3473,6 +3475,7 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [ ] AMS.6 four-arm pilot on 20-30 past TyLog tasks with Codex on the Mac (A instructions, B + map, C + decisions unchecked, D + decisions checked; leakage rules, repeats, stop rules first; ADR 0009 Revision 5)
   - Kit committed before any run (tool/memory_pilot: build.py, run.py, score.py, PREREGISTRATION.md, 24 tasks, all 24 valid: base fails, solution passes). Stage 1 (arms B, C, D, gpt-6.1-terra) started on the Mac 2026-12-13.
   - Stage 1 stopped 2026-12-13 22:11 at Andre's request (`tool/memory_pilot/RESULTS-stage1.md`): Codex gpt-6.1-terra 72/72 and Claude opus 65/72 runs, all solved in every arm (B, C, D), rule G. Ceiling effect: with the solution's tests given, B already solves everything, so success can't differ. Tokens: Codex C/D about 9% fewer than B; opus C about 2% fewer, D about 12% more. Next if resumed: harder tasks (hide tests or pick B-failing tasks), then arm A and repeats.
+  - Stage 2 kit (2026-12-14, Andre's go): tests hidden, the signatures the hidden tests call given in the task text (`stage2.py`, `tasks/<id>/hidden.json`; 11 of 24 tasks get signatures), calibration with arm B (3 runs, keep tasks solved 1 or 2 of 3, at least 16, `score.py --calibration`), then B/C/D x 3 repeats and arm A; Claude token counts kept on timeout. Pre-registration "Stage 2". Next: calibration on the Mac (`run.py --stage 2 --calibrate --rep 1-3 --model gpt-6.1-terra`).
 
 ## Table first column name (2026-12-13)
 
@@ -3485,3 +3488,32 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [x] FT.2 Family tree keeps a saved tree with more people instead of saving a smaller one. Test `test/w64/family_tree_board_test.dart`
 - [x] FT.3 body `key:: value` lines with a linked key (`#tylog.ref-note("…")[key]::`) below link-only tag lines become properties; `in_relation_with` + `relation_to_me` count as partners. Index version 29 (derive-only). Test `packages/tylog_core/test/body_properties_test.dart`
 - [ ] FT.4 optional: move a page's body `key:: value` lines into its header fields (dry run, backup), as `repair-merges` does for merged sections
+
+## Entity page compact header (2026-12-14)
+
+Andre (Nothing Phone 3, project page): "There's no room for real information. Our extras take all space." Page text got 31% of the screen; header rows took 21.5%, the references panel 20.5%. Critique with per-element costs: `docs/plans/2026-12-14-entity-page-critique.md`. Built 2026-12-14 (Andre picked "Build all").
+
+- [x] EP.0 design critique logged, proposed frame drawn
+- [x] EP.1 drop the in-body title block; the app bar shows the title with the kind as subtitle (kind icon change moves to the entity menu)
+- [x] EP.2 one chip row, one line, horizontal scroll (Part of +, Contains, Mentioned, Details), Timeline and entity menu pinned at its end; the icon row goes
+- [x] EP.3 "Mark public to search the web" leaves the page; it becomes the Fill info item's hint in the entity menu
+- [x] EP.4 Details becomes a chip in that row (expands fields under it as today)
+- [x] EP.5 linked references open from the Mentioned chip in a sheet; the fixed panel (40% cap) goes on entity pages
+- [ ] EP.6 content: strip the "Merged from … (2026-11-13)" heading and the repeated "Project: …" heading that `repair-merges` left on some pages
+- [x] EP.7 guard: header height test at 360 x 800 (≤ 49 dp with every action, `test/entity_page_test.dart`), frames `main_entity_page`, `main_entity_page_reverse`, `db_reverse_list_sheet` redrawn (light/dark); `screens.json` `unordered` for one-line chip rows; frame digest honours `titleStyle`. The proposal frame `alt_entity_page_compact` is removed (now the main frame)
+- [ ] EP.8 P30 / Nothing Phone check after the next build: page text share, chip row scroll, Mentioned sheet
+
+## Extensions list, GitHub sign-in, OpenLabTwin optional (2026-12-14)
+
+Andre (Nothing Phone 3, Settings > Extensions): "Why my Portuguese extension are not listed as extension? I can't connect to GitHub. Openlabtwin must be an extension too. Not all users need it." Root causes from git history:
+
+- Packs listed only modules with a GitHub source since 981104c5 (2026-11-04, weekly pack update checks); 66730545 (same day) added "No GitHub packs installed". "Meu português" (`my-portuguese`) is a personal module written by `tool/phrase_notes.py` (78ce079c, 2026-11-25) with no `source.github`, so it never showed.
+- GitHub sign-in (device flow, 2620aa2d 2026-11-04, unchanged since 08575b58) showed the code in a dialog and opened the browser in the same step. On a phone the browser covers the dialog at once, so the code was never readable or copied; GitHub answered `failure?reason=not_found` ("check the user code"). The browser did open, so GitHub had issued a code: the client id and device flow work.
+- OpenLabTwin was wired into Extensions > Sources in b452cb17 (2026-11-04) and `/loan` into the built-in commands (SC.2): never optional.
+
+- [x] EXT.1 Packs lists every installed module (GitHub or personal: "Version 1 · personal"); an update is an icon at the row's end so the name keeps its width
+- [x] EXT.2 sign-in dialog keeps the code on screen (large, selectable) until GitHub accepts it; "Copy and open GitHub" copies it, then opens the page; Cancel stops polling; plain messages for expired or declined codes. Frame `github_sign_in_code` redrawn, `GitHubCodeDialog` framed
+- [x] EXT.3 OpenLabTwin is an optional built-in: `_system/settings/extensions.json` `{"enabled": {"olt": true}}` per vault, off by default; off hides its Sources section and `/loan` (menu, Commands page, MCP); a pack still cannot take `/loan`. A vault with no choice yet turns it on when the device has an OpenLabTwin sign-in, so lab devices keep it. Switch under Extensions > Built in
+- [x] EXT.4 one row per source (compact rule): a GitHub source is one line "ref · commit · fetched · pending" with Refresh and a menu (Allow editing, Push now, Remove); the separate switch row, pending row and raw `sha · ISO timestamp` text are gone; Packs / Built in / Sources section headers. Frame `settings_extensions` (unframed 27 → 26)
+- [ ] EXT.5 phone check after the next build: Meu português under Packs, sign-in with the copied code, OpenLabTwin switch (turn it on if this phone has no OpenLabTwin sign-in)
+- [ ] EXT.6 open question: should Meu português's `/pt` commands also show only when its module is installed?

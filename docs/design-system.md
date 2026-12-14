@@ -212,6 +212,13 @@ a List/Tree toggle, Open database) go at the end of its chip row
 (`FilterChipRow.trailing`, `LibraryToolbar.chipsTrailing`) or in the app bar,
 never on a row of their own under the field or chips. View toggles are
 icon-only `SegmentedButton`s with tooltips (`EntityTreeToggle`).
+The entity page header is one 48 dp chip row and nothing else (EP, 2026-12-14):
+title and kind sit in the app bar; Details, Part of, Contains, Mentioned and
+the reverse-relation chips scroll sideways on one line; Timeline and the entity
+menu (Board, Fill info with its "Mark public" hint, Loans, Family tree, Edit
+details, Calendar, Change kind icon) are pinned at the row's end. Linked
+references open from the Mentioned chip in a sheet. `test/entity_page_test.dart`
+fails when the collapsed header grows past 49 dp; frame `main_entity_page`.
 A note link in running text never drops whole to the next line: in the editor
 a chip too long for the rest of its line wraps in place (hanging from the
 line's top), and read views draw links as tinted, wrapping text.

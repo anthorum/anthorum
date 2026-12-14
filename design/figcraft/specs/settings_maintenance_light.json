@@ -1,0 +1,82 @@
+{
+ "name": "Settings Maintenance \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/maintenance_page.dart",
+ "slot": 62,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Maintenance",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "lead": "warning_amber_rounded",
+     "title": "Problems"
+    },
+    {
+     "t": "tile",
+     "lead": "content_copy",
+     "title": "Duplicates"
+    },
+    {
+     "t": "tile",
+     "lead": "refresh",
+     "title": "Rebuild index"
+    },
+    {
+     "t": "tile",
+     "lead": "auto_fix_high",
+     "title": "Relink vault"
+    },
+    {
+     "t": "tile",
+     "lead": "build_outlined",
+     "title": "Migrate entity types",
+     "sub": "Update older notes to the current format"
+    },
+    {
+     "t": "tile",
+     "lead": "account_tree_outlined",
+     "title": "Migrate namespace titles",
+     "sub": "Preview page hierarchy changes"
+    },
+    {
+     "t": "tile",
+     "lead": "cleaning_services_outlined",
+     "title": "Clean up imported notes",
+     "sub": "Remove empty Logseq drawers and trailing blanks"
+    },
+    {
+     "t": "tile",
+     "lead": "drive_folder_upload_outlined",
+     "title": "Import vault",
+     "sub": "Convert a whole vault folder into TyLog notes"
+    },
+    {
+     "t": "tile",
+     "lead": "extension_outlined",
+     "title": "Modules",
+     "sub": "Manage courses or install a .tylogpack"
+    },
+    {
+     "t": "tile",
+     "lead": "manage_search",
+     "title": "Semantic search"
+    }
+   ]
+  }
+ ]
+}

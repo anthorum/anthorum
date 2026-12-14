@@ -1,0 +1,8 @@
+{
+  "text": "Task: Double-loan warning and confirmation.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- Map<String, List<TaskRef>> openLoansByEquipment(VaultIndex index)\n- TaskRef? openLoanFor( EnrichLoanOffer offer, Map<String, List<TaskRef>> byEquipment, )\n- String loanOutSinceText(TaskRef task)\n\nTests in packages/tylog_core will check the result after you stop; they are not in the working tree. Make the change in packages/tylog_core without breaking the existing tests. You may add your own tests.",
+  "api": [
+    "Map<String, List<TaskRef>> openLoansByEquipment(VaultIndex index)",
+    "TaskRef? openLoanFor( EnrichLoanOffer offer, Map<String, List<TaskRef>> byEquipment, )",
+    "String loanOutSinceText(TaskRef task)"
+  ]
+}

@@ -184,6 +184,8 @@ class _NextcloudConnectDialogState extends State<NextcloudConnectDialog> {
             ),
             DropdownButtonFormField<String>(
               initialValue: kind,
+              // Without it the widest item overflowed the field on a phone.
+              isExpanded: true,
               decoration: const InputDecoration(
                 border: kFieldBorder,
                 labelText: 'Backend',

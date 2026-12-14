@@ -2,54 +2,72 @@
  "name": "Entity page \u00b7 Light",
  "page": "Main pages",
  "mode": "light",
- "source": "design/figcraft frame main_entity_page",
+ "source": "lib/widgets/entity_header.dart, lib/app_mobile/home_panes.dart (EP.1-EP.5)",
  "slot": 14,
  "top": [
   {
    "t": "appbar",
    "leading": "arrow_back",
-   "v": "People",
+   "v": "Mara Voss",
+   "sub": "Person",
+   "titleStyle": "titleMedium",
    "actions": [
-    "more_vert"
+    "more_time",
+    "edit",
+    "cloud_done",
+    "search"
    ]
-  }
- ],
- "body": [
+  },
   {
-   "t": "col",
-   "gap": "s12",
+   "t": "row",
+   "name": "Entity chip row",
+   "h": "tap",
+   "cross": "center",
+   "w": "fill",
    "pad": [
-    "s8",
-    "s16",
-    "s8",
-    "s16"
+    0,
+    "s4",
+    0,
+    "s12"
    ],
    "c": [
     {
      "t": "row",
-     "gap": "s16",
-     "cross": "center",
-     "c": [
-      {
-       "t": "avatar",
-       "icon": "person",
-       "size": 48
-      },
-      {
-       "t": "text",
-       "v": "Mara Voss",
-       "style": "headlineSmall",
-       "color": "onSurface",
-       "w": "fill"
-      }
-     ]
-    },
-    {
-     "t": "row",
+     "name": "Chips (scroll on one line)",
      "gap": "s8",
+     "clip": true,
+     "w": "fill",
      "cross": "center",
-     "wrap": true,
      "c": [
+      {
+       "t": "row",
+       "name": "Chip",
+       "h": 32,
+       "radius": "small",
+       "pad": [
+        0,
+        "s12"
+       ],
+       "gap": "s4",
+       "cross": "center",
+       "border": "outlineVariant",
+       "c": [
+        {
+         "t": "icon",
+         "v": "expand_more",
+         "size": "dense",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Details (5)",
+         "style": "labelLarge",
+         "color": "onSurfaceVariant",
+         "w": "hug",
+         "name": "Label"
+        }
+       ]
+      },
       {
        "t": "text",
        "v": "Part of",
@@ -58,208 +76,184 @@
        "w": "hug"
       },
       {
-       "t": "pill",
-       "v": "Platform team",
-       "tone": "tertiary"
+       "t": "row",
+       "name": "Pill",
+       "bg": "surfaceContainerHighest",
+       "radius": "small",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s4",
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Platform team",
+         "style": "labelMedium",
+         "color": "onSurface",
+         "w": "hug",
+         "name": "Label"
+        }
+       ]
       },
       {
-       "t": "pill",
-       "v": "Northwind Labs",
-       "tone": "tertiary"
+       "t": "row",
+       "name": "Pill",
+       "bg": "surfaceContainerHighest",
+       "radius": "small",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s4",
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Northwind Labs",
+         "style": "labelMedium",
+         "color": "onSurface",
+         "w": "hug",
+         "name": "Label"
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "+ add",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "hug",
+       "name": "Add"
+      },
+      {
+       "t": "row",
+       "name": "Chip",
+       "h": 32,
+       "radius": "small",
+       "pad": [
+        0,
+        "s12"
+       ],
+       "gap": "s4",
+       "cross": "center",
+       "border": "outlineVariant",
+       "c": [
+        {
+         "t": "text",
+         "v": "Contains \u00b7 4",
+         "style": "labelLarge",
+         "color": "onSurfaceVariant",
+         "w": "hug",
+         "name": "Label"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Chip",
+       "h": 32,
+       "radius": "small",
+       "pad": [
+        0,
+        "s12"
+       ],
+       "gap": "s4",
+       "cross": "center",
+       "border": "outlineVariant",
+       "c": [
+        {
+         "t": "text",
+         "v": "Mentioned in 12",
+         "style": "labelLarge",
+         "color": "onSurfaceVariant",
+         "w": "hug",
+         "name": "Label"
+        }
+       ]
       }
      ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "timeline",
+     "name": "Timeline"
+    },
+    {
+     "t": "iconbtn",
+     "v": "more_vert",
+     "name": "Entity menu"
     }
    ]
   },
   {
    "t": "divider"
-  },
+  }
+ ],
+ "body": [
   {
    "t": "col",
+   "gap": "s12",
    "pad": [
-    0,
+    "s16",
     "s16"
    ],
    "c": [
     {
-     "t": "field",
-     "style": "notion",
-     "label": "Organization",
-     "kind": "relation",
-     "v": [
-      "Northwind Labs"
-     ]
+     "t": "text",
+     "v": "Work",
+     "style": "titleLarge",
+     "color": "onSurface"
     },
     {
-     "t": "field",
-     "style": "notion",
-     "label": "Email",
-     "kind": "email",
-     "v": "mara.voss@example.org"
+     "t": "text",
+     "v": "\u2022 Leads the planning tools team since 2024",
+     "style": "bodyLarge",
+     "color": "onSurface",
+     "w": "fill"
     },
     {
-     "t": "field",
-     "style": "notion",
-     "label": "Role",
-     "kind": "select",
-     "v": "Engineer"
+     "t": "text",
+     "v": "\u2022 Prefers short written updates before calls",
+     "style": "bodyLarge",
+     "color": "onSurface",
+     "w": "fill"
     },
     {
-     "t": "field",
-     "style": "notion",
-     "label": "Phone",
-     "kind": "text",
-     "v": null
+     "t": "text",
+     "v": "Meetings",
+     "style": "titleLarge",
+     "color": "onSurface"
     },
     {
-     "t": "field",
-     "style": "notion",
-     "label": "Last contact",
-     "kind": "date",
-     "v": "12 Mar 2026"
+     "t": "text",
+     "v": "\u2022 2026-11-04 roadmap review, agreed the March scope",
+     "style": "bodyLarge",
+     "color": "onSurface",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "\u2022 2026-11-25 intro to the archive team",
+     "style": "bodyLarge",
+     "color": "onSurface",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "\u2022 2026-12-09 budget call, follow up in January",
+     "style": "bodyLarge",
+     "color": "onSurface",
+     "w": "fill"
     }
    ]
-  },
+  }
+ ],
+ "bottom": [
   {
-   "t": "divider"
-  },
-  {
-   "t": "col",
-   "c": [
-    {
-     "t": "row",
-     "pad": [
-      "s16",
-      "s16",
-      "s4",
-      "s16"
-     ],
-     "c": [
-      {
-       "t": "text",
-       "v": "Contains",
-       "style": "labelMedium",
-       "color": "onSurfaceVariant",
-       "w": "fill"
-      }
-     ]
-    },
-    {
-     "t": "divider"
-    },
-    {
-     "t": "tile",
-     "lead": "description",
-     "title": "Notes",
-     "sub": null,
-     "trail": [
-      {
-       "t": "text",
-       "v": "12",
-       "style": "bodyMedium",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "icon",
-       "v": "chevron_right",
-       "color": "onSurfaceVariant"
-      }
-     ],
-     "pad": [
-      "s8",
-      "s16"
-     ],
-     "radius": 0
-    },
-    {
-     "t": "divider"
-    },
-    {
-     "t": "tile",
-     "lead": "article",
-     "title": "Papers",
-     "sub": null,
-     "trail": [
-      {
-       "t": "text",
-       "v": "3",
-       "style": "bodyMedium",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "icon",
-       "v": "chevron_right",
-       "color": "onSurfaceVariant"
-      }
-     ],
-     "pad": [
-      "s8",
-      "s16"
-     ],
-     "radius": 0
-    },
-    {
-     "t": "divider"
-    },
-    {
-     "t": "tile",
-     "lead": "task_alt",
-     "title": "Tasks",
-     "sub": null,
-     "trail": [
-      {
-       "t": "text",
-       "v": "5",
-       "style": "bodyMedium",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "icon",
-       "v": "chevron_right",
-       "color": "onSurfaceVariant"
-      }
-     ],
-     "pad": [
-      "s8",
-      "s16"
-     ],
-     "radius": 0
-    },
-    {
-     "t": "divider"
-    },
-    {
-     "t": "tile",
-     "lead": "event",
-     "title": "Meetings",
-     "sub": null,
-     "trail": [
-      {
-       "t": "text",
-       "v": "2",
-       "style": "bodyMedium",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "icon",
-       "v": "chevron_right",
-       "color": "onSurfaceVariant"
-      }
-     ],
-     "pad": [
-      "s8",
-      "s16"
-     ],
-     "radius": 0
-    },
-    {
-     "t": "divider"
-    }
-   ]
+   "t": "bottomnav",
+   "sel": "Today"
   }
  ]
 }

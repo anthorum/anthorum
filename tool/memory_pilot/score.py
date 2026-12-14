@@ -7,8 +7,18 @@ steps, plus the stop-rule verdict from PREREGISTRATION.md. Results are per
 task; repeats are averaged per task (a task counts as resolved in an arm
 when at least half of its runs resolved). Each model is scored on its own:
 arms are never compared across models.
+
+  score.py                         stage 1 (runs.jsonl)
+  score.py --stage 2               stage 2 (runs-stage2.jsonl, chosen tasks)
+  score.py --calibration [--write] stage 2 calibration: which tasks to keep
+
+Calibration rule (PREREGISTRATION.md, "Stage 2"): a valid task is kept when
+arm B solved it in at least one and not all of its calibration runs (1 or 2
+of 3). --write saves the list to results/stage2_tasks.json, which run.py
+--stage 2 requires; commit it before the stage 2 runs.
 """
 
+import argparse
 import json
 import statistics
 import sys
@@ -25,9 +35,56 @@ def rows(name):
     return [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
 
 
+def calibration(valid, write):
+    by = defaultdict(list)
+    for r in rows("calibration.jsonl"):
+        if r["task"] in valid and r["arm"] == "B":
+            by[(r["model"], r["task"])].append(r["resolved"])
+    if not by:
+        print("No calibration runs yet.")
+        return 1
+    models = sorted({m for m, _ in by})
+    if len(models) > 1:
+        print("Calibration runs from more than one model: " + ", ".join(models))
+        return 1
+    keep = []
+    print("task           solved/runs  keep")
+    for (_, task), res in sorted(by.items()):
+        ok = 0 < sum(res) < len(res)
+        if ok:
+            keep.append(task)
+        print(f"{task:14} {sum(res):>3}/{len(res):<7}  {'yes' if ok else '-'}")
+    short = [t for (_, t), res in by.items() if len(res) < 3]
+    print(f"\nKept {len(keep)} of {len(by)} tasks (model {models[0]}).")
+    if short:
+        print("Fewer than 3 runs: " + ", ".join(sorted(short)))
+    if len(keep) < 16:
+        print("Fewer than 16 tasks kept: add tasks before stage 2 (rule V2).")
+    if write:
+        (RESULTS / "stage2_tasks.json").write_text(json.dumps(
+            {"model": models[0], "tasks": keep}, indent=2) + "\n")
+        print("Wrote results/stage2_tasks.json")
+    return 0
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--stage", type=int, default=1, choices=(1, 2))
+    ap.add_argument("--calibration", action="store_true")
+    ap.add_argument("--write", action="store_true")
+    args = ap.parse_args()
     valid = {r["task"] for r in rows("validity.jsonl") if r.get("valid")}
-    runs = [r for r in rows("runs.jsonl") if r["task"] in valid]
+    if args.calibration:
+        return calibration(valid, args.write)
+    name = "runs.jsonl"
+    if args.stage == 2:
+        name = "runs-stage2.jsonl"
+        chosen = RESULTS / "stage2_tasks.json"
+        if not chosen.exists():
+            print("No results/stage2_tasks.json yet (score.py --calibration --write).")
+            return 1
+        valid &= set(json.loads(chosen.read_text())["tasks"])
+    runs = [r for r in rows(name) if r["task"] in valid]
     if not runs:
         print("No runs on valid tasks yet.")
         return 1

@@ -8,7 +8,9 @@ import 'package:tylog_core/tylog_core.dart'
 
 import '../../bot_vault/decisions.dart';
 import '../../workspace_controller.dart';
+import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
+import '../date_format.dart' show shortStamp;
 import 'settings_page.dart';
 import 'github_sign_in.dart';
 import 'olt_page.dart';
@@ -24,11 +26,15 @@ class ExtensionsPage extends StatefulWidget {
     required this.workspace,
     this.pickDirectory,
     this.onUpdateModule,
+    this.githubSignIn,
   });
 
   final WorkspaceController? workspace;
   final Future<String?> Function()? pickDirectory;
   final Future<void> Function(InstalledModule)? onUpdateModule;
+
+  /// The GitHub account row; tests pass one that needs no keychain or `gh`.
+  final Widget Function(VoidCallback onChanged)? githubSignIn;
 
   @override
   State<ExtensionsPage> createState() => _ExtensionsPageState();
@@ -390,182 +396,256 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
     }
   }
 
+  /// One line for a GitHub source: ref, fetched commit and time, outbox.
+  Future<String> _githubSummary(
+    WorkspaceController workspace,
+    Mount mount,
+  ) async {
+    final parts = <String>[
+      if (mount.source.ref case final ref? when ref.isNotEmpty) ref,
+      if (mount.source.subdir case final subdir? when subdir.isNotEmpty) subdir,
+    ];
+    try {
+      final meta = await (await workspace.mountFetcher).metadata(mount);
+      final sha = meta?['sha']?.toString() ?? '';
+      if (sha.isEmpty) {
+        parts.add('not fetched');
+      } else {
+        parts.add(sha.substring(0, sha.length < 7 ? sha.length : 7));
+        if (meta?['fetchedAt'] case final String fetched) {
+          parts.add(shortStamp(fetched));
+        }
+      }
+      final entries = await (await workspace.githubOutbox).entriesFor(mount.id);
+      final conflicts = entries.where((e) => e.state == 'conflict').length;
+      parts.add('${entries.length - conflicts} pending');
+      if (conflicts > 0) parts.add('$conflicts conflicts');
+    } catch (_) {
+      // The repo and ref still say which source this is.
+    }
+    return parts.join(' · ');
+  }
+
+  Widget _githubMount(WorkspaceController workspace, Mount mount) =>
+      FutureBuilder<String>(
+        future: _githubSummary(workspace, mount),
+        builder: (context, summary) => AppTile(
+          icon: Icons.extension_outlined,
+          title: mount.source.repo ?? mount.name,
+          subtitle:
+              summary.data ??
+              [mount.source.ref, mount.source.subdir]
+                  .whereType<String>()
+                  .where((value) => value.isNotEmpty)
+                  .join(' · '),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Refresh ${mount.name}',
+                icon: const Icon(Icons.refresh),
+                onPressed: _busy
+                    ? null
+                    : () => _run(() => workspace.refreshMount(mount)),
+              ),
+              FutureBuilder<bool>(
+                future: _canPush(mount.source.repo!),
+                builder: (context, canPush) => PopupMenuButton<String>(
+                  tooltip: 'More for ${mount.name}',
+                  icon: const Icon(AppIcons.overflowVertical),
+                  enabled: !_busy,
+                  onSelected: (action) => switch (action) {
+                    'edit' => _run(
+                      () => workspace.setMountPush(mount, !mount.push),
+                    ),
+                    'push' => _run(workspace.pushPending),
+                    _ => _remove(mount),
+                  },
+                  itemBuilder: (context) => [
+                    CheckedPopupMenuItem(
+                      value: 'edit',
+                      checked: mount.push,
+                      enabled: canPush.data == true,
+                      child: const Text('Allow editing (push to GitHub)'),
+                    ),
+                    PopupMenuItem(
+                      value: 'push',
+                      enabled: mount.push,
+                      child: const Text('Push now'),
+                    ),
+                    const PopupMenuItem(value: 'remove', child: Text('Remove')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final workspace = widget.workspace;
     return ListenableBuilder(
-      listenable: Listenable.merge([?workspace]),
-      builder: (context, _) => SettingsPage(
-        title: 'Extensions',
-        children: [
-          if (_modules.any((m) => m.github != null))
-            const ListTile(title: Text('Packs')),
-          if (!_modules.any((m) => m.github != null))
-            const ListTile(
-              title: Text('Packs'),
-              subtitle: Text('No GitHub packs installed'),
+      listenable: Listenable.merge([?workspace, ?workspace?.enabledExtensions]),
+      builder: (context, _) {
+        final oltOn =
+            workspace?.enabledExtensions.value.contains('olt') ?? false;
+        return SettingsPage(
+          title: 'Extensions',
+          children: [
+            AppSection(
+              title: 'Packs',
+              divider: false,
+              children: [
+                if (_modules.isEmpty)
+                  const AppTile(
+                    icon: Icons.school_outlined,
+                    title: 'No packs installed',
+                    enabled: false,
+                  ),
+                // Every installed pack: from GitHub, or made on this vault
+                // (Meu português has no GitHub source; EXT.1).
+                for (final module in _modules)
+                  AppTile(
+                    icon: Icons.school_outlined,
+                    title: module.name,
+                    subtitle:
+                        'Version ${module.version} · ${module.github ?? 'personal'}'
+                        '${module.updateAvailableVersion == null ? '' : ' · ${module.updateAvailableVersion} available'}',
+                    // An icon, not a text button: a phone keeps the
+                    // pack's name readable.
+                    trailing:
+                        module.updateAvailableVersion != null &&
+                            widget.onUpdateModule != null
+                        ? IconButton(
+                            tooltip:
+                                'Update to ${module.updateAvailableVersion}',
+                            icon: const Icon(Icons.system_update_alt),
+                            onPressed: _busy
+                                ? null
+                                : () => _run(
+                                    () => widget.onUpdateModule!(module),
+                                  ),
+                          )
+                        : null,
+                  ),
+              ],
             ),
-          for (final module in _modules.where((m) => m.github != null)) ...[
-            AppTile(
-              icon: Icons.school_outlined,
-              title: module.name,
-              subtitle: 'Version ${module.version}',
-            ),
-            if (module.updateAvailableVersion != null &&
-                widget.onUpdateModule != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 48),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _run(() => widget.onUpdateModule!(module)),
-                    child: Text('Update to ${module.updateAvailableVersion}'),
+            AppSection(
+              title: 'Built in',
+              children: [
+                SwitchListTile(
+                  key: const ValueKey('extensions-olt'),
+                  secondary: const Icon(AppIcons.lab, size: kIcon),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: kSpace8,
+                  ),
+                  title: const Text('OpenLabTwin'),
+                  subtitle: const Text('Lab loans, students and /loan'),
+                  value: oltOn,
+                  onChanged: workspace?.vault == null || _busy
+                      ? null
+                      : (value) => _run(
+                          () => workspace!.setExtensionEnabled('olt', value),
+                        ),
+                ),
+                AppTile(
+                  key: const ValueKey('extensions-short-commands'),
+                  icon: Icons.keyboard_outlined,
+                  title: 'Short commands',
+                  subtitle: 'What / offers in a note, per extension',
+                  onTap: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CommandsPage()),
                   ),
                 ),
-              ),
-          ],
-          AppTile(
-            key: const ValueKey('extensions-short-commands'),
-            icon: Icons.keyboard_outlined,
-            title: 'Short commands',
-            subtitle: 'What / offers in a note, per extension',
-            onTap: () => Navigator.push<void>(
-              context,
-              MaterialPageRoute(builder: (_) => const CommandsPage()),
+              ],
             ),
-          ),
-          const ListTile(title: Text('Sources')),
-          if (workspace?.mountWarning case final warning?)
-            ListTile(
-              leading: const Icon(AppIcons.warning),
-              title: Text(warning),
-            ),
-          const OltSection(),
-          GitHubSignIn(onChanged: () => setState(_permissions.clear)),
-          if (workspace != null)
-            for (final mount in workspace.mounts)
-              AppTile(
-                icon: Icons.extension_outlined,
-                title: mount.name,
-                onTap: mount.source.extra['botVault'] == true && !_busy
-                    ? () => _showBotItems(mount)
-                    : null,
-                subtitle: mount.source.kind == 'github'
-                    ? [mount.source.repo, mount.source.ref, mount.source.subdir]
-                          .whereType<String>()
-                          .where((value) => value.isNotEmpty)
-                          .join(' · ')
-                    : '${mount.source.path ?? mount.source.repo ?? mount.source.kind} · '
-                          '${workspace.index?.notes.where((note) => note.path.startsWith('ext/${mount.id}/')).length ?? 0} notes · '
-                          'Last refresh: ${_lastRefresh == null ? 'not yet' : _lastRefresh!.toLocal().toString().substring(0, 16)}',
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (mount.source.kind == 'github' ||
-                        mount.source.extra['botVault'] == true)
-                      IconButton(
-                        tooltip: 'Refresh ${mount.name}',
-                        icon: const Icon(Icons.refresh),
-                        onPressed: _busy
-                            ? null
-                            : () => _run(() async {
-                                if (mount.source.extra['botVault'] == true) {
-                                  await workspace.reloadMounts();
-                                  await checkBotManifest(mount.source.path!);
-                                } else {
-                                  await workspace.refreshMount(mount);
-                                }
-                              }),
+            AppSection(
+              title: 'Sources',
+              children: [
+                if (workspace?.mountWarning case final warning?)
+                  AppTile(icon: AppIcons.warning, title: warning),
+                (widget.githubSignIn ??
+                    (onChanged) => GitHubSignIn(onChanged: onChanged))(
+                  () => setState(_permissions.clear),
+                ),
+                if (oltOn) const OltSection(),
+                if (workspace != null)
+                  for (final mount in workspace.mounts)
+                    if (mount.source.kind == 'github')
+                      _githubMount(workspace, mount)
+                    else
+                      AppTile(
+                        icon: Icons.extension_outlined,
+                        title: mount.name,
+                        onTap: mount.source.extra['botVault'] == true && !_busy
+                            ? () => _showBotItems(mount)
+                            : null,
+                        subtitle:
+                            '${mount.source.path ?? mount.source.repo ?? mount.source.kind} · '
+                            '${workspace.index?.notes.where((note) => note.path.startsWith('ext/${mount.id}/')).length ?? 0} notes'
+                            '${_lastRefresh == null ? '' : ' · ${shortStamp(_lastRefresh!.toIso8601String())}'}',
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (mount.source.extra['botVault'] == true)
+                              IconButton(
+                                tooltip: 'Refresh ${mount.name}',
+                                icon: const Icon(Icons.refresh),
+                                onPressed: _busy
+                                    ? null
+                                    : () => _run(() async {
+                                        await workspace.reloadMounts();
+                                        await checkBotManifest(
+                                          mount.source.path!,
+                                        );
+                                      }),
+                              ),
+                            IconButton(
+                              tooltip: 'Remove ${mount.name}',
+                              icon: const Icon(AppIcons.delete),
+                              onPressed: _busy ? null : () => _remove(mount),
+                            ),
+                          ],
+                        ),
                       ),
-                    IconButton(
-                      tooltip: 'Remove ${mount.name}',
-                      icon: const Icon(AppIcons.delete),
-                      onPressed: _busy ? null : () => _remove(mount),
-                    ),
-                  ],
+                if (Platform.isLinux || Platform.isMacOS || Platform.isWindows)
+                  AppTile(
+                    icon: Icons.smart_toy_outlined,
+                    title: 'Add bot vault',
+                    onTap: workspace == null || _busy
+                        ? null
+                        : () => _addFolder(bot: true),
+                  ),
+                if (Platform.isLinux || Platform.isMacOS || Platform.isWindows)
+                  AppTile(
+                    icon: Icons.create_new_folder_outlined,
+                    title: 'Add folder',
+                    onTap: workspace == null || _busy ? null : _addFolder,
+                  ),
+                AppTile(
+                  icon: Icons.code,
+                  title: 'Add GitHub repo',
+                  onTap: workspace == null || _busy ? null : _addGitHub,
                 ),
-              ),
-          if (workspace != null)
-            for (final mount in workspace.mounts.where(
-              (m) => m.source.kind == 'github',
-            )) ...[
-              FutureBuilder<bool>(
-                future: _canPush(mount.source.repo!),
-                builder: (context, snapshot) => SwitchListTile(
-                  title: Text('${mount.name}: Allow editing (push to GitHub)'),
-                  value: mount.push,
-                  onChanged: _busy || snapshot.data != true
+                AppTile(
+                  icon: Icons.refresh,
+                  title: 'Refresh',
+                  onTap: workspace == null || _busy
                       ? null
-                      : (value) =>
-                            _run(() => workspace.setMountPush(mount, value)),
+                      : () => _run(() async {
+                          await workspace.reloadMounts();
+                          if (mounted) {
+                            setState(() => _lastRefresh = DateTime.now());
+                          }
+                        }),
                 ),
-              ),
-              FutureBuilder(
-                future: workspace.githubOutbox.then(
-                  (box) => box.entriesFor(mount.id),
-                ),
-                builder: (context, snapshot) {
-                  final entries = snapshot.data ?? [];
-                  final conflicts = entries
-                      .where((e) => e.state == 'conflict')
-                      .length;
-                  return ListTile(
-                    title: Text(
-                      '${mount.name}: ${entries.length - conflicts} pending · $conflicts conflicts',
-                    ),
-                    trailing: TextButton(
-                      onPressed: _busy || !mount.push
-                          ? null
-                          : () => _run(workspace.pushPending),
-                      child: const Text('Push now'),
-                    ),
-                  );
-                },
-              ),
-              FutureBuilder<Map<String, dynamic>?>(
-                future: workspace.mountFetcher.then((f) => f.metadata(mount)),
-                builder: (context, snapshot) {
-                  final meta = snapshot.data;
-                  final sha = meta?['sha']?.toString() ?? '';
-                  return Text(
-                    '${mount.name}: ${sha.isEmpty ? 'not fetched' : sha.substring(0, sha.length < 7 ? sha.length : 7)} · ${meta?['fetchedAt'] ?? ''}',
-                  );
-                },
-              ),
-            ],
-          if (Platform.isLinux || Platform.isMacOS || Platform.isWindows)
-            AppTile(
-              icon: Icons.smart_toy_outlined,
-              title: 'Add bot vault',
-              onTap: workspace == null || _busy
-                  ? null
-                  : () => _addFolder(bot: true),
+              ],
             ),
-          if (Platform.isLinux || Platform.isMacOS || Platform.isWindows)
-            AppTile(
-              icon: Icons.create_new_folder_outlined,
-              title: 'Add folder',
-              onTap: workspace == null || _busy ? null : _addFolder,
-            ),
-          AppTile(
-            icon: Icons.code,
-            title: 'Add GitHub repo',
-            onTap: workspace == null || _busy ? null : _addGitHub,
-          ),
-          AppTile(
-            icon: Icons.refresh,
-            title: 'Refresh',
-            onTap: workspace == null || _busy
-                ? null
-                : () => _run(() async {
-                    await workspace.reloadMounts();
-                    if (mounted) setState(() => _lastRefresh = DateTime.now());
-                  }),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
