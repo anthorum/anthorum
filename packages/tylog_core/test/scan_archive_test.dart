@@ -1,0 +1,180 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:test/test.dart';
+import 'package:tylog_core/tylog_core.dart';
+
+void main() {
+  late Directory dir;
+  late LocalVaultStorage storage;
+  late ScanArchive archive;
+  var now = DateTime(2026, 12, 14, 19, 30, 5);
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('scan-archive-test');
+    storage = LocalVaultStorage(dir);
+    now = DateTime(2026, 12, 14, 19, 30, 5);
+    archive = ScanArchive(storage, clock: () => now, random: Random(1));
+  });
+  tearDown(() => dir.delete(recursive: true));
+
+  final original = Uint8List.fromList([1, 2, 3]);
+  final page = Uint8List.fromList([4, 5]);
+
+  test('slugs and ids', () {
+    expect(
+      scanCollectionSlug('Formulários de Requisição 2025'),
+      'formularios-de-requisicao-2025',
+    );
+    expect(scanCollectionSlug('  --  '), '');
+    expect(
+      newScanId(DateTime(2026, 1, 2, 3, 4, 5), Random(1)),
+      matches(RegExp(r'^20260102-030405-[0-9a-f]{4}$')),
+    );
+  });
+
+  test('create collections, unique ids, list sorted', () async {
+    final a = await archive.createCollection('IADE loan forms');
+    final b = await archive.createCollection('IADE loan forms', type: 'paper');
+    expect(a.id, 'iade-loan-forms');
+    expect(b.id, 'iade-loan-forms-2');
+    expect(b.type, 'paper');
+    await archive.createCollection('Annual reports', type: 'paper');
+    expect((await archive.collections()).map((c) => c.name).toList(), [
+      'Annual reports',
+      'IADE loan forms',
+      'IADE loan forms',
+    ]);
+    final note = await storage.readText(scanCollectionNotePath(a.id));
+    expect(note, contains('kind: "collection"'));
+    expect(note, contains('collection_type: "loan-form"'));
+    expect(
+      () => archive.createCollection('x', type: 'video'),
+      throwsArgumentError,
+    );
+    expect(() => archive.createCollection('   '), throwsArgumentError);
+  });
+
+  test('add a scan writes images, record and note', () async {
+    final c = await archive.createCollection('IADE loan forms');
+    final scan = await archive.addScan(
+      c,
+      original: original,
+      page: page,
+      source: 'batch01/GOPR1912.JPG',
+    );
+    expect(scan.status, ScanStatus.fresh);
+    expect(await storage.readBytes(scanOriginalPath(c.id, scan.id)), original);
+    expect(await storage.readBytes(scanPagePath(c.id, scan.id)), page);
+    final json =
+        jsonDecode(await storage.readText(scanRecordPath(c.id, scan.id)))
+            as Map;
+    expect(json['status'], 'new');
+    expect(json['source'], 'batch01/GOPR1912.JPG');
+    final note = await storage.readText(scanNotePath(c.id, scan.id));
+    expect(note, contains('kind: "scan"'));
+    expect(note, contains('scan_status: "new"'));
+    expect(
+      note,
+      contains('#image("/assets/scans/iade-loan-forms/${scan.id}/page.jpg"'),
+    );
+    expect((await archive.scans(c.id)).single.id, scan.id);
+  });
+
+  test('a reading moves new to read; review, skip and send', () async {
+    final c = await archive.createCollection('IADE loan forms');
+    final scan = await archive.addScan(c, original: original, page: page);
+    await storage.writeText(
+      scanReadingPath(c.id, scan.id),
+      jsonEncode({
+        'model': 'tylog-form-ocr iade-techlab v1 gemma',
+        'kind': 'form',
+        'fields': {
+          'name': 'Ana Teste',
+          'lines': [
+            {'text': 'Arduino', 'qty': 2},
+          ],
+        },
+        'confidence': {'name': 0.6},
+      }),
+    );
+    var loaded = (await archive.scan(c.id, scan.id))!;
+    expect(loaded.status, ScanStatus.read);
+    final reading = (await archive.reading(loaded))!;
+    expect(reading.fields['name'], 'Ana Teste');
+    expect(reading.confidence['name'], 0.6);
+
+    expect(() => archive.markSent(loaded), throwsStateError);
+    await archive.setSkip(loaded, 'not a form');
+    expect((await archive.counts(c.id)), {'skip': 1});
+    now = now.add(const Duration(minutes: 1));
+    loaded = await archive.review(
+      loaded,
+      fields: {
+        'name': 'Ana Teste',
+        'student_number': '20230001',
+        'lines': [
+          {'text': 'Arduino Uno', 'qty': 2},
+        ],
+      },
+    );
+    expect(loaded.skip, isNull);
+    expect(loaded.reviewedAt, now);
+    final note = await storage.readText(scanNotePath(c.id, scan.id));
+    expect(note, contains('scan_status: "reviewed"'));
+    expect(note, contains('student_number: "20230001"'));
+    expect(note, contains('- 2 × Arduino Uno'));
+    expect(note, contains('IADE loan forms · Ana Teste'));
+
+    await archive.markSent(loaded);
+    loaded = (await archive.scan(c.id, scan.id))!;
+    expect(loaded.status, ScanStatus.sent);
+    expect(() => archive.review(loaded, fields: {}), throwsStateError);
+    expect(() => archive.setSkip(loaded, 'x'), throwsStateError);
+    expect(await archive.counts(c.id), {'sent': 1});
+  });
+
+  test(
+    'unknown record keys survive a rewrite; bad records are ignored',
+    () async {
+      final c = await archive.createCollection('Papers', type: 'paper');
+      final scan = await archive.addScan(c, original: original, page: page);
+      final path = scanRecordPath(c.id, scan.id);
+      final json = jsonDecode(await storage.readText(path)) as Map;
+      json['pc_hint'] = 'keep';
+      await storage.writeText(path, jsonEncode(json));
+      final loaded = (await archive.scan(c.id, scan.id))!;
+      await archive.review(loaded, fields: {}, text: 'Minutes of a meeting');
+      expect(
+        (jsonDecode(await storage.readText(path)) as Map)['pc_hint'],
+        'keep',
+      );
+
+      await storage.writeText(
+        '$scanAssetsDir/${c.id}/20260101-000000-abcd/scan.json',
+        '{broken',
+      );
+      expect((await archive.scans(c.id)).length, 1);
+      expect(await archive.scan(c.id, '../x'), isNull);
+      expect(await archive.scan('../x', scan.id), isNull);
+    },
+  );
+
+  test('note text is escaped', () {
+    final record = ScanRecord(
+      id: '20261214-193005-00ab',
+      collection: 'papers',
+      created: DateTime(2026, 12, 14),
+      fields: {'name': 'A "quoted" #name'},
+      text: '= not a heading // nor a comment',
+    );
+    final note = renderScanNote(record, collectionName: 'Papers');
+    expect(
+      note,
+      contains(r'title: "Papers · A \"quoted\" #name · 20261214-193005-00ab"'),
+    );
+    expect(note, contains(r'\= not a heading \/\/ nor a comment'));
+  });
+}

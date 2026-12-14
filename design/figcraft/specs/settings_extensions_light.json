@@ -51,6 +51,19 @@
     },
     {
      "t": "tile",
+     "name": "Digitisation",
+     "lead": "document_scanner_outlined",
+     "title": "Digitisation",
+     "sub": "Scan paper into collections",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
      "lead": "keyboard_outlined",
      "title": "Short commands",
      "sub": "What / offers in a note, per extension"

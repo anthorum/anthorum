@@ -37,6 +37,10 @@ import 'package:material_ui/material_ui.dart';
 /// syncReady -> cloud_sync_outlined
 /// syncManaged -> devices_outlined
 /// cloud -> cloud_outlined
+/// scan -> document_scanner_outlined
+/// photoImport -> add_photo_alternate_outlined
+/// viewFilter -> contrast
+/// skip -> block
 ///
 /// Dates, events and calendar settings are distinct, as are daily notes and
 /// editing. Sync states distinguish missing setup, unavailable storage, paused
@@ -83,4 +87,8 @@ class AppIcons {
   static const IconData syncReady = Icons.cloud_sync_outlined;
   static const IconData syncManaged = Icons.devices_outlined;
   static const IconData cloud = Icons.cloud_outlined;
+  static const IconData scan = Icons.document_scanner_outlined;
+  static const IconData photoImport = Icons.add_photo_alternate_outlined;
+  static const IconData viewFilter = Icons.contrast;
+  static const IconData skip = Icons.block;
 }

@@ -38,6 +38,7 @@ setup-native:
 
 test-core:
 	@cd packages/tylog_core && dart test
+	@cd packages/tylog_scan && dart test
 	@cargo test --manifest-path packages/tylog_import_core/Cargo.toml
 	@cargo test --manifest-path packages/typst_flutter/rust/Cargo.toml --lib
 

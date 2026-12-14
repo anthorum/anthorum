@@ -93,6 +93,8 @@ import 'metadata_lines.dart';
 import 'graph.dart';
 import 'atlas_views.dart';
 import 'knowledge_screen.dart';
+import 'scan/scan_camera.dart';
+import 'scan/scan_screens.dart';
 import 'saved_searches.dart';
 import 'favorites.dart';
 import 'markdown_article_import.dart';
@@ -2865,6 +2867,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               title: 'Views',
               children: [
                 tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
+                if (vault != null &&
+                    workspace.enabledExtensions.value.contains('scan'))
+                  tile(
+                    _ShellAction.digitisation,
+                    AppIcons.scan,
+                    'Digitisation',
+                  ),
                 // Repairs and Small models live in this sheet; Today only
                 // links it on days with incoming items (FR device pass).
                 if (vault != null)
@@ -2894,6 +2903,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     if (action == null) return;
     await _runShellAction(action, linksPanel);
+  }
+
+  Future<List<Uint8List>> _pickScanPhotos() async {
+    final picked = await FilePicker.pickFiles(type: FileType.image);
+    return [for (final file in picked) await file.readAsBytes()];
   }
 
   Future<void> _showSemanticSearch() async {
@@ -2949,6 +2963,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _runShellAction(_ShellAction action, Widget linksPanel) async {
     switch (action) {
+      case _ShellAction.digitisation:
+        final v = vault;
+        if (v == null) return;
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => DigitisationScreen(
+              storage: v.storage,
+              pickPhotos: _pickScanPhotos,
+              cameraFactory: scanCameraAvailable ? PluginScanCamera.new : null,
+            ),
+          ),
+        );
       case _ShellAction.vaults:
         _showVaults();
       case _ShellAction.newPage:
@@ -3706,6 +3733,7 @@ bool canDeletePage(String path) =>
     !path.startsWith('screenshots/');
 
 enum _ShellAction {
+  digitisation,
   favorite,
   deletePage,
   namespace,

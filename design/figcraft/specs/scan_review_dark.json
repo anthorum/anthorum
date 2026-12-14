@@ -1,0 +1,72 @@
+{
+ "name": "Review scan \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/scan/scan_screens.dart",
+ "slot": 75,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "batch01/GOPR1912.JPG",
+   "leading": "arrow_back",
+   "trail": [
+    {
+     "t": "iconbtn",
+     "v": "contrast"
+    },
+    {
+     "t": "iconbtn",
+     "v": "block"
+    },
+    {
+     "t": "iconbtn",
+     "v": "check"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Review",
+   "pad": [
+    "s16",
+    "s16"
+   ],
+   "gap": "s12",
+   "c": [
+    {
+     "t": "text",
+     "v": "Read, check it",
+     "style": "bodySmall"
+    },
+    {
+     "t": "box",
+     "name": "Flat page",
+     "bg": "surfaceContainerHighest",
+     "w": 328,
+     "h": 360
+    },
+    {
+     "t": "input",
+     "label": "Taken on (YYYY-MM-DD)",
+     "v": "2026-03-10"
+    },
+    {
+     "t": "input",
+     "label": "Returned on (YYYY-MM-DD)",
+     "v": "2026-03-11"
+    },
+    {
+     "t": "input",
+     "label": "Name",
+     "v": "Ana Example"
+    },
+    {
+     "t": "text",
+     "v": "Check: read with low confidence"
+    }
+   ]
+  }
+ ]
+}

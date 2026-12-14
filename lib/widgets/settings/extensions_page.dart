@@ -490,6 +490,8 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
       builder: (context, _) {
         final oltOn =
             workspace?.enabledExtensions.value.contains('olt') ?? false;
+        final scanOn =
+            workspace?.enabledExtensions.value.contains('scan') ?? false;
         return SettingsPage(
           title: 'Extensions',
           children: [
@@ -547,6 +549,21 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                       ? null
                       : (value) => _run(
                           () => workspace!.setExtensionEnabled('olt', value),
+                        ),
+                ),
+                SwitchListTile(
+                  key: const ValueKey('extensions-scan'),
+                  secondary: const Icon(AppIcons.scan, size: kIcon),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: kSpace8,
+                  ),
+                  title: const Text('Digitisation'),
+                  subtitle: const Text('Scan paper into collections'),
+                  value: scanOn,
+                  onChanged: workspace?.vault == null || _busy
+                      ? null
+                      : (value) => _run(
+                          () => workspace!.setExtensionEnabled('scan', value),
                         ),
                 ),
                 AppTile(

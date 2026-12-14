@@ -146,6 +146,10 @@ Write a loan the way you'd say it, with `/loan` before the items: `- 17:38 stude
 
 Outside a task, `/` also offers the commands of your extensions, each with a line of help: `/loan` (OpenLabTwin, when switched on), `/bug`, `/featurerequest` and `/feature` (GitHub issues), and `/pt`, `/pt-audio`, `/pt-ask`, `/pt-ask-audio` (Meu português, once it is installed; they write the `#pt` tags). Picking one writes its text into the line. Settings > Extensions > Short commands lists every command with an example.
 
+### Digitisation: scan paper into collections
+
+Switch on Settings > Extensions > Built in > Digitisation, best in a vault of its own (for example "Archive"), paired with the lab PC on the Devices page, so the photos travel by P2P and never through a cloud. More > Digitisation lists your collections; + makes one (Loan forms, read field by field on the PC, or Any paper). In a collection, the scanner button opens the camera: the page outline is found live and the page is taken when it holds still (the button at the top turns that off; the big button takes it by hand). Check the corners, drag one if it is off, then save; the next page follows. On a desktop, Import photos does the same with photo files. Each scan keeps the photo as taken and the flat colour page. The contrast button shows a black-and-white view with stronger contrast, only for reading and print. A scan reads "Waiting for the reader" until the PC has read it, then "Read, check it": open it, fix the fields (one item per line, `2 × Arduino`), and mark it reviewed, or skip it (not a form, duplicate, unreadable). The PC sends reviewed scans to the lab archive as text.
+
 For GitHub issues, name the project and pick `/bug` or `/featurerequest` (`/feature` for short): `TyLog /bug crash when saving a table` becomes `TyLog @fixit crash when saving a table`, an issue card on TyLog's board that Send to GitHub files with the `bug` label (`enhancement` for feature requests).
 
 When it's fixed, type `/done` on that line: it writes `@done` and the card moves to done. For an issue already sent to GitHub, long-press the line and pick Close on GitHub.

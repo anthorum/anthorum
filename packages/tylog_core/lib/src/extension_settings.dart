@@ -5,7 +5,10 @@ import 'storage.dart';
 /// Built-in extensions a vault can switch off (EXT.3). Not every user needs
 /// them, so they start off; the vault records the choice so every device of
 /// the vault agrees.
-const optionalBuiltInExtensions = {'olt': 'OpenLabTwin'};
+const optionalBuiltInExtensions = {
+  'olt': 'OpenLabTwin',
+  'scan': 'Digitisation',
+};
 
 /// Built-in commands that belong to a personal pack: they show only once the
 /// vault has that pack's module record (Meu português, written by
