@@ -3539,3 +3539,13 @@ Andre: "do we fix app re-reading when (for example You) add new note to vault?" 
 - [x] VW.2 `WorkspaceController.applyExternalChanges`: the open note reloads when clean and changed on disk, unsaved edits are kept, the app's own autosave causes no rescan; everything else goes through the incremental `refreshIndex`. Watch starts on vault open, stops on close/switch/dispose. Tests `test/w74/vault_watcher_test.dart`
 - [x] VW.3 Android: a shared-storage (`android-tree`) vault rescans on resume, at most every 5 min
 - [ ] VW.4 device check after the next build: Mac with the app in front while an agent writes a work-log note; Windows; Linux (MX nodes) when installed
+
+## Digitisation extension: scan + collections (2026-12-14)
+
+Andre: phone scanning with paper detection and distortion correction, a B/W contrast/gamma filter, and a digitisation section (scan + collections) for the paper archive, as an optional extension. Eight choices made step by step; plan and tasks DS.1–DS.15 in [2026-12-14-digitisation-extension-plan.md](2026-12-14-digitisation-extension-plan.md). Summary: own Archive vault synced by P2P to the Studio PC; our own Scan screen with OpenCV on the phone; original + flat colour page kept; tylog-form-ocr watches the vault and reads with Gemma; review in TyLog, reviewed text rows to openlabtwin (decision 0055 there); the 113 existing photos are imported too; `packages/tylog_scan`, off by default.
+
+- [ ] DS.1 layout and status model (tylog_core)
+- [ ] DS.2 opencv_dart spike on P30 `.profiletest` and Windows (times, APK size)
+- [ ] DS.9 PC side of P2P for a second vault (second profile or serving a not-open vault)
+- [ ] DS.3–DS.8 package, FigCraft frames, Scan, filter, Collections, Review
+- [ ] DS.10–DS.13 PC watch reader, import of the 113 photos, send to openlabtwin, accuracy table
