@@ -39,7 +39,9 @@ Future<void> pumpSettings(
 }
 
 void main() {
-  testWidgets('OpenLabTwin search opens Extensions sources', (tester) async {
+  testWidgets('OpenLabTwin search opens its Extensions switch (EXT.3)', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -55,15 +57,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(ExtensionsPage), findsOneWidget);
-    expect(find.text('Sources'), findsOneWidget);
-    await tester.tap(find.byType(ExpansionTile));
-    await tester.pump();
-    await tester.runAsync(
-      () async => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
-    await tester.pump(const Duration(seconds: 6));
-    expect(find.text('Send code'), findsOneWidget);
-    expect(find.text('6-digit code'), findsOneWidget);
+    // OpenLabTwin is optional: the page shows its switch, and its sign-in
+    // section only once it is on.
+    expect(find.widgetWithText(SwitchListTile, 'OpenLabTwin'), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsNothing);
   });
 
   testWidgets("searching OCR opens Screenshots", (tester) async {

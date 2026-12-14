@@ -38,8 +38,14 @@
       "main_entity_page",
       "main_entity_page_reverse"
     ],
+    "ExtensionsPage": [
+      "settings_extensions"
+    ],
     "GeneralPage": [
       "settings_general"
+    ],
+    "GitHubCodeDialog": [
+      "github_sign_in_code"
     ],
     "GitHubSignIn": [
       "github_sign_in_code"
@@ -115,7 +121,6 @@
     "AudioNoteScreen": "lib/widgets/audio_note_screen.dart",
     "EnrichReview": "lib/widgets/enrich_review.dart",
     "EntityBoard": "lib/widgets/entity_board.dart",
-    "ExtensionsPage": "lib/widgets/settings/extensions_page.dart",
     "ExternalEntityPage": "lib/widgets/external_entity_page.dart",
     "GitHubProjectBoard": "lib/widgets/github_project_board.dart",
     "HealthReportPage": "lib/widgets/settings/maintenance_page.dart",
@@ -141,6 +146,6 @@
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 27
+    "unframed": 26
   }
 }

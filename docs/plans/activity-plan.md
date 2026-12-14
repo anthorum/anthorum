@@ -3502,3 +3502,18 @@ Andre (Nothing Phone 3, project page): "There's no room for real information. Ou
 - [ ] EP.6 content: strip the "Merged from … (2026-11-13)" heading and the repeated "Project: …" heading that `repair-merges` left on some pages
 - [x] EP.7 guard: header height test at 360 x 800 (≤ 49 dp with every action, `test/entity_page_test.dart`), frames `main_entity_page`, `main_entity_page_reverse`, `db_reverse_list_sheet` redrawn (light/dark); `screens.json` `unordered` for one-line chip rows; frame digest honours `titleStyle`. The proposal frame `alt_entity_page_compact` is removed (now the main frame)
 - [ ] EP.8 P30 / Nothing Phone check after the next build: page text share, chip row scroll, Mentioned sheet
+
+## Extensions list, GitHub sign-in, OpenLabTwin optional (2026-12-14)
+
+Andre (Nothing Phone 3, Settings > Extensions): "Why my Portuguese extension are not listed as extension? I can't connect to GitHub. Openlabtwin must be an extension too. Not all users need it." Root causes from git history:
+
+- Packs listed only modules with a GitHub source since 981104c5 (2026-11-04, weekly pack update checks); 66730545 (same day) added "No GitHub packs installed". "Meu português" (`my-portuguese`) is a personal module written by `tool/phrase_notes.py` (78ce079c, 2026-11-25) with no `source.github`, so it never showed.
+- GitHub sign-in (device flow, 2620aa2d 2026-11-04, unchanged since 08575b58) showed the code in a dialog and opened the browser in the same step. On a phone the browser covers the dialog at once, so the code was never readable or copied; GitHub answered `failure?reason=not_found` ("check the user code"). The browser did open, so GitHub had issued a code: the client id and device flow work.
+- OpenLabTwin was wired into Extensions > Sources in b452cb17 (2026-11-04) and `/loan` into the built-in commands (SC.2): never optional.
+
+- [x] EXT.1 Packs lists every installed module (GitHub or personal: "Version 1 · personal"); an update is an icon at the row's end so the name keeps its width
+- [x] EXT.2 sign-in dialog keeps the code on screen (large, selectable) until GitHub accepts it; "Copy and open GitHub" copies it, then opens the page; Cancel stops polling; plain messages for expired or declined codes. Frame `github_sign_in_code` redrawn, `GitHubCodeDialog` framed
+- [x] EXT.3 OpenLabTwin is an optional built-in: `_system/settings/extensions.json` `{"enabled": {"olt": true}}` per vault, off by default; off hides its Sources section and `/loan` (menu, Commands page, MCP); a pack still cannot take `/loan`. A vault with no choice yet turns it on when the device has an OpenLabTwin sign-in, so lab devices keep it. Switch under Extensions > Built in
+- [x] EXT.4 one row per source (compact rule): a GitHub source is one line "ref · commit · fetched · pending" with Refresh and a menu (Allow editing, Push now, Remove); the separate switch row, pending row and raw `sha · ISO timestamp` text are gone; Packs / Built in / Sources section headers. Frame `settings_extensions` (unframed 27 → 26)
+- [ ] EXT.5 phone check after the next build: Meu português under Packs, sign-in with the copied code, OpenLabTwin switch (turn it on if this phone has no OpenLabTwin sign-in)
+- [ ] EXT.6 open question: should Meu português's `/pt` commands also show only when its module is installed?

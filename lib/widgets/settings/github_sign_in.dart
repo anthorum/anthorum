@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../github/github_auth.dart';
 import '../../github/github_client.dart';
+import '../constants.dart';
 
 class GitHubSignIn extends StatefulWidget {
   const GitHubSignIn({
@@ -64,39 +68,48 @@ class _GitHubSignInState extends State<GitHubSignIn> {
       busy = true;
       error = null;
     });
+    var dialogOpen = false;
+    BuildContext? dialogContext;
+    void closeDialog() {
+      final open = dialogContext;
+      if (dialogOpen && open != null && open.mounted) Navigator.of(open).pop();
+    }
+
     try {
       final code = await auth.requestDeviceCode();
       if (!mounted) return;
-      showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Sign in with GitHub'),
-          content: Text(
-            'Enter code ${code.userCode} at ${code.verificationUri}',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
+      // The code stays on screen until GitHub accepts it or the user cancels:
+      // opening the browser on its own hid the code before it could be read
+      // (EXT.2). The button copies it first, so the GitHub page only needs a
+      // paste.
+      dialogOpen = true;
+      unawaited(
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) {
+            dialogContext = context;
+            return GitHubCodeDialog(code: code, openUrl: widget.openUrl);
+          },
+        ).whenComplete(() => dialogOpen = false),
       );
-      final uri = Uri.parse(code.verificationUri);
-      if (!await (widget.openUrl?.call(uri) ??
-          launchUrl(uri, mode: LaunchMode.externalApplication))) {
-        throw StateError('Could not open verification URL');
-      }
-      await auth.pollForToken(code);
+      await auth.pollForToken(code, isCancelled: () => !dialogOpen);
+      closeDialog();
       await _load();
       widget.onChanged?.call();
     } catch (e) {
-      if (mounted) {
+      closeDialog();
+      if (mounted && !(e is GitHubDeviceFlowError && e.code == 'cancelled')) {
         setState(
-          () => error =
-              e is GitHubDeviceFlowError &&
-                  e.code == 'GITHUB_CLIENT_ID is not configured'
-              ? 'Phone sign-in is not set up in this build. Public repos work without signing in.'
+          () => error = e is GitHubDeviceFlowError
+              ? switch (e.code) {
+                  'GITHUB_CLIENT_ID is not configured' =>
+                    'Phone sign-in is not set up in this build. Public repos work without signing in.',
+                  'expired_token' =>
+                    'The code expired before GitHub got it. Try again.',
+                  'access_denied' => 'Sign-in was declined on GitHub.',
+                  _ => 'GitHub sign-in failed: $e',
+                }
               : 'GitHub sign-in failed: $e',
         );
       }
@@ -128,4 +141,67 @@ class _GitHubSignInState extends State<GitHubSignIn> {
           )
         : null,
   );
+}
+
+/// The device code, large, with one action that copies it and opens GitHub's
+/// page for it. GitHub's page asks for the code; it cannot be passed in a link.
+class GitHubCodeDialog extends StatefulWidget {
+  const GitHubCodeDialog({super.key, required this.code, this.openUrl});
+  final DeviceCodeResponse code;
+  final Future<bool> Function(Uri)? openUrl;
+
+  @override
+  State<GitHubCodeDialog> createState() => _GitHubCodeDialogState();
+}
+
+class _GitHubCodeDialogState extends State<GitHubCodeDialog> {
+  String hint = 'Copy this code, then paste it on the GitHub page.';
+
+  Future<void> _copyAndOpen() async {
+    await Clipboard.setData(ClipboardData(text: widget.code.userCode));
+    final uri = Uri.parse(widget.code.verificationUri);
+    var opened = false;
+    try {
+      opened =
+          await (widget.openUrl?.call(uri) ??
+              launchUrl(uri, mode: LaunchMode.externalApplication));
+    } catch (_) {}
+    if (!mounted) return;
+    setState(
+      () => hint = opened
+          ? 'Code copied. Paste it on the GitHub page, then come back here.'
+          : 'Code copied. Open ${widget.code.verificationUri} and paste it.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: const Text('Sign in with GitHub'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(hint),
+          const SizedBox(height: kSpace16),
+          SelectableText(
+            widget.code.userCode,
+            key: const ValueKey('github-user-code'),
+            style: theme.textTheme.headlineMedium,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _copyAndOpen,
+          child: const Text('Copy and open GitHub'),
+        ),
+      ],
+    );
+  }
 }

@@ -87,7 +87,10 @@ class _PendingAuth extends GitHubAuth {
         interval: 5,
       );
   @override
-  Future<String> pollForToken(DeviceCodeResponse code) =>
+  Future<String> pollForToken(
+    DeviceCodeResponse code, {
+    bool Function()? isCancelled,
+  }) =>
       Completer<String>().future;
 }
 

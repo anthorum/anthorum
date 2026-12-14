@@ -31,6 +31,7 @@ export 'src/loan_accept.dart';
 export 'src/loan_due.dart';
 export 'src/session_log.dart';
 export 'src/short_commands.dart';
+export 'src/extension_settings.dart';
 export 'src/eval_links.dart';
 export 'src/clusters.dart';
 export 'src/cluster_snapshot.dart';
