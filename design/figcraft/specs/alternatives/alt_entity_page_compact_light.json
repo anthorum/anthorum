@@ -1,0 +1,158 @@
+{
+ "name": "Entity page compact (alt) \u00b7 Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "source": "lib/widgets/entity_header.dart (proposal, docs/plans/2026-12-14-entity-page-critique.md)",
+ "slot": 38,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Northwind Labs",
+   "sub": "Project",
+   "titleStyle": "titleMedium",
+   "actions": [
+    "more_time",
+    "edit",
+    "cloud_done",
+    "search"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Entity chip row",
+   "h": "tap",
+   "cross": "center",
+   "w": "fill",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "row",
+     "name": "Chips (scroll)",
+     "gap": "s8",
+     "clip": true,
+     "w": "fill",
+     "cross": "center",
+     "c": [
+      {
+       "t": "chip",
+       "v": "Part of",
+       "icon": "add"
+      },
+      {
+       "t": "chip",
+       "v": "Contains",
+       "count": 3
+      },
+      {
+       "t": "chip",
+       "v": "Mentioned",
+       "count": 27
+      },
+      {
+       "t": "chip",
+       "v": "Details",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "timeline",
+     "name": "Timeline"
+    },
+    {
+     "t": "iconbtn",
+     "v": "more_vert",
+     "name": "Entity menu"
+    }
+   ]
+  },
+  {
+   "t": "divider"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "gap": "s12",
+   "pad": [
+    "s16",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "text",
+     "v": "Workspace",
+     "style": "titleLarge",
+     "color": "onSurface"
+    },
+    {
+     "t": "text",
+     "v": "\u2022 Started: 2025-03-02",
+     "style": "bodyLarge",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "\u2022 Lead: Mara Voss",
+     "style": "bodyLarge",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "\u2022 Repository: northwind/site",
+     "style": "bodyLarge",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "Goals",
+     "style": "titleLarge",
+     "color": "onSurface"
+    },
+    {
+     "t": "text",
+     "v": "Ship the booking page before the spring season and move the mailing list off the old host.",
+     "style": "bodyLarge",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "Notes",
+     "style": "titleLarge",
+     "color": "onSurface"
+    },
+    {
+     "t": "text",
+     "v": "\u2022 2026-11-02 call with the venue about dates",
+     "style": "bodyLarge",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "\u2022 2026-11-18 draft budget sent",
+     "style": "bodyLarge",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "\u2022 2026-12-01 logo options from the designer",
+     "style": "bodyLarge",
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "bottomnav",
+   "sel": "Today"
+  }
+ ]
+}
