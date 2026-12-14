@@ -11,6 +11,7 @@ import '../widgets/constants.dart';
 import '../widgets/ds/app_empty_state.dart';
 import '../widgets/ds/app_section.dart';
 import '../widgets/ds/app_tile.dart';
+import '../widgets/loading.dart';
 import '../widgets/snack.dart';
 import 'scan_camera.dart';
 
@@ -114,7 +115,7 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
       ),
       body: SafeArea(
         child: collections == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: LoadingIndicator())
             : collections.isEmpty
             ? AppEmptyState(
                 icon: AppIcons.scan,
@@ -188,7 +189,10 @@ class _NewCollectionDialogState extends State<NewCollectionDialog> {
           TextField(
             controller: _name,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Name'),
+            decoration: const InputDecoration(
+              labelText: 'Name',
+              border: kFieldBorder,
+            ),
             onSubmitted: (_) => _create(),
           ),
           const SizedBox(height: kSpace16),
@@ -349,7 +353,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
       ),
       body: SafeArea(
         child: scans == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: LoadingIndicator())
             : scans.isEmpty
             ? AppEmptyState(
                 icon: AppIcons.scan,
@@ -554,7 +558,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                         ),
                       ),
                     ),
-                    if (_busy) const CircularProgressIndicator(),
+                    if (_busy) const LoadingIndicator(),
                   ],
                 ),
               ),
@@ -736,7 +740,7 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
               details: '$_error',
             )
           : _quad == null || _saving || (_filter && _preview == null)
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: LoadingIndicator())
           : _filter
           ? InteractiveViewer(
               maxScale: 6,
@@ -955,7 +959,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: LoadingIndicator())
             : ListView(
                 padding: const EdgeInsets.all(kSpace16),
                 children: [
@@ -969,7 +973,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                     child: page == null
                         ? Center(
                             child: _filter
-                                ? const CircularProgressIndicator()
+                                ? const LoadingIndicator()
                                 : const Icon(AppIcons.scan),
                           )
                         : InteractiveViewer(
