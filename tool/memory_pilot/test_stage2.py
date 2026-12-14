@@ -113,3 +113,10 @@ def test_usage_from_codex_events_unchanged():
     ])
     u = run.usage_from(log)
     assert (u["input_tokens"], u["output_tokens"], u["steps"]) == (900, 30, 1)
+
+
+def test_not_started_only_for_an_error_with_no_tokens():
+    assert run.not_started(1, {"input_tokens": 0})
+    assert not run.not_started(0, {"input_tokens": 0})
+    assert not run.not_started(None, {"input_tokens": 0})
+    assert not run.not_started(1, {"input_tokens": 5000})

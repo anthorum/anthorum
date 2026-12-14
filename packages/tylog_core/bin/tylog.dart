@@ -439,8 +439,18 @@ Future<int> _sessionLog(List<String> args) async {
     return 0;
   }
   final session = readSessionTranscript(await transcriptFile.readAsString());
+  final transcriptPath = transcriptFile.absolute.path;
   if (session.logged) {
-    stdout.writeln('session-log: the agent already logged this session');
+    final added = await _linkLoggedNotes(
+      root,
+      session.loggedNotes,
+      transcriptPath,
+      session.prs,
+    );
+    stdout.writeln(
+      'session-log: the agent already logged this session'
+      '${added > 0 ? '; transcript and PR links added to $added note(s)' : ''}',
+    );
     return 0;
   }
   final commits = <SessionCommit>[];
@@ -488,6 +498,8 @@ Future<int> _sessionLog(List<String> args) async {
       'date': ?date,
       'project': ?project,
       'tags': ['work-log'],
+      if (session.prs.isNotEmpty) 'prs': session.prs,
+      'transcript': transcriptPath,
     },
   });
   final content = (result as Map)['content'] as List;
@@ -498,6 +510,51 @@ Future<int> _sessionLog(List<String> args) async {
   }
   stdout.writeln('session-log: $text');
   return 0;
+}
+
+/// Adds the transcript path and the session's pull request links to the work
+/// log notes the agent saved itself (AMS.4). Keeps a transcript already
+/// recorded; PR links are merged. Returns how many notes changed. Best
+/// effort: a note that is gone or unreadable is skipped.
+Future<int> _linkLoggedNotes(
+  Directory root,
+  List<String> paths,
+  String transcript,
+  List<String> prs,
+) async {
+  final storage = LocalVaultStorage(root);
+  var changed = 0;
+  for (final path in paths) {
+    if (!isWorkLogNotePath(path)) continue;
+    try {
+      if (await FileSystemEntity.type(
+            '${root.path}/$path',
+            followLinks: false,
+          ) !=
+          FileSystemEntityType.file) {
+        continue;
+      }
+      final source = await storage.readText(path);
+      final note = scanNote(path, source);
+      var next = source;
+      final existing = note.properties['transcript'];
+      if (existing is! String || existing.isEmpty) {
+        next = replaceNoteProperty(next, 'transcript', transcript);
+      }
+      final links = workLogLinks(note.properties['prs']);
+      final merged = {...links, ...prs}.toList();
+      if (merged.length != links.length) {
+        next = replaceNoteProperty(next, 'prs', merged);
+      }
+      if (next == source) continue;
+      guardNoteWrite(path, utf8.encode(next));
+      await storage.writeText(path, next);
+      changed++;
+    } on Object catch (error) {
+      stderr.writeln('session-log: $path not updated: $error');
+    }
+  }
+  return changed;
 }
 
 /// The ID of the project note in `projects/` titled [title] (case ignored).

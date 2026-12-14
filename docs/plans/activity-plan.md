@@ -3470,12 +3470,13 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [x] AMS.2 verify citations against `_system/derived/repo-map@1/`: ok / changed / broken, plus stale after 28 days unused (logged starting value)
 - [x] AMS.3 MCP `remember` (propose) and `recall(query, repo?, budget)`: accepted facts with verification first, then notes and work-log hits, then map overview; CLI `tylog recall` / `tylog facts` (list, accept, retract, supersede); `agent_facts.dart`, tests `agent_facts_test.dart`, `agent_memory_cli_test.dart` (PR 95)
 - [x] AMS.R review fixes (Andre's review 2026-12-13): human decision rows with content hash (`_system/decisions/facts.jsonl`, `tylog facts add|accept|retract|supersede`), `upsert_record` refuses `kind: fact`, repo map sha per file (rules 3) and hash-based change list, labels same/changed/missing/unchecked, no stale, `remember` off, recall lists the repo's ADRs; ADR 0009 Revision
-- [ ] AMS.4 work-log entries keep the PR link and transcript path (`save_conversation`, `session-log`)
+- [x] AMS.4 (done 2026-12-14) work-log entries keep the PR link and transcript path: `save_conversation` takes `prs` (https links) and `transcript` as note properties; `session-log` passes both, and when the agent logged itself it adds the transcript path and missing PR links to the notes its `save_conversation` calls wrote (paths read from the call results). `session_log_test.dart`, `mcp_cli_test.dart`; docs/mcp.md
 - [ ] AMS.5 Incoming card to accept or retract decisions (writes the same decision row), with FigCraft frame
 - [ ] AMS.6 four-arm pilot on 20-30 past TyLog tasks with Codex on the Mac (A instructions, B + map, C + decisions unchecked, D + decisions checked; leakage rules, repeats, stop rules first; ADR 0009 Revision 5)
   - Kit committed before any run (tool/memory_pilot: build.py, run.py, score.py, PREREGISTRATION.md, 24 tasks, all 24 valid: base fails, solution passes). Stage 1 (arms B, C, D, gpt-6.1-terra) started on the Mac 2026-12-13.
   - Stage 1 stopped 2026-12-13 22:11 at Andre's request (`tool/memory_pilot/RESULTS-stage1.md`): Codex gpt-6.1-terra 72/72 and Claude opus 65/72 runs, all solved in every arm (B, C, D), rule G. Ceiling effect: with the solution's tests given, B already solves everything, so success can't differ. Tokens: Codex C/D about 9% fewer than B; opus C about 2% fewer, D about 12% more. Next if resumed: harder tasks (hide tests or pick B-failing tasks), then arm A and repeats.
   - Stage 2 kit (2026-12-14, Andre's go): tests hidden, the signatures the hidden tests call given in the task text (`stage2.py`, `tasks/<id>/hidden.json`; 11 of 24 tasks get signatures), calibration with arm B (3 runs, keep tasks solved 1 or 2 of 3, at least 16, `score.py --calibration`), then B/C/D x 3 repeats and arm A; Claude token counts kept on timeout. Pre-registration "Stage 2". Next: calibration on the Mac (`run.py --stage 2 --calibrate --rep 1-3 --model gpt-6.1-terra`).
+  - Calibration 2026-12-14 on the Mac (Codex gpt-6.1-terra). Codex hit its usage limit after t02 rep 3; the 22 rows with no tokens were set aside and rerun after the reset. `run.py` now stops when an agent exits with an error and used no tokens, instead of recording a result.
 
 ## Table first column name (2026-12-13)
 
@@ -3516,7 +3517,7 @@ Andre (Nothing Phone 3, Settings > Extensions): "Why my Portuguese extension are
 - [x] EXT.3 OpenLabTwin is an optional built-in: `_system/settings/extensions.json` `{"enabled": {"olt": true}}` per vault, off by default; off hides its Sources section and `/loan` (menu, Commands page, MCP); a pack still cannot take `/loan`. A vault with no choice yet turns it on when the device has an OpenLabTwin sign-in, so lab devices keep it. Switch under Extensions > Built in
 - [x] EXT.4 one row per source (compact rule): a GitHub source is one line "ref · commit · fetched · pending" with Refresh and a menu (Allow editing, Push now, Remove); the separate switch row, pending row and raw `sha · ISO timestamp` text are gone; Packs / Built in / Sources section headers. Frame `settings_extensions` (unframed 27 → 26)
 - [ ] EXT.5 phone check after the next build: Meu português under Packs, sign-in with the copied code, OpenLabTwin switch (turn it on if this phone has no OpenLabTwin sign-in)
-- [ ] EXT.6 open question: should Meu português's `/pt` commands also show only when its module is installed?
+- [x] EXT.6 `/pt`, `/pt-audio`, `/pt-ask`, `/pt-ask-audio` show only when the vault has the Meu português record (`_system/modules/my-portuguese.json`); Andre 2026-12-14: "yes". Typing the `#pt` tags by hand still works, and the Mac worker writes the record on the first phrase
 
 ## Logo and name story (2026-12-14)
 
@@ -3528,4 +3529,3 @@ Andre: "lets improve our logo in figcraft + add a note about name, meanings." Th
 - [x] LG.4 brand note `docs/brand/name-and-logo.md`: name meaning, tagline, logo and muses, drawing rules, names rejected, Hermes stays internal
 - [x] LG.5 frames built in the live FigCraft document on the Mac (2026-12-14, `build.py screen`, 0 failures; saved copy on the Mac), vault work log written
 - [ ] LG.6 phone check after the next build: launcher icon, themed icon, round mask
-

@@ -183,13 +183,26 @@ const githubIssueMarkers = {'fixit': 'bug', 'featurerequest': 'enhancement'};
 /// Built-in commands, then those of installed packs (their module record's
 /// `commands`). A pack command never replaces an earlier one of the same
 /// name; an unreadable record is skipped. Commands of an optional built-in
-/// extension the vault has not switched on are left out (EXT.3).
+/// extension the vault has not switched on are left out (EXT.3), and so are
+/// those of a personal pack the vault does not have (EXT.6).
 Future<List<ShortCommand>> loadShortCommands(VaultStorage storage) async {
   final choices = await readExtensionChoices(storage);
+  final installedPacks = <String>{};
+  for (final entry in builtInExtensionPacks.entries) {
+    try {
+      if (await storage.exists(moduleRecordPath(entry.value))) {
+        installedPacks.add(entry.key);
+      }
+    } catch (_) {
+      // Unreadable: the pack's commands stay hidden.
+    }
+  }
   final commands = [
     for (final command in builtInShortCommands)
-      if (!optionalBuiltInExtensions.containsKey(command.extension) ||
-          choices[command.extension] == true)
+      if ((!optionalBuiltInExtensions.containsKey(command.extension) ||
+              choices[command.extension] == true) &&
+          (!builtInExtensionPacks.containsKey(command.extension) ||
+              installedPacks.contains(command.extension)))
         command,
   ];
   List<VaultStorageEntry> entries;

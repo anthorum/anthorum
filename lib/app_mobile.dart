@@ -96,6 +96,7 @@ import 'saved_searches.dart';
 import 'favorites.dart';
 import 'markdown_article_import.dart';
 import 'screenshots_ocr.dart';
+import 'screenshots_pull.dart';
 import 'widgets/screenshot_strip.dart';
 import 'lab_results.dart';
 import 'bot_vault/decisions.dart';
@@ -690,6 +691,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _previewDebounceTimer;
   Timer? _semanticRefreshTimer;
   Timer? _screenshotsApplyTimer;
+  Timer? _screenshotsPullTimer;
+  bool _screenshotsPulling = false;
+  bool _screenshotsPulledOnce = false;
   SemanticSearchController? _semantic;
   String? _debouncedPreviewSource;
   String? _pendingPreviewSource;
@@ -1099,6 +1103,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         () => unawaited(_applyWantedScreenshots()),
       );
     }
+    if ((Platform.isWindows || Platform.isLinux) &&
+        !Platform.environment.containsKey('FLUTTER_TEST')) {
+      // A PC named as the screenshots host (ai.json) pulls the phone's
+      // uploads over the vault's Nextcloud login and processes them, so the
+      // job no longer needs the Mac awake.
+      _screenshotsPullTimer = Timer.periodic(
+        const Duration(minutes: 2),
+        (_) => unawaited(_pullScreenshotsHere()),
+      );
+      Timer(
+        const Duration(seconds: 20),
+        () => unawaited(_pullScreenshotsHere()),
+      );
+    }
     richController = TyLogEditingController(
       source: '',
       onSourceChanged: _acceptRichSource,
@@ -1198,6 +1216,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     unawaited(_stopP2p());
     _screenshotsApplyTimer?.cancel();
+    _screenshotsPullTimer?.cancel();
     _openGeneration++;
     _databaseController?.dispose();
     _captureFocus.dispose();
@@ -2349,7 +2368,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (opened == null || registry == null || path == null) return;
     try {
       final ai = await readAiSettings(opened.storage);
-      final task = ai.screenshots;
+      var task = ai.screenshots;
+      if (task.host != null &&
+          task.host!.trim().toLowerCase() != aiDeviceName().toLowerCase()) {
+        // Another device processes screenshots: stop this Mac's agents.
+        if (registry.screenshotsMode != 'off') {
+          await configureScreenshotsOcr(
+            path,
+            'off',
+            registry.screenshotsTime,
+            scriptsDir: registry.screenshotsFolder,
+          );
+          await registry.setScreenshotsOcr('off', registry.screenshotsTime);
+        }
+        return;
+      }
       final publish = screenshotsToPublish(
         task.mode,
         await installedScreenshotMode(),
@@ -2385,6 +2418,75 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (_) {
       // Retried next minute; the Settings status shows agent problems.
     }
+  }
+
+  Future<void> _pullScreenshotsHere() async {
+    _logScreenshotsPull('pass');
+    final opened = vault;
+    final path = _localVaultDirectory?.path;
+    if (opened == null || path == null) {
+      _logScreenshotsPull('no local vault open');
+      return;
+    }
+    if (_screenshotsPulling) return;
+    _screenshotsPulling = true;
+    try {
+      final task = (await readAiSettings(opened.storage)).screenshots;
+      if (!screenshotsHostIsHere(task.host, task.mode, aiDeviceName())) {
+        _logScreenshotsPull(
+          'not the screenshots host (${task.host} vs ${aiDeviceName()})',
+        );
+        return;
+      }
+      // The open vault's own login (the registry entry the sync uses).
+      final cloud = workspace.cloud;
+      if (cloud == null || !cloud.isReady || cloud.isWebDav) {
+        _logScreenshotsPull('no Nextcloud login for this vault');
+        return;
+      }
+      Map<String, Object?>? status;
+      try {
+        final text = await opened.storage.readText(
+          '_system/screenshots/status.json',
+        );
+        status = (jsonDecode(text) as Map).cast<String, Object?>();
+      } catch (_) {}
+      final result = await pullAndProcessScreenshots(
+        config: cloud,
+        vault: path,
+        folder:
+            vaultRegistry?.screenshotsFolder ??
+            defaultScreenshotsFolder(userHome()!),
+        imagesSince: screenshotsPullSince(status),
+        runAnyway: !_screenshotsPulledOnce,
+      );
+      _screenshotsPulledOnce = true;
+      _logScreenshotsPull(
+        result == null
+            ? 'pulled; scripts missing, nothing run'
+            : 'listed ${result.listed}, downloaded ${result.downloaded.length}',
+      );
+    } catch (error) {
+      // Retried at the next pass.
+      _logScreenshotsPull('failed: $error');
+    } finally {
+      _screenshotsPulling = false;
+    }
+  }
+
+  void _logScreenshotsPull(String line) {
+    // Per machine, beside the screenshots mirror, not in the synced vault.
+    final home =
+        Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
+    if (home == null) return;
+    try {
+      final log = File('$home/.tylog-screenshots-pull.log');
+      if (log.existsSync() && log.lengthSync() > 1 << 20) log.deleteSync();
+      log.writeAsStringSync(
+        '${DateTime.now().toUtc().toIso8601String()} $line\n',
+        mode: FileMode.append,
+      );
+    } catch (_) {}
   }
 
   void _insertTypstSnippet(String snippet) {

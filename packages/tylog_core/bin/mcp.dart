@@ -122,6 +122,15 @@ const _tools = [
           'type': 'array',
           'items': {'type': 'string'},
         },
+        'prs': {
+          'type': 'array',
+          'items': {'type': 'string'},
+          'description': 'Pull request or commit links (https)',
+        },
+        'transcript': {
+          'type': 'string',
+          'description': 'Path of the agent session transcript',
+        },
       },
       'required': ['title', 'agent', 'mode'],
     },
@@ -235,6 +244,7 @@ const mcpInstructions =
 Log your work: when you finish a piece of work (a change, a fix, a decision, a merged or opened pull request), call save_conversation once with mode "summary". Do it before you end the session, without being asked.
 - title: what was done, a few words.
 - summary: at most 6 short lines: what was done, why, the decision taken, and the pull request or commit link.
+- prs: the pull request (or commit) links, also when they are in the summary.
 - date: the day the work happened (YYYY-MM-DD).
 - project: the project note ID when the work belongs to a project (search for the project note to find it).
 - agent and model: your own names.
@@ -845,8 +855,23 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
         summary = args['summary'],
         tags = args['tags'],
         day = args['date'],
-        project = args['project'];
+        project = args['project'],
+        prs = args['prs'],
+        transcript = args['transcript'];
     if (title is! String ||
+        (prs != null &&
+            (prs is! List ||
+                prs.length > 50 ||
+                prs.any(
+                  (link) =>
+                      link is! String ||
+                      !RegExp(r'^https://[^\s"\\]+$').hasMatch(link),
+                ))) ||
+        (transcript != null &&
+            (transcript is! String ||
+                transcript.trim().isEmpty ||
+                transcript.length > 1024 ||
+                RegExp(r'[\x00-\x1f\x7f]').hasMatch(transcript))) ||
         (day != null &&
             (day is! String ||
                 DateTime.tryParse(day)?.toIso8601String().substring(0, 10) !=
@@ -990,7 +1015,13 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
             'chat',
             ...?((tags as List?)?.map((tag) => normalizeTag(tag as String))),
           }.where((tag) => tag.isNotEmpty).toList(),
-          properties: {'agent': agent, 'model': ?model, 'saved_as': mode},
+          properties: {
+            'agent': agent,
+            'model': ?model,
+            'saved_as': mode,
+            if (prs is List && prs.isNotEmpty) 'prs': prs.toSet().toList(),
+            'transcript': ?transcript,
+          },
         ),
       );
       final body = mode == 'summary'

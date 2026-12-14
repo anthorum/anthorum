@@ -118,7 +118,13 @@ class AiTask {
 }
 
 class AiServerTask {
-  const AiServerTask({this.connection, this.model, this.mode, this.time});
+  const AiServerTask({
+    this.connection,
+    this.model,
+    this.mode,
+    this.time,
+    this.host,
+  });
 
   final String? connection;
   final String? model;
@@ -129,11 +135,16 @@ class AiServerTask {
   final String? mode;
   final String? time;
 
+  /// Screenshots only: the device (its `aiDeviceName`) that pulls and
+  /// processes uploads. Null: the Mac does, as before.
+  final String? host;
+
   AiServerTask copyWith({
     Object? connection = _unset,
     Object? model = _unset,
     Object? mode = _unset,
     Object? time = _unset,
+    Object? host = _unset,
   }) => AiServerTask(
     connection: identical(connection, _unset)
         ? this.connection
@@ -141,6 +152,7 @@ class AiServerTask {
     model: identical(model, _unset) ? this.model : model as String?,
     mode: identical(mode, _unset) ? this.mode : mode as String?,
     time: identical(time, _unset) ? this.time : time as String?,
+    host: identical(host, _unset) ? this.host : host as String?,
   );
 
   Map<String, Object?> toJson() => {
@@ -148,6 +160,7 @@ class AiServerTask {
     if (model != null) 'model': model,
     if (mode != null) 'mode': mode,
     if (time != null) 'time': time,
+    if (host != null) 'host': host,
   };
 
   factory AiServerTask.fromJson(Object? json) {
@@ -159,6 +172,7 @@ class AiServerTask {
       model: text('model'),
       mode: text('mode'),
       time: text('time'),
+      host: text('host'),
     );
   }
 }
@@ -507,9 +521,10 @@ Future<void> writeAiSettings(
       // only an explicit choice (non-null) writes mode and time.
       'mode': task.mode ?? (existing is Map ? existing['mode'] : null),
       'time': task.time ?? (existing is Map ? existing['time'] : null),
+      'host': task.host ?? (existing is Map ? existing['host'] : null),
     }..removeWhere(
       (key, value) =>
-          const {'connection', 'model', 'mode', 'time'}.contains(key) &&
+          const {'connection', 'model', 'mode', 'time', 'host'}.contains(key) &&
           value == null,
     );
   }

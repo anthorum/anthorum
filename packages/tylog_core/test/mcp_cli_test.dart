@@ -512,6 +512,9 @@ void main() {
         isNot(contains('loan')),
       );
       await writeExtensionChoice(LocalVaultStorage(vault), 'olt', true);
+      await LocalVaultStorage(
+        vault,
+      ).writeText(moduleRecordPath('my-portuguese'), '{}');
       final rows = await commands(3);
       expect(rows.first, {
         'name': 'loan',
@@ -653,6 +656,50 @@ void main() {
         'date': '2026-02-30',
       });
       expect(bad['isError'], true);
+    });
+
+    test('keeps PR links and the transcript path (AMS.4)', () async {
+      final result = await call(1, {
+        'title': 'Linked work',
+        'agent': 'Claude Code',
+        'mode': 'summary',
+        'summary': 'Did the work.',
+        'prs': [
+          'https://github.com/o/r/pull/7',
+          'https://github.com/o/r/pull/7',
+        ],
+        'transcript': '/home/a/.claude/projects/x/s.jsonl',
+      });
+      expect(result['isError'], isNot(true));
+      final saved = jsonDecode(result['content'][0]['text'] as String) as Map;
+      final scanned = scanNote(
+        saved['path'] as String,
+        await File('${vault.path}/${saved['path']}').readAsString(),
+      );
+      expect(scanned.properties['prs'], ['https://github.com/o/r/pull/7']);
+      expect(
+        scanned.properties['transcript'],
+        '/home/a/.claude/projects/x/s.jsonl',
+      );
+      for (final (id, extra) in [
+        (2, <String, Object>{'prs': 'https://github.com/o/r/pull/7'}),
+        (
+          3,
+          <String, Object>{
+            'prs': ['javascript:alert(1)'],
+          },
+        ),
+        (4, <String, Object>{'transcript': 'a\nb'}),
+      ]) {
+        final bad = await call(id, {
+          'title': 'Bad links',
+          'agent': 'Claude Code',
+          'mode': 'summary',
+          'summary': 'x',
+          ...extra,
+        });
+        expect(bad['isError'], true, reason: '$extra');
+      }
     });
 
     test('creates the daily page when it does not exist yet', () async {
