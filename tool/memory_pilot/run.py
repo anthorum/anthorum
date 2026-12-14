@@ -210,6 +210,12 @@ def usage_from(log_text):
             else ("messages" if per_message else "events")}
 
 
+def not_started(code, usage):
+    """An agent that exited with an error and used no tokens never worked on
+    the task (stage 1's Codex usage limit: exit 1, 0 tokens, a few seconds)."""
+    return code not in (0, None) and not usage["input_tokens"]
+
+
 def load_tasks(only):
     tasks = []
     for folder in sorted(TASKS.iterdir()):
@@ -300,6 +306,18 @@ def main():
                 else (e.stdout or "")
             code, timed_out = None, True
         seconds = round(time.time() - start, 1)
+        usage = usage_from(log)
+        if not_started(code, usage):
+            # The agent never started (a usage limit, a bad command): not a
+            # task result. Keep its output aside and stop; a rerun of the
+            # same command skips the finished runs.
+            aside = RESULTS / "logs-not-started"
+            aside.mkdir(parents=True, exist_ok=True)
+            (aside / f"{tree.name}.jsonl").write_text(log + (agent.stderr or ""))
+            shutil.rmtree(tree, ignore_errors=True)
+            sys.exit(f"{tree.name}: the agent did not start (exit {code}, "
+                     f"0 tokens); stopped. Output in {aside}. Rerun the same "
+                     "command later.")
         logs = RESULTS / "logs"
         logs.mkdir(parents=True, exist_ok=True)
         (logs / f"{tree.name}.jsonl").write_text(log)
@@ -309,7 +327,7 @@ def main():
                "stage": args.stage, "model": args.model, "agent_exit": code,
                "agent_timeout": timed_out, "agent_seconds": seconds,
                "resolved": check["passed"], "check": check,
-               **usage_from(log)}
+               **usage}
         append(results_name, row)
         print(json.dumps(row), flush=True)
         shutil.rmtree(tree, ignore_errors=True)

@@ -61,6 +61,8 @@ short lines (what was done, why, the decision, the pull request or commit),
 carries `date` and `project`, and never names people or private details.
 `save_conversation` creates the day's daily page from the app's starter page
 when it does not exist, so an entry can be saved before TyLog opens the day.
+Optional `prs` (https links) and `transcript` (the agent's session transcript
+path) are kept as the entry's `prs` and `transcript` properties (AMS.4).
 
 Claude Code sessions in this repository also run `.claude/session-log.sh` when
 they end (`.claude/settings.json`, `SessionEnd`). If the transcript has no
@@ -77,6 +79,9 @@ the vault in `$TYLOG_VAULT_DIR`, `~/Nextcloud/TyLogVault`, a Nextcloud folder
 in `~/Library/CloudStorage` or `~/Documents/TyLogVault`, and the CLI in
 `$TYLOG_BIN`, `tylog` on `PATH` or `~/.local/bin/tylog` (falling back to
 `dart run` on this checkout). `$TYLOG_PROJECT` sets the project note ID.
+The entry keeps the transcript path and the PR links as properties. When the
+agent did log the session, the hook adds the transcript path and any missing PR
+links to the notes its `save_conversation` calls wrote instead.
 Without a vault (for example a cloud session) it does nothing.
 
 ## Available tools

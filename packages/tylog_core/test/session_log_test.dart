@@ -69,6 +69,56 @@ void main() {
       );
       expect(session.logged, true);
     });
+
+    test('collects the notes its save_conversation calls wrote', () {
+      final session = readSessionTranscript(
+        [
+          _line({
+            'message': {
+              'role': 'assistant',
+              'content': [
+                {
+                  'type': 'tool_use',
+                  'id': 'call-1',
+                  'name': 'mcp__tylog__save_conversation',
+                },
+                {'type': 'tool_use', 'id': 'call-2', 'name': 'search'},
+              ],
+            },
+          }),
+          _line({
+            'message': {
+              'role': 'user',
+              'content': [
+                {
+                  'type': 'tool_result',
+                  'tool_use_id': 'call-1',
+                  'content': [
+                    {
+                      'type': 'text',
+                      'text': '{"path":"notes/Work.typ","id":"x"}',
+                    },
+                  ],
+                },
+                {
+                  'type': 'tool_result',
+                  'tool_use_id': 'call-2',
+                  'content': '{"path":"notes/Other.typ"}',
+                },
+              ],
+            },
+          }),
+        ].join('\n'),
+      );
+      expect(session.loggedNotes, ['notes/Work.typ']);
+    });
+  });
+
+  test('isWorkLogNotePath accepts only notes/<name>.typ', () {
+    expect(isWorkLogNotePath('notes/Work 2.typ'), true);
+    expect(isWorkLogNotePath('notes/../daily/x.typ'), false);
+    expect(isWorkLogNotePath('notes/a/b.typ'), false);
+    expect(isWorkLogNotePath('daily/x.typ'), false);
   });
 
   group('buildSessionLog', () {
@@ -218,6 +268,7 @@ void main() {
       expect(note.tags, containsAll(['chat', 'work-log']));
       expect(source, contains('Decision: 0003 log at session end'));
       expect(source, isNot(contains('Old work')));
+      expect(note.properties['transcript'], transcript.absolute.path);
       expect(
         await File('${vault.path}/${saved['daily']}').readAsString(),
         contains('[MyRepo: Add logging]'),
@@ -240,6 +291,62 @@ void main() {
       expect(result.exitCode, 0);
       expect(result.stdout, contains('already logged'));
       expect(await Directory('${vault.path}/notes').list().isEmpty, true);
+    });
+
+    test('adds transcript and PR links to the note the agent saved', () async {
+      await Directory('${vault.path}/notes').create(recursive: true);
+      final notePath = 'notes/Agent work.typ';
+      await File('${vault.path}/$notePath').writeAsString(
+        '#import "/_system/tylog.typ" as tylog\n\n'
+        '#show: tylog.note.with(\n  id: "agent-work",\n  title: "Agent work",\n'
+        '  properties: (agent: "Claude Code", prs: ("https://github.com/o/r/pull/1",)),\n)\n\nDone.\n',
+      );
+      await transcript.writeAsString(
+        [
+          _line({
+            'timestamp': '2025-06-01T00:00:00Z',
+            'message': {
+              'role': 'assistant',
+              'content': [
+                {
+                  'type': 'text',
+                  'text': 'Opened https://github.com/o/r/pull/2',
+                },
+                {
+                  'type': 'tool_use',
+                  'id': 'c1',
+                  'name': 'mcp__tylog__save_conversation',
+                },
+              ],
+            },
+          }),
+          _line({
+            'message': {
+              'role': 'user',
+              'content': [
+                {
+                  'type': 'tool_result',
+                  'tool_use_id': 'c1',
+                  'content': jsonEncode({'path': notePath}),
+                },
+              ],
+            },
+          }),
+        ].join('\n'),
+      );
+      final result = await run();
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      expect(result.stdout, contains('added to 1 note'));
+      final source = await File('${vault.path}/$notePath').readAsString();
+      final note = scanNote(notePath, source);
+      expect(note.properties['transcript'], transcript.absolute.path);
+      expect(note.properties['prs'], [
+        'https://github.com/o/r/pull/1',
+        'https://github.com/o/r/pull/2',
+      ]);
+      expect(source, contains('Done.'));
+      final again = await run();
+      expect(again.stdout, isNot(contains('added to')));
     });
 
     test('does nothing without commits', () async {

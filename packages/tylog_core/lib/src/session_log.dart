@@ -7,6 +7,7 @@ class SessionTranscript {
     required this.logged,
     required this.model,
     required this.prs,
+    this.loggedNotes = const [],
   });
 
   /// The first timestamp in the transcript, if any.
@@ -20,6 +21,10 @@ class SessionTranscript {
 
   /// Pull request links the agent wrote in its own replies, in order.
   final List<String> prs;
+
+  /// Vault paths of the notes the agent's own `save_conversation` calls
+  /// wrote (from their results), in order.
+  final List<String> loggedNotes;
 }
 
 /// One commit made during the session.
@@ -34,6 +39,8 @@ SessionTranscript readSessionTranscript(String jsonl) {
   String? model;
   var logged = false;
   final prs = <String>[];
+  final saveCalls = <String>{};
+  final loggedNotes = <String>[];
   for (final line in const LineSplitter().convert(jsonl)) {
     Object? entry;
     try {
@@ -59,6 +66,13 @@ SessionTranscript readSessionTranscript(String jsonl) {
           name is String &&
           name.endsWith('save_conversation')) {
         logged = true;
+        if (block['id'] is String) saveCalls.add(block['id'] as String);
+      }
+      if (block['type'] == 'tool_result' &&
+          saveCalls.contains(block['tool_use_id']) &&
+          block['is_error'] != true) {
+        final path = _savedNotePath(block['content']);
+        if (path != null && !loggedNotes.contains(path)) loggedNotes.add(path);
       }
       if (message['role'] == 'assistant' &&
           block['type'] == 'text' &&
@@ -74,8 +88,44 @@ SessionTranscript readSessionTranscript(String jsonl) {
     logged: logged,
     model: model,
     prs: prs,
+    loggedNotes: loggedNotes,
   );
 }
+
+/// The `path` of a `save_conversation` result (`{"path": "notes/…", …}`),
+/// given as a string or as text blocks.
+String? _savedNotePath(Object? content) {
+  final texts = <String>[
+    if (content is String) content,
+    if (content is List)
+      for (final part in content)
+        if (part is Map && part['text'] is String) part['text'] as String,
+  ];
+  for (final text in texts) {
+    Object? value;
+    try {
+      value = jsonDecode(text);
+    } on FormatException {
+      continue;
+    }
+    if (value is Map && value['path'] is String) return value['path'] as String;
+  }
+  return null;
+}
+
+/// Whether [path] is a note `save_conversation` writes: `notes/<name>.typ`,
+/// one level deep, no parent steps.
+bool isWorkLogNotePath(String path) =>
+    RegExp(r'^notes/[^/\\]+\.typ$').hasMatch(path) &&
+    !path.split('/').contains('..');
+
+/// Pull request links in [value], an existing `prs` property.
+List<String> workLogLinks(Object? value) => [
+  if (value is String && value.isNotEmpty) value,
+  if (value is List)
+    for (final item in value)
+      if (item is String && item.isNotEmpty) item,
+];
 
 // Words that point at someone's private life. A line holding one is left out
 // of an automatic entry: the log is for a thesis and others may read it.
