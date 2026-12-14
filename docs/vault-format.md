@@ -267,6 +267,19 @@ properties, not arbitrary user-written ones. They are derived from the notes,
 never authoritative, and can be deleted; the next scan rebuilds them. A donor
 with an old schema number is skipped, not trusted.
 
+## Notes written by other tools
+
+Other tools may write `.typ` notes into a vault folder while the app runs
+(agents' work logs, the screenshot pipeline, a file manager). The desktop apps
+(macOS, Windows, Linux) watch the vault folder: a created, edited, moved or
+deleted note outside `_system/` and dot folders is re-indexed about 1.5 s later
+with the incremental scan, and the open note reloads if it changed on disk and
+has no unsaved edits (unsaved edits win; the next autosave overwrites the
+outside change). Linux has no recursive watch, so each folder gets its own
+watch (up to 4000 folders). Coming back to the window also rescans, at most
+once a minute. On Android a vault in shared storage rescans on resume, at most
+every 5 minutes; an app-storage vault changes only through the app's own sync.
+
 ## Maintenance actions rewrite many notes
 
 Settings → Maintenance has these tiles: Problems, Duplicates, Rebuild index,

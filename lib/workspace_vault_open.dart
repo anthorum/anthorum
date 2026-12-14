@@ -5,6 +5,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     // The search file is a cache; a vault that vanished mid-close just loses it.
     _workerShutdowns.add(flushSearch().catchError((_) {}));
     _vaultGeneration++;
+    _stopVaultWatch();
     _autoClusterStarted = false;
     _clusterSnapshot = null;
     _clusterNames = const {};
@@ -82,6 +83,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   }) async {
     startupMark('open-start', {'trigger': trigger});
     final generation = ++_vaultGeneration;
+    _stopVaultWatch();
     typstPackagesReady = false;
     typstPackageFiles = const {};
     _mountFetcher = null;
@@ -202,6 +204,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       status = _mountWarning ?? 'Vault opened — indexing…';
       notifyListeners();
       startupMark('fast-path-done');
+      _startVaultWatch(opened, storage ?? next.storage, generation);
       unawaited(_loadVendoredPackages(opened, generation, loadedFiles));
       moduleUpdates.clear();
       if (!Platform.environment.containsKey('FLUTTER_TEST')) {

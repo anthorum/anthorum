@@ -78,6 +78,7 @@ import 'vault.dart';
 import 'vault_lock.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
+import 'vault_watcher.dart';
 import 'vault_worker.dart';
 import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
@@ -1107,15 +1108,78 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
+  VaultWatcher? _vaultWatcher;
+
+  /// Desktop apps watch the vault folder so notes written by other tools
+  /// show up while the window stays in front. Off in widget tests, which
+  /// open many short-lived vaults; a test that needs it turns it on.
+  bool watchVaultFolder = !Platform.environment.containsKey('FLUTTER_TEST');
+
+  void _startVaultWatch(Vault opened, VaultStorage storage, int generation) {
+    _stopVaultWatch();
+    if (!watchVaultFolder || storage is! LocalVaultStorage) return;
+    _vaultWatcher = VaultWatcher.start(
+      Directory(storage.syncIdentity),
+      (paths) => _owns(opened, generation)
+          ? applyExternalChanges(paths)
+          : Future<void>.value(),
+    );
+  }
+
+  void _stopVaultWatch() {
+    final watcher = _vaultWatcher;
+    _vaultWatcher = null;
+    if (watcher != null) unawaited(watcher.close());
+  }
+
+  /// Whether the vault folder is being watched (tests).
+  @visibleForTesting
+  bool get watchingVault => _vaultWatcher != null;
+
+  /// Takes in notes another tool created, edited, moved or deleted: the open
+  /// note reloads when it changed on disk and has no unsaved edits, and the
+  /// incremental scan re-indexes the rest so lists, links and search follow.
+  /// The app's own autosaves come back through the watcher too; they match
+  /// the editor and cost nothing.
+  Future<void> applyExternalChanges(Set<String> paths) async {
+    final opened = vault;
+    if (opened == null || paths.isEmpty) return;
+    final generation = _vaultGeneration;
+    var foreign = paths;
+    final open = note;
+    if (open != null && paths.contains(open)) {
+      final disk = await opened.storage.exists(open)
+          ? await opened.storage.readText(open)
+          : null;
+      if (!_owns(opened, generation)) return;
+      final own =
+          disk == source ||
+          (open == _lastSavedPath && disk == _lastSavedSource);
+      if (own) {
+        foreign = {...paths}..remove(open);
+      } else if (disk != null && note == open && !dirty) {
+        source = disk;
+        _lastSavedSource = disk;
+        _lastSavedPath = open;
+        notifyListeners();
+      }
+    }
+    if (foreign.isEmpty) return;
+    await refreshIndex(always: true, updateStatus: false);
+  }
+
   DateTime? _lastFocusScan;
 
   /// Picks up notes other tools wrote to the vault folder (agents, the
   /// article pipeline, Finder) when the app comes back to the front: the
-  /// incremental scan, at most once a minute.
-  Future<void> refreshOnFocus({DateTime? now}) {
+  /// incremental scan, at most once per [minInterval].
+  Future<void> refreshOnFocus({
+    DateTime? now,
+    Duration minInterval = const Duration(minutes: 1),
+  }) {
     final at = now ?? DateTime.now();
     final last = _lastFocusScan;
-    if (last != null && at.difference(last) < const Duration(minutes: 1)) {
+    if (last != null && at.difference(last) < minInterval) {
       return Future.value();
     }
     _lastFocusScan = at;
@@ -1502,6 +1566,7 @@ class WorkspaceController extends ChangeNotifier {
     // Flush the debounce before invalidating ownership or closing SQLite.
     final pendingSave = dirty ? save(syncAfter: false) : Future.value(false);
     _disposed = true;
+    _stopVaultWatch();
     cancelRebuild = true;
     _shutdownWorker();
     await Future.wait<void>([
@@ -1520,6 +1585,7 @@ class WorkspaceController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _stopVaultWatch();
     if (_foregroundGeneration != null) {
       _foregroundGeneration = null;
       unawaited(_stopSyncForeground());

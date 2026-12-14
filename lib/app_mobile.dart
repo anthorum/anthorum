@@ -2296,8 +2296,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       workspace.pushPendingInBackground();
       // Desktop: other tools write into the vault folder while the app runs.
+      // The folder watcher covers changes while the window is in front.
       if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
         unawaited(workspace.refreshOnFocus());
+      } else if (Platform.isAndroid &&
+          workspace.entry?.storageKind == 'android-tree') {
+        // A shared-storage vault can be written by other apps (a sync
+        // client, a file manager); the SAF walk is slow, so at most every
+        // 5 min. App-storage vaults change only through the app's own sync.
+        unawaited(
+          workspace.refreshOnFocus(minInterval: const Duration(minutes: 5)),
+        );
       }
       if (_semantic != null) unawaited(_semantic!.refreshNotes());
       // The UI owns the vault again; a still-pending catch-up run would only

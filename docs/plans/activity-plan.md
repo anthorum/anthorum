@@ -3530,3 +3530,12 @@ Andre: "lets improve our logo in figcraft + add a note about name, meanings." Th
 - [x] LG.4 brand note `docs/brand/name-and-logo.md`: name meaning, tagline, logo and muses, drawing rules, names rejected, Hermes stays internal
 - [x] LG.5 frames built in the live FigCraft document on the Mac (2026-12-14, `build.py screen`, 0 failures; saved copy on the Mac), vault work log written
 - [ ] LG.6 phone check after the next build: launcher icon, themed icon, round mask
+
+## Notes from other tools show up live (2026-12-14)
+
+Andre: "do we fix app re-reading when (for example You) add new note to vault?" Only partly: since 2026-12-09 the desktop rescanned on window focus (once a minute), so a note an agent wrote while TyLog stayed in front stayed hidden, and Android never re-read.
+
+- [x] VW.1 `VaultWatcher` (`lib/vault_watcher.dart`): recursive watch on macOS/Windows, one watch per folder on Linux (new folders added live); only `.typ` files and folders outside `_system/` and dot folders; 1.5 s debounce, one batch at a time
+- [x] VW.2 `WorkspaceController.applyExternalChanges`: the open note reloads when clean and changed on disk, unsaved edits are kept, the app's own autosave causes no rescan; everything else goes through the incremental `refreshIndex`. Watch starts on vault open, stops on close/switch/dispose. Tests `test/w74/vault_watcher_test.dart`
+- [x] VW.3 Android: a shared-storage (`android-tree`) vault rescans on resume, at most every 5 min
+- [ ] VW.4 device check after the next build: Mac with the app in front while an agent writes a work-log note; Windows; Linux (MX nodes) when installed
