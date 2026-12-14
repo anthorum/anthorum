@@ -3488,3 +3488,16 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [x] FT.2 Family tree keeps a saved tree with more people instead of saving a smaller one. Test `test/w64/family_tree_board_test.dart`
 - [x] FT.3 body `key:: value` lines with a linked key (`#tylog.ref-note("…")[key]::`) below link-only tag lines become properties; `in_relation_with` + `relation_to_me` count as partners. Index version 29 (derive-only). Test `packages/tylog_core/test/body_properties_test.dart`
 - [ ] FT.4 optional: move a page's body `key:: value` lines into its header fields (dry run, backup), as `repair-merges` does for merged sections
+
+## Entity page compact header (2026-12-14)
+
+Andre (Nothing Phone 3, project page): "There's no room for real information. Our extras take all space." Page text got 31% of the screen; header rows took 21.5%, the references panel 20.5%. Critique with per-element costs: `docs/plans/2026-12-14-entity-page-critique.md`. Proposed frame `alt_entity_page_compact` (Alternatives).
+
+- [x] EP.0 design critique logged, proposed frame drawn
+- [ ] EP.1 drop the in-body title block; the app bar shows the title with the kind as subtitle (kind icon change moves to the entity menu)
+- [ ] EP.2 one chip row, one line, horizontal scroll (Part of +, Contains, Mentioned, Details), Timeline and entity menu pinned at its end; the icon row goes
+- [ ] EP.3 "Mark public to search the web" leaves the page; it becomes the Fill info item's hint in the entity menu
+- [ ] EP.4 Details becomes a chip in that row (expands fields under it as today)
+- [ ] EP.5 linked references open from the Mentioned chip in a sheet; the fixed panel (40% cap) goes on entity pages
+- [ ] EP.6 content: strip the "Merged from … (2026-11-13)" heading and the repeated "Project: …" heading that `repair-merges` left on some pages
+- [ ] EP.7 guard: header height test at 360 x 800 (≤ 49 dp with every action), `main_entity_page` frame updated to the new layout
