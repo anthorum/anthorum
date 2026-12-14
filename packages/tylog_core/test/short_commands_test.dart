@@ -118,6 +118,7 @@ void main() {
         ]),
       );
       await installModule(storage, parsed, DateTime.utc(2026, 12, 11));
+      await writeExtensionChoice(storage, 'olt', true);
       final commands = await loadShortCommands(storage);
       expect(commands.map((c) => c.name), [
         'loan',
@@ -148,9 +149,43 @@ void main() {
   test('no modules folder: only the built-ins', () async {
     final dir = await Directory.systemTemp.createTemp('short_commands_');
     addTearDown(() => dir.delete(recursive: true));
+    await writeExtensionChoice(LocalVaultStorage(dir), 'olt', true);
     expect(
       (await loadShortCommands(LocalVaultStorage(dir))).length,
       builtInShortCommands.length,
+    );
+  });
+
+  test('OpenLabTwin starts off: no /loan until the vault turns it on, and '
+      'a pack still cannot take the name (EXT.3)', () async {
+    final dir = await Directory.systemTemp.createTemp('short_commands_');
+    addTearDown(() => dir.delete(recursive: true));
+    final storage = LocalVaultStorage(dir);
+    await installModule(
+      storage,
+      ModulePack.parse(
+        pack([
+          {'name': 'loan', 'help': 'Not this one', 'writes': 'x'},
+        ]),
+      ),
+      DateTime.utc(2026, 12, 14),
+    );
+    var names = (await loadShortCommands(storage)).map((c) => c.name);
+    expect(names, isNot(contains('loan')));
+    expect(names, contains('pt'));
+    expect(await extensionEnabled(storage, 'olt'), isFalse);
+    expect(await extensionEnabled(storage, 'github'), isTrue);
+
+    await writeExtensionChoice(storage, 'olt', true);
+    names = (await loadShortCommands(storage)).map((c) => c.name);
+    expect(names.first, 'loan');
+    expect(await extensionEnabled(storage, 'olt'), isTrue);
+
+    await writeExtensionChoice(storage, 'olt', false);
+    expect(await readExtensionChoices(storage), {'olt': false});
+    expect(
+      (await loadShortCommands(storage)).map((c) => c.name),
+      isNot(contains('loan')),
     );
   });
 }

@@ -923,10 +923,14 @@
     "github_sign_in_code": {
       "status": "covered",
       "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "settings_extensions": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 63,
+    "covered": 64,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -992,7 +996,8 @@
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "046abe0ec68b03b7d536b91bc5c2aa09d44dd84cc543c6b4a35657a9a1e75f2c",
-      "github_sign_in_code": "0aa3b9b88ae32fee729d17f492319eff7b50df8ca3563a742dc06f9b464be0bf"
+      "github_sign_in_code": "b62695d7e3370ae79be9a44cde9878f6fc8d746ae773b9a42f7a983ce794d918",
+      "settings_extensions": "30765cef573bcc5e718443f612e068f6fe6166d255e424561479c7f3010fd313"
     }
   }
 }

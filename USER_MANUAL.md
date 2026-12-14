@@ -140,11 +140,11 @@ Today, Tasks, Journal, Calendar, Search and saved queries use the same task row,
 
 ### Lab loans
 
-Write a loan the way you'd say it, with `/loan` before the items: `- 17:38 student Petya 20262033 /loan esp32, ultrasonic sensor`. The person goes before `/loan` (or after the items as `to <person>`), add `due friday` for a return date, and separate several items with commas. Type `/lo` to pick `/loan` from the slash menu. The review card turns the line into a loan task; items that aren't in the inventory are listed as a warning. `/loan return <items>` closes the loan.
+Write a loan the way you'd say it, with `/loan` before the items: `- 17:38 student Petya 20262033 /loan esp32, ultrasonic sensor`. The person goes before `/loan` (or after the items as `to <person>`), add `due friday` for a return date, and separate several items with commas. Type `/lo` to pick `/loan` from the slash menu. `/loan` belongs to OpenLabTwin, which is off until you switch it on in Settings > Extensions > Built in (a device signed in to OpenLabTwin turns it on by itself). The review card turns the line into a loan task; items that aren't in the inventory are listed as a warning. `/loan return <items>` closes the loan.
 
 ### Short commands from extensions
 
-Outside a task, `/` also offers the commands of your extensions, each with a line of help: `/loan` (OpenLabTwin), `/bug`, `/featurerequest` and `/feature` (GitHub issues), and `/pt`, `/pt-audio`, `/pt-ask`, `/pt-ask-audio` (Meu português, they write the `#pt` tags). Picking one writes its text into the line. Settings > Extensions > Short commands lists every command with an example.
+Outside a task, `/` also offers the commands of your extensions, each with a line of help: `/loan` (OpenLabTwin, when switched on), `/bug`, `/featurerequest` and `/feature` (GitHub issues), and `/pt`, `/pt-audio`, `/pt-ask`, `/pt-ask-audio` (Meu português, they write the `#pt` tags). Picking one writes its text into the line. Settings > Extensions > Short commands lists every command with an example.
 
 For GitHub issues, name the project and pick `/bug` or `/featurerequest` (`/feature` for short): `TyLog /bug crash when saving a table` becomes `TyLog @fixit crash when saving a table`, an issue card on TyLog's board that Send to GitHub files with the `bug` label (`enhancement` for feature requests).
 

@@ -80,10 +80,17 @@
         "c": [
          {
           "t": "text",
-          "v": "Enter code WDJB-MJHT at https://github.com/login/device",
+          "v": "Copy this code, then paste it on the GitHub page.",
           "style": "bodyMedium",
           "color": "onSurface",
           "w": "fill"
+         },
+         {
+          "t": "text",
+          "v": "WDJB-MJHT",
+          "style": "headlineMedium",
+          "color": "onSurface",
+          "name": "Code"
          }
         ]
        },
@@ -101,8 +108,13 @@
         "c": [
          {
           "t": "button",
-          "v": "Close",
+          "v": "Cancel",
           "kind": "text"
+         },
+         {
+          "t": "button",
+          "v": "Copy and open GitHub",
+          "kind": "filled"
          }
         ]
        }

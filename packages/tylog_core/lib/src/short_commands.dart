@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'extension_settings.dart';
 import 'module_pack.dart' show moduleRecordPath;
 import 'storage.dart';
 
@@ -181,9 +182,16 @@ const githubIssueMarkers = {'fixit': 'bug', 'featurerequest': 'enhancement'};
 
 /// Built-in commands, then those of installed packs (their module record's
 /// `commands`). A pack command never replaces an earlier one of the same
-/// name; an unreadable record is skipped.
+/// name; an unreadable record is skipped. Commands of an optional built-in
+/// extension the vault has not switched on are left out (EXT.3).
 Future<List<ShortCommand>> loadShortCommands(VaultStorage storage) async {
-  final commands = [...builtInShortCommands];
+  final choices = await readExtensionChoices(storage);
+  final commands = [
+    for (final command in builtInShortCommands)
+      if (!optionalBuiltInExtensions.containsKey(command.extension) ||
+          choices[command.extension] == true)
+        command,
+  ];
   List<VaultStorageEntry> entries;
   try {
     entries = await storage.list(path: '_system/modules');
@@ -206,7 +214,11 @@ Future<List<ShortCommand>> loadShortCommands(VaultStorage storage) async {
         extension: id,
         extensionName: (record['name'] as String?) ?? id,
       )) {
-        if (!commands.any((c) => c.name == command.name)) commands.add(command);
+        // A built-in name stays reserved while its extension is off.
+        if (!builtInShortCommands.any((c) => c.name == command.name) &&
+            !commands.any((c) => c.name == command.name)) {
+          commands.add(command);
+        }
       }
     } catch (_) {
       // One broken pack record does not hide the other commands.

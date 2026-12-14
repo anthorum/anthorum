@@ -166,12 +166,120 @@ void main() {
       tester.getSize(find.text('A long research methods course pack')).width,
       greaterThan(200),
     );
-    expect(find.text('Update to 2.0.0'), findsOneWidget);
-    await tester.tap(find.text('Update to 2.0.0'));
+    expect(find.textContaining('2.0.0 available'), findsOneWidget);
+    await tester.tap(find.byTooltip('Update to 2.0.0'));
     expect(selected?.id, 'course');
     await tester.pumpWidget(const SizedBox());
     workspace.dispose();
     await tester.runAsync(() => deleteTempDir(root));
+  });
+
+  testWidgets(
+    'lists a personal pack and switches OpenLabTwin on for the vault (EXT.1, '
+    'EXT.3)',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late Directory root;
+      late WorkspaceController workspace;
+      await tester.runAsync(() async {
+        root = await Directory.systemTemp.createTemp('personal-pack');
+        final storage = LocalVaultStorage(Directory('${root.path}/vault'));
+        workspace = WorkspaceController(
+          taskScheduler: TaskScheduler(),
+          inspector: _Inspector(),
+          reconcileTasks: (_) async {},
+          hasOltSession: () async => false,
+        );
+        await workspace.openVault(
+          VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
+          storage: storage,
+        );
+        // The record the Mac worker writes (tool/phrase_notes.py): no
+        // GitHub source.
+        await storage.writeText(
+          '_system/modules/my-portuguese.json',
+          jsonEncode({
+            'id': 'my-portuguese',
+            'name': 'Meu português',
+            'version': '1',
+            'unit': 'phrases',
+          }),
+        );
+        await tester.pumpWidget(
+          MaterialApp(home: ExtensionsPage(workspace: workspace)),
+        );
+      });
+      await _pumpUntilText(tester, 'Meu português');
+      expect(find.text('Meu português'), findsOneWidget);
+      expect(find.text('Version 1 · personal'), findsOneWidget);
+      expect(find.text('No packs installed'), findsNothing);
+      // OpenLabTwin starts off: no section of its own under Sources.
+      expect(find.text('OpenLabTwin'), findsOneWidget);
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isFalse,
+      );
+      expect(find.byType(ExpansionTile), findsNothing);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.byType(SwitchListTile));
+        for (
+          var i = 0;
+          i < 200 && !workspace.enabledExtensions.value.contains('olt');
+          i++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pump();
+      expect(workspace.enabledExtensions.value, {'olt'});
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isTrue,
+      );
+      expect(find.byType(ExpansionTile), findsOneWidget);
+      final saved = await tester.runAsync(
+        () => File(
+          '${root.path}/vault/_system/settings/extensions.json',
+        ).readAsString(),
+      );
+      expect(jsonDecode(saved!), {
+        'enabled': {'olt': true},
+      });
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        workspace.dispose();
+        await deleteTempDir(root);
+      });
+    },
+  );
+
+  testWidgets('a device signed in to OpenLabTwin keeps it on (EXT.3)', (
+    tester,
+  ) async {
+    late Directory root;
+    late WorkspaceController workspace;
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('olt-signed-in');
+      workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: _Inspector(),
+        reconcileTasks: (_) async {},
+        hasOltSession: () async => true,
+      );
+      await workspace.openVault(
+        VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
+        storage: LocalVaultStorage(Directory('${root.path}/vault')),
+      );
+      await workspace.reloadKindRegistry();
+    });
+    expect(workspace.enabledExtensions.value, {'olt'});
+    await tester.runAsync(() async {
+      workspace.dispose();
+      await deleteTempDir(root);
+    });
   });
 
   testWidgets('shows GitHub mount source details on a phone', (tester) async {
@@ -372,12 +480,29 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pump();
+    // Editing and Push now sit in the source's menu, not in rows of their
+    // own (EXT.4).
+    await tester.tap(find.byTooltip('More for Repo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final allowEditing = find.widgetWithText(
+      CheckedPopupMenuItem<String>,
+      'Allow editing (push to GitHub)',
+    );
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
-      isNotNull,
+      tester.widget<CheckedPopupMenuItem<String>>(allowEditing).enabled,
+      isTrue,
+    );
+    // Close the menu and pick the item in real time: the toggle writes the
+    // mounts and rescans, which fake time does not move.
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final menu = tester.widget<PopupMenuButton<String>>(
+      find.byType(PopupMenuButton<String>),
     );
     await tester.runAsync(() async {
-      await tester.tap(find.byType(SwitchListTile));
+      menu.onSelected!('edit');
       while (!workspace.mounts.single.push) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
@@ -402,22 +527,21 @@ void main() {
         device: 'test',
       );
     });
-    // The toggle keeps the page busy until its rescan ends, so Push now
-    // stays disabled until then; tapping earlier hung slow Linux CI (CI1).
-    final pushNow = find.widgetWithText(TextButton, 'Push now');
-    for (
-      var i = 0;
-      i < 1500 && tester.widget<TextButton>(pushNow).onPressed == null;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
-    expect(tester.widget<TextButton>(pushNow).onPressed, isNotNull);
+    // The toggle keeps the page busy until its rescan ends, so the menu stays
+    // disabled until then; tapping earlier hung slow Linux CI (CI1).
+    await _waitIdle(tester, 'Refresh Repo');
+    await tester.tap(find.byTooltip('More for Repo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final pushNow = find.widgetWithText(PopupMenuItem<String>, 'Push now');
+    expect(tester.widget<PopupMenuItem<String>>(pushNow).enabled, isTrue);
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.runAsync(() async {
-      await tester.tap(pushNow);
+      tester
+          .widget<PopupMenuButton<String>>(find.byType(PopupMenuButton<String>))
+          .onSelected!('push');
       final deadline = DateTime.now().add(const Duration(seconds: 30));
       while ((client.pushes == 0 ||
               (await (await workspace.githubOutbox).entriesFor(
@@ -471,9 +595,27 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pump();
+    await tester.tap(find.byTooltip('More for Repo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
-      isNull,
+      tester
+          .widget<CheckedPopupMenuItem<String>>(
+            find.widgetWithText(
+              CheckedPopupMenuItem<String>,
+              'Allow editing (push to GitHub)',
+            ),
+          )
+          .enabled,
+      isFalse,
+    );
+    expect(
+      tester
+          .widget<PopupMenuItem<String>>(
+            find.widgetWithText(PopupMenuItem<String>, 'Push now'),
+          )
+          .enabled,
+      isFalse,
     );
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() async {

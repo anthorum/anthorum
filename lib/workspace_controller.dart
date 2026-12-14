@@ -38,6 +38,8 @@ import 'package:tylog_core/tylog_core.dart'
         appendDecisions,
         loadOntology,
         loadShortCommands,
+        readExtensionChoices,
+        writeExtensionChoice,
         redirectDecisionSource;
 
 import 'bot_vault/decisions.dart' show checkBotManifest;
@@ -47,6 +49,7 @@ import 'github/github_auth.dart';
 import 'github/github_client.dart';
 import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
+import 'olt/olt_client.dart';
 import 'package:tylog_core/tylog_core.dart'
     show
         ModulePack,
@@ -112,6 +115,7 @@ class WorkspaceController extends ChangeNotifier {
     bool? useForegroundService,
     this.githubClientFactory,
     this.mountCacheDirectory,
+    this.hasOltSession,
   }) : _reconcileTasks = reconcileTasks ?? taskScheduler.reconcile,
        _now = now ?? DateTime.now,
        _useForegroundService = useForegroundService ?? Platform.isAndroid;
@@ -123,6 +127,33 @@ class WorkspaceController extends ChangeNotifier {
 
   final GitHubClient Function(String?)? githubClientFactory;
   final Directory? mountCacheDirectory;
+
+  /// Whether this device holds an OpenLabTwin sign-in. A vault that has not
+  /// chosen yet turns OpenLabTwin on when it does, so a lab user keeps it
+  /// after the update that made it optional (EXT.3).
+  final Future<bool> Function()? hasOltSession;
+
+  /// The optional built-in extensions switched on in the open vault (EXT.3).
+  final enabledExtensions = ValueNotifier<Set<String>>(const {});
+
+  Future<bool> _oltSignedIn() async {
+    try {
+      return await (hasOltSession ??
+          () async => (await OltClient().session) != null)();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Switches an optional built-in extension on or off for the whole vault.
+  Future<void> setExtensionEnabled(String id, bool enabled) async {
+    final opened = vault;
+    if (opened == null) return;
+    await writeExtensionChoice(opened.storage, id, enabled);
+    await reloadKindRegistry();
+    notifyListeners();
+  }
+
   MountFetcher? _mountFetcher;
   final _mountOperations = <String, Future<void>>{};
 
@@ -699,8 +730,17 @@ class WorkspaceController extends ChangeNotifier {
         opened.storage,
         domains: domains,
       );
+      var choices = await readExtensionChoices(opened.storage);
+      if (!choices.containsKey('olt') && await _oltSignedIn()) {
+        await writeExtensionChoice(opened.storage, 'olt', true);
+        choices = {...choices, 'olt': true};
+      }
       final commands = await loadShortCommands(opened.storage);
       if (_owns(opened, generation)) {
+        enabledExtensions.value = {
+          for (final entry in choices.entries)
+            if (entry.value) entry.key,
+        };
         ontologyDomains.value = domains;
         kindRegistry.value = registry;
         shortCommandRegistry.value = commands;
