@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## 0.38.8+214
+
+### Fixed
+
+- Linux: TyLog no longer quits half a second after start when the system keyring is locked, missing (no default keyring, as on a fresh MX Linux Xfce session) or holds a stale entry. The keyring plugin is updated (flutter_secure_storage_linux 3.0.3), and a keyring error now only means saved logins (Nextcloud, GitHub, AI keys, P2P pairing) are not available: the app starts and asks for them again.
+
 ## 0.38.7+213
 
 ### Added

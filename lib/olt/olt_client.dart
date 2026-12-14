@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../secure_storage.dart';
 
 const _url = 'https://ukelqvkanfimiafnomex.supabase.co';
 const _anonKey =
@@ -196,7 +197,7 @@ abstract interface class OltSessionStore {
 
 class SecureOltSessionStore implements OltSessionStore {
   SecureOltSessionStore([FlutterSecureStorage? storage])
-    : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const SafeSecureStorage();
   final FlutterSecureStorage _storage;
   static const _key = 'olt-session';
 

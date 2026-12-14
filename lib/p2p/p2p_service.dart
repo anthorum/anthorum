@@ -5,7 +5,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../secure_storage.dart';
 import 'package:material_ui/material_ui.dart' show ChangeNotifier;
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
@@ -53,7 +53,7 @@ class P2pService extends ChangeNotifier {
   /// A peer asked this device to sync with it now.
   final void Function(String peerId)? onPeerAsked;
 
-  static const _secure = FlutterSecureStorage();
+  static const _secure = SafeSecureStorage();
   static const _nodeKeyName = 'p2p-node-key';
 
   VaultDavServer? _server;
