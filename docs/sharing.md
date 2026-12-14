@@ -1,6 +1,6 @@
 # Sharing: shares and `.tylogshare` packages
 
-**Status: phase 1 in progress (2026-12-14).** Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
+**Status: phase 1 in progress (2026-12-14).** Core (record, exporter, package parser, shared-space install) is in `packages/tylog_core/lib/src/share.dart`, with CLI `tylog share-build <vault> <id> <out.tylogshare>` and `tylog share-open <file> <space-dir>`; app screens, encryption and P2P follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
 
 A **share** is a named selection of vault content that other people open in TyLog: the family tree for relatives, a board, a project, class materials. The owner keeps one share record; TyLog builds a package from it and delivers it as a file, over P2P, or (later) through Nextcloud. Recipients get a separate read-only space and can add their own notes beside the shared ones.
 

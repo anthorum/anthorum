@@ -49,6 +49,8 @@ Future<int> runTylog(List<String> arguments) async {
     'export' => _export(args),
     'pack-build' => _packBuild(args),
     'pack-validate' => _packValidate(args),
+    'share-build' => _shareBuild(args),
+    'share-open' => _shareOpen(args),
     'mcp' => _mcp(args),
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
@@ -1303,6 +1305,97 @@ Future<int> _packBuild(List<String> args) async {
   return 0;
 }
 
+/// Builds a `.tylogshare` from the vault's `_system/shares/<id>.json`
+/// (docs/sharing.md). Reads the vault; writes only the owner id on first use
+/// and, unless --dry-run, the record's new version.
+Future<int> _shareBuild(List<String> args) async {
+  if (args.length < 3 || args.length > 5) {
+    throw _UsageException(
+      'share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--dry-run]',
+    );
+  }
+  final storage = LocalVaultStorage(Directory(args[0]).absolute);
+  final id = args[1];
+  var owner = '';
+  var dryRun = false;
+  final rest = args.skip(3).toList();
+  for (var i = 0; i < rest.length; i++) {
+    if (rest[i] == '--dry-run') {
+      dryRun = true;
+    } else if (rest[i] == '--owner' && i + 1 < rest.length) {
+      owner = rest[++i];
+    } else {
+      throw _UsageException('Unknown share-build option: ${rest[i]}');
+    }
+  }
+  if (!isValidShareId(id) || !await storage.exists(shareRecordPath(id))) {
+    throw _UsageException('No share record ${shareRecordPath(id)}');
+  }
+  final record = ShareRecord.fromJson(
+    jsonDecode(await storage.readText(shareRecordPath(id)))
+        as Map<String, Object?>,
+  );
+  final index = await loadVaultIndex(storage);
+  if (index == null) {
+    throw StateError('No readable vault index; run tylog index first');
+  }
+  final now = DateTime.now().toUtc();
+  final package = await buildSharePackage(
+    storage,
+    index,
+    record,
+    ownerId: await ensureShareOwnerId(storage),
+    ownerName: owner,
+    builtAt: now,
+  );
+  final plan = package.plan;
+  stdout.writeln(
+    '${record.id} v${package.manifest['version']}: ${plan.notes.length} notes, '
+    '${plan.assetPaths.length} assets, ${plan.boardPaths.length} boards, '
+    '${package.cutLinks.length} links cut, '
+    '${plan.limitedPeople.length} living people limited',
+  );
+  for (final warning in package.warnings) {
+    stdout.writeln('warning: ${warning.name}');
+  }
+  if (dryRun) {
+    for (final path in plan.notePaths) {
+      stdout.writeln(path);
+    }
+    return 0;
+  }
+  await File(args[2]).writeAsBytes(package.zip);
+  await writeShareRecord(
+    storage,
+    record.copyWith(
+      version: package.manifest['version'] as int,
+      builtAt: now.toIso8601String(),
+    ),
+  );
+  return 0;
+}
+
+/// Opens a `.tylogshare` into a shared-space folder (created when missing).
+Future<int> _shareOpen(List<String> args) async {
+  if (args.length != 2) {
+    throw _UsageException('share-open <file.tylogshare> <space-dir>');
+  }
+  final SharePackageContents contents;
+  try {
+    contents = parseSharePackage(await File(args[0]).readAsBytes());
+  } on FormatException catch (error) {
+    stderr.writeln('invalid: ${error.message}');
+    return 1;
+  }
+  final dir = Directory(args[1])..createSync(recursive: true);
+  final result = await installShare(LocalVaultStorage(dir.absolute), contents);
+  stdout.writeln(
+    '${contents.id} v${contents.version}: ${result.written.length} written, '
+    '${result.removed.length} removed, ${result.keptEdited.length} kept',
+  );
+  return 0;
+}
+
 /// Checks a `.tylogpack` against docs/modules/PACK-SPEC.md: manifest, hashes,
 /// paths, and that notes import nothing but the tylog helper (the in-app
 /// compile has no other files).
@@ -2180,6 +2273,8 @@ Usage:
   tylog export <file.typ> [output.pdf]
   tylog pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
   tylog pack-validate <file.tylogpack>
+  tylog share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--dry-run]
+  tylog share-open <file.tylogshare> <space-dir>
   tylog cluster-diff --vault <dir> --from YYYY-MM-DD --to YYYY-MM-DD
   tylog eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]
   tylog eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]
