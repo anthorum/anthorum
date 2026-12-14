@@ -3550,3 +3550,15 @@ Andre: phone scanning with paper detection and distortion correction, a B/W cont
 - [x] DS.3, DS.6–DS.8 package, switch, filter, Collections, Review; DS.4 specs and frame tests (live FigCraft document on the Mac left); DS.5 camera screen (P30 run left)
 - [x] DS.10 PC watch reader (tylog-form-ocr PR 2), DS.12 send to openlabtwin (openlabtwin PR 6)
 - [ ] DS.11 import of the 113 photos, DS.13 accuracy table
+
+## News desk extension (2026-12-14)
+
+Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [2026-12-14-news-desk/contract.md](2026-12-14-news-desk/contract.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.
+
+- [x] ND.1 contract: bot-owned records, one outbox file per decision, publish = queue by default
+- [x] ND.2 tylog_core news_desk (outbox writer/reader, waiting state, saved views), ontology classes news-item and channel
+- [x] ND.3 owner-locked records, peek decisions (news item, channel), More entries, Extensions switch + publish setting
+- [x] ND.4 frame specs news_peek and channel_peek, Extensions tile, frame tests (live FigCraft document on the Mac left)
+- [ ] ND.5 rclone: upload notes/records/channel and pull _system/outbox/amadora-news on the node (bot thread)
+- [ ] ND.6 device check on the P30 `.profiletest` with the real vault once the bot writes channel records
+

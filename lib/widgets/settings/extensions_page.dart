@@ -4,7 +4,13 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tylog_core/tylog_core.dart'
-    show Mount, MountSource, InstalledModule, listInstalledModules;
+    show
+        Mount,
+        MountSource,
+        InstalledModule,
+        listInstalledModules,
+        newsPublishMode,
+        setNewsPublishMode;
 
 import '../../bot_vault/decisions.dart';
 import '../../workspace_controller.dart';
@@ -42,11 +48,20 @@ class ExtensionsPage extends StatefulWidget {
 
 class _ExtensionsPageState extends State<ExtensionsPage> {
   List<InstalledModule> _modules = [];
+  bool _publishNow = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_loadModules());
+    final storage = widget.workspace?.vault?.storage;
+    if (storage != null) {
+      unawaited(
+        newsPublishMode(storage).then((mode) {
+          if (mounted) setState(() => _publishNow = mode == 'now');
+        }),
+      );
+    }
   }
 
   Future<void> _loadModules() async {
@@ -492,6 +507,8 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
             workspace?.enabledExtensions.value.contains('olt') ?? false;
         final scanOn =
             workspace?.enabledExtensions.value.contains('scan') ?? false;
+        final newsOn =
+            workspace?.enabledExtensions.value.contains('news') ?? false;
         return SettingsPage(
           title: 'Extensions',
           children: [
@@ -566,6 +583,45 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                           () => workspace!.setExtensionEnabled('scan', value),
                         ),
                 ),
+                SwitchListTile(
+                  key: const ValueKey('extensions-news'),
+                  secondary: const Icon(AppIcons.newsDesk, size: kIcon),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: kSpace8,
+                  ),
+                  title: const Text('News desk'),
+                  subtitle: const Text(
+                    'Decide a news bot\'s drafts and channels',
+                  ),
+                  value: newsOn,
+                  onChanged: workspace?.vault == null || _busy
+                      ? null
+                      : (value) => _run(
+                          () => workspace!.setExtensionEnabled('news', value),
+                        ),
+                ),
+                if (newsOn)
+                  SwitchListTile(
+                    key: const ValueKey('extensions-news-publish-now'),
+                    contentPadding: const EdgeInsets.only(
+                      left: kSpace24 + kSpace24,
+                      right: kSpace8,
+                    ),
+                    title: const Text('Publish posts at once'),
+                    subtitle: const Text(
+                      'Off: Publish puts the draft in the bot\'s queue',
+                    ),
+                    value: _publishNow,
+                    onChanged: _busy
+                        ? null
+                        : (value) => _run(() async {
+                            await setNewsPublishMode(
+                              workspace!.vault!.storage,
+                              value ? 'now' : 'queue',
+                            );
+                            if (mounted) setState(() => _publishNow = value);
+                          }),
+                  ),
                 AppTile(
                   key: const ValueKey('extensions-short-commands'),
                   icon: Icons.keyboard_outlined,
