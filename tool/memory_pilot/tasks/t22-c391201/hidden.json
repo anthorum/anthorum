@@ -1,0 +1,4 @@
+{
+  "text": "Task: Resolver: an exactly named page beats partial title matches.\n\nBackground from the issue:\nA page named exactly as the user wrote it lost to notes whose titles\nonly contain the word (\"Blender\" against Blender tutorials) and the\nmention went to review. One exact-name candidate now wins, unless the\nuser already accepted another page for that word.\n\nOn 181 draft-labelled mentions: correct links 47 -> 72, wrong 1 -> 2,\nreview 60 -> 34. Not a held-out result; see docs/ontology/README.md.\n\ntool/link_misses.dart classifies gold mentions by cause.\n\nTests in packages/tylog_core will check the result after you stop; they are not in the working tree. Make the change in packages/tylog_core without breaking the existing tests. You may add your own tests.",
+  "api": []
+}

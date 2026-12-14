@@ -1,0 +1,9 @@
+{
+  "text": "Task: OLT answer on TyLog loans: _system/lab/results/*.jsonl -> 'OLT: recorded/refused/pending' chip on loan tasks (reason in tooltip); a refusal is one Incoming item (source lab) that opens the task's note and logs a Decision on dismiss, never a .typ write (codex terra, 2 runs + review).\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- class LabResult\n- class LabResult: String stateFor(TaskRef task)\n- class LabResult: String? get reason\n- Map<String, LabResult> labResults(Iterable<String> jsonlFiles)\n\nTests in packages/tylog_core will check the result after you stop; they are not in the working tree. Make the change in packages/tylog_core without breaking the existing tests. You may add your own tests.",
+  "api": [
+    "class LabResult",
+    "class LabResult: String stateFor(TaskRef task)",
+    "class LabResult: String? get reason",
+    "Map<String, LabResult> labResults(Iterable<String> jsonlFiles)"
+  ]
+}
