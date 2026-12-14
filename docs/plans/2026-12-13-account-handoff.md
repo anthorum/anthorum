@@ -90,7 +90,7 @@ Environment
 
 Releases
 - `make release` on the Mac (run `tool/setup_typst_native.sh` first when `rust/` changed). Merge the release PR right before tagging, or other merged PRs ride along. The Android job can hit Maven Central 429: re-run once.
-- A `release.yml` dispatch on a branch is a full test build that publishes nothing. Linux and Android have no in-app updater.
+- A `release.yml` dispatch on a branch is a full test build that publishes nothing. Linux has no in-app updater; Android has one since PR (built-in updater, `lib/android_updater.dart`): it needs the `tylog-android.apk.sha256` asset or GitHub's asset digest, and a Play Store build must drop it (Play forbids self-updates).
 - The Mac's Claude Code refuses to push `v*` tags on a relayed rule: add `"Bash(git push origin v*)"` to `.claude/settings.local.json` on the Mac.
 
 Work log from a cloud session

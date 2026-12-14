@@ -590,6 +590,44 @@ void main() {
     expect(restored.shelfPrefs, {'status': 'unread', 'sort': 'relevance'});
   });
 
+  test('update preferences default on and survive reload', () async {
+    final base = await Directory.systemTemp.createTemp('tylog_update_prefs_');
+    addTearDown(() => deleteTempDir(base));
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          pathProvider,
+          (call) async => call.method == 'getApplicationDocumentsDirectory'
+              ? base.path
+              : null,
+        );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(pathProvider, null),
+    );
+
+    final vault = await Directory('${base.path}/vault').create();
+    final entry = VaultEntry(id: 'vault', name: 'Vault', path: vault.path);
+    await File('${base.path}/vaults.json').writeAsString(
+      jsonEncode({
+        'version': 3,
+        'active': entry.id,
+        'vaults': [entry.toJson()],
+      }),
+    );
+
+    final registry = await VaultRegistry.load();
+    expect(registry.autoUpdate, isTrue);
+    expect(registry.updateCheckedAt, isNull);
+    final checked = DateTime.utc(2026, 12, 14, 23);
+    await registry.setAutoUpdate(false);
+    await registry.markUpdateChecked(checked);
+
+    final restored = await VaultRegistry.load();
+    expect(restored.autoUpdate, isFalse);
+    expect(restored.updateCheckedAt, checked);
+  });
+
   test(
     'registry reads legacy paths and writes typed Android tree locations',
     () {

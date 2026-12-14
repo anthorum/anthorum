@@ -3,6 +3,16 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Added
+
+- Android updates itself from GitHub releases. About once a day (and in Settings > About > Check for updates) TyLog looks for a newer release; "Install" downloads the APK, checks it against the release's SHA-256 and that it is TyLog signed with the same key, then Android shows its own install prompt (the first time it asks to allow installs from TyLog). Android never lets a sideloaded app update without that one tap. Turn the daily check off with Settings > About > Update automatically. Debug and `.profiletest` builds never offer it. Releases now publish `tylog-android.apk.sha256`.
+
+### Changed
+
+- The "Update available" dialog is one framed dialog on every platform (Later, then Install or Update & restart); the release notes are shown in it.
+
 ## 0.38.9+215
 
 ### Fixed

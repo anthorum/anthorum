@@ -168,6 +168,10 @@ A screenshot note opens picture-first. On a wide window the picture fills the le
 
 Download `TyLog-windows.exe` from the latest release and run it from anywhere; nothing is installed. The first start of each version unpacks the app once into `%LOCALAPPDATA%\TyLog\app`; later starts are instant. Windows SmartScreen asks once because the file is not code-signed: choose "More info", then "Run anyway". The app checks for updates at start and in Settings > About; an update replaces the file and restarts it. Connect sync in Settings > Sync and storage > Sync (Nextcloud or any WebDAV server). If it does not start, the reason is in `%LOCALAPPDATA%\TyLog\launcher.log`.
 
+## Android updates
+
+Install `tylog-android.apk` from the latest release once. After that TyLog looks for a newer release about once a day when it starts or comes back to the front, and Settings > About > Check for updates looks at once. "Install" downloads the new APK, checks it against the SHA-256 published with the release and that it is TyLog signed with the same key, then Android shows its install prompt: tap Install there. The first time, Android asks to allow installs from TyLog (Settings > Allow from this source). Android never lets a sideloaded app update without that tap. Settings > About > Update automatically turns the daily check off.
+
 ## Import a Logseq or Obsidian vault
 
 Settings → "Import Logseq/Obsidian vault" converts a whole vault folder into TyLog notes. The dialect is auto-detected (`.obsidian/` → Obsidian, `logseq/` or `journals/` → Logseq; otherwise TyLog asks). Pages become `notes/`, journals become `daily/YYYY/MM/`, Logseq TODO bullets become real TyLog tasks, wikilinks become note references (`[[Target|Alias]]` keeps the alias as display text), and referenced images/files are copied into `assets/logseq/` or `assets/obsidian/`. A report lists conversions, skipped empty files, copied assets, and unresolved links — those become create-on-tap targets. On Android, pick the source folder when prompted; access is one-shot and not retained.

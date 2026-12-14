@@ -194,6 +194,8 @@ class VaultRegistry {
     this.readingNightMode = false,
     this.themeMode = 'system',
     this.pdfPaper = 'a4',
+    this.autoUpdate = true,
+    this.updateCheckedAt,
     this.screenshotsMode = 'off',
     this.screenshotsTime = '03:00',
     this.screenshotsFolder,
@@ -214,6 +216,12 @@ class VaultRegistry {
   /// this Flutter-free file stays independent of `ThemeMode`.
   String themeMode;
   String pdfPaper;
+
+  /// Android: check GitHub for a new release about once a day (on by default).
+  bool autoUpdate;
+
+  /// When the automatic update check last reached GitHub.
+  DateTime? updateCheckedAt;
   String screenshotsMode;
   String screenshotsTime;
 
@@ -263,12 +271,18 @@ class VaultRegistry {
     var readingNightMode = false;
     var themeMode = 'system';
     var pdfPaper = 'a4';
+    var autoUpdate = true;
+    DateTime? updateCheckedAt;
     if (await file.exists()) {
       final json =
           jsonDecode(await file.readAsString()) as Map<String, Object?>;
       readingFontScale = _readingFontScale(json['readingFontScale']);
       readingNightMode = json['readingNightMode'] as bool? ?? false;
       themeMode = json['themeMode'] as String? ?? 'system';
+      autoUpdate = json['autoUpdate'] as bool? ?? true;
+      updateCheckedAt = DateTime.tryParse(
+        json['updateCheckedAt'] as String? ?? '',
+      );
       final storedPaper = json['pdfPaper'];
       if (const ['a4', 'us-letter', 'a5', 'us-legal'].contains(storedPaper)) {
         pdfPaper = storedPaper as String;
@@ -330,6 +344,8 @@ class VaultRegistry {
           readingNightMode: readingNightMode,
           themeMode: themeMode,
           pdfPaper: pdfPaper,
+          autoUpdate: autoUpdate,
+          updateCheckedAt: updateCheckedAt,
           screenshotsMode:
               [
                 'off',
@@ -368,6 +384,8 @@ class VaultRegistry {
         readingFontScale: readingFontScale,
         readingNightMode: readingNightMode,
         pdfPaper: pdfPaper,
+        autoUpdate: autoUpdate,
+        updateCheckedAt: updateCheckedAt,
       );
       await registry.save();
       return registry;
@@ -391,6 +409,8 @@ class VaultRegistry {
       readingFontScale: readingFontScale,
       readingNightMode: readingNightMode,
       pdfPaper: pdfPaper,
+      autoUpdate: autoUpdate,
+      updateCheckedAt: updateCheckedAt,
     );
     await registry.save();
     return registry;
@@ -619,6 +639,16 @@ class VaultRegistry {
     return save();
   }
 
+  Future<void> setAutoUpdate(bool enabled) {
+    autoUpdate = enabled;
+    return save();
+  }
+
+  Future<void> markUpdateChecked(DateTime at) {
+    updateCheckedAt = at;
+    return save();
+  }
+
   Future<void> setThemeMode(String mode) {
     themeMode = mode;
     return save();
@@ -753,6 +783,9 @@ class VaultRegistry {
         'readingNightMode': readingNightMode,
         'themeMode': themeMode,
         'pdfPaper': pdfPaper,
+        'autoUpdate': autoUpdate,
+        if (updateCheckedAt != null)
+          'updateCheckedAt': updateCheckedAt!.toUtc().toIso8601String(),
         'screenshotsMode': screenshotsMode,
         'screenshotsTime': screenshotsTime,
         if (screenshotsFolder != null) 'screenshotsFolder': screenshotsFolder,

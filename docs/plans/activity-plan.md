@@ -3550,3 +3550,14 @@ Andre: phone scanning with paper detection and distortion correction, a B/W cont
 - [x] DS.3, DS.6–DS.8 package, switch, filter, Collections, Review; DS.4 specs and frame tests (live FigCraft document on the Mac left); DS.5 camera screen (P30 run left)
 - [x] DS.10 PC watch reader (tylog-form-ocr PR 2), DS.12 send to openlabtwin (openlabtwin PR 6)
 - [ ] DS.11 import of the 113 photos, DS.13 accuracy table
+
+## Android updates itself (2026-12-14)
+
+Andre: "We discussed automatically update android app. Is it possible to do?" Chose the built-in updater (over Obtainium only, or the Play internal track). Android lets a sideloaded app replace itself only after the user taps Install on the system prompt.
+
+- [x] AU-UP.1 `lib/android_updater.dart` + `AppUpdater.kt`: GitHub latest release, `tylog-android.apk` download, SHA-256 (release `.sha256` file or GitHub's asset digest), package + signer + newer versionCode check, PackageInstaller session, system prompt; failures (not Cancel) come back as a snackbar
+- [x] AU-UP.2 daily automatic check on start and resume (20 h apart, `vaults.json` `autoUpdate`/`updateCheckedAt`), only on the `org.tylog.tylog` release build; Settings > About: Update automatically switch and Check for updates
+- [x] AU-UP.3 `UpdateAvailableDialog` shared with macOS/Windows, frames `update_available_dialog` (Sheets & Dialogs 54/55) and `settings_about` updated; release workflow publishes `tylog-android.apk.sha256`
+- [ ] AU-UP.4 phone check by Andre: 0.38.9 has no updater, so the first release with it is installed by hand; the release after it is the first one the app offers. `.profiletest` and debug builds never offer updates (other package)
+- [ ] AU-UP.5 Play Store build (if it comes): drop `REQUEST_INSTALL_PACKAGES` and the updater; Play forbids self-updates
+
