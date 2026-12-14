@@ -235,7 +235,8 @@ DateTime? screenshotsPullSince(Map<String, Object?>? status) {
 /// like a screenshot count.
 typedef ScreenshotSource = ({Directory dir, bool namedOnly});
 
-/// Name starts macOS gives screenshots, in the languages in use here.
+/// Name starts screenshot tools give their files, in the languages in use
+/// here: macOS, gnome-screenshot, Spectacle, xfce4-screenshooter (MX Linux).
 const _screenshotNamePrefixes = [
   'screenshot',
   'screen shot',
@@ -248,31 +249,69 @@ const _screenshotNamePrefixes = [
 
 bool _namedLikeScreenshot(String name) {
   final lower = name.toLowerCase();
-  return _screenshotNamePrefixes.any(lower.startsWith);
+  return _screenshotNamePrefixes.any(lower.startsWith) ||
+      // Flameshot's default: 2026-12-14_14-30-15.png
+      RegExp(r'^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}').hasMatch(lower);
 }
 
-/// Where this device's OS saves screenshots. macOS: the folder set in
-/// `com.apple.screencapture location` ([macLocation]), else the Desktop.
-/// Windows (Win+PrtScn, Snipping Tool) and GNOME: Pictures/Screenshots,
-/// which OneDrive can move under itself.
+/// Where this device's OS saves screenshots, for [os] as
+/// `Platform.operatingSystem` names it.
+/// - macOS: the folder set in `com.apple.screencapture location`
+///   ([macLocation]), else the Desktop.
+/// - Windows (Win+PrtScn, Snipping Tool): Pictures/Screenshots, which
+///   OneDrive can move under itself.
+/// - Linux: Pictures/Screenshots (GNOME, Spectacle), then Pictures and the
+///   home folder (xfce4-screenshooter on MX Linux, Flameshot), where only
+///   screenshot-named files count. [xdgPictures] is `XDG_PICTURES_DIR` from
+///   `~/.config/user-dirs.dirs`, which a localised desktop renames.
 List<ScreenshotSource> nativeScreenshotSources(
   String home, {
-  required bool macOS,
+  required String os,
   String? macLocation,
+  String? xdgPictures,
 }) {
   Directory dir(String path) =>
       Directory(path.replaceAll('/', Platform.pathSeparator));
-  if (macOS) {
-    var location = macLocation?.trim() ?? '';
-    if (location.startsWith('~')) location = '$home${location.substring(1)}';
-    if (location.isEmpty) location = '$home/Desktop';
-    return [(dir: dir(location), namedOnly: true)];
+  String expand(String path) {
+    var p = path.trim();
+    if (p.startsWith('~')) p = '$home${p.substring(1)}';
+    if (p.startsWith(r'$HOME')) p = '$home${p.substring(5)}';
+    return p;
   }
-  return [
-    (dir: dir('$home/Pictures/Screenshots'), namedOnly: false),
-    (dir: dir('$home/OneDrive/Pictures/Screenshots'), namedOnly: false),
-  ];
+
+  switch (os) {
+    case 'macos':
+      final location = expand(macLocation ?? '');
+      return [
+        (
+          dir: dir(location.isEmpty ? '$home/Desktop' : location),
+          namedOnly: true,
+        ),
+      ];
+    case 'linux':
+      final pictures = {
+        if (xdgPictures != null && expand(xdgPictures).isNotEmpty)
+          expand(xdgPictures),
+        '$home/Pictures',
+      };
+      return [
+        for (final p in pictures) (dir: dir('$p/Screenshots'), namedOnly: false),
+        for (final p in pictures) (dir: dir(p), namedOnly: true),
+        (dir: dir(home), namedOnly: true),
+      ];
+    default:
+      return [
+        (dir: dir('$home/Pictures/Screenshots'), namedOnly: false),
+        (dir: dir('$home/OneDrive/Pictures/Screenshots'), namedOnly: false),
+      ];
+  }
 }
+
+/// `XDG_PICTURES_DIR` from a `user-dirs.dirs` file's text, if set.
+String? xdgPicturesDir(String userDirs) => RegExp(
+  r'^XDG_PICTURES_DIR="([^"]*)"',
+  multiLine: true,
+).firstMatch(userDirs)?.group(1);
 
 /// This device's screenshots taken since [since], each with the dated path
 /// it gets in the inbox (`2026/12/<name>`, like the phone's uploads).

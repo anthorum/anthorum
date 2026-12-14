@@ -2463,10 +2463,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             if (read.exitCode == 0) macLocation = '${read.stdout}'.trim();
           } catch (_) {}
         }
+        String? xdgPictures;
+        if (Platform.isLinux) {
+          try {
+            xdgPictures = xdgPicturesDir(
+              await File('$home/.config/user-dirs.dirs').readAsString(),
+            );
+          } catch (_) {}
+        }
         final sources = nativeScreenshotSources(
           home,
-          macOS: Platform.isMacOS,
+          os: Platform.operatingSystem,
           macLocation: macLocation,
+          xdgPictures: xdgPictures,
         ).where((s) => !s.dir.absolute.path.startsWith(inbox)).toList();
         final sent = await sendOwnScreenshots(
           config: login,

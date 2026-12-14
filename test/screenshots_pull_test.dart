@@ -216,6 +216,7 @@ void main() {
     for (final name in [
       'Screenshot 2026-12-14 at 09.00.00.png',
       'Снимок экрана 2026-12-14 в 09.01.00.png',
+      '2026-12-14_09-02-00.png',
       'holiday.png',
     ]) {
       File('${shots.path}/$name')
@@ -228,6 +229,7 @@ void main() {
       since: DateTime(2026, 12, 13),
     );
     expect((await send())..sort(), [
+      '2026/12/2026-12-14_09-02-00.png',
       '2026/12/Screenshot 2026-12-14 at 09.00.00.png',
       '2026/12/Снимок экрана 2026-12-14 в 09.01.00.png',
     ]);
@@ -241,23 +243,40 @@ void main() {
   test('native screenshot folders per OS', () {
     String path(ScreenshotSource s) =>
         s.dir.path.replaceAll(Platform.pathSeparator, '/');
-    final mac = nativeScreenshotSources('/Users/a', macOS: true);
+    final mac = nativeScreenshotSources('/Users/a', os: 'macos');
     expect(mac.map(path), ['/Users/a/Desktop']);
     expect(mac.single.namedOnly, isTrue);
     expect(
       nativeScreenshotSources(
         '/Users/a',
-        macOS: true,
+        os: 'macos',
         macLocation: '~/Pictures/Shots\n',
       ).map(path),
       ['/Users/a/Pictures/Shots'],
     );
-    final pc = nativeScreenshotSources('C:/Users/b', macOS: false);
+    final pc = nativeScreenshotSources('C:/Users/b', os: 'windows');
     expect(pc.map(path), [
       'C:/Users/b/Pictures/Screenshots',
       'C:/Users/b/OneDrive/Pictures/Screenshots',
     ]);
     expect(pc.every((s) => !s.namedOnly), isTrue);
+    final linux = nativeScreenshotSources(
+      '/home/c',
+      os: 'linux',
+      xdgPictures: r'$HOME/Изображения',
+    );
+    expect(linux.map((s) => '${path(s)} ${s.namedOnly}'), [
+      '/home/c/Изображения/Screenshots false',
+      '/home/c/Pictures/Screenshots false',
+      '/home/c/Изображения true',
+      '/home/c/Pictures true',
+      '/home/c true',
+    ]);
+    expect(
+      xdgPicturesDir('# x\nXDG_DESKTOP_DIR="\$HOME/Desktop"\n'
+          'XDG_PICTURES_DIR="\$HOME/Pictures"\n'),
+      r'$HOME/Pictures',
+    );
   });
 
   test('host and cut-off helpers', () {
