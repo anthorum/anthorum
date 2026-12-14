@@ -117,10 +117,12 @@ Each is used in three or more frames (light and dark count separately).
 
 ## App icon
 
-`specs/alternatives/app_icon_{light,dark}.json` hold the shipped app icon (Swirl, chosen 2026-12-12 after a look-alike check of Spore) as the `logo` node
-named "App icon". After changing it, run `uv run --no-project --with pillow python design/figcraft/app_icon.py`: it renders
+`specs/alternatives/app_icon_{light,dark}.json` hold the shipped app icon (Three muses, 2026-12-14, after Swirl of 2026-12-12) as the `logo` node
+named "App icon"; `specs/alternatives/mascot_{light,dark}.json` show the mascot (the same mark with a face, one colour per muse).
+After changing the icon, run `uv run --no-project --with pillow python design/figcraft/app_icon.py`: it renders
 `docs/brand/*` and every platform icon (iOS, macOS, Android incl. adaptive foreground and themed monochrome, Windows
-`.ico`) from that node, so the frame and the shipped icons stay the same.
+`.ico`) from that node, so the frame and the shipped icons stay the same. The adaptive foreground and monochrome glyph are
+drawn at `FG_SCALE` (68%) to fit Android's 66 of 108 dp safe zone. Drawing rules and meaning: `docs/brand/name-and-logo.md`.
 
 ## Components
 

@@ -3519,3 +3519,14 @@ Andre (Nothing Phone 3, Settings > Extensions): "Why my Portuguese extension are
 - [x] EXT.4 one row per source (compact rule): a GitHub source is one line "ref · commit · fetched · pending" with Refresh and a menu (Allow editing, Push now, Remove); the separate switch row, pending row and raw `sha · ISO timestamp` text are gone; Packs / Built in / Sources section headers. Frame `settings_extensions` (unframed 27 → 26)
 - [ ] EXT.5 phone check after the next build: Meu português under Packs, sign-in with the copied code, OpenLabTwin switch (turn it on if this phone has no OpenLabTwin sign-in)
 - [x] EXT.6 `/pt`, `/pt-audio`, `/pt-ask`, `/pt-ask-audio` show only when the vault has the Meu português record (`_system/modules/my-portuguese.json`); Andre 2026-12-14: "yes". Typing the `#pt` tags by hand still works, and the Mac worker writes the record on the first phrase
+
+## Logo and name story (2026-12-14)
+
+Andre: "lets improve our logo in figcraft + add a note about name, meanings." The logo is a simplified triskelion (head + three limbs); the 2026-12-14 name check kept Anthorum and moved the myth to the mascot.
+
+- [x] LG.1 app icon redrawn as Three muses: true 120° turn, one smooth arc per limb (no corners, no legs, no face on the icon), ring between head and limbs, thicker limbs for 16-48 px, glyph box centred. Frames `app_icon_{light,dark}` (Alternatives 34/35)
+- [x] LG.2 mascot frames `mascot_{light,dark}` (Alternatives 38/39): face from 128 px, one colour per muse, tagline "Remember. Connect. Reflect."
+- [x] LG.3 `app_icon.py` draws the Android adaptive foreground and themed icon at 68% (they overflowed the 66 dp safe zone before); every platform icon re-rendered
+- [x] LG.4 brand note `docs/brand/name-and-logo.md`: name meaning, tagline, logo and muses, drawing rules, names rejected, Hermes stays internal
+- [x] LG.5 frames built in the live FigCraft document on the Mac (2026-12-14, `build.py screen`, 0 failures; saved copy on the Mac), vault work log written
+- [ ] LG.6 phone check after the next build: launcher icon, themed icon, round mask

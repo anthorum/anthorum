@@ -23,7 +23,7 @@ Anthorum won the final against Nodorum on 12 December 2026, after 101 names were
 
 Phase 1 is recommended now; phases 2 and 3 are optional and can wait or never happen.
 
-1. **Phase 1, the visible name.** Change the name on screen, in installers, release files, store text, README, user manual and docs, plus the new Swirl icon. Keep the app ID, code names, Typst functions and vault folder. Existing installs update normally on every platform. About one pull request.
+1. **Phase 1, the visible name.** Change the name on screen, in installers, release files, store text, README, user manual and docs, plus the Three muses icon (`docs/brand/name-and-logo.md`). Keep the app ID, code names, Typst functions and vault folder. Existing installs update normally on every platform. About one pull request.
 2. **Phase 2, the code names.** Rename the packages, classes and CLI (tylog to anthorum), keeping the old CLI name as an alias. No change for users.
 3. **Phase 3, notes and vault.** Add anthorum.\* Typst functions beside the tylog.\* ones so old notes keep working, and move .tylog/ with an automatic migration. Changing the app ID is not recommended at all, since it would make every device install a separate new app.
 

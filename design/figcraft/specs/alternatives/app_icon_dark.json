@@ -3,12 +3,12 @@
  "page": "Alternatives",
  "mode": "dark",
  "size": "desktop",
- "source": "docs/brand (app_icon.py renders every platform icon from the \"App icon\" node)",
+ "source": "docs/brand (app_icon.py renders every platform icon from the \"App icon\" node); story in docs/brand/name-and-logo.md",
  "slot": 35,
  "top": [
   {
    "t": "appbar",
-   "v": "TyLog app icon: Swirl",
+   "v": "TyLog app icon: Three muses",
    "sub": "Source of the shipped icons; run design/figcraft/app_icon.py after a change"
   }
  ],
@@ -29,57 +29,66 @@
      "shapes": [
       {
        "k": "path",
-       "d": "M50 50 Q44.33 28.83 23.15 34.5",
+       "name": "Mneme",
+       "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
        "stroke": "onPrimary",
-       "sw": 8
+       "sw": 10.0
       },
       {
        "k": "circle",
-       "c": [
-        23.15,
-        34.5
-       ],
-       "r": 7,
-       "fill": "onPrimary"
-      },
-      {
-       "k": "path",
-       "d": "M50 50 Q71.17 55.67 76.85 34.5",
-       "stroke": "onPrimary",
-       "sw": 8
-      },
-      {
-       "k": "circle",
-       "c": [
-        76.85,
-        34.5
-       ],
-       "r": 7,
-       "fill": "onPrimary"
-      },
-      {
-       "k": "path",
-       "d": "M50 50 Q34.5 65.5 50 81",
-       "stroke": "onPrimary",
-       "sw": 8
-      },
-      {
-       "k": "circle",
+       "name": "Mneme end",
        "c": [
         50.0,
-        81.0
+        22.19
        ],
-       "r": 7,
+       "r": 7.5,
+       "fill": "onPrimary"
+      },
+      {
+       "k": "path",
+       "name": "Aoide",
+       "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+       "stroke": "onPrimary",
+       "sw": 10.0
+      },
+      {
+       "k": "circle",
+       "name": "Aoide end",
+       "c": [
+        79.44,
+        73.19
+       ],
+       "r": 7.5,
+       "fill": "onPrimary"
+      },
+      {
+       "k": "path",
+       "name": "Melete",
+       "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+       "stroke": "onPrimary",
+       "sw": 10.0
+      },
+      {
+       "k": "circle",
+       "name": "Melete end",
+       "c": [
+        20.56,
+        73.19
+       ],
+       "r": 7.5,
        "fill": "onPrimary"
       },
       {
        "k": "circle",
+       "name": "Head",
        "c": [
-        50,
-        50
+        50.0,
+        56.19
        ],
-       "r": 12,
-       "fill": "inversePrimary"
+       "r": 13.5,
+       "fill": "inversePrimary",
+       "stroke": "primary",
+       "sw": 3.5
       }
      ]
     },
@@ -101,57 +110,66 @@
          "shapes": [
           {
            "k": "path",
-           "d": "M50 50 Q44.33 28.83 23.15 34.5",
+           "name": "Mneme",
+           "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
            "stroke": "onPrimary",
-           "sw": 8
+           "sw": 10.0
           },
           {
            "k": "circle",
-           "c": [
-            23.15,
-            34.5
-           ],
-           "r": 7,
-           "fill": "onPrimary"
-          },
-          {
-           "k": "path",
-           "d": "M50 50 Q71.17 55.67 76.85 34.5",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "circle",
-           "c": [
-            76.85,
-            34.5
-           ],
-           "r": 7,
-           "fill": "onPrimary"
-          },
-          {
-           "k": "path",
-           "d": "M50 50 Q34.5 65.5 50 81",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "circle",
+           "name": "Mneme end",
            "c": [
             50.0,
-            81.0
+            22.19
            ],
-           "r": 7,
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            73.19
+           ],
+           "r": 7.5,
            "fill": "onPrimary"
           },
           {
            "k": "circle",
+           "name": "Head",
            "c": [
-            50,
-            50
+            50.0,
+            56.19
            ],
-           "r": 12,
-           "fill": "inversePrimary"
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
           }
          ]
         },
@@ -163,57 +181,66 @@
          "shapes": [
           {
            "k": "path",
-           "d": "M50 50 Q44.33 28.83 23.15 34.5",
+           "name": "Mneme",
+           "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
            "stroke": "onPrimary",
-           "sw": 8
+           "sw": 10.0
           },
           {
            "k": "circle",
-           "c": [
-            23.15,
-            34.5
-           ],
-           "r": 7,
-           "fill": "onPrimary"
-          },
-          {
-           "k": "path",
-           "d": "M50 50 Q71.17 55.67 76.85 34.5",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "circle",
-           "c": [
-            76.85,
-            34.5
-           ],
-           "r": 7,
-           "fill": "onPrimary"
-          },
-          {
-           "k": "path",
-           "d": "M50 50 Q34.5 65.5 50 81",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "circle",
+           "name": "Mneme end",
            "c": [
             50.0,
-            81.0
+            22.19
            ],
-           "r": 7,
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            73.19
+           ],
+           "r": 7.5,
            "fill": "onPrimary"
           },
           {
            "k": "circle",
+           "name": "Head",
            "c": [
-            50,
-            50
+            50.0,
+            56.19
            ],
-           "r": 12,
-           "fill": "inversePrimary"
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
           }
          ]
         },
@@ -225,57 +252,66 @@
          "shapes": [
           {
            "k": "path",
-           "d": "M50 50 Q44.33 28.83 23.15 34.5",
+           "name": "Mneme",
+           "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
            "stroke": "onPrimary",
-           "sw": 8
+           "sw": 10.0
           },
           {
            "k": "circle",
-           "c": [
-            23.15,
-            34.5
-           ],
-           "r": 7,
-           "fill": "onPrimary"
-          },
-          {
-           "k": "path",
-           "d": "M50 50 Q71.17 55.67 76.85 34.5",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "circle",
-           "c": [
-            76.85,
-            34.5
-           ],
-           "r": 7,
-           "fill": "onPrimary"
-          },
-          {
-           "k": "path",
-           "d": "M50 50 Q34.5 65.5 50 81",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "circle",
+           "name": "Mneme end",
            "c": [
             50.0,
-            81.0
+            22.19
            ],
-           "r": 7,
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            73.19
+           ],
+           "r": 7.5,
            "fill": "onPrimary"
           },
           {
            "k": "circle",
+           "name": "Head",
            "c": [
-            50,
-            50
+            50.0,
+            56.19
            ],
-           "r": 12,
-           "fill": "inversePrimary"
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
           }
          ]
         },
@@ -287,57 +323,66 @@
          "shapes": [
           {
            "k": "path",
-           "d": "M50 50 Q44.33 28.83 23.15 34.5",
+           "name": "Mneme",
+           "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
            "stroke": "onPrimary",
-           "sw": 8
+           "sw": 10.0
           },
           {
            "k": "circle",
-           "c": [
-            23.15,
-            34.5
-           ],
-           "r": 7,
-           "fill": "onPrimary"
-          },
-          {
-           "k": "path",
-           "d": "M50 50 Q71.17 55.67 76.85 34.5",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "circle",
-           "c": [
-            76.85,
-            34.5
-           ],
-           "r": 7,
-           "fill": "onPrimary"
-          },
-          {
-           "k": "path",
-           "d": "M50 50 Q34.5 65.5 50 81",
-           "stroke": "onPrimary",
-           "sw": 8
-          },
-          {
-           "k": "circle",
+           "name": "Mneme end",
            "c": [
             50.0,
-            81.0
+            22.19
            ],
-           "r": 7,
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            73.19
+           ],
+           "r": 7.5,
            "fill": "onPrimary"
           },
           {
            "k": "circle",
+           "name": "Head",
            "c": [
-            50,
-            50
+            50.0,
+            56.19
            ],
-           "r": 12,
-           "fill": "inversePrimary"
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
           }
          ]
         }
@@ -345,7 +390,7 @@
       },
       {
        "t": "text",
-       "v": "Swirl: a hub of notes with three threads bending the same way, like a spinning spore. Knowledge graph, decentralised, no single centre.",
+       "v": "Three muses: a head with three limbs in a 120° turn, rounded so it never reads as a swastika, a Sicilian trinacria or a Medusa. Top limb Mneme (remembers), bottom left Melete (reflects), bottom right Aoide (creates). The head is the place they meet: your notes.",
        "style": "bodyMedium",
        "color": "onSurfaceVariant",
        "w": "fill"
@@ -365,68 +410,78 @@
            "t": "logo",
            "name": "Android foreground",
            "size": 128,
-           "bg": "surfaceContainerHigh",
+           "bg": "primary",
            "shapes": [
             {
              "k": "path",
-             "d": "M50 50 Q44.33 28.83 23.15 34.5",
+             "name": "Mneme",
+             "d": "M46.36 50.17 C39.99 43.09 42.73 32.98 50.00 31.09",
              "stroke": "onPrimary",
-             "sw": 8
+             "sw": 6.8
             },
             {
              "k": "circle",
-             "c": [
-              23.15,
-              34.5
-             ],
-             "r": 7,
-             "fill": "onPrimary"
-            },
-            {
-             "k": "path",
-             "d": "M50 50 Q71.17 55.67 76.85 34.5",
-             "stroke": "onPrimary",
-             "sw": 8
-            },
-            {
-             "k": "circle",
-             "c": [
-              76.85,
-              34.5
-             ],
-             "r": 7,
-             "fill": "onPrimary"
-            },
-            {
-             "k": "path",
-             "d": "M50 50 Q34.5 65.5 50 81",
-             "stroke": "onPrimary",
-             "sw": 8
-            },
-            {
-             "k": "circle",
+             "name": "Mneme end",
              "c": [
               50.0,
-              81.0
+              31.09
              ],
-             "r": 7,
+             "r": 5.1,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "name": "Aoide",
+             "d": "M55.32 53.08 C64.63 51.10 72.02 58.53 70.02 65.77",
+             "stroke": "onPrimary",
+             "sw": 6.8
+            },
+            {
+             "k": "circle",
+             "name": "Aoide end",
+             "c": [
+              70.02,
+              65.77
+             ],
+             "r": 5.1,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "name": "Melete",
+             "d": "M48.32 59.38 C45.38 68.44 35.25 71.12 29.98 65.77",
+             "stroke": "onPrimary",
+             "sw": 6.8
+            },
+            {
+             "k": "circle",
+             "name": "Melete end",
+             "c": [
+              29.98,
+              65.77
+             ],
+             "r": 5.1,
              "fill": "onPrimary"
             },
             {
              "k": "circle",
+             "name": "Head",
              "c": [
-              50,
-              50
+              50.0,
+              54.21
              ],
-             "r": 12,
-             "fill": "inversePrimary"
+             "r": 9.18,
+             "fill": "inversePrimary",
+             "stroke": "primary",
+             "sw": 2.38
             }
            ]
           },
           {
            "t": "text",
-           "v": "Android foreground",
+           "v": "Android adaptive (safe zone)",
            "style": "labelMedium",
+           "color": "onSurface",
            "w": "hug"
           }
          ]
@@ -445,57 +500,66 @@
            "shapes": [
             {
              "k": "path",
-             "d": "M50 50 Q44.33 28.83 23.15 34.5",
+             "name": "Mneme",
+             "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
              "stroke": "onPrimary",
-             "sw": 8
+             "sw": 10.0
             },
             {
              "k": "circle",
-             "c": [
-              23.15,
-              34.5
-             ],
-             "r": 7,
-             "fill": "onPrimary"
-            },
-            {
-             "k": "path",
-             "d": "M50 50 Q71.17 55.67 76.85 34.5",
-             "stroke": "onPrimary",
-             "sw": 8
-            },
-            {
-             "k": "circle",
-             "c": [
-              76.85,
-              34.5
-             ],
-             "r": 7,
-             "fill": "onPrimary"
-            },
-            {
-             "k": "path",
-             "d": "M50 50 Q34.5 65.5 50 81",
-             "stroke": "onPrimary",
-             "sw": 8
-            },
-            {
-             "k": "circle",
+             "name": "Mneme end",
              "c": [
               50.0,
-              81.0
+              22.19
              ],
-             "r": 7,
+             "r": 7.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "name": "Aoide",
+             "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+             "stroke": "onPrimary",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Aoide end",
+             "c": [
+              79.44,
+              73.19
+             ],
+             "r": 7.5,
+             "fill": "onPrimary"
+            },
+            {
+             "k": "path",
+             "name": "Melete",
+             "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+             "stroke": "onPrimary",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Melete end",
+             "c": [
+              20.56,
+              73.19
+             ],
+             "r": 7.5,
              "fill": "onPrimary"
             },
             {
              "k": "circle",
+             "name": "Head",
              "c": [
-              50,
-              50
+              50.0,
+              56.19
              ],
-             "r": 12,
-             "fill": "inversePrimary"
+             "r": 13.5,
+             "fill": "inversePrimary",
+             "stroke": "primary",
+             "sw": 3.5
             }
            ],
            "corner": 0.5
@@ -504,6 +568,93 @@
            "t": "text",
            "v": "Round mask",
            "style": "labelMedium",
+           "color": "onSurface",
+           "w": "hug"
+          }
+         ]
+        },
+        {
+         "t": "col",
+         "gap": "s8",
+         "cross": "center",
+         "w": "hug",
+         "c": [
+          {
+           "t": "logo",
+           "name": "Themed",
+           "size": 128,
+           "bg": "surfaceContainerHigh",
+           "shapes": [
+            {
+             "k": "path",
+             "name": "Mneme",
+             "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
+             "stroke": "onSurface",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Mneme end",
+             "c": [
+              50.0,
+              22.19
+             ],
+             "r": 7.5,
+             "fill": "onSurface"
+            },
+            {
+             "k": "path",
+             "name": "Aoide",
+             "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+             "stroke": "onSurface",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Aoide end",
+             "c": [
+              79.44,
+              73.19
+             ],
+             "r": 7.5,
+             "fill": "onSurface"
+            },
+            {
+             "k": "path",
+             "name": "Melete",
+             "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+             "stroke": "onSurface",
+             "sw": 10.0
+            },
+            {
+             "k": "circle",
+             "name": "Melete end",
+             "c": [
+              20.56,
+              73.19
+             ],
+             "r": 7.5,
+             "fill": "onSurface"
+            },
+            {
+             "k": "circle",
+             "name": "Head",
+             "c": [
+              50.0,
+              56.19
+             ],
+             "r": 13.5,
+             "fill": "surfaceContainerHigh",
+             "stroke": "onSurface",
+             "sw": 3.5
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "Themed / mono",
+           "style": "labelMedium",
+           "color": "onSurface",
            "w": "hug"
           }
          ]

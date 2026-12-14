@@ -6,7 +6,8 @@ The node is drawn with the same geometry as FigCraft (logo_preview.logo_svg), ra
 (rsvg-convert if installed, else Chromium through Node's playwright) and resized with Pillow into:
   docs/brand/                tylog-app-icon.png (rounded), -square.png (full bleed, opaque: iOS and legacy
                              Android mask it themselves), -macos.png (824 px tile on a 1024 canvas, Apple's
-                             margin), tylog-symbol-foreground.png (glyph only, adaptive Android foreground)
+                             margin), tylog-symbol-foreground.png (glyph only at FG_SCALE, inside the
+                             adaptive Android safe zone)
   ios/, macos/, android/ (mipmaps, foregrounds, themed monochrome), windows/runner/resources/app_icon.ico
 The Android adaptive background colour is the tile's colour (values/colors.xml ic_launcher_background).
 """
@@ -20,6 +21,7 @@ import logo_preview as lp  # noqa: E402
 
 SPEC = os.path.join(HERE, "specs", "alternatives", "app_icon_light.json")
 FULL = 1024
+FG_SCALE = .68  # adaptive foreground: the launcher shows only the middle 66 of 108 dp, so the glyph shrinks to fit
 
 
 def icon_node():
@@ -80,8 +82,9 @@ def main():
     square = raster(svg(node, corner=0))
     rounded = raster(svg(node))
     macos = raster(svg(node, tile=824))
-    fg = raster(svg(node, bg=False))
-    mono = raster(svg(node, bg=False, mono=True))
+    fg_tile = round(FULL * FG_SCALE)
+    fg = raster(svg(node, tile=fg_tile, bg=False))
+    mono = raster(svg(node, tile=fg_tile, bg=False, mono=True))
     out = [save(rounded, "docs/brand/tylog-app-icon.png"), save(square, "docs/brand/tylog-app-icon-square.png", opaque=True),
            save(macos, "docs/brand/tylog-app-icon-macos.png"), save(fg, "docs/brand/tylog-symbol-foreground.png")]
     ios = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
