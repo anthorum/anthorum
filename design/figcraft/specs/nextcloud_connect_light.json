@@ -1,0 +1,155 @@
+{
+ "name": "Connect Nextcloud \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/nextcloud_connect_dialog.dart",
+ "slot": 46,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Sync and storage",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "name": "Local folder",
+     "pad": "s8",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "Local folder",
+       "style": "bodyLarge"
+      },
+      {
+       "t": "text",
+       "v": "This device",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "spacer",
+       "size": 4
+      },
+      {
+       "t": "text",
+       "v": "Documents/Journal",
+       "style": "bodyMedium",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "folder_outlined",
+     "title": "Vaults",
+     "sub": "2 vaults \u00b7 manage and switch"
+    },
+    {
+     "t": "tile",
+     "lead": "sync_outlined",
+     "title": "Sync",
+     "sub": "Nextcloud \u00b7 synced 2 min ago"
+    },
+    {
+     "t": "tile",
+     "lead": "devices_outlined",
+     "title": "Devices",
+     "sub": "Sync directly with your other devices"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Connect Nextcloud",
+      "action": "Check folder",
+      "c": [
+       {
+        "t": "input",
+        "label": "Server URL"
+       },
+       {
+        "t": "input",
+        "label": "Backend",
+        "v": "Nextcloud",
+        "trail": "arrow_drop_down"
+       },
+       {
+        "t": "row",
+        "main": "center",
+        "c": [
+         {
+          "t": "button",
+          "v": "Sign in with browser",
+          "kind": "text"
+         }
+        ]
+       },
+       {
+        "t": "input",
+        "label": "Login"
+       },
+       {
+        "t": "input",
+        "label": "Password or app password"
+       },
+       {
+        "t": "input",
+        "label": "Remote folder",
+        "v": "TyLogVault"
+       },
+       {
+        "t": "text",
+        "v": "Created inside your Nextcloud files.",
+        "style": "bodySmall",
+        "color": "onSurfaceVariant",
+        "w": "fill"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

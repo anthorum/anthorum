@@ -1,0 +1,231 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tylog/vault_registry.dart';
+import 'package:tylog/widgets/constants.dart';
+import 'package:tylog/widgets/ds/app_sheet.dart';
+import 'package:tylog/widgets/settings/about_page.dart';
+import 'package:tylog/widgets/settings/ai_page.dart';
+import 'package:tylog/widgets/settings/calendars_page.dart';
+import 'package:tylog/widgets/settings/commands_page.dart';
+import 'package:tylog/widgets/settings/general_page.dart';
+import 'package:tylog/widgets/settings/maintenance_page.dart';
+import 'package:tylog/widgets/settings/sync_storage_page.dart';
+import 'package:tylog/widgets/settings_sheet.dart';
+import 'package:tylog/widgets/vaults_sheet.dart';
+
+import 'support/frame_digest.dart';
+import 'support/screen_compare.dart';
+
+/// Settings pages and the Vaults sheet against their FigCraft frames
+/// (made-up vaults and calendars).
+Map<String, Object?> _spec(String frame, Brightness brightness) =>
+    (jsonDecode(
+              File(
+                'design/figcraft/specs/${frame}_${brightness.name}.json',
+              ).readAsStringSync(),
+            )
+            as Map)
+        .cast<String, Object?>();
+
+Set<String> _drift(String frame) =>
+    ((((jsonDecode(File('design/screens.json').readAsStringSync())
+                            as Map)['frames']
+                        as Map)[frame]
+                    as Map)['knownDrift']
+                as List? ??
+            const [])
+        .cast<String>()
+        .toSet();
+
+SettingsSheet _settings({VoidCallback? onManageVaults}) => SettingsSheet(
+  calendarSettings: const {
+    'feeds': [
+      {'id': 'lectures', 'name': 'Lectures', 'kind': 'iade-timetable'},
+      {
+        'id': 'family',
+        'name': 'Family',
+        'kind': 'ics',
+        'url': 'https://calendar.example.org/family.ics',
+      },
+    ],
+    'cache': {
+      'lectures': {'fetched': '2026-12-12T08:00:00'},
+      'family': {'error': '404 Not Found'},
+    },
+  },
+  vaultPath:
+      'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FJournal',
+  cloud: null,
+  syncing: false,
+  syncStatusSubtitle: 'Nextcloud · synced 2 min ago',
+  onNextcloud: () {},
+  onDevices: () {},
+  vaultCount: 2,
+  themeMode: ThemeMode.system,
+  onThemeModeChanged: (_) {},
+  onManageVaults: onManageVaults ?? () {},
+  onEnableReminders: () async {},
+  onMigrateEntityTypes: () async {},
+  onStripImportNoise: () async {},
+  onImportVault: () async {},
+  onInstallModule: () async {},
+  onTypstHelp: () {},
+);
+
+const _vaults = [
+  VaultEntry(
+    id: 'journal',
+    name: 'Journal',
+    path: '/storage/emulated/0/Documents/Journal',
+    storageKind: 'android-tree',
+    treeUri:
+        'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FJournal',
+  ),
+  VaultEntry(
+    id: 'thesis',
+    name: 'Thesis',
+    path: '/data/user/0/org.tylog.tylog/files/vaults/thesis',
+    storageKind: 'app-local',
+  ),
+];
+
+Future<void> _pump(
+  WidgetTester tester,
+  Brightness brightness,
+  Widget home,
+) async {
+  tester.view.physicalSize = const Size(360, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(theme: tyLogTheme(brightness), home: home),
+  );
+  await tester.pumpAndSettle();
+}
+
+void _expectFrame(
+  WidgetTester tester,
+  String frame,
+  Brightness brightness, {
+  bool Function(FrameText)? skip,
+  Set<String> unordered = const {},
+}) {
+  var digest = frameDigest(_spec(frame, brightness));
+  if (skip != null) {
+    digest = FrameDigest(
+      texts: digest.texts.where((t) => !skip(t)).toList(),
+      overlayTexts: digest.overlayTexts.where((t) => !skip(t)).toList(),
+      icons: digest.icons,
+      repeats: digest.repeats,
+    );
+  }
+  final result = compareScreen(
+    tester,
+    digest,
+    brightness: brightness,
+    knownDrift: _drift(frame),
+    unordered: unordered,
+  );
+  expect(result.ok, isTrue, reason: result.toString());
+}
+
+void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets('settings_home ${brightness.name} frame', (tester) async {
+      await _pump(tester, brightness, _settings());
+      _expectFrame(tester, 'settings_home', brightness);
+    });
+
+    testWidgets('settings_general ${brightness.name} frame', (tester) async {
+      await _pump(tester, brightness, GeneralPage(settings: _settings()));
+      // The page size menu sits beside the title and its scope note.
+      _expectFrame(tester, 'settings_general', brightness, unordered: {'A4'});
+    });
+
+    testWidgets('settings_sync_storage ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _pump(tester, brightness, SyncStoragePage(settings: _settings()));
+      _expectFrame(tester, 'settings_sync_storage', brightness);
+    });
+
+    testWidgets('settings_ai ${brightness.name} frame', (tester) async {
+      await _pump(tester, brightness, AiPage(settings: _settings()));
+      _expectFrame(tester, 'settings_ai', brightness);
+    });
+
+    testWidgets('settings_calendars ${brightness.name} frame', (tester) async {
+      await _pump(tester, brightness, CalendarsPage(settings: _settings()));
+      _expectFrame(tester, 'settings_calendars', brightness);
+    });
+
+    testWidgets('settings_maintenance ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _pump(tester, brightness, MaintenancePage(settings: _settings()));
+      _expectFrame(tester, 'settings_maintenance', brightness);
+    });
+
+    testWidgets('settings_about ${brightness.name} frame', (tester) async {
+      // The version is read from pubspec.yaml through the asset bundle, which
+      // needs real time; a copy cached by an earlier test never completes here.
+      rootBundle.evict('pubspec.yaml');
+      await _pump(tester, brightness, AboutPage(settings: _settings()));
+      for (var i = 0; i < 20 && find.text('...').evaluate().isNotEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      // The frame's version changes with every release: check its form only.
+      final version = RegExp(r'^\d+\.\d+\.\d+\+\d+$');
+      _expectFrame(
+        tester,
+        'settings_about',
+        brightness,
+        skip: (t) => version.hasMatch(t.text),
+      );
+      expect(find.textContaining(version), findsOneWidget);
+    });
+
+    testWidgets('settings_commands ${brightness.name} frame', (tester) async {
+      await _pump(tester, brightness, const CommandsPage());
+      _expectFrame(tester, 'settings_commands', brightness);
+    });
+
+    testWidgets('vaults_sheet ${brightness.name} frame', (tester) async {
+      late BuildContext pageContext;
+      await _pump(
+        tester,
+        brightness,
+        Builder(
+          builder: (context) {
+            pageContext = context;
+            return SyncStoragePage(
+              settings: _settings(
+                onManageVaults: () => showAppSheet<void>(
+                  pageContext,
+                  builder: (_) => VaultsSheet(
+                    vaults: _vaults,
+                    activeVaultId: 'journal',
+                    onAddVault: () {},
+                    onSwitchVault: (_) {},
+                    onForgetVault: (_) {},
+                    onDeleteVault: (_) {},
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.tap(find.text('Vaults'));
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'vaults_sheet', brightness);
+    });
+  }
+}

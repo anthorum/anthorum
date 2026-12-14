@@ -1,0 +1,144 @@
+{
+ "name": "Vaults sheet \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/vaults_sheet.dart",
+ "slot": 39,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Sync and storage",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "name": "Local folder",
+     "pad": "s8",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "Local folder",
+       "style": "bodyLarge"
+      },
+      {
+       "t": "text",
+       "v": "This device",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "spacer",
+       "size": 4
+      },
+      {
+       "t": "text",
+       "v": "Documents/Journal",
+       "style": "bodyMedium",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "folder_outlined",
+     "title": "Vaults",
+     "sub": "2 vaults \u00b7 manage and switch"
+    },
+    {
+     "t": "tile",
+     "lead": "sync_outlined",
+     "title": "Sync",
+     "sub": "Nextcloud \u00b7 synced 2 min ago"
+    },
+    {
+     "t": "tile",
+     "lead": "devices_outlined",
+     "title": "Devices",
+     "sub": "Sync directly with your other devices"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Vaults",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "radio_button_checked",
+          "title": "Journal",
+          "sub": "Internal storage/Documents/Journal",
+          "trail": "more_vert",
+          "name": "Vault"
+         },
+         {
+          "t": "tile",
+          "lead": "radio_button_off",
+          "title": "Thesis",
+          "sub": "App storage",
+          "trail": "more_vert",
+          "name": "Vault"
+         },
+         {
+          "t": "tile",
+          "lead": "create_new_folder_outlined",
+          "title": "Add or create vault",
+          "sub": "App storage or external folder"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

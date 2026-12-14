@@ -1,0 +1,240 @@
+{
+ "name": "IADE calendars \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/settings/calendars_page.dart",
+ "slot": 42,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Calendars",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "name": "Done row",
+     "main": "max",
+     "pad": [
+      0,
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "button",
+       "v": "Done",
+       "kind": "text"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Calendar",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "calendar_view_month_outlined",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Lectures",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "IADE timetable \u00b7 Refreshed 12 Dec 08:00",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "iconbtn",
+       "v": "delete_outline",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Calendar",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "calendar_view_month_outlined",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Family",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Error: 404 Not Found",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "iconbtn",
+       "v": "delete_outline",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Add calendar",
+     "pad": [
+      0,
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "chip",
+       "v": "Add calendar",
+       "icon": "add"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "IADE calendars",
+      "action": "Save",
+      "c": [
+       {
+        "t": "row",
+        "name": "Checkbox row",
+        "minH": "tap",
+        "gap": "s16",
+        "cross": "center",
+        "c": [
+         {
+          "t": "text",
+          "v": "My classes",
+          "style": "bodyLarge",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "checkbox",
+          "on": true
+         }
+        ]
+       },
+       {
+        "t": "input",
+        "label": "Group"
+       },
+       {
+        "t": "input",
+        "label": "Programme (optional)"
+       },
+       {
+        "t": "input",
+        "label": "Degree (optional)"
+       },
+       {
+        "t": "row",
+        "name": "Checkbox row",
+        "minH": "tap",
+        "gap": "s16",
+        "cross": "center",
+        "c": [
+         {
+          "t": "text",
+          "v": "Lab schedule",
+          "style": "bodyLarge",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "checkbox",
+          "on": true
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

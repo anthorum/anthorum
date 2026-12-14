@@ -1,0 +1,312 @@
+{
+ "name": "Settings \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings_sheet.dart",
+ "slot": 48,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Settings",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Search",
+   "pad": [
+    "s8",
+    "s16",
+    "s4",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "searchfield",
+     "hint": "Search settings"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Settings row",
+   "minH": 56,
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "gap": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "col",
+     "name": "Text",
+     "w": "fill",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "General",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "Auto \u00b7 A4",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "icon",
+     "v": "chevron_right",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Settings row",
+   "minH": 56,
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "gap": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "col",
+     "name": "Text",
+     "w": "fill",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "Calendars",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "2 calendars",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "icon",
+     "v": "chevron_right",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Settings row",
+   "minH": 56,
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "gap": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "col",
+     "name": "Text",
+     "w": "fill",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "AI",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "Servers, audio, articles, screenshots",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "icon",
+     "v": "chevron_right",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Settings row",
+   "minH": 56,
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "gap": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "col",
+     "name": "Text",
+     "w": "fill",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "Sync and storage",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "Nextcloud \u00b7 synced 2 min ago",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "icon",
+     "v": "chevron_right",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Settings row",
+   "minH": 56,
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "gap": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "col",
+     "name": "Text",
+     "w": "fill",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "Extensions",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "None \u00b7 not signed in",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "icon",
+     "v": "chevron_right",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Settings row",
+   "minH": 56,
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "gap": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "col",
+     "name": "Text",
+     "w": "fill",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "Maintenance",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "Problems, index, import",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "icon",
+     "v": "chevron_right",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Settings row",
+   "minH": 56,
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "gap": "s16",
+   "cross": "center",
+   "c": [
+    {
+     "t": "col",
+     "name": "Text",
+     "w": "fill",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "About",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "Version, updates, help",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "icon",
+     "v": "chevron_right",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  }
+ ]
+}

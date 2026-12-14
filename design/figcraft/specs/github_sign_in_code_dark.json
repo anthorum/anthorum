@@ -1,0 +1,115 @@
+{
+ "name": "GitHub sign-in code \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/settings/github_sign_in.dart",
+ "slot": 49,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Extensions",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "lead": "account_circle_outlined",
+     "title": "Sign in with GitHub"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "col",
+      "name": "Dialog",
+      "bg": "surfaceContainerHigh",
+      "radius": "large",
+      "pad": "s24",
+      "gap": "s16",
+      "c": [
+       {
+        "t": "text",
+        "v": "Sign in with GitHub",
+        "style": "headlineSmall",
+        "color": "onSurface",
+        "name": "Title"
+       },
+       {
+        "t": "col",
+        "name": "Content",
+        "gap": "s16",
+        "c": [
+         {
+          "t": "text",
+          "v": "Enter code WDJB-MJHT at https://github.com/login/device",
+          "style": "bodyMedium",
+          "color": "onSurface",
+          "w": "fill"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Actions",
+        "main": "max",
+        "gap": "s8",
+        "pad": [
+         "s8",
+         0,
+         0,
+         0
+        ],
+        "c": [
+         {
+          "t": "button",
+          "v": "Close",
+          "kind": "text"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
