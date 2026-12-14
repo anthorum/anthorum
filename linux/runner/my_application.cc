@@ -14,6 +14,21 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// Sets the window icon from data/tylog.png next to the binary (the bundle
+// layout), falling back to the themed icon named after the application ID,
+// which an installed .desktop entry provides.
+static void set_window_icon(GtkWindow* window) {
+  gtk_window_set_default_icon_name(APPLICATION_ID);
+  g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
+  if (exe == nullptr) return;
+  g_autofree gchar* dir = g_path_get_dirname(exe);
+  g_autofree gchar* icon = g_build_filename(dir, "data", "tylog.png", nullptr);
+  g_autoptr(GError) error = nullptr;
+  if (!gtk_window_set_icon_from_file(window, icon, &error)) {
+    g_warning("No window icon at %s: %s", icon, error->message);
+  }
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
@@ -45,18 +60,25 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "tylog");
+    gtk_header_bar_set_title(header_bar, "TyLog");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "tylog");
+    gtk_window_set_title(window, "TyLog");
   }
 
   gtk_window_set_default_size(window, 1280, 720);
+  set_window_icon(window);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
+  // Impeller's OpenGL backend (Flutter 3.50) drew into the bottom-left
+  // quarter of the window on MX Linux 23 / Xfce / X11, with NVIDIA and with
+  // software GL alike: Dart got half the window's size. Use Skia unless
+  // TYLOG_IMPELLER=1 asks for Impeller (to re-test after a Flutter upgrade).
+  fl_dart_project_set_enable_impeller(
+      project, g_strcmp0(g_getenv("TYLOG_IMPELLER"), "1") == 0);
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
