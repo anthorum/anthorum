@@ -1,0 +1,198 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tylog/database/tylog_database.dart';
+import 'package:tylog/scanner.dart';
+import 'package:tylog/task_scheduler.dart';
+import 'package:tylog/vault_registry.dart';
+import 'package:tylog/vault_storage.dart';
+import 'package:tylog/vault_watcher.dart';
+import 'package:tylog/workspace_controller.dart';
+import '../support/temp_dir.dart';
+
+class _Inspector implements TypstInspector {
+  @override
+  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
+    final note = scanNote(input.path, input.source);
+    return [
+      TypstMetadataRecord(
+        label: '<tylog-note>',
+        value: {
+          'schema': 1,
+          'entity': 'note',
+          'id': note.id,
+          'title': note.title,
+          'kind': note.kind,
+        },
+      ),
+    ];
+  }
+}
+
+String _note(String id, [String body = 'body']) =>
+    '#import "/_system/tylog.typ" as tylog\n'
+    '#show: tylog.note.with(id: "$id", title: "$id", kind: "note")\n\n$body\n';
+
+Future<void> _until(bool Function() done, {int tries = 600}) async {
+  for (var i = 0; !done() && i < tries; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final recursive in [true, false]) {
+    test('watcher reports notes written outside the app '
+        '(${recursive ? 'recursive' : 'per folder'})', () async {
+      if (recursive && Platform.isLinux) return; // inotify has no recursion
+      final root = await Directory.systemTemp.createTemp('tylog-watch-');
+      addTearDown(() => deleteTempDir(root));
+      await Directory('${root.path}/notes/2026').create(recursive: true);
+      final batches = <Set<String>>[];
+      final watcher = VaultWatcher.start(
+        root,
+        batches.add,
+        debounce: const Duration(milliseconds: 100),
+        recursive: recursive,
+      )!;
+      addTearDown(watcher.close);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      await File('${root.path}/notes/2026/a.typ').writeAsString(_note('a'));
+      // The app's own caches and other file types never count.
+      await Directory('${root.path}/.tylog').create();
+      await File('${root.path}/.tylog/cache.typ').writeAsString('x');
+      await Directory('${root.path}/_system').create();
+      await File('${root.path}/_system/index.typ').writeAsString('x');
+      await File('${root.path}/notes/readme.txt').writeAsString('x');
+      await _until(() => batches.isNotEmpty);
+      expect(batches.expand((b) => b), contains('notes/2026/a.typ'));
+      expect(
+        batches.expand((b) => b).where((p) => !p.startsWith('notes/2026')),
+        isEmpty,
+      );
+
+      // A folder made after the watch started is watched too.
+      batches.clear();
+      await Directory('${root.path}/work-log/12').create(recursive: true);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await File('${root.path}/work-log/12/b.typ').writeAsString(_note('b'));
+      await _until(
+        () => batches.expand((b) => b).contains('work-log/12/b.typ'),
+      );
+      expect(batches.expand((b) => b), contains('work-log/12/b.typ'));
+
+      batches.clear();
+      await File('${root.path}/notes/2026/a.typ').delete();
+      await _until(() => batches.isNotEmpty);
+      expect(batches.expand((b) => b), contains('notes/2026/a.typ'));
+    });
+  }
+
+  test('relative ignores dot folders and _system', () async {
+    final root = await Directory.systemTemp.createTemp('tylog-watch-rel-');
+    addTearDown(() => deleteTempDir(root));
+    final watcher = VaultWatcher.start(root, (_) {}, recursive: false)!;
+    addTearDown(watcher.close);
+    final sep = Platform.pathSeparator;
+    expect(
+      watcher.relative('${watcher.root.path}${sep}notes${sep}a.typ'),
+      'notes/a.typ',
+    );
+    expect(watcher.relative('${watcher.root.path}$sep.git${sep}x'), isNull);
+    expect(
+      watcher.relative('${watcher.root.path}${sep}_system${sep}x.typ'),
+      isNull,
+    );
+    expect(watcher.relative('/elsewhere/a.typ'), isNull);
+  });
+
+  group('controller', () {
+    late Directory root;
+    late WorkspaceController controller;
+
+    setUp(() async {
+      root = await Directory.systemTemp.createTemp('tylog-external-');
+      final database = TyLogDatabase(NativeDatabase.memory());
+      controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: _Inspector(),
+        reconcileTasks: (_) async {},
+        database: Future.value(database),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await database.close();
+        await deleteTempDir(root);
+      });
+    });
+
+    Future<void> open({bool watch = false}) async {
+      controller.watchVaultFolder = watch;
+      await controller.openVault(
+        VaultEntry(id: 'ext', name: 'Ext', path: root.path),
+        storage: LocalVaultStorage(root),
+      );
+      await _until(() => controller.index != null);
+    }
+
+    bool has(String id) => controller.index!.notes.any((note) => note.id == id);
+
+    test('a note another tool writes appears without a focus change', () async {
+      await open(watch: true);
+      expect(controller.watchingVault, isTrue);
+      await Directory('${root.path}/notes').create(recursive: true);
+      await File(
+        '${root.path}/notes/claude-log.typ',
+      ).writeAsString(_note('claude-log'));
+      await _until(() => has('claude-log'), tries: 1000);
+      expect(has('claude-log'), isTrue);
+
+      await File('${root.path}/notes/claude-log.typ').delete();
+      await _until(() => !has('claude-log'), tries: 1000);
+      expect(has('claude-log'), isFalse);
+    });
+
+    test('the open note reloads when edited outside and clean', () async {
+      await open();
+      final path = controller.note!;
+      await File('${root.path}/$path').parent.create(recursive: true);
+      await File('${root.path}/$path').writeAsString('edited elsewhere\n');
+      var notified = 0;
+      controller.addListener(() => notified++);
+      await controller.applyExternalChanges({path});
+      expect(controller.source, 'edited elsewhere\n');
+      expect(notified, greaterThan(0));
+    });
+
+    test('unsaved edits in the open note are kept', () async {
+      await open();
+      final path = controller.note!;
+      controller.edit('typing\n');
+      await File('${root.path}/$path').parent.create(recursive: true);
+      await File('${root.path}/$path').writeAsString('edited elsewhere\n');
+      await controller.applyExternalChanges({path});
+      expect(controller.source, 'typing\n');
+    });
+
+    test("the app's own save does not trigger a rescan", () async {
+      await open();
+      await controller.refreshIndex(always: true, updateStatus: false);
+      final path = controller.note!;
+      controller.edit(_note('today', 'mine'));
+      await controller.save(syncAfter: false);
+      final passes = controller.scanPasses;
+      await controller.applyExternalChanges({path});
+      expect(controller.scanPasses, passes);
+    });
+
+    test('closing the vault stops the watch', () async {
+      await open(watch: true);
+      expect(controller.watchingVault, isTrue);
+      controller.close('closed');
+      expect(controller.watchingVault, isFalse);
+    });
+  });
+}
