@@ -484,13 +484,8 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                   ],
                 ),
               ),
-            if (_searchPending)
-              const Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: LinearProgressIndicator(),
-              ),
+            // No second bar here: pending work shows once, as the 2 px bar
+            // under the chips (or the "Searching…" row on an empty list).
           ],
         ),
         KnowledgeView.problems => _problems(),
