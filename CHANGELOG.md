@@ -3,15 +3,26 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.38.7+213
 
 ### Added
 
 - Digitisation (Settings > Extensions > Built in, off by default): scan paper into collections. On a phone the camera finds the page and outlines it live, takes it when it holds still, and flattens it; drag the corners if the outline is wrong. Desktops import photos. Each scan keeps the photo as taken and the flat colour page; a black-and-white view (contrast and gamma) helps reading faint pencil. Loan-form collections are read on the lab PC (tylog-form-ocr `scan-watch`) and checked in TyLog's Review screen; reviewed scans go to the lab archive as text only. Use it in its own vault (an Archive vault synced to the PC by P2P), so photos stay off the cloud.
+- Screenshots from every device go to one inbox (Nextcloud `InstantUpload/Screenshots/<yyyy>/<MM>/`). Each desktop TyLog (macOS, Windows, Linux) checks the OS's own screenshot folder every 2 minutes and sends new shots there; OS screenshot settings are not changed. The PC set as screenshots host in `ai.json` pulls the inbox with the vault's Nextcloud login and processes it, so the Mac no longer has to be awake.
+- Notes written into the vault by other tools (agent work logs, the screenshot pipeline, a file manager) show up about 1.5 s later while the desktop app is open. The open note reloads if it has no unsaved edits. Android vaults in shared storage rescan when the app comes back to the front.
+- Incoming lists agent memory decisions that wait for you, with accept and retract buttons.
+- Mermaid: `subgraph` (drawn as titled frames on the board) and `A & B --> C`.
 
 ### Changed
 
 - New app icon, Three muses: a round head with three curved limbs (Mneme remembers, Melete reflects, Aoide creates). Thicker limbs and a ring around the head keep it readable at small sizes; the Android adaptive and themed icons now fit inside the launcher's safe zone instead of being cut at the edges. The story behind the name and logo: `docs/brand/name-and-logo.md`.
+- Entity pages are compact: title and kind in the app bar, one scrolling chip row (Details, Part of, Contains, Mentioned, Timeline, menu), and linked references open from the Mentioned chip, so the page text gets most of the screen.
+- Settings > Extensions lists every installed pack (also personal ones such as Meu português), and OpenLabTwin is an optional built-in extension. The `/pt` commands show only in vaults that have Meu português.
+
+### Fixed
+
+- GitHub sign-in in Extensions: the code dialog stays open until GitHub accepts the code, and "Copy and open GitHub" copies the code before the browser opens.
+- The Connect Nextcloud menu no longer overflows its dialog on a phone.
 
 ## 0.38.6+212
 
