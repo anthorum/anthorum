@@ -7,6 +7,11 @@ import 'storage.dart';
 /// the vault agrees.
 const optionalBuiltInExtensions = {'olt': 'OpenLabTwin'};
 
+/// Built-in commands that belong to a personal pack: they show only once the
+/// vault has that pack's module record (Meu português, written by
+/// `tool/phrase_notes.py`; EXT.6).
+const builtInExtensionPacks = {'pt': 'my-portuguese'};
+
 const extensionSettingsPath = '_system/settings/extensions.json';
 
 /// The vault's choice for each optional built-in extension. An extension the

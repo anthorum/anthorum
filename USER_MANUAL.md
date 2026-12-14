@@ -144,7 +144,7 @@ Write a loan the way you'd say it, with `/loan` before the items: `- 17:38 stude
 
 ### Short commands from extensions
 
-Outside a task, `/` also offers the commands of your extensions, each with a line of help: `/loan` (OpenLabTwin, when switched on), `/bug`, `/featurerequest` and `/feature` (GitHub issues), and `/pt`, `/pt-audio`, `/pt-ask`, `/pt-ask-audio` (Meu português, they write the `#pt` tags). Picking one writes its text into the line. Settings > Extensions > Short commands lists every command with an example.
+Outside a task, `/` also offers the commands of your extensions, each with a line of help: `/loan` (OpenLabTwin, when switched on), `/bug`, `/featurerequest` and `/feature` (GitHub issues), and `/pt`, `/pt-audio`, `/pt-ask`, `/pt-ask-audio` (Meu português, once it is installed; they write the `#pt` tags). Picking one writes its text into the line. Settings > Extensions > Short commands lists every command with an example.
 
 For GitHub issues, name the project and pick `/bug` or `/featurerequest` (`/feature` for short): `TyLog /bug crash when saving a table` becomes `TyLog @fixit crash when saving a table`, an issue card on TyLog's board that Send to GitHub files with the `bug` label (`enhancement` for feature requests).
 

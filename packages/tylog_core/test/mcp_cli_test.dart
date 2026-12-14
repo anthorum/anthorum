@@ -512,6 +512,9 @@ void main() {
         isNot(contains('loan')),
       );
       await writeExtensionChoice(LocalVaultStorage(vault), 'olt', true);
+      await LocalVaultStorage(
+        vault,
+      ).writeText(moduleRecordPath('my-portuguese'), '{}');
       final rows = await commands(3);
       expect(rows.first, {
         'name': 'loan',

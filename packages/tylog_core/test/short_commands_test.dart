@@ -119,6 +119,7 @@ void main() {
       );
       await installModule(storage, parsed, DateTime.utc(2026, 12, 11));
       await writeExtensionChoice(storage, 'olt', true);
+      await storage.writeText(moduleRecordPath('my-portuguese'), '{}');
       final commands = await loadShortCommands(storage);
       expect(commands.map((c) => c.name), [
         'loan',
@@ -150,6 +151,9 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('short_commands_');
     addTearDown(() => dir.delete(recursive: true));
     await writeExtensionChoice(LocalVaultStorage(dir), 'olt', true);
+    await LocalVaultStorage(
+      dir,
+    ).writeText(moduleRecordPath('my-portuguese'), '{}');
     expect(
       (await loadShortCommands(LocalVaultStorage(dir))).length,
       builtInShortCommands.length,
@@ -172,7 +176,7 @@ void main() {
     );
     var names = (await loadShortCommands(storage)).map((c) => c.name);
     expect(names, isNot(contains('loan')));
-    expect(names, contains('pt'));
+    expect(names, contains('bug'));
     expect(await extensionEnabled(storage, 'olt'), isFalse);
     expect(await extensionEnabled(storage, 'github'), isTrue);
 
@@ -187,5 +191,19 @@ void main() {
       (await loadShortCommands(storage)).map((c) => c.name),
       isNot(contains('loan')),
     );
+  });
+
+  test('/pt commands show only with the Meu português pack (EXT.6)', () async {
+    final dir = await Directory.systemTemp.createTemp('short_commands_');
+    addTearDown(() => dir.delete(recursive: true));
+    final storage = LocalVaultStorage(dir);
+    var names = (await loadShortCommands(storage)).map((c) => c.name);
+    expect(names.where((n) => n.startsWith('pt')), isEmpty);
+    await storage.writeText(
+      moduleRecordPath('my-portuguese'),
+      jsonEncode({'id': 'my-portuguese', 'name': 'Meu português'}),
+    );
+    names = (await loadShortCommands(storage)).map((c) => c.name);
+    expect(names, containsAll(['pt', 'pt-audio', 'pt-ask', 'pt-ask-audio']));
   });
 }
