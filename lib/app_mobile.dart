@@ -2503,10 +2503,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           } catch (_) {}
         }
         String? xdgPictures;
+        String? xfceDir;
         if (Platform.isLinux) {
           try {
             xdgPictures = xdgPicturesDir(
               await File('$home/.config/user-dirs.dirs').readAsString(),
+            );
+          } catch (_) {}
+          try {
+            xfceDir = xfceScreenshotDir(
+              await File(
+                '$home/.config/xfce4/xfce4-screenshooter',
+              ).readAsString(),
             );
           } catch (_) {}
         }
@@ -2515,6 +2523,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           os: Platform.operatingSystem,
           macLocation: macLocation,
           xdgPictures: xdgPictures,
+          xfceDir: xfceDir,
         ).where((s) => !s.dir.absolute.path.startsWith(inbox)).toList();
         final sent = await sendOwnScreenshots(
           config: login,

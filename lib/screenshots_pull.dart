@@ -264,16 +264,29 @@ bool _namedLikeScreenshot(String name) {
 ///   home folder (xfce4-screenshooter on MX Linux, Flameshot), where only
 ///   screenshot-named files count. [xdgPictures] is `XDG_PICTURES_DIR` from
 ///   `~/.config/user-dirs.dirs`, which a localised desktop renames.
+///   [xfceDir] is xfce4-screenshooter's `screenshot_dir`, a URI such as
+///   `file:///home/c/Pictures` or the invalid `file:~/Pictures` it can
+///   write by default; both are read as folders.
 List<ScreenshotSource> nativeScreenshotSources(
   String home, {
   required String os,
   String? macLocation,
   String? xdgPictures,
+  String? xfceDir,
 }) {
   Directory dir(String path) =>
       Directory(path.replaceAll('/', Platform.pathSeparator));
   String expand(String path) {
     var p = path.trim();
+    if (p.startsWith('file://')) {
+      try {
+        p = Uri.parse(p).toFilePath(windows: false);
+      } catch (_) {
+        p = Uri.decodeFull(p.substring('file://'.length));
+      }
+    } else if (p.startsWith('file:')) {
+      p = p.substring('file:'.length);
+    }
     if (p.startsWith('~')) p = '$home${p.substring(1)}';
     if (p.startsWith(r'$HOME')) p = '$home${p.substring(5)}';
     return p;
@@ -290,12 +303,14 @@ List<ScreenshotSource> nativeScreenshotSources(
       ];
     case 'linux':
       final pictures = {
+        if (xfceDir != null && expand(xfceDir).isNotEmpty) expand(xfceDir),
         if (xdgPictures != null && expand(xdgPictures).isNotEmpty)
           expand(xdgPictures),
         '$home/Pictures',
       };
       return [
-        for (final p in pictures) (dir: dir('$p/Screenshots'), namedOnly: false),
+        for (final p in pictures)
+          (dir: dir('$p/Screenshots'), namedOnly: false),
         for (final p in pictures) (dir: dir(p), namedOnly: true),
         (dir: dir(home), namedOnly: true),
       ];
@@ -312,6 +327,13 @@ String? xdgPicturesDir(String userDirs) => RegExp(
   r'^XDG_PICTURES_DIR="([^"]*)"',
   multiLine: true,
 ).firstMatch(userDirs)?.group(1);
+
+/// xfce4-screenshooter's `screenshot_dir` from its rc file's text
+/// (`~/.config/xfce4/xfce4-screenshooter`), if set.
+String? xfceScreenshotDir(String rc) => RegExp(
+  r'^screenshot_dir=(.+)$',
+  multiLine: true,
+).firstMatch(rc)?.group(1)?.trim();
 
 /// This device's screenshots taken since [since], each with the dated path
 /// it gets in the inbox (`2026/12/<name>`, like the phone's uploads).

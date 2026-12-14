@@ -233,10 +233,7 @@ void main() {
       '2026/12/Screenshot 2026-12-14 at 09.00.00.png',
       '2026/12/Снимок экрана 2026-12-14 в 09.01.00.png',
     ]);
-    expect(
-      File('${local.path}/2026/12/holiday.png').existsSync(),
-      isFalse,
-    );
+    expect(File('${local.path}/2026/12/holiday.png').existsSync(), isFalse);
     expect(await send(), isEmpty);
   });
 
@@ -273,10 +270,40 @@ void main() {
       '/home/c true',
     ]);
     expect(
-      xdgPicturesDir('# x\nXDG_DESKTOP_DIR="\$HOME/Desktop"\n'
-          'XDG_PICTURES_DIR="\$HOME/Pictures"\n'),
+      xdgPicturesDir(
+        '# x\nXDG_DESKTOP_DIR="\$HOME/Desktop"\n'
+        'XDG_PICTURES_DIR="\$HOME/Pictures"\n',
+      ),
       r'$HOME/Pictures',
     );
+    // xfce4-screenshooter's default can be the invalid URI file:~/Pictures.
+    for (final uri in [
+      'file:~/Pictures',
+      'file:///home/c/Pictures',
+      '~/Pictures',
+    ]) {
+      final xfce = nativeScreenshotSources(
+        '/home/c',
+        os: 'linux',
+        xfceDir: uri,
+      );
+      expect(xfce.map((s) => '${path(s)} ${s.namedOnly}'), [
+        '/home/c/Pictures/Screenshots false',
+        '/home/c/Pictures true',
+        '/home/c true',
+      ], reason: uri);
+    }
+    final shots = nativeScreenshotSources(
+      '/home/c',
+      os: 'linux',
+      xfceDir: 'file:///home/c/My%20Shots',
+    );
+    expect(path(shots.first), '/home/c/My Shots/Screenshots');
+    expect(
+      xfceScreenshotDir('[General]\nscreenshot_dir=file:~/Pictures\n'),
+      'file:~/Pictures',
+    );
+    expect(xfceScreenshotDir('[General]\naction=1\n'), isNull);
   });
 
   test('host and cut-off helpers', () {

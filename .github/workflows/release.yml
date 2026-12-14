@@ -129,8 +129,14 @@ jobs:
           mkdir -p AppDir
           cp -r build/linux/x64/release/bundle/. AppDir/
           ln -s tylog AppDir/AppRun
-          printf '[Desktop Entry]\nName=TyLog\nExec=tylog\nIcon=tylog\nType=Application\nCategories=Office;\n' > AppDir/tylog.desktop
-          cp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png AppDir/tylog.png
+          # The runner sets the program name (WM_CLASS) to the application ID,
+          # so the desktop entry and icon use it too and docks match the window.
+          printf '[Desktop Entry]\nName=TyLog\nComment=Local-first journal and research notes\nExec=tylog\nIcon=org.tylog.tylog\nType=Application\nCategories=Office;\nStartupWMClass=org.tylog.tylog\n' > AppDir/org.tylog.tylog.desktop
+          mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
+          cp AppDir/org.tylog.tylog.desktop AppDir/usr/share/applications/
+          cp linux/runner/resources/tylog.png AppDir/org.tylog.tylog.png
+          cp linux/runner/resources/tylog.png AppDir/usr/share/icons/hicolor/256x256/apps/org.tylog.tylog.png
+          ln -s org.tylog.tylog.png AppDir/.DirIcon
           curl -fL --retry 5 --retry-all-errors -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
           chmod +x appimagetool
