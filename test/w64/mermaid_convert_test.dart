@@ -93,10 +93,10 @@ void main() {
   });
 
   testWidgets('a fence the parser refuses names its line and writes nothing', (tester) async {
-    const bad = '= Notes\n\n```mermaid\ngraph TD\nsubgraph X\nA --> B\nend\n```\n\nNext.\n';
+    const bad = '= Notes\n\n```mermaid\ngraph TD\nA --> B\nend\n```\n\nNext.\n';
     final e = await pump(tester, bad);
     await convert(tester, () => find.textContaining('Mermaid line').evaluate().isNotEmpty);
-    expect(find.text('Mermaid line 2: subgraph X'), findsOneWidget);
+    expect(find.text('Mermaid line 3: end'), findsOneWidget);
     expect(await boards(tester), isEmpty);
     expect(e.saved, isEmpty);
     expect(e.controller.document.toSource(), bad);

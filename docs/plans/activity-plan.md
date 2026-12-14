@@ -3420,7 +3420,7 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [ ] DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
 - [ ] DL.10 mind maps on both sides of the root (half the height, readable in print)
 - [x] DL.11 user journey (`journey`): `parseMermaidJourney` (title, sections, `task: score: actors`), `journeyBoard` (section frames side by side, step height by score, colour red→green via card `color`, now also tinted on the whiteboard by `cardTint`), layout rules in CI, frame `diagram_journey`; compact print never cuts through a frame
-- [ ] DL.6 `subgraph` and `A & B` are refused by the parser
+- [x] DL.6 `subgraph` and `A & B` (2026-12-14): `A & B --> C & D` links every node on the left to every one on the right, also inside chains. `subgraph id [Title]` / `subgraph "Title"` / nested subgraphs parse into `MermaidDiagram.groups` (a node belongs to the first subgraph that closes around it, as in Mermaid; `direction` inside a subgraph is skipped; a line to a subgraph goes to its first node, from one leaves its last). `layoutLayerGroups` (`group_layout.dart`) lays each group out on its own and places it as one box in its parent, so a frame never covers another card or frame; lines leave a group through ports on its border. Cards carry `frame`; frames print, and a print block that cuts a wide group still shows its title. Rules in CI (`flow_sync_groups`, `flow_thesis_nested_lr`, TD/BT/LR/RL)
 - [ ] DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
 
 

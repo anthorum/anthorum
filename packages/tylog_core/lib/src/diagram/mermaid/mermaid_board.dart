@@ -1,4 +1,5 @@
 import '../../board.dart';
+import '../group_layout.dart';
 import '../layers_layout.dart';
 import '../edge_style.dart';
 import 'flowchart.dart';
@@ -35,18 +36,51 @@ Board mermaidBoard(
     }
     sizes[node.id] = (w, h);
   }
-  final layout = layoutLayersRouted(
-    diagram.nodes.map((node) => node.id).toList(),
-    diagram.edges.map((edge) => (edge.from, edge.to)).toList(),
-    sizes,
-    horizontal: diagram.direction == 'LR' || diagram.direction == 'RL',
-    reverse: diagram.direction == 'BT' || diagram.direction == 'RL',
-  );
+  final ids = diagram.nodes.map((node) => node.id).toList();
+  final pairs = diagram.edges.map((edge) => (edge.from, edge.to)).toList();
+  final horizontal = diagram.direction == 'LR' || diagram.direction == 'RL';
+  final reverse = diagram.direction == 'BT' || diagram.direction == 'RL';
+  final groupOf = {
+    for (final group in diagram.groups)
+      for (final node in group.nodes) node: group.id,
+  };
+  final LayeredLayout layout;
+  var frames = const <String, GroupFrame>{};
+  if (diagram.groups.isEmpty) {
+    layout = layoutLayersRouted(
+      ids,
+      pairs,
+      sizes,
+      horizontal: horizontal,
+      reverse: reverse,
+    );
+  } else {
+    final grouped = layoutLayerGroups(
+      ids,
+      pairs,
+      sizes,
+      groupParent: {for (final g in diagram.groups) g.id: g.parent},
+      groupOf: groupOf,
+      titleWidths: {
+        for (final g in diagram.groups) g.id: 8.0 * g.title.length + 32,
+      },
+      horizontal: horizontal,
+      reverse: reverse,
+    );
+    layout = LayeredLayout(grouped.positions, grouped.via);
+    frames = grouped.frames;
+  }
   final positions = layout.positions;
   return Board(
     id: id,
     title: title,
     layout: 'free',
+    // Parents before the groups nested in them, so they draw underneath.
+    frames: [
+      for (final g in diagram.groups)
+        if (frames[g.id] case final f?)
+          BoardFrame(id: g.id, title: g.title, x: f.x, y: f.y, w: f.w, h: f.h),
+    ],
     cards: [
       for (final node in diagram.nodes)
         BoardCard(
@@ -57,6 +91,7 @@ Board mermaidBoard(
           y: positions[node.id]!.y,
           w: sizes[node.id]!.$1,
           h: sizes[node.id]!.$2,
+          frame: groupOf[node.id],
           extra: isEr
               ? {'rows': diagram.members[node.id] ?? <String>[], 'sections': []}
               : {

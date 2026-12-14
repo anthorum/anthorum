@@ -5,6 +5,7 @@ export 'src/article_links.dart';
 export 'src/board.dart';
 export 'src/diagram/edge_style.dart';
 export 'src/diagram/layers_layout.dart';
+export 'src/diagram/group_layout.dart';
 export 'src/diagram/board_print.dart';
 export 'src/diagram/board_source.dart';
 export 'src/diagram/uml.dart';

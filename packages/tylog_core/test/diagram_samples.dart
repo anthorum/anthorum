@@ -49,6 +49,36 @@ flowchart TD
   Test --> Release[Release]
   P2 --> Release
 ''',
+  'flow_sync_groups': '''
+flowchart TD
+  Edit[Edit note] --> Save[Autosave]
+  subgraph Phone
+    Save --> Outbox[Queue upload]
+  end
+  subgraph Server [Nextcloud]
+    Inbox[Receive file] --> Store[Store version]
+  end
+  Outbox --> Inbox
+  Store --> Notify[Notify other devices]
+  subgraph Laptop
+    Pull[Pull change] --> Merge{Conflict?}
+    Merge -->|No| Show[Show note]
+    Merge -->|Yes| Ask[Ask which to keep]
+  end
+  Notify --> Pull
+''',
+  'flow_thesis_nested_lr': '''
+flowchart LR
+  Sources[Read sources] --> Intro & Method
+  subgraph Thesis [Thesis chapters]
+    direction LR
+    subgraph Draft
+      Intro[Introduction] & Method[Method] --> Review[Supervisor review]
+    end
+    Review --> Final[Final text]
+  end
+  Final --> Submit([Submit])
+''',
 };
 
 /// The FlowGroove "Waiting for the host" loop: two opposite arrows.
