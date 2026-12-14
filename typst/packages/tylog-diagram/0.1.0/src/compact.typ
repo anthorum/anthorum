@@ -69,10 +69,11 @@
         }
       }
     }
-    // Frames that lie in the block show whole.
+    // Frames in the block show whole across; a frame the block cuts (a
+    // group wider than a page) still shows its borders and title.
     for f in frames {
       let (a, z) = fspan(f)
-      if a >= u0 - 1 and z <= u1 + 1 {
+      if a < u1 and z > u0 {
         let (c, d) = if down { (f.x, f.x + f.w) } else { (f.y, f.y + f.h) }
         v0 = calc.min(v0, c)
         v1 = calc.max(v1, d)

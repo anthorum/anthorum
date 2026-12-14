@@ -12,8 +12,15 @@ import '../tree_layout.dart';
 
 /// Ranks of [ids] (top = 0). A back edge of a cycle is turned around, so
 /// `a -> b -> a` gives a = 0, b = 1.
-Map<String, int> assignLayers(List<String> ids, List<(String, String)> edges) {
-  final graph = _Graph(ids, edges);
+///
+/// Nodes in [last] (sinks, such as the exits of a group) all go on the
+/// bottom rank.
+Map<String, int> assignLayers(
+  List<String> ids,
+  List<(String, String)> edges, {
+  Set<String> last = const {},
+}) {
+  final graph = _Graph(ids, edges, last: last);
   return {for (final id in graph.nodes) id: graph.rank[id]!};
 }
 
@@ -77,8 +84,9 @@ LayeredLayout layoutLayersRouted(
   bool horizontal = false,
   bool reverse = false,
   int maxPerLayer = 12,
+  Set<String> last = const {},
 }) {
-  final graph = _Graph(ids, edges);
+  final graph = _Graph(ids, edges, last: last);
   final layered = _Layered(graph, sizes, gapX, gapY, horizontal);
   layered.place();
 
@@ -202,6 +210,7 @@ class _Graph {
     List<String> ids,
     List<(String, String)> edgeList, {
     Map<String, int>? ranks,
+    Set<String> last = const {},
   }) {
     final seen = <String>{};
     for (final id in ids) {
@@ -287,6 +296,16 @@ class _Graph {
     for (final node in post.reversed) {
       for (final target in down[node]!) {
         if (rank[node]! + 1 > rank[target]!) rank[target] = rank[node]! + 1;
+      }
+    }
+    final sinks = [
+      for (final id in nodes)
+        if (last.contains(id) && down[id]!.isEmpty) id,
+    ];
+    if (sinks.isNotEmpty) {
+      final bottom = rank.values.reduce((a, b) => a > b ? a : b);
+      for (final id in sinks) {
+        rank[id] = bottom;
       }
     }
   }

@@ -217,6 +217,21 @@ void mainDiagramsInNotes() {
       );
     });
 
+    test('subgraphs print as frames, in a note too', () async {
+      final groups = mermaidBoard(
+        parseMermaid(flowchartSamples['flow_sync_groups']!),
+      );
+      expect(groups.frames, hasLength(3));
+      await _compile(
+        boardTypstSource(boardDiagramData(groups, titleOf: _titleOf)),
+      );
+      await _compile(
+        withMermaidDrawings(
+          '= Note\n\n```mermaid\n${flowchartSamples['flow_thesis_nested_lr']}```\n',
+        ),
+      );
+    });
+
     test('a family fence draws that person\'s family tree', () async {
       NoteRef person(String id, Map<String, Object?> properties) => NoteRef(
         id: id,
