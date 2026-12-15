@@ -292,7 +292,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('New'));
       await tester.pumpAndSettle();
-      expect(find.text('New entity'), findsOneWidget);
+      expect(find.text('New person or place'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(AlertDialog),
@@ -1781,7 +1781,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('kind registry fields drive the New entity dialog', (
+  testWidgets('kind registry fields drive the New person or place dialog', (
     tester,
   ) async {
     final home = await _mount(tester, _GatedStorage());

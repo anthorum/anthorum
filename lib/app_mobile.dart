@@ -3039,7 +3039,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 tile(
                   _ShellAction.newEntity,
                   Icons.person_add_alt,
-                  'New entity',
+                  'New person or place',
                 ),
                 if (workspace.shows(Surface.moreNewDocument))
                   tile(
@@ -3107,25 +3107,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ],
                 // Repairs and Small models live in this sheet; Today only
                 // links it on days with incoming items (FR device pass).
-                if (vault != null)
+                if (vault != null && workspace.shows(Surface.moreReview))
                   tile(
                     _ShellAction.review,
                     Icons.rate_review_outlined,
                     'Review',
                   ),
-                if (vault != null)
+                if (vault != null && workspace.shows(Surface.moreProcessing))
                   tile(
                     _ShellAction.processing,
                     Icons.hourglass_top,
                     'Processing',
                   ),
-                // Problems left Search's menu when Search joined Library.
-                if (vault != null)
-                  tile(
-                    _ShellAction.problems,
-                    Icons.report_problem_outlined,
-                    'Problems',
-                  ),
+                // Problems live in Settings > Maintenance (persona audit
+                // F-020: one place, fewer More entries).
               ],
             ),
           ],
@@ -3272,8 +3267,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await _showProcessing();
       case _ShellAction.review:
         await _showEnrichIncoming();
-      case _ShellAction.problems:
-        await _showKnowledge(initialView: KnowledgeView.problems);
     }
   }
 
@@ -4002,7 +3995,6 @@ enum _ShellAction {
   backlinks,
   settings,
   review,
-  problems,
 }
 
 List<String> _csvValues(String value) =>

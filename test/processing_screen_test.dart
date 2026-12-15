@@ -569,6 +569,9 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byTooltip('Processing · 1'), findsNothing);
+    // More lists Processing with AI helpers on; the badge shows it anyway.
+    home.workspace.enabledExtensions.value = {'ai'};
+    await tester.pumpAndSettle();
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Processing'));

@@ -68,7 +68,7 @@ void main() {
     expect(find.text('Entities'), findsNothing);
     // …and their contents live in the default Notes list.
     expect(find.text('New note'), findsNothing);
-    expect(find.text('New entity'), findsNothing);
+    expect(find.text('New person or place'), findsNothing);
     expect(find.text('plain-note'), findsOneWidget);
     expect(find.text('the-project'), findsOneWidget);
     expect(find.text('ilya'), findsOneWidget);
@@ -100,7 +100,7 @@ void main() {
   testWidgets('empty Notes keeps note and entity creation', (tester) async {
     await tester.pumpWidget(surface(empty: true));
     expect(find.text('New note'), findsOneWidget);
-    expect(find.text('New entity'), findsOneWidget);
+    expect(find.text('New person or place'), findsOneWidget);
     expect(find.text('No notes yet'), findsOneWidget);
   });
 
