@@ -646,6 +646,9 @@ void main() {
   testWidgets('mounts and reads a versioned bot vault without changing it', (
     tester,
   ) async {
+    // Room for the built-in switches above the mounts (News desk).
+    tester.view.physicalSize = const Size(2400, 3000);
+    addTearDown(tester.view.reset);
     late Directory root;
     late Directory bot;
     late WorkspaceController workspace;
@@ -718,6 +721,9 @@ void main() {
   });
 
   testWidgets('reviews a bot draft and returns a decision', (tester) async {
+    // Room for the built-in switches above the mounts (News desk).
+    tester.view.physicalSize = const Size(2400, 3000);
+    addTearDown(tester.view.reset);
     late Directory root;
     late Directory bot;
     late WorkspaceController workspace;
@@ -971,6 +977,9 @@ void main() {
   testWidgets('adds and removes a folder, showing its indexed notes', (
     tester,
   ) async {
+    // Room for the built-in switches above the mounts (News desk).
+    tester.view.physicalSize = const Size(2400, 3000);
+    addTearDown(tester.view.reset);
     late Directory root;
     late Directory external;
     late File settings;

@@ -13,6 +13,7 @@ import 'package:tylog/widgets/settings/github_sign_in.dart';
 import 'package:tylog/widgets/settings/settings_page.dart';
 import 'package:tylog/widgets/settings/sync_storage_page.dart';
 import 'package:tylog/widgets/settings_sheet.dart';
+import 'package:tylog/widgets/update_available_dialog.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -90,8 +91,7 @@ class _PendingAuth extends GitHubAuth {
   Future<String> pollForToken(
     DeviceCodeResponse code, {
     bool Function()? isCancelled,
-  }) =>
-      Completer<String>().future;
+  }) => Completer<String>().future;
 }
 
 Future<void> _pump(
@@ -108,14 +108,19 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-void _expectFrame(WidgetTester tester, String frame, Brightness brightness) {
+void _expectFrame(
+  WidgetTester tester,
+  String frame,
+  Brightness brightness, {
+  String cancel = 'Cancel',
+}) {
   final result = compareScreen(
     tester,
     frameDigest(_spec(frame, brightness)),
     brightness: brightness,
     knownDrift: _drift(frame),
     // Cancel sits left of the dialog's main action on the same row.
-    unordered: const {'Cancel'},
+    unordered: {cancel},
   );
   expect(result.ok, isTrue, reason: result.toString());
 }
@@ -158,6 +163,40 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       _expectFrame(tester, 'view_name_dialog', brightness);
+    });
+
+    testWidgets('update_available_dialog ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        brightness,
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => showDialog<bool>(
+                  context: context,
+                  builder: (_) => const UpdateAvailableDialog(
+                    version: '0.39.0',
+                    notes: 'Android checks GitHub for new versions itself.',
+                    action: 'Install',
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      _expectFrame(
+        tester,
+        'update_available_dialog',
+        brightness,
+        cancel: 'Later',
+      );
     });
 
     testWidgets('nextcloud_connect ${brightness.name} frame', (tester) async {

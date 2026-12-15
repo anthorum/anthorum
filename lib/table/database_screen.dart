@@ -85,9 +85,13 @@ class DatabaseScreen extends StatefulWidget {
     this.leading,
     this.pickRelation,
     this.diagram,
+    this.recordActions,
   });
 
   final DatabaseDiagram? diagram;
+
+  /// Extra controls in a record's peek (News desk decisions).
+  final RecordActions? recordActions;
   final DatabaseController controller;
   final String title;
   final String kind;
@@ -223,6 +227,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           onOpenPath: widget.onOpenPath,
           onOpenUrl: widget.onOpenUrl,
           pickRelation: widget.pickRelation,
+          recordActions: widget.recordActions,
         ),
       );
     } else if (_panelRow == null) {
@@ -354,7 +359,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     try {
       final kinds = [if (widget.kind.isNotEmpty) widget.kind];
       final data = _c.data;
-      final notes = {for (final n in d.index?.notes ?? const <NoteRef>[]) n.path: n};
+      final notes = {
+        for (final n in d.index?.notes ?? const <NoteRef>[]) n.path: n,
+      };
       final drawn = choice == 'schema'
           ? erSchemaBoard(d.ontology, kinds)
           : erInstanceBoard([
@@ -376,7 +383,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       await writeBoard(d.storage, board);
       if (!mounted) return;
       if (choice != 'schema' && _c.rows.length > kDiagramMaxRows) {
-        showSnack(context, 'Drew the first $kDiagramMaxRows of ${_c.rows.length} rows. Filter the table to pick others.');
+        showSnack(
+          context,
+          'Drew the first $kDiagramMaxRows of ${_c.rows.length} rows. Filter the table to pick others.',
+        );
       }
       if (d.onOpenBoard != null) {
         d.onOpenBoard!(context, board);
@@ -1020,6 +1030,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                     snackContext: context,
                     onOpenUrl: widget.onOpenUrl,
                     pickRelation: widget.pickRelation,
+                    recordActions: widget.recordActions,
                     onClose: (path) => unawaited(_closePanel(path)),
                   ),
                 ),
@@ -1098,10 +1109,10 @@ class _DiagramSheetState extends State<_DiagramSheet> {
             RadioListTile<String>(
               value: 'rows',
               secondary: const Icon(Icons.table_rows),
-              title: const Text('These rows: the records in this view and their links'),
-              subtitle: Text(
-                '${widget.rows} cards and the links between them',
+              title: const Text(
+                'These rows: the records in this view and their links',
               ),
+              subtitle: Text('${widget.rows} cards and the links between them'),
             ),
           ],
         ),

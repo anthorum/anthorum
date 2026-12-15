@@ -64,6 +64,19 @@
     },
     {
      "t": "tile",
+     "name": "News desk",
+     "lead": "newspaper_outlined",
+     "title": "News desk",
+     "sub": "Decide a news bot's drafts and channels",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
      "lead": "keyboard_outlined",
      "title": "Short commands",
      "sub": "What / offers in a note, per extension"

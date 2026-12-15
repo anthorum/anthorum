@@ -6,6 +6,7 @@ import 'package:typst_flutter/typst_flutter.dart' as p2p;
 import 'package:path_provider/path_provider.dart';
 import 'p2p_snapshot.dart';
 import '../app_version.dart';
+import '../constants.dart';
 import '../ds/app_tile.dart';
 import '../settings_sheet.dart';
 import 'p2p_scratch_page.dart';
@@ -21,6 +22,7 @@ class AboutPage extends StatefulWidget {
 class _AboutPageState extends State<AboutPage> {
   int taps = 0;
   bool developer = false;
+  bool? autoUpdate;
   static const enabled = bool.fromEnvironment('P2P_HARNESS');
 
   Future<void> unlock() async {
@@ -106,6 +108,19 @@ class _AboutPageState extends State<AboutPage> {
             icon: const Icon(Icons.open_in_new),
             onPressed: openP2p,
           ),
+        ),
+      if (widget.settings.onAutoUpdateChanged case final onChanged?)
+        SwitchListTile(
+          key: const ValueKey('about-auto-update'),
+          secondary: const Icon(Icons.new_releases_outlined, size: kIcon),
+          contentPadding: const EdgeInsets.symmetric(horizontal: kSpace8),
+          title: const Text('Update automatically'),
+          subtitle: const Text('Look for a new version once a day'),
+          value: autoUpdate ?? widget.settings.autoUpdate,
+          onChanged: (value) {
+            setState(() => autoUpdate = value);
+            onChanged(value);
+          },
         ),
       if (widget.settings.onCheckForUpdates case final onTap?)
         AppTile(

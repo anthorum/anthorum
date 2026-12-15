@@ -6,6 +6,7 @@ import 'review_queue.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
+
 import 'package:tylog_core/tylog_core.dart'
     show
         EnrichArticleTag,
@@ -14,10 +15,14 @@ import 'package:tylog_core/tylog_core.dart'
         partOfTargets,
         partOfValue,
         partOfWritesLinks;
+
 import 'namespace_migration.dart';
+
 import 'dart:async';
+
 import 'widgets/app_icons.dart';
 import 'calendar_feeds.dart';
+
 import 'dart:ui' show AppExitResponse;
 import 'dart:convert';
 import 'dart:io';
@@ -32,7 +37,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
 import 'diagnostics/app_log.dart';
+
 import 'package:typst_flutter/typst_flutter.dart';
 import 'package:tylog_audio/tylog_audio.dart'
     show audioDurationMs, peaksFromWav;
@@ -48,7 +55,9 @@ import 'package:tylog_core/table.dart'
         tableReadOnlyPath,
         typstCellText,
         typstCellWrapper;
+
 import 'table/typed_property.dart';
+
 import 'package:tylog_core/tylog_core.dart'
     show
         Decision,
@@ -95,6 +104,9 @@ import 'atlas_views.dart';
 import 'knowledge_screen.dart';
 import 'scan/scan_camera.dart';
 import 'scan/scan_screens.dart';
+import 'news/news_desk_actions.dart';
+import 'package:tylog_core/tylog_core.dart'
+    show channelKind, newsDeskViews, newsItemKind;
 import 'saved_searches.dart';
 import 'favorites.dart';
 import 'markdown_article_import.dart';
@@ -114,7 +126,9 @@ import 'nextcloud_sync.dart';
 import 'p2p/p2p_service.dart';
 import 'widgets/settings/devices_page.dart';
 import 'nextcloud_sync/conflict_choice.dart';
+
 import 'package:tylog_core/validation.dart';
+
 import 'platform_file_actions.dart';
 import 'processing_jobs.dart';
 import 'widgets/processing_screen.dart';
@@ -122,6 +136,7 @@ import 'pdf/pdf_reader_screen.dart';
 import 'pdf/paper_link.dart';
 import 'report.dart';
 import 'repo_map_service.dart';
+
 import 'package:tylog_core/tylog_core.dart'
     show
         AgentFact,
@@ -136,6 +151,7 @@ import 'package:tylog_core/tylog_core.dart'
         readFactRecords,
         recordFactDecision,
         withMermaidDrawings;
+
 import 'widgets/repo_map_view.dart';
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
@@ -146,7 +162,9 @@ import 'rich_editor/divider_spec.dart';
 import 'rich_editor/block_palette.dart';
 import 'image_crop.dart';
 import 'scanner.dart';
+
 import 'package:tylog_core/search_index.dart';
+
 import 'table/create_table.dart';
 import 'table/entity_table_source.dart'
     show EntityTableSource, installedPackPaths;
@@ -179,7 +197,9 @@ import 'github/send_issue.dart';
 import 'widgets/kind_icon_picker.dart';
 import 'widgets/enrich_review.dart';
 import 'widgets/format_fix_dialog.dart';
+
 import 'package:tylog_core/page_format.dart';
+
 import 'widgets/linked_references.dart';
 import 'widgets/entity_timeline.dart';
 import 'widgets/entity_relationships.dart';
@@ -196,6 +216,7 @@ import 'audio/processing_policy.dart';
 import 'audio/transcript_jobs.dart';
 import 'module_pack_io.dart';
 import 'github/module_updates.dart';
+
 import 'package:tylog_core/tylog_core.dart'
     show
         InstalledModule,
@@ -203,6 +224,7 @@ import 'package:tylog_core/tylog_core.dart'
         listInstalledModules,
         moduleProgress,
         rescheduleModule;
+
 import 'widgets/audio_inline_card.dart';
 import 'widgets/audio_note_screen.dart';
 import 'widgets/audio_shelf.dart';
@@ -217,6 +239,8 @@ import 'widgets/ds/app_tile.dart';
 import 'widgets/nextcloud_connect_dialog.dart';
 import 'widgets/snack.dart';
 import 'desktop_updater.dart' as updater;
+import 'android_updater.dart' as apk_updater;
+import 'widgets/update_available_dialog.dart';
 import 'widgets/sync_dashboard.dart';
 import 'widgets/sync_status.dart';
 import 'widgets/idea_hub.dart';
@@ -239,7 +263,7 @@ export 'widgets/sync_status.dart';
 export 'widgets/work_surface.dart'
     show TodayPage, continueReadingEligible, isTaskInTodayAgenda, isTaskOverdue;
 
-part 'app_mobile/desktop_update_flow.dart';
+part 'app_mobile/update_flow.dart';
 part 'app_mobile/enrich_flow.dart';
 part 'app_mobile/incoming_flow.dart';
 part 'app_mobile/article_links_flow.dart';
@@ -461,6 +485,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final Map<String, Future<void>> _attachTasks = {};
   final List<TyLogDatabase> _additionalDatabases = [];
   bool _exiting = false;
+
+  /// An automatic Android update check (or its dialog) is running.
+  bool _autoUpdateRunning = false;
+
+  /// This is the Android release build, which the GitHub APK updates.
+  bool _androidSelfUpdatable = false;
   Future<void>? _shutdownFuture;
   Future<void>? _databaseCloseFuture;
   final _mentionQueryCache = MentionQueryCache();
@@ -1208,8 +1238,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       (widget.startup ?? _open)().then((_) async {
         await _refreshArticleJobs();
         if (Platform.isAndroid) await _handlePendingShares();
+        if (Platform.isAndroid) unawaited(_autoCheckAndroidUpdate());
       }),
     );
+    if (Platform.isAndroid) {
+      unawaited(
+        apk_updater.androidSelfUpdatable().then(
+          (value) => _androidSelfUpdatable = value,
+        ),
+      );
+      apk_updater.onAndroidInstallFailed((message) {
+        if (mounted) showSnack(context, 'Update not installed: $message');
+      });
+    }
     // One silent update check per launch on supported self-updating desktops.
     // Skipped under `flutter test`: it would hit GitHub and leave an unawaited
     // rootBundle/HTTP load pending past teardown, wedging the asset channel for
@@ -2317,6 +2358,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         unawaited(
           AndroidTreeVaultStorage.cancelBackgroundSoon().catchError((_) {}),
         );
+        unawaited(_autoCheckAndroidUpdate());
       }
       _startCloudPolling();
       _rolloverTodayIfStale();
@@ -2691,6 +2733,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return status;
   }
 
+  /// News desk extension: the kind's database, with its saved views the
+  /// first time (docs/plans/2026-12-14-news-desk/contract.md).
+  Future<void> _openNewsDesk(String kind) async {
+    final v = vault;
+    if (v == null) return;
+    if (!await v.storage.exists(DatabaseViewStore.pathFor(kind))) {
+      final store = DatabaseViewStore(v.storage, kind);
+      await store.load();
+      await store.save(newsDeskViews(kind));
+    }
+    await _openEntityKindTable(kind);
+  }
+
+  /// The peek's decision buttons for a record a news bot keeps.
+  Widget? _newsDeskActions(BuildContext context, String path) {
+    final v = vault;
+    if (v == null || !workspace.enabledExtensions.value.contains('news')) {
+      return null;
+    }
+    final note = index?.notes.where((n) => n.path == path).firstOrNull;
+    final owner = note?.properties['owner'];
+    if (note == null ||
+        owner is! String ||
+        !{newsItemKind, channelKind}.contains(note.kind)) {
+      return null;
+    }
+    return NewsDeskActions(
+      key: ValueKey(path),
+      storage: v.storage,
+      record: note.id,
+      kind: note.kind,
+      owner: owner,
+      properties: note.properties,
+    );
+  }
+
   Future<void> _openEntityKindTable(
     String kind, {
     String? partOfId,
@@ -2883,6 +2961,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     AppIcons.scan,
                     'Digitisation',
                   ),
+                if (vault != null &&
+                    workspace.enabledExtensions.value.contains('news')) ...[
+                  tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
+                  tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
+                ],
                 // Repairs and Small models live in this sheet; Today only
                 // links it on days with incoming items (FR device pass).
                 if (vault != null)
@@ -2972,6 +3055,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _runShellAction(_ShellAction action, Widget linksPanel) async {
     switch (action) {
+      case _ShellAction.newsDesk || _ShellAction.channels:
+        await _openNewsDesk(
+          action == _ShellAction.channels ? channelKind : newsItemKind,
+        );
       case _ShellAction.digitisation:
         final v = vault;
         if (v == null) return;
@@ -3275,6 +3362,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
           onOpenPath: _openPath,
           onOpenUrl: _openUrl,
+          recordActions: _newsDeskActions,
           onNew: () => unawaited(
             _createEntity(
               initialKind: _databaseTarget!.kind,
@@ -3743,6 +3831,8 @@ bool canDeletePage(String path) =>
 
 enum _ShellAction {
   digitisation,
+  newsDesk,
+  channels,
   favorite,
   deletePage,
   namespace,
