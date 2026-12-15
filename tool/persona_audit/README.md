@@ -43,6 +43,13 @@ lenses to an OpenAI-compatible server (Unsloth Studio on the Windows PC by defau
 `night.py <serial> <out> --until 07:00` loops journeys x font sizes x personas on a phone or
 emulator and reviews each round locally; `night.md` sums it up. Nothing leaves the machines,
 so no Codex quota and no upload of screenshots.
+Both resume after a crash or reboot: `local_review.py` keeps a per-screen checkpoint
+(`.partial-<lens>.jsonl`), `night.py` marks finished steps in `<run>/.done/` and keeps the end
+time and original font scale in `state.json`, so running the same command again carries on.
+On Windows, `night_task.ps1 -Install` registers a scheduled task (at log-on and daily 21:30) that
+pauses jobs that would swap the Studio model (GPU Qwen 4 by default), starts the emulator if needed, reruns `night.py` until the night is
+done and then restores the paused jobs; its settings live in an uncommitted `night-config.ps1` beside the repo. Output goes to a
+folder per night outside the vault; findings reach the vault only after review.
 
 Layer-1 notes: phones walk the bottom bar, desktop personas the side rail; touch platforms use 48 dp / 44 pt targets, desktop the WCAG 2.2 AA 24 px. The test font draws every glyph as a full em square, so an
 overflow found there is a lead to confirm on a phone. The designer auditor is

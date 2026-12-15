@@ -98,11 +98,24 @@ def main():
     if lens == "persona":
         who = "\nThe persona file:\n" + (ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8")
     screens = [l.strip() for l in (run / "audit_set.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
+    # checkpoint: one line per reviewed screen, so a crash or reboot resumes where it stopped
+    part = run / f".partial-{persona or lens}.jsonl"
+    done = {}
+    if part.is_file():
+        for line in part.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+                done[row["screen"]] = row["findings"]
+            except (ValueError, KeyError):
+                pass  # a line cut off by the crash: that screen is reviewed again
     findings, failed, started = [], [], time.time()
     for shot in screens:  # one screen per request: small prompts suit a local model
         name = Path(shot).stem
         hier = run / "hierarchy" / f"{name}.json"
         if not hier.is_file():
+            continue
+        if name in done:
+            findings += done[name]
             continue
         user = [{"type": "text", "text":
                  f"Screen `{name}` of the TyLog phone app, 360 dp wide. Elements, top to bottom:\n"
@@ -128,15 +141,21 @@ def main():
             print(f"{name}: NOT REVIEWED: {error}", file=sys.stderr)
             failed.append(name)
             continue
+        found = [f for f in found if isinstance(f, dict)]
         for f in found:
-            if isinstance(f, dict):
-                f.setdefault("screen", name)
-                f.setdefault("screenshot", shot)
-                findings.append(f)
+            f.setdefault("screen", name)
+            f.setdefault("screenshot", shot)
+        findings += found
+        with part.open("a", encoding="utf-8") as cp:
+            cp.write(json.dumps({"screen": name, "findings": found}, ensure_ascii=False) + "\n")
+            cp.flush()
+            os.fsync(cp.fileno())
         print(f"{lens}{'/' + persona if persona else ''} {name}: {len(findings)} so far", flush=True)
     out = run / f"findings-{persona or lens}.json"
     out.write_text(json.dumps(findings, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {out} ({len(findings)} findings, {model}, {time.time() - started:.0f} s)")
+    if not failed:
+        part.unlink(missing_ok=True)
     if failed:
         sys.exit(f"{len(failed)} of {len(screens)} screens not reviewed: {', '.join(failed)}")
 
