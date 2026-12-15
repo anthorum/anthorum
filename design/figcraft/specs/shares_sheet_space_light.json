@@ -52,6 +52,12 @@
           "lead": "refresh",
           "title": "Check for updates",
           "sub": "From Ana's PC"
+         },
+         {
+          "t": "tile",
+          "lead": "add_photo_alternate_outlined",
+          "title": "Send screenshots",
+          "sub": "Ana's AI reads them, notes come back here"
          }
         ]
        }

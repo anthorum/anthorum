@@ -3726,9 +3726,10 @@ Andre (15:02): share AI settings as a package too, so mama and papa get the fami
 - [x] AIP.1 `settings/ai.json` piece in a `.tylogpack`: validated (no keys, tokens, logins or unknown fields), merged at install with each replaced value recorded, restored at uninstall unless changed by hand, upgrades take back the old version first (`packages/tylog_core/lib/src/ai_pack.dart`, `test/ai_pack_test.dart`)
 - [x] AIP.2 `tylog ai-pack` cuts servers and tasks from a vault's AI settings into a pack (`test/ai_pack_cli_test.dart`)
 - [x] AIP.3 app install: an AI setup's date picker names its servers; snack says AI settings updated
-- [ ] AIP.4 Settings > AI: "Share as setup…" sheet (pick servers and tasks) and the installed setups listed there; FigCraft frames light/dark
-- [ ] AIP.5 owner: per live share "Process their screenshots on my AI", `/tylog-drop/<share-id>` on the owner's device, recipient check, size/type caps
-- [ ] AIP.6 screenshots worker reads `_system/drops/`, writes results to `_system/drops-out/`, served back with share updates
-- [ ] AIP.7 recipient: `screenshots.via: "share:<id>"`, phone sends new screenshots on Wi-Fi and imports finished notes
-- [ ] AIP.8 device check: parent Android + Andre's PC, one screenshot end to end
+- [x] AIP.4 Settings > AI > Share as setup: sheet picks servers and tasks, builds the pack, share sheet or save dialog; installed setups show in the one Installed list; frames `settings_ai`, `ai_setup_share_sheet` (`test/design/ai_setup_frames_test.dart`)
+- [x] AIP.5 owner: share editor "Read their screenshots" (`ai_help`), `PUT /tylog-drop/<share>/<file>` for that share's recipients only, images up to 20 MB, stored in `_system/drops/` and marked for sync (`test/share_spaces_test.dart`)
+- [x] AIP.6 `tool/drop_worker.py` reads `_system/drops/` with `tasks.screenshots` and this machine's key, writes notes to `_system/drops-out/`; `GET /tylog-drop/<share>/results` serves them (`tool/test_drop_worker.py`)
+- [x] AIP.7 recipient: shared space > Shares > Send screenshots (pick images); Check for updates brings finished notes into `mine/screenshots/`
+- [ ] AIP.7b recipient sends new screenshots by itself (Android MediaStore, Wi-Fi only); audio by the same route
+- [ ] AIP.8 device check: parent Android + Andre's PC (drop_worker running), one screenshot end to end
 

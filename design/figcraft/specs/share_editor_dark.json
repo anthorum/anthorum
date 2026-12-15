@@ -82,6 +82,12 @@
             "lead": "cell_tower",
             "title": "Live updates",
             "sub": "Invite a device with a code"
+           },
+           {
+            "t": "switchrow",
+            "title": "Read their screenshots",
+            "sub": "With your AI; notes go back to them",
+            "on": false
            }
           ]
          },

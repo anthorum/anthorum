@@ -32,7 +32,7 @@ Make one: `tylog ai-pack <vault> <id> <name> <out.tylogpack>
 [--connections a,b] [--tasks screenshots,transcribe]`. Install it like any
 pack; the date picker is the confirm step and names the servers it brings.
 
-## Part 2: family AI on the owner's machine (planned, AIP.4-AIP.8)
+## Part 2: family AI on the owner's machine (built, AIP.5-AIP.7)
 
 A pack alone does not help mama and papa: their phones are not on Tailscale
 and hold no keys, so a server address of Andre's PC is unreachable for them.
@@ -49,10 +49,27 @@ so the work travels over that link instead:
 3. Results are written to `_system/drops-out/<share-id>/<recipient>/` as
    screenshot notes, never into the owner's own notes, and served back on
    the recipient's next "Check for updates" (same path as share updates).
-4. Recipient: an AI setup pack with `screenshots.via: "share:<id>"` turns on
-   sending; the phone's Screenshots inbox sends new screenshots when on
-   Wi-Fi, and imports the finished notes into their own vault.
-5. Later: audio transcription by the same route.
+4. Recipient: the shared space's Shares sheet gets "Send screenshots" once
+   live updates are joined; it picks images and sends them. "Check for
+   updates" also brings the finished notes into the space's
+   `mine/screenshots/` (kept across share updates).
+5. Later: send new screenshots automatically (Android MediaStore, Wi-Fi
+   only), and audio transcription by the same route.
 
-Tasks AIP.4-AIP.8 below. Device checks need two phones (a recipient Android
-and the owner's PC online).
+As built: the owner's switch is "Read their screenshots" in the share editor
+(`ai_help: ["screenshots"]` in `_system/shares/<id>.json`); the route is
+`PUT /tylog-drop/<share>/<file>` and `GET /tylog-drop/<share>/results`
+(`lib/p2p/vault_dav_server.dart`, `packages/tylog_core/lib/src/family_drops.dart`);
+the AI machine runs `uv run python tool/drop_worker.py --vault <vault>
+[--watch]`, which uses `tasks.screenshots` (connection and model) and this
+machine's key (`TYLOG_KEY_<ID>` or `~/.tylog/keys.json`).
+
+## Part 3: Settings > AI > Share as setup (built, AIP.4)
+
+A row on the AI page opens "Share AI setup": a name, the servers and the
+tasks, all ticked; Share builds the pack and hands it to the share sheet
+(phones) or a save dialog (desktop). Frames `settings_ai`,
+`ai_setup_share_sheet`, `share_editor`, `shares_sheet_space` (light, dark).
+
+Device checks need two devices (a recipient Android and the owner's PC
+online): AIP.8.

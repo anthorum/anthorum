@@ -21,6 +21,7 @@ extension _SharesFlow on _HomeScreenState {
           onLive: () => unawaited(
             source == null ? _joinLiveShare(space) : _checkLiveShare(),
           ),
+          onSendScreenshots: () => unawaited(_sendShareScreenshots()),
         ),
       );
       return;
@@ -256,8 +257,19 @@ extension _SharesFlow on _HomeScreenState {
       return;
     }
     final fetched = await service.fetchShare(source);
-    if (fetched.status == LiveShareStatus.updated) {
+    // Notes the owner's AI finished from screenshots sent earlier.
+    final read = fetched.status == LiveShareStatus.unavailable
+        ? const <String>[]
+        : await service.fetchShareDropResults(source);
+    if (fetched.status == LiveShareStatus.updated || read.isNotEmpty) {
       await workspace.refreshIndex(updateStatus: false, always: true);
+    }
+    if (read.isNotEmpty && mounted) {
+      showSnack(
+        context,
+        '${read.length} ${read.length == 1 ? 'screenshot' : 'screenshots'} '
+        'read by ${source.name}',
+      );
     }
     if (mounted) {
       switch (fetched.status) {
@@ -279,6 +291,37 @@ extension _SharesFlow on _HomeScreenState {
         registry.active.shareRecipients.isEmpty) {
       await _stopP2p();
     }
+  }
+
+  /// Shared space -> Send screenshots: picks images and sends them to the
+  /// owner's device, whose AI reads them (decision 0059); the notes arrive
+  /// with a later "Check for updates".
+  Future<void> _sendShareScreenshots() async {
+    final source = vaultRegistry?.active.shareSource;
+    if (source == null) return;
+    final picked = await FilePicker.pickFiles(type: FileType.image);
+    if (picked.isEmpty || !mounted) return;
+    await _startP2p(force: true);
+    final service = _p2p;
+    if (service == null || !service.running) {
+      if (mounted) showSnack(context, service?.unavailable ?? 'P2P is off');
+      return;
+    }
+    String message;
+    try {
+      final files = <(String, Uint8List)>[
+        for (final file in picked) (file.name, await file.readAsBytes()),
+      ];
+      final sent = await service.sendShareDrops(source, files);
+      message = sent == 0
+          ? 'Nothing sent: only PNG, JPEG, WebP or HEIC up to 20 MB'
+          : 'Sent $sent to ${source.name}; notes arrive with Check for updates';
+    } on HttpException catch (error) {
+      message = 'Not sent: ${error.message}';
+    } on PeerError catch (error) {
+      message = 'Could not reach ${source.name}: ${error.message}';
+    }
+    if (mounted) showSnack(context, message);
   }
 
   /// Vaults -> Open shared file: pick a `.tylogshare`, unlock it, install it

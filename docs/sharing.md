@@ -109,12 +109,16 @@ The identity (private key) stays in the OS keystore, never in a vault or package
 A file is a snapshot; live updates keep a shared space current without sending files again (`lib/p2p/live_share.dart`, `P2pService`).
 
 - **Invite**: in the Share editor, Live updates shows a one-time code (the P2P pairing code, single use, 10 minutes). The owner sends it, for example in the chat where the file went. On the recipient's device, the shared space's Shares sheet offers Get live updates; pasting the code pairs the two devices for this share only.
-- **What a recipient reaches**: recipients are kept under the vault's `shareRecipients` in `vaults.json`, never under `peers`, with their own keystore secret. On the owner's P2P server they reach only `GET`/`HEAD /tylog-share/<id>` for their shares; the vault, the notify hook and other shares answer 403. They are not sync peers and nothing goes back to the owner.
+- **What a recipient reaches**: recipients are kept under the vault's `shareRecipients` in `vaults.json`, never under `peers`, with their own keystore secret. On the owner's P2P server they reach only `GET`/`HEAD /tylog-share/<id>` for their shares; the vault, the notify hook and other shares answer 403. They are not sync peers and nothing goes back to the owner, except screenshots when the owner turns on Family AI below.
 - **Serving**: the owner's device keeps the newest package in `.tylog/shares-out/` (device-local, never synced) with a digest of its content. When a recipient asks, the owner's device rebuilds the package from the current notes; a changed digest becomes the next version, an unchanged one is served as it is. `HEAD` answers the version in `x-tylog-share-version`, so a check costs one small request. The tunnel is encrypted, so live packages travel unlocked.
 - **Fetching**: the recipient asks when the shared space opens and from Shares → Check for updates; a newer version is downloaded and installed with the same rules as a file (edited files and `mine/` stay). The P2P node on the recipient runs only for the check.
 - **Both online**: the owner's app must be running with the vault open for a check to reach it; otherwise the recipient keeps the version it has and tries again next time. Background checks on Wi-Fi and charging (the `sync` default) are SH.14.
 
 This replaces the earlier idea of serving the shared space as a vault synced by the engine: one package endpoint needs no second vault served, no read-only sync mode and no change to the engine. Read-only DAV for other peers exists too (`VaultDavServer.readOnly`).
+
+## Family AI (screenshots read on the owner's machine)
+
+Decision 0059, plan `docs/plans/2026-12-15-ai-setup-packs.md`. The share editor's "Read their screenshots" switch (`"ai_help": ["screenshots"]` in the share record, off by default) lets that share's live recipients `PUT /tylog-drop/<share>/<file>` an image (PNG, JPEG, WebP, HEIC, up to 20 MB) to the owner's device. It lands in `_system/drops/<share>/<recipient>/` and syncs to the machine with the AI server, where `tool/drop_worker.py` reads it with `tasks.screenshots` and that machine's own key and writes a note to `_system/drops-out/<share>/<recipient>/`. The recipient's "Check for updates" fetches `GET /tylog-drop/<share>/results` and keeps new notes in the space's `mine/screenshots/`. Other shares, vault peers and every other path answer 403; nothing reaches the owner's own notes.
 
 ## Review back
 

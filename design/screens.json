@@ -1079,10 +1079,14 @@
     "extension_detail": {
       "status": "covered",
       "test": "test/design/extensions_frames_test.dart"
+    },
+    "ai_setup_share_sheet": {
+      "status": "covered",
+      "test": "test/design/ai_setup_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 92,
+    "covered": 93,
     "manual": 17,
     "drift": 262,
     "hashes": {
@@ -1139,7 +1143,7 @@
       "settings_home": "f7d817208a19ad4c36ab5148b51878710c01b4206313841d9d5a741b0b556a28",
       "settings_general": "6cf2c779c208433578898abf410ff80773d946b47491946ffe31c5bec6d8b9c6",
       "settings_sync_storage": "6889f021c3fe4b629905bf5e7571cfb6b6465fd4a4d26ede35fee6cd6eebf283",
-      "settings_ai": "9be33545bae38274f015a7905d7626b9f057e9c30a066f72c7787ed52b4f26af",
+      "settings_ai": "8377597689c1f4587d17ad91fc8113835f880f92dec1336dc464f74c428d571a",
       "settings_calendars": "08fae0252e58cc9a145f67c2b107ae745da6058b2199a9ccc7209aac68aeca99",
       "settings_about": "70dacdc1f4ac50e770c5fa186bb117448d19d3c06ca9e5dc1315a80231e560c6",
       "settings_commands": "4a79c7125e4f02e81fffe8a44d5fe69d6d8371d2c2362a9be23f2b7affff9874",
@@ -1167,17 +1171,18 @@
       "w64_family_card_menu": "aa414d83db039de84ba8a059d696ad043293c3c107a29cf5acf1a9f91ae7cef6",
       "w64_family_path": "abe137865e49163572f54b6b723ff1b947a46ea92c33e987faccc7e23088c957",
       "shares_sheet": "230e8cff7e9e5dd7930c74b8ddc09b4a3bd4dbcb6130b773f086e4e711235d49",
-      "share_editor": "ee976fb97e6a9943b3136e79fe572e59aa0e5c4c3db79cfa093bca31ed85540a",
+      "share_editor": "f8660488578c841a43c9a6a187f3092c8945febeda368ef356a8a5e09e0915ab",
       "share_passphrase": "7779fc24d5470298c58138ba9b75b8dd9e233368b58d2bfda962d639369a3578",
       "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5",
-      "shares_sheet_space": "52b53ddb433ccbea425de689e2f63d07f62949657cd6b0a9e002b3ece4bd3f88",
+      "shares_sheet_space": "0e3020768ba1cf5c10b03bdc77e63278d76a3ce1fd0c2230f2472cf0fcb482a0",
       "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
       "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31",
       "reading_review": "7d248745e6e1ef2f53aa4b057ec1d0ebe845ad0a10e721440bd0095c7763574a",
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
       "first_run_purpose": "d1df54ec245a6c524426367ed5a9d07fc0ab9b274fa4aa06ac1e3733f491728d",
       "extensions_browse": "c8894f728a121e97dad7d1e5f280663d6f3b7fdf743939a8c2c2789b6a3beda0",
-      "extension_detail": "befa1ea0480148ea029ea3bd933c31c1f5bfecf11b29e6e0134c158a706e2816"
+      "extension_detail": "befa1ea0480148ea029ea3bd933c31c1f5bfecf11b29e6e0134c158a706e2816",
+      "ai_setup_share_sheet": "10088aed726d4d9a62c239bb25496fcac3038cc92fbc986983a08c8a6d717dec"
     }
   }
 }

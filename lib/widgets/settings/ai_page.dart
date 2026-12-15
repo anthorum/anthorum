@@ -102,6 +102,13 @@ class _AiPageState extends State<AiPage> {
                 ),
               ).then((_) => _refreshWriter()),
       ),
+      if (settings.onShareAiSetup case final share?)
+        ListTile(
+          title: const Text('Share as setup'),
+          subtitle: const Text('Servers and task choices as a pack, no keys'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: share,
+        ),
     ],
   );
 

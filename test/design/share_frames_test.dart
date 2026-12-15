@@ -190,6 +190,7 @@ void main() {
             ),
             liveSource: "Ana's PC",
             onLive: () {},
+            onSendScreenshots: () {},
           ),
         ),
       );
