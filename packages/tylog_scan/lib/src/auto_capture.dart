@@ -79,12 +79,18 @@ class AutoCapture {
   static const samePage = 0.5;
   static const goneFrames = 20;
 
+  /// Frames in a row that must all look like a different sheet before auto
+  /// capture re-arms: one jumpy frame (a half-found outline) reads as a
+  /// different page and must not count.
+  static const differentFrames = 4;
+
   Quad? _shown;
   Quad? _previous;
   Float32List? _signature;
   Float32List? _taken;
   int _steady = 0;
   int _missed = 0;
+  int _different = 0;
   bool _armed = true;
 
   /// The outline to draw.
@@ -112,19 +118,25 @@ class AutoCapture {
     _missed = 0;
     if (signature != null) _signature = signature;
     final taken = _taken;
-    if (!_armed &&
+    if (!_armed && taken != null && signature != null) {
+      _different = signatureMatch(taken, signature) < samePage
+          ? _different + 1
+          : 0;
+      if (_different >= differentFrames) _armed = true;
+    }
+    // Checked again at the moment of taking: the frame itself must not be
+    // the sheet just taken.
+    final sameAsTaken =
         taken != null &&
         signature != null &&
-        signatureMatch(taken, signature) < samePage) {
-      _armed = true;
-    }
+        signatureMatch(taken, signature) >= samePage;
     final drift = _previous == null ? 1.0 : outline.driftFrom(_previous!, 1, 1);
     _steady = drift < steadyDrift ? _steady + 1 : 0;
     _previous = outline;
     // Small moves are smoothed (no jitter); a big move jumps at once.
     final shown = _shown;
     _shown = shown == null || drift > 0.05 ? outline : _blend(shown, outline);
-    return _armed && _steady >= steadyFrames;
+    return _armed && !sameAsTaken && _steady >= steadyFrames;
   }
 
   /// A page was taken (by auto capture or the shutter): hold auto capture
@@ -138,6 +150,7 @@ class AutoCapture {
     _armed = false;
     _steady = 0;
     _missed = 0;
+    _different = 0;
   }
 
   static Quad _blend(Quad a, Quad b) {

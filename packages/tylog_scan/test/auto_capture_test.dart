@@ -77,6 +77,23 @@ void main() {
     expect(takes.last, isTrue);
   });
 
+  test('one jumpy frame does not re-arm', () {
+    final live = AutoCapture();
+    for (var i = 0; i < 4; i++) {
+      live.add(page(), signature: sig(1));
+    }
+    live.taken();
+    for (var round = 0; round < 10; round++) {
+      // A half-found outline reads as another page for one frame...
+      expect(live.add(page(), signature: sig(2)), isFalse);
+      // ...then the same sheet again, steady.
+      for (var i = 0; i < 4; i++) {
+        expect(live.add(page(), signature: sig(1)), isFalse);
+      }
+    }
+    expect(live.armed, isFalse);
+  });
+
   test('without signatures, the page must leave the view for a while', () {
     final live = AutoCapture();
     for (var i = 0; i < 4; i++) {
