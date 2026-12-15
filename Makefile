@@ -37,7 +37,9 @@ setup-native:
 	@./tool/setup_typst_native.sh
 
 test-core:
-	@cd packages/tylog_core && dart test
+	@cargo build --manifest-path packages/tylog_engine/Cargo.toml
+	@cargo test --manifest-path packages/tylog_engine/Cargo.toml
+	@cd packages/tylog_core && TYLOG_ENGINE=$(CURDIR)/packages/tylog_engine/target/debug/tylog-engine dart test
 	@cd packages/tylog_scan && dart test
 	@cargo test --manifest-path packages/tylog_import_core/Cargo.toml
 	@cargo test --manifest-path packages/typst_flutter/rust/Cargo.toml --lib

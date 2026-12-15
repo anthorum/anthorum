@@ -3672,6 +3672,16 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 - [x] CX.8 developer guideline (plan section 7): docs/modules/README.md entry page, WORKERS.md, news desk contract moved to docs/modules/workers/, manifest schema (`requires`, `commands`, `category`, `homepage`, `permissions`), `tylog pack-validate` prints `requires`
 - [ ] CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
 
+## Design system back in one place (DS1) (2026-12-15)
+
+Andre: "tylog screens? its outdated totally ... why do we have different variant all over the place? we were working on full design-system with tokens, component library." Finding: the specs are current, the saved `tylog-screens.figcraft` is not. `build.py all` never saved, threads rebuilt only their own frames and saved wherever they worked: main's file had 81 of 213 frames and the pre-critique Entity page; the Mac had three more copies (checkout 29 commits behind, `Documents/FigCraft/tylog-screens-2026-12-14.figcraft`, `TypstSeq-rt6`). The main pages are `manual` in `design/screens.json`, so no test compares them with the code.
+
+- [x] DS1.1 one canonical file: frames stamped with a spec+tokens hash, `build.py audit [--queue|--check]`, `design/figcraft/rebuild-queue.txt` checked in CI (`tool/test_figcraft_audit.py`), `build.py all --save`; rule in AGENTS.md and SPEC.md
+- [ ] DS1.2 Mac: `git pull`, `build.py all --save`, commit the file and the empty queue; confirm the stamps survive a save (audit shows `fresh`)
+- [ ] DS1.3 Search inside Library (Andre's pick 2026-12-15 13:23): the magnifier turns the Library header into a search field over the open tab; the separate Search page and its chips that repeat the Library tabs go away (frames `main_library_sections` with search open, `main_search` retired)
+- [ ] DS1.4 bring the `manual` main pages (Today, Journal, Library, note, More) under screen tests, so a page cannot drift from its frame again
+- [ ] DS1.5 delete the stray copies on the Mac once DS1.2 lands (`Documents/FigCraft/tylog-screens-2026-12-14.figcraft`, worktree copies)
+
 ## Review tools and spaces (2026-12-15)
 
 Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault is the archive; deliverables and shares are anthologies; other material lives in spaces the vault mounts. Owner's choices 2026-12-15: family tree data in its own space; group spaces sync over every transport, picked per member (P2P and offline file need no account); supervisor feedback comes back as a review package. Owner asked (12:20) to build the review tools first, so the professor can give feedback.
@@ -3719,3 +3729,34 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.5 Maestro persona flows, first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/`
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
+
+## Editor language server (LSP) (2026-12-15)
+
+Andre: "there's only one option Tinymist to use it with console and IDE, maybe we could become good alternative? ... lets build strong competitor." 12:47: "we have agent memory and mcp ... prime typst cli". 13:07: "we should not embed tinymist inside, we should have our own and better". Comparison and phases: [../research/2026-12-15-tinymist-comparison.md](../research/2026-12-15-tinymist-comparison.md). Own engine `tylog-engine` (Rust, official typst + typst-ide crates) behind `tylog lsp`; no Tinymist.
+
+- [x] LSP.1 `tylog lsp` vault layer: go to note, backlinks, hover, dead links, `[[` completion, outline, workspace symbols, document links (`lib/src/language_server.dart`, docs/editors.md)
+- [x] LSP.2 `tylog-engine`: compile errors as you type; `tylog export` without a separate `typst`
+- [x] LSP.3 Typst completion, hover, go to definition (`typst-ide`)
+- [x] LSP.4 CLI downloads ship the engine
+- [ ] LSP.5 `tylog preview` in the browser with click-to-source
+- [ ] LSP.6 preview images in the terminal (kitty / sixel)
+- [ ] LSP.7 export PDF/PNG/SVG/HTML from the engine, Export code lens
+- [ ] LSP.8 formatting, folding, semantic highlighting
+- [ ] LSP.9 rename notes and symbols; "create note" on a dead link
+- [ ] LSP.10 tags, tasks, dates in the editor
+- [ ] LSP.11 VS Code and Zed extensions
+- [ ] LSP.12 `tylog mcp` on any Typst project
+- [ ] LSP.13 agent memory in the editor
+- [ ] LSP.14 Typst Forum post and awesome-typst entry
+
+Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and improvement ... capturing best practices on example of tinymist ... will help main app"): [../research/2026-12-15-tinymist-practices.md](../research/2026-12-15-tinymist-practices.md).
+
+- [ ] LSP.15 heal fixes as code actions; one problem-code catalogue for CLI, app and editor
+- [ ] LSP.16 `--syntax-only` for `tylog lsp`; battery mode for the app's checks
+- [ ] LSP.17 fixture snapshot tests for the language server and a sample vault
+- [ ] LSP.18 engine: `--font-path`, `--no-system-fonts`, offline packages; fmt and clippy in CI
+- [ ] LSP.19 guard test: app and engine on the same Typst version
+- [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal
+- [ ] HEAL.1 tag heal detectors by level (source, index, compile); source-only ones on every save
+- [ ] HEAL.2 heal writes through the single write path
+- [ ] HEAL.3 rule: every repaired breakage gets a fixture first
