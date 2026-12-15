@@ -55,12 +55,23 @@ Future<int> runTylog(List<String> arguments) async {
     'review-build' => _reviewBuild(args),
     'review-open' => _reviewOpen(args),
     'mcp' => _mcp(args),
+    'lsp' => _lsp(args),
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
     'facts' => _facts(args),
     'recall' => _recallCli(args),
     _ => throw _UsageException('Unknown command: $command'),
   };
+}
+
+/// `tylog lsp [--stdio]`: the vault-aware language server on stdin/stdout.
+Future<int> _lsp(List<String> args) async {
+  for (final arg in args) {
+    if (arg != '--stdio') throw _UsageException('Unknown lsp option: $arg');
+  }
+  await serveLanguageServer(stdin, stdout);
+  await stdout.flush();
+  return 0;
 }
 
 Future<int> _repoMap(List<String> args) async {
@@ -2455,6 +2466,8 @@ Typst package: https://typst.app/universe/package/tylog
 
 Usage:
   tylog mcp <vault>
+  tylog lsp [--stdio]
+    language server for editors: note links, backlinks, hover, dead links
   tylog session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
   tylog facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
   tylog facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S]

@@ -30,7 +30,7 @@ In the download directory, verify and install them:
 shasum -a 256 -c tylog-cli-macos-arm64.tar.gz.sha256
 mkdir -p "$HOME/.local/share/tylog-cli"
 tar xzf tylog-cli-macos-arm64.tar.gz -C "$HOME/.local/share/tylog-cli"
-xattr -d com.apple.quarantine "$HOME/.local/share/tylog-cli/tylog"
+xattr -d com.apple.quarantine "$HOME/.local/share/tylog-cli/tylog" "$HOME/.local/share/tylog-cli/tylog-engine"
 ```
 
 On Linux x64 (glibc 2.35 or newer) use `tylog-cli-linux-x64.tar.gz` the same
