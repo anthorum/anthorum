@@ -163,6 +163,7 @@ class TylogLanguageServer {
     _root = Directory(
       found.length > 1 ? found.replaceFirst(RegExp(r'[\\/]+$'), '') : found,
     );
+    final files = <String, File>{};
     await for (final entity in _root!.list(
       recursive: true,
       followLinks: false,
@@ -170,8 +171,12 @@ class TylogLanguageServer {
       if (entity is! File || !entity.path.endsWith('.typ')) continue;
       final path = _relative(entity.path);
       if (path == null || _skipped(path)) continue;
+      files[path] = entity;
+    }
+    // Sorted, so answers come in the same order on every machine.
+    for (final path in files.keys.toList()..sort()) {
       try {
-        _update(path, await entity.readAsString());
+        _update(path, await files[path]!.readAsString());
       } on FileSystemException {
         continue;
       }
