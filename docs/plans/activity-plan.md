@@ -3560,6 +3560,7 @@ Andre: phone scanning with paper detection and distortion correction, a B/W cont
 - [x] DS.17 (Andre 2026-12-15 15:20) layout switch on the picture (side by side or stacked) and a draggable divider, remembered per device in `picture_split.json` (screenshot view too); Prev/Next scan in the review header (Alt+Left/Right) without marking; new frame `scan_review_desktop_stacked`. Swipe on the phone left out: it fights the page's pan and zoom
 - [x] DS.18 (Andre 2026-12-15 16:27) viewer helpers on the page (`PictureViewer`): one Fit menu (page, width, height, 100%, crop to text, center), Rotate 90°, Pin (zoom, crop, position and turn carry to the next scan), a navigator in the corner while zoomed (tap or drag to move); Alt+0/W/H/1/T/C/R/P/B; the photo's time beside its date in the list and the review. Common viewer helpers checked (Preview, IrfanView, Lightroom, ScanTailor, PDF readers): compare = the B&W toggle; a shortcuts overlay left out (the keys are in the tooltips and menu)
 - [x] DS.19 page detection from colour edges and lines (white page on a white desk), live detection off the UI thread, no double capture (page signature), save returns at once and flattens in the background (P30: white desk and dark table right; repeat-capture and save-time fixes after the first P30 pass)
+- [x] DS.20 scanner round 2 (A24 and P30 on a white desk): strip test for faint page edges, still check falls back to the live outline, AutoCapture re-arms only after 4 mismatching frames and never on the sheet just taken, Flashlight button (FigCraft scan_capture light/dark)
 
 ## Family tree views: focus, left to right, years, filters (2026-12-14)
 
@@ -3744,6 +3745,7 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.5b fix J-001..J-007 and D-001..D-007 (first: J-001 due date in a line makes no task, J-002 New on Tasks makes a page, J-003 saved articles hidden without Research)
 - [ ] PT.5c `tool/app_audit/merge.py` writes the 2026-12-10 run's version and date into `findings.json`
 - [ ] PT.5c local reviewer (`tool/persona_audit/local_review.py`, Qwen 4 on Studio) and overnight loop (`night.py`); first night run on the Windows PC (emulator) or the P30
+- [ ] PT.5d night run survives the Windows PC's crashes: per-screen review checkpoint, `.done/` step markers and `state.json` in `night.py`, scheduled task `night_task.ps1` (CPU Qwen 4 on port 8899, emulator 1080x2340, Android 10). Results: report PR in `docs/audits/personas/` and a vault note written once after the run
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 

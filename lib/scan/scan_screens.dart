@@ -565,7 +565,9 @@ class CaptureScreen extends StatefulWidget {
 class _CaptureScreenState extends State<CaptureScreen> {
   StreamSubscription<GrayFrame>? _frames;
   final _live = AutoCapture();
+  double? _frameAspect;
   bool _detecting = false;
+  bool _torch = false;
   late int _saved = widget.initialSaved;
   bool _busy = false;
   bool _auto = true;
@@ -603,6 +605,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       _detecting = false;
     }
     if (!mounted || _busy) return;
+    _frameAspect = frame.width / frame.height;
     final take = _live.add(
       found?.$1.scaleXY(1 / frame.width, 1 / frame.height),
       signature: found?.$2,
@@ -614,13 +617,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
   Future<void> _capture() async {
     if (_busy) return;
     setState(() => _busy = true);
+    final hint = _live.previous ?? _live.shown, hintAspect = _frameAspect;
     _live.taken();
     try {
       final photo = await widget.camera.takePicture();
       if (!mounted) return;
       final pending = await Navigator.push<PendingScan>(
         context,
-        MaterialPageRoute(builder: (_) => PageCheckScreen(photo: photo)),
+        MaterialPageRoute(
+          builder: (_) =>
+              PageCheckScreen(photo: photo, hint: hint, hintAspect: hintAspect),
+        ),
       );
       if (pending != null) unawaited(_store(pending));
     } catch (error) {
@@ -640,6 +647,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
   }
 
+  Future<void> _toggleTorch() async {
+    final on = !_torch;
+    final done = await widget.camera.setTorch(on);
+    if (!mounted) return;
+    if (done) {
+      setState(() => _torch = on);
+    } else {
+      showSnack(context, 'This camera has no flashlight');
+    }
+  }
+
   @override
   void dispose() {
     unawaited(_frames?.cancel());
@@ -654,6 +672,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
       appBar: AppBar(
         title: Text(_saved == 0 ? 'Scan' : 'Scan · $_saved saved'),
         actions: [
+          IconButton(
+            tooltip: _torch ? 'Flashlight on' : 'Flashlight off',
+            isSelected: _torch,
+            icon: const Icon(Icons.flashlight_off_outlined),
+            selectedIcon: const Icon(Icons.flashlight_on_outlined),
+            onPressed: _error == null ? _toggleTorch : null,
+          ),
           IconButton(
             tooltip: _auto ? 'Auto capture on' : 'Auto capture off',
             isSelected: _auto,
@@ -718,8 +743,11 @@ Future<(Quad, Float32List)?> _detectInFrame(GrayFrame frame, Quad? previous) =>
       return (quad, pageSignature(frame.gray, frame.width, frame.height, quad));
     });
 
-Future<(Quad, bool)> _findPage(RgbaImage image) =>
-    Isolate.run(() => findPage(image));
+Future<(Quad, bool)> _findPage(
+  RgbaImage image,
+  Quad? hint,
+  double? hintAspect,
+) => Isolate.run(() => findPage(image, hint: hint, hintAspect: hintAspect));
 
 Future<Uint8List> _blackAndWhitePreview(RgbaImage image, Quad quad) =>
     Isolate.run(() {
@@ -740,9 +768,19 @@ class PendingScan {
 /// Corners of the found page over the photo: drag to fix, then save the flat
 /// page. The contrast button previews the black-and-white view (DS.6).
 class PageCheckScreen extends StatefulWidget {
-  const PageCheckScreen({super.key, required this.photo});
+  const PageCheckScreen({
+    super.key,
+    required this.photo,
+    this.hint,
+    this.hintAspect,
+  });
 
   final Uint8List photo;
+
+  /// The live view's outline just before the photo (frame-relative) and the
+  /// live frame's width / height: the photo check starts from it.
+  final Quad? hint;
+  final double? hintAspect;
 
   @override
   State<PageCheckScreen> createState() => _PageCheckScreenState();
@@ -789,7 +827,11 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
   Future<void> _detect() async {
     try {
       final image = await decodeOnPlatform(widget.photo);
-      final (quad, found) = await _findPage(image);
+      final (quad, found) = await _findPage(
+        image,
+        widget.hint,
+        widget.hintAspect,
+      );
       final width = image.width, height = image.height;
       if (!mounted) return;
       setState(() {

@@ -2855,6 +2855,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// News desk extension: the kind's database, with its saved views the
   /// first time (docs/modules/workers/news-desk.md).
+  Future<void> _openFamilyTree() async {
+    final v = vault;
+    final i = index;
+    if (v == null || i == null) return;
+    try {
+      final board = await openFamilyTreeBoard(
+        FamilyTreeHost(
+          storage: v.storage,
+          index: i,
+          deviceId: vaultRegistry?.deviceId ?? 'unknown',
+        ),
+      );
+      if (!mounted) return;
+      if (board == null) {
+        showSnack(
+          context,
+          'No family tree yet: open a person and add their parents or spouse.',
+        );
+        return;
+      }
+      _openBoardScreen(context, board);
+    } catch (e) {
+      if (mounted) showSnack(context, 'Could not open the family tree: $e');
+    }
+  }
+
   Future<void> _openNewsDesk(String kind) async {
     final v = vault;
     if (v == null) return;
@@ -3105,6 +3131,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
                   tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
                 ],
+                // Two taps to the tree from anywhere (persona F-004).
+                if (vault != null && workspace.shows(Surface.moreFamilyTree))
+                  tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
                 // Repairs and Small models live in this sheet; Today only
                 // links it on days with incoming items (FR device pass).
                 if (vault != null && workspace.shows(Surface.moreReview))
@@ -3214,6 +3243,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await _createEntity();
       case _ShellAction.newDocument:
         await _newDocument();
+      case _ShellAction.familyTree:
+        await _openFamilyTree();
       case _ShellAction.graph:
         _enterView('graph');
       case _ShellAction.split:
@@ -3977,6 +4008,7 @@ bool canDeletePage(String path) =>
     !path.startsWith('screenshots/');
 
 enum _ShellAction {
+  familyTree,
   digitisation,
   newsDesk,
   channels,

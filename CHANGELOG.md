@@ -3,7 +3,7 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.41.0+218
 
 ### Added
 
@@ -17,8 +17,8 @@ their history is in the commit log and the GitHub release notes.
 - Boards and family trees: Print now asks for a layout: one page on A4, one page on A3, one page at full size (a poster that a print dialog scales to any paper), or the readable A4 pages as before.
 - News desk: Edit corrects a draft's text, then Save keeps it waiting or Save and publish sends it on. A skipped or Error draft has Reopen and Edit, so good news with a mistake is no longer lost. The bot remembers corrected names and fixes them in its other drafts.
 - macOS, Windows and Linux: Print saves the PDF with a save dialog, then offers Share (AirDrop, Mail, Messages, and Telegram when its share extension is on) on macOS and Windows. Phones keep the share sheet.
-
 - iPadOS 15: releases include `TyLog-ios15-unsigned.ipa` for iPads that stop at iPadOS 15 (iPad mini 4, iPad Air 2). It is built with Xcode 16.4, installs next to an older TyLog as "TyLog 15", and the release fails if any part of it needs a newer iOS (docs/ios-legacy.md).
+- Digitisation: a Flashlight button on the scanner turns the phone's torch on for dim rooms (it says so when the camera has none).
 
 ### Changed
 
@@ -26,7 +26,9 @@ their history is in the commit log and the GitHub release notes.
 - One list of problem names for the app, the CLI and the editor: the health report names every problem in plain words, and `tylog lsp` reports dead links with the same `broken-link` code as the Problems screen.
 - Digitisation: the scanner takes photos at 2160p instead of 1080p, so handwriting stays readable on the flat page.
 - Digitisation: the scanner finds a white page on a white desk. Detection follows the page's edges and its slight colour difference from the desk instead of the brightest region, runs off the screen's thread (the preview no longer stutters), takes the page after about half a second held still, and does not take the same sheet again after a save (it waits for a sheet with different content, compared on a tiny copy of the page). Save returns to the camera at once: the photo is decoded once by the phone, and the flat page is made in the background while you take the next one.
+- Digitisation: the scanner also finds a page whose edge is only a faint shadow on a white desk (it compares the strips on both sides of each edge), and the photo check keeps the outline the live view found when its own search does a worse job, so the bottom of the page is no longer cut off. One jumpy frame no longer counts as a new sheet: the same sheet is not taken again.
 - Windows and Linux: TyLog keeps running in the background like on macOS. Closing the window hides it to the tray (Windows notification area; Linux trays such as Xfce's status tray), so sync, the vault watcher and AI processing go on; click the icon to bring the window back, or right-click it for Open TyLog and Quit TyLog. On Linux desktops with no tray (GNOME, Wayland), closing still quits. Linux now runs one copy per session: a second start brings the running window forward.
+- Windows: after a crash TyLog starts again by itself, in the tray if it was there, so sync goes on. A quit from the tray stays a quit, and a crash within the first minute does not restart it.
 - macOS: the menu bar icon is the TyLog app icon instead of the generic book.
 - macOS, Windows and Linux: Settings > General > **Start at login** starts TyLog at login hidden in the tray or menu bar, so sync and AI processing run without opening it (macOS login agent, Windows Run key, Linux XDG autostart).
 - A new vault shows only the core: Today, Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards) and More. Seven extensions switch on in Settings > Extensions: OpenLabTwin, Digitisation, News desk, Family tree, Research, AI helpers and Developer. Their menus, tabs, Today blocks and commands stay hidden while they are off; search still covers every note. An existing vault turns on, once, the extensions its notes already use (decision 0057, docs/plans/2026-12-15-core-extensions-plan.md).
@@ -39,6 +41,8 @@ their history is in the commit log and the GitHub release notes.
 - Extension developer guide: one entry page (docs/modules/README.md) with the three kinds of extension, what a pack can add and where, the UI budget, check, publish and test steps; the worker contract (docs/modules/WORKERS.md, News desk contract moved beside it); the manifest schema gains `requires`, `commands`, `category`, `homepage` and `permissions`; `tylog pack-validate` prints what a pack requires.
 - OpenLabTwin's Loans on equipment pages, "Out now" and lab refusals now show only with OpenLabTwin on; `/bug`, `/featurerequest` and the GitHub `/done` only with Developer on.
 - Plainer menus for family members (persona audit, 2026-12-15): More drops Problems (it stays in Settings > Maintenance) and lists Review and Processing only with AI helpers on, so a fresh vault's More has 8 entries instead of 11. "New entity" is now "New person or place", "Sync and storage" is "Devices and backup", "Sync not connected" is "Backup not set up". Settings > Maintenance groups its tools under Import and Advanced, each with a line on when to use it; Semantic search shows only with AI helpers on. The Extensions row counts the extensions that are on instead of saying None.
+- With Research off, the Library has no Articles tab, so articles now list under Notes (with their own Articles chip) instead of being reachable only from search.
+- With Family tree on, More > Views has **Family tree**: it opens the tree you changed last, or on first use draws the tree of the person with the most family links, so the tree is two taps from anywhere instead of three (person, More, Family tree).
 
 ### Fixed
 
