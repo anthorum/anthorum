@@ -111,6 +111,20 @@ Lisbon #sym.dot +351
     );
   });
 
+  test('the CLI names the current tylog Universe package version', () {
+    final toml = File('../../typst/tylog/typst.toml').readAsStringSync();
+    final version = RegExp(
+      r'^version = "([^"]+)"',
+      multiLine: true,
+    ).firstMatch(toml)!.group(1);
+    final cli = File('bin/tylog.dart').readAsStringSync();
+    final named = RegExp(r'@preview/tylog:([\d.]+)').allMatches(cli);
+    expect(named, isNotEmpty);
+    for (final m in named) {
+      expect(m.group(1), version);
+    }
+  });
+
   test('tylog show finds a note by id or title in a vault', () async {
     final root = await Directory.systemTemp.createTemp('tylog_show_');
     addTearDown(() => root.delete(recursive: true));

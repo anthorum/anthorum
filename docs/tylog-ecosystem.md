@@ -116,7 +116,10 @@ dart run bin/tylog.dart export-domain --vault <dir> --id <domain|core> --out <di
 dart run bin/tylog.dart slm-readiness --vault <dir>
 ```
 
-`bin/tylog.dart --help` prints the authoritative list (`_usage`).
+`bin/tylog.dart --help` prints the authoritative list (`_usage`). It and
+`init` also point to the [tylog Typst package](https://typst.app/universe/package/tylog):
+vault notes keep importing the vendored facade (offline compile, vault
+theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
 
 - `init` creates a generation-5 vault and installs its managed Typst files.
 - `index` writes `_index/index.json` and `_index/search-index.json.gz`.

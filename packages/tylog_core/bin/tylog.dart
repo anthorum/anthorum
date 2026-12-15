@@ -1488,6 +1488,7 @@ Future<int> _init(List<String> args) async {
     legacyHelper: assets.legacyHelper,
   );
   stdout.writeln('Initialized TyLog v5 vault at ${root.path}');
+  stdout.writeln(_packageHint);
   return 0;
 }
 
@@ -2388,7 +2389,16 @@ class _UsageException implements Exception {
   final String message;
 }
 
+const _packageHint =
+    'Notes use the tylog Typst package, vendored in _system/ so the vault '
+    'compiles offline. Outside a vault: '
+    '#import "@preview/tylog:0.3.0" as tylog '
+    '(https://typst.app/universe/package/tylog)';
+
 const _usage = '''TyLog repository CLI
+
+Typst package: https://typst.app/universe/package/tylog
+(outside a vault: #import "@preview/tylog:0.3.0" as tylog)
 
 Usage:
   tylog mcp <vault>
