@@ -201,6 +201,8 @@ Reports filter project, date range, kind, tags, article status, and task status.
 
 A Typst project is a folder listed in `_system/settings/typst-projects.json` (for example `projects/thesis`, with its main file `thesis/main.typ`). Files without a TyLog header are treated as project files: they are listed as **Chapter**, are never flagged or "fixed", and the editor adds no TyLog code to them. Sync skips the `.git`, `.rag` and `build` folders.
 
+Each project entry is a **Document** you hand in. It can name its citation style (`apa` is APA 7) and bibliography, which the build hands to the template, so `main.typ` no longer needs to hard-code them. A **Final** build checks that every `@key` you cite has a bibliography entry and tells you which ones are missing. Templates live in the vault's `templates/` folder (for example `templates/iade/`), one folder per template with a `template.json`.
+
 Each bibliography entry has a paper page (kind **Paper**) with the PDF attached and the **My thoughts** and **Marked passages** sections. Notes that link to the paper show above it as **Thoughts elsewhere**.
 
 When you read, a highlight is saved as a passage under **Marked passages**; the **Text view** shows the page's text at phone width, and **Comment** and **New note from passage** follow each save. A PDF that has no paper page offers **Just read**.

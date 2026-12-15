@@ -720,7 +720,7 @@
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "main_search": {
+    "main_library_search": {
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
