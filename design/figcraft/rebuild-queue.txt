@@ -142,6 +142,8 @@ main_search_dark.json	unstamped
 main_search_light.json	unstamped
 main_today_dark.json	unstamped
 main_today_light.json	unstamped
+new_document_sheet_dark.json	missing
+new_document_sheet_light.json	missing
 news_peek_dark.json	unstamped
 news_peek_light.json	unstamped
 nextcloud_connect_dark.json	missing
@@ -154,6 +156,8 @@ repo_map_page_dark.json	missing
 repo_map_page_light.json	missing
 repo_map_page_note_dark.json	missing
 repo_map_page_note_light.json	missing
+review_sheet_dark.json	missing
+review_sheet_light.json	missing
 review_slm_card_dark.json	missing
 review_slm_card_light.json	missing
 scan_capture_dark.json	missing
