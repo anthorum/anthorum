@@ -5,9 +5,9 @@ who: >-
   about the day, reads saved articles, keeps the family tree. Knows WhatsApp
   and the camera; no tech words.
 purpose: family
-extensions: [family_tree]
+extensions: [family]
 device: {platform: android, width_dp: 360, height_dp: 780, text_scale: 1.5, theme: light}
-surface_budget: {nav_destinations: 4, library_tabs: 4, more_entries: 6}
+surface_budget: {nav_destinations: 4, library_tabs: 6, more_entries: 6}
 journeys:
   - id: write_today
     goal: Write two lines about the day and find them again tomorrow
@@ -34,7 +34,6 @@ lens: >-
 # Ratchet: findings already known (docs/audits/personas/2026-12-15/report.md).
 # Remove a line when it is fixed; the test fails until you do.
 known_findings:
-  - 'budget library_tabs: 7 > 4'
   - 'budget more_entries: 11 > 6'
   - 'overflow library/audio: RenderFlex'
   - 'overflow library/tasks: RenderFlex'

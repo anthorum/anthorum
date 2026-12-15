@@ -18,7 +18,7 @@ Maestro flows, `lenses/design-system.md`.
 | `id` | snake_case, same as the file name |
 | `who` | two or three sentences: age, device habits, what they know |
 | `purpose` | first-run purpose: `journal`, `family`, `research`, `lab`, `everything` |
-| `extensions` | extension ids this persona has on; everything else should be invisible |
+| `extensions` | first-party extension ids this persona has on (`optionalBuiltInExtensions`: olt, scan, news, family, research, ai, dev); the walk switches them on |
 | `device` | `platform`, `width_dp`, `height_dp`, `text_scale`, `theme` |
 | `surface_budget` | most entries they should see: `nav_destinations`, `library_tabs`, `more_entries` |
 | `journeys` | `id`, `goal`, `steps`, `pass` (pass criteria in plain words, measurable where possible) |
@@ -37,7 +37,7 @@ Loader and format checks: `test/personas/persona.dart`, `persona_files_test.dart
 | 2. Device journeys | P30 `.profiletest` via the Mac | Maestro flows under `.maestro/personas/<id>/` (PT.5), screenshots into a gitignored `audit/<run>/` |
 | 3. Lens reviewers | Mac, Codex | `tool/persona_audit/dispatch.sh <run> <lens>` for each designer lens, `dispatch.sh <run> persona <id>` for each persona, then `tool/app_audit/merge.py <run> list|build` |
 
-Layer-1 notes: the test font draws every glyph as a full em square, so an
+Layer-1 notes: phones walk the bottom bar, desktop personas the side rail; touch platforms use 48 dp / 44 pt targets, desktop the WCAG 2.2 AA 24 px. The test font draws every glyph as a full em square, so an
 overflow found there is a lead to confirm on a phone. The designer auditor is
 not a persona: it is the six designer lenses run over every persona's screens.
 
