@@ -20,37 +20,7 @@ enum ReviewQueueType {
 const reviewQueueTypes = ReviewQueueType.values;
 
 /// Plain words for a health report code; an unknown code is returned as is (W67.D-2).
-String healthCodeText(String code) => switch (code) {
-  'plaintext-secret' => 'Looks like a password is written in this page',
-  'missing-note-header' => 'No TyLog header, so the app cannot read this page',
-  'auto-entities' =>
-    'Contains an auto-generated entities block that should not be saved in the page',
-  'articles-off' =>
-    'Articles is off: links in your log are not fetched. Turn it on in Settings > AI.',
-  'merge-residue' =>
-    'Leftovers from an old merge: metadata lines shown as text, repeated titles',
-  'unreadable' => 'File cannot be read (bad encoding or permissions)',
-  'typst-compile-error' => 'Typst cannot compile this page',
-  'metadata-fallback' => 'Page details could not be read',
-  'metadata-query-failed' => 'Page details check failed',
-  'invalid-note-id' => 'Page id is not valid',
-  'invalid-metadata-envelope' || 'invalid-metadata-required-field' =>
-    'Page header fields are wrong or missing',
-  'missing-attachment' => 'A linked file or image is missing',
-  'unsafe-attachment-path' => 'An attachment path points outside the vault',
-  'unverified-note-metadata' => 'Page details not verified',
-  'sync-conflict' => 'Sync conflict: two versions of this page',
-  'ontology' || 'ontology-file' => 'Ontology file problem',
-  'custom-typst-helper' => 'Custom Typst helper problem',
-  'custom-typst-theme' => 'Custom Typst theme problem',
-  'extension-note-kind' => 'Unknown extension page kind',
-  'donor-skipped' ||
-  'donor-publish-failed' ||
-  'index-publish-held' => 'Index publish note',
-  _ when code.startsWith('invalid-task-') =>
-    'A task line has a bad id, status, date, priority or text',
-  _ => code,
-};
+String healthCodeText(String code) => problemTitle(code);
 
 class HealthFinding {
   const HealthFinding(this.path, this.code, {this.format});

@@ -1,0 +1,16 @@
+{
+  "contents": {
+    "kind": "markdown",
+    "value": "**Stage Lighting** · note · 2 backlinks\n\n`notes/stage-lighting.typ`\n\n```text\nStage Lighting\n\n# Stage Lighting\n\nKey light first, then fill.\n\n## Fill light\n\nSofter than the key.\n```"
+  },
+  "range": {
+    "start": {
+      "line": 5,
+      "character": 9
+    },
+    "end": {
+      "line": 5,
+      "character": 57
+    }
+  }
+}

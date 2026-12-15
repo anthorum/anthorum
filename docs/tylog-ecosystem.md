@@ -139,7 +139,7 @@ theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
   Colours are on in a terminal and off when
   piped or with `NO_COLOR`; page with `... --color | less -R`.
 - `lsp` is a language server for editors (stdio): go to the linked note,
-  backlinks, hover, dead-link warnings, `[[` completion, outline. With
+  backlinks, hover, broken-link warnings, `[[` completion, outline. With
   `tylog-engine` (packages/tylog_engine) installed beside it, also Typst
   compile errors, completion, hover and definitions; setup per editor in [editors.md](editors.md).
 - `preview` shows a Typst file live in the browser (needs `tylog-engine`);

@@ -23,6 +23,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- One list of problem names for the app, the CLI and the editor: the health report names every problem in plain words, and `tylog lsp` reports dead links with the same `broken-link` code as the Problems screen.
 - Digitisation: the scanner takes photos at 2160p instead of 1080p, so handwriting stays readable on the flat page.
 - Digitisation: the scanner finds a white page on a white desk. Detection follows the page's edges and its slight colour difference from the desk instead of the brightest region, runs off the screen's thread (the preview no longer stutters), takes the page after about half a second held still, and does not take the same sheet again after a save (it waits for a sheet with different content, compared on a tiny copy of the page). Save returns to the camera at once: the photo is decoded once by the phone, and the flat page is made in the background while you take the next one.
 - Digitisation: the scanner also finds a page whose edge is only a faint shadow on a white desk (it compares the strips on both sides of each edge), and the photo check keeps the outline the live view found when its own search does a worse job, so the bottom of the page is no longer cut off. One jumpy frame no longer counts as a new sheet: the same sheet is not taken again.
