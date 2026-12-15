@@ -2,7 +2,7 @@
  "name": "Logo legs matrix · Dark",
  "page": "Alternatives",
  "mode": "dark",
- "size": "desktop-tall",
+ "size": "desktop-xtall",
  "slot": 41,
  "source": "variants only; the shipped icon is app_icon_{light,dark}.json",
  "top": [
