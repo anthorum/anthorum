@@ -23,6 +23,7 @@ import 'settings_page.dart';
 import 'github_sign_in.dart';
 import 'olt_page.dart';
 import 'commands_page.dart';
+import 'extensions_browse_page.dart';
 import '../app_icons.dart';
 import '../constants.dart';
 import '../snack.dart';
@@ -34,12 +35,16 @@ class ExtensionsPage extends StatefulWidget {
     required this.workspace,
     this.pickDirectory,
     this.onUpdateModule,
+    this.onInstallPack,
     this.githubSignIn,
   });
 
   final WorkspaceController? workspace;
   final Future<String?> Function()? pickDirectory;
   final Future<void> Function(InstalledModule)? onUpdateModule;
+
+  /// Installs a registry pack from `owner/repo` (Browse, CX.7).
+  final Future<void> Function(String repo)? onInstallPack;
 
   /// The GitHub account row; tests pass one that needs no keychain or `gh`.
   final Widget Function(VoidCallback onChanged)? githubSignIn;
@@ -515,53 +520,34 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         return SettingsPage(
           title: 'Extensions',
           children: [
+            // One Installed list (CX.5): first-party extensions as
+            // switches, then every pack, so nothing is split by origin.
             AppSection(
-              title: 'Packs',
+              title: 'Installed',
               divider: false,
               children: [
-                if (_modules.isEmpty)
-                  const AppTile(
-                    icon: Icons.school_outlined,
-                    title: 'No packs installed',
-                    enabled: false,
+                AppTile(
+                  key: const ValueKey('extensions-browse'),
+                  icon: Icons.storefront_outlined,
+                  title: 'Browse extensions',
+                  subtitle: 'Find more and see what each one adds',
+                  chevron: true,
+                  onTap: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ExtensionsBrowsePage(
+                        workspace: workspace,
+                        onInstallPack: widget.onInstallPack,
+                      ),
+                    ),
                   ),
-                // Every installed pack: from GitHub, or made on this vault
-                // (Meu português has no GitHub source; EXT.1).
-                for (final module in _modules)
-                  AppTile(
-                    icon: Icons.school_outlined,
-                    title: module.name,
-                    subtitle:
-                        'Version ${module.version} · ${module.github ?? 'personal'}'
-                        '${module.updateAvailableVersion == null ? '' : ' · ${module.updateAvailableVersion} available'}',
-                    // An icon, not a text button: a phone keeps the
-                    // pack's name readable.
-                    trailing:
-                        module.updateAvailableVersion != null &&
-                            widget.onUpdateModule != null
-                        ? IconButton(
-                            tooltip:
-                                'Update to ${module.updateAvailableVersion}',
-                            icon: const Icon(Icons.system_update_alt),
-                            onPressed: _busy
-                                ? null
-                                : () => _run(
-                                    () => widget.onUpdateModule!(module),
-                                  ),
-                          )
-                        : null,
-                  ),
-              ],
-            ),
-            AppSection(
-              title: 'Built in',
-              children: [
+                ),
                 // Every first-party extension, off in a new vault (CX.2).
                 for (final MapEntry(key: id, value: name)
                     in optionalBuiltInExtensions.entries)
                   SwitchListTile(
                     key: ValueKey('extensions-$id'),
-                    secondary: Icon(_extensionIcons[id], size: kIcon),
+                    secondary: Icon(extensionIcons[id], size: kIcon),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: kSpace8,
                     ),
@@ -595,6 +581,32 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                             );
                             if (mounted) setState(() => _publishNow = value);
                           }),
+                  ),
+                // Every installed pack: from GitHub, or made on this vault
+                // (Meu português has no GitHub source; EXT.1).
+                for (final module in _modules)
+                  AppTile(
+                    icon: Icons.school_outlined,
+                    title: module.name,
+                    subtitle:
+                        'Version ${module.version} · ${module.github ?? 'personal'}'
+                        '${module.updateAvailableVersion == null ? '' : ' · ${module.updateAvailableVersion} available'}',
+                    // An icon, not a text button: a phone keeps the
+                    // pack's name readable.
+                    trailing:
+                        module.updateAvailableVersion != null &&
+                            widget.onUpdateModule != null
+                        ? IconButton(
+                            tooltip:
+                                'Update to ${module.updateAvailableVersion}',
+                            icon: const Icon(Icons.system_update_alt),
+                            onPressed: _busy
+                                ? null
+                                : () => _run(
+                                    () => widget.onUpdateModule!(module),
+                                  ),
+                          )
+                        : null,
                   ),
                 AppTile(
                   key: const ValueKey('extensions-short-commands'),
@@ -707,13 +719,3 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
     );
   }
 }
-
-const _extensionIcons = {
-  'olt': AppIcons.lab,
-  'scan': AppIcons.scan,
-  'news': AppIcons.newsDesk,
-  'family': AppIcons.family,
-  'research': AppIcons.research,
-  'ai': AppIcons.aiHelpers,
-  'dev': AppIcons.developer,
-};

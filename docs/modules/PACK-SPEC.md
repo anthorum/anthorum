@@ -17,6 +17,8 @@ ontology.json    optional: the pack's domain ontology (docs/ontology/README.md)
 listed and hash-verified; unlisted or traversal paths reject the pack.
 Optional strings: `unit` labels progress (e.g. `"lessons"`; default `"tasks"`),
 `lang` identifies the content language, and `description` describes the pack.
+Optional `requires` (`app`, `builtin`) and `commands`: docs/extension-packs.md;
+`category`, `homepage`, `permissions` are shown in Browse and otherwise ignored.
 The install record retains `unit`; old records default to `"tasks"`.
 
 ## Install mapping (inside synced vault prefixes only)

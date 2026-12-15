@@ -83,4 +83,4 @@ systemctl --user restart amadora-news
 
 `tylog-upload.timer` copies the bot's records to Nextcloud every 5 minutes. These lines in the bot's `.env` connect it to TyLog: `TYLOG_MCP_CMD` (writes the records), `TYLOG_CHANNELS=1` (sends the channels) and `TYLOG_OUTBOX_REMOTE` (the Nextcloud folder with your decisions).
 
-The file format is in the [News desk contract](plans/2026-12-14-news-desk/contract.md).
+The file format is in the [News desk contract](modules/workers/news-desk.md).

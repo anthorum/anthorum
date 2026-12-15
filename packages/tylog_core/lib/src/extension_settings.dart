@@ -188,3 +188,23 @@ Future<void> applyInferredExtensions(
     '${const JsonEncoder.withIndent('  ').convert(json)}\n',
   );
 }
+
+/// What a new vault is for (CX.6), each with the extensions it switches on.
+/// Journal only is the default: the core and nothing else.
+const vaultPurposes = <String, Set<String>>{
+  'journal': {},
+  'family': {'family'},
+  'research': {'research'},
+  'lab': {'olt', 'scan'},
+  'everything': {'olt', 'scan', 'news', 'family', 'research', 'ai', 'dev'},
+};
+
+/// Switches on [purpose]'s extensions in a new vault and marks the one-time
+/// inference done, so a later note never switches anything on by itself.
+Future<void> applyVaultPurpose(VaultStorage storage, String purpose) {
+  final found = vaultPurposes[purpose];
+  if (found == null) {
+    throw ArgumentError.value(purpose, 'purpose', 'not a vault purpose');
+  }
+  return applyInferredExtensions(storage, found);
+}

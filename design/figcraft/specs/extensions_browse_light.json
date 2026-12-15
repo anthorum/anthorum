@@ -1,0 +1,126 @@
+{
+ "name": "Extensions browse \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/extensions_browse_page.dart",
+ "slot": 86,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Browse extensions",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "searchfield",
+     "hint": "Search extensions"
+    },
+    {
+     "t": "section",
+     "v": "Family",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "name": "Family tree",
+     "lead": "family_restroom_outlined",
+     "title": "Family tree",
+     "sub": "Family tree views on people",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Writing"
+    },
+    {
+     "t": "tile",
+     "name": "Research",
+     "lead": "menu_book_outlined",
+     "title": "Research",
+     "sub": "Papers, citations, articles, PDF builds",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "section",
+     "v": "AI"
+    },
+    {
+     "t": "tile",
+     "name": "AI helpers",
+     "lead": "auto_awesome_outlined",
+     "title": "AI helpers",
+     "sub": "Fill info, suggestions, transcription, OCR",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Lab"
+    },
+    {
+     "t": "tile",
+     "name": "OpenLabTwin",
+     "lead": "science_outlined",
+     "title": "OpenLabTwin",
+     "sub": "Lab loans, students and /loan",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Digitisation",
+     "lead": "document_scanner_outlined",
+     "title": "Digitisation",
+     "sub": "Scan paper into collections",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "section",
+     "v": "News"
+    },
+    {
+     "t": "tile",
+     "name": "News desk",
+     "lead": "newspaper_outlined",
+     "title": "News desk",
+     "sub": "Decide a news bot's drafts and channels",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Developer"
+    },
+    {
+     "t": "tile",
+     "name": "Developer",
+     "lead": "code",
+     "title": "Developer",
+     "sub": "GitHub sources, repo maps, agent memory",
+     "trail": [
+      "chevron_right"
+     ]
+    }
+   ]
+  }
+ ]
+}
