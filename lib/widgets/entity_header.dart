@@ -8,6 +8,7 @@ import 'package:tylog_core/table.dart';
 import 'package:tylog_core/tylog_core.dart'
     show
         Board,
+        familyFields,
         familyOf,
         VaultIndex,
         VaultStorage,
@@ -89,6 +90,57 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   });
   await writeBoard(storage, board);
   return board;
+}
+
+/// The tree More > Family tree opens, so it is two taps from anywhere
+/// (persona journey F-004): the most recently changed saved family tree
+/// (`boards/family-*.board.json`). With none saved yet, it draws the tree of
+/// the person with the most family links ([createFamilyTreeBoard] draws every
+/// reachable relative, so any well-linked person gives the whole tree).
+/// Returns null when the vault has no person with family links.
+Future<Board?> openFamilyTreeBoard(FamilyTreeHost host) async {
+  final storage = host.storage;
+  if (await storage.exists('boards')) {
+    final saved =
+        [
+          for (final e in await storage.list(path: 'boards'))
+            if (!e.isDirectory &&
+                e.path.split('/').last.startsWith('family-') &&
+                e.path.endsWith('.board.json'))
+              e,
+        ]..sort(
+          (a, b) =>
+              (b.modified ?? DateTime(0)).compareTo(a.modified ?? DateTime(0)),
+        );
+    for (final e in saved) {
+      final id = e.path
+          .split('/')
+          .last
+          .replaceFirst(RegExp(r'\.board\.json$'), '');
+      final board = await readBoard(storage, id);
+      if (board != null) return board;
+    }
+  }
+  // Links are written `[[id|Name]]`, several to a value ("[[a]], [[b]]").
+  int links(NoteRef n) {
+    var count = 0;
+    for (final f in familyFields) {
+      if (n.properties[f] case final v?) count += '[['.allMatches('$v').length;
+    }
+    return count;
+  }
+
+  NoteRef? start;
+  var most = 0;
+  for (final n in host.index.notes) {
+    if (n.kind != 'person') continue;
+    final count = links(n);
+    if (count > most) {
+      most = count;
+      start = n;
+    }
+  }
+  return start == null ? null : createFamilyTreeBoard(host, start);
 }
 
 /// A Logseq-style info card for an entity note (person/place/org…): avatar,

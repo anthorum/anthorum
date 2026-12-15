@@ -632,6 +632,9 @@ class LibraryView extends StatelessWidget {
                   children: [
                     _UnifiedNotesView(
                       searchOpen: searchOpen,
+                      // No Articles tab: articles list under Notes instead
+                      // (persona journey J-003).
+                      listArticles: !showArticles,
                       index: index,
                       pagedNotes: pagedNotes,
                       favoriteIds: favoriteIds,
@@ -757,10 +760,14 @@ class _UnifiedNotesView extends StatefulWidget {
     required this.onOpenKindTable,
     this.searchOpen = false,
     this.searchReady = true,
+    this.listArticles = false,
   });
 
   final bool searchOpen;
   final bool searchReady;
+
+  /// Lists articles with the notes, for when the Articles tab is hidden.
+  final bool listArticles;
   final Map<String, String> shelfPrefs;
   final ValueChanged<Map<String, String>>? onShelfPrefsChanged;
   final VaultIndex? index;
@@ -831,7 +838,8 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
       if (!containsAnyNeedle(note.title, needles)) return false;
       if (_collection != null) return true;
       if (selected != null) return note.kind == selected;
-      return note.kind != 'article' && note.kind != 'screenshot';
+      return (widget.listArticles || note.kind != 'article') &&
+          note.kind != 'screenshot';
     }).toList();
     if (_collection == null) {
       notes.sort((a, b) => a.title.compareTo(b.title));
@@ -933,7 +941,7 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
                   ),
                   secondaryAction: OutlinedButton(
                     onPressed: widget.onCreateEntity,
-                    child: const Text('New entity'),
+                    child: const Text('New person or place'),
                   ),
                 )
               : tree && _collection == null

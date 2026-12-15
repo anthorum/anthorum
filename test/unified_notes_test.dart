@@ -27,11 +27,13 @@ void main() {
   Widget surface({
     bool empty = false,
     bool searchOpen = false,
+    bool showArticles = true,
     ValueChanged<String>? onOpenPath,
   }) => MaterialApp(
     home: Scaffold(
       body: LibraryView(
         searchOpen: searchOpen,
+        showArticles: showArticles,
         calendar: const [],
         dayMarks: (daily: <String>{}, refs: <String>{}),
         index: VaultIndex(
@@ -68,7 +70,7 @@ void main() {
     expect(find.text('Entities'), findsNothing);
     // …and their contents live in the default Notes list.
     expect(find.text('New note'), findsNothing);
-    expect(find.text('New entity'), findsNothing);
+    expect(find.text('New person or place'), findsNothing);
     expect(find.text('plain-note'), findsOneWidget);
     expect(find.text('the-project'), findsOneWidget);
     expect(find.text('ilya'), findsOneWidget);
@@ -100,7 +102,7 @@ void main() {
   testWidgets('empty Notes keeps note and entity creation', (tester) async {
     await tester.pumpWidget(surface(empty: true));
     expect(find.text('New note'), findsOneWidget);
-    expect(find.text('New entity'), findsOneWidget);
+    expect(find.text('New person or place'), findsOneWidget);
     expect(find.text('No notes yet'), findsOneWidget);
   });
 
@@ -217,4 +219,14 @@ void main() {
       expect(find.byType(SegmentedButton<bool>), findsOneWidget);
     },
   );
+
+  testWidgets('without the Articles tab, articles list under Notes (J-003)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(surface(showArticles: false));
+    await tester.pumpAndSettle();
+    expect(find.text('Articles'), findsNothing);
+    expect(find.text('an-article'), findsOneWidget);
+    expect(find.text('a-screenshot'), findsNothing);
+  });
 }

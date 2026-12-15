@@ -17,6 +17,10 @@ Andre, 2026-12-14: "if we add scan from phone with paper detection and autocorre
 
 Change on 2026-12-14 (build): page detection and flattening are pure Dart (`packages/tylog_scan`: Otsu threshold, largest bright region, four extreme corners, homography warp; levels + CLAHE + gamma for the view filter), not `opencv_dart`. `opencv_dart` 2.x builds OpenCV from source in every app build (it failed to fetch in the cloud build and would add a long native build to CI and tens of MB to the APK). The screen is still our own FigCraft screen, as decided; the PC side (tylog-form-ocr) keeps OpenCV in Python.
 
+Change on 2026-12-15 (DS.19): the bright-region detector merged a white page with a white desk (P30: 4 of 4 outlines wrong). Detection now works on edges (`page_detect.dart`): luma and chroma gradients scaled to each channel's noise (paper is a little bluer than a desk), thin edges, a Hough transform where each edge votes near its own direction, every pair of near-parallel lines times another pair as a candidate outline, scored by side support that steps one way all along and reaches the corners, size, and closeness to the last frame. It runs on 320 px frames (240 loses faint edges, 480 splits them); stills sharpen the corners on a 960 px copy. The bright region stays as one candidate. ML segmenters (ML Kit document scanner, DocAligner) were not taken: ML Kit brings its own screen and Android only, DocAligner needs an ONNX runtime in the app; revisit if edges fail on real use.
+
+Change on 2026-12-15 (DS.20, A24 round): a page edge on a white desk can be only a 2-level shadow, too weak for edge pixels. Each side is now also scored by a strip test: the mean of a thin strip inside minus outside, on each channel high-passed and scaled to its noise, best channel per side. It is too slow for every candidate, so ranking runs in three passes (edges only, strips on the top 40, a small corner search on the top 4). Stills detect at 320 and 288 px with the live outline as a candidate, and keep the live outline when their own result disagrees and scores no better. AutoCapture re-arms only after 4 frames in a row that differ from the taken sheet and never takes a frame that matches it. The capture screen has a Flashlight button (torch mode).
+
 Transport: P2P sync (released 0.38.2, WebDAV over an iroh tunnel) between the phone and the Studio PC; Nextcloud stays possible for other users. The Linux node is not used for now (Andre: "for now we can use windows pc").
 
 ## Facts checked on 2026-12-14
@@ -58,6 +62,7 @@ Gates: `flutter analyze`, the package's tests, `test/design/screen_inventory_tes
 - [ ] **DS.13** Accuracy for the thesis: compare reviewed fields with the first reading (per field, per batch, before and after flattening). DONE WHEN the table is in this file.
 - [x] **DS.14** Docs: USER_MANUAL (Digitisation), docs/extension-packs.md (Built in list), openlabtwin docs (ARCHITECTURE, STAFF-GUIDE, ROADMAP). Done: USER_MANUAL, CHANGELOG, openlabtwin OPERATIONS/ROADMAP/ARCHITECTURE (PR 6); extension-packs.md has no built-in list, nothing to add.
 - [ ] **DS.15** Later: any-paper collections (plain text reading, no fields); background sync of a not-open vault on the phone; the Linux node as the store.
+- [x] **DS.16** Review on the PC (2026-12-15): counts and Check next, fast black and white (platform decode, filter off the UI isolate, cached, next made ahead), zoom, page beside the fields on a wide window (shared `PictureSplit`), corrections per field stored in scan.json (`corrections: {checked, changed}`) and the reader's accuracy on the collection. DS.13 can sum `corrections` instead of re-comparing.
 
 ## Order
 

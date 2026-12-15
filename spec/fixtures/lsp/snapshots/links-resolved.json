@@ -1,0 +1,30 @@
+[
+  {
+    "range": {
+      "start": {
+        "line": 5,
+        "character": 20
+      },
+      "end": {
+        "line": 5,
+        "character": 32
+      }
+    },
+    "target": "vault:///notes/rita-bones.typ",
+    "tooltip": "Rita Bones"
+  },
+  {
+    "range": {
+      "start": {
+        "line": 6,
+        "character": 68
+      },
+      "end": {
+        "line": 6,
+        "character": 76
+      }
+    },
+    "target": "vault:///notes/stage-lighting.typ",
+    "tooltip": "Stage Lighting"
+  }
+]

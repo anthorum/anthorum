@@ -16,6 +16,7 @@ class VaultsSheet extends StatelessWidget {
     required this.onDeleteVault,
     this.onMoveToAppStorage,
     this.onOpenSharedFile,
+    this.onNewGroupSpace,
     this.sharedSubtitles = const {},
   });
 
@@ -29,6 +30,9 @@ class VaultsSheet extends StatelessWidget {
 
   /// Opens a `.tylogshare` someone sent (docs/sharing.md); null hides it.
   final VoidCallback? onOpenSharedFile;
+
+  /// Starts a group space (docs/sharing.md, Group spaces); null hides it.
+  final VoidCallback? onNewGroupSpace;
 
   /// "Shared by … · read-only" for shared spaces, by vault id.
   final Map<String, String> sharedSubtitles;
@@ -99,11 +103,21 @@ class VaultsSheet extends StatelessWidget {
           onAddVault();
         },
       ),
+      if (onNewGroupSpace != null)
+        AppTile(
+          icon: Icons.group_outlined,
+          title: 'New group space',
+          subtitle: 'A vault you edit together with classmates',
+          onTap: () {
+            Navigator.pop(context);
+            onNewGroupSpace!();
+          },
+        ),
       if (onOpenSharedFile != null)
         AppTile(
           icon: Icons.file_open_outlined,
           title: 'Open shared file',
-          subtitle: 'A share or review someone sent you',
+          subtitle: 'A share, review or group changes someone sent you',
           onTap: () {
             Navigator.pop(context);
             onOpenSharedFile!();

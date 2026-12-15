@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Heal: fix the letter case of the link",
+    "kind": "quickfix",
+    "isPreferred": true,
+    "edit": {
+      "documentChanges": [
+        {
+          "textDocument": {
+            "uri": "vault:///daily/2026/12/2026-12-01.typ",
+            "version": null
+          },
+          "edits": [
+            {
+              "range": {
+                "start": {
+                  "line": 5,
+                  "character": 46
+                },
+                "end": {
+                  "line": 5,
+                  "character": 87
+                }
+              },
+              "newText": "#tylog.ref-note(\"stage-lighting\")[lights]"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

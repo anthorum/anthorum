@@ -122,6 +122,23 @@ A recipient who reviews (a supervisor reading a thesis share) highlights and com
 
 In the app (RT.4): the shared space's Shares sheet shows **Send review back** once the reader has marked something; it asks the reader's name once (kept in `mine/reviewer.json`, the id is the name as lowercase letters, digits and dashes) and hands the file to the share sheet or save dialog. The owner opens it with Vaults → **Open shared file** (the same entry reads `.tylogshare` and `.tylogreview`) while their own vault is open. Reading mode's **Review** button (with the count of open marks) lists the owner's own marks and each reviewer's, with Resolve or Reopen per row and Make task (a task on today's page); resolving rewrites only that annotation's line in the note that holds it (`setAnnotationResolved`). Code: `lib/widgets/review_sheet.dart`, `lib/app_mobile/review_flow.dart`, `lib/app_mobile/shares_flow.dart`.
 
+## Group spaces
+
+A group space (GW.1) is a small vault that several people edit, for class group work. Shares stay one-way; the group space is the two-way tool. Each member reaches the others with whatever they have: P2P, an offline file, Nextcloud or GitHub (owner's choice 2026-12-15: every transport, picked per member, because not everyone has GitHub or Nextcloud). Every transport carries the same `.tylogsync` bundle.
+
+- `_system/group.json`: `schema 1`, `id`, `name`, `members` (`id`, `name`, `transports` from `p2p`, `file`, `nextcloud`, `github`). Created by `createGroupSpace`, which takes the files already there as agreed.
+- `_system/group/state.json`: the last agreed SHA-256 of every file that travels (everything but `_system/`, `outputs/`, dot folders and `build/`; the group record itself travels). A member's pending changes are the files whose digest differs from it.
+- A change: `path`, `base` (digest it was made from, null for new), `digest` (null for deleted), `author`, `at`; its `id` hashes path, base, digest and author, so the same change by two routes is the same id. `_system/group/applied.json` holds the ids seen; a repeat is skipped.
+- `.tylogsync` ZIP: `manifest.json` (`schema 1`, `kind: tylogsync`, `space`, `from`, `builtAt`, `changes`) and `files/<path>` for every change that is not a delete (checked against its digest). Building one takes the sent changes as agreed.
+- Applying: a file still at the change's base takes the new text (or is deleted); a file that already has the new text is only recorded; a file that changed here too keeps both: the incoming text is written as `<name> (from <member>).typ` beside it and listed in `_system/group/conflicts.json`, and that copy never travels back. A delete of a file edited here keeps the edit.
+- A bundle of another space is refused. Send each bundle to every member (relaying through a member is later work).
+
+An **invite** (`buildGroupInvite`, manifest `invite: true` and `name`) carries every file of the space as new; `joinGroupSpace` starts an empty vault from it (the record exactly as sent), adds the joiner as a member (that edit travels with their first bundle) and keeps their member id in `_system/group/me.json`, which never travels. `peekGroupBundle` reads a bundle's space, name and sender without applying it. `groupCopies` lists keep-both copies; `resolveGroupCopy` keeps yours (the copy goes) or takes theirs (its text replaces the file, an edit that travels next time).
+
+In the app (GW.1b): Vaults → **New group space** (name, your name) makes an app-storage vault with you as the first member. In a group space, **Shares** opens the group sheet: **Send changes** (count of pending changes, a `.tylogsync` to hand to the share sheet or save), **Invite** (the whole space as a file for a new member), the members with how each one syncs, and **Kept both** rows (tap: Keep mine or Take theirs). Vaults → **Open shared file** also reads a `.tylogsync`: changes go into the space they belong to; an invite to a space this device has not joined asks your name and opens it as a new vault. Code: `lib/group_spaces.dart`, `lib/app_mobile/group_flow.dart`, `lib/widgets/group_sheet.dart`.
+
+CLI: `tylog group-sync-build <space-dir> <member-id> <out.tylogsync>`, `tylog group-sync-open <file.tylogsync> <space-dir>`. Code: `packages/tylog_core/lib/src/group_space.dart`.
+
 ## Conflicts
 
-Read-only shares cannot conflict: the owner's version wins and recipients' notes live in `mine/`. Two-way shares are not in this phase.
+Read-only shares cannot conflict: the owner's version wins and recipients' notes live in `mine/`. Group spaces keep both versions (above).

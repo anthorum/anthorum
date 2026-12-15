@@ -1,0 +1,137 @@
+{
+ "name": "Review scan desktop \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "size": "desktop",
+ "source": "lib/scan/scan_screens.dart",
+ "slot": 86,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "batch01/GOPR1912.JPG",
+   "leading": "arrow_back",
+   "trail": [
+    {
+     "t": "iconbtn",
+     "v": "contrast"
+    },
+    {
+     "t": "iconbtn",
+     "v": "block"
+    },
+    {
+     "t": "iconbtn",
+     "v": "check"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "row",
+   "name": "Page and fields",
+   "h": "fill",
+   "c": [
+    {
+     "t": "col",
+     "name": "Flat page",
+     "bg": "surfaceContainerHighest",
+     "w": 512,
+     "h": "fill",
+     "pad": "s8",
+     "cross": "end",
+     "c": [
+      {
+       "t": "row",
+       "name": "View tools",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "iconbtn",
+         "name": "Fit",
+         "v": "fit_screen_outlined",
+         "bg": "secondaryContainer"
+        },
+        {
+         "t": "iconbtn",
+         "name": "Rotate",
+         "v": "rotate_90_degrees_cw_outlined",
+         "bg": "secondaryContainer"
+        },
+        {
+         "t": "iconbtn",
+         "name": "Pin",
+         "v": "push_pin_outlined",
+         "bg": "secondaryContainer"
+        },
+        {
+         "t": "iconbtn",
+         "name": "Layout switch",
+         "v": "splitscreen",
+         "bg": "secondaryContainer"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Divider",
+     "bg": "outlineVariant",
+     "w": 1,
+     "h": "fill"
+    },
+    {
+     "t": "col",
+     "name": "Fields",
+     "w": "fill",
+     "pad": "s16",
+     "gap": "s12",
+     "c": [
+      {
+       "t": "text",
+       "v": "Read, check it \u00b7 photo 2026-12-14 18:30",
+       "style": "bodySmall"
+      },
+      {
+       "t": "input",
+       "label": "Taken on (YYYY-MM-DD)",
+       "v": "2026-03-10"
+      },
+      {
+       "t": "input",
+       "label": "Returned on (YYYY-MM-DD)",
+       "v": "2026-03-11"
+      },
+      {
+       "t": "input",
+       "label": "Name",
+       "v": "Ana Exemplo"
+      },
+      {
+       "t": "text",
+       "v": "Corrected"
+      },
+      {
+       "t": "input",
+       "label": "Student number"
+      },
+      {
+       "t": "input",
+       "label": "Course or project"
+      },
+      {
+       "t": "input",
+       "label": "Items, one per line (2 \u00d7 Arduino)",
+       "v": "2 \u00d7 Arduino Uno"
+      },
+      {
+       "t": "input",
+       "label": "Notes"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

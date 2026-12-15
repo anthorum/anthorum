@@ -104,6 +104,20 @@ void main() {
         '"capacity": "many" is not a number',
       ],
     );
+    // A year or a month alone is all that is known of many dates.
+    for (final (value, ok) in [
+      ('1863', true),
+      ('1863-05', true),
+      ('1863-13', false),
+      ('63', false),
+      ('18635', false),
+    ]) {
+      expect(
+        ontology.check('equipment', {'bought': value}, kindOf),
+        ok ? isEmpty : hasLength(1),
+        reason: value,
+      );
+    }
     // Outside the slot's domain, and unresolved references, are not judged.
     expect(ontology.check('article', {'status': 'unread'}, kindOf), isEmpty);
     expect(

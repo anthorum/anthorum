@@ -28,6 +28,30 @@
    "gap": 0,
    "c": [
     {
+     "t": "text",
+     "name": "Summary",
+     "v": "3 scans \u00b7 1 new \u00b7 1 read \u00b7 1 reviewed",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "pad": [
+      "s8",
+      "s16"
+     ]
+    },
+    {
+     "t": "text",
+     "name": "Accuracy",
+     "v": "Reader right on 50% of fields (1 checked) \u00b7 0 with no fix \u00b7 most fixed: name",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "pad": [
+      0,
+      "s16",
+      "s8",
+      "s16"
+     ]
+    },
+    {
      "t": "tile",
      "name": "Scan",
      "lead": "image",
@@ -39,14 +63,37 @@
      "name": "Scan",
      "lead": "image",
      "title": "batch01/GOPR1912.JPG",
-     "sub": "Read, check it"
+     "sub": "Read, check it \u00b7 2026-12-14 18:30"
     },
     {
      "t": "tile",
      "name": "Scan",
      "lead": "image",
      "title": "Ana Example",
-     "sub": "Reviewed"
+     "sub": "Reviewed \u00b7 2026-12-14 18:00"
+    }
+   ]
+  },
+  {
+   "t": "spacer"
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "name": "FAB area",
+   "pad": [
+    "s16",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "fab",
+     "icon": "fact_check_outlined",
+     "v": "Check next"
     }
    ]
   }

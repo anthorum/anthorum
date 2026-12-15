@@ -14,6 +14,16 @@ constexpr UINT kTrayCallbackMessage = WM_APP + 1;
 constexpr UINT kMenuOpen = 1;
 constexpr UINT kMenuQuit = 2;
 
+// Asks Windows to start TyLog again after a crash, so sync and the workers do
+// not stay off unnoticed. Windows does it only when the app ran for a minute,
+// so a crash at start cannot loop. A quit, a forced stop, a hang, an update or
+// a reboot does not restart it.
+void RestartAfterCrash(bool hidden) {
+  RegisterApplicationRestart(
+      hidden ? L"--hidden" : L"",
+      RESTART_NO_HANG | RESTART_NO_PATCH | RESTART_NO_REBOOT);
+}
+
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -42,6 +52,7 @@ bool FlutterWindow::OnCreate() {
   // Explorer broadcasts this after it restarts; the icon must be added again.
   taskbar_created_message_ = RegisterWindowMessage(L"TaskbarCreated");
   tray_added_ = AddTrayIcon();
+  RestartAfterCrash(start_hidden_ && tray_added_);
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     // A login start stays in the tray, unless the tray is not there yet
@@ -114,6 +125,8 @@ void FlutterWindow::ShowTrayMenu() {
     ShowMainWindow();
   } else if (command == kMenuQuit) {
     quitting_ = true;
+    // A crash while shutting down must not undo the quit.
+    UnregisterApplicationRestart();
     // Through WM_CLOSE so Flutter asks Dart to shut down cleanly first.
     PostMessage(window, WM_CLOSE, 0, 0);
   }
@@ -137,6 +150,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == WM_CLOSE && tray_added_ && !quitting_) {
     ShowWindow(hwnd, SW_HIDE);
     return 0;
+  }
+  // Come back the way it was: in the tray, or with the window open.
+  if (message == WM_SHOWWINDOW && lparam == 0 && !quitting_) {
+    RestartAfterCrash(wparam == FALSE);
   }
   if (message == kTrayCallbackMessage) {
     switch (LOWORD(lparam)) {
