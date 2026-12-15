@@ -3711,6 +3711,7 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [x] PT.0 FlowGroove reuse check, research, plan
 - [x] PT.1 persona schema, loader, format test; wave-1 persona files (`test/personas/`)
 - [x] PT.2 L1 harness `test/personas/persona_screens_test.dart` with `known_findings` ratchet; first run `docs/audits/personas/2026-12-15/report.md` (P-001..P-008)
+- [x] PT.2b professor walks the desktop shell (side rail, 1280 dp, WCAG 24 px targets); persona `extensions` switch the CX extensions on; re-run on main after PR 152: Library 6 tabs
 - [ ] PT.3 L1 journeys: mama, light student, professor (full student after CX.6)
 - [x] PT.4 designer auditor lenses + dispatch in `tool/persona_audit/` (Andre 13:32: here first, extract later); merge.py reads any `findings-*.json`
 - [ ] PT.3b fix P-001..P-008 (P-001, P-002, P-004 with CX.3; P-006 also breaks the stacked-rows rule)

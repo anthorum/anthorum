@@ -3,7 +3,7 @@ who: >-
   Master's student writing a thesis inside the app: readings with highlights,
   references, a project page per chapter, a PDF export for the supervisor.
 purpose: research
-extensions: [research, ai_helpers]
+extensions: [research, ai]
 device: {platform: android, width_dp: 393, height_dp: 851, text_scale: 1.0, theme: light}
 surface_budget: {nav_destinations: 4, library_tabs: 7, more_entries: 12}
 journeys:
