@@ -9,6 +9,7 @@ the file you edit, which a Typst language server cannot:
 | References | On a link: every note that links to the same target. Anywhere else: the backlinks of the current note |
 | Hover | Title, kind, backlink count and the first lines of the linked note |
 | Diagnostics | Dead links (warning) and links that match more than one note (information), as you type; saving a new note clears them |
+| Quick fixes | On a dead link, the vault's self-healing fixes (the same as `tylog heal` and the app's Fix): fix the letter case, link to the renamed note, create the missing note, and more |
 | Completion | Inside `ref-note("` the note ids; after `[[` a full `#tylog.ref-note("id")[Title]` link |
 | Outline | Headings as a nested outline (code samples skipped) |
 | Workspace symbols | Find a note by title, id or alias |
@@ -45,6 +46,35 @@ Why we build our own and what comes next:
 
 Install the CLI first (download from the release, see [mcp.md](mcp.md)) and
 check that `tylog` is on your `PATH`.
+
+## Live preview
+
+`tylog preview notes/today.typ` opens the file in your browser and redraws it
+when a file in the project changes; a broken edit keeps the last good pages
+and shows the error on top. Click a word on a page and the terminal prints
+its place in the source (`path:line:column`). `--port N` picks the port,
+`--no-open` only prints the address.
+
+From the editor, run the `tylog.preview` command: the preview follows what
+you type (no save needed) and a click on a page moves the editor's cursor to
+that place in the source.
+
+- Helix: `:lsp-workspace-command tylog.preview`
+- Neovim: `:lua vim.lsp.buf.execute_command({ command = 'tylog.preview', arguments = { vim.uri_from_bufnr(0) } })`
+- Emacs (lsp-mode): `M-x lsp-execute-command` and pick `tylog.preview`
+
+Both need `tylog-engine`.
+
+## Weak machines and fonts
+
+- `tylog lsp --syntax-only` does not start the engine: no compiles, a few MB
+  of memory instead of hundreds, for old laptops or work on battery. Vault
+  features (links, backlinks, quick fixes, outline) stay; Typst errors,
+  completion and preview go.
+- The engine uses fonts from `--font-path` folders first, then the vault's
+  `_system/fonts`, then Typst's embedded fonts, then the system's.
+  `tylog-engine --no-system-fonts` leaves the system's out, so output is the
+  same on every machine (the engine's own tests run that way).
 
 ## Helix
 
