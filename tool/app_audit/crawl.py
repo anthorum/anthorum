@@ -19,7 +19,8 @@ ADB = [shutil.which("adb") or os.path.expanduser("~/Library/Android/sdk/platform
        "-s", os.environ.get("ANDROID_SERIAL", "XPH0219904001750")]
 PKG = "org.tylog.tylog.profiletest"
 RUN = Path(os.environ["RUN_DIR"])
-W, H = 1080, 2340
+# P30 by default; an emulator sets SCREEN_W / SCREEN_H (pixels)
+W, H = int(os.environ.get("SCREEN_W", 1080)), int(os.environ.get("SCREEN_H", 2340))
 
 
 def adb(*a, binary=False):
