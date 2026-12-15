@@ -8,15 +8,24 @@ fn engine_with(files: &[(&str, &str)]) -> (Engine, tempdir::Dir) {
         std::fs::write(path, text).unwrap();
     }
     let root = std::fs::canonicalize(&dir.0).unwrap();
-    (Engine::new(EngineWorld::new(root)), dir)
+    // Embedded fonts only: the same output on every machine (LSP.18).
+    let fonts = FontOptions {
+        paths: Vec::new(),
+        system: false,
+    };
+    (Engine::new(EngineWorld::with_fonts(root, &fonts)), dir)
 }
 
 mod tempdir {
     pub struct Dir(pub std::path::PathBuf);
     impl Dir {
         pub fn new() -> Self {
-            let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-            let path = std::env::temp_dir().join(format!("tylog_engine_{n}_{}", std::process::id()));
+            let n = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let path =
+                std::env::temp_dir().join(format!("tylog_engine_{n}_{}", std::process::id()));
             std::fs::create_dir_all(&path).unwrap();
             Dir(path)
         }
@@ -34,14 +43,20 @@ fn req(engine: &mut Engine, value: Value) -> Value {
 
 #[test]
 fn check_reports_errors_with_lsp_ranges() {
-    let (mut engine, dir) = engine_with(&[("notes/a.typ", "= Title\n#let x = 1\nAé #undefined-thing here\n")]);
+    let (mut engine, dir) = engine_with(&[(
+        "notes/a.typ",
+        "= Title\n#let x = 1\nAé #undefined-thing here\n",
+    )]);
     let path = dir.0.join("notes/a.typ");
     let result = req(&mut engine, json!({"op": "check", "path": path}));
     let diagnostics = result["diagnostics"].as_array().unwrap();
     assert_eq!(diagnostics.len(), 1, "{result}");
     let d = &diagnostics[0];
     assert_eq!(d["severity"], "error");
-    assert!(d["message"].as_str().unwrap().contains("undefined-thing"), "{d}");
+    assert!(
+        d["message"].as_str().unwrap().contains("undefined-thing"),
+        "{d}"
+    );
     // "Aé " is 3 UTF-16 units; the identifier starts after the '#'.
     assert_eq!(d["range"]["start"], json!({"line": 2, "character": 4}));
     assert!(d["path"].as_str().unwrap().ends_with("notes/a.typ"));
@@ -54,31 +69,70 @@ fn editor_buffer_wins_over_disk_and_imports_resolve() {
         ("a.typ", "#import \"/lib.typ\": greet\n#greet(\"x\")\n"),
     ]);
     let path = dir.0.join("a.typ");
-    assert_eq!(req(&mut engine, json!({"op": "check", "path": path}))["diagnostics"], json!([]));
-    req(&mut engine, json!({"op": "open", "path": path, "text": "#import \"/lib.typ\": greet\n#greet(\"x\", 2)\n"}));
+    assert_eq!(
+        req(&mut engine, json!({"op": "check", "path": path}))["diagnostics"],
+        json!([])
+    );
+    req(
+        &mut engine,
+        json!({"op": "open", "path": path, "text": "#import \"/lib.typ\": greet\n#greet(\"x\", 2)\n"}),
+    );
     let broken = req(&mut engine, json!({"op": "check", "path": path}));
-    assert_eq!(broken["diagnostics"].as_array().unwrap().len(), 1, "{broken}");
+    assert_eq!(
+        broken["diagnostics"].as_array().unwrap().len(),
+        1,
+        "{broken}"
+    );
     req(&mut engine, json!({"op": "close", "path": path}));
-    assert_eq!(req(&mut engine, json!({"op": "check", "path": path}))["diagnostics"], json!([]));
+    assert_eq!(
+        req(&mut engine, json!({"op": "check", "path": path}))["diagnostics"],
+        json!([])
+    );
 }
 
 #[test]
 fn completes_hovers_and_finds_definitions() {
     let (mut engine, dir) = engine_with(&[
-        ("lib.typ", "/// Says hello.\n#let greet(name) = [Hi #name]\n"),
-        ("a.typ", "#import \"/lib.typ\": greet\n#greet(\"x\")\n#tex\n"),
+        (
+            "lib.typ",
+            "/// Says hello.\n#let greet(name) = [Hi #name]\n",
+        ),
+        (
+            "a.typ",
+            "#import \"/lib.typ\": greet\n#greet(\"x\")\n#tex\n",
+        ),
     ]);
     let path = dir.0.join("a.typ");
-    let completion = req(&mut engine, json!({"op": "complete", "path": path, "line": 2, "character": 4}));
-    let labels: Vec<&str> = completion["items"].as_array().unwrap().iter().map(|i| i["label"].as_str().unwrap()).collect();
+    let completion = req(
+        &mut engine,
+        json!({"op": "complete", "path": path, "line": 2, "character": 4}),
+    );
+    let labels: Vec<&str> = completion["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["label"].as_str().unwrap())
+        .collect();
     assert!(labels.contains(&"text"), "{labels:?}");
     assert_eq!(completion["from"], json!({"line": 2, "character": 1}));
 
-    let hover = req(&mut engine, json!({"op": "hover", "path": path, "line": 1, "character": 3}));
-    assert!(hover["text"].as_str().unwrap().contains("Says hello"), "{hover}");
+    let hover = req(
+        &mut engine,
+        json!({"op": "hover", "path": path, "line": 1, "character": 3}),
+    );
+    assert!(
+        hover["text"].as_str().unwrap().contains("Says hello"),
+        "{hover}"
+    );
 
-    let definition = req(&mut engine, json!({"op": "definition", "path": path, "line": 1, "character": 3}));
-    assert!(definition["path"].as_str().unwrap().ends_with("lib.typ"), "{definition}");
+    let definition = req(
+        &mut engine,
+        json!({"op": "definition", "path": path, "line": 1, "character": 3}),
+    );
+    assert!(
+        definition["path"].as_str().unwrap().ends_with("lib.typ"),
+        "{definition}"
+    );
     assert_eq!(definition["range"]["start"]["line"], 1);
 }
 
@@ -86,20 +140,29 @@ fn completes_hovers_and_finds_definitions() {
 fn exports_pdf() {
     let (mut engine, dir) = engine_with(&[("a.typ", "Hello\n")]);
     let out = dir.0.join("a.pdf");
-    let result = req(&mut engine, json!({"op": "export", "path": dir.0.join("a.typ"), "out": out}));
+    let result = req(
+        &mut engine,
+        json!({"op": "export", "path": dir.0.join("a.typ"), "out": out}),
+    );
     assert_eq!(result["diagnostics"], json!([]));
     assert!(std::fs::read(&out).unwrap().starts_with(b"%PDF"));
 }
 
 #[test]
 fn snippets_number_typst_placeholders() {
-    assert_eq!(snippet("text(${fill})[${body}]"), "text(${1:fill})[${2:body}]");
+    assert_eq!(
+        snippet("text(${fill})[${body}]"),
+        "text(${1:fill})[${2:body}]"
+    );
     assert_eq!(snippet("$x$"), "\\$x\\$");
 }
 
 #[test]
 fn renders_pages_and_jumps_from_a_click_to_the_source() {
-    let (mut engine, dir) = engine_with(&[("a.typ", "#set page(width: 200pt, height: 100pt, margin: 10pt)\nHello world\n")]);
+    let (mut engine, dir) = engine_with(&[(
+        "a.typ",
+        "#set page(width: 200pt, height: 100pt, margin: 10pt)\nHello world\n",
+    )]);
     let path = dir.0.join("a.typ");
     let rendered = req(&mut engine, json!({"op": "render", "path": path}));
     let pages = rendered["pages"].as_array().unwrap();
@@ -108,11 +171,17 @@ fn renders_pages_and_jumps_from_a_click_to_the_source() {
     assert_eq!(pages[0]["width"], 200.0);
 
     // The first glyph of "Hello" sits just inside the 10pt margin.
-    let jump = req(&mut engine, json!({"op": "jump", "path": path, "page": 1, "x": 12.0, "y": 16.0}));
+    let jump = req(
+        &mut engine,
+        json!({"op": "jump", "path": path, "page": 1, "x": 12.0, "y": 16.0}),
+    );
     assert_eq!(jump["line"], 1, "{jump}");
     assert!(jump["path"].as_str().unwrap().ends_with("a.typ"));
 
-    let located = req(&mut engine, json!({"op": "locate", "path": path, "line": 1, "character": 2}));
+    let located = req(
+        &mut engine,
+        json!({"op": "locate", "path": path, "line": 1, "character": 2}),
+    );
     let first = &located["positions"][0];
     assert_eq!(first["page"], 1, "{located}");
     assert!(first["y"].as_f64().unwrap() < 30.0);

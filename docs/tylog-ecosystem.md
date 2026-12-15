@@ -108,7 +108,7 @@ dart run bin/tylog.dart migrate-mentions <vault> [--apply]
 dart run bin/tylog.dart repair-merges <vault> [--apply] [--only PATH]
 dart run bin/tylog.dart export <file.typ> [output.pdf]
 dart run bin/tylog.dart show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
-dart run bin/tylog.dart lsp [--stdio]
+dart run bin/tylog.dart lsp [--stdio] [--syntax-only]
 dart run bin/tylog.dart preview <file.typ> [--port N] [--no-open]
 dart run bin/tylog.dart pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
 dart run bin/tylog.dart pack-validate <file.tylogpack>

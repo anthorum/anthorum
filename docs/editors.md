@@ -65,6 +65,17 @@ that place in the source.
 
 Both need `tylog-engine`.
 
+## Weak machines and fonts
+
+- `tylog lsp --syntax-only` does not start the engine: no compiles, a few MB
+  of memory instead of hundreds, for old laptops or work on battery. Vault
+  features (links, backlinks, quick fixes, outline) stay; Typst errors,
+  completion and preview go.
+- The engine uses fonts from `--font-path` folders first, then the vault's
+  `_system/fonts`, then Typst's embedded fonts, then the system's.
+  `tylog-engine --no-system-fonts` leaves the system's out, so output is the
+  same on every machine (the engine's own tests run that way).
+
 ## Helix
 
 `~/.config/helix/languages.toml`:

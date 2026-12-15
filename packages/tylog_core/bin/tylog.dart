@@ -68,10 +68,27 @@ Future<int> runTylog(List<String> arguments) async {
 
 /// `tylog lsp [--stdio]`: the vault-aware language server on stdin/stdout.
 Future<int> _lsp(List<String> args) async {
+  var syntaxOnly = false;
   for (final arg in args) {
-    if (arg != '--stdio') throw _UsageException('Unknown lsp option: $arg');
+    if (arg == '--syntax-only') {
+      syntaxOnly = true;
+    } else if (arg != '--stdio') {
+      throw _UsageException('Unknown lsp option: $arg');
+    }
   }
-  await serveLanguageServer(stdin, stdout);
+  await serveLanguageServer(
+    stdin,
+    stdout,
+    // --syntax-only: no Typst engine, so no compiles: a few MB of memory on
+    // weak machines and laptops on battery; the vault features stay.
+    create: syntaxOnly
+        ? (notify, request) => TylogLanguageServer(
+            notify: notify,
+            requestClient: request,
+            startEngine: (_) async => null,
+          )
+        : null,
+  );
   await stdout.flush();
   return 0;
 }
@@ -2565,7 +2582,7 @@ Typst package: https://typst.app/universe/package/tylog
 
 Usage:
   tylog mcp <vault>
-  tylog lsp [--stdio]
+  tylog lsp [--stdio] [--syntax-only]
   tylog preview <file.typ> [--port N] [--no-open]
     live preview in the browser; a click prints the source position
     language server for editors: note links, backlinks, hover, dead links
