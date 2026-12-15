@@ -190,6 +190,8 @@ void main() {
             ),
             liveSource: "Ana's PC",
             onLive: () {},
+            reviewNotes: 2,
+            onSendReview: () {},
           ),
         ),
       );

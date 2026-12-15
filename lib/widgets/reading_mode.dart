@@ -29,6 +29,8 @@ class ReadingMode extends StatefulWidget {
     this.revealOffset,
     this.annotations = const [],
     this.selectionActions = const [],
+    this.onReview,
+    this.reviewOpen = 0,
   });
 
   /// Review annotations drawn as highlights.
@@ -36,6 +38,11 @@ class ReadingMode extends StatefulWidget {
 
   /// Selection-menu entries: Highlight, Comment, Tag, Entity.
   final List<ReadSelectionAction> selectionActions;
+
+  /// Opens the review sheet (RT.4); the app bar shows a Review button with
+  /// [reviewOpen] (unresolved marks) when set.
+  final VoidCallback? onReview;
+  final int reviewOpen;
 
   final String source;
   final String? path;
@@ -351,6 +358,19 @@ class _ReadingModeState extends State<ReadingMode> {
               appBar: AppBar(
                 leading: BackButton(onPressed: widget.onExit),
                 title: const Text('Read'),
+                actions: [
+                  if (widget.onReview != null)
+                    IconButton(
+                      key: const Key('reading-review'),
+                      tooltip: 'Review',
+                      onPressed: widget.onReview,
+                      icon: Badge(
+                        isLabelVisible: widget.reviewOpen > 0,
+                        label: Text('${widget.reviewOpen}'),
+                        child: const Icon(Icons.rate_review_outlined),
+                      ),
+                    ),
+                ],
               ),
               backgroundColor: Theme.of(context).colorScheme.surface,
               body: SafeArea(

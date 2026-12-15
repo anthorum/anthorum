@@ -103,7 +103,7 @@ class VaultsSheet extends StatelessWidget {
         AppTile(
           icon: Icons.file_open_outlined,
           title: 'Open shared file',
-          subtitle: 'A .tylogshare someone sent you',
+          subtitle: 'A share or review someone sent you',
           onTap: () {
             Navigator.pop(context);
             onOpenSharedFile!();

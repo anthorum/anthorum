@@ -52,6 +52,12 @@
           "lead": "refresh",
           "title": "Check for updates",
           "sub": "From Ana's PC"
+         },
+         {
+          "t": "tile",
+          "lead": "rate_review_outlined",
+          "title": "Send review back",
+          "sub": "2 reviewed notes, as a file for Ana"
          }
         ]
        }
