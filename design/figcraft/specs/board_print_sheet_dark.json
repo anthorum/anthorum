@@ -1,0 +1,81 @@
+{
+ "name": "Board print sheet \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/whiteboard.dart",
+ "slot": 75,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Print or export PDF",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "crop_landscape",
+          "title": "One page, A4",
+          "sub": "The whole board on one sheet"
+         },
+         {
+          "t": "tile",
+          "lead": "crop_landscape",
+          "title": "One page, A3",
+          "sub": "Larger text when printed on A3"
+         },
+         {
+          "t": "tile",
+          "lead": "crop_landscape",
+          "title": "One page, full size",
+          "sub": "Poster: zoom in, or scale to any paper"
+         },
+         {
+          "t": "tile",
+          "lead": "auto_stories_outlined",
+          "title": "Readable pages",
+          "sub": "A4 pages at a readable text size"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

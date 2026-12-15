@@ -20,6 +20,66 @@ PkmsProblem _broken(String subject, String target) => PkmsProblem(
 );
 
 void main() {
+  testWidgets('an empty search lists recently opened notes first', (
+    tester,
+  ) async {
+    NoteRef note(String name) => NoteRef(
+      id: name,
+      path: 'notes/$name.typ',
+      title: name,
+      kind: 'note',
+      outgoingLinks: const [],
+    );
+    final notes = {
+      for (final n in ['Alpha', 'Beta', 'Family tree', 'Zeta'])
+        'notes/$n.typ': note(n),
+    };
+    PkmsSearchResult hit(NoteRef n) => PkmsSearchResult(
+      id: n.id,
+      path: n.path,
+      title: n.title,
+      kind: n.kind,
+      tags: const [],
+      score: 0,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: KnowledgeScreen(
+            index: VaultIndex(notesByPath: notes, backlinksByTarget: const {}),
+            // The browse list is capped: 'Family tree' is not in it.
+            search: (query, _, _) async => [
+              for (final n in notes.values)
+                if (n.title != 'Family tree' &&
+                    n.title.toLowerCase().contains(query.toLowerCase()))
+                  hit(n),
+            ],
+            resolveMissing: (path) =>
+                notes[path] == null ? null : hit(notes[path]!),
+            recentPaths: const ['notes/Family tree.typ', 'notes/Zeta.typ'],
+            problems: const [],
+            onOpenNote: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final titles = [
+      for (final title in ['Family tree', 'Zeta', 'Alpha', 'Beta'])
+        tester.getTopLeft(find.text(title)).dy,
+    ];
+    expect(titles, orderedEquals([...titles]..sort()));
+    expect(find.text('Recent · Note'), findsNWidgets(2));
+
+    // Typing searches as before, without the Recent marks.
+    await tester.enterText(find.byType(TextField), 'eta');
+    await tester.pumpAndSettle();
+    expect(find.text('Beta'), findsOneWidget);
+    expect(find.text('Zeta'), findsOneWidget);
+    expect(find.text('Family tree'), findsNothing);
+    expect(find.textContaining('Recent'), findsNothing);
+  });
+
   testWidgets('same-text task results show their journal day or note title', (
     tester,
   ) async {
