@@ -1,0 +1,188 @@
+import 'dart:io';
+
+/// Start TyLog when the user logs in, hidden in the tray / menu bar, so
+/// sync, the vault watcher and AI processing run without opening a window.
+///
+/// Each desktop keeps the setting in its own OS place, so there is nothing
+/// to store in the vault and the OS settings show the same state:
+/// - macOS: `~/Library/LaunchAgents/org.tylog.tylog.login.plist`, which runs
+///   `open -a TyLog.app --args --hidden` at login;
+/// - Windows: the `TyLog` value under
+///   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`;
+/// - Linux: `~/.config/autostart/org.tylog.tylog.desktop` (XDG autostart,
+///   honoured by Xfce, GNOME, KDE).
+///
+/// `--hidden` is read by the native runners (macos/Runner/AppDelegate.swift,
+/// windows/runner/main.cpp, linux/runner/my_application.cc): the window stays
+/// hidden while a tray shows the icon.
+class LoginStart {
+  LoginStart({Map<String, String>? environment, String? executable})
+    : _environment = environment ?? Platform.environment,
+      _executable = executable ?? Platform.resolvedExecutable;
+
+  final Map<String, String> _environment;
+  final String _executable;
+
+  /// This device's login start, or null where there is none (phones).
+  static LoginStart? forPlatform() =>
+      Platform.isMacOS || Platform.isWindows || Platform.isLinux
+      ? LoginStart()
+      : null;
+
+  String? get _home => _environment['HOME'];
+
+  File? get _macAgent {
+    final home = _home;
+    if (home == null) return null;
+    return File('$home/Library/LaunchAgents/$macLoginAgentLabel.plist');
+  }
+
+  File? get _linuxEntry {
+    final config = _environment['XDG_CONFIG_HOME'];
+    final base = config != null && config.isNotEmpty
+        ? config
+        : (_home == null ? null : '$_home/.config');
+    if (base == null) return null;
+    return File('$base/autostart/org.tylog.tylog.desktop');
+  }
+
+  Future<bool> isEnabled() async {
+    try {
+      if (Platform.isMacOS) return await _macAgent?.exists() ?? false;
+      if (Platform.isLinux) return await _linuxEntry?.exists() ?? false;
+      if (Platform.isWindows) {
+        final result = await Process.run('reg', [
+          'query',
+          windowsRunKey,
+          '/v',
+          windowsRunValueName,
+        ]);
+        return result.exitCode == 0;
+      }
+    } on Object {
+      // No access: show it as off.
+    }
+    return false;
+  }
+
+  /// Turns login start on or off; throws when the OS refuses.
+  Future<void> setEnabled(bool on) async {
+    if (Platform.isMacOS) {
+      final agent = _macAgent;
+      if (agent == null) throw StateError('No home folder');
+      if (on) {
+        await agent.parent.create(recursive: true);
+        await agent.writeAsString(
+          macLoginAgentPlist(macAppBundle(_executable)),
+        );
+      } else if (await agent.exists()) {
+        await agent.delete();
+      }
+      return;
+    }
+    if (Platform.isLinux) {
+      final entry = _linuxEntry;
+      if (entry == null) throw StateError('No home folder');
+      if (on) {
+        await entry.parent.create(recursive: true);
+        // An AppImage runs from a temporary mount: start the AppImage itself.
+        final appImage = _environment['APPIMAGE'];
+        await entry.writeAsString(
+          linuxAutostartEntry(
+            appImage != null && appImage.isNotEmpty ? appImage : _executable,
+          ),
+        );
+      } else if (await entry.exists()) {
+        await entry.delete();
+      }
+      return;
+    }
+    if (Platform.isWindows) {
+      // The single-file TyLog-windows.exe unpacks the app and passes its own
+      // path as TYLOG_LAUNCHER: start that, as the Start menu does.
+      final launcher = _environment['TYLOG_LAUNCHER'];
+      final exe = launcher != null && launcher.isNotEmpty
+          ? launcher
+          : _executable;
+      final result = on
+          ? await Process.run('reg', [
+              'add',
+              windowsRunKey,
+              '/v',
+              windowsRunValueName,
+              '/t',
+              'REG_SZ',
+              '/d',
+              windowsRunCommand(exe),
+              '/f',
+            ])
+          : await Process.run('reg', [
+              'delete',
+              windowsRunKey,
+              '/v',
+              windowsRunValueName,
+              '/f',
+            ]);
+      // Deleting a value that is not there is fine.
+      if (result.exitCode != 0 && on) {
+        throw ProcessException('reg', const [], '${result.stderr}');
+      }
+    }
+  }
+}
+
+const hiddenStartFlag = '--hidden';
+const macLoginAgentLabel = 'org.tylog.tylog.login';
+const windowsRunKey = r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
+const windowsRunValueName = 'TyLog';
+
+/// `/Applications/TyLog.app` from `/Applications/TyLog.app/Contents/MacOS/x`.
+String macAppBundle(String executable) {
+  final marker = executable.lastIndexOf('.app/');
+  return marker < 0 ? executable : executable.substring(0, marker + 4);
+}
+
+String _xml(String text) => text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+String macLoginAgentPlist(String appBundle) =>
+    '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>$macLoginAgentLabel</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/open</string>
+    <string>-a</string>
+    <string>${_xml(appBundle)}</string>
+    <string>--args</string>
+    <string>$hiddenStartFlag</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+</dict>
+</plist>
+''';
+
+/// Quotes a path for a desktop entry's Exec line.
+String _desktopExec(String path) =>
+    '"${path.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll(r'$', r'\$').replaceAll('`', r'\`')}"';
+
+String linuxAutostartEntry(String executable) =>
+    '''
+[Desktop Entry]
+Type=Application
+Name=TyLog
+Comment=Start TyLog in the tray at login
+Exec=${_desktopExec(executable)} $hiddenStartFlag
+Icon=org.tylog.tylog
+Terminal=false
+X-GNOME-Autostart-enabled=true
+''';
+
+String windowsRunCommand(String exe) => '"$exe" $hiddenStartFlag';

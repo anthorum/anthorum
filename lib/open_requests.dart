@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 /// - Start-up: the paths arrive as `main` arguments (Windows, Linux).
 /// - macOS: the app delegate buffers `application(_:openFiles:)` and pokes
 ///   `filesAvailable` on `org.tylog.tylog/open`; Dart drains `pendingFiles`.
+/// - Linux, app already running: a second start hands its paths to the
+///   running copy (GApplication `open`), which uses the same channel.
 /// - Windows, app already running: the second start cannot run (single
 ///   instance), so the runner drops each path as a `.txt` file into
 ///   [windowsOpenInbox], which the running app watches.
@@ -46,11 +48,11 @@ class OpenRequests {
 
   Future<void> start(List<String> arguments) async {
     add(arguments.where((a) => a.toLowerCase().endsWith(openableExtension)));
-    if (Platform.isMacOS) {
+    if (Platform.isMacOS || Platform.isLinux) {
       channel.setMethodCallHandler((call) async {
-        if (call.method == 'filesAvailable') await _drainMac();
+        if (call.method == 'filesAvailable') await _drainChannel();
       });
-      await _drainMac();
+      await _drainChannel();
     }
     if (Platform.isWindows) {
       final inbox = windowsOpenInbox();
@@ -62,7 +64,7 @@ class OpenRequests {
     }
   }
 
-  Future<void> _drainMac() async {
+  Future<void> _drainChannel() async {
     try {
       final files = await channel.invokeListMethod<String>('pendingFiles');
       if (files != null) add(files);

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'scanner.dart' show withTylogImport;
 import 'storage.dart';
 
 /// Digitisation extension (DS.1): paper scans and their collections in an
@@ -603,7 +604,7 @@ class ScanArchive {
 
   Future<void> _writeNote(String path, String source) async {
     final marker = await storage.markIndexDirty(path);
-    await storage.writeText(path, source);
+    await storage.writeText(path, withTylogImport(path, source));
     await storage.commitIndexWrite(marker, path);
   }
 }

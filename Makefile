@@ -37,6 +37,8 @@ setup-native:
 	@./tool/setup_typst_native.sh
 
 test-core:
+	@cargo fmt --manifest-path packages/tylog_engine/Cargo.toml --check
+	@cargo clippy --manifest-path packages/tylog_engine/Cargo.toml --all-targets -q -- -D warnings
 	@cargo build --manifest-path packages/tylog_engine/Cargo.toml
 	@cargo test --manifest-path packages/tylog_engine/Cargo.toml
 	@cd packages/tylog_core && TYLOG_ENGINE=$(CURDIR)/packages/tylog_engine/target/debug/tylog-engine dart test

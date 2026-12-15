@@ -242,8 +242,14 @@ jobs:
           cp -R typst tylog-cli/typst
           tar czf tylog-cli-macos-arm64.tar.gz -C tylog-cli .
           shasum -a 256 tylog-cli-macos-arm64.tar.gz > tylog-cli-macos-arm64.tar.gz.sha256
+      # Xcode 16.4 on purpose: Xcode 27 cannot deploy to iOS 15, and the owner's
+      # iPad mini 4 stops at iPadOS 15.8.8 (docs/ios-legacy.md). The packaging
+      # step fails if any binary needs iOS newer than 15.0.
       - run: flutter build ios --release --no-codesign
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
       - run: ditto -c -k --keepParent build/ios/iphoneos/Runner.app TyLog-ios-unsigned.zip
+      - run: python3 tool/package_ios_legacy.py build/ios/iphoneos/Runner.app TyLog-ios15-unsigned.ipa
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tylog-apple
@@ -251,6 +257,7 @@ jobs:
             TyLog-macos.zip
             TyLog-macos.zip.sha256
             TyLog-ios-unsigned.zip
+            TyLog-ios15-unsigned.ipa
             tylog-cli-macos-arm64.tar.gz
             tylog-cli-macos-arm64.tar.gz.sha256
 
@@ -282,6 +289,7 @@ jobs:
             dist/TyLog-macos.zip
             dist/TyLog-macos.zip.sha256
             dist/TyLog-ios-unsigned.zip
+            dist/TyLog-ios15-unsigned.ipa
             dist/tylog-cli-macos-arm64.tar.gz
             dist/tylog-cli-macos-arm64.tar.gz.sha256
             dist/TyLog-windows.exe

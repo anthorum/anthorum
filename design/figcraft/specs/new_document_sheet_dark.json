@@ -1,0 +1,76 @@
+{
+ "name": "New document sheet \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/new_document_sheet.dart",
+ "slot": 79,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "New document",
+      "sub": "Something you will hand in, built from a template",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "description_outlined",
+          "title": "IADE assignment",
+          "sub": "Course work, cover page \u00b7 Citations: apa"
+         },
+         {
+          "t": "tile",
+          "lead": "description_outlined",
+          "title": "IADE dissertation",
+          "sub": "Master's dissertation \u00b7 Citations: apa"
+         },
+         {
+          "t": "tile",
+          "lead": "description_outlined",
+          "title": "Lab report",
+          "sub": "From the Research extension \u00b7 Citations: ieee"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

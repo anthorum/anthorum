@@ -84,8 +84,14 @@
     "MaintenancePage": [
       "settings_maintenance"
     ],
+    "DocumentSheet": [
+      "document_sheet"
+    ],
     "NewCollectionDialog": [
       "scan_new_collection"
+    ],
+    "NewDocumentSheet": [
+      "new_document_sheet"
     ],
     "NextcloudConnectDialog": [
       "nextcloud_connect"

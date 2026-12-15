@@ -107,6 +107,39 @@ void main() {
     await tester.runAsync(() => deleteTempDir(root));
   });
 
+  // The image jobs run in another isolate, which threw "object is unsendable"
+  // when their closure carried the State: the view then loaded for ever.
+  testWidgets('the page check finds the page and shows black and white', (
+    tester,
+  ) async {
+    final page = encodeJpeg(
+      RgbaImage(
+        Uint8List.fromList(List.filled(64 * 64 * 4, 200)),
+        64,
+        64,
+      ),
+    );
+    Future<void> waitFor(Finder finder) async {
+      for (var i = 0; i < 250 && finder.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(finder, findsOneWidget);
+    }
+
+    // The photo is drawn scaled (cacheWidth), the black-and-white page is not.
+    await tester.pumpWidget(MaterialApp(home: PageCheckScreen(photo: page)));
+    await waitFor(
+      find.byWidgetPredicate((w) => w is Image && w.image is ResizeImage),
+    );
+    await tester.tap(find.byTooltip('Black and white'));
+    await waitFor(
+      find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage),
+    );
+  });
+
   test(
     'the Digitisation switch is an optional built-in, off by default',
     () async {
