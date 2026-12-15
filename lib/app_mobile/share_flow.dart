@@ -69,6 +69,78 @@ extension _ShareFlow on _HomeScreenState {
     await (widget.onSharePdf ?? _sharePdfBytes)(name, pdf);
   }
 
+  /// More -> Document (DV.4): the open file's Document with its chapters,
+  /// words, days left and Inbox (daily lines tagged with its name or root
+  /// folder); Build PDF from there.
+  Future<void> _showDocument() async {
+    final v = vault;
+    final path = note;
+    if (v == null || path == null) return;
+    final project = typstProjectFor(path, await loadTypstProjects(v.storage));
+    if (project == null || !mounted || vault != v) return;
+    final files = <String, String>{};
+    for (final entry in await v.storage.list(
+      path: project.root,
+      recursive: true,
+    )) {
+      if (entry.isDirectory || !entry.path.endsWith('.typ')) continue;
+      if (entry.path.split('/').any((s) => s == 'build' || s == '.git')) {
+        continue;
+      }
+      try {
+        files[entry.path] = await v.storage.readText(entry.path);
+      } catch (_) {
+        // An unreadable chapter is left out of the count.
+      }
+    }
+    // The open file's unsaved text counts too.
+    if (files.containsKey(path)) files[path] = _previewSource();
+    final tags = documentInboxTags(project);
+    final days =
+        (index?.notes ?? const <NoteRef>[])
+            .where(
+              (n) =>
+                  n.kind == 'daily' &&
+                  n.tags.any((t) => tags.contains(t.toLowerCase())),
+            )
+            .toList()
+          ..sort((a, b) => b.path.compareTo(a.path));
+    final inbox = <DocumentInboxLine>[];
+    for (final day in days.take(60)) {
+      try {
+        inbox.addAll(
+          documentInboxLines(
+            day.path,
+            await v.storage.readText(day.path),
+            tags,
+          ),
+        );
+      } catch (_) {
+        // A page that went away since indexing has nothing to collect.
+      }
+    }
+    if (!mounted || vault != v) return;
+    final choice = await showAppSheet<DocumentChoice>(
+      context,
+      builder: (_) => DocumentSheet(
+        project: project,
+        chapters: documentChapters(project, files),
+        inbox: inbox,
+        daysLeft: daysToDeadline(project, DateTime.now()),
+        inboxTag: project.root.split('/').last.toLowerCase(),
+      ),
+    );
+    if (!mounted || vault != v) return;
+    switch (choice) {
+      case BuildDocument():
+        await _buildProjectPdf();
+      case OpenDocumentPage(:final path):
+        if (path != note) await _openNote(path);
+      case null:
+        break;
+    }
+  }
+
   /// Builds the open file's Typst project (draft or final) into
   /// `outputs/<project>/` and opens the PDF.
   Future<void> _buildProjectPdf() async {
