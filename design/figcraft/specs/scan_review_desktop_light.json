@@ -42,10 +42,35 @@
      "cross": "end",
      "c": [
       {
-       "t": "iconbtn",
-       "name": "Layout switch",
-       "v": "splitscreen",
-       "bg": "secondaryContainer"
+       "t": "row",
+       "name": "View tools",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "iconbtn",
+         "name": "Fit",
+         "v": "fit_screen_outlined",
+         "bg": "secondaryContainer"
+        },
+        {
+         "t": "iconbtn",
+         "name": "Rotate",
+         "v": "rotate_90_degrees_cw_outlined",
+         "bg": "secondaryContainer"
+        },
+        {
+         "t": "iconbtn",
+         "name": "Pin",
+         "v": "push_pin_outlined",
+         "bg": "secondaryContainer"
+        },
+        {
+         "t": "iconbtn",
+         "name": "Layout switch",
+         "v": "splitscreen",
+         "bg": "secondaryContainer"
+        }
+       ]
       }
      ]
     },
@@ -65,7 +90,7 @@
      "c": [
       {
        "t": "text",
-       "v": "Read, check it",
+       "v": "Read, check it \u00b7 photo 2026-12-14 18:30",
        "style": "bodySmall"
       },
       {

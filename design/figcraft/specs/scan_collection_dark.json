@@ -63,14 +63,14 @@
      "name": "Scan",
      "lead": "image",
      "title": "batch01/GOPR1912.JPG",
-     "sub": "Read, check it"
+     "sub": "Read, check it \u00b7 2026-12-14 18:30"
     },
     {
      "t": "tile",
      "name": "Scan",
      "lead": "image",
      "title": "Ana Example",
-     "sub": "Reviewed"
+     "sub": "Reviewed \u00b7 2026-12-14 18:00"
     }
    ]
   },

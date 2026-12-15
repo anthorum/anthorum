@@ -37,15 +37,44 @@
    "c": [
     {
      "t": "text",
-     "v": "Read, check it",
+     "v": "Read, check it \u00b7 photo 2026-12-14 18:30",
      "style": "bodySmall"
     },
     {
-     "t": "box",
+     "t": "col",
      "name": "Flat page",
      "bg": "surfaceContainerHighest",
      "w": 328,
-     "h": 360
+     "h": 360,
+     "pad": "s8",
+     "cross": "end",
+     "c": [
+      {
+       "t": "row",
+       "name": "View tools",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "iconbtn",
+         "name": "Fit",
+         "v": "fit_screen_outlined",
+         "bg": "secondaryContainer"
+        },
+        {
+         "t": "iconbtn",
+         "name": "Rotate",
+         "v": "rotate_90_degrees_cw_outlined",
+         "bg": "secondaryContainer"
+        },
+        {
+         "t": "iconbtn",
+         "name": "Pin",
+         "v": "push_pin_outlined",
+         "bg": "secondaryContainer"
+        }
+       ]
+      }
+     ]
     },
     {
      "t": "input",

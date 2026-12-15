@@ -16,6 +16,7 @@ import '../widgets/ds/app_section.dart';
 import '../widgets/ds/app_tile.dart';
 import '../widgets/loading.dart';
 import '../widgets/picture_split.dart';
+import '../widgets/picture_viewer.dart';
 import '../widgets/snack.dart';
 import 'scan_camera.dart';
 
@@ -264,6 +265,22 @@ String scanTitle(ScanRecord record) {
   return 'Scan ${c.year}-${two(c.month)}-${two(c.day)} ${two(c.hour)}:${two(c.minute)}';
 }
 
+/// When the photo was taken (or imported): `2026-12-14 18:30`.
+String scanTakenLine(ScanRecord record) {
+  final c = record.created;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${c.year}-${two(c.month)}-${two(c.day)} ${two(c.hour)}:${two(c.minute)}';
+}
+
+/// The list line under a scan: its state and, unless the title already
+/// is the time, when the photo was taken.
+String scanListLine(ScanRecord record) {
+  final taken = scanTakenLine(record);
+  return scanTitle(record).endsWith(taken)
+      ? scanStatusLine(record)
+      : '${scanStatusLine(record)} · $taken';
+}
+
 String scanStatusLine(ScanRecord record) => switch (record) {
   ScanRecord(skip: final reason?) => 'Skipped: $reason',
   ScanRecord(status: ScanStatus.fresh) => 'Waiting for the reader',
@@ -460,7 +477,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       ),
                     ),
                     title: Text(scanTitle(record)),
-                    subtitle: Text(scanStatusLine(record)),
+                    subtitle: Text(scanListLine(record)),
                     onTap: () => _review(record),
                   );
                 },
@@ -859,6 +876,36 @@ class ScanReviewScreen extends StatefulWidget {
   State<ScanReviewScreen> createState() => _ScanReviewScreenState();
 }
 
+/// A page's size in pixels and where its writing is (fractions), read
+/// from a small copy the platform decodes (DS.18).
+Future<(Size, Rect?)> pageGeometry(Uint8List page) async {
+  final buffer = await ui.ImmutableBuffer.fromUint8List(page);
+  final descriptor = await ui.ImageDescriptor.encoded(buffer);
+  final size = Size(descriptor.width.toDouble(), descriptor.height.toDouble());
+  const across = 300;
+  final codec = await descriptor.instantiateCodec(
+    targetWidth: math.min(across, descriptor.width),
+    targetHeight:
+        (math.min(across, descriptor.width) *
+                descriptor.height /
+                descriptor.width)
+            .round()
+            .clamp(1, descriptor.height),
+  );
+  final small = (await codec.getNextFrame()).image;
+  final data = await small.toByteData(format: ui.ImageByteFormat.rawRgba);
+  final (w, h) = (small.width, small.height);
+  small.dispose();
+  codec.dispose();
+  descriptor.dispose();
+  buffer.dispose();
+  final box = textBounds(data!.buffer.asUint8List(), w, h);
+  return (
+    size,
+    box == null ? null : Rect.fromLTRB(box.$1, box.$2, box.$3, box.$4),
+  );
+}
+
 /// The black-and-white view of a page, long side at most [maxSide]. The
 /// platform decoder shrinks the page and the result stays a GPU image, so
 /// no JPEG is decoded or encoded in Dart (DS.16: that took minutes).
@@ -930,6 +977,15 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
 
   late ScanRecord record = widget.record;
   late final _queue = List.of(widget.queue);
+
+  /// The page view; a pinned one also carries over to the next scan you
+  /// open from the list, until the app closes.
+  static PictureView _lastView = const PictureView();
+  late final ValueNotifier<PictureView> _view = ValueNotifier(
+    _lastView.pinned ? _lastView.next() : const PictureView(),
+  )..addListener(() => _lastView = _view.value);
+  Size? _pageSize;
+  Rect? _textBox;
   final _controllers = <String, TextEditingController>{};
   final _lines = TextEditingController();
   final _notes = TextEditingController();
@@ -963,6 +1019,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     }
     _lines.dispose();
     _notes.dispose();
+    _view.dispose();
     for (final id in List.of(_blackAndWhite.keys)) {
       _forget(id);
     }
@@ -997,9 +1054,17 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     _lines.text = linesToText(fields['lines']);
     final notes = _form ? fields['notes'] : (record.text ?? reading?.text);
     _notes.text = notes is String ? notes : '';
+    (Size, Rect?)? geometry;
+    if (page != null) {
+      try {
+        geometry = await pageGeometry(page);
+      } catch (_) {}
+    }
     if (!mounted || record != this.record) return;
     setState(() {
       _page = page;
+      _pageSize = geometry?.$1;
+      _textBox = geometry?.$2;
       _read = reviewed || reading == null ? null : reading.fields;
       _confidence = reviewed ? const {} : reading?.confidence ?? const {};
       _loading = false;
@@ -1094,12 +1159,15 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     for (final id in List.of(_blackAndWhite.keys)) {
       if (id != to.id && id != keep) _forget(id);
     }
+    _view.value = _view.value.next();
     setState(() {
       record = to;
       _filtered = null;
       _read = null;
       _confidence = const {};
       _page = null;
+      _pageSize = null;
+      _textBox = null;
       _loading = true;
       _saving = false;
     });
@@ -1174,7 +1242,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     ),
   );
 
-  Widget _picture() {
+  Widget _picture({bool wide = false}) {
     final page = _page;
     final filtered = _filtered;
     if (page == null || (_filter && filtered == null)) {
@@ -1193,9 +1261,13 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         ),
       );
     }
-    return ZoomablePicture(
+    return PictureViewer(
       key: ValueKey(record.id),
-      child: _filter
+      view: _view,
+      imageSize: _pageSize,
+      textBox: _textBox,
+      tools: [if (wide) const PictureSplitSwitch()],
+      picture: () => _filter
           ? RawImage(
               key: const ValueKey('scan-black-and-white'),
               image: filtered,
@@ -1209,6 +1281,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     Text(
       [
         scanStatusLine(record),
+        'photo ${scanTakenLine(record)}',
         if (_queue.isNotEmpty) '${_queue.length} more to check',
       ].join(' · '),
       style: Theme.of(context).textTheme.bodySmall,
@@ -1246,6 +1319,23 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
           _browse(-1),
       const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () =>
           _browse(1),
+      const SingleActivator(LogicalKeyboardKey.keyB, alt: true): () {
+        if (_page != null) _toggleFilter();
+      },
+      const SingleActivator(LogicalKeyboardKey.keyR, alt: true): () =>
+          _view.value = _view.value.rotated(),
+      const SingleActivator(LogicalKeyboardKey.keyP, alt: true): () =>
+          _view.value = _view.value.withPinned(!_view.value.pinned),
+      for (final (key, fit) in const [
+        (LogicalKeyboardKey.digit0, PictureFit.page),
+        (LogicalKeyboardKey.keyW, PictureFit.width),
+        (LogicalKeyboardKey.keyH, PictureFit.height),
+        (LogicalKeyboardKey.digit1, PictureFit.actual),
+        (LogicalKeyboardKey.keyT, PictureFit.text),
+        (LogicalKeyboardKey.keyC, PictureFit.center),
+      ])
+        SingleActivator(key, alt: true): () =>
+            _view.value = _view.value.withFit(fit),
     },
     child: Focus(autofocus: true, child: _scaffold(context)),
   );
@@ -1268,7 +1358,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
             ),
           ],
           IconButton(
-            tooltip: 'Black and white',
+            tooltip: 'Black and white (Alt+B)',
             isSelected: _filter,
             icon: const Icon(AppIcons.viewFilter),
             onPressed: _page == null ? null : _toggleFilter,
@@ -1298,7 +1388,8 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
             : LayoutBuilder(
                 builder: (context, box) => box.maxWidth >= kPictureSplitWidth
                     ? PictureSplit(
-                        picture: _picture(),
+                        switchOnPicture: false,
+                        picture: _picture(wide: true),
                         details: [..._details(context), ..._inputs()],
                       )
                     : ListView(

@@ -71,10 +71,18 @@ class PictureSplitLayout {
 /// change the split. Shared by the screenshot view and the scan review so
 /// both read the same way (DS.16, DS.17).
 class PictureSplit extends StatelessWidget {
-  const PictureSplit({super.key, required this.picture, required this.details});
+  const PictureSplit({
+    super.key,
+    required this.picture,
+    required this.details,
+    this.switchOnPicture = true,
+  });
 
   final Widget picture;
   final List<Widget> details;
+
+  /// False when the picture puts a [PictureSplitSwitch] in its own tools.
+  final bool switchOnPicture;
 
   @override
   Widget build(BuildContext context) =>
@@ -92,32 +100,21 @@ class PictureSplit extends StatelessWidget {
                 SizedBox(
                   width: stacked ? null : first,
                   height: stacked ? first : null,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      picture,
-                      Align(
-                        alignment: Alignment.topRight,
-                        child: Padding(
-                          padding: const EdgeInsets.all(kSpace8),
-                          child: IconButton.filledTonal(
-                            key: const ValueKey('picture-split-switch'),
-                            tooltip: stacked
-                                ? 'Page beside the text'
-                                : 'Page above the text',
-                            icon: Icon(
-                              stacked
-                                  ? AppIcons.layoutSideBySide
-                                  : AppIcons.layoutStacked,
+                  child: !switchOnPicture
+                      ? picture
+                      : Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            picture,
+                            const Align(
+                              alignment: Alignment.topRight,
+                              child: Padding(
+                                padding: EdgeInsets.all(kSpace8),
+                                child: PictureSplitSwitch(),
+                              ),
                             ),
-                            onPressed: () => PictureSplitLayout.set(
-                              layout.copyWith(stacked: !stacked),
-                            ),
-                          ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
                 ),
                 _Divider(
                   stacked: stacked,
@@ -182,50 +179,24 @@ class _Divider extends StatelessWidget {
   );
 }
 
-/// A picture that zooms: pinch, mouse wheel, or a double tap (or double
-/// click) to zoom in where it was tapped and back out.
-class ZoomablePicture extends StatefulWidget {
-  const ZoomablePicture({super.key, required this.child, this.maxScale = 8});
-
-  final Widget child;
-  final double maxScale;
+/// Switches side by side and stacked.
+class PictureSplitSwitch extends StatelessWidget {
+  const PictureSplitSwitch({super.key});
 
   @override
-  State<ZoomablePicture> createState() => _ZoomablePictureState();
-}
-
-class _ZoomablePictureState extends State<ZoomablePicture> {
-  final _transform = TransformationController();
-  Offset _tap = Offset.zero;
-
-  @override
-  void dispose() {
-    _transform.dispose();
-    super.dispose();
-  }
-
-  void _toggleZoom() {
-    if (_transform.value.getMaxScaleOnAxis() > 1.01) {
-      _transform.value = Matrix4.identity();
-      return;
-    }
-    const scale = 3.0;
-    _transform.value = Matrix4.identity()
-      ..translateByDouble(-_tap.dx * (scale - 1), -_tap.dy * (scale - 1), 0, 1)
-      ..scaleByDouble(scale, scale, 1, 1);
-  }
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-    child: GestureDetector(
-      onDoubleTapDown: (d) => _tap = d.localPosition,
-      onDoubleTap: _toggleZoom,
-      child: InteractiveViewer(
-        transformationController: _transform,
-        maxScale: widget.maxScale,
-        child: SizedBox.expand(child: widget.child),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<PictureSplitLayout>(
+        valueListenable: PictureSplitLayout.current,
+        builder: (context, layout, _) => IconButton.filledTonal(
+          key: const ValueKey('picture-split-switch'),
+          tooltip: layout.stacked
+              ? 'Page beside the text'
+              : 'Page above the text',
+          icon: Icon(
+            layout.stacked ? AppIcons.layoutSideBySide : AppIcons.layoutStacked,
+          ),
+          onPressed: () =>
+              PictureSplitLayout.set(layout.copyWith(stacked: !layout.stacked)),
+        ),
+      );
 }

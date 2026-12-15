@@ -179,9 +179,14 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 1)); // the page slides in
     expect(find.widgetWithText(AppBar, 'first.jpg'), findsOneWidget);
-    expect(find.text('Read, check it · 1 more to check'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Read, check it · photo 2026-12-15 09:59 · 1 more to check',
+      ),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.byTooltip('Black and white'));
+    await tester.tap(find.byTooltip('Black and white (Alt+B)'));
     await settle(
       () => find
           .byKey(const ValueKey('scan-black-and-white'))
@@ -303,6 +308,29 @@ void main() {
     );
     await tester.pump();
     expect(PictureSplitLayout.current.value.share, greaterThan(before));
+
+    // A pinned view keeps its zoom on the next scan.
+    Future<void> alt(LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pump();
+    }
+
+    double scale() => tester
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+        .transformationController!
+        .value
+        .getMaxScaleOnAxis();
+    await alt(LogicalKeyboardKey.keyP);
+    await alt(LogicalKeyboardKey.keyW);
+    await tester.pump();
+    final zoomed = scale();
+    expect(zoomed, greaterThan(1));
+    await alt(LogicalKeyboardKey.arrowRight);
+    await settle(() => find.byType(InteractiveViewer).evaluate().isNotEmpty);
+    expect(title('b.jpg'), findsOneWidget);
+    expect(scale(), closeTo(zoomed, 1e-6));
 
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => deleteTempDir(root));

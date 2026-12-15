@@ -94,6 +94,10 @@ class AppIcons {
   static const IconData checkNext = Icons.fact_check_outlined;
   static const IconData layoutSideBySide = Icons.view_sidebar_outlined;
   static const IconData layoutStacked = Icons.splitscreen;
+  static const IconData viewFit = Icons.fit_screen_outlined;
+  static const IconData rotate = Icons.rotate_90_degrees_cw_outlined;
+  static const IconData pin = Icons.push_pin_outlined;
+  static const IconData pinned = Icons.push_pin;
   static const IconData newsDesk = Icons.newspaper_outlined;
   static const IconData family = Icons.family_restroom_outlined;
   static const IconData research = Icons.menu_book_outlined;
