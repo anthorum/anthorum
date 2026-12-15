@@ -503,8 +503,15 @@ class _VaultWorker {
       } else {
         _search = await _vault.maintenance.buildSearch(index);
         // A query must make its result durable; otherwise every new worker
-        // pays the full v3 build again before the cache is ever flushed.
-        await _vault.maintenance.flushSearch();
+        // pays the full v3 build again before the cache is ever flushed. Not
+        // awaited: writing the file (16 MB gzip on a 14,000-note vault, about
+        // 2 s) held every answer back. Flushes are serialized, and an idle
+        // release flushes again before it drops the index.
+        unawaited(
+          _vault.maintenance.flushSearch().catchError((Object _) {
+            // A cache; the next flush or warmup retries.
+          }),
+        );
         _searchLoaded = true;
       }
       _searchGeneration = generation;
@@ -593,7 +600,13 @@ class _VaultWorker {
 class VaultWorkerClient {
   VaultWorkerClient._(this._commands, this._events, this._errors);
 
-  static const searchIdleTimeout = Duration(seconds: 60);
+  /// How long the worker keeps the search index in memory after the last
+  /// query. Reloading it took about 2 s on a 14,000-note vault, so desktops,
+  /// which have the memory, keep it for 10 minutes; phones free it after 60 s.
+  static final searchIdleTimeout =
+      Platform.isMacOS || Platform.isWindows || Platform.isLinux
+      ? const Duration(minutes: 10)
+      : const Duration(seconds: 60);
 
   final SendPort _commands;
   final ReceivePort _events;
