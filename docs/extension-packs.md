@@ -128,6 +128,38 @@ branch or arbitrary URL is not the module update channel. The pack itself
 does not authenticate its author: users should install from repositories they
 trust.
 
+## Registry and Browse
+
+Settings > Extensions > Browse lists what can be installed, by category, with
+a search field; a tap opens a detail page (what it adds, what it may touch,
+Install or Remove). The list is `registry/index.json` in this repository: the
+app ships a copy and reads the live file from the `main` branch through the
+GitHub contents API when Browse opens, so it works offline too. Schema 1:
+
+```json
+{
+  "schema": 1,
+  "entries": [
+    { "id": "family", "kind": "builtin", "name": "Family tree",
+      "category": "Family", "author": "TyLog",
+      "summary": "Family tree views on people",
+      "adds": ["Family tree on a person's page"],
+      "permissions": ["Reads people in this vault"] },
+    { "id": "chem-lessons", "kind": "pack", "repo": "owner/chem-lessons",
+      "name": "Chemistry lessons", "category": "Classes", "author": "Owner",
+      "summary": "Thirty short lessons with /element", "adds": ["/element"],
+      "permissions": ["Writes notes under projects/chem-lessons/"] }
+  ]
+}
+```
+
+`builtin` entries name a first-party extension; Install switches it on.
+`pack` entries name a GitHub `owner/repo` whose latest release has the
+`.tylogpack`; Install downloads it and runs the usual install (start date,
+`requires`). An entry with an unknown `kind`, a bad `id` or `repo`, or a
+built-in id this app does not know is skipped, so one broken entry never
+empties Browse. To list a pack, open a pull request that adds one entry.
+
 ## Mounts
 
 Mount settings are a JSON array in `_system/settings/mounts.json`. A mount has

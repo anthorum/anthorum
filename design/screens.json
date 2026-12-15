@@ -1031,10 +1031,18 @@
     "first_run_purpose": {
       "status": "covered",
       "test": "test/design/vault_purpose_frames_test.dart"
+    },
+    "extensions_browse": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
+    "extension_detail": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 89,
+    "covered": 91,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -1102,7 +1110,7 @@
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "37485dfcef06580effac7fe3536d279e70fb7b8e6674ec8a428801857cc00a99",
       "github_sign_in_code": "b62695d7e3370ae79be9a44cde9878f6fc8d746ae773b9a42f7a983ce794d918",
-      "settings_extensions": "f9043be00dd820486eb7ca372086ba76a1a5610de9e077d64af80ed271b7938c",
+      "settings_extensions": "53c43634d03cd9deb4f5d96d95b06adba11e7e2d57f6f92d06ac200fe404e7df",
       "scan_collections": "6d226c5e23128689b336a772257db6b2ad001d388d3a9efbe201136cfe84da64",
       "scan_collection": "d264fcd9e07c867e5ad05b6d8a1ffad26895133f5e2c5ee169b70c2559ad8efa",
       "scan_capture": "8765e1b2f0b3d4386688fdfe2ca24154728d3b65919597329509d66640316d32",
@@ -1126,7 +1134,9 @@
       "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
       "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31",
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
-      "first_run_purpose": "d1df54ec245a6c524426367ed5a9d07fc0ab9b274fa4aa06ac1e3733f491728d"
+      "first_run_purpose": "d1df54ec245a6c524426367ed5a9d07fc0ab9b274fa4aa06ac1e3733f491728d",
+      "extensions_browse": "c8894f728a121e97dad7d1e5f280663d6f3b7fdf743939a8c2c2789b6a3beda0",
+      "extension_detail": "befa1ea0480148ea029ea3bd933c31c1f5bfecf11b29e6e0134c158a706e2816"
     }
   }
 }

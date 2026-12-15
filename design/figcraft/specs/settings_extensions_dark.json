@@ -28,6 +28,16 @@
     },
     {
      "t": "tile",
+     "name": "Browse",
+     "lead": "storefront_outlined",
+     "title": "Browse extensions",
+     "sub": "Find more and see what each one adds",
+     "trail": [
+      "chevron_right"
+     ]
+    },
+    {
+     "t": "tile",
      "name": "OpenLabTwin",
      "lead": "science_outlined",
      "title": "OpenLabTwin",

@@ -54,7 +54,7 @@ A new vault shows the core: Today, Journal, Library (Notes, Screenshots, Tasks, 
 
 A new vault asks once what it is for: Journal only, Family (family tree), Research (papers and citations), Lab (lab loans and scanning) or Everything. Closing the question keeps Journal only. A shared family tree switches on Family tree in its own space when you open it.
 
-Settings > Extensions lists everything installed in one place: the extensions as switches, then your packs (lessons, shared trees, class materials). A pack that needs an extension switches it on when you install it and off again when you remove it, unless you had switched it on yourself.
+Settings > Extensions lists everything installed in one place: the extensions as switches, then your packs (lessons, shared trees, class materials). Browse extensions, at the top of that list, shows what else you can install, by category, with search; tap one to see what it adds and what it may touch, then Install. A pack that needs an extension switches it on when you install it and off again when you remove it, unless you had switched it on yourself.
 
 ## Workspace
 

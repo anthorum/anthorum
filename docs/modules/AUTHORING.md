@@ -275,7 +275,9 @@ Files land in the synced vault prefixes listed above.
 ## Publishing
 
 Attach the `.tylogpack` to a GitHub release. Readers install it from the
-downloaded file via Settings > Modules > Install from file. The worked example
+downloaded file via Settings > Modules > Install from file. To appear in
+Settings > Extensions > Browse, add one `pack` entry to `registry/index.json`
+with a pull request (docs/extension-packs.md > Registry and Browse). The worked example
 with full tooling lives at [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt).
 
 ## Common mistakes
