@@ -3554,6 +3554,7 @@ Andre: phone scanning with paper detection and distortion correction, a B/W cont
 - [x] DS.3, DS.6–DS.8 package, switch, filter, Collections, Review; DS.4 specs and frame tests (live FigCraft document on the Mac left); DS.5 camera screen (P30 run left)
 - [x] DS.10 PC watch reader (tylog-form-ocr PR 2), DS.12 send to openlabtwin (openlabtwin PR 6)
 - [ ] DS.11 import of the 113 photos, DS.13 accuracy table
+- [x] DS.19 page detection from colour edges and lines (white page on a white desk), live detection off the UI thread, no double capture, save decodes once on the platform (P30 check pending)
 
 ## Family tree views: focus, left to right, years, filters (2026-12-14)
 
