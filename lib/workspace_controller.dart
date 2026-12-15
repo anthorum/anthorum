@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'surfaces.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:typst_flutter/typst_flutter.dart';
@@ -39,6 +40,10 @@ import 'package:tylog_core/tylog_core.dart'
         loadOntology,
         loadShortCommands,
         readExtensionChoices,
+        extensionsInferred,
+        inferExtensions,
+        applyInferredExtensions,
+        mountsSettingsPath,
         writeExtensionChoice,
         redirectDecisionSource;
 
@@ -139,6 +144,10 @@ class WorkspaceController extends ChangeNotifier {
   /// The optional built-in extensions switched on in the open vault (EXT.3).
   final enabledExtensions = ValueNotifier<Set<String>>(const {});
 
+  /// Whether [surface] shows in this vault: core always, an extension's
+  /// entry only while that extension is on (CX.3).
+  bool shows(Surface surface) => surface.shownWith(enabledExtensions.value);
+
   Future<bool> _oltSignedIn() async {
     try {
       return await (hasOltSession ??
@@ -159,6 +168,44 @@ class WorkspaceController extends ChangeNotifier {
       await setExtensionEnabled('olt', true);
     } catch (_) {
       // The switch on the Extensions page still works.
+    }
+  }
+
+  /// Vault for which the one-time "what does it already use" check ran.
+  Vault? _inferredFor;
+
+  /// CX.2: a vault from before the core split turns on the extensions its
+  /// notes already use, once, so it loses nothing. Needs a non-empty index:
+  /// an empty one (a new vault, or a first scan still running) decides
+  /// nothing yet.
+  Future<void> _inferExtensionsOnce(VaultIndex next) async {
+    final opened = vault;
+    if (opened == null || identical(_inferredFor, opened)) return;
+    if (next.notes.isEmpty) return;
+    _inferredFor = opened;
+    try {
+      final storage = opened.storage;
+      if (await extensionsInferred(storage)) return;
+      final found = inferExtensions(
+        notes: [
+          for (final note in next.notes)
+            (
+              kind: note.kind,
+              path: note.path,
+              properties: note.properties.keys,
+            ),
+        ],
+        hasAiSettings: await storage.exists('_system/settings/ai.json'),
+        hasMounts: await storage.exists(mountsSettingsPath),
+      );
+      if (!identical(vault, opened)) return;
+      await applyInferredExtensions(storage, found);
+      if (!identical(vault, opened)) return;
+      await reloadKindRegistry();
+      notifyListeners();
+    } catch (_) {
+      // Tried again on the next open; Settings > Extensions still works.
+      _inferredFor = null;
     }
   }
 

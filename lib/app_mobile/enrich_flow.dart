@@ -1465,10 +1465,12 @@ extension _EnrichIncoming on _HomeScreenState {
           slmCards = <ClassReadiness>[];
         }
         try {
-          factCards = factsAwaitingDecision(
-            await readFactRecords(v.storage),
-            await readFactDecisions(v.storage),
-          );
+          factCards = !workspace.shows(Surface.todayFactDecisions)
+              ? []
+              : factsAwaitingDecision(
+                  await readFactRecords(v.storage),
+                  await readFactDecisions(v.storage),
+                );
         } catch (_) {
           factCards = [];
         }

@@ -16,6 +16,8 @@ their history is in the commit log and the GitHub release notes.
 - News desk opens on To decide and Channels on To review, whose chip is scrolled into view. Opening a draft shows its text above the decision buttons, so you no longer need Open page to read it.
 - A family tree too big to read on the screen opens on its own person (three generations up, two down) at a readable size. The × on the person's chip shows the whole tree. A tree you left at a readable zoom opens where you left it.
 - Records a bot keeps have no New button and no automatic "No ..." chips, and their databases are titled News items and Channels.
+- A new vault shows only the core: Today, Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards) and More. Seven extensions switch on in Settings > Extensions: OpenLabTwin, Digitisation, News desk, Family tree, Research, AI helpers and Developer. Their menus, tabs, Today blocks and commands stay hidden while they are off; search still covers every note. An existing vault turns on, once, the extensions its notes already use (decision 0057, docs/plans/2026-12-15-core-extensions-plan.md).
+- OpenLabTwin's Loans on equipment pages, "Out now" and lab refusals now show only with OpenLabTwin on; `/bug`, `/featurerequest` and the GitHub `/done` only with Developer on.
 
 ### Fixed
 

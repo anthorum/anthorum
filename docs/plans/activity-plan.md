@@ -3532,6 +3532,7 @@ Andre: "lets improve our logo in figcraft + add a note about name, meanings." Th
 - [ ] LG.6 phone check after the next build: launcher icon, themed icon, round mask
 - [x] LG.7 variant matrix (2026-12-15, Andre: legs running right to left, kneed legs, hollow head, bigger gap): frames `logo_legs_matrix_{light,dark}` (Alternatives 40/41), 12 variants A1-F2 (E, F: B and D with the hollow head in the accent colour), head at the exact centre; shipped icon unchanged
 - [x] LG.7b family tree frames `logo_legs_tree_{light,dark}` (Alternatives 42/43): from the shipped icon (head 6% low) to Centred, then A1, then one change per step to A2-F2
+- [x] LG.7c G1/G2 (2026-12-15, Andre: head circle thicker than the legs, both directions): E with an 11.5 accent ring (legs 9.5) and a wider gap, in matrix row G and the tree under E1
 - [ ] LG.8 Andre picks a variant (or keeps Three muses); then redraw `app_icon_*` and re-run `app_icon.py`
 
 ## Notes from other tools show up live (2026-12-14)
@@ -3662,10 +3663,10 @@ Comparison of TyLog with InkyCap, Logseq, Obsidian and Zettlr, with a chapter on
 Andre: "openlabtwin and digitalizator must be excluded from default app ... more btns and menus they see - less they will use app ... define core and extensions, but not becoming obsidian." Audit and plan: [2026-12-15-core-extensions-plan.md](2026-12-15-core-extensions-plan.md). Choices on cards 11:50 and a message 11:51: core as drafted plus Audio notes, Screenshots inbox, and Boards and tables ("all things that connect to tables"); purpose picker for new vaults; built-ins become installable packs in one Installed list; marketplace in this plan. Decision record: openlabtwin 0057.
 
 - [x] CX.0 audit, plan, choices
-- [ ] CX.1 surface-budget test: every menu entry, tab and settings group has an owner (core or an extension id); core above budget fails
-- [ ] CX.2 extension registry in `tylog_core` (seven ids), migration that turns on what a vault already uses
-- [ ] CX.3 gate Library tabs, More entries, entity header actions, Settings groups, Today and Incoming cards, short commands per owner (frames for each changed screen)
-- [ ] CX.4 OpenLabTwin leaks: Loans, Out now, lab refusals, equipment kind behind `olt`
+- [x] CX.1 surface-budget test: every menu entry, tab and settings group has an owner (core or an extension id); core above budget fails
+- [x] CX.2 extension registry in `tylog_core` (seven ids), migration that turns on what a vault already uses
+- [x] CX.3 gate Library tabs, More entries, entity header actions, Settings groups, Today and Incoming cards, short commands per owner (frames for each changed screen)
+- [x] CX.4 OpenLabTwin leaks: Loans, Out now, lab refusals, equipment kind behind `olt`
 - [ ] CX.5 pack-backed built-ins (`requires.builtin`), first-party packs, one Installed list (frame `settings_extensions`)
 - [ ] CX.6 first-run purpose picker; a share package can ask for an extension (frame `first_run_purpose`)
 - [ ] CX.7 registry repo `tylog-extensions`, `index.json`, Browse and detail screens (frames `extensions_browse`, `extension_detail`)

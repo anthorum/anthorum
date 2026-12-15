@@ -103,6 +103,7 @@ import 'graph.dart';
 import 'atlas_views.dart';
 import 'knowledge_screen.dart';
 import 'scan/scan_camera.dart';
+import 'surfaces.dart';
 import 'scan/scan_screens.dart';
 import 'news/news_desk_actions.dart';
 import 'package:tylog_core/tylog_core.dart'
@@ -1425,7 +1426,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_labResultsRevision != revision) {
       _labResultsRevision = revision;
       final storage = vault?.storage;
-      if (storage != null) {
+      if (storage != null && workspace.shows(Surface.todayLabRefusals)) {
         unawaited(refreshLabResults(storage));
       } else {
         labResultsNotifier.value = const {};
@@ -2813,7 +2814,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// The peek's decision buttons for a record a news bot keeps.
   Widget? _newsDeskActions(BuildContext context, String path) {
     final v = vault;
-    if (v == null || !workspace.enabledExtensions.value.contains('news')) {
+    if (v == null || !workspace.shows(Surface.moreNewsDesk)) {
       return null;
     }
     final note = index?.notes.where((n) => n.path == path).firstOrNull;
@@ -3006,7 +3007,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       'Convert namespace',
                     ),
                   tile(_ShellAction.sharePdf, Icons.ios_share, 'Share as PDF'),
-                  if (_projectPreview?.path == note)
+                  if (_projectPreview?.path == note &&
+                      workspace.shows(Surface.moreBuildPdf))
                     tile(
                       _ShellAction.buildProject,
                       Icons.picture_as_pdf_outlined,
@@ -3027,15 +3029,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               title: 'Views',
               children: [
                 tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
-                if (vault != null &&
-                    workspace.enabledExtensions.value.contains('scan'))
+                if (vault != null && workspace.shows(Surface.moreDigitisation))
                   tile(
                     _ShellAction.digitisation,
                     AppIcons.scan,
                     'Digitisation',
                   ),
-                if (vault != null &&
-                    workspace.enabledExtensions.value.contains('news')) ...[
+                if (vault != null && workspace.shows(Surface.moreNewsDesk)) ...[
+                  // Channels share the News desk switch (Surface.moreChannels).
+
                   tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
                   tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
                 ],
@@ -3586,8 +3588,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
     if (mode == 'normal' && currentNote != null) {
-      final own = repoOfProperties(currentNote.properties);
-      final named = _filesNamedInNote(v, richController.text);
+      // Repo maps belong to the Developer extension (CX.3).
+      final dev = workspace.shows(Surface.todayRepoMap);
+      final own = dev ? repoOfProperties(currentNote.properties) : null;
+      final named = dev
+          ? _filesNamedInNote(v, richController.text)
+          : const <RepoFileMention>[];
       if (own != null || named.isNotEmpty) {
         documentContent = Column(
           children: [
@@ -3690,9 +3696,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         !(isTodayDocument && compactHeight)) {
       documentContent = Column(
         children: [
-          if (keyboardUp)
-            const SizedBox.shrink()
-          else
+          if (!keyboardUp && workspace.shows(Surface.todayIdeaHub))
             IdeaHubStrip(
               key: ValueKey((
                 vault,

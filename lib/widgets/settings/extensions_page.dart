@@ -10,6 +10,8 @@ import 'package:tylog_core/tylog_core.dart'
         InstalledModule,
         listInstalledModules,
         newsPublishMode,
+        optionalBuiltInExtensions,
+        builtInExtensionSummaries,
         setNewsPublishMode;
 
 import '../../bot_vault/decisions.dart';
@@ -503,12 +505,13 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([?workspace, ?workspace?.enabledExtensions]),
       builder: (context, _) {
-        final oltOn =
-            workspace?.enabledExtensions.value.contains('olt') ?? false;
-        final scanOn =
-            workspace?.enabledExtensions.value.contains('scan') ?? false;
-        final newsOn =
-            workspace?.enabledExtensions.value.contains('news') ?? false;
+        final enabled = workspace?.enabledExtensions.value ?? const {};
+        final oltOn = enabled.contains('olt');
+        final newsOn = enabled.contains('news');
+        // GitHub sources, folders and bot vaults are Developer tools; a
+        // vault that already has one keeps seeing it.
+        final sourcesOn =
+            enabled.contains('dev') || (workspace?.mounts.isNotEmpty ?? false);
         return SettingsPage(
           title: 'Extensions',
           children: [
@@ -553,53 +556,24 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
             AppSection(
               title: 'Built in',
               children: [
-                SwitchListTile(
-                  key: const ValueKey('extensions-olt'),
-                  secondary: const Icon(AppIcons.lab, size: kIcon),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: kSpace8,
+                // Every first-party extension, off in a new vault (CX.2).
+                for (final MapEntry(key: id, value: name)
+                    in optionalBuiltInExtensions.entries)
+                  SwitchListTile(
+                    key: ValueKey('extensions-$id'),
+                    secondary: Icon(_extensionIcons[id], size: kIcon),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: kSpace8,
+                    ),
+                    title: Text(name),
+                    subtitle: Text(builtInExtensionSummaries[id] ?? ''),
+                    value: enabled.contains(id),
+                    onChanged: workspace?.vault == null || _busy
+                        ? null
+                        : (value) => _run(
+                            () => workspace!.setExtensionEnabled(id, value),
+                          ),
                   ),
-                  title: const Text('OpenLabTwin'),
-                  subtitle: const Text('Lab loans, students and /loan'),
-                  value: oltOn,
-                  onChanged: workspace?.vault == null || _busy
-                      ? null
-                      : (value) => _run(
-                          () => workspace!.setExtensionEnabled('olt', value),
-                        ),
-                ),
-                SwitchListTile(
-                  key: const ValueKey('extensions-scan'),
-                  secondary: const Icon(AppIcons.scan, size: kIcon),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: kSpace8,
-                  ),
-                  title: const Text('Digitisation'),
-                  subtitle: const Text('Scan paper into collections'),
-                  value: scanOn,
-                  onChanged: workspace?.vault == null || _busy
-                      ? null
-                      : (value) => _run(
-                          () => workspace!.setExtensionEnabled('scan', value),
-                        ),
-                ),
-                SwitchListTile(
-                  key: const ValueKey('extensions-news'),
-                  secondary: const Icon(AppIcons.newsDesk, size: kIcon),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: kSpace8,
-                  ),
-                  title: const Text('News desk'),
-                  subtitle: const Text(
-                    'Decide a news bot\'s drafts and channels',
-                  ),
-                  value: newsOn,
-                  onChanged: workspace?.vault == null || _busy
-                      ? null
-                      : (value) => _run(
-                          () => workspace!.setExtensionEnabled('news', value),
-                        ),
-                ),
                 if (newsOn)
                   SwitchListTile(
                     key: const ValueKey('extensions-news-publish-now'),
@@ -634,91 +608,112 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                 ),
               ],
             ),
-            AppSection(
-              title: 'Sources',
-              children: [
-                if (workspace?.mountWarning case final warning?)
-                  AppTile(icon: AppIcons.warning, title: warning),
-                (widget.githubSignIn ??
-                    (onChanged) => GitHubSignIn(onChanged: onChanged))(
-                  () => setState(_permissions.clear),
-                ),
-                if (oltOn) const OltSection(),
-                if (workspace != null)
-                  for (final mount in workspace.mounts)
-                    if (mount.source.kind == 'github')
-                      _githubMount(workspace, mount)
-                    else
-                      AppTile(
-                        icon: Icons.extension_outlined,
-                        title: mount.name,
-                        onTap: mount.source.extra['botVault'] == true && !_busy
-                            ? () => _showBotItems(mount)
-                            : null,
-                        subtitle:
-                            '${mount.source.path ?? mount.source.repo ?? mount.source.kind} · '
-                            '${workspace.index?.notes.where((note) => note.path.startsWith('ext/${mount.id}/')).length ?? 0} notes'
-                            '${_lastRefresh == null ? '' : ' · ${shortStamp(_lastRefresh!.toIso8601String())}'}',
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (mount.source.extra['botVault'] == true)
+            if (sourcesOn || oltOn)
+              AppSection(
+                title: 'Sources',
+                children: [
+                  if (workspace?.mountWarning case final warning?)
+                    AppTile(icon: AppIcons.warning, title: warning),
+                  if (sourcesOn)
+                    (widget.githubSignIn ??
+                        (onChanged) => GitHubSignIn(onChanged: onChanged))(
+                      () => setState(_permissions.clear),
+                    ),
+                  if (oltOn) const OltSection(),
+                  if (workspace != null && sourcesOn)
+                    for (final mount in workspace.mounts)
+                      if (mount.source.kind == 'github')
+                        _githubMount(workspace, mount)
+                      else
+                        AppTile(
+                          icon: Icons.extension_outlined,
+                          title: mount.name,
+                          onTap:
+                              mount.source.extra['botVault'] == true && !_busy
+                              ? () => _showBotItems(mount)
+                              : null,
+                          subtitle:
+                              '${mount.source.path ?? mount.source.repo ?? mount.source.kind} · '
+                              '${workspace.index?.notes.where((note) => note.path.startsWith('ext/${mount.id}/')).length ?? 0} notes'
+                              '${_lastRefresh == null ? '' : ' · ${shortStamp(_lastRefresh!.toIso8601String())}'}',
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (mount.source.extra['botVault'] == true)
+                                IconButton(
+                                  tooltip: 'Refresh ${mount.name}',
+                                  icon: const Icon(Icons.refresh),
+                                  onPressed: _busy
+                                      ? null
+                                      : () => _run(() async {
+                                          await workspace.reloadMounts();
+                                          await checkBotManifest(
+                                            mount.source.path!,
+                                          );
+                                        }),
+                                ),
                               IconButton(
-                                tooltip: 'Refresh ${mount.name}',
-                                icon: const Icon(Icons.refresh),
-                                onPressed: _busy
-                                    ? null
-                                    : () => _run(() async {
-                                        await workspace.reloadMounts();
-                                        await checkBotManifest(
-                                          mount.source.path!,
-                                        );
-                                      }),
+                                tooltip: 'Remove ${mount.name}',
+                                icon: const Icon(AppIcons.delete),
+                                onPressed: _busy ? null : () => _remove(mount),
                               ),
-                            IconButton(
-                              tooltip: 'Remove ${mount.name}',
-                              icon: const Icon(AppIcons.delete),
-                              onPressed: _busy ? null : () => _remove(mount),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                if (Platform.isLinux || Platform.isMacOS || Platform.isWindows)
-                  AppTile(
-                    icon: Icons.smart_toy_outlined,
-                    title: 'Add bot vault',
-                    onTap: workspace == null || _busy
-                        ? null
-                        : () => _addFolder(bot: true),
-                  ),
-                if (Platform.isLinux || Platform.isMacOS || Platform.isWindows)
-                  AppTile(
-                    icon: Icons.create_new_folder_outlined,
-                    title: 'Add folder',
-                    onTap: workspace == null || _busy ? null : _addFolder,
-                  ),
-                AppTile(
-                  icon: Icons.code,
-                  title: 'Add GitHub repo',
-                  onTap: workspace == null || _busy ? null : _addGitHub,
-                ),
-                AppTile(
-                  icon: Icons.refresh,
-                  title: 'Refresh',
-                  onTap: workspace == null || _busy
-                      ? null
-                      : () => _run(() async {
-                          await workspace.reloadMounts();
-                          if (mounted) {
-                            setState(() => _lastRefresh = DateTime.now());
-                          }
-                        }),
-                ),
-              ],
-            ),
+                  if (sourcesOn &&
+                      (Platform.isLinux ||
+                          Platform.isMacOS ||
+                          Platform.isWindows))
+                    AppTile(
+                      icon: Icons.smart_toy_outlined,
+                      title: 'Add bot vault',
+                      onTap: workspace == null || _busy
+                          ? null
+                          : () => _addFolder(bot: true),
+                    ),
+                  if (sourcesOn &&
+                      (Platform.isLinux ||
+                          Platform.isMacOS ||
+                          Platform.isWindows))
+                    AppTile(
+                      icon: Icons.create_new_folder_outlined,
+                      title: 'Add folder',
+                      onTap: workspace == null || _busy ? null : _addFolder,
+                    ),
+                  if (sourcesOn)
+                    AppTile(
+                      icon: Icons.code,
+                      title: 'Add GitHub repo',
+                      onTap: workspace == null || _busy ? null : _addGitHub,
+                    ),
+                  if (sourcesOn)
+                    AppTile(
+                      icon: Icons.refresh,
+                      title: 'Refresh',
+                      onTap: workspace == null || _busy
+                          ? null
+                          : () => _run(() async {
+                              await workspace.reloadMounts();
+                              if (mounted) {
+                                setState(() => _lastRefresh = DateTime.now());
+                              }
+                            }),
+                    ),
+                ],
+              ),
           ],
         );
       },
     );
   }
 }
+
+const _extensionIcons = {
+  'olt': AppIcons.lab,
+  'scan': AppIcons.scan,
+  'news': AppIcons.newsDesk,
+  'family': AppIcons.family,
+  'research': AppIcons.research,
+  'ai': AppIcons.aiHelpers,
+  'dev': AppIcons.developer,
+};
