@@ -1,0 +1,26 @@
+# mama / family_relative: find cousin Ines, add a memory, open the family tree.
+# pass: tree reachable in 2 taps from Library or Today; the line is saved on her page.
+appId: org.tylog.tylog.profiletest
+name: mama_04_family_relative
+tags: [persona, mama]
+---
+- extendedWaitUntil:
+    visible: "(?s).*Tab 1 of [0-9].*"
+    timeout: 20000
+- tapOn: "(?s)Library.*Tab 3 of [0-9]"
+- tapOn: "Search"
+- inputText: "Ines"
+- tapOn: "(?s)Ines Moreau.*"
+- extendedWaitUntil:
+    visible: "Ines Moreau"
+    timeout: 10000
+- takeScreenshot: mama_04_person
+- tapOn:
+    point: "50%,60%"
+- inputText: "She sang at the wedding"
+- hideKeyboard
+- assertVisible: "(?s).*She sang at the wedding.*"
+- tapOn: "(?s)More.*"
+- tapOn: "Family tree"
+- takeScreenshot: mama_04_tree
+- assertVisible: "(?s).*Rosa Moreau.*"
