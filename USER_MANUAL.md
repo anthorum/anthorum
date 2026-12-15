@@ -168,6 +168,10 @@ A screenshot note opens picture-first. On a wide window the picture fills the le
 
 Download `TyLog-windows.exe` from the latest release and run it from anywhere; nothing is installed. The first start of each version unpacks the app once into `%LOCALAPPDATA%\TyLog\app`; later starts are instant. Windows SmartScreen asks once because the file is not code-signed: choose "More info", then "Run anyway". The app checks for updates at start and in Settings > About; an update replaces the file and restarts it. Connect sync in Settings > Sync and storage > Sync (Nextcloud or any WebDAV server). If it does not start, the reason is in `%LOCALAPPDATA%\TyLog\launcher.log`.
 
+## Android updates
+
+Install `tylog-android.apk` from the latest release once. After that TyLog looks for a newer release about once a day when it starts or comes back to the front, and Settings > About > Check for updates looks at once. "Install" downloads the new APK, checks it against the SHA-256 published with the release and that it is TyLog signed with the same key, then Android shows its install prompt: tap Install there. The first time, Android asks to allow installs from TyLog (Settings > Allow from this source). Android never lets a sideloaded app update without that tap. Settings > About > Update automatically turns the daily check off.
+
 ## Import a Logseq or Obsidian vault
 
 Settings → "Import Logseq/Obsidian vault" converts a whole vault folder into TyLog notes. The dialect is auto-detected (`.obsidian/` → Obsidian, `logseq/` or `journals/` → Logseq; otherwise TyLog asks). Pages become `notes/`, journals become `daily/YYYY/MM/`, Logseq TODO bullets become real TyLog tasks, wikilinks become note references (`[[Target|Alias]]` keeps the alias as display text), and referenced images/files are copied into `assets/logseq/` or `assets/obsidian/`. A report lists conversions, skipped empty files, copied assets, and unresolved links — those become create-on-tap targets. On Android, pick the source folder when prompted; access is one-shot and not retained.
@@ -297,3 +301,8 @@ Open implementation and device checks are recorded in [GitHub issue #42](https:/
 Sync automatically handles identical content, safe append-only changes, and proven revision ancestry. Genuine divergent edits require explicit review.
 
 Optional semantic search downloads a model explicitly and then runs offline; it retrieves existing material without generating answers. TyLog deliberately has no arbitrary-Typst WYSIWYG, realtime collaboration, generated answers, or plugin API.
+
+
+### News desk: decide a news bot's drafts
+
+For a news bot that writes its drafts into the vault (the Amadora bot does). Switch on Settings > Extensions > Built in > News desk. More > News desk shows the bot's news items, as a board by status (pending, queued, published, skipped) or a list of the ones to decide; More > Channels shows every channel the bot has found, used or not. The bot keeps these records, so their fields are read-only in TyLog. Open a pending item and choose Publish, Queue, Skip, Duplicate or Error (then typo, wrong place or other). Open a channel to set its status (found, watching, trial, active, disabled, rejected) and what it is used for: Source (draft posts from it), Monitor (track its numbers), Archive (keep its posts) or Competitor (count it in missed-news reports). Each choice is saved in the vault for the bot, which applies it within a few minutes; until then the record says "Waiting for the bot". The first decision wins: if you already decided in Telegram, TyLog shows the conflict. Publish puts the draft in the bot's queue, with an Undo in Telegram; turn on "Publish posts at once" under the News desk switch to post directly.

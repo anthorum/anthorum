@@ -319,11 +319,19 @@ extension _SettingsFlow on _HomeScreenState {
                     unawaited(_showTypstHelp());
                   },
                   onCheckForUpdates:
-                      Platform.isMacOS || updater.windowsSelfUpdatable()
+                      Platform.isMacOS ||
+                          updater.windowsSelfUpdatable() ||
+                          _androidSelfUpdatable
                       ? () {
                           _closeSettings(context);
                           unawaited(_checkForUpdates(silent: false));
                         }
+                      : null,
+                  autoUpdate: registry?.autoUpdate ?? true,
+                  onAutoUpdateChanged: _androidSelfUpdatable
+                      ? (enabled) => unawaited(
+                          registry?.setAutoUpdate(enabled) ?? Future.value(),
+                        )
                       : null,
                 );
               },

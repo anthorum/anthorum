@@ -669,38 +669,107 @@ class _FamilyLayout {
   }
 }
 
-/// A classic family tree as a free board: person cards in generation rows,
-/// partners side by side joined by a line, and from each couple a line down
-/// to a bar over their children, with a line down to each child. Connectors
-/// only run horizontally or vertically; their corners are zero-size 'point'
-/// cards.
+/// Which way generations run on a family board: [down] puts the oldest at
+/// the top (rows), [right] puts the oldest on the left (columns), like a
+/// timeline.
+enum FamilyDirection { down, right }
+
+/// Space between two generation columns in [FamilyDirection.right].
+const familyColumnGap = 96.0;
+
+/// Gap between two cards of one column in [FamilyDirection.right].
+const familyColumnCardGap = 24.0;
+
+/// Years between the ticks of a year ruler.
+const familyYearTick = 10;
+
+/// A classic family tree as a free board: person cards in generations,
+/// partners side by side joined by a line, and from each couple a line to a
+/// bar beside their children, with a line to each child. Connectors only run
+/// horizontally or vertically; their corners are zero-size 'point' cards.
 ///
 /// The partner line is solid for a marriage (or when only a shared child is
 /// known), dashed once divorced or separated, dotted for unmarried partners,
 /// and labelled with its dates. Lines to adopted children are dashed.
+///
+/// [direction] turns generations into rows (oldest at the top) or columns
+/// (oldest on the left). With [bornYears], generations give way to time:
+/// each couple sits at its birth year (the mean of the partners' known
+/// years; a guess from parents, children or the generation without one),
+/// always after its parents, and 'text' cards with `extra.role == 'year'`
+/// mark a ruler every [familyYearTick] years. People in [faded] get
+/// `extra.faded`, [focus] gets `extra.focus`.
 Board familyBoard(
   List<FamilyPerson> people, {
   required String Function(String id) titleOf,
   String Function(String id)? bodyOf,
   FamilyExtras extras = const FamilyExtras(),
+  FamilyDirection direction = FamilyDirection.down,
+  Map<String, int>? bornYears,
+  Set<String> faded = const {},
+  String? focus,
 }) {
-  final positions = layoutFamily(people, extras: extras);
-  final ids = positions.keys.toList()..sort();
-  final cards = <BoardCard>[
-    for (final id in ids)
+  final layout = layoutFamily(people, extras: extras);
+  final ids = layout.keys.toList()..sort();
+  final right = direction == FamilyDirection.right;
+  // Layout space: cross runs along a generation, main across generations.
+  final mainSize = right ? familyCardWidth : familyCardHeight;
+  final crossSize = right ? familyCardHeight : familyCardWidth;
+  final mainGap = right ? familyColumnGap : familyRowGap;
+  // Columns are packed by card height: the same order and the same share
+  // of space, scaled so the closest neighbours keep [familyColumnCardGap].
+  final crossScale = right ? (familyCardHeight + familyColumnCardGap) / (familyCardWidth + familySiblingGap) : 1.0;
+  final generation = {for (final id in ids) id: ((layout[id]!.y - 32) / (familyCardHeight + familyRowGap)).round()};
+  final cross = {for (final id in ids) id: (layout[id]!.x * crossScale).roundToDouble()};
+  final main = {for (final id in ids) id: 32 + generation[id]! * (mainSize + mainGap)};
+  final unions = familyUnions(people, extras: extras);
+  List<String> kids(FamilyUnion u) => [...u.children, ...u.adopted]..sort();
+
+  final cards = <BoardCard>[];
+  (double, double) at(double c, double m) => right ? (m, c) : (c, m);
+  if (bornYears != null && ids.isNotEmpty) {
+    // The year at main position 32; then a tick every [familyYearTick] years.
+    final first = _placeByYear(ids, unions, generation, cross, main, bornYears, mainSize, crossSize, mainGap);
+    final perYear = (mainSize + mainGap) / 25;
+    final last = first + (main.values.reduce((a, b) => a > b ? a : b) + mainSize - 32) / perYear;
+    final top = cross.values.reduce((a, b) => a < b ? a : b) - (right ? 40 : 96);
+    for (var y = (first / familyYearTick).ceil() * familyYearTick; y <= last; y += familyYearTick) {
+      final (x, yy) = at(top, 32 + (y - first) * perYear);
+      cards.add(
+        BoardCard(
+          id: 'year:$y',
+          type: 'text',
+          text: '$y',
+          x: x.roundToDouble(),
+          y: yy.roundToDouble(),
+          w: right ? 48 : 64,
+          h: 24,
+          extra: const {'role': 'year'},
+        ),
+      );
+    }
+  }
+  for (final id in ids) {
+    final (x, y) = at(cross[id]!, main[id]!);
+    cards.add(
       BoardCard(
         id: id,
         type: 'person',
         ref: id,
-        x: positions[id]!.x,
-        y: positions[id]!.y,
+        x: x,
+        y: y,
         w: familyCardWidth,
         h: familyCardHeight,
+        extra: {if (faded.contains(id)) 'faded': true, if (id == focus) 'focus': true},
       ),
-  ];
+    );
+  }
   final edges = <BoardEdge>[];
-  BoardCard point(String id, double x, double y) =>
-      BoardCard(id: id, type: 'point', x: x, y: y, w: 0, h: 0);
+  BoardCard point(String id, double c, double m) {
+    final (x, y) = at(c, m);
+    return BoardCard(id: id, type: 'point', x: x, y: y, w: 0, h: 0);
+  }
+
   BoardEdge line(String id, String from, String to, {String style = 'solid', String label = ''}) => BoardEdge(
     id: id,
     from: from,
@@ -708,13 +777,11 @@ Board familyBoard(
     label: label,
     extra: {'head': 'none', if (style != 'solid') 'style': style},
   );
-  double centre(String id) => positions[id]!.x + familyCardWidth / 2;
+  double centre(String id) => cross[id]! + crossSize / 2;
 
-  // Where each couple's line down starts, and the span of its children's bar.
-  final unions = familyUnions(people, extras: extras);
+  // Where each couple's line starts, and the span of its children's bar.
   final drops = <String, double>{};
   final spans = <String, (double, double)>{};
-  List<String> kids(FamilyUnion u) => [...u.children, ...u.adopted]..sort();
   for (final u in unions) {
     final x = u.partners.map(centre).reduce((a, b) => a + b) / u.partners.length;
     drops[u.id] = x;
@@ -727,12 +794,13 @@ Board familyBoard(
     }
     spans[u.id] = (lo, hi);
   }
-  // Bars of one row that overlap get their own lanes.
+  // Bars of one generation (couples at one place) that overlap get their
+  // own lanes.
   final lanes = <String, (int, int)>{};
   final byRow = <double, List<FamilyUnion>>{};
   for (final u in unions) {
     if (kids(u).isEmpty) continue;
-    byRow.putIfAbsent(positions[u.partners.first]!.y, () => []).add(u);
+    byRow.putIfAbsent(main[u.partners.first]!, () => []).add(u);
   }
   for (final row in byRow.values) {
     row.sort((a, b) {
@@ -757,13 +825,13 @@ Board familyBoard(
   }
 
   for (final u in unions) {
-    final top = positions[u.partners.first]!.y;
+    final top = main[u.partners.first]!;
     final x = drops[u.id]!;
     String from;
     if (u.partners.length == 1) {
       from = u.partners.single;
     } else {
-      cards.add(point(u.id, x, top + familyCardHeight / 2));
+      cards.add(point(u.id, x, top + mainSize / 2));
       final style = switch (u.status) {
         'divorced' || 'separated' => 'dashed',
         'partner' => 'dotted',
@@ -782,26 +850,166 @@ Board familyBoard(
     }
     if (kids(u).isEmpty) continue;
     final (lane, count) = lanes[u.id]!;
-    final barY = (top + familyCardHeight + familyRowGap * (lane + 1) / (count + 1)).roundToDouble();
+    final end = top + mainSize;
+    final room = kids(u).map((c) => main[c]!).reduce((a, b) => a < b ? a : b) - end;
+    final barM = (end + room * (lane + 1) / (count + 1)).roundToDouble();
     final bar = '${u.id}:bar';
     final onlyAdopted = u.children.isEmpty;
-    cards.add(point(bar, x, barY));
+    cards.add(point(bar, x, barM));
     edges.add(line('e:$from>$bar', from, bar, style: onlyAdopted ? 'dashed' : 'solid'));
     final stops = <(double, String)>[(x, bar)];
     for (final c in kids(u)) {
       final stop = '$bar:$c';
-      cards.add(point(stop, centre(c), barY));
+      cards.add(point(stop, centre(c), barM));
       stops.add((centre(c), stop));
       edges.add(line('e:${u.id}>$c', stop, c, style: u.adopted.contains(c) ? 'dashed' : 'solid'));
     }
     stops.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
     for (var i = 1; i < stops.length; i++) {
       if (stops[i].$1 == stops[i - 1].$1) continue;
-      edges.add(line('e:${stops[i - 1].$2}>${stops[i].$2}', stops[i - 1].$2, stops[i].$2,
-          style: onlyAdopted ? 'dashed' : 'solid'));
+      edges.add(
+        line(
+          'e:${stops[i - 1].$2}>${stops[i].$2}',
+          stops[i - 1].$2,
+          stops[i].$2,
+          style: onlyAdopted ? 'dashed' : 'solid',
+        ),
+      );
     }
   }
   return Board(id: 'family', title: 'Family tree', layout: 'free', cards: cards, edges: edges);
+}
+
+/// Moves [main] onto a time axis: see [familyBoard]. Partners (people joined
+/// by a union, in one generation) move together; a couple keeps
+/// [mainGap] / 2 after its parents' cards, and a couple that would cover an
+/// earlier placed card moves on past it. Returns the year at main 32.
+double _placeByYear(
+  List<String> ids,
+  List<FamilyUnion> unions,
+  Map<String, int> generation,
+  Map<String, double> cross,
+  Map<String, double> main,
+  Map<String, int> years,
+  double mainSize,
+  double crossSize,
+  double mainGap,
+) {
+  // Couples: partners of one generation.
+  final root = {for (final id in ids) id: id};
+  String find(String x) {
+    while (root[x] != x) {
+      x = root[x] = root[root[x]!]!;
+    }
+    return x;
+  }
+
+  for (final u in unions) {
+    for (final p in u.partners.skip(1)) {
+      if (generation[p] != generation[u.partners.first]) continue;
+      final a = find(u.partners.first), b = find(p);
+      if (a != b) root[a.compareTo(b) < 0 ? b : a] = a.compareTo(b) < 0 ? a : b;
+    }
+  }
+  final members = <String, List<String>>{};
+  for (final id in ids) {
+    members.putIfAbsent(find(id), () => []).add(id);
+  }
+  final groups = members.keys.toList()..sort();
+  final parentGroups = {for (final g in groups) g: <String>{}};
+  final childGroups = {for (final g in groups) g: <String>{}};
+  for (final u in unions) {
+    for (final c in [...u.children, ...u.adopted]) {
+      for (final p in u.partners) {
+        final pg = find(p), cg = find(c);
+        if (pg == cg || generation[p]! >= generation[c]!) continue;
+        parentGroups[cg]!.add(pg);
+        childGroups[pg]!.add(cg);
+      }
+    }
+  }
+
+  // A year for every couple: its own, else a guess from parents (+25),
+  // children (-25), or the mean of its generation.
+  double? mean(Iterable<num> xs) => xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
+  final year = <String, double>{
+    for (final g in groups) g: ?mean([for (final m in members[g]!) ?years[m]]),
+  };
+  for (var round = 0; round < groups.length && year.length < groups.length; round++) {
+    var changed = false;
+    for (final g in groups) {
+      if (year.containsKey(g)) continue;
+      final guess =
+          mean([
+            for (final p in parentGroups[g]!)
+              if (year[p] case final y?) y + 25,
+          ]) ??
+          mean([
+            for (final c in childGroups[g]!)
+              if (year[c] case final y?) y - 25,
+          ]);
+      if (guess != null) {
+        year[g] = guess;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  final byGeneration = <int, List<double>>{};
+  for (final g in groups) {
+    if (year[g] case final y?) byGeneration.putIfAbsent(generation[g]!, () => []).add(y);
+  }
+  final known = byGeneration.keys.toList()..sort();
+  for (final g in groups) {
+    if (year.containsKey(g)) continue;
+    final gen = generation[g]!;
+    if (byGeneration[gen] case final ys?) {
+      year[g] = mean(ys)!;
+    } else if (known.isNotEmpty) {
+      final near = known.reduce((a, b) => (a - gen).abs() <= (b - gen).abs() ? a : b);
+      year[g] = mean(byGeneration[near]!)! + (gen - near) * 25;
+    } else {
+      year[g] = gen * 25.0;
+    }
+  }
+
+  final perYear = (mainSize + mainGap) / 25;
+  final first = year.values.reduce((a, b) => a < b ? a : b);
+  final order = [...groups]
+    ..sort((a, b) {
+      final c = generation[a]!.compareTo(generation[b]!);
+      if (c != 0) return c;
+      final d = year[a]!.compareTo(year[b]!);
+      return d != 0 ? d : a.compareTo(b);
+    });
+  final placed = <(double, double, double)>[]; // cross lo, cross hi, main
+  final groupMain = <String, double>{};
+  for (final g in order) {
+    var m = 32 + (year[g]! - first) * perYear;
+    for (final p in parentGroups[g]!) {
+      final after = groupMain[p]! + mainSize + mainGap / 2;
+      if (after > m) m = after;
+    }
+    final lo = members[g]!.map((id) => cross[id]!).reduce((a, b) => a < b ? a : b);
+    final hi = members[g]!.map((id) => cross[id]! + crossSize).reduce((a, b) => a > b ? a : b);
+    // Walk past any placed card this couple would cover.
+    for (var moved = true; moved;) {
+      moved = false;
+      for (final (plo, phi, pm) in placed) {
+        if (plo < hi && lo < phi && pm < m + mainSize && m < pm + mainSize) {
+          m = pm + mainSize + 16;
+          moved = true;
+        }
+      }
+    }
+    m = m.roundToDouble();
+    groupMain[g] = m;
+    for (final id in members[g]!) {
+      main[id] = m;
+      placed.add((cross[id]!, cross[id]! + crossSize, m));
+    }
+  }
+  return first;
 }
 
 /// A short label for a partnership line: `m. 1998`, `div. 2015`,

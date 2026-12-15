@@ -91,4 +91,9 @@ class AppIcons {
   static const IconData photoImport = Icons.add_photo_alternate_outlined;
   static const IconData viewFilter = Icons.contrast;
   static const IconData skip = Icons.block;
+  static const IconData newsDesk = Icons.newspaper_outlined;
+  static const IconData channels = Icons.cell_tower_outlined;
+  static const IconData publish = Icons.send_outlined;
+  static const IconData duplicate = Icons.content_copy_outlined;
+  static const IconData reportError = Icons.report_outlined;
 }

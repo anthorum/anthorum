@@ -256,6 +256,8 @@ void main() {
     await tester.pump();
     expect(find.text('Morning run'), findsOneWidget);
     expect(find.byKey(const ValueKey('search-progress')), findsOneWidget);
+    // One bar only: none pinned above the keyboard as well.
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
     vector.complete(const []);
     await tester.pumpAndSettle();
     expect(find.text('Morning run'), findsOneWidget);

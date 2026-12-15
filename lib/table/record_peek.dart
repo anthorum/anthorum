@@ -18,18 +18,22 @@ import 'database_controller.dart';
 /// Asks the user for one note to link in [column]; [cell] is the cell's current text.
 /// [rowPath] is the path of the note being edited, which is never offered.
 /// [allowCreate] false (a filter) hides the create row.
-typedef PickRelation =
-    Future<NoteRef?> Function(
-      BuildContext context,
-      TableColumn column,
-      String cell, {
-      Rect? anchor,
-      String? rowPath,
-      bool allowCreate,
-    });
+typedef PickRelation = Future<NoteRef?> Function(
+  BuildContext context,
+  TableColumn column,
+  String cell, {
+  Rect? anchor,
+  String? rowPath,
+  bool allowCreate,
+});
+
+/// Extra controls for the record at [path] (News desk decisions), shown
+/// above its fields; null shows none.
+typedef RecordActions = Widget? Function(BuildContext context, String path);
 
 Future<void> showRecordPeek(
   BuildContext context, {
+  RecordActions? recordActions,
   required DatabaseController controller,
   int row = -1,
   bool isNew = false,
@@ -54,6 +58,7 @@ Future<void> showRecordPeek(
             snackContext: context,
             onOpenUrl: onOpenUrl,
             pickRelation: pickRelation,
+            recordActions: recordActions,
             onReady: (state) => peek = state,
             onClose: (path) => Navigator.of(sheet).pop(path),
           ),
@@ -99,6 +104,7 @@ String lockReasonText(String code) => switch (code) {
   'ext' => 'Imported file',
   'pack' => 'Installed pack',
   'openlabtwin' => 'Lab record',
+  _ when code.startsWith('owner:') => 'Kept by ${code.substring(6)}',
   _ => 'Read-only',
 };
 
@@ -112,12 +118,14 @@ class _Peek extends StatefulWidget {
     this.panel = false,
     this.onOpenUrl,
     this.pickRelation,
+    this.recordActions,
   });
 
   final DatabaseController controller;
   final int row;
   final BuildContext snackContext;
   final PickRelation? pickRelation;
+  final RecordActions? recordActions;
   final void Function(_PeekState) onReady;
 
   /// Closes the sheet or the panel; [path] is the page to open afterwards.
@@ -409,6 +417,10 @@ class _PeekState extends State<_Peek> {
         ),
       ];
       final body = [
+        if (!isNew &&
+            widget.recordActions != null &&
+            _loadedRow < data.rowPaths.length)
+          ?widget.recordActions!(context, data.rowPaths[_loadedRow]),
         RecordProperties(
           key: ValueKey(_revision),
           columns: data.columns,
@@ -525,6 +537,7 @@ class RecordSidePanel extends StatefulWidget {
     required this.onClose,
     this.onOpenUrl,
     this.pickRelation,
+    this.recordActions,
   });
 
   final DatabaseController controller;
@@ -533,6 +546,7 @@ class RecordSidePanel extends StatefulWidget {
   final void Function(String? path) onClose;
   final void Function(String url)? onOpenUrl;
   final PickRelation? pickRelation;
+  final RecordActions? recordActions;
 
   @override
   State<RecordSidePanel> createState() => RecordSidePanelState();
@@ -554,6 +568,7 @@ class RecordSidePanelState extends State<RecordSidePanel> {
     snackContext: widget.snackContext,
     onOpenUrl: widget.onOpenUrl,
     pickRelation: widget.pickRelation,
+    recordActions: widget.recordActions,
     panel: true,
     onReady: (state) => _peek = state,
     onClose: widget.onClose,

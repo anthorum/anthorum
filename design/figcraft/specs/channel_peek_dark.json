@@ -1,0 +1,197 @@
+{
+ "name": "Channel peek \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/news/news_desk_actions.dart",
+ "slot": 0,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "cell_tower_outlined",
+   "leadingColor": "primary",
+   "v": "Channels \u00b7 3",
+   "actions": [
+    "search",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "View switcher",
+   "pad": [
+    "s8",
+    "s16",
+    "s8",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "segmented",
+     "items": [
+      "Cards",
+      "Table",
+      "Board"
+     ],
+     "icons": [
+      "view_agenda",
+      "table_chart",
+      "view_column"
+     ],
+     "sel": 0,
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "body": [],
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Example channel",
+      "trailing": {
+       "t": "row",
+       "c": [
+        {
+         "t": "iconbtn",
+         "v": "chevron_left",
+         "name": "Previous"
+        },
+        {
+         "t": "iconbtn",
+         "v": "chevron_right",
+         "name": "Next"
+        }
+       ]
+      },
+      "gap": "s8",
+      "c": [
+       {
+        "t": "text",
+        "v": "Status",
+        "style": "titleSmall"
+       },
+       {
+        "t": "row",
+        "name": "Status",
+        "gap": "s8",
+        "wrap": true,
+        "c": [
+         {
+          "t": "chip",
+          "v": "Found",
+          "sel": false
+         },
+         {
+          "t": "chip",
+          "v": "Watching",
+          "sel": true
+         },
+         {
+          "t": "chip",
+          "v": "Trial",
+          "sel": false
+         },
+         {
+          "t": "chip",
+          "v": "Active",
+          "sel": false
+         },
+         {
+          "t": "chip",
+          "v": "Disabled",
+          "sel": false
+         },
+         {
+          "t": "chip",
+          "v": "Rejected",
+          "sel": false
+         }
+        ]
+       },
+       {
+        "t": "text",
+        "v": "Use it as",
+        "style": "titleSmall"
+       },
+       {
+        "t": "row",
+        "name": "Roles",
+        "gap": "s8",
+        "wrap": true,
+        "c": [
+         {
+          "t": "chip",
+          "v": "Source",
+          "sel": false
+         },
+         {
+          "t": "chip",
+          "v": "Monitor",
+          "sel": true
+         },
+         {
+          "t": "chip",
+          "v": "Archive",
+          "sel": false
+         },
+         {
+          "t": "chip",
+          "v": "Competitor",
+          "sel": false
+         }
+        ]
+       },
+       {
+        "t": "spacer",
+        "size": "s12"
+       },
+       {
+        "t": "field",
+        "style": "notion",
+        "label": "Platform",
+        "kind": "select",
+        "v": "telegram",
+        "lock": true,
+        "greyed": true
+       },
+       {
+        "t": "field",
+        "style": "notion",
+        "label": "Subscribers",
+        "kind": "number",
+        "v": "1200",
+        "lock": true,
+        "greyed": true
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -3551,6 +3551,36 @@ Andre: phone scanning with paper detection and distortion correction, a B/W cont
 - [x] DS.10 PC watch reader (tylog-form-ocr PR 2), DS.12 send to openlabtwin (openlabtwin PR 6)
 - [ ] DS.11 import of the 113 photos, DS.13 accuracy table
 
+## Family tree views: focus, left to right, years, filters (2026-12-14)
+
+Andre: "Focus mode on one person. Show layout in different ways ... we have timelines, filters. Now top is oldest, let's add layout where oldest on the left (like timeline)." Research (Gramps / Gramps Web, FamilySearch, MyHeritage, webtrees, Topola): every tool centres its charts on one person, re-centres on tap, and has Home and Back; the standard "direct line" view is the hourglass (ancestors and descendants, a generation limit each way, spouses beside them); horizontal pedigrees are common; overview views pair with a filterable list. Andre's choices (decision cards, 23:18–23:20): hourglass with generation steppers (default 3 up, 2 down); Right layout = generation columns, with a Years switch that puts couples at their birth year on a ruler; filters = side (per parent of the focus person), surname, unsure (`family-tree-unsure`) and a year window, non-matching cards fade in place; controls = one slim toolbar row plus long-press on a card ("Focus here", "How are we related?"); two PRs.
+
+- [x] FV.1 core (`family_view.dart`, `familyBoard`): `familyHourglass`/`familyHourglassIds`, `familyDepths`, `familyPath` (parent/child/partner steps), `familySides`, `familySurnames`/`familySurnameKey` (male and female forms, Latin and Cyrillic), `FamilyFilter` + `familyFaded`, `familyBornYears`; `familyBoard(direction: right, bornYears:, faded:, focus:)` with year-ruler text cards (`extra.role == 'year'`); `familyOf` also reads `born` and the unsure tag. Tests on a made-up family (`family_view_test.dart`)
+- [ ] FV.2 UI: toolbar row (Down/Right, Years, Focus with up/down steppers, Home, Back, Filter), filter sheet (side, surname chips, unsure, year window from the graph's timeline window), long-press menu (Focus here, How are we related?), faded and focus cards, ruler cards on the board
+- [ ] FV.3 FigCraft frames (light and dark) for the toolbar, filter sheet, Right and Years layouts and long-press menu; `design/screens.json`, screen tests, `screen_inventory.json`
+- [ ] FV.4 phone check on the real family (136 people) after the next build
+
+## News desk extension (2026-12-14)
+
+Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [2026-12-14-news-desk/contract.md](2026-12-14-news-desk/contract.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.
+
+- [x] ND.1 contract: bot-owned records, one outbox file per decision, publish = queue by default
+- [x] ND.2 tylog_core news_desk (outbox writer/reader, waiting state, saved views), ontology classes news-item and channel
+- [x] ND.3 owner-locked records, peek decisions (news item, channel), More entries, Extensions switch + publish setting
+- [x] ND.4 frame specs news_peek and channel_peek, Extensions tile, frame tests (live FigCraft document on the Mac left)
+- [ ] ND.5 rclone: upload notes/records/channel and pull _system/outbox/amadora-news on the node (bot thread)
+- [ ] ND.6 device check on the P30 `.profiletest` with the real vault once the bot writes channel records
+
+## Android updates itself (2026-12-14)
+
+Andre: "We discussed automatically update android app. Is it possible to do?" Chose the built-in updater (over Obtainium only, or the Play internal track). Android lets a sideloaded app replace itself only after the user taps Install on the system prompt.
+
+- [x] AU-UP.1 `lib/android_updater.dart` + `AppUpdater.kt`: GitHub latest release, `tylog-android.apk` download, SHA-256 (release `.sha256` file or GitHub's asset digest), package + signer + newer versionCode check, PackageInstaller session, system prompt; failures (not Cancel) come back as a snackbar
+- [x] AU-UP.2 daily automatic check on start and resume (20 h apart, `vaults.json` `autoUpdate`/`updateCheckedAt`), only on the `org.tylog.tylog` release build; Settings > About: Update automatically switch and Check for updates
+- [x] AU-UP.3 `UpdateAvailableDialog` shared with macOS/Windows, frames `update_available_dialog` (Sheets & Dialogs 54/55) and `settings_about` updated; release workflow publishes `tylog-android.apk.sha256`
+- [ ] AU-UP.4 phone check by Andre: 0.38.9 has no updater, so the first release with it is installed by hand; the release after it is the first one the app offers. `.profiletest` and debug builds never offer updates (other package)
+- [ ] AU-UP.5 Play Store build (if it comes): drop `REQUEST_INSTALL_PACKAGES` and the updater; Play forbids self-updates
+
 ## Sharing as packages (2026-12-14)
 
 Andre: share results not only as PDF but as a package others open in TyLog (the family tree with sister and parents, boards, projects, class materials), by file, P2P, Nextcloud or GitHub, read-only or synced, sync on charging. Researched Obsidian, Anytype, Logseq, Syncthing, iroh docs, Gramps; seven choices made on cards, then "go with recommendations". Spec: [`docs/sharing.md`](../sharing.md); decision openlabtwin 0056.

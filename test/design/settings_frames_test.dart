@@ -75,6 +75,8 @@ SettingsSheet _settings({VoidCallback? onManageVaults}) => SettingsSheet(
   onImportVault: () async {},
   onInstallModule: () async {},
   onTypstHelp: () {},
+  onCheckForUpdates: () {},
+  onAutoUpdateChanged: (_) {},
 );
 
 const _vaults = [

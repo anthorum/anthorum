@@ -49,6 +49,8 @@ class SettingsSheet extends StatefulWidget {
     this.onSemanticSearch,
     this.onTypstHelp,
     this.onCheckForUpdates,
+    this.autoUpdate = true,
+    this.onAutoUpdateChanged,
     this.audioPolicyRead,
     this.audioPolicyWrite,
     this.onProcessAudio,
@@ -123,8 +125,15 @@ class SettingsSheet extends StatefulWidget {
 
   final VoidCallback? onTypstHelp;
 
-  /// Desktop-only: check GitHub Releases for a newer build. Null hides the tile.
+  /// Check GitHub Releases for a newer build (macOS, the Windows launcher and
+  /// the Android release build). Null hides the tile.
   final VoidCallback? onCheckForUpdates;
+
+  /// Android: whether TyLog checks for a new release about once a day.
+  final bool autoUpdate;
+
+  /// Turns the daily check on or off; null hides the switch.
+  final ValueChanged<bool>? onAutoUpdateChanged;
 
   @override
   State<SettingsSheet> createState() => _SettingsSheetState();
