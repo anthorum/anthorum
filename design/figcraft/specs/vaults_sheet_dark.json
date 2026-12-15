@@ -67,6 +67,12 @@
      "lead": "devices_outlined",
      "title": "Devices",
      "sub": "Sync directly with your other devices"
+    },
+    {
+     "t": "tile",
+     "lead": "share_outlined",
+     "title": "Shares",
+     "sub": "Send notes to family or a class"
     }
    ]
   }
@@ -129,9 +135,23 @@
          },
          {
           "t": "tile",
+          "lead": "radio_button_off",
+          "title": "Family tree",
+          "sub": "Shared by Ana \u00b7 read-only \u00b7 version 3",
+          "trail": "more_vert",
+          "name": "Vault"
+         },
+         {
+          "t": "tile",
           "lead": "create_new_folder_outlined",
           "title": "Add or create vault",
           "sub": "App storage or external folder"
+         },
+         {
+          "t": "tile",
+          "lead": "file_open_outlined",
+          "title": "Open shared file",
+          "sub": "A .tylogshare someone sent you"
          }
         ]
        }

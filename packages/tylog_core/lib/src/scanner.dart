@@ -413,6 +413,9 @@ List<TypstCall> locateTypstCalls(
 
 final _noteHeaderStart = RegExp(r'#show\s*:\s*tylog\.note\.with\s*\(');
 
+/// Offset just after the `#show: tylog.note.with(...)` header, or null.
+int? noteHeaderEnd(String source) => _noteHeader(source)?.end;
+
 TypstCall? _noteHeader(String source) {
   final match = _noteHeaderStart.firstMatch(source);
   if (match == null) return null;
@@ -1912,7 +1915,8 @@ final _propertyLine = RegExp(
 final _wikiLinkValue = RegExp(r'^\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$');
 
 // `#tylog.ref-note("target", …)[label]` or `[[target|label]]`.
-const _refNoteSrc = r'#tylog\.ref-note\("((?:[^"\\]|\\.)*)"[^)\n]*\)\[([^\]\n]*)\]';
+const _refNoteSrc =
+    r'#tylog\.ref-note\("((?:[^"\\]|\\.)*)"[^)\n]*\)\[([^\]\n]*)\]';
 const _wikiSrc = r'\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]';
 final _linkedKey = RegExp(
   '^(\\s*(?:[-*]\\s+)?)(?:$_refNoteSrc|$_wikiSrc)(?=\\s*::)',

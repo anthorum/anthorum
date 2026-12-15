@@ -1,0 +1,107 @@
+# Sharing: shares and `.tylogshare` packages
+
+**Status: phase 1 in progress (2026-12-14).** Core (record, exporter, package parser, shared-space install) is in `packages/tylog_core/lib/src/share.dart`, with CLI `tylog share-build <vault> <id> <out.tylogshare> [--recipient age1…] [--passphrase P]` (with the password checkbox on and no recipient, a passphrase is generated and printed) and `tylog share-open <file> <space-dir> [--identity FILE] [--passphrase P]`; App (`lib/share_spaces.dart`, `lib/widgets/share_sheets.dart`): Settings → Sync & storage → Shares lists shares, offers "Share the family tree" when family-tree notes exist, edits a share (name, From, tag, Passphrase, Living people in full, "What leaves" preview) and sends the file through the system share sheet, showing the generated passphrase once; Vaults → "Open shared file" opens a `.tylogshare`, asks for the passphrase when it is locked and opens the shared space. Open-with and P2P follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
+
+A **share** is a named selection of vault content that other people open in TyLog: the family tree for relatives, a board, a project, class materials. The owner keeps one share record; TyLog builds a package from it and delivers it as a file, over P2P, or (later) through Nextcloud. Recipients get a separate read-only space and can add their own notes beside the shared ones.
+
+## Share record
+
+`_system/shares/<id>.json`, one per share, app-owned, synced with the owner's vault. `id` matches `[a-z0-9][a-z0-9-]{0,63}`.
+
+```json
+{
+  "schema": 1,
+  "id": "family-tree",
+  "name": "Family tree",
+  "from": "Ana",
+  "select": { "tags": ["family-tree"], "kinds": [], "idPrefixes": ["family-"], "paths": [] },
+  "boards": ["family-tree"],
+  "ontologies": ["family"],
+  "fields": { "drop": [] },
+  "living": "full",
+  "password": true,
+  "deliveries": ["file", "p2p"],
+  "sync": "wifi-charging",
+  "version": 3,
+  "builtAt": "2026-12-15T10:00:00Z"
+}
+```
+
+- `from`: the owner's name as recipients see it ("Shared by Ana"); written into the package's `owner`.
+- `select`: a note is in the share when it matches any listed tag, kind, id prefix or vault-path prefix. Rules, not a hand-picked list, so a person added later joins the next version.
+- `boards` and `ontologies`: board ids and ontology pack ids the notes need to draw (the family board needs the `family` ontology).
+- `fields.drop`: header properties removed from every shared note (for example `email`).
+- `living`: `full` or `limited`. `limited` keeps only the title, `born` year, `parents`, `spouse` and `partners` of a person with no `died` and drops the body. The UI default is `full` for a share whose selection is family notes and `limited` for others; the owner switches it per share.
+- `password`: the per-share checkbox. `true` encrypts packages (see Encryption). `false` sends them in the clear, for any content. TyLog never blocks either; when person or family notes would leave without a password, or go to GitHub or a public link, the preview warns and asks to confirm.
+- `deliveries`: any of `file`, `p2p`, `nextcloud`, `github`.
+- `sync`: default timing of live deliveries on the recipient's phone: `wifi-charging` (default), `wifi`, `live`, `manual`. Pull to refresh always syncs at once.
+- `version`: increases by one each build; recipients keep the newest.
+
+## What leaves
+
+The exporter reads the vault and never writes it. For every selected note:
+
+1. Links (`#tylog.ref-note`, `#tylog.link`) to a note outside the share become their label text, so a recipient never sees a private title.
+2. `fields.drop` properties and, under `limited`, the living-person rule are applied to the header.
+3. Attachments under `assets/` that the notes use travel with them; nothing else from `assets/` does.
+
+The preview lists every file, the counts removed by each rule, and the warnings above. The package is deterministic: same vault, same record, same bytes.
+
+## Package format
+
+A `.tylogshare` is a ZIP (or an age file wrapping that ZIP, see Encryption) with `manifest.json`:
+
+```json
+{
+  "schema": 2,
+  "kind": "share",
+  "id": "family-tree",
+  "name": "Family tree",
+  "version": 3,
+  "owner": "<display name the owner chose>",
+  "ownerId": "<32 hex, random per owner vault, from _system/shares/owner.json>",
+  "mode": "read-only",
+  "builtAt": "2026-12-15T10:00:00Z",
+  "open": "boards/family-tree",
+  "files": [
+    { "path": "notes/records/person/family-a.typ", "sha256": "<64 hex>" },
+    { "path": "_system/settings/ontology/family.json", "sha256": "<64 hex>" }
+  ]
+}
+```
+
+- Paths are vault-relative and keep their place (`notes/…`, `projects/…`, `assets/…`, `daily/…`, board and ontology settings under `_system/settings/`). Every non-directory entry except the manifest is listed with its SHA-256; unsafe, missing, unlisted or mismatched files reject the package, as for `.tylogpack`.
+- `open`: what the recipient sees first (a board or a note path).
+- Optional `view/index.html` and `view/<name>.pdf`: a static snapshot for anyone without TyLog. They are listed like any file and never installed into the space.
+- Schema 1 packs (`.tylogpack`) are unchanged; a schema 2 manifest with `kind: share` is only accepted by the share importer.
+
+## Recipient side
+
+Opening a package creates or updates a **shared space**: its own app-local vault, listed in the Vaults sheet with "Shared by <owner> · read-only · version N" under its name, with `_system/share.json` recording the share id, owner, version and the installed file hashes.
+
+- **Read-only**: notes from the package cannot be edited (the editor shows the read-only bar with "shared by <owner> · read-only"). A newer version replaces only files whose bytes still match what was installed, and removes files the owner dropped.
+- **Own comments**: the recipient writes notes under `mine/` in the shared space. They link to shared notes, are never touched by an update, and never go back to the owner.
+- An older or equal version is refused with a message; a package with the same id from a different `ownerId` opens as a different space.
+
+## Encryption
+
+Packages with `password: true` are [age](https://age-encryption.org/v1) files around the ZIP (`packages/tylog_core/lib/src/age.dart`, TyLog's own implementation of age's X25519 and scrypt recipients; files open with the official `age`/`rage` tools and the other way round):
+
+- All recipients paired over P2P: encrypted to those devices' age X25519 recipients (`age1…`), exchanged during pairing. Nothing to type.
+- Anyone else: an age passphrase (scrypt, work factor 2^15 so a phone opens it in a second or two). TyLog generates one that is easy to read aloud (`kebu-trax-mipo-dwen-safy`, about 90 bits) and shows it once.
+- age allows a passphrase only on its own, so one file is either for paired devices or for a passphrase; a share sent to both kinds of recipient makes one file of each.
+
+The identity (private key) stays in the OS keystore, never in a vault or package.
+
+## Deliveries
+
+| Delivery | Owner side | Recipient side |
+| --- | --- | --- |
+| File | Share sheet / save dialog with the `.tylogshare` file | Android: "Open with TyLog" (VIEW filter on `application/octet-stream`, the type messengers give it) or "Share to TyLog"; TyLog recognises the file by its `.tylogshare` name, an age header, or its manifest when a messenger renamed it, and opens it instead of offering to attach it. Desktop: Vaults → Open shared file (file association later); iOS later |
+| P2P | The shared space is a small vault served over the existing WebDAV-over-iroh link; read-only peers get GET/PROPFIND only | Syncs with the normal engine under the share's `sync` timing |
+| Nextcloud (phase 3) | Package uploaded to a per-share folder; with `password: false` a warning for person notes | Pulls the newest package |
+| GitHub (phase 3) | Package as a release asset | As the pack update channel |
+
+## Conflicts
+
+Read-only shares cannot conflict: the owner's version wins and recipients' notes live in `mine/`. Two-way shares are not in this phase.

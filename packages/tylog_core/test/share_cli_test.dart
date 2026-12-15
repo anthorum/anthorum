@@ -1,0 +1,95 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:test/test.dart';
+
+Future<ProcessResult> _cli(List<String> args) => Process.run(
+  Platform.resolvedExecutable,
+  ['run', 'bin/tylog.dart', ...args],
+);
+
+void main() {
+  test(
+    'share-build then share-open',
+    timeout: const Timeout(Duration(minutes: 4)),
+    () async {
+      final tmp = await Directory.systemTemp.createTemp('share-cli-');
+      addTearDown(() => tmp.delete(recursive: true));
+      final vault = '${tmp.path}/vault';
+      expect((await _cli(['init', vault])).exitCode, 0);
+      await File('$vault/notes/family-a.typ').writeAsString('''
+#import "/_system/tylog.typ" as tylog
+#show: tylog.note.with(id: "family-a", title: "Person A", kind: "person",
+  tags: ("family-tree",), properties: ("born": "1950-01-01",))
+Knows #tylog.ref-note("secret")[a secret].
+''');
+      await File('$vault/notes/secret.typ').writeAsString('''
+#import "/_system/tylog.typ" as tylog
+#show: tylog.note.with(id: "secret", title: "Secret", kind: "note")
+''');
+      await Directory('$vault/_system/shares').create(recursive: true);
+      await File('$vault/_system/shares/family.json').writeAsString(
+        jsonEncode({
+          'schema': 1,
+          'id': 'family',
+          'name': 'Family',
+          'select': {
+            'tags': ['family-tree'],
+          },
+          'password': false,
+        }),
+      );
+      expect((await _cli(['index', vault])).exitCode, 0);
+
+      final out = '${tmp.path}/family.tylogshare';
+      final build = await _cli([
+        'share-build',
+        vault,
+        'family',
+        out,
+        '--owner',
+        'Owner',
+      ]);
+      expect(build.exitCode, 0, reason: '${build.stdout}\n${build.stderr}');
+      expect(build.stdout, contains('family v1: 1 notes'));
+      expect(build.stdout, contains('1 links cut'));
+      expect(build.stdout, contains('warning: personNotesWithoutPassword'));
+      final record = jsonDecode(
+        await File('$vault/_system/shares/family.json').readAsString(),
+      );
+      expect(record['version'], 1);
+
+      final space = '${tmp.path}/space';
+      final open = await _cli(['share-open', out, space]);
+      expect(open.exitCode, 0, reason: '${open.stdout}\n${open.stderr}');
+      final note = await File('$space/notes/family-a.typ').readAsString();
+      expect(note, contains('a secret'));
+      expect(note, isNot(contains('"secret"')));
+      expect(await File('$space/_system/share.json').exists(), isTrue);
+      expect((await _cli(['share-open', out, space])).exitCode, isNot(0));
+
+      // With the password checkbox on, a passphrase is made and printed.
+      final record2 = {...record as Map, 'password': true};
+      await File(
+        '$vault/_system/shares/family.json',
+      ).writeAsString(jsonEncode(record2));
+      final locked = '${tmp.path}/locked.tylogshare';
+      final build2 = await _cli(['share-build', vault, 'family', locked]);
+      expect(build2.exitCode, 0, reason: '${build2.stdout}\n${build2.stderr}');
+      final phrase = RegExp(
+        r'passphrase: (\S+)',
+      ).firstMatch('${build2.stdout}')![1]!;
+      final space2 = '${tmp.path}/space2';
+      expect((await _cli(['share-open', locked, space2])).exitCode, 1);
+      final open2 = await _cli([
+        'share-open',
+        locked,
+        space2,
+        '--passphrase',
+        phrase,
+      ]);
+      expect(open2.exitCode, 0, reason: '${open2.stdout}\n${open2.stderr}');
+      expect(open2.stdout, contains('family v2'));
+    },
+  );
+}

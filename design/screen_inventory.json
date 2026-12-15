@@ -78,6 +78,9 @@
     "NextcloudConnectDialog": [
       "nextcloud_connect"
     ],
+    "OpenSharePassphraseDialog": [
+      "share_open_passphrase"
+    ],
     "PageCheckScreen": [
       "scan_page_check"
     ],
@@ -86,6 +89,15 @@
     ],
     "SettingsSheet": [
       "settings_home"
+    ],
+    "ShareEditorSheet": [
+      "share_editor"
+    ],
+    "SharePassphraseDialog": [
+      "share_passphrase"
+    ],
+    "SharesSheet": [
+      "shares_sheet"
     ],
     "SyncConflictDialog": [
       "sync_conflict_resolve",
