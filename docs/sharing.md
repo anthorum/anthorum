@@ -63,6 +63,7 @@ A `.tylogshare` is a ZIP (or an age file wrapping that ZIP, see Encryption) with
   "mode": "read-only",
   "builtAt": "2026-12-15T10:00:00Z",
   "open": "boards/family-tree",
+  "requires": { "builtin": ["family"] },
   "files": [
     { "path": "notes/records/person/family-a.typ", "sha256": "<64 hex>" },
     { "path": "_system/settings/ontology/family.json", "sha256": "<64 hex>" }
@@ -72,6 +73,7 @@ A `.tylogshare` is a ZIP (or an age file wrapping that ZIP, see Encryption) with
 
 - Paths are vault-relative and keep their place (`notes/…`, `projects/…`, `assets/…`, `daily/…`, board and ontology settings under `_system/settings/`). Every non-directory entry except the manifest is listed with its SHA-256; unsafe, missing, unlisted or mismatched files reject the package, as for `.tylogpack`.
 - `open`: what the recipient sees first (a board or a note path).
+- `requires.builtin` (optional): the extensions the recipient needs, worked out from the shared notes the same way an older vault's extensions are (people with family fields ask for `family`, papers for `research`). Installing switches them on in the shared space only; ids the app does not know are skipped.
 - Optional `view/index.html` and `view/<name>.pdf`: a static snapshot for anyone without TyLog. They are listed like any file and never installed into the space.
 - Schema 1 packs (`.tylogpack`) are unchanged; a schema 2 manifest with `kind: share` is only accepted by the share importer.
 

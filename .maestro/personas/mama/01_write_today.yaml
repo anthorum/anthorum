@@ -1,0 +1,14 @@
+# mama / write_today: write two lines on Today (pass: saved, no tech word on the way).
+appId: org.tylog.tylog.profiletest
+name: mama_01_write_today
+tags: [persona, mama]
+---
+- extendedWaitUntil:
+    visible: "(?s).*Tab 1 of [0-9].*"
+    timeout: 20000
+- tapOn: "(?s)Today.*Tab 1 of [0-9]"
+- tapOn: "Timestamped capture"
+- inputText: "Tea with Lena by the sea"
+- hideKeyboard
+- assertVisible: "(?s).*Tea with Lena by the sea.*"
+- takeScreenshot: mama_01_today_written

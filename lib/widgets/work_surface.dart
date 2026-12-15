@@ -836,6 +836,15 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
     if (_collection == null) {
       notes.sort((a, b) => a.title.compareTo(b.title));
     }
+    // The tree groups pages under their entities; with no entity kinds,
+    // favorites or recents there is nothing to group, and the toggle would
+    // stand alone on a row of its own.
+    final treeOffered =
+        widget.searchOpen ||
+        favorites.isNotEmpty ||
+        recent.isNotEmpty ||
+        chips.isNotEmpty;
+    final tree = _tree && treeOffered;
     return Column(
       children: [
         LibraryToolbar(
@@ -891,15 +900,16 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
                 label: const Text('Open database'),
                 onPressed: () => widget.onOpenKindTable!(selected),
               ),
-            EntityTreeToggle(
-              tree: _tree,
-              onChanged: (value) {
-                setState(() => _tree = value);
-                widget.onShelfPrefsChanged?.call({
-                  'notes.view': value ? 'tree' : 'list',
-                });
-              },
-            ),
+            if (treeOffered)
+              EntityTreeToggle(
+                tree: _tree,
+                onChanged: (value) {
+                  setState(() => _tree = value);
+                  widget.onShelfPrefsChanged?.call({
+                    'notes.view': value ? 'tree' : 'list',
+                  });
+                },
+              ),
           ],
         ),
         Expanded(
@@ -926,7 +936,7 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
                     child: const Text('New entity'),
                   ),
                 )
-              : _tree && _collection == null
+              : tree && _collection == null
               ? ListView(
                   padding: const EdgeInsets.only(bottom: 88),
                   children: [

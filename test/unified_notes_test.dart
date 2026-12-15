@@ -205,4 +205,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('plain-note'), findsOneWidget);
   });
+
+  testWidgets(
+    'an empty Notes tab shows no List/Tree toggle on a row of its own',
+    (tester) async {
+      await tester.pumpWidget(surface(empty: true));
+      await tester.pumpAndSettle();
+      expect(find.byType(SegmentedButton<bool>), findsNothing);
+      await tester.pumpWidget(surface());
+      await tester.pumpAndSettle();
+      expect(find.byType(SegmentedButton<bool>), findsOneWidget);
+    },
+  );
 }

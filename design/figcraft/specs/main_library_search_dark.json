@@ -1,17 +1,187 @@
 {
- "name": "Search \u00b7 Light",
+ "name": "Library search \u00b7 Dark",
  "page": "Main pages",
- "mode": "light",
- "source": "design/figcraft frame main_search",
- "slot": 8,
+ "mode": "dark",
+ "source": "lib/knowledge_screen.dart (Search inside Library, 2026-12-15)",
+ "slot": 9,
  "top": [
   {
    "t": "appbar",
-   "v": "Search",
+   "v": "Library",
    "actions": [
     "more_time"
    ],
    "leading": "arrow_back"
+  },
+  {
+   "t": "row",
+   "name": "Section tabs",
+   "clip": true,
+   "w": "fill",
+   "c": [
+    {
+     "t": "col",
+     "name": "Tab/All",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "All",
+       "style": "titleSmall",
+       "color": "primary",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "primary",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Notes",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Notes",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Articles",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Articles",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Screenshots",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Screenshots",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Tasks",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Tasks",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Audio",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Audio",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    }
+   ]
   },
   {
    "t": "row",
@@ -72,31 +242,6 @@
       {
        "t": "chip",
        "v": "People without organization",
-       "sel": false
-      },
-      {
-       "t": "chip",
-       "v": "Notes",
-       "sel": false
-      },
-      {
-       "t": "chip",
-       "v": "Articles",
-       "sel": false
-      },
-      {
-       "t": "chip",
-       "v": "Screenshots",
-       "sel": false
-      },
-      {
-       "t": "chip",
-       "v": "Tasks",
-       "sel": false
-      },
-      {
-       "t": "chip",
-       "v": "Audio",
        "sel": false
       }
      ]

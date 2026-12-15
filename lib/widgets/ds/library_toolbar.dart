@@ -48,6 +48,9 @@ class LibraryToolbar extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final pinned = [if (!showSearch) ...trailing, ...chipsTrailing];
+    // No chips: the pinned controls join the search row instead of standing
+    // alone on a row of their own.
+    final pinnedOnField = showSearch && chips.isEmpty;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: kSpace16, vertical: gap),
       child: Column(
@@ -65,11 +68,12 @@ class LibraryToolbar extends StatelessWidget {
                   ),
                 ),
                 ...trailing,
+                if (pinnedOnField) ...chipsTrailing,
               ],
             ),
-          if (showSearch && (chips.isNotEmpty || chipsTrailing.isNotEmpty))
-            SizedBox(height: gap),
-          if (chips.isNotEmpty || chipsTrailing.isNotEmpty || !showSearch)
+          if (showSearch && chips.isNotEmpty) SizedBox(height: gap),
+          if (!pinnedOnField &&
+              (chips.isNotEmpty || chipsTrailing.isNotEmpty || !showSearch))
             FilterChipRow(
               chips: chips,
               rowKey: filtersKey,

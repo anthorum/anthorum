@@ -194,6 +194,20 @@ extension _ModuleFlow on _HomeScreenState {
     }
   }
 
+  /// Extensions > Browse: a registry pack from `owner/repo`'s latest
+  /// release, through the same start-date and install steps.
+  Future<void> _installGitHubPack(String repo) async {
+    try {
+      final pack = await downloadGitHubModule(
+        await workspace.githubClient(),
+        repo,
+      );
+      await _installModulePack(pack, github: repo);
+    } catch (error) {
+      if (mounted) showSnack(context, 'Module operation failed: $error');
+    }
+  }
+
   Future<void> _updateModule(InstalledModule module) async {
     try {
       final pack = await downloadGitHubModuleUpdate(
