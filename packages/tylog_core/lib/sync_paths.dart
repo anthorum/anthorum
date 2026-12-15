@@ -27,5 +27,8 @@ bool isSyncableVaultPath(String path) =>
       'screenshots/',
       'assets/',
       'outputs/',
+      // Digitisation's text notes (scan_archive.dart); photos and records are in assets/.
+      'scans/',
+      'collections/',
       '_system/',
     ].any((prefix) => path.startsWith(prefix));

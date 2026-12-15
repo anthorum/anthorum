@@ -34,9 +34,13 @@ class AppDelegate: FlutterAppDelegate {
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    if #available(macOS 11.0, *) {
-      item.button?.image = NSImage(
-        systemSymbolName: "text.book.closed", accessibilityDescription: "TyLog")
+    // The app icon itself (owner, 2026-12-15), not a generic symbol, so the
+    // menu bar shows the same mark as the Dock and the other desktops' trays.
+    if let appIcon = NSApp.applicationIconImage?.copy() as? NSImage {
+      appIcon.size = NSSize(width: 18, height: 18)
+      appIcon.isTemplate = false
+      item.button?.image = appIcon
+      item.button?.toolTip = "TyLog"
     } else {
       item.button?.title = "Ty"
     }
@@ -63,6 +67,12 @@ class AppDelegate: FlutterAppDelegate {
       openChannel = channel
     }
     super.applicationDidFinishLaunching(notification)
+    // Started at login (lib/login_start.dart): stay in the menu bar.
+    if CommandLine.arguments.contains("--hidden") {
+      DispatchQueue.main.async { [weak self] in
+        self?.mainFlutterWindow?.orderOut(nil)
+      }
+    }
   }
 
   // Reopen via the Dock icon too, matching the status item.
