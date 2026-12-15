@@ -3,6 +3,18 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Added
+
+- Boards and family trees: Print now asks for a layout: one page on A4, one page on A3, one page at full size (a poster that a print dialog scales to any paper), or the readable A4 pages as before.
+- macOS, Windows and Linux: Print saves the PDF with a save dialog, then offers Share (AirDrop, Mail, Messages, and Telegram when its share extension is on) on macOS and Windows. Phones keep the share sheet.
+
+### Fixed
+
+- Search was slow while typing: the first letter matched thousands of words and the query took 9 to 14 seconds on a 14,000-note vault, holding up every later keystroke. It now takes 0.1 to 0.2 s with the same results. After the index changes, the answer no longer waits for the 16 MB search cache to be written (about 2 s), and desktops keep the search index in memory for 10 minutes instead of reloading it after one idle minute.
+- Search: an empty search lists recently opened notes first again, marked "Recent", instead of starting with every item in alphabetical order.
+
 ## 0.40.0+217
 
 ### Added

@@ -52,7 +52,7 @@ document over the canonical file (only when every spec built). Either way it re-
   "name": "People cards · Light",   // frame name, unique
   "page": "Databases",              // Databases | Main pages | Notes | Sheets & Dialogs | Components | Foundations | Alternatives
   "mode": "light",                  // optional: light | dark, selects the TyLog variable mode
-  "size": "phone",                  // optional: phone (360x800, default) | desktop (1280x800) | desktop-tall (1280x1400, long boards)
+  "size": "phone",                  // optional: phone (360x800, default) | desktop (1280x800) | desktop-tall (1280x1400) | desktop-xtall (1280x1800): long boards
   "source": "lib/...dart",          // optional: what it recreates
   "slot": 0,                        // position on the page (unique per page); light/dark take 2k and 2k+1
   "links": [{"from": "Back", "to": "Other frame name"}],   // optional prototype links (node name -> frame)

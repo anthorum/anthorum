@@ -23,7 +23,7 @@ from unittest.mock import patch
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("FIGCRAFT_PORT", "47321"))
 H = 800  # default frame height (DryTransport image.place)
-SIZES = {"phone": (360, 800), "desktop": (1280, 800), "desktop-tall": (1280, 1400)}
+SIZES = {"phone": (360, 800), "desktop": (1280, 800), "desktop-tall": (1280, 1400), "desktop-xtall": (1280, 1800)}
 COL = "TyLog"
 DOC_NAME = "TyLog Screens"
 MODES = {"light": "Light", "dark": "Dark"}  # Light first: it is the collection's default mode

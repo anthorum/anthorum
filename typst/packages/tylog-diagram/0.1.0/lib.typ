@@ -13,6 +13,11 @@
   // possible (cheat-sheet style); false keeps its layout and prints a grid of
   // parts after an overview.
   let compact = args.named().at("compact", default: true)
+  // fit: "a4" or "a3" puts the whole board on one sheet of that paper,
+  // however small its text gets; "poster" makes one page the board's own
+  // size, so a print dialog can scale it to any paper. none (default) keeps
+  // the readable multi-page print below.
+  let fit-option = args.named().at("fit", default: none)
   let nodes = data.at("nodes", default: ())
   let edges = data.at("edges", default: ())
   let frames = data.at("frames", default: ())
@@ -55,7 +60,28 @@
   // `page: none` draws inside the text (a note or report): fit to the text
   // width and 85% of the page height; if the text would get too small, the
   // overview and then readable parts follow one after another.
-  if page-option == none {
+  if fit-option != none {
+    let margin = 28
+    let head = if title == "" { 0 } else { 24 }
+    let (pw, ph) = if fit-option == "a3" {
+      (841.89, 1190.55)
+    } else if fit-option == "poster" {
+      (bw + 2 * margin, bh + 2 * margin + head)
+    } else {
+      (595.28, 841.89)
+    }
+    let fit(w, h) = calc.min(1.0, (w - 2 * margin) / bw, (h - 2 * margin - head) / bh)
+    let (w, h, s) = if fit-option == "poster" {
+      (pw, ph, 1.0)
+    } else if fit(ph, pw) > fit(pw, ph) {
+      (ph, pw, fit(ph, pw))
+    } else {
+      (pw, ph, fit(pw, ph))
+    }
+    set page(width: w * 1pt, height: h * 1pt, margin: margin * 1pt)
+    if head > 0 { text(size: 10pt, fill: luma(110), title) }
+    place(top + left, dy: head * 1pt, scale(s * 100%, origin: top + left, reflow: true, drawing))
+  } else if page-option == none {
     layout(size => {
       let avail-h = if size.height.to-absolute() < 1e5pt { 0.85 * size.height / 1pt } else { 700 }
       let avail-w = size.width / 1pt
