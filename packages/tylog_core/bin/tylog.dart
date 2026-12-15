@@ -1654,6 +1654,11 @@ Future<int> _packValidate(List<String> args) async {
   stdout.writeln(
     '${pack.id} ${pack.version}: ${pack.files.length} files, $problems problems',
   );
+  if (pack.requiresBuiltin.isNotEmpty || pack.requiresApp != null) {
+    stdout.writeln(
+      'requires: ${[...pack.requiresBuiltin, if (pack.requiresApp != null) 'app ${pack.requiresApp}'].join(', ')}',
+    );
+  }
   return problems == 0 ? 0 : 1;
 }
 

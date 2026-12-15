@@ -59,4 +59,16 @@ void main() {
     expect(extensionOn(const {}, 'research'), isFalse);
     expect(extensionOn(const {'research': true}, 'research'), isTrue);
   });
+
+  test('a vault purpose switches on its extensions once', () async {
+    expect(vaultPurposes['everything'], optionalBuiltInExtensions.keys.toSet());
+    expect(vaultPurposes['journal'], isEmpty);
+    final root = await Directory.systemTemp.createTemp('ext-purpose');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = LocalVaultStorage(root);
+    await applyVaultPurpose(storage, 'family');
+    expect(await readExtensionChoices(storage), {'family': true});
+    expect(await extensionsInferred(storage), isTrue);
+    expect(() => applyVaultPurpose(storage, 'nope'), throwsArgumentError);
+  });
 }

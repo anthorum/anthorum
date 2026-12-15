@@ -1,0 +1,336 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:material_ui/material_ui.dart';
+import 'package:tylog_core/tylog_core.dart'
+    show
+        RegistryEntry,
+        extensionRegistryPath,
+        extensionRegistryRepo,
+        listInstalledModules,
+        parseExtensionRegistry,
+        searchExtensionRegistry,
+        uninstallModule,
+        withAllBuiltins;
+
+import '../../workspace_controller.dart';
+import '../app_icons.dart';
+import '../constants.dart';
+import '../dialogs.dart';
+import '../ds/app_search_field.dart';
+import '../ds/app_section.dart';
+import '../ds/app_tile.dart';
+import '../snack.dart';
+import 'settings_page.dart';
+
+/// Icons for first-party extensions; a pack shows the extension glyph.
+const extensionIcons = <String, IconData>{
+  'olt': AppIcons.lab,
+  'scan': AppIcons.scan,
+  'news': AppIcons.newsDesk,
+  'family': AppIcons.family,
+  'research': AppIcons.research,
+  'ai': AppIcons.aiHelpers,
+  'dev': AppIcons.developer,
+};
+
+IconData _iconOf(RegistryEntry entry) =>
+    extensionIcons[entry.id] ?? Icons.extension_outlined;
+
+/// The registry the app ships with, then the live one from GitHub (CX.7).
+/// The live file wins once it loads; a failed fetch keeps the shipped copy.
+Stream<List<RegistryEntry>> loadExtensionRegistry(
+  WorkspaceController? workspace,
+) async* {
+  try {
+    yield withAllBuiltins(
+      parseExtensionRegistry(
+        await rootBundle.loadString(extensionRegistryPath),
+      ),
+    );
+  } catch (_) {
+    yield withAllBuiltins(const []);
+  }
+  if (workspace == null) return;
+  try {
+    final client = await workspace.githubClient();
+    final file = await client.getContent(
+      extensionRegistryRepo,
+      extensionRegistryPath,
+      'main',
+    );
+    yield withAllBuiltins(parseExtensionRegistry(utf8.decode(file.bytes)));
+  } catch (_) {
+    // Offline or rate-limited: the shipped copy stays.
+  }
+}
+
+/// Settings > Extensions > Browse: every extension on offer, by category,
+/// with a search field. A tap opens its detail page.
+class ExtensionsBrowsePage extends StatefulWidget {
+  const ExtensionsBrowsePage({
+    super.key,
+    required this.workspace,
+    this.registry,
+    this.onInstallPack,
+  });
+
+  final WorkspaceController? workspace;
+
+  /// The entries to list; defaults to [loadExtensionRegistry].
+  final Stream<List<RegistryEntry>>? registry;
+
+  /// Downloads and installs a pack from `owner/repo`'s latest release.
+  final Future<void> Function(String repo)? onInstallPack;
+
+  @override
+  State<ExtensionsBrowsePage> createState() => _ExtensionsBrowsePageState();
+}
+
+class _ExtensionsBrowsePageState extends State<ExtensionsBrowsePage> {
+  List<RegistryEntry> _entries = const [];
+  Set<String> _packs = const {};
+  String _query = '';
+  StreamSubscription<List<RegistryEntry>>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = (widget.registry ?? loadExtensionRegistry(widget.workspace))
+        .listen((entries) {
+          if (mounted) setState(() => _entries = entries);
+        });
+    unawaited(_loadPacks());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription?.cancel());
+    super.dispose();
+  }
+
+  Future<void> _loadPacks() async {
+    final storage = widget.workspace?.vault?.storage;
+    if (storage == null) return;
+    final modules = await listInstalledModules(storage);
+    if (mounted) setState(() => _packs = {for (final m in modules) m.id});
+  }
+
+  bool _installed(RegistryEntry entry, Set<String> enabled) =>
+      entry.isBuiltin ? enabled.contains(entry.id) : _packs.contains(entry.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final workspace = widget.workspace;
+    return ListenableBuilder(
+      listenable: Listenable.merge([?workspace?.enabledExtensions]),
+      builder: (context, _) {
+        final enabled = workspace?.enabledExtensions.value ?? const {};
+        final shown = searchExtensionRegistry(_entries, _query);
+        final categories = {for (final e in shown) e.category}.toList();
+        return SettingsPage(
+          title: 'Browse extensions',
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: kSpace16,
+                vertical: kSpace8,
+              ),
+              child: AppSearchField(
+                hintText: 'Search extensions',
+                onChanged: (value) => setState(() => _query = value),
+              ),
+            ),
+            for (final (index, category) in categories.indexed)
+              AppSection(
+                title: category,
+                divider: index > 0,
+                children: [
+                  for (final entry in shown.where(
+                    (e) => e.category == category,
+                  ))
+                    AppTile(
+                      key: ValueKey('browse-${entry.id}'),
+                      icon: _iconOf(entry),
+                      title: entry.name,
+                      subtitle: entry.summary,
+                      trailing: _installed(entry, enabled)
+                          ? Text(
+                              'Installed',
+                              style: Theme.of(context).textTheme.labelMedium,
+                            )
+                          : null,
+                      chevron: !_installed(entry, enabled),
+                      onTap: () => _open(entry),
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _open(RegistryEntry entry) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExtensionDetailPage(
+          entry: entry,
+          workspace: widget.workspace,
+          packInstalled: _packs.contains(entry.id),
+          onInstallPack: widget.onInstallPack,
+        ),
+      ),
+    );
+    await _loadPacks();
+  }
+}
+
+/// One extension: what it adds, where it shows up, what it may touch, and
+/// Install or Remove. A built-in installs by switching on; a pack downloads
+/// from its GitHub release.
+class ExtensionDetailPage extends StatefulWidget {
+  const ExtensionDetailPage({
+    super.key,
+    required this.entry,
+    required this.workspace,
+    this.packInstalled = false,
+    this.onInstallPack,
+  });
+
+  final RegistryEntry entry;
+  final WorkspaceController? workspace;
+  final bool packInstalled;
+  final Future<void> Function(String repo)? onInstallPack;
+
+  @override
+  State<ExtensionDetailPage> createState() => _ExtensionDetailPageState();
+}
+
+class _ExtensionDetailPageState extends State<ExtensionDetailPage> {
+  late bool _packInstalled = widget.packInstalled;
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) showSnack(context, '$error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _install() => _run(() async {
+    final entry = widget.entry;
+    if (entry.isBuiltin) {
+      await widget.workspace!.setExtensionEnabled(entry.id, true);
+    } else {
+      await widget.onInstallPack!(entry.repo!);
+    }
+  });
+
+  Future<void> _remove() => _run(() async {
+    final entry = widget.entry;
+    if (entry.isBuiltin) {
+      await widget.workspace!.setExtensionEnabled(entry.id, false);
+      return;
+    }
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Remove ${entry.name}?',
+      message: 'Only unedited files are removed. Edited files are kept.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    await uninstallModule(widget.workspace!.vault!.storage, entry.id);
+    if (mounted) setState(() => _packInstalled = false);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = widget.entry;
+    final workspace = widget.workspace;
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([?workspace?.enabledExtensions]),
+      builder: (context, _) {
+        final installed = entry.isBuiltin
+            ? workspace?.enabledExtensions.value.contains(entry.id) ?? false
+            : _packInstalled;
+        final canAct =
+            !_busy &&
+            workspace?.vault != null &&
+            (entry.isBuiltin || installed || widget.onInstallPack != null);
+        return SettingsPage(
+          title: entry.name,
+          children: [
+            AppTile(
+              icon: _iconOf(entry),
+              title: entry.name,
+              subtitle: [
+                if (entry.author.isNotEmpty) entry.author,
+                entry.isBuiltin ? 'Built in' : entry.repo!,
+              ].join(' · '),
+              flat: true,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                kSpace16,
+                kSpace8,
+                kSpace16,
+                kSpace8,
+              ),
+              child: Text(entry.summary, style: theme.textTheme.bodyLarge),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: kSpace16,
+                vertical: kSpace8,
+              ),
+              child: installed
+                  ? OutlinedButton(
+                      key: const ValueKey('extension-remove'),
+                      onPressed: canAct ? _remove : null,
+                      child: Text(entry.isBuiltin ? 'Switch off' : 'Remove'),
+                    )
+                  : FilledButton(
+                      key: const ValueKey('extension-install'),
+                      onPressed: canAct ? _install : null,
+                      child: const Text('Install'),
+                    ),
+            ),
+            if (entry.adds.isNotEmpty)
+              AppSection(
+                title: 'Adds',
+                children: [
+                  for (final line in entry.adds)
+                    AppTile(
+                      icon: Icons.add_circle_outline,
+                      title: line,
+                      flat: true,
+                    ),
+                ],
+              ),
+            if (entry.permissions.isNotEmpty)
+              AppSection(
+                title: 'Can',
+                children: [
+                  for (final line in entry.permissions)
+                    AppTile(
+                      icon: Icons.lock_open_outlined,
+                      title: line,
+                      flat: true,
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

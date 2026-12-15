@@ -5,7 +5,8 @@ contracts. A module pack is an installable, versioned bundle of notes and
 assets. A mount exposes files from a local directory or GitHub repository
 under `ext/<id>/`. Neither is executable code. Runtime behavior and supported
 fields are defined by the app; unknown module record fields should be
-preserved when editing a record.
+preserved when editing a record. Start at [modules/README.md](modules/README.md)
+(Writing a TyLog extension) for which kind of extension to write.
 
 ## First-party extensions
 
@@ -55,6 +56,16 @@ scripts, app code, or arbitrary vault paths. Upgrade and uninstall only replace
 or remove files that still match the prior installed bytes; user edits and
 unowned pre-existing files are kept.
 
+### Requires
+
+Optional `requires` names what the pack needs: `app` (a version range string,
+for example `">=0.41.0"`, shown to the user) and `builtin`, a list of
+first-party extension ids (`olt`, `scan`, `news`, `family`, `research`, `ai`,
+`dev`). An unknown id rejects the pack. Installing the pack switches those
+extensions on; uninstalling the last pack that needs one switches it off
+again, unless the user had it on before. A family-tree share package, for
+example, declares `"requires": { "builtin": ["family"] }`.
+
 ### Short commands
 
 Optional `commands` declares the pack's slash commands (ADR 0005). Each entry
@@ -79,6 +90,9 @@ installed vault path to the SHA-256 digest of the installed bytes and is the
 ownership list used for safe upgrades and uninstall. This sample shows the
 record shape; `source.github` is present when a GitHub update source is set.
 The app may add update-check fields, and older records may omit newer fields.
+`turnedOn` lists the built-in extensions this install switched on, so
+uninstall turns off only those (and hands them to another installed pack that
+still requires them).
 
 ```json
 {
@@ -89,6 +103,8 @@ The app may add update-check fields, and older records may omit newer fields.
   "start": "2026-11-05",
   "source": { "github": "example/demo-lessons" },
   "commands": null,
+  "requires": { "builtin": ["family"] },
+  "turnedOn": ["family"],
   "files": {
     "projects/demo-lesson/lesson-1.typ": "<sha256 of installed bytes>",
     "assets/modules/demo-lesson/audio/lesson-1.mp3": "<sha256 of installed bytes>"
@@ -112,6 +128,38 @@ an update means attaching the new validated pack to a GitHub Release. A repo
 branch or arbitrary URL is not the module update channel. The pack itself
 does not authenticate its author: users should install from repositories they
 trust.
+
+## Registry and Browse
+
+Settings > Extensions > Browse lists what can be installed, by category, with
+a search field; a tap opens a detail page (what it adds, what it may touch,
+Install or Remove). The list is `registry/index.json` in this repository: the
+app ships a copy and reads the live file from the `main` branch through the
+GitHub contents API when Browse opens, so it works offline too. Schema 1:
+
+```json
+{
+  "schema": 1,
+  "entries": [
+    { "id": "family", "kind": "builtin", "name": "Family tree",
+      "category": "Family", "author": "TyLog",
+      "summary": "Family tree views on people",
+      "adds": ["Family tree on a person's page"],
+      "permissions": ["Reads people in this vault"] },
+    { "id": "chem-lessons", "kind": "pack", "repo": "owner/chem-lessons",
+      "name": "Chemistry lessons", "category": "Classes", "author": "Owner",
+      "summary": "Thirty short lessons with /element", "adds": ["/element"],
+      "permissions": ["Writes notes under projects/chem-lessons/"] }
+  ]
+}
+```
+
+`builtin` entries name a first-party extension; Install switches it on.
+`pack` entries name a GitHub `owner/repo` whose latest release has the
+`.tylogpack`; Install downloads it and runs the usual install (start date,
+`requires`). An entry with an unknown `kind`, a bad `id` or `repo`, or a
+built-in id this app does not know is skipped, so one broken entry never
+empties Browse. To list a pack, open a pull request that adds one entry.
 
 ## Mounts
 
