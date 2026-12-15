@@ -7,11 +7,16 @@ Run the live commands only from the session that owns FigCraft (it must run with
   uv run --no-project python design/figcraft/build.py check [spec.json ...]   # offline
   uv run --no-project python design/figcraft/build.py dryrun                  # offline, simulated FigCraft
   uv run --no-project python design/figcraft/build.py screen specs/x.json [--png out.png]   # live, owner only
-  uv run --no-project python design/figcraft/build.py all                     # live, owner only
+  uv run --no-project python design/figcraft/build.py all [--save]            # live, owner only
+  uv run --no-project python design/figcraft/build.py audit [--queue|--check]  # offline: is the saved file current?
+The one canonical FigCraft file is CANONICAL (design/figcraft/tylog-screens.figcraft on main). Only `all --save`
+writes it, from every spec; never Save As a copy from a worktree. Frames carry a stamp of their spec and the tokens;
+`audit` lists the frames the saved file lacks or has from an older spec, `--queue` writes them to QUEUE, and
+`--check` (CI) fails while QUEUE does not match the file.
 Spec format: design/figcraft/SPEC.md
 Tokens: design/tokens/tokens.json.
 """
-import glob, json, math, os, re, socket, sys
+import glob, hashlib, json, math, os, re, socket, sys, zipfile
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -22,6 +27,9 @@ SIZES = {"phone": (360, 800), "desktop": (1280, 800), "desktop-tall": (1280, 140
 COL = "TyLog"
 DOC_NAME = "TyLog Screens"
 MODES = {"light": "Light", "dark": "Dark"}  # Light first: it is the collection's default mode
+CANONICAL = os.path.join(HERE, "tylog-screens.figcraft")
+QUEUE = os.path.join(HERE, "rebuild-queue.txt")
+STAMP_KEY = "tylog.spec"
 PAGES = ["Databases", "Main pages", "Notes", "Sheets & Dialogs", "Components", "Foundations", "Alternatives"]
 
 # ---------------------------------------------------------------- transport
@@ -1245,7 +1253,7 @@ def build_screen(spec):
     e.cmds.append({"command": "node.create", "as": root, "params": {
         "type": "frame", "x": x, "y": y, "width": w, "height": h, "name": spec["name"], "select": False,
         "props": {"fill": color(spec.get("bg", "surface")), "layout": "vertical", "clip": True,
-                  "sizingH": "fixed", "sizingV": "fixed"}}})
+                  "sizingH": "fixed", "sizingV": "fixed", "pluginData": {STAMP_KEY: spec_stamp(spec)}}}})
     if spec.get("size", "phone") == "phone":
         emit(e, {"t": "statusbar", "bg": spec.get("statusBg", spec.get("bg", "surface"))}, root, "v")
     for n in spec.get("top", []):
@@ -1419,12 +1427,15 @@ def main(a=None, dry_dir=None):
     elif a[0] == "dryrun":
         sys.exit(dryrun(a[1] if len(a) > 1 else os.path.join(HERE, "fc_commands.json")))
     elif a[0] == "all":  # live: owner only (dryrun calls it against simulated responses)
-        return scratch_run(lambda scratch: build_all(dry_dir))
+        return scratch_run(lambda scratch: build_all(dry_dir, save="--save" in a))
+    elif a[0] == "audit":  # offline: compare the saved file with the specs
+        path = next((x for x in a[1:] if not x.startswith("--")), CANONICAL)
+        sys.exit(audit(path, write="--queue" in a, check="--check" in a))
     else:
         print(__doc__)
 
 
-def build_all(dry_dir):
+def build_all(dry_dir, save=False):
     setup()
     build_foundations()
     failed = []
@@ -1449,9 +1460,113 @@ def build_all(dry_dir):
             continue
         apply_links([(source_id, link["to"])], frame_ids, {})
     print("tokens bound:", STATS["on"], "off-scale values:", STATS["off"])
+    if save:  # the one place that writes the canonical file: a full build from every spec
+        if failed:
+            print("not saved: fix the failed specs first; failed:", len(failed), failed)
+            return len(failed)
+        ex("file.saveAs", {"path": CANONICAL})
+        print(f"saved {os.path.relpath(CANONICAL)}; audit:")
+        audit(CANONICAL, write=True)
+        return 0
     # Not saved, not published: a scratch build must never replace the working file or the library.
     print("scratch document built and left unsaved; failed:", len(failed), failed)
     return len(failed)
+
+
+# ---------------------------------------------------------------- audit (offline)
+def spec_stamp(spec):
+    """What a frame was built from: the spec and the tokens. A changed spec or token makes the frame stale."""
+    h = hashlib.sha256(json.dumps(spec, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode())
+    with open(TOKENS_JSON, "rb") as f:
+        h.update(f.read())
+    return h.hexdigest()[:16]
+
+
+def _find_stamp(node):
+    """The stamp wherever the file keeps plugin data on a node (a nested {STAMP_KEY: value})."""
+    stack = [node]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, dict):
+            if isinstance(cur.get(STAMP_KEY), str):
+                return cur[STAMP_KEY]
+            stack.extend(v for k, v in cur.items() if k != "children")
+        elif isinstance(cur, list):
+            stack.extend(cur)
+    return None
+
+
+def saved_frames(path):
+    """{(page, frame name): stamp or None} for every top-level frame in a saved .figcraft file."""
+    with zipfile.ZipFile(path) as z:
+        doc = json.loads(z.read("document.json"))
+    nodes = doc["nodes"]
+    nodes = {int(n["id"]): n for n in nodes} if isinstance(nodes, list) else {int(k): v for k, v in nodes.items()}
+    out = {}
+    for pid in doc["pages"]:
+        page = nodes[int(pid)]
+        for cid in page.get("children", []):
+            child = nodes[int(cid)]
+            out[(page["name"], child["name"])] = _find_stamp(child)
+    return out
+
+
+def audit_rows(path):
+    """[(spec file, frame name, state)] with state fresh | stale | unstamped | missing, plus extra frames."""
+    saved = saved_frames(path) if os.path.exists(path) else {}
+    rows, seen = [], set()
+    for sp in spec_paths():
+        with open(sp) as f:
+            spec = json.load(f)
+        key = (spec.get("page", PAGES[0]), spec["name"])
+        seen.add(key)
+        rel = os.path.relpath(sp, os.path.join(HERE, "specs"))
+        if key not in saved:
+            state = "missing"
+        elif saved[key] is None:
+            state = "unstamped"
+        else:
+            state = "fresh" if saved[key] == spec_stamp(spec) else "stale"
+        rows.append((rel, spec["name"], state))
+    extra = sorted(f"{p} / {n}" for p, n in saved if (p, n) not in seen and p != "Foundations")
+    return rows, extra
+
+
+def queue_text(rows):
+    todo = [f"{rel}\t{state}" for rel, _, state in rows if state != "fresh"]
+    return ("# Frames the saved FigCraft file lacks or has from an older spec. Written by\n"
+            "# `build.py audit --queue`; emptied by `build.py all --save` on the Mac.\n" +
+            "".join(t + "\n" for t in todo))
+
+
+def audit(path=CANONICAL, write=False, check=False):
+    rows, extra = audit_rows(path)
+    counts = {}
+    for _, _, state in rows:
+        counts[state] = counts.get(state, 0) + 1
+    print(f"{os.path.relpath(path)}: {len(rows)} spec frames: " +
+          ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    for rel, name, state in rows:
+        if state != "fresh" and not check:
+            print(f"  {state:9} {rel}  ({name})")
+    if extra:
+        print(f"  frames with no spec: {len(extra)}: " + "; ".join(extra))
+    text = queue_text(rows)
+    if write:
+        with open(QUEUE, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"wrote {os.path.relpath(QUEUE)}")
+    if check:
+        try:
+            with open(QUEUE, encoding="utf-8") as f:
+                current = f.read()
+        except OSError:
+            current = ""
+        if current != text:
+            print(f"FAIL {os.path.relpath(QUEUE)} is out of date: run `build.py audit --queue` and commit it "
+                  "(a changed spec puts its frame in the queue until the next `all --save`)")
+            return 1
+    return 0
 
 
 if __name__ == "__main__":

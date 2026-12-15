@@ -16,6 +16,8 @@ Cold-start measurements: after `adb install -r` Android relaunches the isolated 
 
 New UI and FigCraft move together: a new or changed screen, sheet or dialog updates its frame in `design/figcraft/specs/` (light and dark), `design/screens.json` and its screen test in the same change, and a new one is listed under `framed` in `design/screen_inventory.json` (`test/design/screen_inventory_test.dart` fails otherwise). Behaviour with no screen of its own (a sync rule, a merge) needs no frame. See `docs/design-system.md` → Design pipeline.
 
+One FigCraft file: `design/figcraft/tylog-screens.figcraft` on main, built only by `build.py all --save` from every spec. Never save it (or a copy) from a worktree or another folder; a spec or token change commits the spec plus `build.py audit --queue` output (`design/figcraft/rebuild-queue.txt`), which CI checks. See `design/figcraft/SPEC.md` → The one FigCraft file.
+
 Engineering policies and their local test gates live in [CONTEXT.md → Engineering rules](CONTEXT.md#engineering-rules); read them when changing startup, indexing, editor layout, sync, or release tooling.
 
 ### pxpipe (optional token-cost proxy)

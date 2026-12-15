@@ -3662,3 +3662,13 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 - [ ] CX.7 registry repo `tylog-extensions`, `index.json`, Browse and detail screens (frames `extensions_browse`, `extension_detail`)
 - [ ] CX.8 developer guideline (plan section 7)
 - [ ] CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
+
+## Design system back in one place (DS1) (2026-12-15)
+
+Andre: "tylog screens? its outdated totally ... why do we have different variant all over the place? we were working on full design-system with tokens, component library." Finding: the specs are current, the saved `tylog-screens.figcraft` is not. `build.py all` never saved, threads rebuilt only their own frames and saved wherever they worked: main's file had 81 of 213 frames and the pre-critique Entity page; the Mac had three more copies (checkout 29 commits behind, `Documents/FigCraft/tylog-screens-2026-12-14.figcraft`, `TypstSeq-rt6`). The main pages are `manual` in `design/screens.json`, so no test compares them with the code.
+
+- [x] DS1.1 one canonical file: frames stamped with a spec+tokens hash, `build.py audit [--queue|--check]`, `design/figcraft/rebuild-queue.txt` checked in CI (`tool/test_figcraft_audit.py`), `build.py all --save`; rule in AGENTS.md and SPEC.md
+- [ ] DS1.2 Mac: `git pull`, `build.py all --save`, commit the file and the empty queue; confirm the stamps survive a save (audit shows `fresh`)
+- [ ] DS1.3 Search inside Library (Andre's pick 2026-12-15 13:23): the magnifier turns the Library header into a search field over the open tab; the separate Search page and its chips that repeat the Library tabs go away (frames `main_library_sections` with search open, `main_search` retired)
+- [ ] DS1.4 bring the `manual` main pages (Today, Journal, Library, note, More) under screen tests, so a page cannot drift from its frame again
+- [ ] DS1.5 delete the stray copies on the Mac once DS1.2 lands (`Documents/FigCraft/tylog-screens-2026-12-14.figcraft`, worktree copies)
