@@ -148,6 +148,8 @@ nextcloud_connect_dark.json	missing
 nextcloud_connect_light.json	missing
 note_inline_table_dark.json	unstamped
 note_inline_table_light.json	unstamped
+reading_review_dark.json	missing
+reading_review_light.json	missing
 repo_map_page_dark.json	missing
 repo_map_page_light.json	missing
 repo_map_page_note_dark.json	missing

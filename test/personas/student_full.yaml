@@ -1,0 +1,31 @@
+id: student_full
+who: >-
+  Master's student writing a thesis inside the app: readings with highlights,
+  references, a project page per chapter, a PDF export for the supervisor.
+purpose: research
+extensions: [research, ai_helpers]
+device: {platform: android, width_dp: 393, height_dp: 851, text_scale: 1.0, theme: light}
+surface_budget: {nav_destinations: 4, library_tabs: 7, more_entries: 12}
+journeys:
+  - id: reading
+    goal: Read a PDF paper, highlight two passages, keep them in a note
+    steps: [import a PDF, highlight, open the note with the highlights]
+    pass: [highlights land in a note with the page number]
+  - id: chapter
+    goal: Write a chapter page that cites two references
+    steps: [new page, add references, insert citations]
+    pass: [citations render, the bibliography lists both]
+  - id: export
+    goal: Send the chapter to the supervisor as a PDF
+    steps: [open the chapter, Share as PDF]
+    pass: [PDF made without Typst knowledge, share sheet opens]
+mistakes:
+  - pastes a DOI instead of a full reference
+  - exports before the references finished loading
+words_to_avoid: [frontmatter, MCP, worker]
+lens: >-
+  Can a master's student do the whole thesis loop (read, note, cite, export)
+  without leaving the app and without learning Typst?
+# Ratchet: findings already known (docs/audits/personas/2026-12-15/report.md).
+known_findings:
+  - 'overflow library/audio: RenderFlex'

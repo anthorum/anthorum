@@ -525,7 +525,14 @@ class LibraryView extends StatelessWidget {
     this.onOpenKindTable,
     this.boardDeviceId = 'unknown',
     this.searchPaths,
+    this.showArticles = true,
   });
+
+  /// The Articles tab belongs to the Research extension (CX.3). Tab numbers
+  /// in [initialTab] and [onTabChanged] stay the same with it hidden:
+  /// 0 Notes, 1 Articles, 2 Screenshots, 3 Tasks, 4 Calendar, 5 Audio,
+  /// 6 Boards.
+  final bool showArticles;
 
   /// Paths of notes whose text matches a query (the global Search index).
   final Future<Set<String>> Function(String query)? searchPaths;
@@ -573,17 +580,27 @@ class LibraryView extends StatelessWidget {
   /// Builds the Audio tab; null (e.g. filtered sub-views) hides the tab.
   final Widget Function(List<NoteRef> notes)? audioShelf;
 
+  /// The tab numbers shown, in order (see [showArticles]).
+  List<int> get _tabs => [
+    0,
+    if (showArticles) 1,
+    2,
+    3,
+    4,
+    if (audioShelf != null) 5,
+    if (boardStorage != null) 6,
+  ];
+
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: (audioShelf == null ? 5 : 6) + (boardStorage == null ? 0 : 1),
-    initialIndex: initialTab,
+    length: _tabs.length,
+    initialIndex: _tabs.contains(initialTab) ? _tabs.indexOf(initialTab) : 0,
     child: Builder(
       builder: (context) {
-        void changed(int tab) {
+        void changed(int position) {
+          final tab = _tabs[position];
           onTabChanged?.call(tab);
-          onBoardsTab?.call(
-            boardStorage != null && tab == (audioShelf == null ? 5 : 6),
-          );
+          onBoardsTab?.call(tab == 6);
         }
 
         return NotificationListener<ScrollNotification>(
@@ -602,7 +619,7 @@ class LibraryView extends StatelessWidget {
                 tabAlignment: TabAlignment.start,
                 tabs: [
                   const Tab(text: 'Notes'),
-                  const Tab(text: 'Articles'),
+                  if (showArticles) const Tab(text: 'Articles'),
                   const Tab(text: 'Screenshots'),
                   const Tab(text: 'Tasks'),
                   const Tab(text: 'Calendar'),
@@ -628,25 +645,26 @@ class LibraryView extends StatelessWidget {
                       onOpenKindTable: onOpenKindTable,
                       searchReady: searchReady,
                     ),
-                    _ArticlesShelf(
-                      searchPaths: searchPaths,
-                      searchReady: searchReady,
-                      searchRevision: searchRevision,
-                      searchOpen: searchOpen,
-                      articleJobs: articleJobs,
-                      index: index,
-                      pagedNotes: pagedNotes,
-                      indexing: indexing,
-                      progressByPath: progressByPath,
-                      onReadPath: onReadPath,
-                      onSetReadStatus: onSetReadStatus,
-                      onSetRelevance: onSetRelevance,
-                      onDeleteArticle: onDeleteArticle,
-                      onImportMarkdownArticles: onImportMarkdownArticles,
-                      noteToCluster: noteToCluster,
-                      shelfPrefs: shelfPrefs,
-                      onShelfPrefsChanged: onShelfPrefsChanged,
-                    ),
+                    if (showArticles)
+                      _ArticlesShelf(
+                        searchPaths: searchPaths,
+                        searchReady: searchReady,
+                        searchRevision: searchRevision,
+                        searchOpen: searchOpen,
+                        articleJobs: articleJobs,
+                        index: index,
+                        pagedNotes: pagedNotes,
+                        indexing: indexing,
+                        progressByPath: progressByPath,
+                        onReadPath: onReadPath,
+                        onSetReadStatus: onSetReadStatus,
+                        onSetRelevance: onSetRelevance,
+                        onDeleteArticle: onDeleteArticle,
+                        onImportMarkdownArticles: onImportMarkdownArticles,
+                        noteToCluster: noteToCluster,
+                        shelfPrefs: shelfPrefs,
+                        onShelfPrefsChanged: onShelfPrefsChanged,
+                      ),
                     _ArticlesShelf(
                       searchPaths: searchPaths,
                       searchOpen: searchOpen,

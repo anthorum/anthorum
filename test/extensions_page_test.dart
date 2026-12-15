@@ -178,7 +178,8 @@ void main() {
     'lists a personal pack and switches OpenLabTwin on for the vault (EXT.1, '
     'EXT.3)',
     (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
+      // Tall: seven extension switches sit above the Sources section.
+      tester.view.physicalSize = const Size(360, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       late Directory root;
@@ -297,7 +298,7 @@ void main() {
   });
 
   testWidgets('shows GitHub mount source details on a phone', (tester) async {
-    tester.view.physicalSize = const Size(360, 800);
+    tester.view.physicalSize = const Size(360, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -316,6 +317,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
         storage: LocalVaultStorage(Directory('${root.path}/vault')),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
       await workspace.addMount(
         Mount(
           id: 'repo',
@@ -366,6 +369,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
         storage: storage,
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
       expect(workspace.vault, isNotNull, reason: workspace.status);
       await storage.writeText(
         '_system/modules/course.json',
@@ -423,6 +428,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: vault.path),
         storage: LocalVaultStorage(vault),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
       await workspace.addMount(
         Mount(
           id: 'repo',
@@ -478,6 +485,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: vault.path),
         storage: LocalVaultStorage(vault),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
       await workspace.addMount(
         Mount(
           id: 'repo',
@@ -496,7 +505,7 @@ void main() {
     await tester.pump();
     // Editing and Push now sit in the source's menu, not in rows of their
     // own (EXT.4).
-    await tester.ensureVisible(find.byTooltip('More for Repo'));
+    await tester.scrollUntilVisible(find.byTooltip('More for Repo'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
@@ -546,7 +555,7 @@ void main() {
     // The toggle keeps the page busy until its rescan ends, so the menu stays
     // disabled until then; tapping earlier hung slow Linux CI (CI1).
     await _waitIdle(tester, 'Refresh Repo');
-    await tester.ensureVisible(find.byTooltip('More for Repo'));
+    await tester.scrollUntilVisible(find.byTooltip('More for Repo'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
@@ -597,6 +606,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: vault.path),
         storage: LocalVaultStorage(vault),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
       await workspace.addMount(
         Mount(
           id: 'repo',
@@ -613,7 +624,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pump();
-    await tester.ensureVisible(find.byTooltip('More for Repo'));
+    await tester.scrollUntilVisible(find.byTooltip('More for Repo'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
@@ -669,6 +680,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: vault.path),
         storage: LocalVaultStorage(vault),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
     });
     await tester.pumpWidget(
       MaterialApp(
@@ -743,6 +756,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: vault.path),
         storage: LocalVaultStorage(vault),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
     });
     await tester.pumpWidget(
       MaterialApp(
@@ -847,6 +862,10 @@ void main() {
   testWidgets('refreshes a compatible bot vault and rejects a newer schema', (
     tester,
   ) async {
+    // Tall: seven extension switches sit above the Sources section.
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     late Directory root;
     late Directory bot;
     late WorkspaceController workspace;
@@ -864,6 +883,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: vault.path),
         storage: LocalVaultStorage(vault),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
     });
     await tester.pumpWidget(
       MaterialApp(
@@ -883,7 +904,7 @@ void main() {
     });
     await tester.pump();
     await tester.runAsync(() async {
-      await tester.ensureVisible(find.byTooltip('Refresh Bot'));
+      await tester.scrollUntilVisible(find.byTooltip('Refresh Bot'), 200, scrollable: find.byType(Scrollable).first);
       await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
@@ -897,7 +918,7 @@ void main() {
     });
     await _waitIdle(tester, 'Refresh Bot');
     await tester.runAsync(() async {
-      await tester.ensureVisible(find.byTooltip('Refresh Bot'));
+      await tester.scrollUntilVisible(find.byTooltip('Refresh Bot'), 200, scrollable: find.byType(Scrollable).first);
       await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
@@ -917,7 +938,7 @@ void main() {
     expect(workspace.index?.notesByPath['ext/bot/new.typ'], isNull);
     await tester.runAsync(() async {
       await File('${bot.path}/bot-vault.json').writeAsString('{"schema":1}');
-      await tester.ensureVisible(find.byTooltip('Refresh Bot'));
+      await tester.scrollUntilVisible(find.byTooltip('Refresh Bot'), 200, scrollable: find.byType(Scrollable).first);
       await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
@@ -936,6 +957,10 @@ void main() {
   });
 
   testWidgets('rejects a bot vault requiring a newer TyLog', (tester) async {
+    // Tall: seven extension switches sit above the Sources section.
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     late Directory root;
     late WorkspaceController workspace;
     await tester.runAsync(() async {
@@ -951,6 +976,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: vault.path),
         storage: LocalVaultStorage(vault),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
     });
     await tester.pumpWidget(
       MaterialApp(
@@ -1000,6 +1027,8 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: vault.path),
         storage: LocalVaultStorage(vault),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
       await workspace.refreshIndex(always: true);
     });
     await tester.pumpWidget(
@@ -1080,11 +1109,13 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: vault.path),
         storage: LocalVaultStorage(vault),
       );
+      // Sources are Developer tools (CX.3).
+      await workspace.setExtensionEnabled('dev', true);
     });
     await tester.pumpWidget(
       MaterialApp(home: ExtensionsPage(workspace: workspace)),
     );
-    await tester.ensureVisible(find.text('Add GitHub repo'));
+    await tester.scrollUntilVisible(find.text('Add GitHub repo'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pump();
     await tester.runAsync(() => tester.tap(find.text('Add GitHub repo')));
     await tester.pump();

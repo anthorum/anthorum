@@ -18,6 +18,8 @@ New UI and FigCraft move together: a new or changed screen, sheet or dialog upda
 
 One FigCraft file: `design/figcraft/tylog-screens.figcraft` on main, built only by `build.py all --save` from every spec. Never save it (or a copy) from a worktree or another folder; a spec or token change commits the spec plus `build.py audit --queue` output (`design/figcraft/rebuild-queue.txt`), which CI checks. See `design/figcraft/SPEC.md` → The one FigCraft file.
 
+Persona fleet: `test/personas/<id>.yaml` personas walk the main screens in CI (`persona_screens_test.dart`) against a `known_findings` ratchet; a UI change that adds a finding fails until it is fixed or listed. Lenses and the Codex reviewer dispatch: `tool/persona_audit/README.md`.
+
 Engineering policies and their local test gates live in [CONTEXT.md → Engineering rules](CONTEXT.md#engineering-rules); read them when changing startup, indexing, editor layout, sync, or release tooling.
 
 ### pxpipe (optional token-cost proxy)

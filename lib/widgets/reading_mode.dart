@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:tylog_core/tylog_core.dart' show Annotation;
 
 import '../rich_editor.dart';
 import 'constants.dart';
@@ -26,7 +27,15 @@ class ReadingMode extends StatefulWidget {
     this.onAtomTap,
     this.revealQuery,
     this.revealOffset,
+    this.annotations = const [],
+    this.selectionActions = const [],
   });
+
+  /// Review annotations drawn as highlights.
+  final List<Annotation> annotations;
+
+  /// Selection-menu entries: Highlight, Comment, Tag, Entity.
+  final List<ReadSelectionAction> selectionActions;
 
   final String source;
   final String? path;
@@ -381,6 +390,8 @@ class _ReadingModeState extends State<ReadingMode> {
                               onAtomTap: widget.onAtomTap,
                               revealRange: _revealRange,
                               onRevealPosition: _onRevealPosition,
+                              annotations: widget.annotations,
+                              selectionActions: widget.selectionActions,
                             ),
                           ),
                         ),

@@ -45,6 +45,11 @@ Future<(dynamic, _MemoryStorage)> _mount(
   String? health,
 }) async {
   final storage = _MemoryStorage();
+  // Fact decisions belong to Developer, suggestions to AI helpers (CX.3).
+  await storage.writeText(
+    '_system/settings/extensions.json',
+    '{"enabled": {"dev": true, "ai": true, "research": true}, "inferred": 1}',
+  );
   await storage.writeText('$enrichShownDir/dev1.jsonl', shown);
   if (health != null) {
     await storage.writeText('_system/health/2026-11-04.json', health);
@@ -104,6 +109,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
     deviceId: 'dev1',
   );
   home.workspace.vault = Vault.withStorage(storage);
+  home.workspace.enabledExtensions.value = {'dev', 'ai', 'research'};
   home.workspace.index = VaultIndex(
     notesByPath: {
       dayPath: _note(

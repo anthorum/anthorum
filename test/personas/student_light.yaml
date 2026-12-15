@@ -1,0 +1,35 @@
+id: student_light
+who: >-
+  First-year design student. Uses the app on the phone between classes for
+  class notes and deadlines. Never heard of Typst and does not want to.
+purpose: journal
+extensions: []
+device: {platform: android, width_dp: 393, height_dp: 851, text_scale: 1.0, theme: dark}
+surface_budget: {nav_destinations: 4, library_tabs: 5, more_entries: 8}
+journeys:
+  - id: class_note
+    goal: Capture what the teacher said during class
+    steps: [open the app, Today, type a line, add a photo of the board]
+    pass: [capture starts in 1 tap from cold start, the photo is attached to today's page]
+  - id: deadline
+    goal: Add an assignment with a due date and see it the day before
+    steps: [type a task with a date, open Agenda]
+    pass: [the task shows under its date, no syntax needs to be known]
+  - id: last_week
+    goal: Find last Tuesday's class note
+    steps: [Journal, scroll or pick the date]
+    pass: [reached in 3 taps or fewer]
+mistakes:
+  - types a date as "next tue"
+  - deletes the wrong line and looks for Undo
+  - switches to another app mid-sentence
+words_to_avoid: [vault, index, Typst, frontmatter, MCP, namespace, worker]
+lens: >-
+  Would a first-year student who only wants class notes and deadlines see
+  anything here that makes the app look complicated?
+# Ratchet: findings already known (docs/audits/personas/2026-12-15/report.md).
+known_findings:
+  - 'budget library_tabs: 7 > 5'
+  - 'budget more_entries: 11 > 8'
+  - 'overflow library/audio: RenderFlex'
+  - 'word settings: "index" in "Problems, index, import"'

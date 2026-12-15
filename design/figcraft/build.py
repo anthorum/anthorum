@@ -484,6 +484,37 @@ def m_text(e, n, parent, pdir):
     return e.create("text", parent, n.get("name"), p, text=str(n.get("v", "")))
 
 
+# Reading-mode marks (lib/rich_editor/document_model.dart kHighlight*, annotationMarks in editor_spans.dart).
+# Dark mode draws them 40% of the way from black, like _highlightColor; "selection" is Flutter's selection
+# colour (primary at 40% over the surface).
+MARK_TONES = {"yellow": "#FFF59D", "green": "#C8E6C9", "pink": "#F8BBD0", "blue": "#B3E5FC"}
+
+
+def _mix(a, b, t):
+    """a + (b - a) * t for #RRGGBB colours."""
+    ca, cb = (tuple(int(x[i:i + 2], 16) for i in (1, 3, 5)) for x in (a, b))
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb))
+
+
+def mark_fill(tone, mode):
+    i = 0 if mode == "light" else 1
+    if tone == "selection":
+        return _mix(PALETTE["surface"][i], PALETTE["primary"][i], 0.4)
+    if tone not in MARK_TONES:
+        raise ValueError(f"unknown mark tone {tone!r}")
+    return MARK_TONES[tone] if mode == "light" else _mix("#000000", MARK_TONES[tone], 0.4)
+
+
+def m_mark(e, n, parent, pdir):
+    """A run of reading text on a highlight: hugging frame with the mark colour, text inside."""
+    p = frame_props({}, "horizontal")
+    p.update(fill=mark_fill(n.get("tone", "yellow"), e.mode), sizingH="hug", sizingV="hug")
+    r = e.create("frame", parent, n.get("name", "Mark"), p)
+    m_text(e, {"t": "text", "v": n.get("v", ""), "style": n.get("style", "bodyLarge"),
+               "color": n.get("color", "onSurface"), "w": "hug"}, r, "h")
+    return r
+
+
 def m_icon(e, n, parent, pdir):
     name = n.get("v") or n.get("name")
     cp = ICONS.get(name)
@@ -1074,7 +1105,7 @@ MACROS = {
     "spacer": m_spacer, "box": m_box, "appbar": m_appbar, "bottomnav": m_bottomnav, "sheet": m_sheet,
     "dialog": m_dialog, "snackbar": m_snackbar, "searchfield": m_searchfield, "toolbar": m_toolbar,
     "emptystate": m_emptystate, "raw": m_raw, "field": m_field, "recordcard": m_recordcard,
-    "gridtable": m_gridtable, "statusbar": m_statusbar, "logo": m_logo,
+    "gridtable": m_gridtable, "statusbar": m_statusbar, "logo": m_logo, "mark": m_mark,
 }
 # Nodes the Dart design system provides; the rest are design-only composites.
 DS_NAME = {"tile": "AppTile", "section": "AppSection", "sheet": "AppSheet", "emptystate": "AppEmptyState",

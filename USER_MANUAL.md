@@ -48,6 +48,10 @@ _index/search-index.json.gz
 
 Projects and articles are ordinary notes with `kind: "project"` or `kind: "article"`.
 
+## Core and extensions
+
+A new vault shows the core: Today, Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards) and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, the Articles tab, Build PDF, Continue reading, the idea strip), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
+
 ## Workspace
 
 TyLog opens on Today. Today contains quick capture, due tasks, referenced dates, recent notes, backlinks, and inbox notes.
@@ -140,7 +144,7 @@ Today, Tasks, Journal, Calendar, Search and saved queries use the same task row,
 
 ### Lab loans
 
-Write a loan the way you'd say it, with `/loan` before the items: `- 17:38 student Petya 20262033 /loan esp32, ultrasonic sensor`. The person goes before `/loan` (or after the items as `to <person>`), add `due friday` for a return date, and separate several items with commas. Type `/lo` to pick `/loan` from the slash menu. `/loan` belongs to OpenLabTwin, which is off until you switch it on in Settings > Extensions > Built in (a device signed in to OpenLabTwin turns it on by itself). The review card turns the line into a loan task; items that aren't in the inventory are listed as a warning. `/loan return <items>` closes the loan.
+Write a loan the way you'd say it, with `/loan` before the items: `- 17:38 student Petya 20262033 /loan esp32, ultrasonic sensor`. The person goes before `/loan` (or after the items as `to <person>`), add `due friday` for a return date, and separate several items with commas. Type `/lo` to pick `/loan` from the slash menu. `/loan` belongs to OpenLabTwin, which is off until you switch it on in Settings > Extensions (a device signed in to OpenLabTwin turns it on by itself). The review card turns the line into a loan task; items that aren't in the inventory are listed as a warning. `/loan return <items>` closes the loan.
 
 ### Short commands from extensions
 
@@ -148,7 +152,7 @@ Outside a task, `/` also offers the commands of your extensions, each with a lin
 
 ### Digitisation: scan paper into collections
 
-Switch on Settings > Extensions > Built in > Digitisation, best in a vault of its own (for example "Archive"), paired with the lab PC on the Devices page, so the photos travel by P2P and never through a cloud. More > Digitisation lists your collections; + makes one (Loan forms, read field by field on the PC, or Any paper). In a collection, the scanner button opens the camera: the page outline is found live and the page is taken when it holds still (the button at the top turns that off; the big button takes it by hand). Check the corners, drag one if it is off, then save; the next page follows. On a desktop, Import photos does the same with photo files. Each scan keeps the photo as taken and the flat colour page. The contrast button shows a black-and-white view with stronger contrast, only for reading and print. A scan reads "Waiting for the reader" until the PC has read it, then "Read, check it": open it, fix the fields (one item per line, `2 × Arduino`), and mark it reviewed, or skip it (not a form, duplicate, unreadable). The PC sends reviewed scans to the lab archive as text.
+Switch on Settings > Extensions > Digitisation, best in a vault of its own (for example "Archive"), paired with the lab PC on the Devices page, so the photos travel by P2P and never through a cloud. More > Digitisation lists your collections; + makes one (Loan forms, read field by field on the PC, or Any paper). In a collection, the scanner button opens the camera: the page outline is found live and the page is taken when it holds still (the button at the top turns that off; the big button takes it by hand). Check the corners, drag one if it is off, then save; the next page follows. On a desktop, Import photos does the same with photo files. Each scan keeps the photo as taken and the flat colour page. The contrast button shows a black-and-white view with stronger contrast, only for reading and print. A scan reads "Waiting for the reader" until the PC has read it, then "Read, check it": open it, fix the fields (one item per line, `2 × Arduino`), and mark it reviewed, or skip it (not a form, duplicate, unreadable). The PC sends reviewed scans to the lab archive as text.
 
 For GitHub issues, name the project and pick `/bug` or `/featurerequest` (`/feature` for short): `TyLog /bug crash when saving a table` becomes `TyLog @fixit crash when saving a table`, an issue card on TyLog's board that Send to GitHub files with the `bug` label (`enhancement` for feature requests).
 
@@ -204,6 +208,10 @@ Tapping `@key` or `#cite(<key>)` opens the paper page with that citekey, or offe
 **Draft note** is offered through **Add to note** in a chapter: it inserts `#draft[...]` and the template import it needs, shows as a chip that you tap to edit, and stays hidden in the final build.
 
 In a chapter or the main file, **More → Build PDF** builds the whole thesis as **Draft** (draft notes shown) or **Final** (hidden), writing `outputs/thesis/thesis-draft.pdf` or `outputs/thesis/thesis-final.pdf` and opening it.
+
+## Review: highlight, comment, tag, entity
+
+In reading mode, select text in any note, chapter or shared note: the selection menu adds **Highlight**, **Comment**, **Tag** and **Entity**. Comment and Tag ask for the words; Entity picks an existing person, place or other entity, or creates one named after the selection. Nothing is written into the text itself: each document gets a review note `notes/reviews/<document>.typ` (in a shared space, `mine/reviews/`), and the marks show as coloured backgrounds when you read it again (highlights yellow, comments blue, tags green, entities pink). A selection that crosses a link or chip cannot be marked; select plain text. Reviews a supervisor sends back as a `.tylogreview` file live under `notes/reviews/from-<reviewer>-<share>/` and show the same way.
 
 ## Settings
 
@@ -305,4 +313,4 @@ Optional semantic search downloads a model explicitly and then runs offline; it 
 
 ### News desk: decide a news bot's drafts
 
-For a news bot that writes its drafts into the vault (the Amadora bot does). Switch on Settings > Extensions > Built in > News desk. More > News desk shows the bot's news items, as a board by status (pending, queued, published, skipped) or a list of the ones to decide; More > Channels shows every channel the bot has found, used or not. The bot keeps these records, so their fields are read-only in TyLog. Open a pending item and choose Publish, Queue, Skip, Duplicate or Error (then typo, wrong place or other). Open a channel to set its status (found, watching, trial, active, disabled, rejected) and what it is used for: Source (draft posts from it), Monitor, Archive or Competitor (labels for now: the bot does not act on these three yet). Each choice is saved in the vault for the bot, which applies it within a few minutes; until then the record says "Waiting for the bot". The first decision wins: if you already decided in Telegram, TyLog shows the conflict. Publish puts the draft in the bot's queue, and the draft in Telegram gets a button to remove it; turn on "Publish posts at once" under the News desk switch to post directly, with no undo. Step by step: [Using the Amadora news bot](docs/news-bot-guide.md).
+For a news bot that writes its drafts into the vault (the Amadora bot does). Switch on Settings > Extensions > News desk. More > News desk shows the bot's news items, as a board by status (pending, queued, published, skipped) or a list of the ones to decide; More > Channels shows every channel the bot has found, used or not. The bot keeps these records, so their fields are read-only in TyLog. Open a pending item and choose Publish, Queue, Skip, Duplicate or Error (then typo, wrong place or other). Open a channel to set its status (found, watching, trial, active, disabled, rejected) and what it is used for: Source (draft posts from it), Monitor, Archive or Competitor (labels for now: the bot does not act on these three yet). Each choice is saved in the vault for the bot, which applies it within a few minutes; until then the record says "Waiting for the bot". The first decision wins: if you already decided in Telegram, TyLog shows the conflict. Publish puts the draft in the bot's queue, and the draft in Telegram gets a button to remove it; turn on "Publish posts at once" under the News desk switch to post directly, with no undo. Step by step: [Using the Amadora news bot](docs/news-bot-guide.md).
