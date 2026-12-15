@@ -34,6 +34,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Library > Problems: a year or a month alone (`1863`, `1863-05`) is accepted as a date, so family pages with only a birth year are no longer reported.
+- Library > Problems: a note whose header says `properties: ()` is read normally, no longer "legacy parsing".
 - Library > Problems: notes another device failed to read are read again on this one, instead of staying "legacy parsing" on every device.
 - Notes made from calendar classes (`events/`) are indexed and synced: links to them open and are no longer reported as broken.
 - Self-healing no longer "fixes" a link that is already exact when two pages share one id.

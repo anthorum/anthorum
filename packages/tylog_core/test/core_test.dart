@@ -394,6 +394,23 @@ void main() {
     );
   });
 
+  test('`properties: ()` is an empty list in Typst, and means none', () async {
+    final root = await Directory.systemTemp.createTemp('tylog_core_empty_');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = LocalVaultStorage(root);
+    await storage.writeText(
+      'notes/a.typ',
+      '#show: tylog.note.with(id: "a", title: "A", properties: ())',
+    );
+    final index = await scanVaultStorage(
+      storage,
+      inspector: _EmptyPropertiesInspector(),
+    );
+    expect(index.notes.single.metadataSource, 'typst-query');
+    expect(index.notes.single.properties, isEmpty);
+    expect(index.problems, isEmpty);
+  });
+
   test('a peer\'s failed inspection is not adopted as this device\'s', () async {
     final root = await Directory.systemTemp.createTemp('tylog_core_donor_fail_');
     addTearDown(() => root.delete(recursive: true));
@@ -808,6 +825,24 @@ void main() {
       expect(stripLogseqNoise(once), same(once));
     });
   });
+}
+
+class _EmptyPropertiesInspector implements TypstInspector {
+  @override
+  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async =>
+      const [
+        TypstMetadataRecord(
+          label: '<tylog-note>',
+          value: {
+            'schema': 1,
+            'entity': 'note',
+            'id': 'a',
+            'title': 'A',
+            'kind': 'note',
+            'properties': <Object?>[],
+          },
+        ),
+      ];
 }
 
 class _SourceInspector implements TypstInspector {

@@ -242,6 +242,11 @@ List<Object?> decodeTypstMetadata(String json) =>
       return element;
     }).toList();
 
+/// Typst's `()` is an empty *array*, so a hand-written `properties: ()`
+/// arrives as a list. It means no properties, not an unreadable note.
+Map<String, Object?> _properties(Object? value) =>
+    value is Map ? value.cast<String, Object?>() : const {};
+
 QueriedMetadata decodeTylogMetadataRecords(
   Iterable<TypstMetadataRecord> records, {
   String path = '',
@@ -1424,8 +1429,7 @@ NoteRef _queriedNote(
   final stem = path.split('/').last.replaceFirst(_typExtension, '');
   final kind = _text(note['kind']) ?? _kindFromPath(path);
   final headerAliases = stringList(note['aliases']);
-  final headerProperties = (note['properties'] as Map? ?? const {})
-      .cast<String, Object?>();
+  final headerProperties = _properties(note['properties']);
   final merged = _withBody(
     source,
     headerAliases,
@@ -1762,10 +1766,9 @@ List<TaskRef> _taskRefs(String path, List<Map<String, Object?>> values) =>
             tags: stringList(value['tags']),
             completed: stringList(value['completed']),
             clocked: _clockedFromMetadata(
-              (value['properties'] as Map?)?['clocked'] ?? value['clocked'],
+              _properties(value['properties'])['clocked'] ?? value['clocked'],
             ),
-            properties: (value['properties'] as Map? ?? const {})
-                .cast<String, Object?>(),
+            properties: _properties(value['properties']),
           ),
         )
         .toList();
