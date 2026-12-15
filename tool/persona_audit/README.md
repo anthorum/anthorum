@@ -37,6 +37,13 @@ Loader and format checks: `test/personas/persona.dart`, `persona_files_test.dart
 | 2. Device journeys | P30 `.profiletest` via the Mac, on the made-up seed vault `test/personas/seed/` | `.maestro/personas/run.sh <serial> audit/<run> <persona-id>` runs `.maestro/personas/<id>/0*.yaml` cold, one journey per file; screenshots and logs stay in the gitignored `audit/<run>/`. Where the Maestro driver hangs (P30): `uv run --with pyyaml .maestro/personas/adb_run.py` with the same arguments plays the same files over adb and counts taps |
 | 3. Lens reviewers | Mac, Codex | `tool/persona_audit/dispatch.sh <run> <lens>` for each designer lens, `dispatch.sh <run> persona <id>` for each persona, then `tool/app_audit/merge.py <run> list|build` |
 
+Local model instead of Codex: `local_review.py <run> <lens> [persona]` sends the same
+lenses to an OpenAI-compatible server (Unsloth Studio on the Windows PC by default, Qwen 4
+35B-A3B, which reads screenshots), one screen per request with its element list in dp.
+`night.py <serial> <out> --until 07:00` loops journeys x font sizes x personas on a phone or
+emulator and reviews each round locally; `night.md` sums it up. Nothing leaves the machines,
+so no Codex quota and no upload of screenshots.
+
 Layer-1 notes: phones walk the bottom bar, desktop personas the side rail; touch platforms use 48 dp / 44 pt targets, desktop the WCAG 2.2 AA 24 px. The test font draws every glyph as a full em square, so an
 overflow found there is a lead to confirm on a phone. The designer auditor is
 not a persona: it is the six designer lenses run over every persona's screens.

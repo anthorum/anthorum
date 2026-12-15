@@ -242,6 +242,11 @@ List<Object?> decodeTypstMetadata(String json) =>
       return element;
     }).toList();
 
+/// Typst's `()` is an empty *array*, so a hand-written `properties: ()`
+/// arrives as a list. It means no properties, not an unreadable note.
+Map<String, Object?> _properties(Object? value) =>
+    value is Map ? value.cast<String, Object?>() : const {};
+
 QueriedMetadata decodeTylogMetadataRecords(
   Iterable<TypstMetadataRecord> records, {
   String path = '',
@@ -566,7 +571,16 @@ Future<VaultIndex> scanVaultStorage(
     final donorHash = donatedNote?.contentHash == null
         ? null
         : knownHashes[relative] ?? await timedHash(relative);
-    final donated = donorHash != null && donorHash == donatedNote!.contentHash;
+    // A peer's *failed* inspection says nothing about these bytes: its engine
+    // may have been stopped or too old. Adopting it skipped the retry below on
+    // every scan, so one bad pass on one device marked valid notes as legacy
+    // on all of them for good. Inspect it here instead; once this device has
+    // its own failed entry, the per-scan retry cap applies as usual.
+    final donated =
+        donorHash != null &&
+        donorHash == donatedNote!.contentHash &&
+        !(activeInspector != null &&
+            donatedNote.metadataSource == 'fallback-inspected');
     final cachedIndex = donated ? donor : previous;
     final cached = cachedIndex?.notesByPath[relative];
     // [stale] carries the paths this process just wrote. SAF reports mtime at
@@ -957,6 +971,8 @@ const _noteRoots = [
   'projects/',
   'articles/',
   'screenshots/',
+  // Event notes made from calendar classes (calendar_feeds.dart).
+  'events/',
   // Digitisation's notes (scan_archive.dart).
   'scans/',
   'collections/',
@@ -1413,8 +1429,7 @@ NoteRef _queriedNote(
   final stem = path.split('/').last.replaceFirst(_typExtension, '');
   final kind = _text(note['kind']) ?? _kindFromPath(path);
   final headerAliases = stringList(note['aliases']);
-  final headerProperties = (note['properties'] as Map? ?? const {})
-      .cast<String, Object?>();
+  final headerProperties = _properties(note['properties']);
   final merged = _withBody(
     source,
     headerAliases,
@@ -1751,10 +1766,9 @@ List<TaskRef> _taskRefs(String path, List<Map<String, Object?>> values) =>
             tags: stringList(value['tags']),
             completed: stringList(value['completed']),
             clocked: _clockedFromMetadata(
-              (value['properties'] as Map?)?['clocked'] ?? value['clocked'],
+              _properties(value['properties'])['clocked'] ?? value['clocked'],
             ),
-            properties: (value['properties'] as Map? ?? const {})
-                .cast<String, Object?>(),
+            properties: _properties(value['properties']),
           ),
         )
         .toList();
