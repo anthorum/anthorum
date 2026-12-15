@@ -132,14 +132,14 @@ main_journal_dark.json	unstamped
 main_journal_light.json	unstamped
 main_library_databases_dark.json	unstamped
 main_library_databases_light.json	unstamped
+main_library_search_dark.json	missing
+main_library_search_light.json	missing
 main_library_sections_dark.json	unstamped
 main_library_sections_light.json	unstamped
 main_more_sheet_dark.json	unstamped
 main_more_sheet_light.json	unstamped
 main_note_page_dark.json	unstamped
 main_note_page_light.json	unstamped
-main_search_dark.json	unstamped
-main_search_light.json	unstamped
 main_today_dark.json	unstamped
 main_today_light.json	unstamped
 news_peek_dark.json	unstamped

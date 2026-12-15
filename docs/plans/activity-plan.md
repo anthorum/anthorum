@@ -3678,9 +3678,10 @@ Andre: "tylog screens? its outdated totally ... why do we have different variant
 
 - [x] DS1.1 one canonical file: frames stamped with a spec+tokens hash, `build.py audit [--queue|--check]`, `design/figcraft/rebuild-queue.txt` checked in CI (`tool/test_figcraft_audit.py`), `build.py all --save`; rule in AGENTS.md and SPEC.md
 - [ ] DS1.2 Mac: `git pull`, `build.py all --save`, commit the file and the empty queue; confirm the stamps survive a save (audit shows `fresh`)
-- [ ] DS1.3 Search inside Library (Andre's pick 2026-12-15 13:23): the magnifier turns the Library header into a search field over the open tab; the separate Search page and its chips that repeat the Library tabs go away (frames `main_library_sections` with search open, `main_search` retired)
+- [x] DS1.3 Search inside Library (Andre's pick 2026-12-15 13:23): the magnifier turns the Library header into a search field over the open tab; the separate Search page and its chips that repeat the Library tabs go away (frames `main_library_sections` with search open, `main_search` retired) Done: the search view carries the Library title and the Library tab row (All first) as its one shelf filter and opens on the tab it came from; the List/Tree toggle never stands on a row of its own (Search, Library toolbars, empty Notes tab); the Search failed banner sits at the bottom, not over the field.
 - [ ] DS1.4 bring the `manual` main pages (Today, Journal, Library, note, More) under screen tests, so a page cannot drift from its frame again
 - [ ] DS1.5 delete the stray copies on the Mac once DS1.2 lands (`Documents/FigCraft/tylog-screens-2026-12-14.figcraft`, worktree copies)
+- [ ] DS1.6 persona fleet P30 findings for the design system (`docs/audits/personas/2026-12-15-p30/report.md`, PR 157): F-001 Today checkboxes 18-25 dp, F-003 Library pinned view/sort buttons cover chips at text 1.5, F-002 family tree cards ignore system font, F-006 Tasks date chip cut, F-007 person header cut, F-008/F-009 inline link sizes, F-012 Search controls, F-015 empty agenda icons, F-022/F-023 empty states, F-024/F-025 calendar, F-026 Articles shelf has no frame
 
 ## Review tools and spaces (2026-12-15)
 

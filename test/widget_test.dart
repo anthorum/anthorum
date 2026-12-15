@@ -3977,7 +3977,7 @@ void main() {
     expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
     // Problems opens from More now; Search has no section menu.
     expect(find.byTooltip('Knowledge sections'), findsNothing);
-    for (final shelf in ['Notes', 'Articles', 'Screenshots', 'Tasks']) {
+    for (final shelf in ['All', 'Notes', 'Articles', 'Screenshots', 'Tasks']) {
       expect(find.byKey(ValueKey('search-kind-$shelf')), findsOneWidget);
     }
   });
@@ -3990,7 +3990,8 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(home: _knowledgeScreen()));
 
-    expect(find.byType(TabBar), findsNothing);
+    // One tab row: the Library shelves (All first).
+    expect(find.byType(TabBar), findsOneWidget);
     expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
