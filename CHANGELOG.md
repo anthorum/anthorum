@@ -3,11 +3,13 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## 0.39.0+216
+## Unreleased
 
 ### Fixed
 
 - Linux (X11): TyLog filled only the bottom-left quarter of its window on MX Linux (Xfce), also with Skia, so 0.38.9's switch away from Impeller did not help. On X11 TyLog now draws with Flutter's software renderer, which fills the window; `FLUTTER_LINUX_RENDERER=opengl` switches the OpenGL renderer back on for testing, and `TYLOG_IMPELLER=1` only applies there (the software renderer crashes with Impeller). A stock Flutter 3.50 app shows the same quarter window, so the bug is Flutter's. Wayland is unchanged. Desktop builds print the view size GTK gives (`TYLOG_GTK` lines) and the size and pixel ratio Dart sees (`TYLOG_STARTUP view-metrics`) to stdout.
+
+## 0.39.0+216
 
 ### Added
 
