@@ -88,6 +88,9 @@
     "MaintenancePage": [
       "settings_maintenance"
     ],
+    "DocumentSheet": [
+      "document_sheet"
+    ],
     "NewCollectionDialog": [
       "scan_new_collection"
     ],
