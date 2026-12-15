@@ -2,6 +2,7 @@
 // The schema lives in tool/persona_audit/README.md; this loader is the Dart side.
 import 'dart:io';
 
+import 'package:tylog_core/tylog_core.dart' show optionalBuiltInExtensions;
 import 'package:yaml/yaml.dart';
 
 const personaPurposes = {'journal', 'family', 'research', 'lab', 'everything'};
@@ -125,6 +126,14 @@ class Persona {
     if (!{'light', 'dark'}.contains(device.theme)) {
       throw FormatException('$file: theme must be light or dark');
     }
+    final extensions = strings(doc, 'extensions', required: false);
+    for (final e in extensions) {
+      if (!optionalBuiltInExtensions.containsKey(e)) {
+        throw FormatException(
+          '$file: extension "$e" not in ${optionalBuiltInExtensions.keys}',
+        );
+      }
+    }
     final budget = need<YamlMap>(doc, 'surface_budget');
     final journeys = need<YamlList>(doc, 'journeys');
     if (journeys.isEmpty) throw FormatException('$file: no journeys');
@@ -139,7 +148,7 @@ class Persona {
       id: id,
       who: need<String>(doc, 'who'),
       purpose: purpose,
-      extensions: strings(doc, 'extensions', required: false),
+      extensions: extensions,
       device: device,
       surfaceBudget: {
         for (final e in budget.entries)
