@@ -956,6 +956,10 @@
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
     },
+    "update_available_dialog": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
     "news_peek": {
       "status": "covered",
       "test": "test/design/news_frames_test.dart"
@@ -963,10 +967,38 @@
     "channel_peek": {
       "status": "covered",
       "test": "test/design/news_frames_test.dart"
+    },
+    "w64_family_tree_right": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
+    "w64_family_tree_years": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
+    "w64_family_tree_focus": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart",
+      "unordered": [
+        "1",
+        "2"
+      ]
+    },
+    "w64_family_filters": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
+    "w64_family_card_menu": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
+    "w64_family_path": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
     }
   },
   "baseline": {
-    "covered": 73,
+    "covered": 80,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -1018,14 +1050,14 @@
       "repo_map_page_note": "33c757e67c5a658d831cf67ce4d136ee9495fbad3396a1b55a1a3903af616f41",
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
       "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
-      "w64_family_tree_board": "2e049c5e18deb5a3af5c5d0e9c048b51c98740fbabd7b4661b116621fc7f6160",
-      "w64_family_tree_board_zoom": "10188cef34f3bee0bcb580f2f2bd54798a77dd7d94d8eac249e5859e2cd8dd11",
+      "w64_family_tree_board": "5d69dfafb47cdb1c43246a7e9b49bfb3b6c4ff68312488e2a90201cb9440724b",
+      "w64_family_tree_board_zoom": "d29da006d788e19807758f4fb62ebb8839bb2c918a7b88de2d21be6fb05ddb4b",
       "settings_home": "f7d817208a19ad4c36ab5148b51878710c01b4206313841d9d5a741b0b556a28",
       "settings_general": "6cf2c779c208433578898abf410ff80773d946b47491946ffe31c5bec6d8b9c6",
       "settings_sync_storage": "afd88b6a9fca7a64c3a6125cb4da2d608af1cc651c73b5f91cf3f7885d7c87f9",
       "settings_ai": "9be33545bae38274f015a7905d7626b9f057e9c30a066f72c7787ed52b4f26af",
       "settings_calendars": "08fae0252e58cc9a145f67c2b107ae745da6058b2199a9ccc7209aac68aeca99",
-      "settings_about": "61c676d3970915cf4c07a1447dc7b783dfac0ec21d3ff2d180a25c26d08d0c5c",
+      "settings_about": "70dacdc1f4ac50e770c5fa186bb117448d19d3c06ca9e5dc1315a80231e560c6",
       "settings_commands": "4a79c7125e4f02e81fffe8a44d5fe69d6d8371d2c2362a9be23f2b7affff9874",
       "vaults_sheet": "3cf107cfaa1a027d9683d1a68f10ecd7b6a57ce6e260dc85c48334060adcafb0",
       "settings_maintenance": "4701a3c9bc59986620a31191cc2203e1f50520104d717a1f00253960a990c392",
@@ -1041,8 +1073,15 @@
       "scan_page_check": "d73d2f1ec3f33aa2f5861fdf79b5b4b5428d498b92a6bbbe1485f2e6a556000e",
       "scan_review": "0b09277201234d81f2f33ad5bfec00f086abeb5d43fcb65cdec50fd3f219ebe2",
       "scan_new_collection": "23565d79eb58e254790e2890bcc5684ea1cecef8a18e9a45a54406663977dc50",
+      "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
       "news_peek": "9fedf689d541c27c66778674e1e7258db8c2f6b1923b74979d6bb14b5711e563",
-      "channel_peek": "63026872112e11fbc3cc672c704c4c9ddcf6edc6dd0e6e515611025f50bcbb6a"
+      "channel_peek": "63026872112e11fbc3cc672c704c4c9ddcf6edc6dd0e6e515611025f50bcbb6a",
+      "w64_family_tree_right": "755c0408cc47655636211cc0b6aa86dcb4b62bda32827e6abf8d6fd558ad1921",
+      "w64_family_tree_years": "fbb186ccc41384f9f0b068640cf36157219da48cb0b8c7871da74510beb27f6e",
+      "w64_family_tree_focus": "4f3a889c6b2ac99663506b2acfea72858d5eb9b8c188308609887eef42968a6e",
+      "w64_family_filters": "1d2989641b582448dbb6a15f38d36c200db3a395dc7d72f8c12c560f62442f3c",
+      "w64_family_card_menu": "64c57c65b3c5bab2739a98a9a58e950b1dc34aaaac99a54b96ebac529c003086",
+      "w64_family_path": "0256e729584c7bb99ee74580a72437174efb46e08a807597f6f6be21d32bf470"
     }
   }
 }

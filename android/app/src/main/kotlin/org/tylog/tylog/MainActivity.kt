@@ -40,6 +40,7 @@ class MainActivity : FlutterActivity() {
 
     private lateinit var safBridge: SafBridge
     private lateinit var shareChannel: MethodChannel
+    private lateinit var appUpdater: AppUpdater
     private val pendingShares = java.util.ArrayDeque<Map<String, String>>()
     private val shareWorker = Executors.newSingleThreadExecutor()
 
@@ -125,6 +126,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (::appUpdater.isInitialized && appUpdater.onStatus(intent)) return
         setIntent(intent)
         receiveShare(intent)
         receiveRecord(intent)
@@ -134,6 +136,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         alive = true
         safBridge = SafBridge(this, flutterEngine.dartExecutor.binaryMessenger, activity = this)
+        appUpdater = AppUpdater(this, flutterEngine.dartExecutor.binaryMessenger)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.tylog.tylog/share")
         shareChannel.setMethodCallHandler { call, result ->
             if (call.method == "getPendingShare") result.success(pendingShares.poll())
@@ -168,6 +171,7 @@ class MainActivity : FlutterActivity() {
         alive = false
         shareWorker.shutdown()
         if (::safBridge.isInitialized) safBridge.dispose()
+        if (::appUpdater.isInitialized) appUpdater.dispose()
         super.onDestroy()
     }
 }

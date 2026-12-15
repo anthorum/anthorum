@@ -2,7 +2,7 @@
  "name": "Family tree board · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/widgets/whiteboard.dart + packages/tylog_core/lib/src/diagram/family_layout.dart",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_layout.dart",
  "slot": 44,
  "top": [
   {
@@ -15,6 +15,39 @@
     "share",
     "print",
     "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Family toolbar",
+   "h": "tap",
+   "w": "fill",
+   "cross": "center",
+   "gap": 0,
+   "pad": [
+    0,
+    "s8"
+   ],
+   "c": [
+    {
+     "t": "iconbtn",
+     "v": "south"
+    },
+    {
+     "t": "iconbtn",
+     "v": "calendar_month"
+    },
+    {
+     "t": "iconbtn",
+     "v": "home"
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "iconbtn",
+     "v": "filter_list"
+    }
    ]
   }
  ],

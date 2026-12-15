@@ -19,6 +19,7 @@ import '../github/github_projects.dart';
 import 'constants.dart';
 import 'dialogs.dart';
 import 'entity_tree.dart';
+import 'family_tree_view.dart';
 import 'note_picker_sheet.dart';
 import 'app_icons.dart';
 import 'snack.dart';
@@ -558,6 +559,131 @@ class _WhiteboardState extends State<Whiteboard> {
   Offset dragPosition = Offset.zero;
   Set<String> frameCardIds = {};
   Size size = Size.zero;
+
+  /// A generated family tree (FV.2): the vault's family of the scope person,
+  /// shown in [familyView]. Any view but the default is drawn, not saved.
+  late final FamilyTreeData? family =
+      isFamilyBoard(widget.board) && widget.index != null
+      ? familyOf(widget.board.scopeEntity!, widget.index!.notes)
+      : null;
+  FamilyView familyView = const FamilyView();
+  late Board familyDefault = widget.board;
+  final familyBack = <String?>[];
+
+  void setFamilyView(FamilyView next, {bool remember = true}) {
+    final data = family;
+    if (data == null) return;
+    if (remember && next.focus != familyView.focus) {
+      familyBack.add(familyView.focus);
+    }
+    setState(() {
+      if (familyView.isDefault) familyDefault = board;
+      familyView = next;
+      selected = null;
+      selectedEdge = null;
+      board = next.isDefault
+          ? familyDefault
+          : familyViewBoard(
+              widget.board,
+              data,
+              next,
+              home: widget.board.scopeEntity!,
+            );
+    });
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => fitNeverViewed(force: true),
+    );
+  }
+
+  String familyTitle(String id) => family?.titles[id] ?? id;
+
+  Future<void> familyMenu(BoardCard card, Offset at) async {
+    final data = family!;
+    final from = familyView.focus ?? widget.board.scopeEntity!;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final choice = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        at & const Size(1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem(
+          key: const Key('family-menu-focus'),
+          value: 'focus',
+          enabled: card.id != familyView.focus,
+          child: const Text('Focus here'),
+        ),
+        PopupMenuItem(
+          key: const Key('family-menu-path'),
+          value: 'path',
+          enabled: card.id != from,
+          child: Text('How are we related to ${familyTitle(from)}?'),
+        ),
+      ],
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'focus') {
+      setFamilyView(
+        familyView.copyWith(
+          focus: () => card.id,
+          path: const [],
+          pathFrom: () => null,
+        ),
+      );
+    } else {
+      final path = familyPath(data, from, card.id);
+      setFamilyView(
+        familyView.copyWith(
+          path: path,
+          pathFrom: () => path.isEmpty ? null : from,
+        ),
+      );
+      if (mounted) {
+        await showFamilyPath(
+          context,
+          from: from,
+          path: path,
+          titleOf: familyTitle,
+        );
+      }
+    }
+  }
+
+  Widget familyToolbar() {
+    final home = widget.board.scopeEntity!;
+    final focus = familyView.focus;
+    return FamilyToolbar(
+      view: familyView,
+      titleOf: familyTitle,
+      depths: focus == null ? (up: 0, down: 0) : familyDepths(family!, focus),
+      onChanged: setFamilyView,
+      onFilters: () => showFamilyFilters(
+        context,
+        data: family!,
+        owner: focus ?? home,
+        filter: familyView.filter,
+        onChanged: (f) => setFamilyView(familyView.copyWith(filter: f)),
+      ),
+      onPath: () => showFamilyPath(
+        context,
+        from: familyView.pathFrom ?? home,
+        path: familyView.path,
+        titleOf: familyTitle,
+      ),
+      onHome: focus == home
+          ? null
+          : () => setFamilyView(familyView.copyWith(focus: () => home)),
+      onBack: familyBack.isEmpty
+          ? null
+          : () => setFamilyView(
+              familyView.copyWith(focus: () => familyBack.removeLast()),
+              remember: false,
+            ),
+    );
+  }
+
   final imageFutures = <String, Future<Uint8List?>>{};
   final noteFutures = <String, Future<String>>{};
   final imageVersions = <String, Future<Uint8List?>>{};
@@ -646,14 +772,19 @@ class _WhiteboardState extends State<Whiteboard> {
   }
 
   /// A generated board is saved with the default viewport; open it on its cards.
-  void fitNeverViewed() {
+  void fitNeverViewed({bool force = false}) {
     if (!mounted || size.isEmpty) return;
     final cs = board.cards;
+    if (cs.isEmpty) return;
     final minX = cs.map((c) => c.x).reduce(math.min).toDouble();
     final minY = cs.map((c) => c.y).reduce(math.min).toDouble();
     final maxX = cs.map((c) => c.x + c.w).reduce(math.max).toDouble();
     final maxY = cs.map((c) => c.y + c.h).reduce(math.max).toDouble();
     if (minX >= 0 && minY >= 0 && maxX <= size.width && maxY <= size.height) {
+      if (force) {
+        transform.value = Matrix4.identity()
+          ..translateByDouble(-origin, -origin, 0, 1);
+      }
       return;
     }
     const pad = 16.0;
@@ -663,7 +794,13 @@ class _WhiteboardState extends State<Whiteboard> {
     );
     // A family tree is read as a whole and opens fitted down to the pinch
     // limit; other boards keep cards readable (0.25).
-    final floor = cs.every((c) => c.type == 'person' || c.type == 'point')
+    final floor =
+        cs.every(
+          (c) =>
+              c.type == 'person' ||
+              c.type == 'point' ||
+              c.extra['role'] == 'year',
+        )
         ? 0.1
         : 0.25;
     final z = math.min(1.0, math.max(floor, fit));
@@ -706,6 +843,8 @@ class _WhiteboardState extends State<Whiteboard> {
   bool fileExists = false;
 
   void scheduleSave() {
+    // A drawn family view is not the saved board.
+    if (!familyView.isDefault) return;
     timer?.cancel();
     timer = Timer(const Duration(milliseconds: 500), save);
   }
@@ -1498,6 +1637,13 @@ class _WhiteboardState extends State<Whiteboard> {
       automaticallyImplyLeading: !widget.embedded,
       leading: widget.embedded ? null : BackButton(onPressed: leave),
       title: widget.embedded ? null : Text(board.title),
+      // The family tree's one control row (FV.2).
+      bottom: family == null
+          ? null
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(48),
+              child: familyToolbar(),
+            ),
       actions: [
         // Phone: this text button pushed More off screen (P30, 2026-12-05); it lives in More there.
         if (board.scopeEntity != null && !phone)
@@ -1789,8 +1935,30 @@ class _WhiteboardState extends State<Whiteboard> {
                     if (rects[edge.from] case final from?)
                       if (rects[edge.to] case final to?)
                         edgeHitTarget(edge, from, to),
+                  // Year ruler of a family tree: a plain label.
+                  for (final card in visible.where(
+                    (c) => c.extra['role'] == 'year',
+                  ))
+                    Positioned(
+                      left: card.x.toDouble() + origin,
+                      top: card.y.toDouble() + origin,
+                      width: card.w.toDouble(),
+                      height: card.h.toDouble(),
+                      child: Text(
+                        card.text ?? '',
+                        key: ValueKey('board-year-${card.text}'),
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ),
                   // Connector corners ('point' cards) draw nothing.
-                  for (final card in visible.where((c) => c.type != 'point'))
+                  for (final card in visible.where(
+                    (c) => c.type != 'point' && c.extra['role'] != 'year',
+                  ))
                     Positioned(
                       left: card.x.toDouble() + origin,
                       top: card.y.toDouble() + origin,
@@ -1809,6 +1977,10 @@ class _WhiteboardState extends State<Whiteboard> {
                               selectedEdge = null;
                             });
                           },
+                          onLongPressStart:
+                              family != null && card.type == 'person'
+                              ? (d) => familyMenu(card, d.globalPosition)
+                              : null,
                           onPanStart: (_) {
                             dragPosition = Offset(
                               card.x.toDouble(),
@@ -1828,13 +2000,18 @@ class _WhiteboardState extends State<Whiteboard> {
                             );
                             scheduleSave();
                           },
-                          child: Card(
+                          child: Opacity(
+                            // Faded by a family tree filter or path (FV.2).
+                            opacity: card.extra['faded'] == true ? 0.3 : 1,
+                            child: Card(
                             color: selected == card.id
                                 ? Theme.of(
                                     context,
                                   ).colorScheme.secondaryContainer
                                 : cardTint(context, card),
-                            shape: cardOutline(context, card),
+                            shape: card.extra['focus'] == true
+                                ? familyFocusOutline(context)
+                                : cardOutline(context, card),
                             child: Stack(
                               children: [
                                 Positioned.fill(
@@ -1913,6 +2090,7 @@ class _WhiteboardState extends State<Whiteboard> {
                                 ),
                               ],
                             ),
+                          ),
                           ),
                         ),
                       ),

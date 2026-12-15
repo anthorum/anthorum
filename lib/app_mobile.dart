@@ -239,6 +239,8 @@ import 'widgets/ds/app_tile.dart';
 import 'widgets/nextcloud_connect_dialog.dart';
 import 'widgets/snack.dart';
 import 'desktop_updater.dart' as updater;
+import 'android_updater.dart' as apk_updater;
+import 'widgets/update_available_dialog.dart';
 import 'widgets/sync_dashboard.dart';
 import 'widgets/sync_status.dart';
 import 'widgets/idea_hub.dart';
@@ -261,7 +263,7 @@ export 'widgets/sync_status.dart';
 export 'widgets/work_surface.dart'
     show TodayPage, continueReadingEligible, isTaskInTodayAgenda, isTaskOverdue;
 
-part 'app_mobile/desktop_update_flow.dart';
+part 'app_mobile/update_flow.dart';
 part 'app_mobile/enrich_flow.dart';
 part 'app_mobile/incoming_flow.dart';
 part 'app_mobile/article_links_flow.dart';
@@ -483,6 +485,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final Map<String, Future<void>> _attachTasks = {};
   final List<TyLogDatabase> _additionalDatabases = [];
   bool _exiting = false;
+
+  /// An automatic Android update check (or its dialog) is running.
+  bool _autoUpdateRunning = false;
+
+  /// This is the Android release build, which the GitHub APK updates.
+  bool _androidSelfUpdatable = false;
   Future<void>? _shutdownFuture;
   Future<void>? _databaseCloseFuture;
   final _mentionQueryCache = MentionQueryCache();
@@ -1230,8 +1238,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       (widget.startup ?? _open)().then((_) async {
         await _refreshArticleJobs();
         if (Platform.isAndroid) await _handlePendingShares();
+        if (Platform.isAndroid) unawaited(_autoCheckAndroidUpdate());
       }),
     );
+    if (Platform.isAndroid) {
+      unawaited(
+        apk_updater.androidSelfUpdatable().then(
+          (value) => _androidSelfUpdatable = value,
+        ),
+      );
+      apk_updater.onAndroidInstallFailed((message) {
+        if (mounted) showSnack(context, 'Update not installed: $message');
+      });
+    }
     // One silent update check per launch on supported self-updating desktops.
     // Skipped under `flutter test`: it would hit GitHub and leave an unawaited
     // rootBundle/HTTP load pending past teardown, wedging the asset channel for
@@ -2339,6 +2358,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         unawaited(
           AndroidTreeVaultStorage.cancelBackgroundSoon().catchError((_) {}),
         );
+        unawaited(_autoCheckAndroidUpdate());
       }
       _startCloudPolling();
       _rolloverTodayIfStale();

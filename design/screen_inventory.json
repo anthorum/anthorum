@@ -50,6 +50,9 @@
     "ExtensionsPage": [
       "settings_extensions"
     ],
+    "FamilyFilterSheet": [
+      "w64_family_filters"
+    ],
     "GeneralPage": [
       "settings_general"
     ],
@@ -96,7 +99,12 @@
     ],
     "Whiteboard": [
       "w64_whiteboard",
-      "w64_whiteboard_desktop"
+      "w64_whiteboard_desktop",
+      "w64_family_tree_right",
+      "w64_family_tree_years",
+      "w64_family_tree_focus",
+      "w64_family_card_menu",
+      "w64_family_path"
     ],
     "_AddFieldDialog": [
       "db_add_field"
@@ -125,6 +133,9 @@
     ],
     "_RichCellDialog": [
       "db_typst_rich_cell"
+    ],
+    "UpdateAvailableDialog": [
+      "update_available_dialog"
     ]
   },
   "parts": {
