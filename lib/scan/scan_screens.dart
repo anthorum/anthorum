@@ -575,6 +575,26 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 }
 
+// Image work on another isolate. These stay top-level: a closure made inside a
+// State method can carry the State with it, and Isolate.run then throws
+// "object is unsendable".
+
+Future<(Quad, bool, int, int)> _detectPage(Uint8List photo) =>
+    Isolate.run(() {
+      final image = decodePhoto(photo);
+      final (quad, found) = findPage(image);
+      return (quad, found, image.width, image.height);
+    });
+
+Future<Uint8List> _blackAndWhitePreview(Uint8List photo, Quad quad) =>
+    Isolate.run(() {
+      final page = flattenPage(decodePhoto(photo), quad, maxSide: 1600);
+      return encodeJpeg(filteredPage(page, const ViewFilter()), quality: 85);
+    });
+
+Future<ScanResult> _flattenPhoto(Uint8List photo, Quad quad) =>
+    Isolate.run(() => processPhoto(photo, quad: quad));
+
 /// Corners of the found page over the photo: drag to fix, then save the flat
 /// page. The contrast button previews the black-and-white view (DS.6).
 class PageCheckScreen extends StatefulWidget {
@@ -605,11 +625,7 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
   Future<void> _detect() async {
     final photo = widget.photo;
     try {
-      final (quad, found, width, height) = await Isolate.run(() {
-        final image = decodePhoto(photo);
-        final (q, f) = findPage(image);
-        return (q, f, image.width, image.height);
-      });
+      final (quad, found, width, height) = await _detectPage(photo);
       if (!mounted) return;
       setState(() {
         _quad = quad;
@@ -634,12 +650,14 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
       _preview = null;
     });
     final photo = widget.photo;
-    final bytes = await Isolate.run(() {
-      final image = decodePhoto(photo);
-      final page = flattenPage(image, quad, maxSide: 1600);
-      return encodeJpeg(filteredPage(page, const ViewFilter()), quality: 85);
-    });
-    if (mounted && _filter) setState(() => _preview = bytes);
+    try {
+      final bytes = await _blackAndWhitePreview(photo, quad);
+      if (mounted && _filter) setState(() => _preview = bytes);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _filter = false);
+      showSnack(context, 'Could not make the black-and-white view: $error');
+    }
   }
 
   Future<void> _save() async {
@@ -648,7 +666,7 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
     setState(() => _saving = true);
     final photo = widget.photo;
     try {
-      final result = await Isolate.run(() => processPhoto(photo, quad: quad));
+      final result = await _flattenPhoto(photo, quad);
       if (mounted) Navigator.pop(context, result);
     } catch (error) {
       if (mounted) {

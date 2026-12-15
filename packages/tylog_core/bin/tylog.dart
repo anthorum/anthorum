@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -57,6 +58,7 @@ Future<int> runTylog(List<String> arguments) async {
     'review-open' => _reviewOpen(args),
     'mcp' => _mcp(args),
     'lsp' => _lsp(args),
+    'preview' => _preview(args),
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
     'facts' => _facts(args),
@@ -67,11 +69,125 @@ Future<int> runTylog(List<String> arguments) async {
 
 /// `tylog lsp [--stdio]`: the vault-aware language server on stdin/stdout.
 Future<int> _lsp(List<String> args) async {
+  var syntaxOnly = false;
   for (final arg in args) {
-    if (arg != '--stdio') throw _UsageException('Unknown lsp option: $arg');
+    if (arg == '--syntax-only') {
+      syntaxOnly = true;
+    } else if (arg != '--stdio') {
+      throw _UsageException('Unknown lsp option: $arg');
+    }
   }
-  await serveLanguageServer(stdin, stdout);
+  await serveLanguageServer(
+    stdin,
+    stdout,
+    // --syntax-only: no Typst engine, so no compiles: a few MB of memory on
+    // weak machines and laptops on battery; the vault features stay.
+    create: syntaxOnly
+        ? (notify, request) => TylogLanguageServer(
+            notify: notify,
+            requestClient: request,
+            startEngine: (_) async => null,
+          )
+        : null,
+  );
   await stdout.flush();
+  return 0;
+}
+
+/// `tylog preview <file.typ>`: live preview in the browser, redrawn when a
+/// file in the project changes. A click on a page prints `path:line:column`.
+Future<int> _preview(List<String> args) async {
+  String? target;
+  var port = 0;
+  var open = true;
+  for (var i = 0; i < args.length; i++) {
+    switch (args[i]) {
+      case '--port':
+        if (i + 1 >= args.length) {
+          throw _UsageException('Missing value: --port');
+        }
+        port =
+            int.tryParse(args[++i]) ??
+            (throw _UsageException('--port needs a number'));
+      case '--no-open':
+        open = false;
+      default:
+        if (args[i].startsWith('--')) {
+          throw _UsageException('Unknown option: ${args[i]}');
+        }
+        if (target != null) throw _UsageException('preview takes one file');
+        target = args[i];
+    }
+  }
+  if (target == null) throw _UsageException('preview requires a file');
+  final file = File(target).absolute;
+  if (!await file.exists()) {
+    stderr.writeln('tylog: no file ${file.path}');
+    return 1;
+  }
+  final root = await _vaultRoot(file.parent);
+  final engine = await TypstEngineProcess.start(root.path);
+  if (engine == null) {
+    stderr.writeln(
+      'tylog: preview needs tylog-engine next to tylog or on the PATH '
+      '(docs/editors.md)',
+    );
+    return 1;
+  }
+  final preview = await PreviewServer.start(
+    engine,
+    file.path,
+    port: port,
+    onJump: (jump) {
+      if (jump['path'] case final String path) {
+        final line = (jump['line'] as int) + 1;
+        final column = (jump['character'] as int) + 1;
+        stdout.writeln('$path:$line:$column');
+      }
+    },
+  );
+  stdout.writeln('Preview of ${file.path} at ${preview.url} (Ctrl+C stops)');
+  void report() {
+    final errors = preview.diagnostics.cast<Map>().where(
+      (d) => d['severity'] == 'error',
+    );
+    for (final error in errors) {
+      final start = (error['range'] as Map)['start'] as Map;
+      stderr.writeln(
+        '${error['path']}:${(start['line'] as int) + 1}:'
+        '${(start['character'] as int) + 1}: ${error['message']}',
+      );
+    }
+  }
+
+  report();
+  if (open) {
+    final (command, extra) = Platform.isMacOS
+        ? ('open', <String>[])
+        : Platform.isWindows
+        ? ('cmd', ['/c', 'start', ''])
+        : ('xdg-open', <String>[]);
+    try {
+      await Process.start(command, [...extra, preview.url.toString()]);
+    } on ProcessException {
+      // No browser opener: the URL is printed above.
+    }
+  }
+  Stream<FileSystemEvent> changes;
+  try {
+    changes = root.watch(recursive: true);
+  } on FileSystemException {
+    changes = file.parent.watch();
+  }
+  Timer? pending;
+  await for (final change in changes) {
+    if (change.path.contains('${Platform.pathSeparator}.')) continue;
+    pending?.cancel();
+    pending = Timer(const Duration(milliseconds: 150), () async {
+      await preview.refresh();
+      report();
+    });
+  }
   return 0;
 }
 
@@ -2525,7 +2641,9 @@ Typst package: https://typst.app/universe/package/tylog
 
 Usage:
   tylog mcp <vault>
-  tylog lsp [--stdio]
+  tylog lsp [--stdio] [--syntax-only]
+  tylog preview <file.typ> [--port N] [--no-open]
+    live preview in the browser; a click prints the source position
     language server for editors: note links, backlinks, hover, dead links
   tylog session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
   tylog facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]

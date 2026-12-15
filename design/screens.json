@@ -1068,6 +1068,10 @@
       "status": "covered",
       "test": "test/w64/whiteboard_print_test.dart"
     },
+    "review_sheet": {
+      "status": "covered",
+      "test": "test/design/reading_review_frames_test.dart"
+    },
     "first_run_purpose": {
       "status": "covered",
       "test": "test/design/vault_purpose_frames_test.dart"
@@ -1080,17 +1084,17 @@
       "status": "covered",
       "test": "test/design/extensions_frames_test.dart"
     },
+    "new_document_sheet": {
+      "status": "covered",
+      "test": "test/design/new_document_frames_test.dart"
+    },
     "ai_setup_share_sheet": {
       "status": "covered",
       "test": "test/design/ai_setup_frames_test.dart"
-    },
-    "review_sheet": {
-      "status": "covered",
-      "test": "test/design/reading_review_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 94,
+    "covered": 95,
     "manual": 17,
     "drift": 262,
     "hashes": {
@@ -1145,7 +1149,7 @@
       "w64_family_tree_board": "98c1cb86b52f360124e39d7aa73f4fac3014c90c5e59ab6bcdc4072ecaa6704e",
       "w64_family_tree_board_zoom": "04c09c450c75d4d8de3e96f86c246b7522557ba8eb6364a3bf9ab7d58722813f",
       "settings_home": "f7d817208a19ad4c36ab5148b51878710c01b4206313841d9d5a741b0b556a28",
-      "settings_general": "6cf2c779c208433578898abf410ff80773d946b47491946ffe31c5bec6d8b9c6",
+      "settings_general": "88b7f39ddff603d9a18d878388d885068d9cc01274cc6edb290c5d685ef22b2c",
       "settings_sync_storage": "6889f021c3fe4b629905bf5e7571cfb6b6465fd4a4d26ede35fee6cd6eebf283",
       "settings_ai": "8377597689c1f4587d17ad91fc8113835f880f92dec1336dc464f74c428d571a",
       "settings_calendars": "08fae0252e58cc9a145f67c2b107ae745da6058b2199a9ccc7209aac68aeca99",
@@ -1183,11 +1187,12 @@
       "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31",
       "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
+      "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
       "first_run_purpose": "d1df54ec245a6c524426367ed5a9d07fc0ab9b274fa4aa06ac1e3733f491728d",
       "extensions_browse": "c8894f728a121e97dad7d1e5f280663d6f3b7fdf743939a8c2c2789b6a3beda0",
       "extension_detail": "befa1ea0480148ea029ea3bd933c31c1f5bfecf11b29e6e0134c158a706e2816",
-      "ai_setup_share_sheet": "10088aed726d4d9a62c239bb25496fcac3038cc92fbc986983a08c8a6d717dec",
-      "review_sheet": "42c0a57c5f9cc08d77ae5285375688c117e2a371fbdd4faa5c530e356c2b4bf3"
+      "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
+      "ai_setup_share_sheet": "10088aed726d4d9a62c239bb25496fcac3038cc92fbc986983a08c8a6d717dec"
     }
   }
 }

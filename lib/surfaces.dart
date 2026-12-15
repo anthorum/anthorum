@@ -40,6 +40,7 @@ enum Surface {
   moreNamespace(SurfacePlace.more, 'Convert namespace'),
   moreSharePdf(SurfacePlace.more, 'Share as PDF'),
   moreBuildPdf(SurfacePlace.more, 'Build PDF', 'research'),
+  moreNewDocument(SurfacePlace.more, 'New document', 'research'),
   moreDeletePage(SurfacePlace.more, 'Delete page…'),
   moreGraph(SurfacePlace.more, 'Graph'),
   moreDigitisation(SurfacePlace.more, 'Digitisation', 'scan'),
