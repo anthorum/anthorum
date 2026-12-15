@@ -102,7 +102,7 @@ results = out / "flows-results.json"
 rows = json.loads(results.read_text()) if results.exists() else []
 crawl.adb("shell", "am", "force-stop", "dev.mobile.maestro")  # its driver blocks uiautomator
 for f in sorted((HERE / persona).glob(f"{prefix}*.yaml")):
-    head, steps = yaml.safe_load_all(f.read_text())
+    head, steps = yaml.safe_load_all(f.read_text(encoding="utf-8"))
     assert head["appId"] == crawl.PKG
     crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(3)
