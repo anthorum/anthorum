@@ -8,6 +8,7 @@ import '../constants.dart';
 import '../ds/app_section.dart';
 import '../ds/app_sheet.dart';
 import '../ds/app_tile.dart';
+import '../loading.dart';
 import '../snack.dart';
 
 /// Tags offered on every device even before one is used.
@@ -84,7 +85,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     if (data == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Sync overview')),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Center(child: LoadingIndicator()),
       );
     }
     final tags = data.tags;
