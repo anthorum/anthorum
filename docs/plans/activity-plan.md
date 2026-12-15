@@ -3532,6 +3532,7 @@ Andre: "lets improve our logo in figcraft + add a note about name, meanings." Th
 - [ ] LG.6 phone check after the next build: launcher icon, themed icon, round mask
 - [x] LG.7 variant matrix (2026-12-15, Andre: legs running right to left, kneed legs, hollow head, bigger gap): frames `logo_legs_matrix_{light,dark}` (Alternatives 40/41), 12 variants A1-F2 (E, F: B and D with the hollow head in the accent colour), head at the exact centre; shipped icon unchanged
 - [x] LG.7b family tree frames `logo_legs_tree_{light,dark}` (Alternatives 42/43): from the shipped icon (head 6% low) to Centred, then A1, then one change per step to A2-F2
+- [x] LG.7c G1/G2 (2026-12-15, Andre: head circle thicker than the legs, both directions): E with a 12.5 accent ring (legs 9.5), in matrix row G and the tree under E1
 - [ ] LG.8 Andre picks a variant (or keeps Three muses); then redraw `app_icon_*` and re-run `app_icon.py`
 
 ## Notes from other tools show up live (2026-12-14)
