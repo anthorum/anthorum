@@ -471,7 +471,7 @@ Future<void> showFamilyPath(
 
 /// The focus person's card outline: the primary colour, 2 px.
 ShapeBorder familyFocusOutline(BuildContext context) => RoundedRectangleBorder(
-  borderRadius: BorderRadius.circular(12),
+  borderRadius: BorderRadius.circular(kRadiusMedium),
   side: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
 );
 
