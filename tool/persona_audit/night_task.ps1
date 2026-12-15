@@ -16,17 +16,20 @@
 #   $BeforeNight = { }                          # optional: pause jobs that swap Studio's model
 #   $AfterNight  = { }                          # and bring them back (also runs at the end time)
 #   $Sdk     = "$HOME\Android\Sdk"
+#   $Vault   = "/sdcard/Documents/TyLogPersonaVault"   # seed vault on the emulator, reset before each persona
 #
 # The task: keeps the PC awake while it runs (this process only, no power settings changed), starts
-# the model server (if one is configured) and the emulator if they are not up, pauses
-# jobs that would swap the Studio model ($BeforeNight), then runs night.py, which skips everything
-# already finished. After a crash it simply starts again; once the night's end time is past,
+# the model server (if one is configured), pauses jobs that would swap the Studio model
+# ($BeforeNight), then runs night.py, which starts the emulator and skips everything already
+# finished; at the end the emulator and that server are stopped and the jobs restored.
+# After a crash it simply starts again; once the night's end time is past,
 # night.py restores the font scale and exits at once.
 param([switch]$Install)
 $ErrorActionPreference = "Continue"
 $Repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Config = Join-Path (Split-Path $Repo) "night-config.ps1"
 . $Config
+Set-Location $Repo
 
 if ($Install) {
     $action = New-ScheduledTaskAction -Execute "powershell.exe" `
@@ -59,12 +62,22 @@ if (Test-Path $State) {
     }
 }
 
+# The log-on trigger also fires in the daytime: only a night already begun goes on then.
+$now = (Get-Date).TimeOfDay
+if (-not (Test-Path $State) -and $now -ge [timespan]$Until -and $now -lt [timespan]"21:00") {
+    Say "daytime, no night to continue"
+    if ($AfterNight) { & $AfterNight }
+    exit 0
+}
+
 Add-Type -Namespace Win -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
 [Win.Power]::SetThreadExecutionState(0x80000001) | Out-Null   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
 
 $adb = Join-Path $Sdk "platform-tools\adb.exe"
 $env:PATH += ";" + (Join-Path $Sdk "platform-tools")
 $env:ADB = $adb
+$env:ANDROID_HOME = $Sdk
+$env:PYTHONUTF8 = "1"
 if (-not $LlmUrl) { $LlmUrl = "http://127.0.0.1:8888/v1" }
 $env:TYLOG_LLM_URL = $LlmUrl
 if ($LlmModel) { $env:TYLOG_LLM_MODEL = $LlmModel }
@@ -80,20 +93,18 @@ if ($QwenCmd -and -not (LlmUp)) {
 }
 if ($BeforeNight) { Say "pausing other model jobs"; & $BeforeNight }
 
-if (-not ((& $adb devices) -match "^$Serial\s+device")) {
-    Say "starting emulator $Avd"
-    Start-Process -FilePath (Join-Path $Sdk "emulator\emulator.exe") -ArgumentList "-avd $Avd -no-snapshot-save -no-boot-anim" -WindowStyle Minimized
-    & $adb -s $Serial wait-for-device
-    for ($i = 0; $i -lt 120 -and ((& $adb -s $Serial shell getprop sys.boot_completed) -ne "1"); $i++) { Start-Sleep 5 }
-    Start-Sleep 20
-}
-
+$nightArgs = @($Serial, $Out, "--until", $Until)
+if ($Avd) { $nightArgs += @("--avd", $Avd) }
+if ($Vault) { $nightArgs += @("--vault", $Vault) }
 for ($try = 1; $try -le 20; $try++) {
     Say "night.py try $try"
-    & uv run --no-project --with pyyaml python tool/persona_audit/night.py $Serial $Out --until $Until *>> $Log
+    & uv run --no-project --with pyyaml python tool/persona_audit/night.py @nightArgs *>> $Log
     if ($LASTEXITCODE -eq 0) { Say "night run finished"; break }
     Say "night.py exited $LASTEXITCODE; again in 60 s"
     Start-Sleep 60
 }
+if ($Avd) { & $adb -s $Serial emu kill | Out-Null }
+$server = (Get-NetTCPConnection -LocalPort $u.Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
+if ($QwenCmd -and $server -and (Get-Process -Id $server).Path -eq $QwenCmd) { Stop-Process -Id $server; Say "model server stopped" }
 if ($AfterNight) { Say "restoring other model jobs"; & $AfterNight }
 [Win.Power]::SetThreadExecutionState(0x80000000) | Out-Null
