@@ -84,8 +84,15 @@ class TyLogReadView extends StatefulWidget {
     this.foldScope,
     this.revealRange,
     this.onRevealPosition,
+    this.annotations = const [],
+    this.selectionActions = const [],
   });
 
+  /// Review annotations drawn as highlights where they still anchor.
+  final List<Annotation> annotations;
+
+  /// Extra selection-menu entries (Highlight, Comment, ...).
+  final List<ReadSelectionAction> selectionActions;
   final Widget Function(String source)? taskBuilder;
   final String? foldScope;
   final TextRange? revealRange;
@@ -101,6 +108,11 @@ class TyLogReadView extends StatefulWidget {
 
 class _TyLogReadViewState extends State<TyLogReadView> {
   final _textKey = GlobalKey();
+  final _selectionNotifier = SelectionListenerNotifier();
+  String _selectedText = '';
+
+  /// The visible text this view draws; annotation offsets count in it.
+  String get visibleText => controller.document.visibleText;
   late final TyLogEditingController controller = TyLogEditingController(
     source: widget.source,
     onSourceChanged: (_) {},
@@ -121,8 +133,42 @@ class _TyLogReadViewState extends State<TyLogReadView> {
 
   @override
   void dispose() {
+    _selectionNotifier.dispose();
     controller.dispose();
     super.dispose();
+  }
+
+  Widget _contextMenu(BuildContext context, SelectableRegionState state) {
+    final range = _selectionNotifier.registered
+        ? _selectionNotifier.selection.range
+        : null;
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: state.contextMenuAnchors,
+      buttonItems: [
+        ...state.contextMenuButtonItems,
+        for (final action in widget.selectionActions)
+          ContextMenuButtonItem(
+            label: action.label,
+            onPressed: () {
+              final located = locateReadSelection(
+                visibleText,
+                _selectedText,
+                range == null
+                    ? null
+                    : range.startOffset < range.endOffset
+                    ? range.startOffset
+                    : range.endOffset,
+              );
+              state.hideToolbar();
+              if (located == null) {
+                showSnack(context, 'Select plain text, without links or chips');
+                return;
+              }
+              action.onSelected(located);
+            },
+          ),
+      ],
+    );
   }
 
   @override
@@ -133,12 +179,23 @@ class _TyLogReadViewState extends State<TyLogReadView> {
     builder: (context, constraints) {
       controller.imageContentWidth = constraints.maxWidth;
       Widget child() => Text.rich(
-        controller.readTextSpan(
-          context,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.55),
-          tappable: widget.onAtomTap != null,
-          taskBuilder: widget.taskBuilder,
-          revealRange: widget.revealRange,
+        applyReadMarks(
+          controller.readTextSpan(
+            context,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyLarge?.copyWith(height: 1.55),
+            tappable: widget.onAtomTap != null,
+            taskBuilder: widget.taskBuilder,
+            revealRange: widget.revealRange,
+          ),
+          widget.annotations.isEmpty
+              ? const []
+              : annotationMarks(
+                  visibleText,
+                  widget.annotations,
+                  Theme.of(context).brightness,
+                ),
         ),
         key: _textKey,
       );
@@ -166,7 +223,18 @@ class _TyLogReadViewState extends State<TyLogReadView> {
                   listenable: store,
                   builder: (context, _) => child(),
                 );
-          return SelectionArea(child: content);
+          if (widget.selectionActions.isEmpty) {
+            return SelectionArea(child: content);
+          }
+          return SelectionArea(
+            onSelectionChanged: (selected) =>
+                _selectedText = selected?.plainText ?? '',
+            contextMenuBuilder: _contextMenu,
+            child: SelectionListener(
+              selectionNotifier: _selectionNotifier,
+              child: content,
+            ),
+          );
         },
       );
     },

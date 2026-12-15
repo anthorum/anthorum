@@ -382,3 +382,147 @@ class _TaskStripFlow extends FlowDelegate {
   @override
   bool shouldRepaint(_TaskStripFlow oldDelegate) => true;
 }
+
+/// A coloured background over visible-text offsets [start, end) of a read
+/// view (a chip counts one character, as in `visibleText`): an annotation's
+/// highlight.
+class ReadMark {
+  const ReadMark(this.start, this.end, this.color, {this.id});
+
+  final int start, end;
+  final Color color;
+
+  /// The annotation it draws, for taps and tests.
+  final String? id;
+}
+
+/// [root] with each [marks] range painted as a background. Children that are
+/// not plain leaf text keep their own look and only advance the offset.
+TextSpan applyReadMarks(TextSpan root, List<ReadMark> marks) {
+  if (marks.isEmpty) return root;
+  final sorted = [...marks]..sort((a, b) => a.start.compareTo(b.start));
+  Color? colorAt(int offset) {
+    Color? found;
+    for (final mark in sorted) {
+      if (mark.start > offset) break;
+      if (offset < mark.end) found = mark.color;
+    }
+    return found;
+  }
+
+  final out = <InlineSpan>[];
+  var pos = 0;
+  for (final child in root.children ?? const <InlineSpan>[]) {
+    if (child is! TextSpan || child.children != null) {
+      out.add(child);
+      pos += child is TextSpan
+          ? child.toPlainText(includeSemanticsLabels: false).length
+          : 1;
+      continue;
+    }
+    final text = child.text ?? '';
+    var runStart = 0;
+    for (var i = 1; i <= text.length; i++) {
+      final boundary =
+          i == text.length || colorAt(pos + i) != colorAt(pos + i - 1);
+      if (!boundary) continue;
+      final color = colorAt(pos + runStart);
+      out.add(
+        color == null && runStart == 0 && i == text.length
+            ? child
+            : TextSpan(
+                text: text.substring(runStart, i),
+                style: color == null
+                    ? child.style
+                    : (child.style ?? const TextStyle()).copyWith(
+                        backgroundColor: color,
+                      ),
+                recognizer: child.recognizer,
+              ),
+      );
+      runStart = i;
+    }
+    pos += text.length;
+  }
+  return TextSpan(style: root.style, children: out);
+}
+
+/// A selection in a read view: [start]..[end] in its visible text.
+class ReadSelection {
+  const ReadSelection({
+    required this.visibleText,
+    required this.start,
+    required this.end,
+  });
+
+  final String visibleText;
+  final int start, end;
+  String get quote => visibleText.substring(start, end);
+}
+
+/// One extra entry of a read view's selection menu.
+class ReadSelectionAction {
+  const ReadSelectionAction(this.label, this.onSelected);
+
+  final String label;
+  final void Function(ReadSelection selection) onSelected;
+}
+
+/// Where [selected] sits in [visible]: the occurrence nearest [approxStart]
+/// (the selection's offset counting chip text, so never before the real
+/// one), or null when the text crosses a chip and cannot be found.
+ReadSelection? locateReadSelection(
+  String visible,
+  String selected,
+  int? approxStart,
+) {
+  final quote = selected.trim();
+  if (quote.isEmpty) return null;
+  int? best;
+  var from = 0;
+  while (true) {
+    final found = visible.indexOf(quote, from);
+    if (found < 0) break;
+    if (best == null ||
+        (approxStart != null &&
+            (found - approxStart).abs() < (best - approxStart).abs())) {
+      best = found;
+    }
+    from = found + 1;
+  }
+  if (best == null) return null;
+  return ReadSelection(
+    visibleText: visible,
+    start: best,
+    end: best + quote.length,
+  );
+}
+
+/// Highlights for [annotations] that still anchor in [visible]: own
+/// highlights yellow, comments blue, tags green, entity links pink;
+/// resolved ones are not drawn.
+List<ReadMark> annotationMarks(
+  String visible,
+  List<Annotation> annotations,
+  Brightness brightness,
+) => [
+  for (final a in annotations)
+    if (!a.resolved)
+      if (anchorAnnotation(visible, a) case final at?)
+        ReadMark(
+          at.start,
+          at.end,
+          _highlightColor(switch (a.kind) {
+            AnnotationKind.highlight => switch (a.color) {
+              'green' => kHighlightGreen,
+              'blue' => kHighlightBlue,
+              'pink' => kHighlightPink,
+              _ => kHighlightYellow,
+            },
+            AnnotationKind.comment => kHighlightBlue,
+            AnnotationKind.tag => kHighlightGreen,
+            AnnotationKind.entity => kHighlightPink,
+          }, brightness),
+          id: a.id,
+        ),
+];

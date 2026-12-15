@@ -3668,8 +3668,10 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault is the archive; deliverables and shares are anthologies; other material lives in spaces the vault mounts. Owner's choices 2026-12-15: family tree data in its own space; group spaces sync over every transport, picked per member (P2P and offline file need no account); supervisor feedback comes back as a review package. Owner asked (12:20) to build the review tools first, so the professor can give feedback.
 
 - [x] RT.1 core: annotations (`annotations.dart`: quote/prefix/suffix anchoring, review notes `notes/reviews/`, `mine/reviews/` in shared spaces) and `.tylogreview` (`review_package.dart`, CLI `review-build`, `review-open`), tests `packages/tylog_core/test/annotations_test.dart`
-- [ ] RT.2 app: reading mode selection bar Highlight / Comment / Tag / Entity on notes, chapters and shared notes; highlights drawn from review notes; FigCraft frames (light, dark)
-- [ ] RT.3 Tag (own note header, or annotation on chapters and shared notes) and Entity (new person, place, organisation or concept note named after the selection)
+- [x] RT.2 app: reading mode selection menu Highlight / Comment / Tag / Entity on notes, chapters and shared notes (`lib/app_mobile/review_flow.dart`, `lib/review/review_store.dart`); annotations drawn as backgrounds where they still anchor (`applyReadMarks`, `annotationMarks`); tests `test/review_tools_test.dart`. ReadingMode is still unframed in FigCraft (it was before; framing it is RT.6)
+- [x] RT.3 Tag (annotation with `#tylog.tag`, so the tag finds the review note) and Entity (pick an entity or create one named after the selection)
+- [ ] RT.3b Tag on own headered notes also adds the tag to the note's header
+- [ ] RT.6 FigCraft frames for ReadingMode with highlights and the selection menu (light, dark), then move it to `framed`
 - [ ] RT.4 review layer: reviewer's notes beside the text, Resolve, Make task; Shares: Send review back, Open review
 - [ ] RT.5 `mine/` notes of shared spaces are not a note root yet, so a recipient's own notes are not indexed; make `mine/` searchable in shared spaces
 - [ ] DV.1 Documents record (schema 2 of `typst-projects.json`): several per project, template, style, bibliography, deadline
