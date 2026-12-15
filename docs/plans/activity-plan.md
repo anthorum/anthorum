@@ -3563,7 +3563,7 @@ Choices: recipients view read-only and add their own notes (`mine/`); file and l
 - [x] SH.4 package format: schema 2 `kind: share` manifest, parser and validation in `tylog_core` (`share.dart`, `test/share_test.dart`)
 - [x] SH.5 exporter in `tylog_core`: share record, selection rules, link cutting, field drop, living rule, board cards outside the share dropped, deterministic ZIP; CLI `tylog share-build` / `share-open`
 - [ ] SH.6 Share settings + "What leaves" preview screens (FigCraft frames light/dark, screen tests)
-- [ ] SH.7 encryption: age X25519 to paired devices + passphrase; key exchange during pairing
+- [ ] SH.7 encryption: core done (`age.dart`, interop with rage checked both ways, `test/age_test.dart` opens a rage-made file; `lockSharePackage`, `readShareFile`, generated passphrases, CLI); left: device age key in the keystore and its exchange during pairing
 - [ ] SH.8 importer: core `installShare` done (safe updates, `mine/` untouched, older versions refused); app: shared space vault under "Shared with me", read-only bar, safe updates, `mine/` notes
 - [ ] SH.9 open-with: Android intent filter, desktop file association
 - [ ] SH.10 recipient comments under `mine/` survive updates

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
+import 'age.dart';
 import 'board.dart' show boardPath;
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
@@ -856,4 +857,45 @@ Future<ShareInstallResult> installShare(
     keptEdited: kept..sort(),
     previousVersion: previous?.version,
   );
+}
+
+/// Locks a package for paired devices' age [recipients], or with
+/// [passphrase] (age allows one or the other).
+Future<Uint8List> lockSharePackage(
+  Uint8List zip, {
+  List<String> recipients = const [],
+  String? passphrase,
+  Random? random,
+}) => ageEncrypt(
+  zip,
+  recipients: recipients,
+  passphrase: passphrase,
+  random: random,
+);
+
+/// Reads a `.tylogshare` file, unlocking it first when it is an age file.
+/// Throws [AgeNoMatch] when the identities or passphrase do not open it.
+Future<SharePackageContents> readShareFile(
+  Uint8List bytes, {
+  List<AgeIdentity> identities = const [],
+  String? passphrase,
+}) async => parseSharePackage(
+  isAgeFile(bytes)
+      ? await ageDecrypt(bytes, identities: identities, passphrase: passphrase)
+      : bytes,
+);
+
+const _passphraseLetters = 'abcdefghijkmnpqrstuvwxyz'; // no l, o
+
+/// A passphrase easy to read aloud: five groups of four letters (about 90
+/// bits), for example `kebu-trax-mipo-dwen-safy`.
+String generateSharePassphrase({Random? random}) {
+  final rng = random ?? Random.secure();
+  return [
+    for (var g = 0; g < 5; g++)
+      [
+        for (var i = 0; i < 4; i++)
+          _passphraseLetters[rng.nextInt(_passphraseLetters.length)],
+      ].join(),
+  ].join('-');
 }

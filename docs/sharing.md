@@ -1,6 +1,6 @@
 # Sharing: shares and `.tylogshare` packages
 
-**Status: phase 1 in progress (2026-12-14).** Core (record, exporter, package parser, shared-space install) is in `packages/tylog_core/lib/src/share.dart`, with CLI `tylog share-build <vault> <id> <out.tylogshare>` and `tylog share-open <file> <space-dir>`; app screens, encryption and P2P follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
+**Status: phase 1 in progress (2026-12-14).** Core (record, exporter, package parser, shared-space install) is in `packages/tylog_core/lib/src/share.dart`, with CLI `tylog share-build <vault> <id> <out.tylogshare> [--recipient age1…] [--passphrase P]` (with the password checkbox on and no recipient, a passphrase is generated and printed) and `tylog share-open <file> <space-dir> [--identity FILE] [--passphrase P]`; app screens and P2P follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
 
 A **share** is a named selection of vault content that other people open in TyLog: the family tree for relatives, a board, a project, class materials. The owner keeps one share record; TyLog builds a package from it and delivers it as a file, over P2P, or (later) through Nextcloud. Recipients get a separate read-only space and can add their own notes beside the shared ones.
 
@@ -83,11 +83,11 @@ Opening a package creates or updates a **shared space**: its own vault in the ap
 
 ## Encryption
 
-Packages with `password: true` are [age](https://age-encryption.org/v1) files around the ZIP:
+Packages with `password: true` are [age](https://age-encryption.org/v1) files around the ZIP (`packages/tylog_core/lib/src/age.dart`, TyLog's own implementation of age's X25519 and scrypt recipients; files open with the official `age`/`rage` tools and the other way round):
 
-- Recipients whose device is paired over P2P: encrypted to that device's age X25519 recipient, exchanged during pairing. Nothing to type.
-- Anyone else: an age passphrase (scrypt) the owner tells them; the app shows it once and can generate a word passphrase.
-- Both at once is allowed (one file opens for paired devices and with the passphrase).
+- All recipients paired over P2P: encrypted to those devices' age X25519 recipients (`age1…`), exchanged during pairing. Nothing to type.
+- Anyone else: an age passphrase (scrypt, work factor 2^15 so a phone opens it in a second or two). TyLog generates one that is easy to read aloud (`kebu-trax-mipo-dwen-safy`, about 90 bits) and shows it once.
+- age allows a passphrase only on its own, so one file is either for paired devices or for a passphrase; a share sent to both kinds of recipient makes one file of each.
 
 The identity (private key) stays in the OS keystore, never in a vault or package.
 

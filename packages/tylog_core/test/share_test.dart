@@ -437,6 +437,35 @@ void main() {
     });
   });
 
+  test(
+    'locked packages open for paired devices or with the passphrase',
+    () async {
+      final (storage, index) = await _vault();
+      final zip = (await _build(storage, index)).zip;
+      final device = await AgeIdentity.generate(random: Random(5));
+      final locked = await lockSharePackage(
+        zip,
+        recipients: [device.recipient],
+      );
+      expect(isAgeFile(locked), isTrue);
+      expect(
+        (await readShareFile(locked, identities: [device])).id,
+        'family-tree',
+      );
+      expect(() => readShareFile(locked), throwsA(isA<AgeNoMatch>()));
+
+      final phrase = generateSharePassphrase(random: Random(6));
+      expect(phrase, matches(RegExp(r'^([a-z]{4}-){4}[a-z]{4}$')));
+      final withPhrase = await lockSharePackage(zip, passphrase: phrase);
+      expect(
+        (await readShareFile(withPhrase, passphrase: phrase)).files,
+        hasLength(6),
+      );
+      // An unlocked package still reads.
+      expect((await readShareFile(zip)).id, 'family-tree');
+    },
+  );
+
   test('owner id is created once', () async {
     final storage = LocalVaultStorage(await _dir('share-owner-'));
     final a = await ensureShareOwnerId(storage, random: Random(1));
