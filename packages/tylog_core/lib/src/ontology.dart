@@ -446,6 +446,10 @@ class Ontology {
   ];
   static final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}');
 
+  /// A year or a month alone (ISO 8601 reduced precision): often all that is
+  /// known of a birth, a death or an old document.
+  static final _partialDate = RegExp(r'^\d{4}(-(0[1-9]|1[0-2]))?$');
+
   /// Facet violations of one note's [properties]; empty when it conforms.
   /// [kindOf] gives the kind of the note an entity reference resolves to, or
   /// null when it does not resolve.
@@ -474,6 +478,7 @@ class Ontology {
         } else if (type == 'number' && num.tryParse(value) == null) {
           violations.add('"$key": "$value" is not a number');
         } else if (type == 'date' &&
+            !_partialDate.hasMatch(value) &&
             !(_isoDate.hasMatch(value) && DateTime.tryParse(value) != null)) {
           violations.add('"$key": "$value" is not a date (YYYY-MM-DD)');
         } else if (type == 'entity' && range is String) {

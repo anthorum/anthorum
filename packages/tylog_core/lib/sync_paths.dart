@@ -25,6 +25,8 @@ bool isSyncableVaultPath(String path) =>
       'projects/',
       'articles/',
       'screenshots/',
+      // Event notes made from calendar classes (calendar_feeds.dart).
+      'events/',
       'assets/',
       'outputs/',
       // Digitisation's text notes (scan_archive.dart); photos and records are in assets/.
