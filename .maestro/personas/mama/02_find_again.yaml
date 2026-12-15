@@ -10,8 +10,8 @@ tags: [persona, mama]
 - tapOn: "Search"                       # tap 1
 - inputText: "Tea"                      # typing is not a tap
 - extendedWaitUntil:
-    visible: "(?s).*Tea with Lena.*"
+    visible: "(?s).*text, [0-9]+ hits?.*" # the row shows the date and the hit count, not the line
     timeout: 10000
 - takeScreenshot: mama_02_search_hit
-- tapOn: "(?s).*Tea with Lena.*"        # tap 2: opens the day
+- tapOn: "(?s).*text, [0-9]+ hits?.*"   # tap 2: opens the day
 - assertVisible: "(?s).*Tea with Lena by the sea.*"

@@ -408,6 +408,13 @@ project's `.typ` files (labels the files define, comments and raw text left
 out) against the BibTeX keys of the Document's bibliography; missing keys
 show after the build (`checkProjectCitations`, `lib/thesis/project_build.dart`).
 
+The Document page (More → Document, DV.4) reads only: chapters are the main
+file's `#include` lines in order, then `.typ` files under a `chapters` folder
+it does not include; words leave out code lines, comments, raw blocks, labels
+and references (`typstWordCount`); the Inbox is every line of a daily page
+with `#tylog.tag("<slug of the name>")` or `#tylog.tag("<root folder>")`.
+Code: `packages/tylog_core/lib/src/document_status.dart`.
+
 Inside a root, a `.typ` file with a TyLog header is a normal note (paper pages
 are). A `.typ` file without a header is a project file: indexed with an id from
 its relative path, title from its first `= heading` or the file stem, kind

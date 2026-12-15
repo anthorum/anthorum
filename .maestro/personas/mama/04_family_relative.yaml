@@ -12,7 +12,7 @@ tags: [persona, mama]
 - inputText: "Ines"
 - tapOn: "(?s)Ines Moreau.*"
 - extendedWaitUntil:
-    visible: "Ines Moreau"
+    visible: "(?s)Ines Moreau.*"
     timeout: 10000
 - takeScreenshot: mama_04_person
 - tapOn:
@@ -20,7 +20,7 @@ tags: [persona, mama]
 - inputText: "She sang at the wedding"
 - hideKeyboard
 - assertVisible: "(?s).*She sang at the wedding.*"
-- tapOn: "(?s)More.*"
+- tapOn: "More"                         # the page's own menu, not the bottom tab
 - tapOn: "Family tree"
 - takeScreenshot: mama_04_tree
 - assertVisible: "(?s).*Rosa Moreau.*"

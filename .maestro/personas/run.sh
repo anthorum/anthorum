@@ -4,7 +4,7 @@
 # Runs on the made-up seed vault only (test/personas/seed/README.md). Starts the app with adb
 # (Maestro's launchApp hangs on EMUI), every flow cold; only the .profiletest package is touched.
 set -u
-SERIAL=$1; OUT=$2; P=$3; PKG=org.tylog.tylog.profiletest
+SERIAL=$1; OUT=${2:A}; P=$3; PKG=org.tylog.tylog.profiletest
 ADB=(~/Library/Android/sdk/platform-tools/adb -s $SERIAL)
 export JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@17} MAESTRO_CLI_NO_ANALYTICS=1
 cd ${0:A:h}/$P; mkdir -p $OUT
