@@ -161,6 +161,12 @@
     ],
     "_RichCellDialog": [
       "db_typst_rich_cell"
+    ],
+    "SyncOverviewPage": [
+      "sync_overview_page"
+    ],
+    "SyncDeviceSheet": [
+      "sync_device_sheet"
     ]
   },
   "parts": {

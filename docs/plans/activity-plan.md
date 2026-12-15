@@ -3718,3 +3718,12 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.5 Maestro persona flows, first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/`
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
+
+## Sync overview (SO) (2026-12-15)
+
+User (15:34): a P2P manager like Syncthing: vaults and devices, what syncs and what does not, devices, a "family" tag.
+
+- [x] SO.1 Settings > Devices opens `SyncOverviewPage` (`lib/widgets/settings/sync_overview_page.dart`, model `lib/p2p/sync_overview.dart`): vaults with their devices, devices across vaults (node id is app-wide) with state, vaults they get and miss, last sync; device sheet with Sync now (open vault) and tags; tags app-wide in `vaults.json` `deviceTags`; tag filter row. Frames `sync_overview_page`, `sync_device_sheet` (light/dark)
+- [ ] SO.2 tag-based choices: give a tag a vault or a share once (pairing secrets are per vault today, so a tagged device still pairs once per vault)
+- [ ] SO.3 closed vaults: show a vault's peers as online/offline without opening it (needs the node running app-wide)
+
