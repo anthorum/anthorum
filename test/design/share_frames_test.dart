@@ -191,6 +191,8 @@ void main() {
             liveSource: "Ana's PC",
             onLive: () {},
             onSendScreenshots: () {},
+            sendNewScreenshots: true,
+            onSendNewScreenshotsChanged: (on) async => on,
           ),
         ),
       );

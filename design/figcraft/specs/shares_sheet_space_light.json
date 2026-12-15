@@ -58,6 +58,12 @@
           "lead": "add_photo_alternate_outlined",
           "title": "Send screenshots",
           "sub": "Ana's AI reads them, notes come back here"
+         },
+         {
+          "t": "switchrow",
+          "title": "Send new screenshots",
+          "sub": "By themselves, on Wi-Fi, when this space opens",
+          "on": true
          }
         ]
        }

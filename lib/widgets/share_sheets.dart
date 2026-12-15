@@ -25,6 +25,8 @@ class SharesSheet extends StatelessWidget {
     this.liveSource,
     this.onLive,
     this.onSendScreenshots,
+    this.sendNewScreenshots = false,
+    this.onSendNewScreenshotsChanged,
     this.liveDevices = const {},
   });
 
@@ -44,6 +46,13 @@ class SharesSheet extends StatelessWidget {
   /// Shared space on live updates: sends screenshots to the owner's AI
   /// (decision 0059). Hidden until live updates are joined.
   final VoidCallback? onSendScreenshots;
+
+  /// Android: new screenshots go to the owner's AI by themselves, on Wi-Fi,
+  /// whenever the space checks for updates (AIP.7b).
+  final bool sendNewScreenshots;
+
+  /// Returns the value that stuck (false when photo access was refused).
+  final Future<bool> Function(bool)? onSendNewScreenshotsChanged;
 
   /// Devices on live updates, by share id.
   final Map<String, int> liveDevices;
@@ -84,6 +93,11 @@ class SharesSheet extends StatelessWidget {
                 Navigator.pop(context);
                 onSendScreenshots?.call();
               },
+            ),
+          if (source != null && onSendNewScreenshotsChanged != null)
+            _SendNewSwitch(
+              value: sendNewScreenshots,
+              onChanged: onSendNewScreenshotsChanged!,
             ),
         ],
       );
@@ -545,5 +559,32 @@ class _JoinShareDialogState extends State<JoinShareDialog> {
       ),
       FilledButton(onPressed: _join, child: const Text('Join')),
     ],
+  );
+}
+
+/// Keeps its own state so the switch moves at once; the caller saves it.
+class _SendNewSwitch extends StatefulWidget {
+  const _SendNewSwitch({required this.value, required this.onChanged});
+  final bool value;
+  final Future<bool> Function(bool) onChanged;
+
+  @override
+  State<_SendNewSwitch> createState() => _SendNewSwitchState();
+}
+
+class _SendNewSwitchState extends State<_SendNewSwitch> {
+  late bool _on = widget.value;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    title: const Text('Send new screenshots'),
+    subtitle: const Text('By themselves, on Wi-Fi, when this space opens'),
+    value: _on,
+    onChanged: (value) async {
+      setState(() => _on = value);
+      final kept = await widget.onChanged(value);
+      if (mounted && kept != value) setState(() => _on = kept);
+    },
   );
 }

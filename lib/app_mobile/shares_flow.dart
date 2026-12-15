@@ -10,6 +10,9 @@ extension _SharesFlow on _HomeScreenState {
     final space = workspace.shareSpace;
     if (space != null) {
       final source = vaultRegistry?.active.shareSource;
+      const phone = ScreenshotsSource();
+      final autoSend = await readScreenshotsSend(v.storage);
+      if (!mounted) return;
       await showAppSheet<void>(
         context,
         builder: (context) => SharesSheet(
@@ -22,6 +25,10 @@ extension _SharesFlow on _HomeScreenState {
             source == null ? _joinLiveShare(space) : _checkLiveShare(),
           ),
           onSendScreenshots: () => unawaited(_sendShareScreenshots()),
+          sendNewScreenshots: autoSend.on,
+          onSendNewScreenshotsChanged: phone.available
+              ? (on) => _setSendNewScreenshots(v.storage, on)
+              : null,
         ),
       );
       return;
@@ -257,6 +264,17 @@ extension _SharesFlow on _HomeScreenState {
       return;
     }
     final fetched = await service.fetchShare(source);
+    if (fetched.status != LiveShareStatus.unavailable) {
+      // New phone screenshots, when the space sends them by itself.
+      try {
+        await sendNewScreenshots(
+          space: entry.storage,
+          send: (files) => service.sendShareDrops(source, files),
+        );
+      } catch (_) {
+        // The owner switched it off or went offline: the next check retries.
+      }
+    }
     // Notes the owner's AI finished from screenshots sent earlier.
     final read = fetched.status == LiveShareStatus.unavailable
         ? const <String>[]
@@ -322,6 +340,24 @@ extension _SharesFlow on _HomeScreenState {
       message = 'Could not reach ${source.name}: ${error.message}';
     }
     if (mounted) showSnack(context, message);
+  }
+
+  /// Shared space -> Send new screenshots: asks for photo access when turned
+  /// on, and starts from now so older screenshots never leave the phone.
+  Future<bool> _setSendNewScreenshots(VaultStorage space, bool on) async {
+    if (on && !await const ScreenshotsSource().requestAccess()) {
+      if (mounted) {
+        showSnack(context, 'TyLog needs photo access to send screenshots');
+      }
+      return false;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final old = await readScreenshotsSend(space);
+    await writeScreenshotsSend(
+      space,
+      ScreenshotsSend(on: on, since: on && !old.on ? now : old.since),
+    );
+    return on;
   }
 
   /// Vaults -> Open shared file: pick a `.tylogshare`, unlock it, install it

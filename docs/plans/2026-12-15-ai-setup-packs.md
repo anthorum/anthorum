@@ -53,8 +53,11 @@ so the work travels over that link instead:
    live updates are joined; it picks images and sends them. "Check for
    updates" also brings the finished notes into the space's
    `mine/screenshots/` (kept across share updates).
-5. Later: send new screenshots automatically (Android MediaStore, Wi-Fi
-   only), and audio transcription by the same route.
+5. Android: "Send new screenshots" in the same sheet sends, on Wi-Fi, every
+   screenshot added since it was turned on, each time the space checks for
+   updates (on opening it and by hand). Photo access is asked for when the
+   switch goes on; the mark lives in the space's `.tylog/screenshots-send.json`.
+6. Later: audio transcription by the same route.
 
 As built: the owner's switch is "Read their screenshots" in the share editor
 (`ai_help: ["screenshots"]` in `_system/shares/<id>.json`); the route is

@@ -3730,6 +3730,7 @@ Andre (15:02): share AI settings as a package too, so mama and papa get the fami
 - [x] AIP.5 owner: share editor "Read their screenshots" (`ai_help`), `PUT /tylog-drop/<share>/<file>` for that share's recipients only, images up to 20 MB, stored in `_system/drops/` and marked for sync (`test/share_spaces_test.dart`)
 - [x] AIP.6 `tool/drop_worker.py` reads `_system/drops/` with `tasks.screenshots` and this machine's key, writes notes to `_system/drops-out/`; `GET /tylog-drop/<share>/results` serves them (`tool/test_drop_worker.py`)
 - [x] AIP.7 recipient: shared space > Shares > Send screenshots (pick images); Check for updates brings finished notes into `mine/screenshots/`
-- [ ] AIP.7b recipient sends new screenshots by itself (Android MediaStore, Wi-Fi only); audio by the same route
+- [x] AIP.7b Android: shared space > Shares > Send new screenshots (asks for photo access, starts from that moment); each update check on Wi-Fi sends screenshots added since, 20 at a time (`ScreenshotsBridge.kt`, `lib/screenshots_auto_send.dart`, `test/screenshots_auto_send_test.dart`)
+- [ ] AIP.9 audio transcription for family by the same route
 - [ ] AIP.8 device check: parent Android + Andre's PC (drop_worker running), one screenshot end to end
 
