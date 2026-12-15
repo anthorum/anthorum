@@ -396,6 +396,8 @@ void main() {
     await tester.pump();
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(LocalVaultStorage(root!));
+    // Repo maps belong to the Developer extension (CX.3).
+    home.workspace.enabledExtensions.value = {'dev'};
     const source =
         '#show: tylog.note.with(id: "clip", title: "Demo PR", kind: "article", '
         'properties: ("url": "https://github.com/me/demo/pull/7",))\n\nText\n';
@@ -451,6 +453,8 @@ void main() {
     await tester.pump();
     final dynamic home = tester.state(find.byType(HomeScreen));
     home.workspace.vault = Vault.withStorage(LocalVaultStorage(root!));
+    // Repo maps belong to the Developer extension (CX.3).
+    home.workspace.enabledExtensions.value = {'dev'};
     const source =
         '#show: tylog.note.with(id: "plan", title: "Atlas plan", kind: "note")\n\n'
         'Read `lib/src/repo_map.dart:12` and docs/mcp.md first.\n';
@@ -2144,10 +2148,10 @@ void main() {
       tester
           .widgetList<ListTile>(find.byType(ListTile))
           .map((tile) => (tile.title as Text).data),
+      // AI shows only with the AI helpers extension on (CX.3).
       [
         'General',
         'Calendars',
-        'AI',
         'Sync and storage',
         'Extensions',
         'Maintenance',
@@ -2501,6 +2505,11 @@ void main() {
 
   testWidgets('Articles starts with Markdown batch import', (tester) async {
     await tester.pumpWidget(const TyLogApp());
+    await tester.pumpAndSettle();
+    // Articles belong to the Research extension (CX.3).
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.enabledExtensions.value = {'research'};
+    home.workspace.notifyListeners();
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Library').last);
@@ -3479,6 +3488,8 @@ void main() {
       await tester.pumpAndSettle();
       final dynamic home = tester.state(find.byType(HomeScreen));
       home.workspace.vault = vault;
+      // Articles belong to the Research extension (CX.3).
+      home.workspace.enabledExtensions.value = {'research'};
       home.workspace.index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
       home.workspace.notifyListeners();
       await tester.pump();

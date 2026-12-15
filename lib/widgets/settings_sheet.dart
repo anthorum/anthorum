@@ -13,6 +13,7 @@ import '../audio/processing_policy.dart';
 import 'constants.dart';
 import 'ds/app_search_field.dart';
 import 'settings/settings_catalog.dart';
+import '../surfaces.dart';
 
 /// Route name prefix of Settings and its pages ([_closeSettings] in the app).
 const kSettingsRoute = 'settings';
@@ -147,7 +148,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = settingsSearchEntries
+    final groups = _entries
         .where((entry) => !entry.path.contains('›'))
         .toList();
     final wide = MediaQuery.sizeOf(context).width >= 900;
@@ -175,12 +176,23 @@ class _SettingsSheetState extends State<SettingsSheet> {
     );
   }
 
+  /// Settings pages in this vault: the AI group shows only with the AI
+  /// helpers extension on (CX.3). Without a workspace (no vault) all show.
+  List<SettingsSearchEntry> get _entries {
+    final workspace = widget.workspace;
+    if (workspace == null || workspace.shows(Surface.settingsAi)) {
+      return settingsSearchEntries;
+    }
+    return [
+      for (final entry in settingsSearchEntries)
+        if (entry.path != 'AI' && !entry.path.startsWith('AI ›')) entry,
+    ];
+  }
+
   Widget _home(List<SettingsSearchEntry> groups, {bool wide = false}) {
     final entries = _query.trim().isEmpty
         ? groups
-        : settingsSearchEntries
-              .where((entry) => entry.matches(_query.trim()))
-              .toList();
+        : _entries.where((entry) => entry.matches(_query.trim())).toList();
     return Column(
       children: [
         Padding(

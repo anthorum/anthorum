@@ -53,6 +53,7 @@ extension _HomePanes on _HomeScreenState {
     githubClient: workspace.githubClient,
     boardDeviceId: vaultRegistry?.deviceId ?? 'unknown',
     onOpenColumns: _openBoardScreen,
+    showArticles: workspace.shows(Surface.libraryArticles),
     initialTab: _libraryTab,
     onTabChanged: (tab) => _libraryTab = tab,
     articleJobs: _articleJobs,
@@ -906,7 +907,10 @@ extension _HomePanes on _HomeScreenState {
             note: currentNote,
             columns: headerColumns,
             lockedReason: headerLock,
-            familyTree: v == null || index == null
+            familyTree:
+                v == null ||
+                    index == null ||
+                    !workspace.shows(Surface.entityFamilyTree)
                 ? null
                 : FamilyTreeHost(
                     storage: v.storage,
@@ -952,7 +956,10 @@ extension _HomePanes on _HomeScreenState {
                 ),
               );
             },
-            onOpenLoans: currentNote.kind == 'equipment' && index != null
+            onOpenLoans:
+                currentNote.kind == 'equipment' &&
+                    index != null &&
+                    workspace.shows(Surface.entityLoans)
                 ? () => showLoanSheet(
                     context,
                     title: '${currentNote.title}: loans',
@@ -982,22 +989,24 @@ extension _HomePanes on _HomeScreenState {
             onGithubChanged: (value) =>
                 _setNoteProperty(currentNote, 'github', value.trim()),
             onEditDetails: _editCurrentMetadata,
-            onFillInfo: () async {
-              try {
-                await workspace.requestFill(currentNote);
-                if (mounted) {
-                  showSnack(
-                    context,
-                    'Fill info requested. The draft appears in Incoming '
-                    'when the worker has run.',
-                  );
-                }
-              } catch (error) {
-                if (mounted) {
-                  showSnack(context, 'Could not request: $error');
-                }
-              }
-            },
+            onFillInfo: !workspace.shows(Surface.entityFillInfo)
+                ? null
+                : () async {
+                    try {
+                      await workspace.requestFill(currentNote);
+                      if (mounted) {
+                        showSnack(
+                          context,
+                          'Fill info requested. The draft appears in Incoming '
+                          'when the worker has run.',
+                        );
+                      }
+                    } catch (error) {
+                      if (mounted) {
+                        showSnack(context, 'Could not request: $error');
+                      }
+                    }
+                  },
             relationships: EntityRelationships(
               note: scanNote(currentNote.path, _currentSource()),
               index: index,
@@ -1158,7 +1167,9 @@ extension _HomePanes on _HomeScreenState {
         external.length +
         reviewCount +
         formatFixes.length;
-    final loans = index == null ? <TaskRef>[] : openLoanTasks(index!);
+    final loans = index == null || !workspace.shows(Surface.todayOutNow)
+        ? <TaskRef>[]
+        : openLoanTasks(index!);
     referenceTotal =
         (dailyReferences == null ? 0 : backlinks.length) +
         (loans.isEmpty ? 0 : 1);

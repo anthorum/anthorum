@@ -446,12 +446,6 @@
         "minH": 48
        },
        {
-        "t": "tile",
-        "lead": "build",
-        "title": "Build PDF",
-        "minH": 48
-       },
-       {
         "t": "section",
         "v": "Views"
        },

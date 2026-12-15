@@ -4,7 +4,7 @@ The bot finds news, writes short drafts and posts them to the Telegram channel. 
 
 ## Set up once
 
-1. Open Settings > Extensions > Built in and turn on **News desk**.
+1. Open Settings > Extensions and turn on **News desk**.
 2. Choose what Publish does, with the switch under it, **Publish posts at once**:
    - Off (default): Publish puts the draft in the bot's queue.
    - On: Publish posts to the channel straight away, with no undo.

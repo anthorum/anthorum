@@ -31,7 +31,8 @@ Map<String, Object?> _spec(String frame, Brightness brightness) =>
 void main() {
   for (final brightness in Brightness.values) {
     testWidgets('settings_extensions ${brightness.name} frame', (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
+      // Tall: the page lists seven extensions before Sources (CX.2).
+      tester.view.physicalSize = const Size(360, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       late Directory root;

@@ -119,6 +119,7 @@ void main() {
       );
       await installModule(storage, parsed, DateTime.utc(2026, 12, 11));
       await writeExtensionChoice(storage, 'olt', true);
+      await writeExtensionChoice(storage, 'dev', true);
       await storage.writeText(moduleRecordPath('my-portuguese'), '{}');
       final commands = await loadShortCommands(storage);
       expect(commands.map((c) => c.name), [
@@ -151,6 +152,7 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('short_commands_');
     addTearDown(() => dir.delete(recursive: true));
     await writeExtensionChoice(LocalVaultStorage(dir), 'olt', true);
+    await writeExtensionChoice(LocalVaultStorage(dir), 'dev', true);
     await LocalVaultStorage(
       dir,
     ).writeText(moduleRecordPath('my-portuguese'), '{}');
@@ -176,7 +178,8 @@ void main() {
     );
     var names = (await loadShortCommands(storage)).map((c) => c.name);
     expect(names, isNot(contains('loan')));
-    expect(names, contains('bug'));
+    // GitHub issue commands belong to Developer, off in a new vault (CX.3).
+    expect(names, isNot(contains('bug')));
     expect(await extensionEnabled(storage, 'olt'), isFalse);
     expect(await extensionEnabled(storage, 'github'), isTrue);
 
@@ -187,6 +190,12 @@ void main() {
 
     await writeExtensionChoice(storage, 'olt', false);
     expect(await readExtensionChoices(storage), {'olt': false});
+
+    await writeExtensionChoice(storage, 'dev', true);
+    expect(
+      (await loadShortCommands(storage)).map((c) => c.name),
+      contains('bug'),
+    );
     expect(
       (await loadShortCommands(storage)).map((c) => c.name),
       isNot(contains('loan')),

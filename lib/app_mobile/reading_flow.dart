@@ -192,7 +192,10 @@ extension _ReadingFlow on _HomeScreenState {
       if (recent.progress >= 0.98) continue; // finished — nothing to continue
       final note = notesByPath[recent.path];
       if (note == null) continue;
-      if (!continueReadingEligible(note)) continue;
+      if (!continueReadingEligible(note) ||
+          !workspace.shows(Surface.todayContinueReading)) {
+        continue;
+      }
       result.add((note, recent.progress));
       if (result.length == 8) break;
     }
