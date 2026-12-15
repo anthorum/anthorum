@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Added
+
+- News desk (Settings > Extensions > Built in, off by default): decide a news bot's drafts in TyLog. More > News desk opens its news items (By status board, To decide, All), More > Channels every channel the bot found (To review, By status, Sources, Monitored, Archive, Trial, By platform). Records a bot keeps are read-only; a record's peek has Publish, Queue, Skip, Duplicate and Error (typo, wrong place, other) for a draft, and status and roles (source, monitor, archive, competitor) for a channel. Each choice goes to the bot's outbox in the vault and shows "Waiting for the bot" until the bot applies it. Publish puts the draft in the bot's queue unless "Publish posts at once" is on.
+
 ## 0.38.9+215
 
 ### Fixed

@@ -8,6 +8,7 @@ import 'storage.dart';
 const optionalBuiltInExtensions = {
   'olt': 'OpenLabTwin',
   'scan': 'Digitisation',
+  'news': 'News desk',
 };
 
 /// Built-in commands that belong to a personal pack: they show only once the
