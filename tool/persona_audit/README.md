@@ -34,7 +34,7 @@ Loader and format checks: `test/personas/persona.dart`, `persona_files_test.dart
 | Layer | Where | Command |
 |---|---|---|
 | 1. Screens per persona | CI, every PR | `flutter test test/personas/` (`PERSONA_REPORT=<dir>` writes `findings-<id>.json`, `PERSONA_DEBUG=1` prints the widget that overflows) |
-| 2. Device journeys | P30 `.profiletest` via the Mac, on the made-up seed vault `test/personas/seed/` | `.maestro/personas/run.sh <serial> audit/<run> <persona-id>` runs `.maestro/personas/<id>/0*.yaml` cold, one journey per file; screenshots and logs stay in the gitignored `audit/<run>/` |
+| 2. Device journeys | P30 `.profiletest` via the Mac, on the made-up seed vault `test/personas/seed/` | `.maestro/personas/run.sh <serial> audit/<run> <persona-id>` runs `.maestro/personas/<id>/0*.yaml` cold, one journey per file; screenshots and logs stay in the gitignored `audit/<run>/`. Where the Maestro driver hangs (P30): `uv run --with pyyaml .maestro/personas/adb_run.py` with the same arguments plays the same files over adb and counts taps |
 | 3. Lens reviewers | Mac, Codex | `tool/persona_audit/dispatch.sh <run> <lens>` for each designer lens, `dispatch.sh <run> persona <id>` for each persona, then `tool/app_audit/merge.py <run> list|build` |
 
 Layer-1 notes: phones walk the bottom bar, desktop personas the side rail; touch platforms use 48 dp / 44 pt targets, desktop the WCAG 2.2 AA 24 px. The test font draws every glyph as a full em square, so an

@@ -3731,7 +3731,9 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.3 L1 journeys: mama, light student, professor (full student after CX.6)
 - [x] PT.4 designer auditor lenses + dispatch in `tool/persona_audit/` (Andre 13:32: here first, extract later); merge.py reads any `findings-*.json`
 - [ ] PT.3b fix P-001..P-008 (P-001, P-002, P-004 with CX.3; P-006 also breaks the stacked-rows rule)
-- [ ] PT.5 Maestro persona flows (2026-12-15: written, `.maestro/personas/` + made-up seed vault `test/personas/seed/`; not yet run on the P30), first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/` (2026-12-15: lens run done, `docs/audits/personas/2026-12-15-p30/report.md`, 26 findings, 4 sev-3; handed to the design-audit and core-vs-extensions threads. Open: Maestro journeys, dark theme, merge.py still writes the 2026-12-10 run's version/date)
+- [x] PT.5 Persona journeys and lens runs on the P30 `.profiletest` (2026-12-15): light lens run `docs/audits/personas/2026-12-15-p30/report.md` (F-001..F-026); journeys and dark theme `docs/audits/personas/2026-12-15-round3/report.md` (8 journeys: 5 pass, 1 misses its tap limit, 2 fail; J-001..J-007, D-001..D-007). Flows run over adb (`adb_run.py`), Maestro hangs on the P30
+- [ ] PT.5b fix J-001..J-007 and D-001..D-007 (first: J-001 due date in a line makes no task, J-002 New on Tasks makes a page, J-003 saved articles hidden without Research)
+- [ ] PT.5c `tool/app_audit/merge.py` writes the 2026-12-10 run's version and date into `findings.json`
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 
