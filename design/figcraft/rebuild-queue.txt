@@ -151,8 +151,8 @@ main_today_light.json	unstamped
 new_document_sheet_dark.json	missing
 new_document_sheet_light.json	missing
 news_peek_dark.json	unstamped
-news_peek_edit_dark.json	unstamped
-news_peek_edit_light.json	unstamped
+news_peek_edit_dark.json	missing
+news_peek_edit_light.json	missing
 news_peek_light.json	unstamped
 nextcloud_connect_dark.json	missing
 nextcloud_connect_light.json	missing
