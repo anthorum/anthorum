@@ -3,7 +3,7 @@
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
- "slot": 58,
+ "slot": 72,
  "top": [
   {
    "t": "appbar",
@@ -101,8 +101,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17846,
-      -17815
+      58,
+      89
      ]
     },
     {
@@ -112,8 +112,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17872,
-      -17848
+      32,
+      56
      ]
     },
     {
@@ -123,8 +123,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17849,
-      -17848
+      55,
+      56
      ]
     },
     {
@@ -134,8 +134,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17846,
-      -17831
+      58,
+      73
      ]
     },
     {
@@ -145,8 +145,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17849,
-      -17831
+      55,
+      73
      ]
     },
     {
@@ -156,8 +156,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17623,
-      -17848
+      281,
+      56
      ]
     },
     {
@@ -167,8 +167,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17599,
-      -17848
+      305,
+      56
      ]
     },
     {
@@ -178,8 +178,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17619,
-      -17831
+      285,
+      73
      ]
     },
     {
@@ -189,8 +189,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17580,
-      -17831
+      324,
+      73
      ]
     },
     {
@@ -200,8 +200,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17619,
-      -17831
+      285,
+      73
      ]
     },
     {
@@ -211,8 +211,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17599,
-      -17831
+      305,
+      73
      ]
     },
     {
@@ -222,8 +222,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17777,
-      -17848
+      127,
+      56
      ]
     },
     {
@@ -233,8 +233,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17754,
-      -17848
+      150,
+      56
      ]
     },
     {
@@ -244,8 +244,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17714,
-      -17831
+      190,
+      73
      ]
     },
     {
@@ -255,8 +255,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17799,
-      -17831
+      104,
+      73
      ]
     },
     {
@@ -266,8 +266,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17799,
-      -17831
+      104,
+      73
      ]
     },
     {
@@ -277,8 +277,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17754,
-      -17831
+      150,
+      73
      ]
     },
     {
@@ -288,8 +288,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17760,
-      -17815
+      144,
+      89
      ]
     },
     {
@@ -299,8 +299,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17737,
-      -17815
+      167,
+      89
      ]
     },
     {
@@ -310,8 +310,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17738,
-      -17798
+      166,
+      106
      ]
     },
     {
@@ -321,8 +321,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17714,
-      -17815
+      190,
+      89
      ]
     },
     {
@@ -332,8 +332,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17690,
-      -17815
+      214,
+      89
      ]
     },
     {
@@ -343,8 +343,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17690,
-      -17798
+      214,
+      106
      ]
     },
     {
@@ -354,8 +354,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17724,
-      -17881
+      180,
+      23
      ]
     },
     {
@@ -365,8 +365,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17623,
-      -17864
+      281,
+      40
      ]
     },
     {
@@ -376,8 +376,8 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      -17825,
-      -17864
+      79,
+      40
      ]
     },
     {
@@ -387,8 +387,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17825,
-      -17864
+      79,
+      40
      ]
     },
     {
@@ -398,8 +398,228 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -17724,
-      -17864
+      180,
+      40
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Reed Ann",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      42,
+      82
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Hart Bob",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      16,
+      49
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Hart Gus",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      269,
+      82
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Hart Iris",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      312,
+      49
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Reed Jane",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      111,
+      49
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Reed John",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      157,
+      49
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Park Kate",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      174,
+      82
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Park Leo",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      128,
+      82
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Moss Lily",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      198,
+      115
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Moss Max",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      221,
+      82
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Hart May",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      164,
+      16
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Park Mia",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      150,
+      115
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Hart Paul",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      265,
+      49
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Hart Rose",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      63,
+      49
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Hart Sam",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      308,
+      82
+     ],
+     "opacity": 0.3
+    },
+    {
+     "t": "box",
+     "name": "Card Reed Tom",
+     "w": 32,
+     "h": 14,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "small",
+     "abs": [
+      88,
+      82
      ]
     }
    ]

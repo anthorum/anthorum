@@ -3,7 +3,7 @@
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
- "slot": 56,
+ "slot": 70,
  "top": [
   {
    "t": "appbar",
@@ -66,8 +66,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -80440,
-      -79808
+      -440,
+      192
      ]
     },
     {
@@ -77,8 +77,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -80555,
-      -79955
+      -555,
+      45
      ]
     },
     {
@@ -88,8 +88,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -80451,
-      -79955
+      -451,
+      45
      ]
     },
     {
@@ -99,8 +99,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -80440,
-      -79882
+      -440,
+      118
      ]
     },
     {
@@ -110,8 +110,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -80451,
-      -79882
+      -451,
+      118
      ]
     },
     {
@@ -121,8 +121,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -79442,
-      -79955
+      558,
+      45
      ]
     },
     {
@@ -132,8 +132,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79338,
-      -79955
+      662,
+      45
      ]
     },
     {
@@ -143,8 +143,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79426,
-      -79882
+      574,
+      118
      ]
     },
     {
@@ -154,8 +154,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79250,
-      -79882
+      750,
+      118
      ]
     },
     {
@@ -165,8 +165,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -79426,
-      -79882
+      574,
+      118
      ]
     },
     {
@@ -176,8 +176,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -79338,
-      -79882
+      662,
+      118
      ]
     },
     {
@@ -187,8 +187,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -80133,
-      -79955
+      -133,
+      45
      ]
     },
     {
@@ -198,8 +198,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -80029,
-      -79955
+      -29,
+      45
      ]
     },
     {
@@ -209,8 +209,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79848,
-      -79882
+      152,
+      118
      ]
     },
     {
@@ -220,8 +220,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -80232,
-      -79882
+      -232,
+      118
      ]
     },
     {
@@ -231,8 +231,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -80232,
-      -79882
+      -232,
+      118
      ]
     },
     {
@@ -242,8 +242,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -80029,
-      -79882
+      -29,
+      118
      ]
     },
     {
@@ -253,8 +253,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -80056,
-      -79808
+      -56,
+      192
      ]
     },
     {
@@ -264,8 +264,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79952,
-      -79808
+      48,
+      192
      ]
     },
     {
@@ -275,8 +275,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79955,
-      -79734
+      45,
+      266
      ]
     },
     {
@@ -286,8 +286,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -79955,
-      -79734
+      45,
+      266
      ]
     },
     {
@@ -297,8 +297,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -79848,
-      -79808
+      152,
+      192
      ]
     },
     {
@@ -308,8 +308,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79744,
-      -79808
+      256,
+      192
      ]
     },
     {
@@ -319,8 +319,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79741,
-      -79734
+      259,
+      266
      ]
     },
     {
@@ -330,8 +330,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -79744,
-      -79734
+      256,
+      266
      ]
     },
     {
@@ -341,8 +341,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79894,
-      -80102
+      106,
+      -102
      ]
     },
     {
@@ -352,8 +352,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -79442,
-      -80029
+      558,
+      -29
      ]
     },
     {
@@ -363,8 +363,8 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -80347,
-      -80029
+      -347,
+      -29
      ]
     },
     {
@@ -374,8 +374,8 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -80347,
-      -80029
+      -347,
+      -29
      ]
     },
     {
@@ -385,8 +385,164 @@
      "h": 1,
      "bg": "outline",
      "abs": [
-      -79894,
-      -80029
+      106,
+      -29
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Reed John",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      3,
+      13
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Park Kate",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      80,
+      160
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Park Leo",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      -128,
+      160
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Moss Lily",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      187,
+      307
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Moss Max",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      288,
+      160
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Card Park Mia",
+     "w": 144,
+     "h": 64,
+     "bg": "surfaceContainerLow",
+     "border": "outlineVariant",
+     "radius": "medium",
+     "abs": [
+      -27,
+      307
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Reed John",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "fontSize": 11.2,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      11,
+      21
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Park Leo",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "fontSize": 11.2,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      -120,
+      168
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Park Kate",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "fontSize": 11.2,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      88,
+      168
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Moss Max",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "fontSize": 11.2,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      296,
+      168
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Park Mia",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "fontSize": 11.2,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      -19,
+      315
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Moss Lily",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "fontSize": 11.2,
+     "w": 128,
+     "maxLines": 1,
+     "abs": [
+      195,
+      315
      ]
     }
    ]
