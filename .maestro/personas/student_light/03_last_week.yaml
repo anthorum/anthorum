@@ -1,0 +1,16 @@
+# student_light / last_week: reach the 2026-12-14 note in 3 taps or fewer.
+appId: org.tylog.tylog.profiletest
+name: student_light_03_last_week
+tags: [persona, student_light]
+---
+- extendedWaitUntil:
+    visible: "(?s).*Tab 1 of [0-9].*"
+    timeout: 20000
+- tapOn: "(?s)Journal.*Tab 2 of [0-9]"  # tap 1
+- takeScreenshot: student_light_03_journal
+- scrollUntilVisible:
+    element: "(?s).*Walked to the market.*"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "(?s).*Walked to the market.*" # tap 2
+- assertVisible: "(?s).*Call Ines about Sunday.*"
