@@ -73,6 +73,7 @@ Future<(ScanArchive, ScanCollection, ScanRecord)> _vault(Directory root) async {
   await archive.review(
     reviewed,
     fields: {'name': 'Ana Example', 'out_on': '2026-03-10'},
+    read: {'name': 'Ana Exmple', 'out_on': '2026-03-10'},
   );
   clock = DateTime(2026, 12, 14, 18, 30);
   final read = await archive.addScan(

@@ -39,6 +39,19 @@
      ]
     },
     {
+     "t": "text",
+     "name": "Accuracy",
+     "v": "Reader right on 50% of fields (1 checked) \u00b7 0 with no fix \u00b7 most fixed: name",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "pad": [
+      0,
+      "s16",
+      "s8",
+      "s16"
+     ]
+    },
+    {
      "t": "tile",
      "name": "Scan",
      "lead": "image",
