@@ -59,17 +59,17 @@ try:
                 d = out / f"r{rnd}-f{font}" / p
                 run(py + [str(ROOT / ".maestro/personas/adb_run.py"), serial, str(d), p])
                 shots = sorted((d / "shots").glob("*.png"))
-                (d / "audit_set.txt").write_text("".join(f"shots/{s.name}\n" for s in shots))
-                for lens in LENSES:
-                    run(py + [str(ROOT / "tool/persona_audit/local_review.py"), str(d), lens])
-                run(py + [str(ROOT / "tool/persona_audit/local_review.py"), str(d), "persona", p])
+                (d / "audit_set.txt").write_text("".join(f"shots/{s.name}\n" for s in shots), encoding="utf-8")
+                review = py + [str(ROOT / "tool/persona_audit/local_review.py"), str(d)]
+                incomplete = sum(run(review + a).returncode != 0
+                                 for a in [[lens] for lens in LENSES] + [["persona", p]])
                 flows = json.loads((d / "flows-results.json").read_text()) if (d / "flows-results.json").exists() else []
                 n = sum(len(json.loads(f.read_text(encoding="utf-8"))) for f in d.glob("findings-*.json"))
                 summary.append(f"| {rnd} | {font} | {p} | "
-                               f"{sum(r['result'] == 'pass' for r in flows)}/{len(flows)} | {n} |")
+                               f"{sum(r['result'] == 'pass' for r in flows)}/{len(flows)} | {n} | {incomplete}/{len(LENSES) + 1} |")
                 (out / "night.md").write_text(
-                    "# Persona night run\n\n| Round | Font | Persona | Journeys passed | Findings (raw) |\n"
-                    "|---|---|---|---|---|\n" + "\n".join(summary) + "\n", encoding="utf-8")
+                    "# Persona night run\n\n| Round | Font | Persona | Journeys passed | Findings (raw) | Reviews incomplete |\n"
+                    "|---|---|---|---|---|---|\n" + "\n".join(summary) + "\n", encoding="utf-8")
         if end is None or dt.datetime.now() >= end:
             break
 finally:

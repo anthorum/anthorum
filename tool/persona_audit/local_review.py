@@ -13,9 +13,10 @@ quant, tool/championship/2026-12-11-qwen4-vision-speed.md on the Studio); --text
 TYLOG_LLM_VISION=0) sends the element list alone, for a text model.
 
 Server: TYLOG_LLM_URL (default http://localhost:8888/v1), model TYLOG_LLM_MODEL (default
-unsloth/Qwen4-35B-A3B-GGUF if the server lists it, else its first model), key TYLOG_LLM_KEY, else TYLOG_KEY_STUDIO, ~/.unsloth_key,
+unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S if the server lists it, else any Qwen 4, else its first model), key TYLOG_LLM_KEY, else TYLOG_KEY_STUDIO, ~/.unsloth_key,
 ~/.tylog/keys.json {"studio": ...}. DP_SCALE: pixels per dp (P30: 3).
-Writes <run-dir>/findings-<lens or persona-id>.json for tool/app_audit/merge.py.
+Writes <run-dir>/findings-<lens or persona-id>.json for tool/app_audit/merge.py. A screen whose
+reply was cut off or unreadable is named on stderr and makes the exit code 1.
 """
 import base64, json, os, re, sys, time, urllib.request
 from pathlib import Path
@@ -73,11 +74,9 @@ def screen_text(hierarchy: Path, scale: float) -> str:
 
 
 def json_array(text: str):
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
-    try:
-        return json.loads(text[text.index("["): text.rindex("]") + 1])
-    except ValueError:
-        return []
+    """The findings array; ValueError when the reply holds none, so it never counts as "no findings"."""
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+    return json.loads(text[text.index("["): text.rindex("]") + 1])
 
 
 def main():
@@ -89,15 +88,17 @@ def main():
     model = os.environ.get("TYLOG_LLM_MODEL")
     if not model:
         listed = [m["id"] for m in call(f"{base}/models", None, 60)["data"]]
-        model = next((m for m in listed if "qwen4" in m.lower()), listed[0])
+        qwen4 = [m for m in listed if "qwen4" in m.lower()]
+        # the tested 1-bit quant fits the 16 GB GPU; the bare name loads whichever quant is the default
+        model = next((m for m in qwen4 if m.endswith("UD-IQ1_S")), (qwen4 or listed)[0])
     scale = float(os.environ.get("DP_SCALE", "3"))
     guide = (LENSES / f"{lens}.md").read_text(encoding="utf-8")
     scale_text = (LENSES / "heuristics.md").read_text(encoding="utf-8").split("|")[0]
     who = ""
     if lens == "persona":
         who = "\nThe persona file:\n" + (ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8")
-    screens = [l.strip() for l in (run / "audit_set.txt").read_text().splitlines() if l.strip()]
-    findings, started = [], time.time()
+    screens = [l.strip() for l in (run / "audit_set.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
+    findings, failed, started = [], [], time.time()
     for shot in screens:  # one screen per request: small prompts suit a local model
         name = Path(shot).stem
         hier = run / "hierarchy" / f"{name}.json"
@@ -112,16 +113,22 @@ def main():
         if vision and png.is_file():
             user.append({"type": "image_url", "image_url": {
                 "url": "data:image/png;base64," + base64.b64encode(png.read_bytes()).decode()}})
-        payload = {"model": model, "temperature": 0.2, "max_tokens": 2000, "messages": [
+        payload = {"model": model, "temperature": 0.2, "max_tokens": 4000,
+                   # thinking can spend the whole budget and leave an empty answer
+                   "enable_thinking": False, "chat_template_kwargs": {"enable_thinking": False}, "messages": [
             {"role": "system", "content": f"You are a UX/UI auditor. Lens:\n{guide}\n{scale_text}{who}\n"
                                           "Your findings are hypotheses for a person to confirm."},
             {"role": "user", "content": user if vision else user[0]["text"]}]}
         try:
-            reply = call(f"{base}/chat/completions", payload)["choices"][0]["message"]["content"]
+            choice = call(f"{base}/chat/completions", payload)["choices"][0]
+            if choice.get("finish_reason") == "length":
+                raise ValueError("reply cut off at max_tokens")
+            found = json_array(choice["message"].get("content"))
         except Exception as error:  # a slow or failed screen must not end a night run
-            print(f"{name}: {error}", file=sys.stderr)
+            print(f"{name}: NOT REVIEWED: {error}", file=sys.stderr)
+            failed.append(name)
             continue
-        for f in json_array(reply):
+        for f in found:
             if isinstance(f, dict):
                 f.setdefault("screen", name)
                 f.setdefault("screenshot", shot)
@@ -130,6 +137,8 @@ def main():
     out = run / f"findings-{persona or lens}.json"
     out.write_text(json.dumps(findings, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {out} ({len(findings)} findings, {model}, {time.time() - started:.0f} s)")
+    if failed:
+        sys.exit(f"{len(failed)} of {len(screens)} screens not reviewed: {', '.join(failed)}")
 
 
 if __name__ == "__main__":
