@@ -300,6 +300,11 @@ void main() {
       markTestSkipped('TYLOG_ENGINE is not set');
       return;
     }
+    expect(
+      File(Platform.environment['TYLOG_ENGINE']!).existsSync(),
+      isTrue,
+      reason: 'TYLOG_ENGINE must point at a built tylog-engine',
+    );
     final typed = <(String, Map<String, Object?>)>[];
     final real = TylogLanguageServer(
       notify: (m, p) => typed.add((m, p)),
