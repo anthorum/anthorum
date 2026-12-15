@@ -2,6 +2,9 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <string>
+#include <vector>
+
 #include "flutter_window.h"
 #include "utils.h"
 
@@ -12,6 +15,27 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // start brings the running window forward instead.
   ::CreateMutexW(nullptr, TRUE, L"Local\\TyLog.SingleInstance");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    // A double-clicked .tylogshare while TyLog runs: hand the path to the
+    // running app through its open inbox (lib/open_requests.dart).
+    std::vector<std::string> arguments = GetCommandLineArguments();
+    wchar_t local[MAX_PATH];
+    DWORD length = ::GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
+    if (!arguments.empty() && length > 0 && length < MAX_PATH) {
+      std::wstring folder = std::wstring(local) + L"\\TyLog";
+      ::CreateDirectoryW(folder.c_str(), nullptr);
+      folder += L"\\open-inbox";
+      ::CreateDirectoryW(folder.c_str(), nullptr);
+      std::wstring file = folder + L"\\" +
+                          std::to_wstring(::GetTickCount64()) + L".txt";
+      HANDLE handle = ::CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr,
+                                    CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+      if (handle != INVALID_HANDLE_VALUE) {
+        DWORD written = 0;
+        ::WriteFile(handle, arguments[0].data(),
+                    static_cast<DWORD>(arguments[0].size()), &written, nullptr);
+        ::CloseHandle(handle);
+      }
+    }
     HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"TyLog");
     if (existing) {
       if (::IsIconic(existing)) ::ShowWindow(existing, SW_RESTORE);

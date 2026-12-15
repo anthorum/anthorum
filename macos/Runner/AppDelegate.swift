@@ -4,6 +4,16 @@ import FlutterMacOS
 @main
 class AppDelegate: FlutterAppDelegate {
   private var statusItem: NSStatusItem?
+  /// Files Finder asked TyLog to open (a double-clicked .tylogshare), kept
+  /// until Dart drains them over `org.tylog.tylog/open` (lib/open_requests.dart).
+  private var pendingOpenFiles: [String] = []
+  private var openChannel: FlutterMethodChannel?
+
+  override func application(_ sender: NSApplication, openFiles filenames: [String]) {
+    pendingOpenFiles.append(contentsOf: filenames)
+    openChannel?.invokeMethod("filesAvailable", arguments: nil)
+    sender.reply(toOpenOrPrint: .success)
+  }
 
   // Flutter 3.47 routes this through System.requestAppExit and retries after
   // Dart returns exit. Keep its asynchronous .terminateCancel mechanism;
@@ -39,6 +49,19 @@ class AppDelegate: FlutterAppDelegate {
       NSMenuItem(title: "Quit TyLog", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     item.menu = menu
     statusItem = item
+    if let controller = mainFlutterWindow?.contentViewController as? FlutterViewController {
+      let channel = FlutterMethodChannel(
+        name: "org.tylog.tylog/open", binaryMessenger: controller.engine.binaryMessenger)
+      channel.setMethodCallHandler { [weak self] call, result in
+        guard call.method == "pendingFiles", let self = self else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        result(self.pendingOpenFiles)
+        self.pendingOpenFiles.removeAll()
+      }
+      openChannel = channel
+    }
     super.applicationDidFinishLaunching(notification)
   }
 

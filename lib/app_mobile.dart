@@ -247,6 +247,7 @@ import 'widgets/idea_hub.dart';
 import 'widgets/vaults_sheet.dart';
 import 'widgets/share_sheets.dart';
 import 'share_spaces.dart';
+import 'open_requests.dart';
 import 'p2p/live_share.dart' show LiveShareStatus, readLivePackage;
 import 'package:tylog_core/tylog_core.dart'
     show
@@ -987,6 +988,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _showProcessingQueued() =>
       showProcessingQueued(context, () => unawaited(_showProcessing()));
 
+  StreamSubscription<void>? _openRequests;
+
+  /// Files the OS asked TyLog to open (a double-clicked `.tylogshare`).
+  Future<void> _handleOpenRequests() async {
+    if (vaultRegistry == null || vault == null || !mounted) return;
+    for (final path in OpenRequests.instance.take()) {
+      try {
+        final bytes = await File(path).readAsBytes();
+        if (!mounted) return;
+        if (looksLikeShareFile(path, bytes)) {
+          await _openSharedBytes(bytes);
+        } else {
+          showSnack(context, 'TyLog opens .tylogshare files only');
+        }
+      } on FileSystemException catch (error) {
+        if (mounted) showSnack(context, 'Could not open: ${error.message}');
+      }
+    }
+  }
+
   Future<void> _handlePendingShares() async {
     if (_handlingShare || vault == null || !mounted) return;
     _handlingShare = true;
@@ -1257,11 +1278,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _shareChannel.setMethodCallHandler((call) async {
       if (call.method == 'shareAvailable') await _handlePendingShares();
     });
+    _openRequests = OpenRequests.instance.changes.listen(
+      (_) => unawaited(_handleOpenRequests()),
+    );
     unawaited(
       (widget.startup ?? _open)().then((_) async {
         await _refreshArticleJobs();
         if (Platform.isAndroid) await _handlePendingShares();
         if (Platform.isAndroid) unawaited(_autoCheckAndroidUpdate());
+        await _handleOpenRequests();
       }),
     );
     if (Platform.isAndroid) {
@@ -1296,6 +1321,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _captureFocus.dispose();
     _plainHistoryRevision.dispose();
     _shareChannel.setMethodCallHandler(null);
+    unawaited(_openRequests?.cancel());
     _previewDebounceTimer?.cancel();
     _semanticRefreshTimer?.cancel();
     _semantic?.dispose();
