@@ -43,7 +43,7 @@
      "c": [
       {
        "t": "text",
-       "v": "The ",
+       "v": "The\u00a0",
        "style": "bodyLarge",
        "w": "hug"
       },
@@ -55,13 +55,13 @@
       },
       {
        "t": "text",
-       "v": " keeps ",
+       "v": "\u00a0keeps\u00a0",
        "style": "bodyLarge",
        "w": "hug"
       },
       {
        "t": "mark",
-       "v": "every note as it was ",
+       "v": "every\u00a0note\u00a0as\u00a0it\u00a0was\u00a0",
        "tone": "yellow",
        "name": "Highlight"
       }
@@ -79,7 +79,7 @@
       },
       {
        "t": "text",
-       "v": " An ",
+       "v": "\u00a0An\u00a0",
        "style": "bodyLarge",
        "w": "hug"
       },
@@ -91,7 +91,7 @@
       },
       {
        "t": "text",
-       "v": " selects and orders",
+       "v": "\u00a0selects\u00a0and\u00a0orders",
        "style": "bodyLarge",
        "w": "hug"
       }
@@ -103,19 +103,7 @@
      "c": [
       {
        "t": "text",
-       "v": "notes for one ",
-       "style": "bodyLarge",
-       "w": "hug"
-      },
-      {
-       "t": "mark",
-       "v": "reader",
-       "tone": "selection",
-       "name": "Selection"
-      },
-      {
-       "t": "text",
-       "v": ".",
+       "v": "notes\u00a0for\u00a0one\u00a0reader.",
        "style": "bodyLarge",
        "w": "hug"
       }
@@ -131,7 +119,7 @@
      "c": [
       {
        "t": "text",
-       "v": "The ",
+       "v": "The\u00a0",
        "style": "bodyLarge",
        "w": "hug"
       },
@@ -143,7 +131,19 @@
       },
       {
        "t": "text",
-       "v": " reads the chapter and",
+       "v": "\u00a0reads\u00a0the\u00a0",
+       "style": "bodyLarge",
+       "w": "hug"
+      },
+      {
+       "t": "mark",
+       "v": "chapter",
+       "tone": "selection",
+       "name": "Selection"
+      },
+      {
+       "t": "text",
+       "v": "\u00a0and",
        "style": "bodyLarge",
        "w": "hug"
       }
@@ -155,7 +155,7 @@
      "c": [
       {
        "t": "text",
-       "v": "leaves comments beside it, never inside it.",
+       "v": "leaves\u00a0comments\u00a0beside\u00a0it,\u00a0never\u00a0inside\u00a0it.",
        "style": "bodyLarge",
        "w": "hug"
       }
@@ -177,8 +177,8 @@
    }
   },
   {
-   "x": 8,
-   "y": 212,
+   "x": 36,
+   "y": 232,
    "node": {
     "t": "row",
     "name": "Selection menu",
@@ -186,13 +186,14 @@
     "radius": "full",
     "pad": [
      0,
-     "s8",
+     "s4",
      0,
      "s16"
     ],
-    "gap": "s4",
+    "gap": "s16",
     "cross": "center",
     "h": 48,
+    "w": "hug",
     "c": [
      {
       "t": "text",
@@ -221,8 +222,8 @@
    }
   },
   {
-   "x": 102,
-   "y": 284,
+   "x": 189,
+   "y": 306,
    "node": {
     "t": "box",
     "bg": "primary",
@@ -233,8 +234,8 @@
    }
   },
   {
-   "x": 172,
-   "y": 284,
+   "x": 268,
+   "y": 306,
    "node": {
     "t": "box",
     "bg": "primary",
