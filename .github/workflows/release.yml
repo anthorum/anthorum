@@ -152,12 +152,23 @@ jobs:
           Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath dist/payload.zip
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*(\S+)').Matches[0].Groups[1].Value
           python tool/windows_launcher/pack.py tool/windows_launcher/target/release/tylog-windows-launcher.exe dist/payload.zip $version dist/TyLog-windows.exe
+      # The command-line tool (MCP server, `tylog show`, maintenance), as on macOS.
+      - name: Build and package Windows x64 CLI
+        shell: bash
+        run: |
+          mkdir -p tylog-cli
+          (cd packages/tylog_core && dart pub get && dart compile exe bin/tylog.dart -o ../../tylog-cli/tylog.exe)
+          cp -R typst tylog-cli/typst
+          (cd tylog-cli && 7z a -tzip ../dist/tylog-cli-windows-x64.zip . > /dev/null)
+          (cd dist && sha256sum tylog-cli-windows-x64.zip > tylog-cli-windows-x64.zip.sha256)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tylog-windows
           path: |
             dist/TyLog-windows.exe
             dist/TyLog-windows.exe.sha256
+            dist/tylog-cli-windows-x64.zip
+            dist/tylog-cli-windows-x64.zip.sha256
 
   apple:
     runs-on: macos-15
@@ -269,3 +280,7 @@ jobs:
             dist/tylog-cli-macos-arm64.tar.gz.sha256
             dist/TyLog-windows.exe
             dist/TyLog-windows.exe.sha256
+            dist/tylog-cli-windows-x64.zip
+            dist/tylog-cli-windows-x64.zip.sha256
+            dist/tylog-cli-linux-x64.tar.gz
+            dist/tylog-cli-linux-x64.tar.gz.sha256
