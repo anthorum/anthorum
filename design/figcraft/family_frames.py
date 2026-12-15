@@ -97,19 +97,18 @@ def canvas(render, names=True):
         w, h = c.get("w", 240) * z, c.get("h", 120) * z
         if x + w < 0 or x > width or y + h < 0 or y > CANVAS_H:
             continue
-        if c.get("extra", {}).get("role") == "year":
+        if c.get("role") == "year":  # BoardCard.toJson writes extra keys on the card itself
             texts.append((y, x, {"t": "text", "v": c["text"], "style": "labelSmall", "color": "onSurfaceVariant",
                                  "abs": [round(x), round(y)]}))
             continue
         if c["type"] != "person":
             continue
-        extra = c.get("extra", {})
         box = {"t": "box", "name": f"Card {render['titles'].get(c['id'], c['id'])}", "w": round(w), "h": round(h),
-               "bg": "surfaceContainerLow", "border": "primary" if extra.get("focus") else "outlineVariant",
+               "bg": "surfaceContainerLow", "border": "primary" if c.get("focus") else "outlineVariant",
                "radius": "medium" if readable else "small", "abs": [round(x), round(y)]}
-        if extra.get("focus"):
+        if c.get("focus"):
             box["borderW"] = 2
-        if extra.get("faded"):
+        if c.get("faded"):
             box["opacity"] = 0.3
         nodes.append(box)
         if readable:

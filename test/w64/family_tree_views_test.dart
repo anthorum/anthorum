@@ -170,8 +170,8 @@ void main() {
         'board': board.toJson(),
         'titles': {for (final p in _people) p.$1: p.$2},
         'zoom': m.storage[0],
-        'tx': m.storage[12] - 50000 * m.storage[0] + canvas.left,
-        'ty': m.storage[13] - 50000 * m.storage[0] + canvas.top,
+        'tx': m.storage[12] + 50000 * m.storage[0] + canvas.left,
+        'ty': m.storage[13] + 50000 * m.storage[0] + canvas.top,
         'canvas': [canvas.left, canvas.top, canvas.width, canvas.height],
       }),
     );
