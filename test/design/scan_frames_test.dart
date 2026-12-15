@@ -286,5 +286,44 @@ void main() {
       _expectFrame(tester, 'scan_review_desktop', brightness);
       await finish(tester);
     });
+
+    testWidgets('scan_review_desktop_stacked ${brightness.name} frame', (
+      tester,
+    ) async {
+      await pump(tester, brightness, const SizedBox());
+      tester.view.physicalSize = const Size(1280, 1400);
+      PictureSplitLayout.set(
+        const PictureSplitLayout(stacked: true),
+        save: false,
+      );
+      addTearDown(
+        () => PictureSplitLayout.set(const PictureSplitLayout(), save: false),
+      );
+      final scans = (await tester.runAsync(() => archive.scans(forms.id)))!;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tyLogTheme(brightness),
+          home: ScanReviewScreen(
+            archive: archive,
+            collection: forms,
+            record: read,
+            scans: scans,
+          ),
+        ),
+      );
+      await _settle(
+        tester,
+        () => find.text('2026-03-11').evaluate().isNotEmpty,
+      );
+      expect(find.byTooltip('Previous scan (Alt+Left)'), findsOneWidget);
+      expect(find.byTooltip('Page beside the text'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Ana Example'),
+        'Ana Exemplo',
+      );
+      await tester.pump();
+      _expectFrame(tester, 'scan_review_desktop_stacked', brightness);
+      await finish(tester);
+    });
   }
 }

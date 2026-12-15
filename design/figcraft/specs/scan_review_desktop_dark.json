@@ -33,11 +33,21 @@
    "h": "fill",
    "c": [
     {
-     "t": "box",
+     "t": "col",
      "name": "Flat page",
      "bg": "surfaceContainerHighest",
-     "w": 511,
-     "h": "fill"
+     "w": 512,
+     "h": "fill",
+     "pad": "s8",
+     "cross": "end",
+     "c": [
+      {
+       "t": "iconbtn",
+       "name": "Layout switch",
+       "v": "splitscreen",
+       "bg": "secondaryContainer"
+      }
+     ]
     },
     {
      "t": "box",

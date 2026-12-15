@@ -1,0 +1,121 @@
+{
+ "name": "Review scan desktop stacked \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "size": "desktop-tall",
+ "source": "lib/scan/scan_screens.dart",
+ "slot": 88,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "batch01/GOPR1912.JPG",
+   "leading": "arrow_back",
+   "trail": [
+    {
+     "t": "iconbtn",
+     "v": "chevron_left"
+    },
+    {
+     "t": "iconbtn",
+     "v": "chevron_right"
+    },
+    {
+     "t": "iconbtn",
+     "v": "contrast"
+    },
+    {
+     "t": "iconbtn",
+     "v": "block"
+    },
+    {
+     "t": "iconbtn",
+     "v": "check"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Page and fields",
+   "w": "fill",
+   "c": [
+    {
+     "t": "col",
+     "name": "Flat page",
+     "bg": "surfaceContainerHighest",
+     "w": "fill",
+     "h": 560,
+     "pad": "s8",
+     "cross": "end",
+     "c": [
+      {
+       "t": "iconbtn",
+       "name": "Layout switch",
+       "v": "view_sidebar_outlined",
+       "bg": "secondaryContainer"
+      }
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Divider",
+     "bg": "outlineVariant",
+     "w": "fill",
+     "h": 1
+    },
+    {
+     "t": "col",
+     "name": "Fields",
+     "w": "fill",
+     "pad": "s16",
+     "gap": "s12",
+     "c": [
+      {
+       "t": "text",
+       "v": "Read, check it",
+       "style": "bodySmall"
+      },
+      {
+       "t": "input",
+       "label": "Taken on (YYYY-MM-DD)",
+       "v": "2026-03-10"
+      },
+      {
+       "t": "input",
+       "label": "Returned on (YYYY-MM-DD)",
+       "v": "2026-03-11"
+      },
+      {
+       "t": "input",
+       "label": "Name",
+       "v": "Ana Exemplo"
+      },
+      {
+       "t": "text",
+       "v": "Corrected"
+      },
+      {
+       "t": "input",
+       "label": "Student number"
+      },
+      {
+       "t": "input",
+       "label": "Course or project"
+      },
+      {
+       "t": "input",
+       "label": "Items, one per line (2 \u00d7 Arduino)",
+       "v": "2 \u00d7 Arduino Uno"
+      },
+      {
+       "t": "input",
+       "label": "Notes"
+      }
+     ],
+     "h": "hug"
+    }
+   ]
+  }
+ ]
+}

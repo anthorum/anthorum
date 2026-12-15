@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:tylog_core/tylog_core.dart';
 import 'package:tylog_scan/tylog_scan.dart';
@@ -371,6 +372,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           collection: widget.collection,
           record: record,
           queue: _toCheck(after),
+          scans: scans,
         ),
       ),
     );
@@ -839,11 +841,15 @@ class ScanReviewScreen extends StatefulWidget {
     required this.collection,
     required this.record,
     this.queue = const [],
+    this.scans = const [],
   });
 
   final ScanArchive archive;
   final ScanCollection collection;
   final ScanRecord record;
+
+  /// The collection's scans in list order, for Prev and Next.
+  final List<ScanRecord> scans;
 
   /// Scans to check after this one: Mark reviewed and Skip show the next
   /// in place (black and white stays on).
@@ -964,6 +970,13 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   }
 
   Future<void> _load() async {
+    // Read it again: a scan met earlier may have been reviewed since.
+    final fresh = await widget.archive.scan(
+      this.record.collection,
+      this.record.id,
+    );
+    if (!mounted) return;
+    if (fresh != null && fresh.id == this.record.id) this.record = fresh;
     final record = this.record;
     final reading = await widget.archive.reading(record);
     Uint8List? page;
@@ -1052,13 +1065,37 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
 
   /// Shows the next scan to check in place, or goes back to the list.
   void _next() {
+    _queue.removeWhere((s) => s.id == record.id);
     if (_queue.isEmpty) {
       Navigator.pop(context);
       return;
     }
-    _forget(record.id);
+    _show(_queue.removeAt(0));
+  }
+
+  /// The scan [step] places away in the collection list, or null at an end.
+  ScanRecord? _neighbour(int step) {
+    final scans = widget.scans;
+    final i = scans.indexWhere((s) => s.id == record.id);
+    final j = i + step;
+    return i < 0 || j < 0 || j >= scans.length ? null : scans[j];
+  }
+
+  /// Prev and Next: move through the collection without marking anything.
+  void _browse(int step) {
+    final to = _neighbour(step);
+    if (to == null || _saving) return;
+    _queue.removeWhere((s) => s.id == to.id);
+    _show(to);
+  }
+
+  void _show(ScanRecord to) {
+    final keep = _queue.isEmpty ? null : _queue.first.id;
+    for (final id in List.of(_blackAndWhite.keys)) {
+      if (id != to.id && id != keep) _forget(id);
+    }
     setState(() {
-      record = _queue.removeAt(0);
+      record = to;
       _filtered = null;
       _read = null;
       _confidence = const {};
@@ -1203,11 +1240,33 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () =>
+          _browse(-1),
+      const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () =>
+          _browse(1),
+    },
+    child: Focus(autofocus: true, child: _scaffold(context)),
+  );
+
+  Widget _scaffold(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(scanTitle(record)),
         actions: [
+          if (widget.scans.length > 1) ...[
+            IconButton(
+              tooltip: 'Previous scan (Alt+Left)',
+              icon: const Icon(Icons.chevron_left),
+              onPressed: _neighbour(-1) == null ? null : () => _browse(-1),
+            ),
+            IconButton(
+              tooltip: 'Next scan (Alt+Right)',
+              icon: const Icon(Icons.chevron_right),
+              onPressed: _neighbour(1) == null ? null : () => _browse(1),
+            ),
+          ],
           IconButton(
             tooltip: 'Black and white',
             isSelected: _filter,

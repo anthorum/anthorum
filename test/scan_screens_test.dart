@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tylog/scan/scan_screens.dart';
+import 'package:tylog/widgets/picture_split.dart';
 import 'package:tylog_core/tylog_core.dart';
 import 'package:tylog_scan/tylog_scan.dart' show RgbaImage, encodeJpeg;
 
@@ -216,6 +218,92 @@ void main() {
       findsNothing,
       reason: 'empty reader fields are not counted',
     );
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => deleteTempDir(root));
+  });
+
+  testWidgets('Prev, Next, Alt+arrows; the split switches and drags', (
+    tester,
+  ) async {
+    late Directory root;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(
+      () => PictureSplitLayout.set(const PictureSplitLayout(), save: false),
+    );
+    final page = encodeJpeg(RgbaImage(Uint8List(32 * 32 * 4), 32, 32));
+    var clock = DateTime(2026, 12, 15, 10);
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-browse');
+      archive = ScanArchive(
+        LocalVaultStorage(Directory('${root.path}/vault')),
+        clock: () => clock,
+      );
+      forms = await archive.createCollection('Forms');
+      for (final source in ['a.jpg', 'b.jpg', 'c.jpg']) {
+        clock = clock.subtract(const Duration(minutes: 1));
+        await archive.addScan(
+          forms,
+          original: page,
+          page: page,
+          source: source,
+        );
+      }
+    });
+    Future<void> settle(bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Finder title(String text) => find.widgetWithText(AppBar, text);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CollectionScreen(archive: archive, collection: forms),
+      ),
+    );
+    await settle(() => find.text('b.jpg').evaluate().isNotEmpty);
+    await tester.tap(find.text('b.jpg'));
+    await settle(() => title('b.jpg').evaluate().isNotEmpty);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await settle(() => title('c.jpg').evaluate().isNotEmpty);
+    expect(title('c.jpg'), findsOneWidget);
+    final next = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.chevron_right),
+    );
+    expect(next.onPressed, isNull, reason: 'last scan');
+
+    await tester.tap(find.byTooltip('Previous scan (Alt+Left)'));
+    await settle(() => title('b.jpg').evaluate().isNotEmpty);
+    await tester.tap(find.byTooltip('Previous scan (Alt+Left)'));
+    await settle(() => title('a.jpg').evaluate().isNotEmpty);
+    expect(title('a.jpg'), findsOneWidget);
+
+    await settle(
+      () => find.byTooltip('Page above the text').evaluate().isNotEmpty,
+    );
+    await tester.tap(find.byTooltip('Page above the text'));
+    await tester.pump();
+    expect(PictureSplitLayout.current.value.stacked, isTrue);
+    expect(find.byTooltip('Page beside the text'), findsOneWidget);
+    final before = PictureSplitLayout.current.value.share;
+    await tester.drag(
+      find.byKey(const ValueKey('picture-split-divider')),
+      const Offset(0, 100),
+    );
+    await tester.pump();
+    expect(PictureSplitLayout.current.value.share, greaterThan(before));
+
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => deleteTempDir(root));
   });

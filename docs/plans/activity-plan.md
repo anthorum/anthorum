@@ -3555,6 +3555,7 @@ Andre: phone scanning with paper detection and distortion correction, a B/W cont
 - [x] DS.10 PC watch reader (tylog-form-ocr PR 2), DS.12 send to openlabtwin (openlabtwin PR 6)
 - [ ] DS.11 import of the 113 photos, DS.13 accuracy table
 - [x] DS.16 review on the PC (Andre 2026-12-15: no counts, B/W took minutes in a debug build, no zoom, wants correction statistics, screenshot layout): counts line and Check next on the collection (Mark reviewed/Skip move to the next scan in place); B/W decoded by the platform at 2400 px and filtered off the UI isolate, no Dart JPEG round trip, cached per scan, next scan's made ahead, progress text; zoom by wheel, pinch, double click; on a wide window page left and fields right (`PictureSplit`, shared with the screenshot view, new frame `scan_review_desktop`); fields that differ from the reader's show Corrected and are stored as `corrections` in scan.json, the collection shows the reader's accuracy (feeds DS.13)
+- [x] DS.17 (Andre 2026-12-15 15:20) layout switch on the picture (side by side or stacked) and a draggable divider, remembered per device in `picture_split.json` (screenshot view too); Prev/Next scan in the review header (Alt+Left/Right) without marking; new frame `scan_review_desktop_stacked`. Swipe on the phone left out: it fights the page's pan and zoom
 
 ## Family tree views: focus, left to right, years, filters (2026-12-14)
 
