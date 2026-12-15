@@ -7,7 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Linux (X11): TyLog filled only the bottom-left quarter of its window on MX Linux (Xfce), also with Skia, so 0.38.9's switch away from Impeller did not help. On X11 TyLog now draws with Flutter's software renderer, which fills the window; `FLUTTER_LINUX_RENDERER=opengl` switches the OpenGL renderer back on for testing. Wayland is unchanged.
+- Linux (X11): TyLog filled only the bottom-left quarter of its window on MX Linux (Xfce), also with Skia, so 0.38.9's switch away from Impeller did not help. On X11 TyLog now draws with Flutter's software renderer, which fills the window; `FLUTTER_LINUX_RENDERER=opengl` switches the OpenGL renderer back on for testing. Wayland is unchanged. Desktop builds print the view size GTK gives (`TYLOG_GTK` lines) and the size and pixel ratio Dart sees (`TYLOG_STARTUP view-metrics`) to stdout.
 
 ### Added
 
@@ -15,7 +15,6 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Linux: the window is shown as soon as it is created, as Flutter's template did before 3.24, instead of being realized hidden and shown on the first frame; on MX Linux 25 (Xfce, X11) the UI still filled only the bottom-left quarter with Skia. `TYLOG_SHOW_ON_FIRST_FRAME=1` restores the old order for comparison. Desktop builds print the view size GTK gives (`TYLOG_GTK` lines) and the size and pixel ratio Dart sees (`TYLOG_STARTUP view-metrics`) to stdout.
 
 ## 0.38.9+215
 

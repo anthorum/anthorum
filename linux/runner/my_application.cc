@@ -153,16 +153,9 @@ static void my_application_activate(GApplication* application) {
   g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
                            self);
 
-  // Show the window now, as Flutter's template did before 3.24, rather than
-  // realizing it hidden and showing it on the first frame: on MX Linux 25 /
-  // Xfce the hidden realize left Flutter drawing into the bottom-left quarter.
-  // TYLOG_SHOW_ON_FIRST_FRAME=1 restores the template's order to compare.
-  if (g_strcmp0(g_getenv("TYLOG_SHOW_ON_FIRST_FRAME"), "1") == 0) {
-    // Requires the view to be realized so we can start rendering.
-    gtk_widget_realize(GTK_WIDGET(view));
-  } else {
-    gtk_widget_show(GTK_WIDGET(window));
-  }
+  // Show the window when Flutter renders.
+  // Requires the view to be realized so we can start rendering.
+  gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
