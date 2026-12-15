@@ -33,6 +33,32 @@ const detectorTier = <String, int>{
   'deleted-target': 2,
 };
 
+/// How much a detector needs before it can run, cheapest first (Tinymist's
+/// analysis levels): `source` reads only the note itself, `vault` needs the
+/// vault index (link resolution over every note), `compile` needs a Typst
+/// compile. Run a check at the cheapest level that can answer: source ones
+/// on demand while editing, index ones after indexing, compile ones only in
+/// the background.
+enum HealLevel { source, vault, compile }
+
+/// detector name -> level. A new detector must be listed here and in
+/// [detectorTier] (`heal_levels_test.dart` fails otherwise).
+const detectorLevel = <String, HealLevel>{
+  'empty-target': HealLevel.source,
+  'journal-date': HealLevel.vault,
+  'literal-code': HealLevel.vault,
+  'case-only': HealLevel.vault,
+  'md-path': HealLevel.vault,
+  'anchor': HealLevel.vault,
+  'redirect': HealLevel.vault,
+  'raw-ref': HealLevel.source,
+  'same-name': HealLevel.vault,
+  'create-page': HealLevel.vault,
+  'needs-import': HealLevel.vault,
+  'drop-link': HealLevel.vault,
+  'deleted-target': HealLevel.vault,
+};
+
 class HealProblem {
   const HealProblem(this.path, this.target, {required this.ambiguous});
   final String path, target;
@@ -224,6 +250,7 @@ Future<List<HealRecord>> detectHeal(
   String device = '',
   Map<String, String> redirects = const {},
   Map<String, HealDetector>? detectors,
+  Set<HealLevel>? levels,
 }) async {
   final context = healContextFor(
     index,
@@ -237,6 +264,10 @@ Future<List<HealRecord>> detectHeal(
   final occupied = <(String, int)>{};
   for (final entry in (detectors ?? healDetectors).entries) {
     if (only != null && !only.contains(entry.key)) continue;
+    if (levels != null &&
+        !levels.contains(detectorLevel[entry.key] ?? HealLevel.compile)) {
+      continue;
+    }
     final records = [...await entry.value(context)];
     records.sort((a, b) => a.subject.compareTo(b.subject));
     final alternatives = <(String, int)>{};

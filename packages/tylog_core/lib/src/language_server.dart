@@ -587,6 +587,8 @@ class TylogLanguageServer {
         _read,
         HealLedger(const []),
         device: 'tylog-lsp',
+        // An editor request never waits on a compile (HEAL.1).
+        levels: const {HealLevel.source, HealLevel.vault},
       );
     } on HealRefused {
       return const [];
