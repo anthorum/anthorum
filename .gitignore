@@ -30,6 +30,7 @@ migrate_working_dir/
 packages/typst_flutter/.typst_flutter_prebuilt/
 packages/typst_flutter/rust/target/
 packages/tylog_import_core/target/
+packages/tylog_engine/target/
 packages/typst_flutter/.native-build*/
 packages/typst_flutter/macos/typst_flutter/.build/
 packages/typst_flutter/ios/typst_flutter/Frameworks/

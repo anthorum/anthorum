@@ -79,3 +79,40 @@ Future<List<Annotation>> saveAnnotation(
   );
   return next;
 }
+
+/// Vault path of the review note that holds [target]'s annotations from
+/// [from] (a `from-…` folder), or the reader's own note when [from] is null.
+Future<String> reviewNoteFor(
+  VaultStorage storage,
+  String target, {
+  String? from,
+}) async {
+  if (from == null) {
+    return reviewNotePath(target, inShare: await isSharedSpace(storage));
+  }
+  final name = reviewNotePath(target).substring(reviewsDir.length + 1);
+  return '$reviewsDir/$from/$name';
+}
+
+/// Marks [id] resolved (or open again) in the note that holds it.
+Future<void> resolveAnnotation(
+  VaultStorage storage, {
+  required String target,
+  required String id,
+  required bool resolved,
+  String? from,
+}) async {
+  final path = await reviewNoteFor(storage, target, from: from);
+  if (!await storage.exists(path)) return;
+  final source = await storage.readText(path);
+  final next = setAnnotationResolved(source, id, resolved);
+  if (next != source) await storage.writeText(path, next);
+}
+
+/// Number of review notes a shared space would send back.
+Future<int> countSpaceReviewNotes(VaultStorage space) async {
+  if (!await space.exists(shareReviewsDir)) return 0;
+  return (await space.list(
+    path: shareReviewsDir,
+  )).where((e) => !e.isDirectory && isReviewNotePath(e.path)).length;
+}

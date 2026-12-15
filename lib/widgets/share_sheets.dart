@@ -20,6 +20,8 @@ class SharesSheet extends StatelessWidget {
     this.liveSource,
     this.onLive,
     this.liveDevices = const {},
+    this.reviewNotes = 0,
+    this.onSendReview,
   });
 
   final List<ShareRecord> shares;
@@ -37,6 +39,11 @@ class SharesSheet extends StatelessWidget {
 
   /// Devices on live updates, by share id.
   final Map<String, int> liveDevices;
+
+  /// Shared space only: notes the reader reviewed, and the action that
+  /// sends them back to the owner as a `.tylogreview` (RT.4).
+  final int reviewNotes;
+  final VoidCallback? onSendReview;
 
   static String subtitle(ShareRecord share, {int live = 0}) => [
     share.version == 0 ? 'Not sent yet' : 'Version ${share.version}',
@@ -65,6 +72,17 @@ class SharesSheet extends StatelessWidget {
               onLive?.call();
             },
           ),
+          if (onSendReview != null && reviewNotes > 0)
+            AppTile(
+              icon: Icons.rate_review_outlined,
+              title: 'Send review back',
+              subtitle:
+                  '$reviewNotes reviewed ${reviewNotes == 1 ? 'note' : 'notes'}, as a file for $owner',
+              onTap: () {
+                Navigator.pop(context);
+                onSendReview!();
+              },
+            ),
         ],
       );
     }

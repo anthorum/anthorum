@@ -9,7 +9,9 @@
    "t": "appbar",
    "leading": "arrow_back",
    "v": "Read",
-   "actions": []
+   "actions": [
+    "rate_review_outlined"
+   ]
   }
  ],
  "body": [

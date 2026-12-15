@@ -125,6 +125,42 @@ void main() {
       ),
     ];
 
+    test('resolves and reopens one annotation in place', () {
+      final source = renderReviewNote(
+        target: 'chapter-01',
+        targetTitle: 'Chapter 1',
+        annotations: annotations,
+      );
+      final resolved = setAnnotationResolved(source, 'a-1', true);
+      final parsed = {for (final a in parseAnnotations(resolved)) a.id: a};
+      expect(parsed['a-1']!.resolved, isTrue);
+      expect(parsed['a-2']!.resolved, isFalse);
+      expect(
+        resolved,
+        renderReviewNote(
+          target: 'chapter-01',
+          targetTitle: 'Chapter 1',
+          annotations: [
+            annotations[0].copyWith(resolved: true),
+            ...annotations.skip(1),
+          ],
+        ),
+      );
+      final reopened = setAnnotationResolved(resolved, 'a-3', false);
+      expect(
+        {for (final a in parseAnnotations(reopened)) a.id: a}['a-3']!.resolved,
+        isFalse,
+      );
+      expect(reopened, isNot(contains('- (resolved) #tylog.ref-note')));
+      expect(setAnnotationResolved(source, 'missing', true), source);
+    });
+
+    test('reviewer ids are folder-safe', () {
+      expect(reviewerIdFromName('Prof. Ana Lopes'), 'prof-ana-lopes');
+      expect(reviewerIdFromName('Андрей'), 'reviewer');
+      expect(reviewerIdFromName('  -X-  '), 'x');
+    });
+
     test('round-trips every field through the rendered note', () {
       final source = renderReviewNote(
         target: 'chapter-01',
