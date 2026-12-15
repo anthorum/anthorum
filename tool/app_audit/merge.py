@@ -10,6 +10,9 @@ from pathlib import Path
 
 run = Path(sys.argv[1])
 DIMS = ["heuristics", "ux-laws", "visual-design", "design-system", "flows-states"]
+# persona fleet (tool/persona_audit): accessibility and one lens per persona join in
+DIMS += sorted(p.stem[len("findings-"):] for p in run.glob("findings-*.json")
+               if p.stem[len("findings-"):] not in DIMS)
 
 
 def load():
