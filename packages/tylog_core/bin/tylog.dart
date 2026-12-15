@@ -47,6 +47,7 @@ Future<int> runTylog(List<String> arguments) async {
     'migrate-mentions' => _migrateMentions(args),
     'repair-merges' => _repairMerges(args),
     'export' => _export(args),
+    'show' => _show(args),
     'pack-build' => _packBuild(args),
     'pack-validate' => _packValidate(args),
     'share-build' => _shareBuild(args),
@@ -2029,6 +2030,97 @@ Future<void> _openVault(LocalVaultStorage storage) async {
   );
 }
 
+Future<int> _show(List<String> args) async {
+  String? target, vaultDir;
+  int? width;
+  bool? color;
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    switch (arg) {
+      case '--vault' || '--width':
+        if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
+        final value = args[++i];
+        if (arg == '--vault') {
+          vaultDir = value;
+        } else {
+          width =
+              int.tryParse(value) ??
+              (throw _UsageException('--width needs a number'));
+        }
+      case '--plain':
+        color = false;
+      case '--color':
+        color = true;
+      default:
+        if (arg.startsWith('--')) throw _UsageException('Unknown option: $arg');
+        if (target != null) throw _UsageException('show takes one note');
+        target = arg;
+    }
+  }
+  if (target == null) throw _UsageException('show requires a note');
+  File? file = File(target);
+  if (!await file.exists()) {
+    final root = vaultDir != null
+        ? Directory(vaultDir)
+        : await _vaultRoot(Directory.current);
+    file = await _findNote(root, target);
+    if (file == null) {
+      stderr.writeln('tylog: no note "$target" in ${root.path}');
+      return 1;
+    }
+  }
+  final terminal = stdout.hasTerminal;
+  final useColor =
+      color ?? (terminal && !Platform.environment.containsKey('NO_COLOR'));
+  final columns =
+      width ??
+      (terminal
+          ? (stdout.terminalColumns < 100 ? stdout.terminalColumns : 100)
+          : 80);
+  stdout.write(
+    renderNoteForTerminal(
+      await file.readAsString(),
+      path: file.path,
+      color: useColor,
+      width: columns,
+    ),
+  );
+  return 0;
+}
+
+/// Finds a note by id (exact), then by title (case-insensitive).
+Future<File?> _findNote(Directory root, String target) async {
+  final byTitle = <File>[];
+  final wanted = target.toLowerCase();
+  final idPattern = 'id: "${target.replaceAll('"', r'\"')}"';
+  await for (final entity in root.list(recursive: true, followLinks: false)) {
+    if (entity is! File || !entity.path.endsWith('.typ')) continue;
+    final rel = entity.path.substring(root.path.length);
+    if (rel.contains('/.') || rel.contains('/_system/')) continue;
+    final String source;
+    try {
+      source = await entity.readAsString();
+    } on FileSystemException {
+      continue;
+    }
+    if (!source.contains('tylog.note.with')) continue;
+    if (source.contains(idPattern)) {
+      if (scanNote(rel, source).id == target) return entity;
+    }
+    if (source.toLowerCase().contains(wanted) &&
+        scanNote(rel, source).title.toLowerCase() == wanted) {
+      byTitle.add(entity);
+    }
+  }
+  if (byTitle.length > 1) {
+    stderr.writeln('tylog: ${byTitle.length} notes are titled "$target":');
+    for (final f in byTitle) {
+      stderr.writeln('  ${f.path}');
+    }
+  }
+  return byTitle.firstOrNull;
+}
+
 Future<Directory> _vaultRoot(Directory start) async {
   var current = start.absolute;
   while (true) {
@@ -2317,6 +2409,8 @@ Usage:
   tylog migrate-mentions <vault> [--apply]
   tylog repair-merges <vault> [--apply] [--only PATH]
   tylog export <file.typ> [output.pdf]
+  tylog show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
+    prints a note in the terminal (pipe to `less -R` for paging)
   tylog pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
   tylog pack-validate <file.tylogpack>
   tylog share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]

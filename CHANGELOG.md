@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- CLI: `tylog show <note>` prints a note in the terminal, like `glow` for Markdown (title and tags, headings, wrapped paragraphs, lists, tasks, code, tables, links). Give a file, a note id or a title; colours turn off when piped or with `NO_COLOR`.
+
 ### Fixed
 
 - Linux (X11): TyLog filled only the bottom-left quarter of its window on MX Linux (Xfce), also with Skia, so 0.38.9's switch away from Impeller did not help. On X11 TyLog now draws with Flutter's software renderer, which fills the window; `FLUTTER_LINUX_RENDERER=opengl` switches the OpenGL renderer back on for testing, and `TYLOG_IMPELLER=1` only applies there (the software renderer crashes with Impeller). A stock Flutter 3.50 app shows the same quarter window, so the bug is Flutter's. Wayland is unchanged. Desktop builds print the view size GTK gives (`TYLOG_GTK` lines) and the size and pixel ratio Dart sees (`TYLOG_STARTUP view-metrics`) to stdout.

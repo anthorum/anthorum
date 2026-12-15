@@ -107,6 +107,7 @@ dart run bin/tylog.dart dedupe <vault> [--apply]
 dart run bin/tylog.dart migrate-mentions <vault> [--apply]
 dart run bin/tylog.dart repair-merges <vault> [--apply] [--only PATH]
 dart run bin/tylog.dart export <file.typ> [output.pdf]
+dart run bin/tylog.dart show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
 dart run bin/tylog.dart pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
 dart run bin/tylog.dart pack-validate <file.tylogpack>
 dart run bin/tylog.dart eval-links --vault <dir> --gold <file.jsonl> [--ontology]
@@ -121,6 +122,13 @@ dart run bin/tylog.dart slm-readiness --vault <dir>
 - `index` writes `_index/index.json` and `_index/search-index.json.gz`.
 - `doctor` prints validation results and exits nonzero only for errors.
 - `export` calls official `typst compile` directly.
+- `show` prints a note in the terminal, like `glow` for Markdown: title,
+  kind, date and tags, then headings, paragraphs wrapped to the terminal
+  width, lists, tasks (`[ ]`/`[x]`), code, tables, links and note links. It
+  reads the source text only (no Typst compile, no index), so it is instant.
+  A note id or exact title is looked up in the vault (`--vault`, else the
+  vault around the current folder). Colours are on in a terminal and off when
+  piped or with `NO_COLOR`; page with `... --color | less -R`.
 - `dedupe <vault> [--apply]` resolves duplicate note ids: identical imported
   articles are deleted, daily twins merged, id collisions reassigned; dry-run
   by default.
