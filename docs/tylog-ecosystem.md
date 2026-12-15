@@ -127,7 +127,11 @@ dart run bin/tylog.dart slm-readiness --vault <dir>
   width, lists, tasks (`[ ]`/`[x]`), code, tables, links and note links. It
   reads the source text only (no Typst compile, no index), so it is instant.
   A note id or exact title is looked up in the vault (`--vault`, else the
-  vault around the current folder). Colours are on in a terminal and off when
+  vault around the current folder). Any `.typ` file works, not only vault
+  notes: a `#set document(title: ..)` or `#show: template.with(title: ..)`
+  title, `#heading(..)`, common `sym.*` characters, and the text passed to
+  the writer's own functions (`#entry("2024")[Did X]` shows `2024 · Did X`).
+  Colours are on in a terminal and off when
   piped or with `NO_COLOR`; page with `... --color | less -R`.
 - `dedupe <vault> [--apply]` resolves duplicate note ids: identical imported
   articles are deleted, daily twins merged, id collisions reassigned; dry-run

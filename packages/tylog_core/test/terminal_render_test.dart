@@ -86,6 +86,31 @@ void main() {
     );
   });
 
+  test('plain Typst files: titles, own functions, symbols, headings', () {
+    const source = '''#set document(title: "Plain Typst")
+#let entry(year, body) = {
+  [#year: #body]
+}
+
+#heading(level: 2)[From a call]
+Lisbon #sym.dot +351
+
+#entry("2024", [Did *X*])
+
+#section("Work")[
+  First part.
+
+  - item
+]
+''';
+    final out = renderNoteForTerminal(source, color: false, width: 60);
+    expect(
+      out,
+      'Plain Typst\n\n## From a call\nLisbon · +351\n\n2024 · Did X\n\n'
+      'Work\nFirst part.\n\n  • item\n',
+    );
+  });
+
   test('tylog show finds a note by id or title in a vault', () async {
     final root = await Directory.systemTemp.createTemp('tylog_show_');
     addTearDown(() => root.delete(recursive: true));

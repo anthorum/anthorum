@@ -104,6 +104,27 @@ abstract class _Block {
   String? render(_Style s, int width);
 }
 
+class _TitleBlock extends _Block {
+  _TitleBlock(this.title, this.meta);
+  final String title;
+  final List<String> meta;
+  @override
+  String render(_Style s, int width) =>
+      '${s.title(title)}${meta.isEmpty ? '' : '\n${s.dim(meta.join(' · '))}'}';
+}
+
+bool _hasTylogHeader(List<_Block> blocks) =>
+    blocks.any((b) => b is _TitleBlock);
+
+/// `"a"`, `("a", "b")` or `[a]` as plain text.
+String _plainList(String raw) {
+  final r = raw.trim();
+  if (r.startsWith('(') && r.endsWith(')')) {
+    return _splitArgs(r.substring(1, r.length - 1)).map(_value).join(', ');
+  }
+  return _value(r);
+}
+
 class _Blank extends _Block {
   @override
   String render(_Style s, int width) => '';
@@ -175,6 +196,18 @@ class _Call extends _Block {
   @override
   String? render(_Style s, int width) {
     if (call.name == 'table') return _table(call, s, width);
+    if (!_blockCalls.contains(call.name) && call.content != null) {
+      // A writer's own block: its string arguments as a heading-like line,
+      // then its content rendered as markup.
+      final lead = [
+        for (final a in call.args)
+          if (_textArg(a) case final t?) t.trim(),
+      ].where((t) => t.isNotEmpty).join(' · ');
+      final inner = _blocks(
+        _dedent(call.content!),
+      ).map((b) => b.render(s, width)).whereType<String>().join('\n');
+      return [if (lead.isNotEmpty) s.bold(lead), inner].join('\n');
+    }
     final text = _renderCall(call, s);
     if (text.isEmpty) return null;
     return _wrap(text, width);
@@ -223,12 +256,44 @@ List<_Block> _blocks(String body) {
     }
 
     if (_skipRe.hasMatch(line)) {
-      // Skip the whole statement when it spans lines.
+      // Skip the whole statement, also when it spans lines; a document
+      // title (`#set document(title: ..)`, `#show: template.with(title: ..)`)
+      // shows as the title.
       final rest = lines.sublist(i).join('\n');
-      final start = rest.indexOf('#');
-      final call = _parseCall(rest, start);
-      if (call != null) {
-        i += '\n'.allMatches(rest.substring(0, call.end)).length;
+      final firstLine = rest.split('\n').first;
+      final open = firstLine.indexOf('(');
+      final end = open < 0 ? null : _balanced(rest, open, '(', ')');
+      if (end != null) {
+        final args = _splitArgs(rest.substring(open + 1, end));
+        final head = rest.substring(0, open);
+        final isTitle =
+            RegExp(r'#set\s+document$').hasMatch(head.trimRight()) ||
+            (head.contains('#show') && head.trimRight().endsWith('.with'));
+        if (isTitle && !_hasTylogHeader(blocks)) {
+          final call = _Parsed('title', args, null, end + 1);
+          final title = _value(call.named('title'));
+          if (title.isNotEmpty) {
+            final meta = [
+              for (final k in ['date', 'author', 'authors'])
+                if (call.named(k) != null) _plainList(call.named(k)!),
+            ].where((m) => m.isNotEmpty && m != 'none').toList();
+            blocks.add(_TitleBlock(title, meta));
+            blocks.add(_Blank());
+          }
+        }
+        // `#let f(x) = { .. }` / `= [ .. ]` / `.with(..)[..]`: the body too.
+        var stop = end;
+        while (true) {
+          final tail = rest.substring(stop + 1).split('\n').first;
+          final at = tail.indexOf(RegExp(r'[{\[(]'));
+          if (at < 0) break;
+          final o = tail[at];
+          final c = o == '{' ? '}' : (o == '[' ? ']' : ')');
+          final next = _balanced(rest, stop + 1 + at, o, c);
+          if (next == null) break;
+          stop = next;
+        }
+        i += '\n'.allMatches(rest.substring(0, stop)).length;
       }
       close();
       continue;
@@ -240,7 +305,11 @@ List<_Block> _blocks(String body) {
       final rest = lines.sublist(i).join('\n');
       final start = rest.indexOf('#');
       final call = _parseCall(rest, start);
-      if (call != null && _blockCalls.contains(call.name)) {
+      // A known block call alone on its line, or any call whose brackets
+      // span several lines (a writer's own `#section[ .. ]` with blank lines
+      // inside) is one block.
+      final spans = call != null && rest.substring(0, call.end).contains('\n');
+      if (call != null && (_blockCalls.contains(call.name) || spans)) {
         final after = rest.substring(call.end).split('\n').first.trim();
         if (after.isEmpty) {
           close();
@@ -310,6 +379,7 @@ const _blockCalls = {
   'outline',
   'bibliography',
   'pagebreak',
+  'heading',
   'line',
 };
 
@@ -378,7 +448,7 @@ _Parsed? _parseCall(String text, int start) {
 int? _balanced(String text, int open, String o, String c) {
   var depth = 0;
   var inString = false;
-  final code = o == '(';
+  final code = o != '[';
   for (var i = open; i < text.length; i++) {
     final ch = text[i];
     if (inString) {
@@ -521,6 +591,16 @@ String _renderCall(_Parsed c, _Style s) {
       return s.code(_value(c.positional(0)));
     case 'linebreak':
       return '\n';
+    case 'heading':
+      final level =
+          (int.tryParse(c.named('level') ?? c.named('depth') ?? '') ?? 1).clamp(
+            1,
+            6,
+          );
+      final text = c.content != null
+          ? _inline(c.content!, s, plainStyle: true)
+          : _value(c.positional(0));
+      return s.heading(level, '${'#' * level} ${text.trim()}');
     case 'pagebreak' || 'line':
       return s.dim('─' * 20);
     case 'outline' || 'bibliography' || 'metadata' || 'v' || 'h':
@@ -528,9 +608,69 @@ String _renderCall(_Parsed c, _Style s) {
     case 'text' || 'block' || 'box' || 'align' || 'underline' || 'smallcaps':
       return body('');
     default:
+      // An unknown (often the writer's own) function: the text it was given,
+      // strings and content, in order.
+      final parts = [
+        for (final a in c.args) ?_textArg(a),
+        if (c.content case final content?) _inline(content, s),
+      ].map((t) => t.trim()).where((t) => t.isNotEmpty).toList();
+      if (parts.isNotEmpty) return parts.join(' · ');
       return s.dim('#${c.name}${c.args.isEmpty ? '' : '(…)'}');
   }
 }
+
+/// [text] without the indentation its non-blank lines share.
+String _dedent(String text) {
+  final lines = text.split('\n');
+  final indents = lines
+      .where((l) => l.trim().isNotEmpty)
+      .map((l) => l.length - l.trimLeft().length);
+  if (indents.isEmpty) return text;
+  final cut = indents.reduce((a, b) => a < b ? a : b);
+  return lines
+      .map((l) => l.length >= cut ? l.substring(cut) : l.trimLeft())
+      .join('\n');
+}
+
+/// A string or content argument's text (named or not), else null.
+String? _textArg(String arg) {
+  final m = _named.firstMatch(arg);
+  final v = (m == null ? arg : arg.substring(m.end)).trim();
+  if (v.startsWith('"') || v.startsWith('[')) {
+    return _inline(_value(v), _Style(false), plainStyle: true);
+  }
+  return null;
+}
+
+/// The few `sym.*` names that show up in prose.
+const _symbols = {
+  'bullet': '•',
+  'dot': '·',
+  'dot.c': '·',
+  'dot.op': '·',
+  'dash.em': '—',
+  'dash.en': '–',
+  'arrow.r': '→',
+  'arrow.l': '←',
+  'arrow.r.double': '⇒',
+  'times': '×',
+  'copyright': '©',
+  'degree': '°',
+  'ellipsis': '…',
+  'dots.h': '…',
+  'star': '★',
+  'space': ' ',
+  'space.nobreak': ' ',
+  'amp': '&',
+  'hash': '#',
+  'at': '@',
+  'plus': '+',
+  'minus': '−',
+  'checkmark': '✓',
+  'section': '§',
+  'pilcrow': '¶',
+};
+final _symRe = RegExp(r'#sym\.([a-z][\w.]*[a-z])');
 
 String? _table(_Parsed c, _Style s, int width) {
   final colsRaw = c.named('columns') ?? '1';
@@ -614,6 +754,12 @@ String _inline(String text, _Style s, {bool plainStyle = false}) {
       }
     }
     if (ch == '#') {
+      final sym = _symRe.matchAsPrefix(text, i);
+      if (sym != null) {
+        out.write(_symbols[sym.group(1)] ?? s.dim(sym.group(0)!));
+        i = sym.end;
+        continue;
+      }
       final call = _parseCall(text, i);
       if (call != null) {
         out.write(_renderCall(call, s));
