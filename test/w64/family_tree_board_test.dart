@@ -114,6 +114,25 @@ void main() {
     ),
   ))!;
 
+  testWidgets('More > Family tree draws the best-linked person, then reopens the saved tree (F-004)', (tester) async {
+    final host = FamilyTreeHost(storage: storage, index: index);
+    final first = await tester.runAsync(() => openFamilyTreeBoard(host));
+    // Kate has the most links (parents John and Jane, partners Max and Leo).
+    expect(first?.scopeEntity, 'kate');
+    expect(first!.cards.where((c) => c.type == 'person'), hasLength(_people.length));
+    // A tree saved later (here: Ann's) is the one that opens next.
+    final ann = (await tester.runAsync(() => createFamilyTreeBoard(host, index.notes.firstWhere((n) => n.id == 'ann'))))!;
+    File('${dir.path}/${boardPath(ann.id)}').setLastModifiedSync(DateTime.now().add(const Duration(minutes: 1)));
+    final again = await tester.runAsync(() => openFamilyTreeBoard(host));
+    expect(again?.id, ann.id);
+  });
+
+  testWidgets('More > Family tree finds nothing in a vault without family links', (tester) async {
+    final empty = VaultIndex(notesByPath: const {}, backlinksByTarget: const {});
+    final board = await tester.runAsync(() => openFamilyTreeBoard(FamilyTreeHost(storage: storage, index: empty)));
+    expect(board, isNull);
+  });
+
   Future<void> open(WidgetTester tester, Board board, Brightness brightness, {Size size = const Size(360, 776)}) async {
     if (renderDir != null) await tester.runAsync(_loadFonts);
     tester.view.physicalSize = size;

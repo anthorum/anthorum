@@ -39,6 +39,8 @@ their history is in the commit log and the GitHub release notes.
 - Extension developer guide: one entry page (docs/modules/README.md) with the three kinds of extension, what a pack can add and where, the UI budget, check, publish and test steps; the worker contract (docs/modules/WORKERS.md, News desk contract moved beside it); the manifest schema gains `requires`, `commands`, `category`, `homepage` and `permissions`; `tylog pack-validate` prints what a pack requires.
 - OpenLabTwin's Loans on equipment pages, "Out now" and lab refusals now show only with OpenLabTwin on; `/bug`, `/featurerequest` and the GitHub `/done` only with Developer on.
 - Plainer menus for family members (persona audit, 2026-12-15): More drops Problems (it stays in Settings > Maintenance) and lists Review and Processing only with AI helpers on, so a fresh vault's More has 8 entries instead of 11. "New entity" is now "New person or place", "Sync and storage" is "Devices and backup", "Sync not connected" is "Backup not set up". Settings > Maintenance groups its tools under Import and Advanced, each with a line on when to use it; Semantic search shows only with AI helpers on. The Extensions row counts the extensions that are on instead of saying None.
+- With Research off, the Library has no Articles tab, so articles now list under Notes (with their own Articles chip) instead of being reachable only from search.
+- With Family tree on, More > Views has **Family tree**: it opens the tree you changed last, or on first use draws the tree of the person with the most family links, so the tree is two taps from anywhere instead of three (person, More, Family tree).
 
 ### Fixed
 

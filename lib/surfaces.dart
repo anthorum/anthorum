@@ -46,6 +46,7 @@ enum Surface {
   moreDigitisation(SurfacePlace.more, 'Digitisation', 'scan'),
   moreNewsDesk(SurfacePlace.more, 'News desk', 'news'),
   moreChannels(SurfacePlace.more, 'Channels', 'news'),
+  moreFamilyTree(SurfacePlace.more, 'Family tree', 'family'),
   // Suggestions and OCR or transcription jobs come from AI helpers.
   moreReview(SurfacePlace.more, 'Review', 'ai'),
   moreProcessing(SurfacePlace.more, 'Processing', 'ai'),
