@@ -3710,7 +3710,8 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [x] DV.4 document page: More → Document (was Build PDF, same Research gate) opens `DocumentSheet`: deadline, days left, words, chapters in include order (loose `chapters/` files last), Inbox of daily lines tagged with the name or root folder, Build PDF inside; core `document_status.dart`; frame `document_sheet`
 - [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
 - [x] GW.1a group space core: `_system/group.json` (members, transports per member), agreed state, `.tylogsync` bundles, changes deduplicated by id, keep-both copies (`group_space.dart`, CLI `group-sync-build` / `group-sync-open`, docs/sharing.md → Group spaces)
-- [ ] GW.1b app: Vaults → New group space (name, members, their transports), mounted as `ext/<id>/`; Send changes / Open changes file; keep-both copies listed with Keep mine / Take theirs; FigCraft frames
+- [x] GW.1b app: Vaults → New group space (name, your name; app-storage vault); Shares in a group space = `GroupSheet` (Send changes, Invite, members and their transports, Kept both → Keep mine / Take theirs); Open shared file reads `.tylogsync` (changes into their space, an invite joins as a new vault); core `buildGroupInvite`, `joinGroupSpace`, `peekGroupBundle`, `resolveGroupCopy`; frames `group_sheet` (new), `vaults_sheet`
+- [ ] GW.1c mount a group space into the personal vault as `ext/<id>/` (links from daily pages); edit a member's transports; `.tylogsync` by double-click / Android VIEW
 - [ ] GW.2 carriers: the same bundles over P2P (pairing code per member, any member relays), a shared Nextcloud folder and a GitHub repo
 - [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
 - [ ] RV.2 teaching course (owner, 2026-12-15: may teach a class next term): course project with private `prep/` and paperwork Documents (FUC, PUC, reports), `materials/` published by a share with GitHub delivery (students all have GitHub); guard `share: never` on prep notes and paperwork, shown in the share preview and left out
@@ -3741,6 +3742,7 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [x] PT.5 Persona journeys and lens runs on the P30 `.profiletest` (2026-12-15): light lens run `docs/audits/personas/2026-12-15-p30/report.md` (F-001..F-026); journeys and dark theme `docs/audits/personas/2026-12-15-round3/report.md` (8 journeys: 5 pass, 1 misses its tap limit, 2 fail; J-001..J-007, D-001..D-007). Flows run over adb (`adb_run.py`), Maestro hangs on the P30
 - [ ] PT.5b fix J-001..J-007 and D-001..D-007 (first: J-001 due date in a line makes no task, J-002 New on Tasks makes a page, J-003 saved articles hidden without Research)
 - [ ] PT.5c `tool/app_audit/merge.py` writes the 2026-12-10 run's version and date into `findings.json`
+- [ ] PT.5c local reviewer (`tool/persona_audit/local_review.py`, Qwen 4 on Studio) and overnight loop (`night.py`); first night run on the Windows PC (emulator) or the P30
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 

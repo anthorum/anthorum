@@ -1103,10 +1103,14 @@
     "document_sheet": {
       "status": "covered",
       "test": "test/design/document_frames_test.dart"
+    },
+    "group_sheet": {
+      "status": "covered",
+      "test": "test/design/group_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 97,
+    "covered": 99,
     "manual": 17,
     "drift": 262,
     "hashes": {
@@ -1167,7 +1171,7 @@
       "settings_calendars": "08fae0252e58cc9a145f67c2b107ae745da6058b2199a9ccc7209aac68aeca99",
       "settings_about": "70dacdc1f4ac50e770c5fa186bb117448d19d3c06ca9e5dc1315a80231e560c6",
       "settings_commands": "4a79c7125e4f02e81fffe8a44d5fe69d6d8371d2c2362a9be23f2b7affff9874",
-      "vaults_sheet": "45b3952dcfc62f8480630f85746cfbb7711a31b6cea2b05d5fbe25af0fbf6895",
+      "vaults_sheet": "935c0a207e2a7f864b8078f3f71d0b8d722e24535b558c81a1ee43dcc5385448",
       "settings_maintenance": "4701a3c9bc59986620a31191cc2203e1f50520104d717a1f00253960a990c392",
       "calendar_editor": "35e5e0c02c6f671875c279350b4dcce1442800c5354fd5a70b9446d8e757a367",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
@@ -1207,7 +1211,8 @@
       "extensions_browse": "c8894f728a121e97dad7d1e5f280663d6f3b7fdf743939a8c2c2789b6a3beda0",
       "extension_detail": "befa1ea0480148ea029ea3bd933c31c1f5bfecf11b29e6e0134c158a706e2816",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
-      "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921"
+      "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
+      "group_sheet": "e4b49b7bda887be0ca5ee1758a8fdc35788554aff9a0023eb8c90da915725e6b"
     }
   }
 }

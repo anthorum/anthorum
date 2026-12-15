@@ -7,6 +7,8 @@ import 'review/review_store.dart';
 import 'widgets/review_sheet.dart';
 import 'widgets/new_document_sheet.dart';
 import 'widgets/document_sheet.dart';
+import 'widgets/group_sheet.dart';
+import 'group_spaces.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
@@ -270,6 +272,17 @@ import 'package:tylog_core/tylog_core.dart'
         documentChapters,
         documentInboxLines,
         documentInboxTags,
+        GroupSpace,
+        GroupChange,
+        GroupCopy,
+        readGroupSpace,
+        readGroupMe,
+        pendingGroupChanges,
+        groupCopies,
+        buildGroupInvite,
+        buildGroupBundle,
+        resolveGroupCopy,
+        peekGroupBundle,
         createDocumentFromTemplate,
         ReviewPackageContents,
         parseReviewPackage,
@@ -324,6 +337,7 @@ part 'app_mobile/home_panes.dart';
 part 'app_mobile/repo_map_flow.dart';
 part 'app_mobile/p2p_flow.dart';
 part 'app_mobile/shares_flow.dart';
+part 'app_mobile/group_flow.dart';
 part 'app_mobile/review_flow.dart';
 
 String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
@@ -2476,6 +2490,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final registry = vaultRegistry;
     void act() => onAction?.call();
     final shared = await sharedSpaces(registry?.entries ?? const []);
+    final groups = await groupSpaces(registry?.entries ?? const []);
     if (!mounted) return;
     await showAppSheet<void>(
       context,
@@ -2508,8 +2523,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           act();
           unawaited(_openSharedFile());
         },
+        onNewGroupSpace: () {
+          act();
+          unawaited(_newGroupSpace());
+        },
         sharedSubtitles: {
           for (final e in shared.entries) e.key: sharedSpaceSubtitle(e.value),
+          for (final e in groups.entries) e.key: groupSpaceSubtitle(e.value),
         },
       ),
     );

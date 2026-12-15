@@ -1,0 +1,116 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tylog/widgets/constants.dart';
+import 'package:tylog/widgets/ds/app_sheet.dart';
+import 'package:tylog/widgets/group_sheet.dart';
+import 'package:tylog_core/tylog_core.dart'
+    show GroupCopy, GroupMember, GroupSpace;
+
+import 'support/frame_digest.dart';
+import 'support/screen_compare.dart';
+
+/// Shares in a group space (GW.1b) against its FigCraft frame, with a
+/// made-up class group of three, three changes to send and one kept copy.
+void main() {
+  const space = GroupSpace(
+    id: 'ux-group-project',
+    name: 'UX group project',
+    members: [
+      GroupMember(id: 'andre', name: 'Andre', transports: ['p2p', 'github']),
+      GroupMember(id: 'ana', name: 'Ana', transports: ['file']),
+      GroupMember(id: 'rui', name: 'Rui', transports: ['nextcloud']),
+    ],
+  );
+  const GroupCopy copy = (
+    copy: 'notes/02-research (from Ana).typ',
+    of: 'notes/02-research.typ',
+    from: 'ana',
+  );
+
+  for (final brightness in Brightness.values) {
+    testWidgets('group_sheet ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tyLogTheme(brightness),
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      var sent = 0;
+      GroupCopy? opened;
+      unawaited(
+        showAppSheet<void>(
+          page,
+          builder: (_) => GroupSheet(
+            space: space,
+            me: 'andre',
+            pending: 3,
+            copies: const [copy],
+            onSend: () => sent++,
+            onInvite: () {},
+            onCopy: (c) => opened = c,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/group_sheet_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      await tester.tap(find.text('Send changes'));
+      await tester.ensureVisible(find.text('02-research.typ'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('02-research.typ'));
+      expect(sent, 1);
+      expect(opened?.of, 'notes/02-research.typ');
+    });
+  }
+
+  testWidgets('nothing to send leaves Send changes off, no kept section', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: GroupSheet(
+              space: space,
+              me: 'ana',
+              pending: 0,
+              copies: const [],
+              onSend: () => fail('sent with nothing to send'),
+              onInvite: () {},
+              onCopy: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Nothing new to send'), findsOneWidget);
+    expect(find.text('Ana (you)'), findsOneWidget);
+    expect(find.text('Kept both'), findsNothing);
+    await tester.tap(find.text('Send changes'));
+  });
+}

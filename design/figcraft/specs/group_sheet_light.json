@@ -1,0 +1,102 @@
+{
+ "name": "Group sheet \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/group_sheet.dart",
+ "slot": 82,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "UX group project",
+      "sub": "3 members \u00b7 group space",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "upload_file_outlined",
+          "title": "Send changes",
+          "sub": "3 changes, as a file for the group"
+         },
+         {
+          "t": "tile",
+          "lead": "person_add_alt",
+          "title": "Invite",
+          "sub": "The whole space, as a file for a new member"
+         },
+         {
+          "t": "section",
+          "v": "Members"
+         },
+         {
+          "t": "tile",
+          "lead": "person_outline",
+          "title": "Andre (you)",
+          "sub": "P2P, GitHub"
+         },
+         {
+          "t": "tile",
+          "lead": "person_outline",
+          "title": "Ana",
+          "sub": "File"
+         },
+         {
+          "t": "tile",
+          "lead": "person_outline",
+          "title": "Rui",
+          "sub": "Nextcloud"
+         },
+         {
+          "t": "section",
+          "v": "Kept both"
+         },
+         {
+          "t": "tile",
+          "lead": "call_split",
+          "title": "02-research.typ",
+          "sub": "Also changed by Ana"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

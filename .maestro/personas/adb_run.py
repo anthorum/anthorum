@@ -92,13 +92,17 @@ def step(cmd, arg, taps):
 
 def shot(name):
     (out / "shots" / f"{name}.png").write_bytes(crawl.adb("exec-out", "screencap", "-p", binary=True))
+    # the element tree next to it, for reviewers that read text (tool/persona_audit/local_review.py)
+    (out / "hierarchy").mkdir(exist_ok=True)
+    (out / "hierarchy" / f"{name}.json").write_text(
+        json.dumps(crawl.to_json(crawl.dump()), ensure_ascii=False), encoding="utf-8")
 
 
 results = out / "flows-results.json"
 rows = json.loads(results.read_text()) if results.exists() else []
 crawl.adb("shell", "am", "force-stop", "dev.mobile.maestro")  # its driver blocks uiautomator
 for f in sorted((HERE / persona).glob(f"{prefix}*.yaml")):
-    head, steps = yaml.safe_load_all(f.read_text())
+    head, steps = yaml.safe_load_all(f.read_text(encoding="utf-8"))
     assert head["appId"] == crawl.PKG
     crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(3)

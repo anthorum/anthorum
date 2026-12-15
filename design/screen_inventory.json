@@ -87,6 +87,9 @@
     "DocumentSheet": [
       "document_sheet"
     ],
+    "GroupSheet": [
+      "group_sheet"
+    ],
     "NewCollectionDialog": [
       "scan_new_collection"
     ],

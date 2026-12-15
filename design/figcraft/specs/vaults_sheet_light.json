@@ -149,9 +149,15 @@
          },
          {
           "t": "tile",
+          "lead": "group_outlined",
+          "title": "New group space",
+          "sub": "A vault you edit together with classmates"
+         },
+         {
+          "t": "tile",
           "lead": "file_open_outlined",
           "title": "Open shared file",
-          "sub": "A share or review someone sent you"
+          "sub": "A share, review or group changes someone sent you"
          }
         ]
        }

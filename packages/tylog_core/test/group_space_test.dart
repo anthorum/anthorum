@@ -124,4 +124,50 @@ void main() {
       throwsStateError,
     );
   });
+
+  test('an invite starts a new member from the whole space', () async {
+    final andre = await member();
+    await andre.writeText('notes/plan.typ', '= Plan\n\nDraft.\n');
+    final invite = await buildGroupInvite(andre, memberId: 'andre', now: now);
+    final peek = peekGroupBundle(invite.zip)!;
+    expect(peek.invite, isTrue);
+    expect(peek.name, 'UX group project');
+
+    final dir = await Directory.systemTemp.createTemp('group-join-');
+    dirs.add(dir);
+    final joao = LocalVaultStorage(dir);
+    final joined = await joinGroupSpace(
+      joao,
+      invite.zip,
+      me: const GroupMember(id: 'joao', name: 'João'),
+      now: now,
+    );
+    expect(joined.member('joao')?.name, 'João');
+    expect(await readGroupMe(joao), 'joao');
+    expect(await joao.readText('notes/plan.typ'), contains('Draft.'));
+    // Only the new member entry is pending.
+    final pending = await pendingGroupChanges(joao, memberId: 'joao', now: now);
+    expect(pending.map((c) => c.path), [groupSpacePath]);
+    // Andre takes the new member in.
+    final hello = await buildGroupBundle(joao, memberId: 'joao', now: now);
+    final result = await applyGroupBundle(andre, hello.zip, now: now);
+    expect(result.applied, [groupSpacePath]);
+    expect((await readGroupSpace(andre))!.member('joao'), isNotNull);
+  });
+
+  test('a kept copy is settled either way', () async {
+    final andre = await member(), ana = await member();
+    await andre.writeText('notes/plan.typ', '= Plan\n\nAndre.\n');
+    await ana.writeText('notes/plan.typ', '= Plan\n\nAna.\n');
+    final bundle = await buildGroupBundle(andre, memberId: 'andre', now: now);
+    await applyGroupBundle(ana, bundle.zip, now: now);
+    final copies = await groupCopies(ana);
+    expect(copies.single.of, 'notes/plan.typ');
+    expect(copies.single.from, 'andre');
+    await resolveGroupCopy(ana, copies.single.copy, takeTheirs: true);
+    expect(await ana.readText('notes/plan.typ'), contains('Andre.'));
+    expect(await ana.exists(copies.single.copy), isFalse);
+    expect(await groupCopies(ana), isEmpty);
+    expect(groupMemberId('João Silva'), 'joao-silva');
+  });
 }
