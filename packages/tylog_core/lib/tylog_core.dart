@@ -18,6 +18,7 @@ export 'src/diagram/er_board.dart';
 export 'src/diagram/family_pack.dart';
 export 'src/diagram/family_layout.dart';
 export 'src/diagram/family_notes.dart';
+export 'src/diagram/family_view.dart';
 export 'src/attention.dart';
 export 'src/daily_note.dart';
 export 'src/date_words.dart';
