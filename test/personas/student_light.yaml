@@ -29,7 +29,7 @@ lens: >-
   anything here that makes the app look complicated?
 # Ratchet: findings already known (docs/audits/personas/2026-12-15/report.md).
 known_findings:
-  - 'budget library_tabs: 7 > 5'
+  - 'budget library_tabs: 6 > 5'
   - 'budget more_entries: 11 > 8'
   - 'overflow library/audio: RenderFlex'
   - 'word settings: "index" in "Problems, index, import"'

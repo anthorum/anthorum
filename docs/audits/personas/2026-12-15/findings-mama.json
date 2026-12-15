@@ -6,7 +6,7 @@
   "theme": "light"
  },
  "findings": [
-  "budget library_tabs: 7 > 4",
+  "budget library_tabs: 6 > 4",
   "budget more_entries: 11 > 6",
   "overflow library/audio: RenderFlex",
   "overflow library/tasks: RenderFlex",
@@ -17,5 +17,22 @@
  ],
  "counts": {
   "tap-target library/calendar": 62
- }
+ },
+ "seen": {
+  "nav_destinations": 4,
+  "library_tabs": 6,
+  "more_entries": 11
+ },
+ "visited": [
+  "today",
+  "journal",
+  "library/notes",
+  "library/screenshots",
+  "library/tasks",
+  "library/calendar",
+  "library/audio",
+  "library/boards",
+  "more",
+  "settings"
+ ]
 }
