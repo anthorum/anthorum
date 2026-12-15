@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../login_start.dart';
 import '../constants.dart';
 import '../settings_sheet.dart';
+import '../snack.dart';
 import 'scope_note.dart';
 import 'settings_page.dart';
 
@@ -51,9 +52,7 @@ class _GeneralPageState extends State<GeneralPage> {
       if (mounted) setState(() => _startAtLogin = on);
     } on Object catch (error) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(
-          context,
-        )?.showSnackBar(SnackBar(content: Text('Start at login: $error')));
+        showSnack(context, 'Start at login: $error');
       }
     } finally {
       if (mounted) setState(() => _loginBusy = false);
@@ -135,25 +134,15 @@ class _GeneralPageState extends State<GeneralPage> {
       // Desktops only: start hidden in the tray / menu bar at login, so
       // sync and AI processing run without opening TyLog.
       if (_loginStart != null)
-        ListTile(
+        SwitchListTile(
           key: const ValueKey('general-start-at-login'),
-          leading: const Icon(Icons.power_settings_new_outlined),
-          title: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Start at login'),
-              ScopeNote('This device · opens in the tray'),
-            ],
-          ),
-          trailing: Switch(
-            value: _startAtLogin,
-            onChanged: _loginBusy
-                ? null
-                : (on) => unawaited(_setStartAtLogin(on)),
-          ),
-          onTap: _loginBusy
+          secondary: const Icon(Icons.power_settings_new_outlined),
+          title: const Text('Start at login'),
+          subtitle: const ScopeNote('This device · opens in the tray'),
+          value: _startAtLogin,
+          onChanged: _loginBusy
               ? null
-              : () => unawaited(_setStartAtLogin(!_startAtLogin)),
+              : (on) => unawaited(_setStartAtLogin(on)),
         ),
       ListTile(
         leading: const Icon(Icons.notifications_outlined),
