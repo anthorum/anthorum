@@ -33,6 +33,11 @@ tar xzf tylog-cli-macos-arm64.tar.gz -C "$HOME/.local/share/tylog-cli"
 xattr -d com.apple.quarantine "$HOME/.local/share/tylog-cli/tylog"
 ```
 
+On Linux x64 (glibc 2.35 or newer) use `tylog-cli-linux-x64.tar.gz` the same
+way (`sha256sum -c`, no `xattr` step). On Windows x64, unzip
+`tylog-cli-windows-x64.zip` into a folder such as
+`%LOCALAPPDATA%\tylog-cli` and run `tylog.exe`.
+
 Keep the extracted `typst/` directory next to `tylog`; the CLI uses it for
 vault initialization and maintenance. The compiled CLI does not require Dart.
 If the binary has no quarantine attribute, `xattr` reports that it is absent.

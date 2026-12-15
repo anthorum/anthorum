@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - CLI: `tylog show <note>` prints a note in the terminal, like `glow` for Markdown (title and tags, headings, wrapped paragraphs, lists, tasks, code, tables, links). Give a file, a note id or a title; colours turn off when piped or with `NO_COLOR`.
+- The command-line tool now ships for Linux x64 (`tylog-cli-linux-x64.tar.gz`) and Windows x64 (`tylog-cli-windows-x64.zip`) as well as Apple Silicon (docs/mcp.md).
 
 ### Fixed
 

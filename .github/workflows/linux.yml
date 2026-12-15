@@ -82,12 +82,22 @@ jobs:
           echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
           chmod +x appimagetool
           ARCH=x86_64 ./appimagetool --appimage-extract-and-run AppDir TyLog-x86_64.AppImage
+      # The command-line tool (MCP server, `tylog show`, maintenance), as on macOS.
+      - name: Build and package Linux x64 CLI
+        run: |
+          mkdir -p tylog-cli
+          (cd packages/tylog_core && dart pub get && dart compile exe bin/tylog.dart -o ../../tylog-cli/tylog)
+          cp -R typst tylog-cli/typst
+          tar czf tylog-cli-linux-x64.tar.gz -C tylog-cli .
+          sha256sum tylog-cli-linux-x64.tar.gz > tylog-cli-linux-x64.tar.gz.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tylog-linux
           path: |
             TyLog-x86_64.AppImage
             TyLog-linux-x64.tar.gz
+            tylog-cli-linux-x64.tar.gz
+            tylog-cli-linux-x64.tar.gz.sha256
 
   stock-app:
     if: ${{ !inputs.release }}

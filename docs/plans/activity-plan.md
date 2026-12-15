@@ -3643,4 +3643,5 @@ Comparison of TyLog with InkyCap, Logseq, Obsidian and Zettlr, with a chapter on
 
 - [x] TV.1 Universe check: `@preview/tylog:0.3.0` is identical to `typst/tylog` on main (only the README spec link differs: Universe pins a commit), so no update is due. `tylog-diagram` is not on Universe; notes that import `@preview/tylog-diagram` compile only inside TyLog or `tylog export`.
 - [x] TV.2 `tylog show <file | id | title>`: glow-like terminal view of a note (source-only, no compile), `lib/src/terminal_render.dart`, tests in `test/terminal_render_test.dart`
+- [x] TV.4 CLI downloads for Linux x64 and Windows x64 next to the macOS one in each release (linux.yml, release.yml)
 - [ ] TV.3 owner: publish `tylog-diagram` 0.1.0 to Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst
