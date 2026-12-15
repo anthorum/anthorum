@@ -3583,7 +3583,7 @@ Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot:
 - [x] ND.12 (P30) titles read "news-item" and "channel", not "News desk" and "Channels"; the New button makes no sense on records the bot keeps. Done: News items and Channels, no New button
 - [ ] ND.13 (P30) a database opened while the index is rebuilding stays at 0 records after it finishes, until it is reopened
 - [x] ND.14 Edit and Reopen for drafts: outbox `edit` (text, then) and `reopen`, in the peek; bot side in amadora-news-bot PR 3 («Исправить», «Вернуть», name rules, places to leave out, heal of waiting drafts). The bot must run PR 3 before a TyLog release offers Edit: an older bot ignores the event
-- [ ] P2P.F1 `bytes_round_trip_through_the_tunnel` failed once in CI (2026-12-15, PR 153): only 32360 of 3000000 bytes came back, the same commit passed in the other run. Find out whether only the test is unsteady or the tunnel can end a transfer early
+- [ ] P2P.F1 `bytes_round_trip_through_the_tunnel` fails now and then in CI (twice on 2026-12-15, PR 153): only 32360 and 193520 of 3000000 bytes came back, each time the same commit passed in the other run. Find out whether only the test is unsteady or the tunnel can end a transfer early
 - [x] ND.7 user guide `docs/news-bot-guide.md`
 - [ ] ND.8 bot: act on the Monitor, Archive and Competitor ticks (today only Source and Disabled/Rejected change what it does)
 
@@ -3729,7 +3729,7 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.3 L1 journeys: mama, light student, professor (full student after CX.6)
 - [x] PT.4 designer auditor lenses + dispatch in `tool/persona_audit/` (Andre 13:32: here first, extract later); merge.py reads any `findings-*.json`
 - [ ] PT.3b fix P-001..P-008 (P-001, P-002, P-004 with CX.3; P-006 also breaks the stacked-rows rule)
-- [ ] PT.5 Maestro persona flows, first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/` (2026-12-15: lens run done, `docs/audits/personas/2026-12-15-p30/report.md`, 26 findings, 4 sev-3; handed to the design-audit and core-vs-extensions threads. Open: Maestro journeys, dark theme, merge.py still writes the 2026-12-10 run's version/date)
+- [ ] PT.5 Maestro persona flows (2026-12-15: written, `.maestro/personas/` + made-up seed vault `test/personas/seed/`; not yet run on the P30), first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/` (2026-12-15: lens run done, `docs/audits/personas/2026-12-15-p30/report.md`, 26 findings, 4 sev-3; handed to the design-audit and core-vs-extensions threads. Open: Maestro journeys, dark theme, merge.py still writes the 2026-12-10 run's version/date)
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 
@@ -3763,3 +3763,13 @@ Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and i
 - [ ] HEAL.1 tag heal detectors by level (source, index, compile); source-only ones on every save
 - [ ] HEAL.2 heal writes through the single write path
 - [ ] HEAL.3 rule: every repaired breakage gets a fixture first
+
+## Background on every desktop (2026-12-15)
+
+Andre 15:43: "on macbook tylog are running in background with icon of book ... on windows and linux is it running in background too? ... change icon to main official icon". Before: only macOS kept running after the window closed; Windows and Linux quit.
+
+- [x] BG.1 macOS menu bar icon = app icon
+- [x] BG.2 Windows tray icon (app_icon.ico), close hides, Open/Quit menu, re-added after Explorer restarts; a second start shows the hidden window
+- [x] BG.3 Linux tray (GtkStatusIcon, XEmbed: Xfce status tray), close hides only while a tray shows the icon; one copy per session, a second start hands `.tylogshare` paths over `org.tylog.tylog/open`
+- [x] BG.5 Settings > General > Start at login (Andre 15:48 "lets add run on system start option too"): Mac LaunchAgent (`open -a ... --args --hidden`), Windows HKCU Run, Linux XDG autostart; `--hidden` keeps the window in the tray (`lib/login_start.dart`)
+- [ ] BG.4 device check: Windows PC (close, tray, quit, second start, login start), TechLAB-01 Xfce, Mac menu bar icon and login start

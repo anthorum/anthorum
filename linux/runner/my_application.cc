@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <string.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
@@ -10,23 +11,138 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  GtkWindow* window;
+  // Tray icon (Xfce's status tray and other XEmbed trays): closing the window
+  // hides it and TyLog keeps syncing and processing in the background.
+  GtkStatusIcon* tray;
+  GtkWidget* tray_menu;
+  // Set by the tray's Quit item so the next close really exits.
+  gboolean quitting;
+  // Started at login (--hidden, lib/login_start.dart): stay in the tray.
+  gboolean start_hidden;
+  guint tray_wait_seconds;
+  // Paths a second start handed over (a double-clicked .tylogshare), kept
+  // until Dart drains them over `org.tylog.tylog/open` (lib/open_requests.dart).
+  GPtrArray* pending_files;
+  FlMethodChannel* open_channel;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
-// Sets the window icon from data/tylog.png next to the binary (the bundle
-// layout), falling back to the themed icon named after the application ID,
-// which an installed .desktop entry provides.
+// data/tylog.png next to the binary (the bundle layout), or nullptr.
+static gchar* bundle_icon_path() {
+  g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
+  if (exe == nullptr) return nullptr;
+  g_autofree gchar* dir = g_path_get_dirname(exe);
+  return g_build_filename(dir, "data", "tylog.png", nullptr);
+}
+
+// Sets the window icon from the bundle's tylog.png, falling back to the
+// themed icon named after the application ID, which an installed .desktop
+// entry provides.
 static void set_window_icon(GtkWindow* window) {
   gtk_window_set_default_icon_name(APPLICATION_ID);
-  g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
-  if (exe == nullptr) return;
-  g_autofree gchar* dir = g_path_get_dirname(exe);
-  g_autofree gchar* icon = g_build_filename(dir, "data", "tylog.png", nullptr);
+  g_autofree gchar* icon = bundle_icon_path();
+  if (icon == nullptr) return;
   g_autoptr(GError) error = nullptr;
   if (!gtk_window_set_icon_from_file(window, icon, &error)) {
     g_warning("No window icon at %s: %s", icon, error->message);
   }
+}
+
+static void show_main_window(MyApplication* self) {
+  if (self->window == nullptr) return;
+  gtk_widget_show(GTK_WIDGET(self->window));
+  gtk_window_present(self->window);
+}
+
+static void tray_open_cb(GtkMenuItem*, gpointer user_data) {
+  show_main_window(MY_APPLICATION(user_data));
+}
+
+static void tray_quit_cb(GtkMenuItem*, gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  self->quitting = TRUE;
+  // Through the close request so Flutter asks Dart to shut down first.
+  if (self->window != nullptr) gtk_window_close(self->window);
+}
+
+// GtkStatusIcon is deprecated in GTK 3 but is what Xfce's status tray (and
+// other XEmbed trays) shows without an extra library such as
+// libayatana-appindicator. Where no tray takes it (GNOME, Wayland), closing
+// the window quits as before.
+G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+static void tray_activate_cb(GtkStatusIcon*, gpointer user_data) {
+  show_main_window(MY_APPLICATION(user_data));
+}
+
+static void tray_popup_cb(GtkStatusIcon* icon, guint button, guint time,
+                          gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  gtk_menu_popup(GTK_MENU(self->tray_menu), nullptr, nullptr,
+                 gtk_status_icon_position_menu, icon, button, time);
+}
+
+static void add_tray_icon(MyApplication* self) {
+  g_autofree gchar* icon = bundle_icon_path();
+  if (icon != nullptr && g_file_test(icon, G_FILE_TEST_EXISTS)) {
+    self->tray = gtk_status_icon_new_from_file(icon);
+  } else {
+    self->tray = gtk_status_icon_new_from_icon_name(APPLICATION_ID);
+  }
+  gtk_status_icon_set_tooltip_text(self->tray, "TyLog");
+  gtk_status_icon_set_title(self->tray, "TyLog");
+
+  self->tray_menu = gtk_menu_new();
+  g_object_ref_sink(self->tray_menu);
+  GtkWidget* open = gtk_menu_item_new_with_label("Open TyLog");
+  g_signal_connect(open, "activate", G_CALLBACK(tray_open_cb), self);
+  GtkWidget* quit = gtk_menu_item_new_with_label("Quit TyLog");
+  g_signal_connect(quit, "activate", G_CALLBACK(tray_quit_cb), self);
+  gtk_menu_shell_append(GTK_MENU_SHELL(self->tray_menu), open);
+  gtk_menu_shell_append(GTK_MENU_SHELL(self->tray_menu),
+                        gtk_separator_menu_item_new());
+  gtk_menu_shell_append(GTK_MENU_SHELL(self->tray_menu), quit);
+  gtk_widget_show_all(self->tray_menu);
+
+  g_signal_connect(self->tray, "activate", G_CALLBACK(tray_activate_cb), self);
+  g_signal_connect(self->tray, "popup-menu", G_CALLBACK(tray_popup_cb), self);
+}
+
+static gboolean tray_is_shown(MyApplication* self) {
+  return self->tray != nullptr && gtk_status_icon_is_embedded(self->tray);
+}
+G_GNUC_END_IGNORE_DEPRECATIONS
+
+// Closing the window hides it while a tray shows the icon; connected before
+// the view is realized so it runs ahead of Flutter's own close handler.
+static gboolean window_delete_cb(GtkWidget* window, GdkEvent*,
+                                 gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (!self->quitting && tray_is_shown(self)) {
+    gtk_widget_hide(window);
+    return TRUE;
+  }
+  return FALSE;
+}
+
+static void open_method_cb(FlMethodChannel*, FlMethodCall* call,
+                           gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  g_autoptr(FlMethodResponse) response = nullptr;
+  if (strcmp(fl_method_call_get_name(call), "pendingFiles") == 0) {
+    g_autoptr(FlValue) list = fl_value_new_list();
+    for (guint i = 0; i < self->pending_files->len; i++) {
+      fl_value_append_take(
+          list, fl_value_new_string(static_cast<const gchar*>(
+                    g_ptr_array_index(self->pending_files, i))));
+    }
+    g_ptr_array_set_size(self->pending_files, 0);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(list));
+  } else {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  fl_method_call_respond(call, response, nullptr);
 }
 
 // Prints what GTK gives the Flutter view (TYLOG_GTK lines on stdout), to set
@@ -74,17 +190,40 @@ static void map_cb(GtkWidget* window, gpointer view) {
   log_view_geometry("map", GTK_WIDGET(view));
 }
 
+// A login start waits for the panel's tray to take the icon (the panel may
+// start after TyLog). No tray within 15 s: show the window after all.
+static gboolean tray_wait_cb(gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (tray_is_shown(self)) return G_SOURCE_REMOVE;
+  if (++self->tray_wait_seconds >= 15) {
+    show_main_window(self);
+    return G_SOURCE_REMOVE;
+  }
+  return G_SOURCE_CONTINUE;
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   log_view_geometry("first-frame", GTK_WIDGET(view));
+  if (self->start_hidden) {
+    if (!tray_is_shown(self)) g_timeout_add_seconds(1, tray_wait_cb, self);
+    return;
+  }
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
+  // A second start while TyLog runs (often hidden in the tray) lands here in
+  // the running copy: bring its window back instead of opening another.
+  if (self->window != nullptr) {
+    show_main_window(self);
+    return;
+  }
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
+  self->window = window;
 
   // Use a header bar when running in GNOME as this is the common style used
   // by applications and is the setup most users will be using (e.g. Ubuntu
@@ -157,11 +296,24 @@ static void my_application_activate(GApplication* application) {
   g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
                            self);
 
+  add_tray_icon(self);
+  g_signal_connect(window, "delete-event", G_CALLBACK(window_delete_cb), self);
+
   // Show the window when Flutter renders.
   // Requires the view to be realized so we can start rendering.
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+
+  g_autoptr(FlPluginRegistrar) registrar =
+      fl_plugin_registry_get_registrar_for_plugin(FL_PLUGIN_REGISTRY(view),
+                                                  "TyLogOpenRequests");
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->open_channel = fl_method_channel_new(
+      fl_plugin_registrar_get_messenger(registrar), "org.tylog.tylog/open",
+      FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->open_channel,
+                                            open_method_cb, self, nullptr);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
@@ -173,6 +325,9 @@ static gboolean my_application_local_command_line(GApplication* application,
   MyApplication* self = MY_APPLICATION(application);
   // Strip out the first argument as it is the binary name.
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
+  self->start_hidden = g_strv_contains(
+      const_cast<const gchar* const*>(self->dart_entrypoint_arguments),
+      "--hidden");
 
   g_autoptr(GError) error = nullptr;
   if (!g_application_register(application, nullptr, &error)) {
@@ -181,10 +336,53 @@ static gboolean my_application_local_command_line(GApplication* application,
     return TRUE;
   }
 
+  // TyLog already runs: hand a double-clicked .tylogshare to it, or just
+  // bring its window forward, and exit.
+  if (g_application_get_is_remote(application)) {
+    g_autoptr(GPtrArray) files = g_ptr_array_new_with_free_func(g_object_unref);
+    for (gchar** arg = self->dart_entrypoint_arguments; *arg != nullptr;
+         arg++) {
+      if (g_str_has_suffix(*arg, ".tylogshare") ||
+          g_str_has_suffix(*arg, ".TYLOGSHARE")) {
+        g_ptr_array_add(files, g_file_new_for_commandline_arg(*arg));
+      }
+    }
+    if (self->start_hidden && files->len == 0) {
+      // A login start while TyLog already runs has nothing to do.
+    } else if (files->len > 0) {
+      g_application_open(application,
+                         reinterpret_cast<GFile**>(files->pdata), files->len,
+                         "");
+    } else {
+      g_application_activate(application);
+    }
+    *exit_status = 0;
+    return TRUE;
+  }
+
   g_application_activate(application);
   *exit_status = 0;
 
   return TRUE;
+}
+
+// Implements GApplication::open: paths from a second start.
+static void my_application_open(GApplication* application, GFile** files,
+                                gint n_files, const gchar*) {
+  MyApplication* self = MY_APPLICATION(application);
+  for (gint i = 0; i < n_files; i++) {
+    gchar* path = g_file_get_path(files[i]);
+    if (path != nullptr) g_ptr_array_add(self->pending_files, path);
+  }
+  if (self->window == nullptr) {
+    g_application_activate(application);
+  } else {
+    show_main_window(self);
+  }
+  if (self->open_channel != nullptr) {
+    fl_method_channel_invoke_method(self->open_channel, "filesAvailable",
+                                    nullptr, nullptr, nullptr, nullptr);
+  }
 }
 
 // Implements GApplication::startup.
@@ -209,6 +407,10 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_pointer(&self->pending_files, g_ptr_array_unref);
+  g_clear_object(&self->open_channel);
+  g_clear_object(&self->tray_menu);
+  g_clear_object(&self->tray);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
@@ -218,10 +420,13 @@ static void my_application_class_init(MyApplicationClass* klass) {
       my_application_local_command_line;
   G_APPLICATION_CLASS(klass)->startup = my_application_startup;
   G_APPLICATION_CLASS(klass)->shutdown = my_application_shutdown;
+  G_APPLICATION_CLASS(klass)->open = my_application_open;
   G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
 }
 
-static void my_application_init(MyApplication* self) {}
+static void my_application_init(MyApplication* self) {
+  self->pending_files = g_ptr_array_new_with_free_func(g_free);
+}
 
 MyApplication* my_application_new() {
   // Set the program name to the application ID, which helps various systems
@@ -230,7 +435,15 @@ MyApplication* my_application_new() {
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
 
+  // One copy per user session (as on Windows): two copies would sync and
+  // index the same vault side by side, and a copy hidden in the tray would
+  // be easy to start twice. TYLOG_MULTI_INSTANCE=1 lifts it for development.
+  // Without a session bus GLib runs it as a plain non-unique app.
+  GApplicationFlags flags = G_APPLICATION_HANDLES_OPEN;
+  if (g_strcmp0(g_getenv("TYLOG_MULTI_INSTANCE"), "1") == 0) {
+    flags = static_cast<GApplicationFlags>(flags | G_APPLICATION_NON_UNIQUE);
+  }
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
-                                     G_APPLICATION_NON_UNIQUE, nullptr));
+                                     flags, nullptr));
 }
