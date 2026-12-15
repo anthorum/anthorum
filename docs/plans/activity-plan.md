@@ -3774,3 +3774,11 @@ Andre 15:43: "on macbook tylog are running in background with icon of book ... o
 - [x] BG.3 Linux tray (GtkStatusIcon, XEmbed: Xfce status tray), close hides only while a tray shows the icon; one copy per session, a second start hands `.tylogshare` paths over `org.tylog.tylog/open`
 - [x] BG.5 Settings > General > Start at login (Andre 15:48 "lets add run on system start option too"): Mac LaunchAgent (`open -a ... --args --hidden`), Windows HKCU Run, Linux XDG autostart; `--hidden` keeps the window in the tray (`lib/login_start.dart`)
 - [ ] BG.4 device check: Windows PC (close, tray, quit, second start, login start), TechLAB-01 Xfce, Mac menu bar icon and login start
+
+## Persona round 3 fixes (2026-12-15)
+
+Findings from `docs/audits/personas/2026-12-15-round3/report.md` (PR 179).
+
+- [x] J-005 Disconnect deletes the vault's index database (`tylog-<hash>.db` closed and deleted; the shared `tylog.db` is erased in place and compacted when the vault owned it); the dialog says so
+- [x] J-004 Search opened on a tab with no hits says where they are ("1 in Articles · 2 in Tasks") with Show all; frame `library_search_elsewhere`, KnowledgeScreen now framed
+- [x] J-007 Library > Boards leaves family tree boards out (they open from the person's Family tree)

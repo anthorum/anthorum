@@ -32,6 +32,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Vaults: Disconnect now deletes the vault's search index from this device (it held page ids and text); the files stay and the index is rebuilt if the vault is added again.
+- Search: a Library tab with no hits says where the hits are ("1 in Articles · 2 in Tasks") and Show all opens them.
+- Library > Boards no longer lists a family tree as an empty board named after the person; the tree stays under the person's Family tree.
 - Digitisation: the text notes of scans and collections (`scans/`, `collections/`) were left out of the index and of sync. They now show in Library and search, and sync with the photos and records. New ones also carry the TyLog import they need to render.
 - Digitisation: Check page (after a scan or Import photos) could fail before it showed the page or its black-and-white view. Both work again.
 - Search was slow while typing: the first letter matched thousands of words and the query took 9 to 14 seconds on a 14,000-note vault, holding up every later keystroke. It now takes 0.1 to 0.2 s with the same results. After the index changes, the answer no longer waits for the 16 MB search cache to be written (about 2 s), and desktops keep the search index in memory for 10 minutes instead of reloading it after one idle minute.

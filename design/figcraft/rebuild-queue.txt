@@ -130,6 +130,8 @@ incoming_new_page_type_dark.json	missing
 incoming_new_page_type_light.json	missing
 incoming_topic_changes_dark.json	missing
 incoming_topic_changes_light.json	missing
+library_search_elsewhere_dark.json	missing
+library_search_elsewhere_light.json	missing
 main_entity_page_dark.json	unstamped
 main_entity_page_light.json	unstamped
 main_entity_page_reverse_dark.json	missing

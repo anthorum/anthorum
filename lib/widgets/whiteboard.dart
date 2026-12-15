@@ -159,6 +159,9 @@ class _BoardsTabState extends State<BoardsTab> {
         }
       }
     }
+    // A family tree lives behind its person's Family tree action; listed
+    // here it read as an empty board named after the person (J-007).
+    result.removeWhere(isFamilyBoard);
     for (final board in result) {
       files[board.id] = [board.id];
     }
@@ -374,10 +377,10 @@ class _BoardsTabState extends State<BoardsTab> {
         create: true,
       );
       if (mounted) {
-      setState(() {
-        boards = load();
-      });
-    }
+        setState(() {
+          boards = load();
+        });
+      }
     } catch (error) {
       if (mounted) {
         showSnack(context, 'Could not load GitHub projects: $error');
@@ -521,13 +524,15 @@ class Whiteboard extends StatefulWidget {
     this.printCompile,
     this.printFiles,
   });
+
   /// Hands the printed PDF to the platform share sheet (default: share_plus).
   final Future<void> Function(String name, Uint8List pdf)? onSharePdf;
   final Future<Uint8List> Function({
     required String source,
     required Map<String, Uint8List> files,
     String paper,
-  })? printCompile;
+  })?
+  printCompile;
   final Future<Map<String, Uint8List>> Function()? printFiles;
   final bool embedded;
   final void Function(Future<void> Function())? registerFlush;
@@ -945,11 +950,14 @@ class _WhiteboardState extends State<Whiteboard> {
     );
     if (picked == null || !mounted) return;
     try {
-      final notes = {for (final n in widget.index?.notes ?? <NoteRef>[]) n.id: n.title};
+      final notes = {
+        for (final n in widget.index?.notes ?? <NoteRef>[]) n.id: n.title,
+      };
       final pdf = await boardPdfBytes(
         board,
-        files: await (widget.printFiles ??
-            () async => (await TylogAssets.load()).managedVaultFiles)(),
+        files:
+            await (widget.printFiles ??
+                () async => (await TylogAssets.load()).managedVaultFiles)(),
         titleOf: (ref) => notes[ref] ?? ref,
         compile: widget.printCompile,
         fit: picked.$1,
@@ -980,7 +988,10 @@ class _WhiteboardState extends State<Whiteboard> {
         saved == null ? 'Not saved' : 'Saved $filename',
         action: Platform.isLinux
             ? null
-            : SnackBarAction(label: 'Share', onPressed: () => sharePdf(name, pdf)),
+            : SnackBarAction(
+                label: 'Share',
+                onPressed: () => sharePdf(name, pdf),
+              ),
         persist: false,
       );
       return;
@@ -994,11 +1005,18 @@ class _WhiteboardState extends State<Whiteboard> {
     await SharePlus.instance.share(
       ShareParams(
         files: [
-          XFile.fromData(pdf, mimeType: 'application/pdf', name: filename, length: pdf.length),
+          XFile.fromData(
+            pdf,
+            mimeType: 'application/pdf',
+            name: filename,
+            length: pdf.length,
+          ),
         ],
         fileNameOverrides: [filename],
         subject: name,
-        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
       ),
     );
   }
@@ -1295,7 +1313,8 @@ class _WhiteboardState extends State<Whiteboard> {
       () => board = Board.fromJson({
         ...board.toJson(),
         'edges': [
-          for (final e in board.edges) e.id == edge.id ? edge.toJson() : e.toJson(),
+          for (final e in board.edges)
+            e.id == edge.id ? edge.toJson() : e.toJson(),
         ],
       }),
     );
@@ -1317,7 +1336,11 @@ class _WhiteboardState extends State<Whiteboard> {
       },
     );
     if (phone) {
-      await showAppSheet<void>(context, isScrollControlled: true, builder: body);
+      await showAppSheet<void>(
+        context,
+        isScrollControlled: true,
+        builder: body,
+      );
     } else {
       await showDialog<void>(
         context: context,
@@ -1523,7 +1546,9 @@ class _WhiteboardState extends State<Whiteboard> {
       );
     }
     if (card.type == 'record') {
-      final rows = [for (final r in card.extra['rows'] as List? ?? const []) '$r'];
+      final rows = [
+        for (final r in card.extra['rows'] as List? ?? const []) '$r',
+      ];
       final sections = {
         for (final i in card.extra['sections'] as List? ?? const [])
           if (i is int) i,
@@ -1547,10 +1572,7 @@ class _WhiteboardState extends State<Whiteboard> {
           ),
           for (var i = 0; i < rows.length; i++) ...[
             if (sections.contains(i))
-              Divider(
-                key: ValueKey('record-divider-${card.id}-$i'),
-                height: 1,
-              ),
+              Divider(key: ValueKey('record-divider-${card.id}-$i'), height: 1),
             Container(
               height: 20,
               alignment: Alignment.centerLeft,
@@ -1629,7 +1651,9 @@ class _WhiteboardState extends State<Whiteboard> {
               FutureBuilder<String>(
                 future: noteContent(note),
                 builder: (_, s) => Text(
-                  s.data == null ? '' : boardNotePreview(s.data!, title: note.title),
+                  s.data == null
+                      ? ''
+                      : boardNotePreview(s.data!, title: note.title),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1981,12 +2005,9 @@ class _WhiteboardState extends State<Whiteboard> {
                       child: Text(
                         card.text ?? '',
                         key: ValueKey('board-year-${card.text}'),
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   // Connector corners ('point' cards) draw nothing.
@@ -2038,93 +2059,91 @@ class _WhiteboardState extends State<Whiteboard> {
                             // Faded by a family tree filter or path (FV.2).
                             opacity: card.extra['faded'] == true ? 0.3 : 1,
                             child: Card(
-                            color: selected == card.id
-                                ? Theme.of(
-                                    context,
-                                  ).colorScheme.secondaryContainer
-                                : cardTint(context, card),
-                            shape: card.extra['focus'] == true
-                                ? familyFocusOutline(context)
-                                : cardOutline(context, card),
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: Padding(
-                                    // A record fills its card edge to edge, like the print.
-                                    padding: card.type == 'record'
-                                        ? EdgeInsets.zero
-                                        : switch (cardShape(card)) {
-                                            // A diamond's label sits in its middle half.
-                                            'diamond' => EdgeInsets.symmetric(
-                                              horizontal: card.w * 0.25,
-                                              vertical: card.h * 0.25,
-                                            ),
-                                            'stadium' || 'circle' =>
-                                              EdgeInsets.symmetric(
+                              color: selected == card.id
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.secondaryContainer
+                                  : cardTint(context, card),
+                              shape: card.extra['focus'] == true
+                                  ? familyFocusOutline(context)
+                                  : cardOutline(context, card),
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: Padding(
+                                      // A record fills its card edge to edge, like the print.
+                                      padding: card.type == 'record'
+                                          ? EdgeInsets.zero
+                                          : switch (cardShape(card)) {
+                                              // A diamond's label sits in its middle half.
+                                              'diamond' => EdgeInsets.symmetric(
+                                                horizontal: card.w * 0.25,
+                                                vertical: card.h * 0.25,
+                                              ),
+                                              'stadium' ||
+                                              'circle' => EdgeInsets.symmetric(
                                                 horizontal: card.h * 0.25,
                                                 vertical: 6,
                                               ),
-                                            _ => const EdgeInsets.all(10),
-                                          },
-                                    child: ClipRect(
-                                      child: cardShape(card) == null
-                                          ? content(card)
-                                          : Center(child: content(card)),
+                                              _ => const EdgeInsets.all(10),
+                                            },
+                                      child: ClipRect(
+                                        child: cardShape(card) == null
+                                            ? content(card)
+                                            : Center(child: content(card)),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                if (connecting)
+                                  if (connecting)
+                                    Positioned(
+                                      right: 0,
+                                      top: 4,
+                                      child: Semantics(
+                                        label: 'Connect card ${card.id}',
+                                        child: GestureDetector(
+                                          key: ValueKey('connect-${card.id}'),
+                                          onPanEnd: (d) => finishEdge(
+                                            card,
+                                            d.globalPosition,
+                                          ),
+                                          child: const Icon(
+                                            Icons.radio_button_checked,
+                                            size: 28,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   Positioned(
                                     right: 0,
-                                    top: 4,
+                                    bottom: 0,
                                     child: Semantics(
-                                      label: 'Connect card ${card.id}',
+                                      label: 'Resize card ${card.id}',
                                       child: GestureDetector(
-                                        key: ValueKey('connect-${card.id}'),
-                                        onPanEnd: (d) =>
-                                            finishEdge(card, d.globalPosition),
+                                        key: ValueKey('resize-${card.id}'),
+                                        onPanUpdate: (d) {
+                                          final scale = transform.value
+                                              .getMaxScaleOnAxis();
+                                          setState(
+                                            () => board = board.resizeCard(
+                                              card.id,
+                                              (card.w + d.delta.dx / scale)
+                                                  .clamp(80, 2000),
+                                              (card.h + d.delta.dy / scale)
+                                                  .clamp(50, 2000),
+                                            ),
+                                          );
+                                          scheduleSave();
+                                        },
                                         child: const Icon(
-                                          Icons.radio_button_checked,
-                                          size: 28,
+                                          Icons.drag_handle,
+                                          size: kIconSmall,
                                         ),
                                       ),
                                     ),
                                   ),
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: Semantics(
-                                    label: 'Resize card ${card.id}',
-                                    child: GestureDetector(
-                                      key: ValueKey('resize-${card.id}'),
-                                      onPanUpdate: (d) {
-                                        final scale = transform.value
-                                            .getMaxScaleOnAxis();
-                                        setState(
-                                          () => board = board.resizeCard(
-                                            card.id,
-                                            (card.w + d.delta.dx / scale).clamp(
-                                              80,
-                                              2000,
-                                            ),
-                                            (card.h + d.delta.dy / scale).clamp(
-                                              50,
-                                              2000,
-                                            ),
-                                          ),
-                                        );
-                                        scheduleSave();
-                                      },
-                                      child: const Icon(
-                                        Icons.drag_handle,
-                                        size: kIconSmall,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
                           ),
                         ),
                       ),
@@ -2213,19 +2232,32 @@ class _EdgeStyleSheetState extends State<_EdgeStyleSheet> {
             for (final v in ['solid', 'dashed', 'dotted'])
               ButtonSegment(
                 value: v,
-                label: Text(v[0].toUpperCase() + v.substring(1), key: ValueKey('edge-line-$v')),
+                label: Text(
+                  v[0].toUpperCase() + v.substring(1),
+                  key: ValueKey('edge-line-$v'),
+                ),
               ),
           ],
           selected: {style.style},
-          onSelectionChanged: (v) => change(edgeWithStyle(edge, style: v.first)),
+          onSelectionChanged: (v) =>
+              change(edgeWithStyle(edge, style: v.first)),
         ),
         heading('Label'),
         TextFormField(
           key: const ValueKey('edge-label'),
           initialValue: edge.label,
-          decoration: const InputDecoration(border: kFieldBorder, isDense: true),
+          decoration: const InputDecoration(
+            border: kFieldBorder,
+            isDense: true,
+          ),
           onChanged: (v) => change(
-            BoardEdge(id: edge.id, from: edge.from, to: edge.to, label: v, extra: edge.extra),
+            BoardEdge(
+              id: edge.id,
+              from: edge.from,
+              to: edge.to,
+              label: v,
+              extra: edge.extra,
+            ),
           ),
         ),
         const SizedBox(height: kSpace12),
@@ -2337,7 +2369,13 @@ class _EdgePainter extends CustomPainter {
   }
 
   // Marks follow typst/packages/tylog-diagram heads.typ and heads_crow.typ.
-  void _paintEnd(Canvas canvas, String kind, Offset tip, Offset from, Paint line) {
+  void _paintEnd(
+    Canvas canvas,
+    String kind,
+    Offset tip,
+    Offset from,
+    Paint line,
+  ) {
     if (kind == 'none') return;
     const size = 10.0;
     final u = (tip - from) / (tip - from).distance;
@@ -2349,13 +2387,20 @@ class _EdgePainter extends CustomPainter {
       ..strokeWidth = 1.5;
     final fill = Paint()..color = line.color;
     final hollow = Paint()..color = colors.surface;
-    if (kind == 'crow-one' || kind == 'crow-many' || kind == 'zero-one' || kind == 'zero-many') {
+    if (kind == 'crow-one' ||
+        kind == 'crow-many' ||
+        kind == 'zero-one' ||
+        kind == 'zero-many') {
       if (kind.endsWith('many')) {
         for (final s in const [-0.5, 0.0, 0.5]) {
           canvas.drawLine(at(size * 0.8, 0), at(0, size * s), stroke);
         }
       } else {
-        canvas.drawLine(at(size * 0.35, size * 0.45), at(size * 0.35, -size * 0.45), stroke);
+        canvas.drawLine(
+          at(size * 0.35, size * 0.45),
+          at(size * 0.35, -size * 0.45),
+          stroke,
+        );
       }
       if (kind.startsWith('zero')) {
         final c = at(size + size * 0.22, 0);
@@ -2369,7 +2414,8 @@ class _EdgePainter extends CustomPainter {
       canvas.drawLine(tip, at(size, -size * 0.45), stroke);
       return;
     }
-    final path = Path()..addPolygon(headPolygon(kind, tip, from, size: size), true);
+    final path = Path()
+      ..addPolygon(headPolygon(kind, tip, from, size: size), true);
     final solid = kind == 'arrow' || kind == 'compose';
     canvas.drawPath(path, solid ? fill : hollow);
     canvas.drawPath(path, stroke);
