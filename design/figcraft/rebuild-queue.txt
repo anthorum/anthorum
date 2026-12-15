@@ -124,6 +124,8 @@ graph_structure_dark.json	missing
 graph_structure_light.json	missing
 graph_timeline_window_dark.json	missing
 graph_timeline_window_light.json	missing
+group_sheet_dark.json	missing
+group_sheet_light.json	missing
 iade_calendar_dialog_dark.json	missing
 iade_calendar_dialog_light.json	missing
 incoming_fact_decisions_dark.json	missing
