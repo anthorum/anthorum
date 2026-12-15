@@ -63,7 +63,7 @@ String syncStatusTitle(
   SyncStatusKind.vaultClosed => 'Vault not open',
   SyncStatusKind.storageUnavailable => 'Folder access unavailable',
   SyncStatusKind.desktopManaged => 'Nextcloud Desktop',
-  SyncStatusKind.notConfigured => 'Sync not connected',
+  SyncStatusKind.notConfigured => 'Backup not set up',
   SyncStatusKind.devicesOnly => 'Syncing with paired devices',
   SyncStatusKind.syncing => 'Syncing…',
   SyncStatusKind.paused => 'Sync paused',

@@ -274,6 +274,9 @@ Future<(dynamic, _MemoryStorage)> _repairFixture(
     );
   }
   if (viaMore) {
+    // More lists Review with AI helpers on; Today's Incoming always links it.
+    home.workspace.enabledExtensions.value = {'ai'};
+    await tester.pumpAndSettle();
     await tester.tap(find.text('More').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Review'));

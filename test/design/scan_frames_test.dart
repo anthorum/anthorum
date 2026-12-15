@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tylog/scan/scan_camera.dart';
 import 'package:tylog/scan/scan_screens.dart';
 import 'package:tylog/widgets/constants.dart';
+import 'package:tylog/widgets/picture_split.dart';
 import 'package:tylog_core/tylog_core.dart';
 import 'package:tylog_scan/tylog_scan.dart';
 
@@ -74,6 +75,7 @@ Future<(ScanArchive, ScanCollection, ScanRecord)> _vault(Directory root) async {
   await archive.review(
     reviewed,
     fields: {'name': 'Ana Example', 'out_on': '2026-03-10'},
+    read: {'name': 'Ana Exmple', 'out_on': '2026-03-10'},
   );
   clock = DateTime(2026, 12, 14, 18, 30);
   final read = await archive.addScan(
@@ -200,6 +202,7 @@ void main() {
         tester,
         () => find.text('Waiting for the reader').evaluate().isNotEmpty,
       );
+      await tester.pump(const Duration(seconds: 1)); // the FAB scales in
       _expectFrame(tester, 'scan_collection', brightness);
       await finish(tester);
     });
@@ -256,6 +259,72 @@ void main() {
         () => find.text('2026-03-11').evaluate().isNotEmpty,
       );
       _expectFrame(tester, 'scan_review', brightness);
+      await finish(tester);
+    });
+
+    testWidgets('scan_review_desktop ${brightness.name} frame', (tester) async {
+      await pump(tester, brightness, const SizedBox());
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tyLogTheme(brightness),
+          home: ScanReviewScreen(
+            archive: archive,
+            collection: forms,
+            record: read,
+          ),
+        ),
+      );
+      await _settle(
+        tester,
+        () => find.text('2026-03-11').evaluate().isNotEmpty,
+      );
+      expect(find.byType(PictureSplit), findsOneWidget, reason: 'side by side');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Ana Example'),
+        'Ana Exemplo',
+      );
+      await tester.pump();
+      _expectFrame(tester, 'scan_review_desktop', brightness);
+      await finish(tester);
+    });
+
+    testWidgets('scan_review_desktop_stacked ${brightness.name} frame', (
+      tester,
+    ) async {
+      await pump(tester, brightness, const SizedBox());
+      tester.view.physicalSize = const Size(1280, 1400);
+      PictureSplitLayout.set(
+        const PictureSplitLayout(stacked: true),
+        save: false,
+      );
+      addTearDown(
+        () => PictureSplitLayout.set(const PictureSplitLayout(), save: false),
+      );
+      final scans = (await tester.runAsync(() => archive.scans(forms.id)))!;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tyLogTheme(brightness),
+          home: ScanReviewScreen(
+            archive: archive,
+            collection: forms,
+            record: read,
+            scans: scans,
+          ),
+        ),
+      );
+      await _settle(
+        tester,
+        () => find.text('2026-03-11').evaluate().isNotEmpty,
+      );
+      expect(find.byTooltip('Previous scan'), findsOneWidget);
+      expect(find.byTooltip('Page beside the text'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Ana Example'),
+        'Ana Exemplo',
+      );
+      await tester.pump();
+      _expectFrame(tester, 'scan_review_desktop_stacked', brightness);
       await finish(tester);
     });
   }

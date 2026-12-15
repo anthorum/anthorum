@@ -32,32 +32,8 @@
      "title": "Duplicates"
     },
     {
-     "t": "tile",
-     "lead": "refresh",
-     "title": "Rebuild index"
-    },
-    {
-     "t": "tile",
-     "lead": "auto_fix_high",
-     "title": "Relink vault"
-    },
-    {
-     "t": "tile",
-     "lead": "build_outlined",
-     "title": "Migrate entity types",
-     "sub": "Update older notes to the current format"
-    },
-    {
-     "t": "tile",
-     "lead": "account_tree_outlined",
-     "title": "Migrate namespace titles",
-     "sub": "Preview page hierarchy changes"
-    },
-    {
-     "t": "tile",
-     "lead": "cleaning_services_outlined",
-     "title": "Clean up imported notes",
-     "sub": "Remove empty Logseq drawers and trailing blanks"
+     "t": "section",
+     "v": "Import"
     },
     {
      "t": "tile",
@@ -73,8 +49,43 @@
     },
     {
      "t": "tile",
+     "lead": "cleaning_services_outlined",
+     "title": "Clean up imported notes",
+     "sub": "Remove empty Logseq drawers and trailing blanks"
+    },
+    {
+     "t": "section",
+     "v": "Advanced"
+    },
+    {
+     "t": "tile",
+     "lead": "refresh",
+     "title": "Rebuild index",
+     "sub": "Read every note again when search misses one"
+    },
+    {
+     "t": "tile",
+     "lead": "auto_fix_high",
+     "title": "Relink vault",
+     "sub": "Repair links after files were moved"
+    },
+    {
+     "t": "tile",
+     "lead": "build_outlined",
+     "title": "Migrate entity types",
+     "sub": "Update older notes to the current format"
+    },
+    {
+     "t": "tile",
+     "lead": "account_tree_outlined",
+     "title": "Migrate namespace titles",
+     "sub": "Turn \"a/b\" titles into parts of a page"
+    },
+    {
+     "t": "tile",
      "lead": "manage_search",
-     "title": "Semantic search"
+     "title": "Semantic search",
+     "sub": "Find notes by meaning"
     }
    ]
   }

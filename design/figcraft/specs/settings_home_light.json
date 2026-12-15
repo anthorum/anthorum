@@ -167,7 +167,7 @@
      "c": [
       {
        "t": "text",
-       "v": "Sync and storage",
+       "v": "Devices and backup",
        "style": "bodyLarge",
        "color": "onSurface",
        "w": "fill"
@@ -214,7 +214,7 @@
       },
       {
        "t": "text",
-       "v": "None \u00b7 not signed in",
+       "v": "None",
        "style": "bodyMedium",
        "color": "onSurfaceVariant",
        "w": "fill"
@@ -254,7 +254,7 @@
       },
       {
        "t": "text",
-       "v": "Problems, index, import",
+       "v": "Fix problems, import notes",
        "style": "bodyMedium",
        "color": "onSurfaceVariant",
        "w": "fill"
