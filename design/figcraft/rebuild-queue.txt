@@ -108,6 +108,12 @@ diagram_flowchart_dark.json	missing
 diagram_flowchart_light.json	missing
 diagram_journey_dark.json	missing
 diagram_journey_light.json	missing
+extension_detail_dark.json	missing
+extension_detail_light.json	missing
+extensions_browse_dark.json	missing
+extensions_browse_light.json	missing
+first_run_purpose_dark.json	missing
+first_run_purpose_light.json	missing
 github_sign_in_code_dark.json	missing
 github_sign_in_code_light.json	missing
 graph_local_depth_dark.json	missing
@@ -154,6 +160,8 @@ repo_map_page_dark.json	missing
 repo_map_page_light.json	missing
 repo_map_page_note_dark.json	missing
 repo_map_page_note_light.json	missing
+review_sheet_dark.json	missing
+review_sheet_light.json	missing
 review_slm_card_dark.json	missing
 review_slm_card_light.json	missing
 scan_capture_dark.json	missing
