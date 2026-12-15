@@ -3565,7 +3565,7 @@ Choices: recipients view read-only and add their own notes (`mine/`); file and l
 - [x] SH.6 Share settings + "What leaves" preview screens (FigCraft frames light/dark, screen tests): Shares sheet, Share editor, passphrase dialogs (slots 54-61), Shares tile in Sync & storage
 - [ ] SH.7 encryption: core done (`age.dart`, interop with rage checked both ways, `test/age_test.dart` opens a rage-made file; `lockSharePackage`, `readShareFile`, generated passphrases, CLI); left: device age key in the keystore and its exchange during pairing
 - [x] SH.8 importer: core `installShare` (safe updates, `mine/` untouched, older versions refused); app: Vaults → "Open shared file", passphrase prompt, shared space as an app-local vault with a "Shared by" line, read-only bar
-- [ ] SH.9 open-with: Android intent filter, desktop file association
+- [ ] SH.9 open-with: Android done (VIEW filter for octet-stream, Share to TyLog; renamed files recognised by manifest; device check with SH.11); left: desktop file association (Windows registry/MSIX, macOS CFBundleDocumentTypes + open-file event, Linux .desktop MimeType) and passing the path into a running app
 - [ ] SH.10 recipient comments under `mine/` survive updates
 - [ ] SH.11 device test: Mac/PC export, P30 `.profiletest` and Windows open; through a messenger
 - [ ] SH.12 serve a shared space over P2P without opening it (shares the DS.9 work)

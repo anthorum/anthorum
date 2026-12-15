@@ -97,7 +97,7 @@ The identity (private key) stays in the OS keystore, never in a vault or package
 
 | Delivery | Owner side | Recipient side |
 | --- | --- | --- |
-| File | Share sheet / save dialog with the `.tylogshare` file | Tap or double-click opens TyLog (Android intent filter, desktop file association; iOS later) |
+| File | Share sheet / save dialog with the `.tylogshare` file | Android: "Open with TyLog" (VIEW filter on `application/octet-stream`, the type messengers give it) or "Share to TyLog"; TyLog recognises the file by its `.tylogshare` name, an age header, or its manifest when a messenger renamed it, and opens it instead of offering to attach it. Desktop: Vaults → Open shared file (file association later); iOS later |
 | P2P | The shared space is a small vault served over the existing WebDAV-over-iroh link; read-only peers get GET/PROPFIND only | Syncs with the normal engine under the share's `sync` timing |
 | Nextcloud (phase 3) | Package uploaded to a per-share folder; with `password: false` a warning for person notes | Pulls the newest package |
 | GitHub (phase 3) | Package as a release asset | As the pack update channel |

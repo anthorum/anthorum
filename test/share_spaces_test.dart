@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tylog/share_spaces.dart';
@@ -165,5 +167,31 @@ void main() {
       passphrase: file.passphrase,
     );
     expect(contents.files.keys.where((p) => p.endsWith('.typ')), hasLength(2));
+  });
+
+  test('a renamed share file is still recognised', () async {
+    final (storage, index) = await _vault();
+    final file = await buildShareFile(
+      storage,
+      index,
+      newShareRecord(
+        name: 'Family',
+        tags: const ['family-tree'],
+        password: false,
+      ),
+      ownerName: 'Ana',
+    );
+    expect(mightBeShareFile('Family.tylogshare', null), isTrue);
+    expect(mightBeShareFile('file-123', 'application/octet-stream'), isTrue);
+    expect(mightBeShareFile('photo.jpg', 'image/jpeg'), isFalse);
+    expect(looksLikeShareFile('file-123', file.bytes), isTrue);
+    expect(
+      looksLikeShareFile('notes.zip', Uint8List.fromList([0x50, 0x4b, 3, 4])),
+      isFalse,
+    );
+    expect(
+      looksLikeShareFile('x.bin', Uint8List.fromList(utf8.encode('hello'))),
+      isFalse,
+    );
   });
 }

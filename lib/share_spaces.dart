@@ -8,6 +8,33 @@ import 'vault_registry.dart';
 /// App side of sharing (docs/sharing.md): shared spaces on the recipient's
 /// device and building a file to send on the owner's.
 
+/// Cheap check before reading a handed-over file: shares travel as
+/// `.tylogshare` or, renamed by a messenger, as a generic binary.
+bool mightBeShareFile(String name, String? mime) =>
+    name.toLowerCase().endsWith('.tylogshare') ||
+    const {
+      'application/octet-stream',
+      'application/zip',
+      'application/x-zip-compressed',
+    }.contains(mime);
+
+/// Whether a file handed to TyLog (shared to it or opened with it) is a
+/// share package: by its name, as an age file, or by its manifest, since
+/// messengers rename files.
+bool looksLikeShareFile(String name, Uint8List bytes) {
+  if (name.toLowerCase().endsWith('.tylogshare') || isAgeFile(bytes)) {
+    return true;
+  }
+  // ZIP local file header.
+  if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4b) return false;
+  try {
+    parseSharePackage(bytes);
+    return true;
+  } on FormatException {
+    return false;
+  }
+}
+
 /// Shared spaces among the registry's vaults, by vault id.
 Future<Map<String, ShareSpaceRecord>> sharedSpaces(
   List<VaultEntry> entries,

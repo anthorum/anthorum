@@ -977,6 +977,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           continue;
         }
         final path = data['path'];
+        if (path != null &&
+            mightBeShareFile(data['name'] ?? path, data['mime'])) {
+          final bytes = await File(path).readAsBytes();
+          if (looksLikeShareFile(data['name'] ?? path, bytes)) {
+            await _openSharedBytes(bytes);
+            continue;
+          }
+          if (!mounted || vault == null) break;
+        }
         final mime = data['mime'] ?? '';
         final text = data['text'] ?? '';
         final article = SharedArticle.parse(text, title: data['title']);
