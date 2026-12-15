@@ -51,7 +51,7 @@ Ideas for later: the limbs can move with the app's state (still when idle, turni
 
 ### Variants under review (2026-12-15)
 
-`design/figcraft/specs/alternatives/logo_legs_matrix_{light,dark}.json` draw eight variants, not shipped: running direction (as now, or mirrored), curved or kneed legs, filled or hollow head, all with the head exactly at the centre and a wider gap between head and legs. The shipped icon's head sits 6% below the centre (its glyph box is centred instead); a variant fixes that if one is picked.
+`design/figcraft/specs/alternatives/logo_legs_matrix_{light,dark}.json` draw twelve variants, not shipped: running direction (as now, or mirrored), curved or kneed legs, filled, hollow or hollow accent-coloured head, all with the head exactly at the centre and a wider gap between head and legs. The shipped icon's head sits 6% below the centre (its glyph box is centred instead); a variant fixes that if one is picked.
 
 ### Source of truth
 
