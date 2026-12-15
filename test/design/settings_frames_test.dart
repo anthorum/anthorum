@@ -234,6 +234,7 @@ void main() {
                     onForgetVault: (_) {},
                     onDeleteVault: (_) {},
                     onOpenSharedFile: () {},
+                    onNewGroupSpace: () {},
                     sharedSubtitles: const {
                       'family': 'Shared by Ana · read-only · version 3',
                     },

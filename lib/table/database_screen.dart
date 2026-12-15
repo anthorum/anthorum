@@ -139,11 +139,27 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
 
   DatabaseController get _c => widget.controller;
 
+  // A database opened on a saved view scrolls the chip row to it once.
+  final _openingChip = GlobalKey();
+  late final _openingId = _c.view.id == 'all' ? null : _c.view.id;
+  late String? _openingView = _openingId;
+
+  void _showOpeningChip() {
+    if (_openingView == null || _c.data == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _openingChip.currentContext;
+      if (!mounted || _openingView == null || chip == null) return;
+      _openingView = null;
+      Scrollable.ensureVisible(chip, alignment: 0.5);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _layout = widget.initialLayout ?? ViewLayout.cards;
     _c.addListener(_onController);
+    _showOpeningChip();
   }
 
   @override
@@ -168,6 +184,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
 
   /// Shows the conflict dialog once for each refused save.
   void _onController() {
+    _showOpeningChip();
     final pending = _c.pendingChanges;
     if (pending == null) {
       _conflictShownFor = null;
@@ -762,6 +779,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   }
 
   Widget _viewChip(DatabaseView v) => Padding(
+    key: v.id == _openingId ? _openingChip : null,
     padding: const EdgeInsets.only(right: kSpace8),
     child: GestureDetector(
       onLongPressStart: widget.store == null || v.id == 'all'

@@ -36,6 +36,8 @@ extension _SharesFlow on _HomeScreenState {
       );
       return;
     }
+    final group = await readGroupSpace(v.storage);
+    if (group != null) return _showGroup(group);
     final shares = await listShareRecords(v.storage);
     final recipients = vaultRegistry?.active.shareRecipients ?? const [];
     final hasFamily =
@@ -378,6 +380,8 @@ extension _SharesFlow on _HomeScreenState {
   Future<void> _openSharedBytes(Uint8List bytes) async {
     final registry = vaultRegistry;
     if (registry == null) return;
+    final group = peekGroupBundle(bytes);
+    if (group != null) return _openGroupBytes(registry, bytes, group);
     // A `.tylogreview` coming back from a reader goes into the open vault.
     final ReviewPackageContents review;
     try {

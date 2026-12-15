@@ -114,7 +114,7 @@ extension _MagicFlow on _HomeScreenState {
                   ...workspace.externalEntities.map((e) => e.toNoteRef()),
                 ],
         ),
-        createLabel: 'New entity',
+        createLabel: 'New person or place',
         subtitleFor: (note) =>
             note.path.startsWith('olt:') ? 'OpenLabTwin' : note.kind,
       ),
@@ -211,7 +211,7 @@ extension _MagicFlow on _HomeScreenState {
             fieldControllers.putIfAbsent(field, TextEditingController.new);
           }
           return AlertDialog(
-            title: const Text('New entity'),
+            title: const Text('New person or place'),
             scrollable: true,
             content: Column(
               mainAxisSize: MainAxisSize.min,

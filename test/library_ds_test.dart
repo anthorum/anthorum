@@ -71,7 +71,7 @@ void main() {
             ),
             secondaryAction: OutlinedButton(
               onPressed: () => secondary++,
-              child: const Text('New entity'),
+              child: const Text('New person or place'),
             ),
           ),
         ),
@@ -81,7 +81,7 @@ void main() {
     expect(find.text('No notes yet'), findsOneWidget);
     expect(find.text('Create a note to get started.'), findsOneWidget);
     await tester.tap(find.text('New note'));
-    await tester.tap(find.text('New entity'));
+    await tester.tap(find.text('New person or place'));
     expect(primary, 1);
     expect(secondary, 1);
     await tester.pumpWidget(

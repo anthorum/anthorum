@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tylog_core/tylog_core.dart'
     show findDuplicates, NoteRef, VaultIndex, VaultStorage;
 import '../../workspace_controller.dart';
+import '../../surfaces.dart';
 import '../app_icons.dart';
+import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
 import '../settings_sheet.dart';
 import 'settings_page.dart';
@@ -54,52 +56,69 @@ class MaintenancePage extends StatelessWidget {
                   ),
                 ),
         ),
-        AppTile(
-          icon: Icons.refresh,
-          title: 'Rebuild index',
-          onTap: settings.onRebuildIndex,
+        // Bringing notes in (persona audit F-014: grouped by what they do).
+        AppSection(
+          title: 'Import',
+          children: [
+            AppTile(
+              icon: Icons.drive_folder_upload_outlined,
+              title: 'Import vault',
+              subtitle: 'Convert a whole vault folder into TyLog notes',
+              onTap: () => unawaited(settings.onImportVault()),
+            ),
+            AppTile(
+              icon: Icons.extension_outlined,
+              title: 'Modules',
+              subtitle: 'Manage courses or install a .tylogpack',
+              onTap: () => unawaited(settings.onInstallModule()),
+            ),
+            AppTile(
+              icon: Icons.cleaning_services_outlined,
+              title: 'Clean up imported notes',
+              subtitle: 'Remove empty Logseq drawers and trailing blanks',
+              onTap: () => unawaited(settings.onStripImportNoise()),
+            ),
+          ],
         ),
-        AppTile(
-          icon: Icons.auto_fix_high,
-          title: 'Relink vault',
-          onTap: settings.onRelinkVault,
-        ),
-        AppTile(
-          icon: Icons.build_outlined,
-          title: 'Migrate entity types',
-          subtitle: 'Update older notes to the current format',
-          onTap: () => unawaited(settings.onMigrateEntityTypes()),
-        ),
-        AppTile(
-          icon: Icons.account_tree_outlined,
-          title: 'Migrate namespace titles',
-          subtitle: 'Preview page hierarchy changes',
-          onTap: settings.onMigrateNamespaces == null
-              ? null
-              : () => unawaited(settings.onMigrateNamespaces!()),
-        ),
-        AppTile(
-          icon: Icons.cleaning_services_outlined,
-          title: 'Clean up imported notes',
-          subtitle: 'Remove empty Logseq drawers and trailing blanks',
-          onTap: () => unawaited(settings.onStripImportNoise()),
-        ),
-        AppTile(
-          icon: Icons.drive_folder_upload_outlined,
-          title: 'Import vault',
-          subtitle: 'Convert a whole vault folder into TyLog notes',
-          onTap: () => unawaited(settings.onImportVault()),
-        ),
-        AppTile(
-          icon: Icons.extension_outlined,
-          title: 'Modules',
-          subtitle: 'Manage courses or install a .tylogpack',
-          onTap: () => unawaited(settings.onInstallModule()),
-        ),
-        AppTile(
-          icon: Icons.manage_search,
-          title: 'Semantic search',
-          onTap: settings.onSemanticSearch,
+        // Repairs most people never need; each says when to use it.
+        AppSection(
+          title: 'Advanced',
+          children: [
+            AppTile(
+              icon: Icons.refresh,
+              title: 'Rebuild index',
+              subtitle: 'Read every note again when search misses one',
+              onTap: settings.onRebuildIndex,
+            ),
+            AppTile(
+              icon: Icons.auto_fix_high,
+              title: 'Relink vault',
+              subtitle: 'Repair links after files were moved',
+              onTap: settings.onRelinkVault,
+            ),
+            AppTile(
+              icon: Icons.build_outlined,
+              title: 'Migrate entity types',
+              subtitle: 'Update older notes to the current format',
+              onTap: () => unawaited(settings.onMigrateEntityTypes()),
+            ),
+            AppTile(
+              icon: Icons.account_tree_outlined,
+              title: 'Migrate namespace titles',
+              subtitle: 'Turn "a/b" titles into parts of a page',
+              onTap: settings.onMigrateNamespaces == null
+                  ? null
+                  : () => unawaited(settings.onMigrateNamespaces!()),
+            ),
+            // Semantic search needs AI helpers (persona audit F-010).
+            if (workspace?.shows(Surface.settingsAi) ?? true)
+              AppTile(
+                icon: Icons.manage_search,
+                title: 'Semantic search',
+                subtitle: 'Find notes by meaning',
+                onTap: settings.onSemanticSearch,
+              ),
+          ],
         ),
       ],
     );

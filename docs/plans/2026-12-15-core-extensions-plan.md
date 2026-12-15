@@ -59,7 +59,7 @@ The test for core: **would your wife or parents miss it on day one?**
 | **OpenLabTwin** | `/loan`, equipment and loan kinds, Loans on entity pages, Out now, OLT items and lab refusals in Incoming, OLT sources | built-in module | lab |
 | **Digitisation** | Scan, Collections, Archive review | built-in (`tylog_scan`) + PC reader | archive work |
 | **News desk** | News desk, Channels, peeks, outbox | built-in + bot worker | Amadora |
-| **Family tree** | tree views, Focus, relation fields, family board | built-in | family; turned on when a family share is opened |
+| **Family tree** | tree views, Focus, relation fields, family board, More > Family tree | built-in | family; turned on when a family share is opened |
 | **Research** | papers, PDF reader and highlights, citations, bibliography, Build PDF, draft notes, Articles tab, Continue reading, Idea hub, graph atlas views (Territory, Topics, Timeline) | built-in | thesis |
 | **AI helpers** | AI servers, Fill info, Magic, Incoming suggestions, semantic search, small models, audio transcription, screenshot OCR | built-in, needs a server | power users |
 | **Developer** | GitHub sources and push, GitHub project boards, `/bug` and `/featurerequest`, repo map, agent memory facts, bot vaults, MCP notes | built-in | you, agents |

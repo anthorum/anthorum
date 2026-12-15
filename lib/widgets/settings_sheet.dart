@@ -6,7 +6,6 @@ import 'package:tylog_core/tylog_core.dart' show InstalledModule;
 import 'package:material_ui/material_ui.dart';
 import '../workspace_controller.dart';
 import '../github/github_auth.dart' show githubToken;
-import '../olt/olt_client.dart';
 import '../ai/ai_settings.dart';
 import '../nextcloud_sync.dart';
 import '../audio/processing_policy.dart';
@@ -225,18 +224,10 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   subtitle:
                       entry.title == 'Extensions' &&
                           (_query.trim().isEmpty || entry.path == entry.title)
-                      ? FutureBuilder<List<bool>>(
-                          future: Future.wait([
-                            githubToken().then((token) => token != null),
-                            OltClient().session.then(
-                              (session) => session != null,
-                            ),
-                          ]),
+                      ? FutureBuilder<bool>(
+                          future: githubToken().then((token) => token != null),
                           builder: (context, snapshot) => Text(
-                            _extensionsSummary(
-                              snapshot.data?[0] ?? false,
-                              snapshot.data?[1] ?? false,
-                            ),
+                            _extensionsSummary(snapshot.data ?? false),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -264,19 +255,22 @@ class _SettingsSheetState extends State<SettingsSheet> {
       '${_themeLabel(_themeOverride ?? widget.themeMode)} · ${_paperLabel(_paperOverride ?? widget.pdfPaper)}',
     'Calendars' => _calendarSummary,
     'AI' => 'Servers, audio, articles, screenshots',
-    'Sync and storage' => widget.syncStatusSubtitle,
-    'Maintenance' => 'Problems, index, import',
+    'Devices and backup' => widget.syncStatusSubtitle,
+    'Maintenance' => 'Fix problems, import notes',
     'About' => 'Version, updates, help',
     _ => entry.path,
   };
 
-  String _extensionsSummary(bool signedIn, bool oltSignedIn) {
-    final count =
-        (widget.workspace?.mounts.length ?? 0) + (oltSignedIn ? 1 : 0);
-    final mounts = count == 0
-        ? 'None'
-        : '$count ${count == 1 ? 'extension' : 'extensions'}';
-    return '$mounts · ${signedIn ? 'signed in' : 'not signed in'}';
+  /// How many extensions are on (built-ins and sources), so the row never
+  /// says None while some are on (persona audit F-013). GitHub sign-in is
+  /// a Developer matter and shows only with Developer on.
+  String _extensionsSummary(bool signedIn) {
+    final on = widget.workspace?.enabledExtensions.value ?? const <String>{};
+    final count = on.length + (widget.workspace?.mounts.length ?? 0);
+    final summary = count == 0 ? 'None' : '$count on';
+    return on.contains('dev')
+        ? '$summary · ${signedIn ? 'signed in' : 'not signed in'}'
+        : summary;
   }
 
   Future<void> _open(SettingsSearchEntry entry, {required bool wide}) async {

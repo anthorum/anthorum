@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tylog/scan/scan_screens.dart';
+import 'package:tylog/widgets/picture_split.dart';
 import 'package:tylog_core/tylog_core.dart';
 import 'package:tylog_scan/tylog_scan.dart' show RgbaImage, encodeJpeg;
 
@@ -82,6 +84,8 @@ void main() {
       find.widgetWithText(TextField, 'Ana Exampel'),
       'Ana Example',
     );
+    await tester.pump();
+    expect(find.text('Corrected'), findsOneWidget);
     await tester.tap(find.byTooltip('Mark reviewed'));
     for (var i = 0; i < 50; i++) {
       await tester.runAsync(
@@ -95,6 +99,10 @@ void main() {
     expect(saved.fields['lines'], [
       {'text': 'Arduino', 'qty': 2},
     ]);
+    expect(saved.extra['corrections'], {
+      'checked': 2,
+      'changed': ['name'],
+    });
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => deleteTempDir(root));
   });
@@ -144,4 +152,220 @@ void main() {
       expect(optionalBuiltInExtensions['scan'], 'Digitisation');
     },
   );
+
+  testWidgets('Check next walks the scans to check, black and white stays on', (
+    tester,
+  ) async {
+    late Directory root;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final pixels = Uint8List(64 * 48 * 4)..fillRange(0, 64 * 48 * 4, 200);
+    final page = encodeJpeg(RgbaImage(pixels, 64, 48));
+    var clock = DateTime(2026, 12, 15, 10);
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-queue');
+      archive = ScanArchive(
+        LocalVaultStorage(Directory('${root.path}/vault')),
+        clock: () => clock,
+      );
+      forms = await archive.createCollection('Forms');
+      for (final source in ['first.jpg', 'second.jpg', 'third.jpg']) {
+        clock = clock.subtract(const Duration(minutes: 1));
+        final scan = await archive.addScan(
+          forms,
+          original: page,
+          page: page,
+          source: source,
+        );
+        if (source == 'third.jpg') continue; // still waiting for the reader
+        await archive.storage.writeText(
+          scanReadingPath(forms.id, scan.id),
+          jsonEncode({
+            'fields': {'name': ''},
+          }),
+        );
+      }
+    });
+    Future<void> settle(bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CollectionScreen(archive: archive, collection: forms),
+      ),
+    );
+    await settle(() => find.text('first.jpg').evaluate().isNotEmpty);
+    expect(find.text('3 scans · 1 new · 2 read'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1)); // the FAB scales in
+    await tester.tap(find.text('Check next'));
+    await settle(
+      () => find.textContaining('more to check').evaluate().isNotEmpty,
+    );
+    await tester.pump(const Duration(seconds: 1)); // the page slides in
+    expect(find.widgetWithText(AppBar, 'first.jpg'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Read, check it · photo 2026-12-15 09:59 · 1 more to check',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Black and white'));
+    await settle(
+      () => find
+          .byKey(const ValueKey('scan-black-and-white'))
+          .evaluate()
+          .isNotEmpty,
+    );
+    expect(find.byKey(const ValueKey('scan-black-and-white')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Mark reviewed'));
+    await settle(
+      () => find.widgetWithText(AppBar, 'second.jpg').evaluate().isNotEmpty,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await settle(
+      () => find
+          .byKey(const ValueKey('scan-black-and-white'))
+          .evaluate()
+          .isNotEmpty,
+    );
+    expect(find.textContaining('more to check'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('scan-black-and-white')),
+      findsOneWidget,
+      reason: 'still B&W',
+    );
+
+    await tester.tap(find.byTooltip('Mark reviewed'));
+    await settle(
+      () => find.text('3 scans · 1 new · 2 reviewed').evaluate().isNotEmpty,
+    );
+    expect(find.text('3 scans · 1 new · 2 reviewed'), findsOneWidget);
+    expect(
+      find.text('Reader right on 0% of fields (2 checked) · 2 with no fix'),
+      findsNothing,
+      reason: 'empty reader fields are not counted',
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => deleteTempDir(root));
+  });
+
+  testWidgets('Prev, Next, Alt+arrows; the split switches and drags', (
+    tester,
+  ) async {
+    late Directory root;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(
+      () => PictureSplitLayout.set(const PictureSplitLayout(), save: false),
+    );
+    final page = encodeJpeg(RgbaImage(Uint8List(32 * 32 * 4), 32, 32));
+    var clock = DateTime(2026, 12, 15, 10);
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-browse');
+      archive = ScanArchive(
+        LocalVaultStorage(Directory('${root.path}/vault')),
+        clock: () => clock,
+      );
+      forms = await archive.createCollection('Forms');
+      for (final source in ['a.jpg', 'b.jpg', 'c.jpg']) {
+        clock = clock.subtract(const Duration(minutes: 1));
+        await archive.addScan(
+          forms,
+          original: page,
+          page: page,
+          source: source,
+        );
+      }
+    });
+    Future<void> settle(bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Finder title(String text) => find.widgetWithText(AppBar, text);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CollectionScreen(archive: archive, collection: forms),
+      ),
+    );
+    await settle(() => find.text('b.jpg').evaluate().isNotEmpty);
+    await tester.tap(find.text('b.jpg'));
+    await settle(() => title('b.jpg').evaluate().isNotEmpty);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await settle(() => title('c.jpg').evaluate().isNotEmpty);
+    expect(title('c.jpg'), findsOneWidget);
+    final next = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.chevron_right),
+    );
+    expect(next.onPressed, isNull, reason: 'last scan');
+
+    await tester.tap(find.byTooltip('Previous scan'));
+    await settle(() => title('b.jpg').evaluate().isNotEmpty);
+    await tester.tap(find.byTooltip('Previous scan'));
+    await settle(() => title('a.jpg').evaluate().isNotEmpty);
+    expect(title('a.jpg'), findsOneWidget);
+
+    await settle(
+      () => find.byTooltip('Page above the text').evaluate().isNotEmpty,
+    );
+    await tester.tap(find.byTooltip('Page above the text'));
+    await tester.pump();
+    expect(PictureSplitLayout.current.value.stacked, isTrue);
+    expect(find.byTooltip('Page beside the text'), findsOneWidget);
+    final before = PictureSplitLayout.current.value.share;
+    await tester.drag(
+      find.byKey(const ValueKey('picture-split-divider')),
+      const Offset(0, 100),
+    );
+    await tester.pump();
+    expect(PictureSplitLayout.current.value.share, greaterThan(before));
+
+    // A pinned view keeps its zoom on the next scan.
+    Future<void> alt(LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pump();
+    }
+
+    double scale() => tester
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+        .transformationController!
+        .value
+        .getMaxScaleOnAxis();
+    await alt(LogicalKeyboardKey.keyP);
+    await alt(LogicalKeyboardKey.keyW);
+    await tester.pump();
+    final zoomed = scale();
+    expect(zoomed, greaterThan(1));
+    await alt(LogicalKeyboardKey.arrowRight);
+    await settle(() => find.byType(InteractiveViewer).evaluate().isNotEmpty);
+    expect(title('b.jpg'), findsOneWidget);
+    expect(scale(), closeTo(zoomed, 1e-6));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => deleteTempDir(root));
+  });
 }

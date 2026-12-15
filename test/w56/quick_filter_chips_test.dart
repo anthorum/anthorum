@@ -4,6 +4,7 @@ import 'package:tylog/table/database_controller.dart';
 import 'package:tylog/table/database_screen.dart';
 import 'package:tylog/table/database_view_store.dart';
 import 'package:tylog/table/display_sheet.dart';
+import 'package:tylog/table/quick_filters.dart';
 import 'package:tylog/table/table_grid.dart';
 import 'package:tylog/widgets/constants.dart';
 import 'package:tylog/widgets/ds/library_toolbar.dart';
@@ -216,6 +217,38 @@ void main() {
       );
     },
   );
+
+  test('no missing-field chips when someone else keeps every record', () async {
+    final data = await _Source().load();
+    expect(quickFilters(data, _now).map((f) => f.field), contains('Email'));
+    final locked = TableData(
+      title: data.title,
+      columns: data.columns,
+      rows: data.rows,
+      rowModified: data.rowModified,
+      lockedRows: {for (var i = 0; i < data.rows.length; i++) i: 'owner:bot'},
+    );
+    expect(quickFilters(locked, _now).map((f) => f.field), [null]);
+  });
+
+  testWidgets('a database opened on a saved view scrolls to its chip', (
+    tester,
+  ) async {
+    final store = DatabaseViewStore(_MemStorage(), 'people');
+    await store.load();
+    await store.save(
+      DatabaseViews([
+        for (var i = 0; i < 9; i++)
+          DatabaseView(id: 'v$i', name: 'A long saved view $i'),
+      ]),
+    );
+    final controller = await _controller();
+    controller.setView(store.views.views.last);
+    await _pump(tester, controller, store: store);
+    final chip = tester.getRect(find.byKey(const Key('database-chip-v8')));
+    expect(chip.left, greaterThanOrEqualTo(0));
+    expect(chip.right, lessThanOrEqualTo(800));
+  });
 
   testWidgets('automatic chip filters records and toggles selection', (
     tester,

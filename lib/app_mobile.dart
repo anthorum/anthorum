@@ -7,6 +7,8 @@ import 'review/review_store.dart';
 import 'widgets/review_sheet.dart';
 import 'widgets/new_document_sheet.dart';
 import 'widgets/document_sheet.dart';
+import 'widgets/group_sheet.dart';
+import 'group_spaces.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
@@ -275,6 +277,17 @@ import 'package:tylog_core/tylog_core.dart'
         documentChapters,
         documentInboxLines,
         documentInboxTags,
+        GroupSpace,
+        GroupChange,
+        GroupCopy,
+        readGroupSpace,
+        readGroupMe,
+        pendingGroupChanges,
+        groupCopies,
+        buildGroupInvite,
+        buildGroupBundle,
+        resolveGroupCopy,
+        peekGroupBundle,
         createDocumentFromTemplate,
         ReviewPackageContents,
         parseReviewPackage,
@@ -329,6 +342,7 @@ part 'app_mobile/home_panes.dart';
 part 'app_mobile/repo_map_flow.dart';
 part 'app_mobile/p2p_flow.dart';
 part 'app_mobile/shares_flow.dart';
+part 'app_mobile/group_flow.dart';
 part 'app_mobile/review_flow.dart';
 
 String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
@@ -2481,6 +2495,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final registry = vaultRegistry;
     void act() => onAction?.call();
     final shared = await sharedSpaces(registry?.entries ?? const []);
+    final groups = await groupSpaces(registry?.entries ?? const []);
     if (!mounted) return;
     await showAppSheet<void>(
       context,
@@ -2513,8 +2528,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           act();
           unawaited(_openSharedFile());
         },
+        onNewGroupSpace: () {
+          act();
+          unawaited(_newGroupSpace());
+        },
         sharedSubtitles: {
           for (final e in shared.entries) e.key: sharedSpaceSubtitle(e.value),
+          for (final e in groups.entries) e.key: groupSpaceSubtitle(e.value),
         },
       ),
     );
@@ -2833,6 +2853,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// News desk extension: the kind's database, with its saved views the
   /// first time (docs/modules/workers/news-desk.md).
+  Future<void> _openFamilyTree() async {
+    final v = vault;
+    final i = index;
+    if (v == null || i == null) return;
+    try {
+      final board = await openFamilyTreeBoard(
+        FamilyTreeHost(
+          storage: v.storage,
+          index: i,
+          deviceId: vaultRegistry?.deviceId ?? 'unknown',
+        ),
+      );
+      if (!mounted) return;
+      if (board == null) {
+        showSnack(
+          context,
+          'No family tree yet: open a person and add their parents or spouse.',
+        );
+        return;
+      }
+      _openBoardScreen(context, board);
+    } catch (e) {
+      if (mounted) showSnack(context, 'Could not open the family tree: $e');
+    }
+  }
+
   Future<void> _openNewsDesk(String kind) async {
     final v = vault;
     if (v == null) return;
@@ -2841,7 +2887,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await store.load();
       await store.save(newsDeskViews(kind));
     }
-    await _openEntityKindTable(kind);
+    await _openEntityKindTable(
+      kind,
+      viewId: kind == channelKind ? 'review' : 'pending',
+    );
   }
 
   /// The peek's decision buttons for a record a news bot keeps.
@@ -2861,29 +2910,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       key: ValueKey(path),
       storage: v.storage,
       record: note.id,
+      path: path,
       kind: note.kind,
       owner: owner,
       properties: note.properties,
     );
   }
 
+  bool _botKeeps(String kind) =>
+      workspace.enabledExtensions.value.contains('news') &&
+      {newsItemKind, channelKind}.contains(kind);
+
   Future<void> _openEntityKindTable(
     String kind, {
     String? partOfId,
     ({String field, String id, String? title})? linksTo,
+    String? viewId,
   }) async {
     final v = vault;
     if (v == null) return;
     final packs = await installedPackPaths(v.storage);
+    // Read before the screen is built: nothing redraws it when they arrive.
+    final views = DatabaseViewStore(v.storage, kind);
+    await views.load();
     if (!mounted) return;
     _closeDatabase();
     final controller = _databaseSource(kind, partOfId, packs, kindOntology);
+    final opening = views.views.views.where((w) => w.id == viewId).firstOrNull;
+    if (opening != null) controller.setView(opening);
     unawaited(controller.load());
     if (linksTo != null) {
       controller.showLinksTo(linksTo.field, linksTo.id, title: linksTo.title);
     }
-    final views = DatabaseViewStore(v.storage, kind);
-    unawaited(views.load());
     _databaseTarget = (kind: kind, partOfId: partOfId);
     _databaseLinksTo = linksTo;
     _databaseController = controller;
@@ -3005,7 +3063,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 tile(
                   _ShellAction.newEntity,
                   Icons.person_add_alt,
-                  'New entity',
+                  'New person or place',
                 ),
                 if (workspace.shows(Surface.moreNewDocument))
                   tile(
@@ -3071,27 +3129,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
                   tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
                 ],
+                // Two taps to the tree from anywhere (persona F-004).
+                if (vault != null && workspace.shows(Surface.moreFamilyTree))
+                  tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
                 // Repairs and Small models live in this sheet; Today only
                 // links it on days with incoming items (FR device pass).
-                if (vault != null)
+                if (vault != null && workspace.shows(Surface.moreReview))
                   tile(
                     _ShellAction.review,
                     Icons.rate_review_outlined,
                     'Review',
                   ),
-                if (vault != null)
+                if (vault != null && workspace.shows(Surface.moreProcessing))
                   tile(
                     _ShellAction.processing,
                     Icons.hourglass_top,
                     'Processing',
                   ),
-                // Problems left Search's menu when Search joined Library.
-                if (vault != null)
-                  tile(
-                    _ShellAction.problems,
-                    Icons.report_problem_outlined,
-                    'Problems',
-                  ),
+                // Problems live in Settings > Maintenance (persona audit
+                // F-020: one place, fewer More entries).
               ],
             ),
           ],
@@ -3185,6 +3241,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await _createEntity();
       case _ShellAction.newDocument:
         await _newDocument();
+      case _ShellAction.familyTree:
+        await _openFamilyTree();
       case _ShellAction.graph:
         _enterView('graph');
       case _ShellAction.split:
@@ -3238,8 +3296,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await _showProcessing();
       case _ShellAction.review:
         await _showEnrichIncoming();
-      case _ShellAction.problems:
-        await _showKnowledge(initialView: KnowledgeView.problems);
     }
   }
 
@@ -3455,9 +3511,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           kind: _databaseTarget!.kind,
           icon: iconForKind(_databaseTarget!.kind),
           store: _databaseViews,
-          initialLayout:
-              isDesktopPlatform &&
-                  !Platform.environment.containsKey('FLUTTER_TEST')
+          initialLayout: _databaseController!.view.id != 'all'
+              ? _databaseController!.view.layout
+              : isDesktopPlatform &&
+                    !Platform.environment.containsKey('FLUTTER_TEST')
               ? ViewLayout.table
               : null,
           diagram: DatabaseDiagram(
@@ -3477,12 +3534,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           onOpenPath: _openPath,
           onOpenUrl: _openUrl,
           recordActions: _newsDeskActions,
-          onNew: () => unawaited(
-            _createEntity(
-              initialKind: _databaseTarget!.kind,
-              partOf: [?_databaseTarget!.partOfId],
-            ).then((_) => _databaseController?.reload()),
-          ),
+          // A bot keeps these records: a new one would be nobody's.
+          onNew: _botKeeps(_databaseTarget!.kind)
+              ? null
+              : () => unawaited(
+                  _createEntity(
+                    initialKind: _databaseTarget!.kind,
+                    partOf: [?_databaseTarget!.partOfId],
+                  ).then((_) => _databaseController?.reload()),
+                ),
         ),
       ),
       'preview' when !workspace.typstPackagesReady => const Center(
@@ -3946,6 +4006,7 @@ bool canDeletePage(String path) =>
     !path.startsWith('screenshots/');
 
 enum _ShellAction {
+  familyTree,
   digitisation,
   newsDesk,
   channels,
@@ -3964,7 +4025,6 @@ enum _ShellAction {
   backlinks,
   settings,
   review,
-  problems,
 }
 
 List<String> _csvValues(String value) =>

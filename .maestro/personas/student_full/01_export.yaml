@@ -14,7 +14,7 @@ tags: [persona, student_full]
 - takeScreenshot: student_full_01_more
 - tapOn: "Share as PDF"
 - extendedWaitUntil:
-    visible: "(?s).*(Share|PDF|Save).*"
+    visible: "(?s).*design-history-class[.]pdf.*" # the share sheet with the file, not the menu item
     timeout: 30000
 - takeScreenshot: student_full_01_share
 - back

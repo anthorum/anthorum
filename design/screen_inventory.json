@@ -90,6 +90,9 @@
     "DocumentSheet": [
       "document_sheet"
     ],
+    "GroupSheet": [
+      "group_sheet"
+    ],
     "NewCollectionDialog": [
       "scan_new_collection"
     ],
@@ -112,7 +115,9 @@
       "review_sheet"
     ],
     "ScanReviewScreen": [
-      "scan_review"
+      "scan_review",
+      "scan_review_desktop",
+      "scan_review_desktop_stacked"
     ],
     "SettingsSheet": [
       "settings_home"
