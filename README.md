@@ -82,6 +82,7 @@ Linux is compile-tested on release tags.
 - [TyLog Format v1](spec/tylog-format-v1.md)
 - [Typst package](typst/tylog/README.md)
 - [Name and logo (brand note)](docs/brand/name-and-logo.md)
+- [Comparison with InkyCap, Logseq, Obsidian, Zettlr and article drafts](docs/research/2026-12-15-pkm-comparison.md)
 - [Changelog](CHANGELOG.md)
 - [Implementation status](PLAN.md)
 - [Activity plan (live tracker)](docs/plans/activity-plan.md)
