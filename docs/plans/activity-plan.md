@@ -3585,6 +3585,12 @@ Andre: "We discussed automatically update android app. Is it possible to do?" Ch
 - [ ] AU-UP.4 phone check by Andre: 0.38.9 has no updater, so the first release with it is installed by hand; the release after it is the first one the app offers. `.profiletest` and debug builds never offer updates (other package)
 - [ ] AU-UP.5 Play Store build (if it comes): drop `REQUEST_INSTALL_PACKAGES` and the updater; Play forbids self-updates
 
+## Linked references collapsed by default (2026-12-15)
+
+Andre: "Linked reference keeps showing in expand mode. We want to make it collapse by default. Everywhere in app. To show content."
+
+- [x] LR.1 `LinkedReferences` starts collapsed (`initiallyExpanded: false`); the session-wide open/closed choice per panel title stays. Sheets opened to read references (daily dock References, entity Mentioned chip) pass `initiallyExpanded: true` with local state. Tests in `test/linked_references_title_test.dart`. No FigCraft frame shows the panel, so no frame change
+
 ## Sharing as packages (2026-12-14)
 
 Andre: share results not only as PDF but as a package others open in TyLog (the family tree with sister and parents, boards, projects, class materials), by file, P2P, Nextcloud or GitHub, read-only or synced, sync on charging. Researched Obsidian, Anytype, Logseq, Syncthing, iroh docs, Gramps; seven choices made on cards, then "go with recommendations". Spec: [`docs/sharing.md`](../sharing.md); decision openlabtwin 0056.
