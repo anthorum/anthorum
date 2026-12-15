@@ -3739,7 +3739,7 @@ Andre: "there's only one option Tinymist to use it with console and IDE, maybe w
 - [x] LSP.2 `tylog-engine`: compile errors as you type; `tylog export` without a separate `typst`
 - [x] LSP.3 Typst completion, hover, go to definition (`typst-ide`)
 - [x] LSP.4 CLI downloads ship the engine
-- [ ] LSP.5 `tylog preview` in the browser with click-to-source
+- [x] LSP.5 `tylog preview` in the browser with click-to-source
 - [ ] LSP.6 preview images in the terminal (kitty / sixel)
 - [ ] LSP.7 export PDF/PNG/SVG/HTML from the engine, Export code lens
 - [ ] LSP.8 formatting, folding, semantic highlighting
@@ -3752,11 +3752,13 @@ Andre: "there's only one option Tinymist to use it with console and IDE, maybe w
 
 Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and improvement ... capturing best practices on example of tinymist ... will help main app"): [../research/2026-12-15-tinymist-practices.md](../research/2026-12-15-tinymist-practices.md).
 
-- [ ] LSP.15 heal fixes as code actions; one problem-code catalogue for CLI, app and editor
-- [ ] LSP.16 `--syntax-only` for `tylog lsp`; battery mode for the app's checks
+- [x] LSP.15 heal fixes as quick fixes (code actions) in `tylog lsp`
+- [ ] LSP.15b one problem-code catalogue for CLI, app and editor
+- [x] LSP.16 `--syntax-only` for `tylog lsp`
+- [ ] LSP.16b battery mode for the app's checks
 - [ ] LSP.17 fixture snapshot tests for the language server and a sample vault
-- [ ] LSP.18 engine: `--font-path`, `--no-system-fonts`, offline packages; fmt and clippy in CI
-- [ ] LSP.19 guard test: app and engine on the same Typst version
+- [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open)
+- [x] LSP.19 guard test: app and engine on the same Typst version
 - [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal
 - [ ] HEAL.1 tag heal detectors by level (source, index, compile); source-only ones on every save
 - [ ] HEAL.2 heal writes through the single write path
