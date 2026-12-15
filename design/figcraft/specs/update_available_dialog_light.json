@@ -1,0 +1,57 @@
+{
+ "name": "Update available \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/update_available_dialog.dart",
+ "slot": 54,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Update available \u00b7 0.39.0",
+      "cancel": "Later",
+      "action": "Install",
+      "c": [
+       {
+        "t": "text",
+        "v": "Android checks GitHub for new versions itself.",
+        "style": "bodyMedium",
+        "color": "onSurface",
+        "w": "fill"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

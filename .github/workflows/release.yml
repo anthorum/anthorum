@@ -81,10 +81,14 @@ jobs:
       - name: Verify release signing
         if: github.event_name != 'pull_request'
         run: ./tool/assert_signed.sh tylog-android.apk
+      # Checked by the in-app updater (lib/android_updater.dart) before install.
+      - run: sha256sum tylog-android.apk | awk '{print $1}' > tylog-android.apk.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tylog-android
-          path: tylog-android.apk
+          path: |
+            tylog-android.apk
+            tylog-android.apk.sha256
 
   linux-appimage:
     # The oldest supported Ubuntu, so the bundle runs on Debian 12 based
@@ -312,6 +316,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/tylog-android.apk
+            dist/tylog-android.apk.sha256
             dist/TyLog-x86_64.AppImage
             dist/TyLog-linux-x64.tar.gz
             dist/TyLog-macos.zip

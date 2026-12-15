@@ -57,6 +57,20 @@
      ]
     },
     {
+     "t": "switchrow",
+     "name": "Update automatically",
+     "lead": "new_releases_outlined",
+     "title": "Update automatically",
+     "sub": "Look for a new version once a day",
+     "on": true
+    },
+    {
+     "t": "tile",
+     "lead": "system_update",
+     "title": "Check for updates",
+     "sub": "Download the latest release from GitHub"
+    },
+    {
      "t": "tile",
      "lead": "help_outline",
      "title": "Typst help"

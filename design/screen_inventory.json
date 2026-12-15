@@ -133,6 +133,9 @@
     ],
     "_RichCellDialog": [
       "db_typst_rich_cell"
+    ],
+    "UpdateAvailableDialog": [
+      "update_available_dialog"
     ]
   },
   "parts": {
