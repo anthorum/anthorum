@@ -99,7 +99,7 @@ extension _MagicFlow on _HomeScreenState {
           .toList()
         ..sort((a, b) => a.title.compareTo(b.title));
 
-  Future<NoteRef?> _chooseEntity() async {
+  Future<NoteRef?> _chooseEntity({String? initialName}) async {
     final chosen = await showAppSheet<Object>(
       context,
       builder: (context) => NotePickerSheet(
@@ -120,7 +120,9 @@ extension _MagicFlow on _HomeScreenState {
       ),
     );
     if (chosen is NoteRef) return chosen;
-    return chosen == NotePickerSheet.createSentinel ? _createEntity() : null;
+    return chosen == NotePickerSheet.createSentinel
+        ? _createEntity(initialName: initialName)
+        : null;
   }
 
   /// Reads picker candidates in bounded pages when the SQLite projection is

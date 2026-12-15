@@ -1,0 +1,24 @@
+id: professor
+who: >-
+  Supervisor of several master's students. Prepares lectures, reads the
+  chapters students share, comments and sends them back. Uses a laptop more
+  than a phone.
+purpose: research
+extensions: [research]
+device: {platform: macos, width_dp: 1280, height_dp: 800, text_scale: 1.0, theme: light}
+surface_budget: {nav_destinations: 4, library_tabs: 7, more_entries: 12}
+journeys:
+  - id: review_chapter
+    goal: Open a chapter a student shared, comment, send it back
+    steps: [open the shared package, read, comment on two passages, share back]
+    pass: [comments survive the round trip, sharing back is one screen]
+  - id: lecture
+    goal: Prepare next week's lecture notes from earlier notes
+    steps: [search earlier notes, new page, link them]
+    pass: [links resolve, the page is found next week from the calendar]
+mistakes:
+  - opens the shared file twice
+  - comments in the text instead of as a comment
+words_to_avoid: [frontmatter, MCP, worker]
+lens: >-
+  Is supervising students faster here than by email and Word comments?

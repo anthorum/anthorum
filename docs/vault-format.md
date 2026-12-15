@@ -155,6 +155,16 @@ Paper pages (`kind: "paper"`, with header properties `citekey`, `doi`, `year`, a
 
 Fields are `id` (stable, readable plus random), `page` (1-based), `quote`, `prefix`/`suffix` (about 32 characters of context, used to find the passage again), and optional `comment`. It is emitted as `<tylog-passage>` metadata with `entity: "passage"`.
 
+### Review notes
+
+Highlights, comments, tags and entity links made on any note, chapter or shared note live outside the annotated text, so chapter files never change. Each reader keeps one app-owned review note per target: `notes/reviews/<target>.typ` (kind `review`, header property `target`), or `mine/reviews/<target>.typ` inside a shared space. The app rewrites its body from the list on every change. Each annotation is one line:
+
+```typst
+#metadata("{\"schema\":1,\"id\":\"a-20261215-k3x9q2\",\"target\":\"chapter-01\",\"kind\":\"comment\",\"quote\":\"…\",\"prefix\":\"…\",\"suffix\":\"…\",\"comment\":\"…\"}") <tylog-annotation>
+```
+
+followed by a readable line (the quote, the tag or link, the comment). JSON fields: `id`, `target` (note or project-file id), `kind` (`highlight`, `comment`, `tag`, `entity`), `quote`, `prefix`/`suffix` (up to 32 characters, used to find the span again; the best-matching occurrence wins, a tie is left unanchored), optional `comment`, `color`, `tag`, `entity` (note id), `author`, `created`, `resolved`. Code: `packages/tylog_core/lib/src/annotations.dart`. Reviews installed from a review package live under `notes/reviews/from-<reviewer>-<share>/` (see docs/sharing.md, Review back).
+
 ### Generated Related block
 
 Writers that suggest related pages (the article pipeline's `find_related`, the

@@ -1,0 +1,110 @@
+part of '../app_mobile.dart';
+
+/// Reading-mode review tools (RT.2, RT.3): Highlight, Comment, Tag and
+/// Entity on a selection, stored in review notes outside the text
+/// (docs/vault-format.md, Review notes).
+extension _ReviewFlow on _HomeScreenState {
+  /// The id annotations on [path] point at: the note id, else the path.
+  String _reviewTarget(String path) =>
+      index?.notesByPath[path]?.id ?? path.replaceAll(RegExp(r'\.typ$'), '');
+
+  /// Loads the annotations of [path] once per opened note.
+  void _ensureReadAnnotations(String? path) {
+    if (path == null || path == _readAnnotationsPath) return;
+    _readAnnotationsPath = path;
+    _readAnnotations = const [];
+    final opened = vault;
+    if (opened == null) return;
+    unawaited(() async {
+      try {
+        final review = await loadDocumentReview(
+          opened.storage,
+          _reviewTarget(path),
+        );
+        if (!mounted || _readAnnotationsPath != path) return;
+        _rebuild(() => _readAnnotations = review.all);
+      } catch (_) {
+        // An unreadable review note only costs the highlights.
+      }
+    }());
+  }
+
+  List<ReadSelectionAction> _readSelectionActions(String? path) {
+    if (path == null || vault == null) return const [];
+    return [
+      ReadSelectionAction(
+        'Highlight',
+        (s) => unawaited(_annotate(path, s, AnnotationKind.highlight)),
+      ),
+      ReadSelectionAction(
+        'Comment',
+        (s) => unawaited(_annotate(path, s, AnnotationKind.comment)),
+      ),
+      ReadSelectionAction(
+        'Tag',
+        (s) => unawaited(_annotate(path, s, AnnotationKind.tag)),
+      ),
+      ReadSelectionAction(
+        'Entity',
+        (s) => unawaited(_annotate(path, s, AnnotationKind.entity)),
+      ),
+    ];
+  }
+
+  Future<void> _annotate(
+    String path,
+    ReadSelection selection,
+    AnnotationKind kind,
+  ) async {
+    final opened = vault;
+    if (opened == null) return;
+    String? comment, tag, entity;
+    switch (kind) {
+      case AnnotationKind.highlight:
+        break;
+      case AnnotationKind.comment:
+        comment = await _askText('Comment');
+        if (comment == null || comment.isEmpty) return;
+      case AnnotationKind.tag:
+        tag = (await _askText(
+          'Tag',
+          initialValue: selection.quote.toLowerCase(),
+        ))?.replaceAll(RegExp(r'\s+'), '-');
+        if (tag == null || tag.isEmpty) return;
+      case AnnotationKind.entity:
+        final chosen = await _chooseEntity(initialName: selection.quote);
+        if (chosen == null) return;
+        entity = chosen.id;
+    }
+    final now = DateTime.now();
+    final target = _reviewTarget(path);
+    try {
+      final saved = await saveAnnotation(
+        opened.storage,
+        target: target,
+        targetTitle: index?.notesByPath[path]?.title ?? _currentTitle(path),
+        now: now,
+        annotation: annotationFromSelection(
+          text: selection.visibleText,
+          start: selection.start,
+          end: selection.end,
+          id: newAnnotationId(now, math.Random()),
+          target: target,
+          kind: kind,
+          comment: comment,
+          tag: tag,
+          entity: entity,
+          created: now.toUtc().toIso8601String(),
+        ),
+      );
+      if (!mounted || _readAnnotationsPath != path) return;
+      final received = _readAnnotations.where(
+        (a) => !saved.any((own) => own.id == a.id),
+      );
+      _rebuild(() => _readAnnotations = [...saved, ...received]);
+      unawaited(workspace.refreshIndex(always: true));
+    } catch (error) {
+      if (mounted) showSnack(context, 'Could not save that: $error');
+    }
+  }
+}

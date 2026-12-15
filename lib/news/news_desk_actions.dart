@@ -184,7 +184,7 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
             autofocus: true,
             decoration: const InputDecoration(
               labelText: 'Draft text',
-              border: OutlineInputBorder(),
+              border: kFieldBorder,
               counterText: '',
             ),
           ),

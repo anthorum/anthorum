@@ -1,0 +1,53 @@
+# Persona audit framework
+
+A fleet of persona test agents plus a designer auditor, kept as data so the
+same framework can serve TyLog and FlowGroove. Plan and research:
+`docs/plans/2026-12-15-persona-test-fleet-plan.md`. Andre chose (2026-12-15):
+build it here, app-agnostic, and move it to its own repo when FlowGroove
+adopts it (PT.7).
+
+What is generic (moves to the shared repo): this README, `lenses/` except
+`design-system.md`, `dispatch.sh`, `tool/app_audit/merge.py`, the persona
+schema below. What stays per app: persona files, seed data, layer-1 harness,
+Maestro flows, `lenses/design-system.md`.
+
+## Persona file (`test/personas/<id>.yaml`)
+
+| Field | Meaning |
+|---|---|
+| `id` | snake_case, same as the file name |
+| `who` | two or three sentences: age, device habits, what they know |
+| `purpose` | first-run purpose: `journal`, `family`, `research`, `lab`, `everything` |
+| `extensions` | extension ids this persona has on; everything else should be invisible |
+| `device` | `platform`, `width_dp`, `height_dp`, `text_scale`, `theme` |
+| `surface_budget` | most entries they should see: `nav_destinations`, `library_tabs`, `more_entries` |
+| `journeys` | `id`, `goal`, `steps`, `pass` (pass criteria in plain words, measurable where possible) |
+| `mistakes` | clumsy-user actions to try (FlowGroove's "Mistakes to try") |
+| `words_to_avoid` | words this persona should never meet |
+| `lens` | the question the persona reviewer asks of every screen |
+| `known_findings` | ratchet of layer-1 findings already known; a new one fails CI, a fixed one must be removed |
+
+Loader and format checks: `test/personas/persona.dart`, `persona_files_test.dart`.
+
+## Layers
+
+| Layer | Where | Command |
+|---|---|---|
+| 1. Screens per persona | CI, every PR | `flutter test test/personas/` (`PERSONA_REPORT=<dir>` writes `findings-<id>.json`, `PERSONA_DEBUG=1` prints the widget that overflows) |
+| 2. Device journeys | P30 `.profiletest` via the Mac | Maestro flows under `.maestro/personas/<id>/` (PT.5), screenshots into a gitignored `audit/<run>/` |
+| 3. Lens reviewers | Mac, Codex | `tool/persona_audit/dispatch.sh <run> <lens>` for each designer lens, `dispatch.sh <run> persona <id>` for each persona, then `tool/app_audit/merge.py <run> list|build` |
+
+Layer-1 notes: the test font draws every glyph as a full em square, so an
+overflow found there is a lead to confirm on a phone. The designer auditor is
+not a persona: it is the six designer lenses run over every persona's screens.
+
+Reports go to `docs/audits/personas/<date>/report.md` with findings ids, no
+screenshots and no vault text (public repo). Layer-3 output is a list of
+hypotheses (NN/g: synthetic users are no substitute for people); the top three
+per persona go to a real person when possible.
+
+## Adding a persona
+
+1. Copy a persona file, fill every field, keep names made up.
+2. `flutter test test/personas/`; put real findings you are not fixing now in `known_findings`.
+3. Add its Maestro flows (layer 2) and run its lens (layer 3) on the next device run.
