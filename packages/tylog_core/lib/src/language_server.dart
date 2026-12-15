@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'models.dart';
 import 'scanner.dart';
+import 'preview_server.dart';
 import 'terminal_render.dart';
 import 'typst_engine.dart';
 import 'values.dart';
@@ -17,12 +18,21 @@ import 'values.dart';
 class TylogLanguageServer {
   TylogLanguageServer({
     required this.notify,
+    this.requestClient,
     Future<TypstEngine?> Function(String root)? startEngine,
     this.checkDelay = const Duration(milliseconds: 250),
   }) : _startEngine = startEngine ?? TypstEngineProcess.start;
 
   /// Sends a server-to-client notification (`textDocument/publishDiagnostics`).
   final void Function(String method, Map<String, Object?> params) notify;
+
+  /// Sends a server-to-client request (`window/showDocument`); its answer is
+  /// not needed.
+  final void Function(String method, Map<String, Object?> params)?
+  requestClient;
+
+  /// Live previews by vault-relative path (`tylog.preview`).
+  final _previews = <String, PreviewServer>{};
 
   Directory? _root;
   final _sources = <String, String>{}; // vault-relative path -> text
@@ -52,6 +62,9 @@ class TylogLanguageServer {
     'documentSymbolProvider': true,
     'workspaceSymbolProvider': true,
     'documentLinkProvider': {'resolveProvider': false},
+    'executeCommandProvider': {
+      'commands': ['tylog.preview'],
+    },
   };
 
   /// Handles one request or notification; returns the result for requests.
@@ -109,6 +122,8 @@ class TylogLanguageServer {
         return _documentSymbols(params);
       case 'textDocument/documentLink':
         return _documentLinks(params);
+      case 'workspace/executeCommand':
+        return _executeCommand(params);
       case 'workspace/symbol':
         return _workspaceSymbols(params['query'] as String? ?? '');
     }
@@ -150,6 +165,10 @@ class TylogLanguageServer {
 
   /// Stops the engine.
   Future<void> dispose() async {
+    for (final preview in _previews.values) {
+      await preview.close();
+    }
+    _previews.clear();
     for (final timer in _checks.values) {
       timer.cancel();
     }
@@ -204,6 +223,45 @@ class TylogLanguageServer {
           },
     ];
     _publish(path);
+    for (final preview in _previews.values) {
+      unawaited(preview.refresh());
+    }
+  }
+
+  /// `tylog.preview [uri]`: opens a live preview of the file in the browser.
+  /// A click on a page moves the editor to that place in the source.
+  Future<Object?> _executeCommand(Map<String, Object?> params) async {
+    if (params['command'] != 'tylog.preview') {
+      throw StateError('Unknown command ${params['command']}');
+    }
+    final engine = _engine;
+    if (engine == null) {
+      throw StateError('Preview needs tylog-engine (docs/editors.md)');
+    }
+    final arguments = params['arguments'] as List? ?? const [];
+    final path = arguments.isNotEmpty && arguments.first is String
+        ? _pathOf(arguments.first as String)
+        : (_open.isEmpty ? null : _open.last);
+    if (path == null) throw StateError('Open a Typst file to preview');
+    final preview = _previews[path] ??= await PreviewServer.start(
+      engine,
+      _absolute(path),
+      onJump: (jump) {
+        final file = jump['path'];
+        if (file is! String) return;
+        final at = {'line': jump['line'], 'character': jump['character']};
+        requestClient?.call('window/showDocument', {
+          'uri': Uri.file(file).toString(),
+          'takeFocus': true,
+          'selection': {'start': at, 'end': at},
+        });
+      },
+    );
+    requestClient?.call('window/showDocument', {
+      'uri': preview.url.toString(),
+      'external': true,
+    });
+    return {'url': preview.url.toString()};
   }
 
   Future<Object?> _typstCompletion(Map<String, Object?> params) async {
@@ -651,6 +709,7 @@ Future<void> serveLanguageServer(
   IOSink output, {
   TylogLanguageServer Function(
     void Function(String, Map<String, Object?>) notify,
+    void Function(String, Map<String, Object?>) request,
   )?
   create,
 }) async {
@@ -660,10 +719,18 @@ Future<void> serveLanguageServer(
     output.add(body);
   }
 
-  final server = (create ?? (n) => TylogLanguageServer(notify: n))(
-    (method, params) =>
-        send({'jsonrpc': '2.0', 'method': method, 'params': params}),
-  );
+  var requests = 0;
+  final server =
+      (create ?? (n, r) => TylogLanguageServer(notify: n, requestClient: r))(
+        (method, params) =>
+            send({'jsonrpc': '2.0', 'method': method, 'params': params}),
+        (method, params) => send({
+          'jsonrpc': '2.0',
+          'id': 'tylog-${++requests}',
+          'method': method,
+          'params': params,
+        }),
+      );
   var buffer = <int>[];
   var shutdown = false;
   await for (final chunk in input) {

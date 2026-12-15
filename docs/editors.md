@@ -46,6 +46,24 @@ Why we build our own and what comes next:
 Install the CLI first (download from the release, see [mcp.md](mcp.md)) and
 check that `tylog` is on your `PATH`.
 
+## Live preview
+
+`tylog preview notes/today.typ` opens the file in your browser and redraws it
+when a file in the project changes; a broken edit keeps the last good pages
+and shows the error on top. Click a word on a page and the terminal prints
+its place in the source (`path:line:column`). `--port N` picks the port,
+`--no-open` only prints the address.
+
+From the editor, run the `tylog.preview` command: the preview follows what
+you type (no save needed) and a click on a page moves the editor's cursor to
+that place in the source.
+
+- Helix: `:lsp-workspace-command tylog.preview`
+- Neovim: `:lua vim.lsp.buf.execute_command({ command = 'tylog.preview', arguments = { vim.uri_from_bufnr(0) } })`
+- Emacs (lsp-mode): `M-x lsp-execute-command` and pick `tylog.preview`
+
+Both need `tylog-engine`.
+
 ## Helix
 
 `~/.config/helix/languages.toml`:

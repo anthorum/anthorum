@@ -96,3 +96,24 @@ fn snippets_number_typst_placeholders() {
     assert_eq!(snippet("text(${fill})[${body}]"), "text(${1:fill})[${2:body}]");
     assert_eq!(snippet("$x$"), "\\$x\\$");
 }
+
+#[test]
+fn renders_pages_and_jumps_from_a_click_to_the_source() {
+    let (mut engine, dir) = engine_with(&[("a.typ", "#set page(width: 200pt, height: 100pt, margin: 10pt)\nHello world\n")]);
+    let path = dir.0.join("a.typ");
+    let rendered = req(&mut engine, json!({"op": "render", "path": path}));
+    let pages = rendered["pages"].as_array().unwrap();
+    assert_eq!(pages.len(), 1);
+    assert!(pages[0]["svg"].as_str().unwrap().starts_with("<svg"));
+    assert_eq!(pages[0]["width"], 200.0);
+
+    // The first glyph of "Hello" sits just inside the 10pt margin.
+    let jump = req(&mut engine, json!({"op": "jump", "path": path, "page": 1, "x": 12.0, "y": 16.0}));
+    assert_eq!(jump["line"], 1, "{jump}");
+    assert!(jump["path"].as_str().unwrap().ends_with("a.typ"));
+
+    let located = req(&mut engine, json!({"op": "locate", "path": path, "line": 1, "character": 2}));
+    let first = &located["positions"][0];
+    assert_eq!(first["page"], 1, "{located}");
+    assert!(first["y"].as_f64().unwrap() < 30.0);
+}

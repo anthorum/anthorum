@@ -11,6 +11,10 @@
 //! {"id":5,"op":"definition","path":..,"line":0,"character":4}
 //! {"id":6,"op":"export","path":..,"out":"/abs/a.pdf"}
 //! {"id":7,"op":"close","path":..}
+//! {"id":8,"op":"render","path":..}  -> {"diagnostics":[..],"pages":[{"svg":"..","width":595.3,"height":841.9}]}
+//! {"id":9,"op":"jump","path":..,"page":1,"x":72.0,"y":90.5}  (a click in the preview, in pt)
+//!                                    -> {"path":..,"line":3,"character":4} | {"url":".."} | {"page":2,"x":..,"y":..}
+//! {"id":10,"op":"locate","path":..,"line":3,"character":4} -> {"positions":[{"page":1,"x":..,"y":..}]}
 //! ```
 //!
 //! Positions are LSP positions: zero-based lines, UTF-16 columns. Editor
@@ -29,7 +33,9 @@ use typst::{World, WorldExt};
 use typst::diag::{Severity, SourceDiagnostic};
 use typst_layout::PagedDocument;
 use typst::syntax::{FileId, Side, Source};
-use typst_ide::{Completion, CompletionKind, Definition, Tooltip};
+use typst::introspection::PagedPosition;
+use typst::layout::{Abs, Point};
+use typst_ide::{Completion, CompletionKind, Definition, Jump, Tooltip};
 
 use world::EngineWorld;
 
@@ -105,6 +111,9 @@ impl Engine {
             "complete" => self.complete(path()?, position(request)?, request["explicit"].as_bool().unwrap_or(false)),
             "hover" => self.hover(path()?, position(request)?),
             "definition" => self.definition(path()?, position(request)?),
+            "render" => self.render(path()?),
+            "jump" => self.jump(path()?, request),
+            "locate" => self.locate(path()?, position(request)?),
             "export" => {
                 let out = request["out"].as_str().ok_or("missing out")?;
                 self.export(path()?, Path::new(out))
@@ -190,6 +199,72 @@ impl Engine {
             Some(Definition::Std(value)) => json!({"std": value.repr().as_str()}),
             None => Value::Null,
         })
+    }
+
+    fn render(&mut self, path: &Path) -> Result<Value, String> {
+        let checked = self.check(path)?;
+        let main = self.world.main();
+        let pages: Vec<Value> = match self.documents.get(&main) {
+            Some(document) => document
+                .pages()
+                .iter()
+                .map(|page| {
+                    json!({
+                        "svg": typst_svg::svg(page, &typst_svg::SvgOptions::default()),
+                        "width": page.frame.width().to_pt(),
+                        "height": page.frame.height().to_pt(),
+                    })
+                })
+                .collect(),
+            None => Vec::new(),
+        };
+        Ok(json!({"diagnostics": checked["diagnostics"], "pages": pages}))
+    }
+
+    /// Where a click on a rendered page leads: a place in a source file, a
+    /// URL, or another place in the document (an internal link).
+    fn jump(&mut self, path: &Path, request: &Value) -> Result<Value, String> {
+        let main = self.world.file_id(path)?;
+        let Some(document) = self.documents.get(&main) else {
+            return Ok(Value::Null);
+        };
+        let page = request["page"].as_u64().and_then(|p| std::num::NonZeroUsize::new(p as usize)).ok_or("missing page")?;
+        let x = request["x"].as_f64().ok_or("missing x")?;
+        let y = request["y"].as_f64().ok_or("missing y")?;
+        let position = PagedPosition { page, point: Point::new(Abs::pt(x), Abs::pt(y)) };
+        Ok(match typst_ide::jump_from_click(&self.world, document, &position) {
+            Some(Jump::File(id, offset)) => {
+                let (Some(file), Ok(source)) = (self.world.real_path(id), self.world.source_of(id)) else {
+                    return Ok(Value::Null);
+                };
+                let mut at = lsp_position(&source, offset);
+                at["path"] = json!(file.to_string_lossy());
+                at
+            }
+            Some(Jump::Url(url)) => json!({"url": url.as_str()}),
+            Some(Jump::Position(position)) => json!({
+                "page": position.page.get(),
+                "x": position.point.x.to_pt(),
+                "y": position.point.y.to_pt(),
+            }),
+            None => Value::Null,
+        })
+    }
+
+    /// Where the text at an editor cursor sits in the last rendered document.
+    fn locate(&mut self, path: &Path, (line, character): (usize, usize)) -> Result<Value, String> {
+        let main = self.world.main();
+        let id = self.world.file_id(path)?;
+        let Some(document) = self.documents.get(&main) else {
+            return Ok(json!({"positions": []}));
+        };
+        let source = self.world.source_of(id).map_err(|e| e.to_string())?;
+        let cursor = byte_offset(&source, line, character);
+        let positions: Vec<Value> = typst_ide::jump_from_cursor(document, &source, cursor)
+            .iter()
+            .map(|p| json!({"page": p.page.get(), "x": p.point.x.to_pt(), "y": p.point.y.to_pt()}))
+            .collect();
+        Ok(json!({"positions": positions}))
     }
 
     fn export(&mut self, path: &Path, out: &Path) -> Result<Value, String> {

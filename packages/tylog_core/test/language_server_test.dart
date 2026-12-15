@@ -223,7 +223,7 @@ void main() {
     final done = serveLanguageServer(
       input.stream,
       IOSink(output.sink),
-      create: (n) =>
+      create: (n, _) =>
           TylogLanguageServer(notify: n, startEngine: (_) async => null),
     );
     void send(Map<String, Object?> message) {
@@ -293,6 +293,47 @@ void main() {
     expect((code['contents'] as Map)['value'], '```typst\n1 + 1\n```');
     await withEngine.dispose();
     expect(engine.closed, isTrue);
+  });
+
+  test('tylog.preview opens the browser and jumps the editor', () async {
+    final requests = <(String, Map<String, Object?>)>[];
+    final withEngine = TylogLanguageServer(
+      notify: (_, _) {},
+      requestClient: (m, p) => requests.add((m, p)),
+      startEngine: (_) async => _FakeEngine(),
+      checkDelay: Duration.zero,
+    );
+    addTearDown(withEngine.dispose);
+    await withEngine.handle('initialize', {'rootUri': root.uri.toString()});
+    expect(
+      ((await withEngine.handle('initialize', {'rootUri': root.uri.toString()})
+              as Map)['capabilities']
+          as Map)['executeCommandProvider'],
+      {
+        'commands': ['tylog.preview'],
+      },
+    );
+    final result =
+        await withEngine.handle('workspace/executeCommand', {
+              'command': 'tylog.preview',
+              'arguments': [uri('notes/today.typ')],
+            })
+            as Map;
+    final url = result['url'] as String;
+    expect(url, startsWith('http://127.0.0.1:'));
+    expect(requests.single.$1, 'window/showDocument');
+    expect(requests.single.$2, {'uri': url, 'external': true});
+
+    final client = HttpClient();
+    addTearDown(client.close);
+    final post = await client.postUrl(Uri.parse(url).resolve('/jump'));
+    post.write('{"page": 1, "x": 10, "y": 10}');
+    await (await post.close()).drain<void>();
+    expect(requests.last.$2['uri'], uri('notes/today.typ'));
+    expect(requests.last.$2['selection'], {
+      'start': {'line': 2, 'character': 5},
+      'end': {'line': 2, 'character': 5},
+    });
   });
 
   test('real tylog-engine, when TYLOG_ENGINE points at one', () async {
@@ -373,6 +414,7 @@ class _FakeEngine implements TypstEngine {
         ],
       },
       'hover' => {'text': '1 + 1', 'code': true},
+      'jump' => {'path': request['path'], 'line': 2, 'character': 5},
       _ => null,
     };
   }

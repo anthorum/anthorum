@@ -3728,7 +3728,7 @@ Andre: "there's only one option Tinymist to use it with console and IDE, maybe w
 - [x] LSP.2 `tylog-engine`: compile errors as you type; `tylog export` without a separate `typst`
 - [x] LSP.3 Typst completion, hover, go to definition (`typst-ide`)
 - [x] LSP.4 CLI downloads ship the engine
-- [ ] LSP.5 `tylog preview` in the browser with click-to-source
+- [x] LSP.5 `tylog preview` in the browser with click-to-source
 - [ ] LSP.6 preview images in the terminal (kitty / sixel)
 - [ ] LSP.7 export PDF/PNG/SVG/HTML from the engine, Export code lens
 - [ ] LSP.8 formatting, folding, semantic highlighting

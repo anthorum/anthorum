@@ -109,6 +109,7 @@ dart run bin/tylog.dart repair-merges <vault> [--apply] [--only PATH]
 dart run bin/tylog.dart export <file.typ> [output.pdf]
 dart run bin/tylog.dart show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
 dart run bin/tylog.dart lsp [--stdio]
+dart run bin/tylog.dart preview <file.typ> [--port N] [--no-open]
 dart run bin/tylog.dart pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
 dart run bin/tylog.dart pack-validate <file.tylogpack>
 dart run bin/tylog.dart eval-links --vault <dir> --gold <file.jsonl> [--ontology]
@@ -141,6 +142,8 @@ theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
   backlinks, hover, dead-link warnings, `[[` completion, outline. With
   `tylog-engine` (packages/tylog_engine) installed beside it, also Typst
   compile errors, completion, hover and definitions; setup per editor in [editors.md](editors.md).
+- `preview` shows a Typst file live in the browser (needs `tylog-engine`);
+  a click on a page prints `path:line:column` ([editors.md](editors.md)).
 - `dedupe <vault> [--apply]` resolves duplicate note ids: identical imported
   articles are deleted, daily twins merged, id collisions reassigned; dry-run
   by default.
