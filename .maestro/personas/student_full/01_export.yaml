@@ -1,0 +1,20 @@
+# student_full / export: share the course page as PDF without Typst knowledge.
+appId: org.tylog.tylog.profiletest
+name: student_full_01_export
+tags: [persona, student_full]
+---
+- extendedWaitUntil:
+    visible: "(?s).*Tab 1 of [0-9].*"
+    timeout: 20000
+- tapOn: "(?s)Library.*Tab 3 of [0-9]"
+- tapOn: "Search"
+- inputText: "Design history"
+- tapOn: "(?s)Design history class.*"
+- tapOn: "(?s)More.*Tab [0-9] of [0-9]"
+- takeScreenshot: student_full_01_more
+- tapOn: "Share as PDF"
+- extendedWaitUntil:
+    visible: "(?s).*(Share|PDF|Save).*"
+    timeout: 30000
+- takeScreenshot: student_full_01_share
+- back

@@ -434,6 +434,9 @@ void main() {
         'family-cousin',
       });
       expect((await readShareSpace(space))!.open, 'boards/family.board.json');
+      // A family tree asks for Family tree, which the space switches on.
+      expect(contents.requiresBuiltin, ['family']);
+      expect(await extensionEnabled(space, 'family'), isTrue);
     });
   });
 

@@ -188,6 +188,8 @@ import 'import/legacy_import_runner.dart';
 import 'vault.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
+import 'widgets/vault_purpose_sheet.dart';
+import 'package:tylog_core/tylog_core.dart' show applyVaultPurpose;
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';
@@ -2817,7 +2819,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// News desk extension: the kind's database, with its saved views the
-  /// first time (docs/plans/2026-12-14-news-desk/contract.md).
+  /// first time (docs/modules/workers/news-desk.md).
   Future<void> _openNewsDesk(String kind) async {
     final v = vault;
     if (v == null) return;

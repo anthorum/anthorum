@@ -9,13 +9,18 @@ import 'package:tylog/vault_registry.dart';
 import 'package:tylog/vault_storage.dart';
 import 'package:tylog/widgets/constants.dart';
 import 'package:tylog/widgets/ds/app_tile.dart';
+import 'package:tylog/widgets/settings/extensions_browse_page.dart';
 import 'package:tylog/widgets/settings/extensions_page.dart';
 import 'package:tylog/workspace_controller.dart';
-import 'package:tylog_core/tylog_core.dart' show Mount, MountSource;
+import 'package:tylog_core/tylog_core.dart'
+    show Mount, MountSource, parseExtensionRegistry, withAllBuiltins;
 
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
+
+// frame: extensions_browse
+// frame: extension_detail
 
 /// Settings > Extensions against its FigCraft frame (EXT.4): a personal pack,
 /// OpenLabTwin off, one GitHub source on one line (made-up repository).
@@ -121,4 +126,125 @@ void main() {
       });
     });
   }
+
+  final registry = withAllBuiltins(
+    parseExtensionRegistry(File('registry/index.json').readAsStringSync()),
+  );
+
+  Future<(Directory, WorkspaceController)> openWorkspace(
+    WidgetTester tester,
+  ) async {
+    late Directory root;
+    late WorkspaceController workspace;
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('extensions-browse');
+      workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        reconcileTasks: (_) async {},
+        hasOltSession: () async => false,
+      );
+      await workspace.openVault(
+        VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
+        storage: LocalVaultStorage(Directory('${root.path}/vault')),
+      );
+    });
+    return (root, workspace);
+  }
+
+  Future<void> closeWorkspace(
+    WidgetTester tester,
+    Directory root,
+    WorkspaceController workspace,
+  ) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      workspace.dispose();
+      await deleteTempDir(root);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('extensions_browse ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 1100);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final (root, workspace) = await openWorkspace(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tyLogTheme(brightness),
+          home: ExtensionsBrowsePage(
+            workspace: workspace,
+            registry: Stream.value(registry),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec('extensions_browse', brightness)),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      await closeWorkspace(tester, root, workspace);
+    });
+
+    testWidgets('extension_detail ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final (root, workspace) = await openWorkspace(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tyLogTheme(brightness),
+          home: ExtensionDetailPage(
+            entry: registry.firstWhere((e) => e.id == 'family'),
+            workspace: workspace,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec('extension_detail', brightness)),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      await closeWorkspace(tester, root, workspace);
+    });
+  }
+
+  testWidgets('Browse searches; Install switches a built-in on', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (root, workspace) = await openWorkspace(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExtensionsBrowsePage(
+          workspace: workspace,
+          registry: Stream.value(registry),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'loans');
+    await tester.pumpAndSettle();
+    expect(find.text('OpenLabTwin'), findsOneWidget);
+    expect(find.text('Family tree'), findsNothing);
+    await tester.tap(find.text('OpenLabTwin'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('extension-install')));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(workspace.enabledExtensions.value, contains('olt'));
+    expect(find.text('Switch off'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Installed'), findsOneWidget);
+    await closeWorkspace(tester, root, workspace);
+  });
 }

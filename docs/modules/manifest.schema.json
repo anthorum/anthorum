@@ -2,10 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://typseq.local/manifest.schema.json",
   "title": "TyLog Module Pack manifest",
-  "description": "Schema for manifest.json inside a .tylogpack (TyLog Module Pack v1).",
+  "description": "Schema for manifest.json inside a .tylogpack (TyLog Module Pack v1). See docs/modules/README.md and docs/extension-packs.md.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "id", "name", "version", "files"],
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "version",
+    "files"
+  ],
   "properties": {
     "schema": {
       "const": 1
@@ -36,17 +42,88 @@
         "$ref": "#/$defs/file"
       },
       "minItems": 1
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "type": "string",
+          "description": "Lowest app version, e.g. \">=0.41.0\""
+        },
+        "builtin": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "olt",
+              "scan",
+              "news",
+              "family",
+              "research",
+              "ai",
+              "dev"
+            ]
+          },
+          "description": "First-party extensions switched on at install"
+        }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "help",
+          "writes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "help": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "writes": {
+            "type": "string"
+          },
+          "example": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "category": {
+      "type": "string",
+      "description": "Browse category, e.g. Classes, Family, Research"
+    },
+    "homepage": {
+      "type": "string",
+      "format": "uri"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One line each on what the pack may touch, shown in Browse"
     }
   },
   "$defs": {
     "file": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "sha256"],
+      "required": [
+        "path",
+        "sha256"
+      ],
       "properties": {
         "path": {
           "type": "string",
-          "pattern": "^(notes|assets)/.+"
+          "pattern": "^((notes|assets)/.+|ontology\\.json)$"
         },
         "sha256": {
           "type": "string",

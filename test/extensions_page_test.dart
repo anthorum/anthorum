@@ -162,6 +162,9 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pumpAndSettle();
+    // Packs follow the built-in switches in the one Installed list.
+    await tester.ensureVisible(find.byTooltip('Update to 2.0.0'));
+    await tester.pumpAndSettle();
     expect(
       tester.getSize(find.text('A long research methods course pack')).width,
       greaterThan(200),
@@ -215,7 +218,7 @@ void main() {
       await _pumpUntilText(tester, 'Meu português');
       expect(find.text('Meu português'), findsOneWidget);
       expect(find.text('Version 1 · personal'), findsOneWidget);
-      expect(find.text('No packs installed'), findsNothing);
+      expect(find.text('Installed'), findsOneWidget);
       // OpenLabTwin starts off: no section of its own under Sources.
       expect(find.text('OpenLabTwin'), findsOneWidget);
       expect(
