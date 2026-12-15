@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Fixed
+
+- Linux (X11): TyLog filled only the bottom-left quarter of its window on MX Linux (Xfce), also with Skia, so 0.38.9's switch away from Impeller did not help. On X11 TyLog now draws with Flutter's software renderer, which fills the window; `FLUTTER_LINUX_RENDERER=opengl` switches the OpenGL renderer back on for testing. Wayland is unchanged.
+
 ### Added
 
 - News desk (Settings > Extensions > Built in, off by default): decide a news bot's drafts in TyLog. More > News desk opens its news items (By status board, To decide, All), More > Channels every channel the bot found (To review, By status, Sources, Monitored, Archive, Trial, By platform). Records a bot keeps are read-only; a record's peek has Publish, Queue, Skip, Duplicate and Error (typo, wrong place, other) for a draft, and status and roles (source, monitor, archive, competitor) for a channel. Each choice goes to the bot's outbox in the vault and shows "Waiting for the bot" until the bot applies it. Publish puts the draft in the bot's queue unless "Publish posts at once" is on.

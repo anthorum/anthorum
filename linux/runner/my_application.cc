@@ -126,6 +126,19 @@ static void my_application_activate(GApplication* application) {
   fl_dart_project_set_enable_impeller(
       project, g_strcmp0(g_getenv("TYLOG_IMPELLER"), "1") == 0);
 
+#ifdef GDK_WINDOWING_X11
+  // On X11 the OpenGL renderer (Skia and Impeller alike, Flutter 3.50) drew
+  // only the bottom-left quarter of the window on MX Linux / Xfce, with NVIDIA
+  // and with Mesa software GL. Flutter's software renderer fills the window,
+  // so use it on X11 unless FLUTTER_LINUX_RENDERER is already set
+  // (FLUTTER_LINUX_RENDERER=opengl re-tests the GL path). Wayland keeps the
+  // GL subsurface renderer, which this bug does not affect.
+  if (GDK_IS_X11_DISPLAY(gtk_widget_get_display(GTK_WIDGET(window))) &&
+      g_getenv("FLUTTER_LINUX_RENDERER") == nullptr) {
+    g_setenv("FLUTTER_LINUX_RENDERER", "software", FALSE);
+  }
+#endif
+
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
   // Background defaults to black, override it here if necessary, e.g. #00000000
