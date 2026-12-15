@@ -70,6 +70,8 @@ class VaultEntry {
     this.recent = const [],
     this.seenArticles,
     this.peers = const [],
+    this.shareRecipients = const [],
+    this.shareSource,
   });
 
   final String id;
@@ -85,6 +87,14 @@ class VaultEntry {
   /// Devices paired with this vault for P2P sync.
   final List<PeerEntry> peers;
 
+  /// Devices that fetch this vault's live shares (docs/sharing.md): they get
+  /// the share packages named in [PeerEntry.shares] and nothing else. A
+  /// separate key, so an older app never mistakes them for sync peers.
+  final List<PeerEntry> shareRecipients;
+
+  /// On a shared space: the owner's device it fetches live updates from.
+  final PeerEntry? shareSource;
+
   VaultStorage get storage => storageKind == 'android-tree'
       ? AndroidTreeVaultStorage(uri: treeUri!, name: name)
       : LocalVaultStorage(Directory(path));
@@ -99,6 +109,8 @@ class VaultEntry {
     List<RecentNote>? recent,
     List<String>? seenArticles,
     List<PeerEntry>? peers,
+    List<PeerEntry>? shareRecipients,
+    PeerEntry? shareSource,
   }) => VaultEntry(
     id: id,
     name: name ?? this.name,
@@ -110,6 +122,8 @@ class VaultEntry {
     recent: recent ?? this.recent,
     seenArticles: seenArticles ?? this.seenArticles,
     peers: peers ?? this.peers,
+    shareRecipients: shareRecipients ?? this.shareRecipients,
+    shareSource: shareSource ?? this.shareSource,
   );
 
   Map<String, Object?> toJson() => {
@@ -123,6 +137,9 @@ class VaultEntry {
     if (recent.isNotEmpty) 'recent': recent.map((r) => r.toJson()).toList(),
     if (seenArticles != null) 'seenArticles': seenArticles,
     if (peers.isNotEmpty) 'peers': peers.map((p) => p.toJson()).toList(),
+    if (shareRecipients.isNotEmpty)
+      'shareRecipients': shareRecipients.map((p) => p.toJson()).toList(),
+    if (shareSource != null) 'shareSource': shareSource!.toJson(),
   };
 
   factory VaultEntry.fromJson(Map<String, Object?> json) {
@@ -150,6 +167,14 @@ class VaultEntry {
       peers: json['peers'] is List
           ? (json['peers'] as List).map(PeerEntry.fromJson).nonNulls.toList()
           : const [],
+      shareRecipients: json['shareRecipients'] is List
+          ? (json['shareRecipients'] as List)
+                .map(PeerEntry.fromJson)
+                .nonNulls
+                .where((peer) => peer.shares.isNotEmpty)
+                .toList()
+          : const [],
+      shareSource: PeerEntry.fromJson(json['shareSource']),
       recent: json['recent'] is List
           ? (json['recent'] as List)
                 .map(
@@ -670,6 +695,23 @@ class VaultRegistry {
     final index = entries.indexWhere((item) => item.id == vaultId);
     if (index < 0) return;
     entries[index] = entries[index].copyWith(peers: peers);
+    await save();
+  }
+
+  Future<void> setShareRecipients(
+    String vaultId,
+    List<PeerEntry> recipients,
+  ) async {
+    final index = entries.indexWhere((item) => item.id == vaultId);
+    if (index < 0) return;
+    entries[index] = entries[index].copyWith(shareRecipients: recipients);
+    await save();
+  }
+
+  Future<void> setShareSource(String vaultId, PeerEntry source) async {
+    final index = entries.indexWhere((item) => item.id == vaultId);
+    if (index < 0) return;
+    entries[index] = entries[index].copyWith(shareSource: source);
     await save();
   }
 

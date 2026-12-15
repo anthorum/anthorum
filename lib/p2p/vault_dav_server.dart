@@ -32,7 +32,16 @@ class VaultDavServer {
     this.generation,
     this.onWritten,
     this.onNotify,
+    this.readOnly,
+    this.shareAccess,
+    this.sharePackage,
   });
+
+  /// URL path prefix of live share packages: `GET /tylog-share/<id>` returns
+  /// the newest package with its version in [shareVersionHeader]; HEAD only
+  /// the header, for a cheap check.
+  static const sharePath = '/tylog-share/';
+  static const shareVersionHeader = 'x-tylog-share-version';
 
   /// URL path prefix. Not `/`: the engine treats a href ending in its root
   /// path as the root collection, and every href ends in ''.
@@ -54,6 +63,22 @@ class VaultDavServer {
 
   /// The peer asks this device to sync with it now (`POST /tylog-notify`).
   final void Function()? onNotify;
+
+  /// Users that may only read (a live share's recipients, docs/sharing.md):
+  /// PUT, DELETE, MKCOL, MOVE and PROPPATCH answer 403 and change nothing.
+  final bool Function(String user)? readOnly;
+
+  /// The share ids a live-share recipient may fetch, or null for a device
+  /// paired with the vault. A recipient reaches nothing else: not the vault,
+  /// not the notify hook (docs/sharing.md).
+  final Set<String>? Function(String user)? shareAccess;
+
+  /// The newest built package of a share and its version, or null when the
+  /// share has none.
+  final Future<({int version, Uint8List bytes})?> Function(String id)?
+  sharePackage;
+
+  static const _writeMethods = {'PUT', 'DELETE', 'MKCOL', 'MOVE', 'PROPPATCH'};
 
   HttpServer? _server;
 
@@ -81,10 +106,26 @@ class VaultDavServer {
         response.headers.set('WWW-Authenticate', 'Basic realm="TyLog"');
         return;
       }
+      final shares = shareAccess?.call(_user(request) ?? '');
+      if (request.uri.path.startsWith(sharePath)) {
+        await _share(request, shares);
+        return;
+      }
+      if (shares != null) {
+        await request.drain<void>();
+        response.statusCode = HttpStatus.forbidden;
+        return;
+      }
       if (request.method == 'POST' && request.uri.path == '/tylog-notify') {
         await request.drain<void>();
         onNotify?.call();
         response.statusCode = HttpStatus.noContent;
+        return;
+      }
+      if (_writeMethods.contains(request.method) &&
+          (readOnly?.call(_user(request) ?? '') ?? false)) {
+        await request.drain<void>();
+        response.statusCode = HttpStatus.forbidden;
         return;
       }
       final path = _vaultPath(request.uri.path);
@@ -122,6 +163,46 @@ class VaultDavServer {
       try {
         await response.close();
       } catch (_) {}
+    }
+  }
+
+  Future<void> _share(HttpRequest request, Set<String>? allowed) async {
+    final response = request.response;
+    await request.drain<void>();
+    final id = request.uri.path.substring(sharePath.length);
+    if (request.method != 'GET' && request.method != 'HEAD') {
+      response.statusCode = HttpStatus.methodNotAllowed;
+      return;
+    }
+    // A vault peer (allowed == null) may fetch any share: it is the owner's
+    // own device. A recipient only its own.
+    if (allowed != null && !allowed.contains(id)) {
+      response.statusCode = HttpStatus.forbidden;
+      return;
+    }
+    final package = await sharePackage?.call(id);
+    if (package == null) {
+      response.statusCode = HttpStatus.notFound;
+      return;
+    }
+    response.headers
+      ..set(shareVersionHeader, '${package.version}')
+      ..contentType = ContentType.binary
+      ..contentLength = package.bytes.length;
+    if (request.method == 'HEAD') return;
+    response.add(package.bytes);
+  }
+
+  /// The Basic auth user name, already checked by [_authorized].
+  static String? _user(HttpRequest request) {
+    final header = request.headers.value(HttpHeaders.authorizationHeader);
+    if (header == null || !header.startsWith('Basic ')) return null;
+    try {
+      final decoded = utf8.decode(base64Decode(header.substring(6).trim()));
+      final colon = decoded.indexOf(':');
+      return colon < 0 ? null : decoded.substring(0, colon);
+    } catch (_) {
+      return null;
     }
   }
 

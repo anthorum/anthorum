@@ -3608,9 +3608,9 @@ Choices: recipients view read-only and add their own notes (`mine/`); file and l
 - [ ] SH.9 open-with: Android done (VIEW filter for octet-stream, Share to TyLog; renamed files recognised by manifest; device check with SH.11); left: desktop file association (Windows registry/MSIX, macOS CFBundleDocumentTypes + open-file event, Linux .desktop MimeType) and passing the path into a running app
 - [ ] SH.10 recipient comments under `mine/` survive updates
 - [ ] SH.11 device test: Mac/PC export, P30 `.profiletest` and Windows open; through a messenger
-- [ ] SH.12 serve a shared space over P2P without opening it (shares the DS.9 work)
-- [ ] SH.13 read-only peers: DAV refuses PUT/DELETE/MOVE/MKCOL/PROPPATCH
-- [ ] SH.14 sync timing per share (default Wi-Fi + charging), pull to refresh
+- [x] SH.12 live updates over P2P: the owner's device serves the newest package (`/tylog-share/<id>`, rebuilt when the content digest changes), recipients join with a one-time code and fetch only newer versions; no second vault served (docs/sharing.md → Live updates)
+- [x] SH.13 read-only peers: DAV refuses PUT/DELETE/MOVE/MKCOL/PROPPATCH (`readOnly`); share recipients reach only their packages
+- [ ] SH.14 sync timing per share (default Wi-Fi + charging): check on opening the space and Check for updates done; left: background checks on Wi-Fi + charging
 - [ ] SH.15 idle battery and data with one family peer
 - [ ] SH.16 invite by QR or from the package ("get live updates")
 - [ ] SH.17 Nextcloud delivery (phase 3)

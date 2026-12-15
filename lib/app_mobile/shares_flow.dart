@@ -7,7 +7,26 @@ extension _SharesFlow on _HomeScreenState {
     if (dirty && !await _save(syncAfter: false)) return;
     final v = vault;
     if (!mounted || v == null) return;
+    final space = workspace.shareSpace;
+    if (space != null) {
+      final source = vaultRegistry?.active.shareSource;
+      await showAppSheet<void>(
+        context,
+        builder: (context) => SharesSheet(
+          shares: const [],
+          onOpen: (_) {},
+          onNew: () {},
+          space: space,
+          liveSource: source?.name,
+          onLive: () => unawaited(
+            source == null ? _joinLiveShare(space) : _checkLiveShare(),
+          ),
+        ),
+      );
+      return;
+    }
     final shares = await listShareRecords(v.storage);
+    final recipients = vaultRegistry?.active.shareRecipients ?? const [];
     final hasFamily =
         (index?.notes.any((n) => n.tags.contains('family-tree')) ?? false) &&
         !shares.any((s) => s.select.tags.contains('family-tree'));
@@ -17,6 +36,7 @@ extension _SharesFlow on _HomeScreenState {
       isScrollControlled: true,
       builder: (context) => SharesSheet(
         shares: shares,
+        liveDevices: _liveDevices(recipients),
         onOpen: (share) => unawaited(_editShare(share)),
         onNew: () => unawaited(
           _editShare(
@@ -67,6 +87,16 @@ extension _SharesFlow on _HomeScreenState {
     await _editShare(record, isNew: true);
   }
 
+  Map<String, int> _liveDevices(List<PeerEntry> recipients) {
+    final counts = <String, int>{};
+    for (final recipient in recipients) {
+      for (final share in recipient.shares) {
+        counts[share] = (counts[share] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+
   String _freeShareId(String id, List<ShareRecord> existing) {
     final taken = {for (final s in existing) s.id};
     var candidate = id;
@@ -86,6 +116,11 @@ extension _SharesFlow on _HomeScreenState {
       builder: (context) => ShareEditorSheet(
         initial: initial,
         preview: (record) => previewShare(v.storage, idx, record),
+        liveDevices:
+            _liveDevices(
+              vaultRegistry?.active.shareRecipients ?? const [],
+            )[initial.id] ??
+            0,
       ),
     );
     if (result == null || !mounted || vault != v) return;
@@ -102,17 +137,16 @@ extension _SharesFlow on _HomeScreenState {
     }
     try {
       await writeShareRecord(v.storage, record);
-      if (!result.send) {
+      if (result.action == ShareEditAction.save) {
         if (mounted) showSnack(context, 'Saved ${record.name}');
         return;
       }
+      if (result.action == ShareEditAction.invite) {
+        await _inviteToShare(record);
+        return;
+      }
       _magicFeedback('Building ${record.name}…');
-      final file = await buildShareFile(
-        v.storage,
-        idx,
-        record,
-        ownerName: record.from,
-      );
+      final file = await buildShareFile(v.storage, idx, record);
       if (!mounted) return;
       if (file.passphrase case final phrase?) {
         await showDialog<void>(
@@ -136,6 +170,114 @@ extension _SharesFlow on _HomeScreenState {
       );
     } catch (error) {
       if (mounted) showSnack(context, 'Could not share: $error');
+    }
+  }
+
+  /// Owner: makes sure the newest package is ready, then shows a one-time
+  /// code that puts a device on [record]'s live updates. The P2P node stays
+  /// on while the vault has recipients, to serve them.
+  Future<void> _inviteToShare(ShareRecord record) async {
+    final v = vault;
+    final idx = index;
+    if (v == null || idx == null) return;
+    _magicFeedback('Preparing ${record.name}…');
+    await currentLivePackage(v.storage, idx, record.id);
+    await _startP2p(force: true);
+    final service = _p2p;
+    if (!mounted || service == null) return;
+    if (!service.running) {
+      showSnack(context, service.unavailable ?? 'P2P is off');
+      return;
+    }
+    final code = await service.shareInviteCode(record.id);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => ShareInviteDialog(
+        name: record.name,
+        code: code,
+        onCopy: () {
+          unawaited(Clipboard.setData(ClipboardData(text: code)));
+          showSnack(context, 'Code copied');
+        },
+      ),
+    );
+    // Keep the node for the code's 10 minutes even with no recipient yet:
+    // the other device may type it after this dialog closed.
+  }
+
+  /// Shared space: joins the owner's live updates with the code their
+  /// device shows, then fetches the newest version.
+  Future<void> _joinLiveShare(ShareSpaceRecord space) async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    var wrong = false;
+    while (true) {
+      if (!mounted) return;
+      final code = await showDialog<String>(
+        context: context,
+        builder: (context) => JoinShareDialog(
+          owner: space.owner.isEmpty ? 'the sender' : space.owner,
+          wrong: wrong,
+        ),
+      );
+      if (code == null || !mounted) return;
+      await _startP2p(force: true);
+      final service = _p2p;
+      if (!mounted || service == null) return;
+      if (!service.running) {
+        showSnack(context, service.unavailable ?? 'P2P is off');
+        return;
+      }
+      try {
+        final source = await service.joinShare(code);
+        await registry.setShareSource(registry.active.id, source);
+        await _checkLiveShare();
+        return;
+      } on PeerError {
+        wrong = true;
+      }
+    }
+  }
+
+  /// Shared space: fetches a newer version from the owner's device, if any.
+  /// [quiet] reports only an update (the check on opening the space).
+  Future<void> _checkLiveShare({bool quiet = false}) async {
+    final registry = vaultRegistry;
+    final source = registry?.active.shareSource;
+    if (registry == null || source == null) return;
+    final entry = registry.active;
+    await _startP2p(force: true);
+    final service = _p2p;
+    if (service == null || !service.running) {
+      if (mounted && !quiet) {
+        showSnack(context, service?.unavailable ?? 'P2P is off');
+      }
+      return;
+    }
+    final fetched = await service.fetchShare(source);
+    if (fetched.status == LiveShareStatus.updated) {
+      await workspace.refreshIndex(updateStatus: false, always: true);
+    }
+    if (mounted) {
+      switch (fetched.status) {
+        case LiveShareStatus.updated:
+          showSnack(context, 'Updated to version ${fetched.version}');
+        case LiveShareStatus.upToDate when !quiet:
+          showSnack(context, 'Up to date, version ${fetched.version}');
+        case LiveShareStatus.unavailable when !quiet:
+          showSnack(
+            context,
+            'Could not reach ${source.name}: ${fetched.error ?? 'offline'}',
+          );
+        default:
+      }
+    }
+    // A shared space serves nothing: the node goes once the check is done.
+    if (registry.active.id == entry.id &&
+        registry.active.peers.isEmpty &&
+        registry.active.shareRecipients.isEmpty) {
+      await _stopP2p();
     }
   }
 

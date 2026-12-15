@@ -1,0 +1,60 @@
+{
+ "name": "Share join \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/share_sheets.dart",
+ "slot": 67,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Get live updates",
+      "action": "Join",
+      "c": [
+       {
+        "t": "text",
+        "v": "Paste the code Ana sent you.",
+        "style": "bodyMedium",
+        "w": "fill"
+       },
+       {
+        "t": "input",
+        "label": "Code",
+        "v": "TYLOG1AEQ4XKZ7M2PDN5RW"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

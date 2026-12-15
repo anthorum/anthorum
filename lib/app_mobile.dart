@@ -247,12 +247,14 @@ import 'widgets/idea_hub.dart';
 import 'widgets/vaults_sheet.dart';
 import 'widgets/share_sheets.dart';
 import 'share_spaces.dart';
+import 'p2p/live_share.dart' show LiveShareStatus, readLivePackage;
 import 'package:tylog_core/tylog_core.dart'
     show
         AgeNoMatch,
         SharePackageContents,
         ShareRecord,
         ShareSelect,
+        ShareSpaceRecord,
         listShareRecords,
         readShareFile,
         writeShareRecord;

@@ -169,5 +169,62 @@ void main() {
       await tester.pump();
       _expectFrame(tester, 'share_open_passphrase', brightness);
     });
+
+    testWidgets('shares_sheet_space ${brightness.name} frame', (tester) async {
+      final page = await _blank(tester, brightness);
+      unawaited(
+        showAppSheet<void>(
+          page,
+          builder: (_) => SharesSheet(
+            shares: const [],
+            onOpen: (_) {},
+            onNew: () {},
+            space: const ShareSpaceRecord(
+              id: 'family-tree',
+              name: 'Family tree',
+              owner: 'Ana',
+              ownerId: '0123456789abcdef0123456789abcdef',
+              version: 3,
+              builtAt: '2026-12-15T10:00:00Z',
+              files: {},
+            ),
+            liveSource: "Ana's PC",
+            onLive: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'shares_sheet_space', brightness);
+    });
+
+    testWidgets('share_invite ${brightness.name} frame', (tester) async {
+      final page = await _blank(tester, brightness);
+      unawaited(
+        showDialog<void>(
+          context: page,
+          builder: (_) => ShareInviteDialog(
+            name: 'Family tree',
+            code: 'TYLOG1AEQ4XKZ7M2PDN5RW',
+            onCopy: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'share_invite', brightness);
+    });
+
+    testWidgets('share_join ${brightness.name} frame', (tester) async {
+      final page = await _blank(tester, brightness);
+      unawaited(
+        showDialog<String>(
+          context: page,
+          builder: (_) => const JoinShareDialog(owner: 'Ana'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'TYLOG1AEQ4XKZ7M2PDN5RW');
+      await tester.pump();
+      _expectFrame(tester, 'share_join', brightness);
+    });
   }
 }

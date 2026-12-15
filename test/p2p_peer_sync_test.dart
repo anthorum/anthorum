@@ -149,6 +149,49 @@ void main() {
     },
   );
 
+  test('a read-only peer can read but never write', () async {
+    final root = await Directory.systemTemp.createTemp('p2p-dav-ro-');
+    addTearDown(() => deleteTempDir(root));
+    final a = Vault(await Directory('${root.path}/a').create());
+    await a.ensureCreated();
+    await a.saveNote('notes/x.typ', 'x');
+    final written = <String>[];
+    final server = VaultDavServer(
+      storage: a.storage,
+      authorize: (user, password) => password == 'secret',
+      readOnly: (user) => user == 'family',
+      onWritten: written.add,
+    );
+    final port = await server.start();
+    addTearDown(server.close);
+    final client = HttpClient();
+    addTearDown(client.close);
+
+    Future<int> call(String method, String path, String user) async {
+      final request = await client.openUrl(
+        method,
+        Uri.parse('http://127.0.0.1:$port${VaultDavServer.rootPath}$path'),
+      );
+      request.headers.set(
+        HttpHeaders.authorizationHeader,
+        'Basic ${base64Encode(utf8.encode('$user:secret'))}',
+      );
+      if (method == 'PUT') request.write('changed');
+      final response = await request.close();
+      await response.drain<void>();
+      return response.statusCode;
+    }
+
+    expect(await call('GET', 'notes/x.typ', 'family'), 200);
+    expect(await call('PROPFIND', 'notes/', 'family'), 207);
+    for (final method in ['PUT', 'DELETE', 'MKCOL', 'MOVE', 'PROPPATCH']) {
+      expect(await call(method, 'notes/x.typ', 'family'), 403, reason: method);
+    }
+    expect(await a.storage.readText('notes/x.typ'), 'x');
+    expect(written, isEmpty);
+    expect(await call('PUT', 'notes/x.typ', 'owner'), isNot(403));
+  });
+
   test('a peer and the server each keep their own pending writes', () async {
     final root = await Directory.systemTemp.createTemp('p2p-pending-');
     addTearDown(() => deleteTempDir(root));

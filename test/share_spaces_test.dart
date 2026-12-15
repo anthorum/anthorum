@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tylog/p2p/live_share.dart';
+import 'package:tylog/p2p/vault_dav_server.dart';
 import 'package:tylog/share_spaces.dart';
 import 'package:tylog/vault_registry.dart';
 import 'package:tylog_core/tylog_core.dart';
@@ -107,7 +109,6 @@ void main() {
       storage,
       index,
       record,
-      ownerName: 'Ana',
       now: DateTime.utc(2026, 12, 15),
     );
     expect(first.passphrase, isNull);
@@ -129,7 +130,6 @@ void main() {
       storage,
       index,
       record,
-      ownerName: 'Ana',
       now: DateTime.utc(2026, 12, 16),
     );
     final again = await openSharedPackage(
@@ -158,7 +158,6 @@ void main() {
       storage,
       index,
       newShareRecord(name: 'Family', tags: const ['family-tree']),
-      ownerName: 'Ana',
     );
     expect(file.passphrase, isNotNull);
     await expectLater(readShareFile(file.bytes), throwsA(isA<AgeNoMatch>()));
@@ -179,7 +178,6 @@ void main() {
         tags: const ['family-tree'],
         password: false,
       ),
-      ownerName: 'Ana',
     );
     expect(mightBeShareFile('Family.tylogshare', null), isTrue);
     expect(mightBeShareFile('file-123', 'application/octet-stream'), isTrue);
@@ -194,4 +192,101 @@ void main() {
       isFalse,
     );
   });
+
+  test(
+    'a live recipient fetches newer versions and reaches nothing else',
+    () async {
+      final (storage, index) = await _vault();
+      final support = await _dir('share-live-support-');
+      final registry = VaultRegistry(
+        File('${support.path}/vaults.json'),
+        [],
+        '',
+      );
+      final record = newShareRecord(
+        name: 'Family',
+        tags: const ['family-tree'],
+        password: false,
+      );
+      final first = await buildShareFile(
+        storage,
+        index,
+        record,
+        now: DateTime.utc(2026, 12, 15),
+      );
+      final opened = await openSharedPackage(
+        registry,
+        await readShareFile(first.bytes),
+        supportDirectory: support,
+      );
+
+      final server = VaultDavServer(
+        storage: storage,
+        authorize: (user, password) => password == 'secret',
+        shareAccess: (user) => user == 'family' ? {'family'} : null,
+        sharePackage: (id) async {
+          final package = await currentLivePackage(
+            storage,
+            await scanVaultStorage(storage),
+            id,
+          );
+          return package == null
+              ? null
+              : (version: package.version, bytes: package.bytes);
+        },
+      );
+      final port = await server.start();
+      addTearDown(server.close);
+      final base = 'http://127.0.0.1:$port';
+
+      Future<LiveShareFetch> fetch({String password = 'secret'}) =>
+          fetchLiveShare(
+            space: opened.entry.storage,
+            baseUrl: base,
+            user: 'family',
+            password: password,
+          );
+
+      expect((await fetch()).status, LiveShareStatus.upToDate);
+      expect(
+        (await fetch(password: 'nope')).status,
+        LiveShareStatus.unavailable,
+      );
+
+      await storage.writeText(
+        'notes/records/person/family-c.typ',
+        _person('family-c', 'Person C', props: '"died": "2000",'),
+      );
+      // No build by hand: the owner's device rebuilds when the notes changed.
+      final update = await fetch();
+      expect(update.status, LiveShareStatus.updated);
+      expect(update.version, 2);
+      expect(
+        await opened.entry.storage.exists('notes/records/person/family-c.typ'),
+        isTrue,
+      );
+      expect((await fetch()).status, LiveShareStatus.upToDate);
+
+      // The recipient reaches neither the vault nor another share.
+      final client = HttpClient();
+      addTearDown(client.close);
+      Future<int> call(String method, String path) async {
+        final request = await client.openUrl(method, Uri.parse('$base$path'));
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Basic ${base64Encode(utf8.encode('family:secret'))}',
+        );
+        final response = await request.close();
+        await response.drain<void>();
+        return response.statusCode;
+      }
+
+      final dav = VaultDavServer.rootPath;
+      expect(await call('GET', '${dav}notes/diary-1.typ'), 403);
+      expect(await call('PROPFIND', dav), 403);
+      expect(await call('POST', '/tylog-notify'), 403);
+      expect(await call('GET', '${VaultDavServer.sharePath}other'), 403);
+      expect(await call('PUT', '${VaultDavServer.sharePath}family'), 405);
+    },
+  );
 }

@@ -1,0 +1,61 @@
+{
+ "name": "Share invite \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/share_sheets.dart",
+ "slot": 64,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Live updates",
+      "action": "Done",
+      "cancel": "Copy",
+      "c": [
+       {
+        "t": "text",
+        "v": "Send it to one person, for example in the chat where you sent the file. On their device: open Family tree, then Shares, Get live updates. It works once, within 10 minutes.",
+        "style": "bodyMedium",
+        "w": "fill"
+       },
+       {
+        "t": "text",
+        "v": "TYLOG1AEQ4XKZ7M2PDN5RW",
+        "style": "titleMedium"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
