@@ -86,6 +86,7 @@ Future<dynamic> _mount(WidgetTester tester, Persona p) async {
   home.workspace.replaceNote(_today, source);
   home.sourceController.text = source;
   home.richController.loadSource(source);
+  home.workspace.enabledExtensions.value = p.extensions.toSet();
   home.workspace.notifyListeners();
   await tester.pumpAndSettle();
   return home;
@@ -112,11 +113,14 @@ class _Walk {
   final Persona persona;
   final findings = <String>{};
   final counts = <String, int>{};
+  final visited = <String>[];
+  final seen = <String, int>{};
 
   void add(String kind, String screen, String detail) =>
       findings.add('$kind $screen: $detail');
 
   Future<void> check(WidgetTester tester, String screen) async {
+    visited.add(screen);
     // The test font draws every glyph as a full em square, so text runs wider
     // than on a phone: an overflow here is a lead to confirm on the device.
     final overflow = tester.takeException();
@@ -136,12 +140,12 @@ class _Walk {
     // Keys stay free of counts (a calendar's cell count changes with the
     // month); the count goes to the report only.
     final guidelines = {
-      'tap-target': (
-        persona.device.platform == 'ios'
-            ? iOSTapTargetGuideline
-            : androidTapTargetGuideline,
-        'targets under 48 dp',
-      ),
+      'tap-target': switch (persona.device.platform) {
+        'android' => (androidTapTargetGuideline, 'targets under 48 dp'),
+        'ios' => (iOSTapTargetGuideline, 'targets under 44 pt'),
+        // Mouse pointer: WCAG 2.2 AA target size (2.5.8), not the touch size.
+        _ => (_desktopTargetGuideline, 'targets under 24 px'),
+      },
       'label': (labeledTapTargetGuideline, 'targets without a label'),
       'contrast': (textContrastGuideline, 'text below WCAG contrast'),
     };
@@ -158,6 +162,7 @@ class _Walk {
   }
 
   void budget(String what, int count) {
+    seen[what] = count;
     final max = persona.surfaceBudget[what];
     if (max != null && count > max) add('budget', what, '$count > $max');
   }
@@ -180,15 +185,25 @@ String _short(String s) {
 }
 
 Future<void> _walk(WidgetTester tester, Persona p, _Walk walk) async {
-  final nav = find.byType(NavigationBar);
-  final destinations = find.byType(NavigationDestination);
-  walk.budget('nav_destinations', destinations.evaluate().length);
-  final names = <String>[
-    for (final e in destinations.evaluate())
-      (e.widget as NavigationDestination).label,
-  ];
+  // Phones get the bottom bar, wide windows (desktop) the side rail.
+  final bar = find.byType(NavigationBar);
+  final rail = find.byType(NavigationRail);
+  final wide = bar.evaluate().isEmpty;
+  final names = wide
+      ? [
+          for (final d in tester.widget<NavigationRail>(rail).destinations)
+            (d.label as Text).data ?? '',
+        ]
+      : [
+          for (final e in find.byType(NavigationDestination).evaluate())
+            (e.widget as NavigationDestination).label,
+        ];
+  walk.budget('nav_destinations', names.length);
   for (var i = 0; i < names.length; i++) {
-    tester.widget<NavigationBar>(nav).onDestinationSelected!(i);
+    final select = wide
+        ? tester.widget<NavigationRail>(rail).onDestinationSelected!
+        : tester.widget<NavigationBar>(bar).onDestinationSelected!;
+    select(i);
     await tester.pumpAndSettle();
     final screen = names[i].toLowerCase();
     if (screen == 'more') {
@@ -222,11 +237,22 @@ Future<void> _walk(WidgetTester tester, Persona p, _Walk walk) async {
   }
 }
 
+const _desktopTargetGuideline = MinimumTapTargetGuideline(
+  size: Size(24, 24),
+  link: 'https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum',
+);
+
+TargetPlatform _platform(String name) => switch (name) {
+  'ios' => TargetPlatform.iOS,
+  'macos' => TargetPlatform.macOS,
+  'windows' => TargetPlatform.windows,
+  'linux' => TargetPlatform.linux,
+  _ => TargetPlatform.android,
+};
+
 void main() {
   final personas = Persona.loadAll();
-  final mobile = personas.where((p) => p.device.platform == 'android');
-
-  for (final p in mobile) {
+  for (final p in personas) {
     testWidgets(
       'persona ${p.id}: main screens at ${p.device.widthDp.toInt()} dp, '
       'text ${p.device.textScale}x, ${p.device.theme}',
@@ -243,8 +269,8 @@ void main() {
         await _walk(tester, p, walk);
         handle.dispose();
         await tester.pumpWidget(const SizedBox());
-      // Debounces and toasts started on the way (search, snack bars) end here.
-      await tester.pump(const Duration(minutes: 1));
+        // Debounces and toasts started on the way (search, snack bars) end here.
+        await tester.pump(const Duration(minutes: 1));
 
         final report = Platform.environment['PERSONA_REPORT'];
         if (report != null) {
@@ -259,6 +285,8 @@ void main() {
               },
               'findings': (walk.findings.toList()..sort()),
               'counts': walk.counts,
+              'seen': walk.seen,
+              'visited': walk.visited,
             }),
           );
         }
@@ -279,7 +307,7 @@ void main() {
           reason: 'fixed: remove from known_findings in ${p.file}',
         );
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      variant: TargetPlatformVariant.only(_platform(p.device.platform)),
     );
   }
 }
