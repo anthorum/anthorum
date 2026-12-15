@@ -301,3 +301,8 @@ Open implementation and device checks are recorded in [GitHub issue #42](https:/
 Sync automatically handles identical content, safe append-only changes, and proven revision ancestry. Genuine divergent edits require explicit review.
 
 Optional semantic search downloads a model explicitly and then runs offline; it retrieves existing material without generating answers. TyLog deliberately has no arbitrary-Typst WYSIWYG, realtime collaboration, generated answers, or plugin API.
+
+
+### News desk: decide a news bot's drafts
+
+For a news bot that writes its drafts into the vault (the Amadora bot does). Switch on Settings > Extensions > Built in > News desk. More > News desk shows the bot's news items, as a board by status (pending, queued, published, skipped) or a list of the ones to decide; More > Channels shows every channel the bot has found, used or not. The bot keeps these records, so their fields are read-only in TyLog. Open a pending item and choose Publish, Queue, Skip, Duplicate or Error (then typo, wrong place or other). Open a channel to set its status (found, watching, trial, active, disabled, rejected) and what it is used for: Source (draft posts from it), Monitor (track its numbers), Archive (keep its posts) or Competitor (count it in missed-news reports). Each choice is saved in the vault for the bot, which applies it within a few minutes; until then the record says "Waiting for the bot". The first decision wins: if you already decided in Telegram, TyLog shows the conflict. Publish puts the draft in the bot's queue, with an Undo in Telegram; turn on "Publish posts at once" under the News desk switch to post directly.
