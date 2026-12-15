@@ -11,16 +11,19 @@
 #   $QwenCmd = "C:\llama\llama-server.exe"      # local Qwen 4 server on the CPU (not Studio)
 #   $QwenArgs = "-m C:\models\Qwen4-35B-A3B-UD-IQ1_S.gguf --port 8899 --alias qwen4-iq1s-cpu"
 #   $Sdk     = "$HOME\Android\Sdk"
+#   $Vault   = "/sdcard/Documents/TyLogPersonaVault"   # seed vault on the emulator, reset before each persona
+#   $env:CUDA_VISIBLE_DEVICES = "-1"                   # keeps the Qwen server off the graphics card
 #
 # The task: keeps the PC awake while it runs (this process only, no power settings changed), starts
-# the Qwen server and the emulator if they are not up, then runs night.py, which skips everything
-# already finished. After a crash it simply starts again; once the night's end time is past,
+# the Qwen server if it is not up, then runs night.py, which starts the emulator and skips everything
+# already finished; at the end both are stopped again. After a crash it simply starts again; once the night's end time is past,
 # night.py restores the font scale and exits at once.
 param([switch]$Install)
 $ErrorActionPreference = "Continue"
 $Repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Config = Join-Path (Split-Path $Repo) "night-config.ps1"
 . $Config
+Set-Location $Repo
 
 if ($Install) {
     $action = New-ScheduledTaskAction -Execute "powershell.exe" `
@@ -55,6 +58,8 @@ Add-Type -Namespace Win -Name Power -MemberDefinition '[DllImport("kernel32.dll"
 $adb = Join-Path $Sdk "platform-tools\adb.exe"
 $env:PATH += ";" + (Join-Path $Sdk "platform-tools")
 $env:ADB = $adb
+$env:ANDROID_HOME = $Sdk
+$env:PYTHONUTF8 = "1"
 $env:TYLOG_LLM_URL = "http://127.0.0.1:8899/v1"
 $env:TYLOG_LLM_MODEL = "qwen4-iq1s-cpu"
 $env:TYLOG_LLM_KEY = "none"
@@ -66,19 +71,17 @@ if (-not (Test-NetConnection 127.0.0.1 -Port 8899 -InformationLevel Quiet -Warni
     for ($i = 0; $i -lt 120 -and -not (Test-NetConnection 127.0.0.1 -Port 8899 -InformationLevel Quiet -WarningAction SilentlyContinue); $i++) { Start-Sleep 5 }
 }
 
-if (-not ((& $adb devices) -match "^$Serial\s+device")) {
-    Say "starting emulator $Avd"
-    Start-Process -FilePath (Join-Path $Sdk "emulator\emulator.exe") -ArgumentList "-avd $Avd -no-snapshot-save -no-boot-anim" -WindowStyle Minimized
-    & $adb -s $Serial wait-for-device
-    for ($i = 0; $i -lt 120 -and ((& $adb -s $Serial shell getprop sys.boot_completed) -ne "1"); $i++) { Start-Sleep 5 }
-    Start-Sleep 20
-}
-
+$nightArgs = @($Serial, $Out, "--until", $Until)
+if ($Avd) { $nightArgs += @("--avd", $Avd) }
+if ($Vault) { $nightArgs += @("--vault", $Vault) }
 for ($try = 1; $try -le 20; $try++) {
     Say "night.py try $try"
-    & uv run --no-project --with pyyaml python tool/persona_audit/night.py $Serial $Out --until $Until *>> $Log
+    & uv run --no-project --with pyyaml python tool/persona_audit/night.py @nightArgs *>> $Log
     if ($LASTEXITCODE -eq 0) { Say "night run finished"; break }
     Say "night.py exited $LASTEXITCODE; again in 60 s"
     Start-Sleep 60
 }
+if ($Avd) { & $adb -s $Serial emu kill | Out-Null }
+$server = (Get-NetTCPConnection -LocalPort 8899 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
+if ($server -and (Get-Process -Id $server).Path -eq $QwenCmd) { Stop-Process -Id $server; Say "Qwen server stopped" }
 [Win.Power]::SetThreadExecutionState(0x80000000) | Out-Null

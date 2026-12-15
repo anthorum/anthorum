@@ -141,7 +141,7 @@ def main():
             print(f"{name}: NOT REVIEWED: {error}", file=sys.stderr)
             failed.append(name)
             continue
-        found = [f for f in found if isinstance(f, dict)]
+        found = [f for f in found if isinstance(f, dict) and str(f.get("severity", 1)) != "0"]
         for f in found:
             f.setdefault("screen", name)
             f.setdefault("screenshot", shot)

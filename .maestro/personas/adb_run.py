@@ -116,7 +116,10 @@ for f in sorted((HERE / persona).glob(f"{prefix}*.yaml")):
             taps = step(cmd, arg, taps)
         except (AssertionError, ValueError, SystemExit) as e:
             failed = f"step {i} {cmd}: {e}"
-            shot(f"FAIL-{head['name']}")
+            try:
+                shot(f"FAIL-{head['name']}")
+            except SystemExit as unreadable:  # a blank or stalled screen has no element tree
+                failed += f" ({unreadable})"
             break
     row = {"flow": head["name"], "result": "fail" if failed else "pass", "taps": taps,
            "seconds": round(time.time() - t0), "failing_step": failed}
