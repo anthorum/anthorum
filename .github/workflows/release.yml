@@ -158,6 +158,9 @@ jobs:
         run: |
           mkdir -p tylog-cli
           (cd packages/tylog_core && dart pub get && dart compile exe bin/tylog.dart -o ../../tylog-cli/tylog.exe)
+          # TyLog's own Typst engine for `tylog lsp` (docs/editors.md).
+          cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
+          cp packages/tylog_engine/target/release/tylog-engine.exe tylog-cli/
           cp -R typst tylog-cli/typst
           (cd tylog-cli && 7z a -tzip ../dist/tylog-cli-windows-x64.zip . > /dev/null)
           (cd dist && sha256sum tylog-cli-windows-x64.zip > tylog-cli-windows-x64.zip.sha256)
@@ -233,6 +236,9 @@ jobs:
           cd packages/tylog_core
           dart compile exe bin/tylog.dart -o ../../tylog-cli/tylog
           cd ../..
+          # TyLog's own Typst engine for `tylog lsp` (docs/editors.md).
+          cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
+          cp packages/tylog_engine/target/release/tylog-engine tylog-cli/
           cp -R typst tylog-cli/typst
           tar czf tylog-cli-macos-arm64.tar.gz -C tylog-cli .
           shasum -a 256 tylog-cli-macos-arm64.tar.gz > tylog-cli-macos-arm64.tar.gz.sha256

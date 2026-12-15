@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -8,7 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tylog/rich_editor.dart';
 import 'package:tylog/widgets/constants.dart';
+import 'package:tylog/review/review_store.dart';
+import 'package:tylog/widgets/ds/app_sheet.dart';
 import 'package:tylog/widgets/reading_mode.dart';
+import 'package:tylog/widgets/review_sheet.dart';
 import 'package:tylog_core/tylog_core.dart';
 
 import 'support/frame_digest.dart';
@@ -81,6 +85,7 @@ Future<void> _loadFonts() async {
 }
 
 void main() {
+  _reviewSheetTests();
   final renderDir = Platform.environment['RENDER_DIR'];
   final shot = GlobalKey();
 
@@ -124,6 +129,8 @@ void main() {
                 ),
                 _mark('a-4', AnnotationKind.tag, 'supervisor', tag: 'review'),
               ],
+              onReview: () {},
+              reviewOpen: 4,
               selectionActions: [
                 for (final label in ['Highlight', 'Comment', 'Tag', 'Entity'])
                   ReadSelectionAction(label, (_) {}),
@@ -180,6 +187,97 @@ void main() {
         knownDrift: _knownDrift(),
       );
       expect(result.ok, isTrue, reason: result.toString());
+    });
+  }
+}
+
+void _reviewSheetTests() {
+  for (final brightness in Brightness.values) {
+    testWidgets('review_sheet ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tyLogTheme(brightness),
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      const professor = 'Prof. Lopes';
+      final resolved = <String>[];
+      unawaited(
+        showAppSheet<void>(
+          page,
+          builder: (_) => ReviewSheet(
+            review: const DocumentReview(
+              own: [
+                Annotation(
+                  id: 'a-3',
+                  target: 'chapter-2',
+                  kind: AnnotationKind.highlight,
+                  quote: 'every note as it was written',
+                ),
+                Annotation(
+                  id: 'a-4',
+                  target: 'chapter-2',
+                  kind: AnnotationKind.comment,
+                  quote: 'supervisor',
+                  comment: 'Ask about the cover page',
+                  resolved: true,
+                ),
+              ],
+              received: {
+                'from-prof-lopes-thesis': [
+                  Annotation(
+                    id: 'a-1',
+                    target: 'chapter-2',
+                    kind: AnnotationKind.comment,
+                    quote: 'the archive keeps everything',
+                    comment: 'Which archive? Name it here',
+                    author: professor,
+                  ),
+                  Annotation(
+                    id: 'a-2',
+                    target: 'chapter-2',
+                    kind: AnnotationKind.tag,
+                    quote: 'anthology',
+                    tag: 'method',
+                    author: professor,
+                  ),
+                ],
+              },
+            ),
+            onResolve: (a, from, value) => resolved.add('${a.id} $from $value'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/review_sheet_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>(),
+        ),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      // Resolve on a reviewer's row reports their folder.
+      await tester.tap(find.byTooltip('Resolve').first);
+      await tester.pumpAndSettle();
+      expect(resolved, ['a-1 from-prof-lopes-thesis true']);
+      expect(find.text('3 open · 1 resolved'), findsNothing);
+      expect(find.text('2 open · 2 resolved'), findsOneWidget);
     });
   }
 }

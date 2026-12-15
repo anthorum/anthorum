@@ -93,6 +93,9 @@
     "ReadingMode": [
       "reading_review"
     ],
+    "ReviewSheet": [
+      "review_sheet"
+    ],
     "ScanReviewScreen": [
       "scan_review",
       "scan_review_desktop",

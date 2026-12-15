@@ -8,6 +8,8 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - Digitisation: the collection shows how many scans wait, are read, reviewed or skipped, plus the reader's accuracy; Check next walks through the scans to check. Fields you change are marked Corrected and counted. On a wide window the page sits on the left at full height and the fields on the right, like screenshots, and the page zooms with the mouse wheel, pinch or a double click. A button stacks the page above the text, the divider drags, and each device remembers both (screenshots too). Previous and Next (Alt+Left/Right) move between scans without marking them.
+- CLI: `tylog lsp`, a language server for TyLog vaults for Helix, Neovim and Emacs: go to the linked note, backlinks as references, hover preview, dead-link warnings as you type, `[[` link completion, heading outline, find a note by title (docs/editors.md).
+- `tylog-engine`, TyLog's own Typst engine (Rust, official Typst 0.15 crates): with it, `tylog lsp` also shows Typst compile errors as you type and offers completion, hover docs and go to definition for Typst code, in any `.typ` file. The CLI downloads ship it next to `tylog`.
 - Boards and family trees: Print now asks for a layout: one page on A4, one page on A3, one page at full size (a poster that a print dialog scales to any paper), or the readable A4 pages as before.
 - macOS, Windows and Linux: Print saves the PDF with a save dialog, then offers Share (AirDrop, Mail, Messages, and Telegram when its share extension is on) on macOS and Windows. Phones keep the share sheet.
 
