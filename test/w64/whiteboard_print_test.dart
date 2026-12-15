@@ -1,14 +1,20 @@
 // frame: w64_whiteboard
 // frame: w64_whiteboard_desktop
+// frame: board_print_sheet
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tylog/widgets/constants.dart';
+import 'package:tylog/widgets/ds/app_sheet.dart';
 import 'package:tylog/widgets/whiteboard.dart';
 import 'package:tylog_core/tylog_core.dart';
 
+import '../design/support/frame_digest.dart';
+import '../design/support/screen_compare.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -30,7 +36,12 @@ void main() {
     ],
   );
 
-  Future<(String, Uint8List)?> printOn(WidgetTester tester, Size size) async {
+  String? compiled;
+  Future<(String, Uint8List)?> printOn(
+    WidgetTester tester,
+    Size size, {
+    String layout = 'board-print-pages',
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -43,16 +54,24 @@ void main() {
           storage: storage,
           index: null,
           printFiles: () async => const {},
-          printCompile: ({required source, required files, paper = 'a4'}) async {
-            return Uint8List.fromList(utf8.encode('%PDF-1.7 ${source.length}'));
-          },
+          printCompile:
+              ({required source, required files, paper = 'a4'}) async {
+                compiled = source;
+                return Uint8List.fromList(
+                  utf8.encode('%PDF-1.7 ${source.length}'),
+                );
+              },
           onSharePdf: (name, pdf) async => shared = (name, pdf),
         ),
       ),
     );
     await tester.tap(find.byKey(const ValueKey('board-print')));
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey(layout)));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await tester.pump();
     return shared;
   }
@@ -64,7 +83,23 @@ void main() {
     expect(utf8.decode(shared.$2.sublist(0, 4)), '%PDF');
   });
 
-  testWidgets('Print stays on the phone toolbar; Paste and Delete overflow', (tester) async {
+  testWidgets('Print offers one page on A4, A3 or full size', (tester) async {
+    for (final fit in ['a4', 'a3', 'poster']) {
+      final shared = await printOn(
+        tester,
+        const Size(900, 700),
+        layout: 'board-print-$fit',
+      );
+      expect(shared, isNotNull);
+      expect(compiled, contains(', fit: "$fit")'));
+    }
+    await printOn(tester, const Size(900, 700));
+    expect(compiled, isNot(contains('fit:')));
+  });
+
+  testWidgets('Print stays on the phone toolbar; Paste and Delete overflow', (
+    tester,
+  ) async {
     final shared = await printOn(tester, const Size(360, 800));
     expect(utf8.decode(shared!.$2.sublist(0, 4)), '%PDF');
     expect(find.byTooltip('Paste'), findsNothing);
@@ -73,4 +108,39 @@ void main() {
     expect(find.text('Paste'), findsOneWidget);
     expect(find.text('Delete selected card'), findsOneWidget);
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('board_print_sheet ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tyLogTheme(brightness),
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      unawaited(
+        showAppSheet<void>(page, builder: (_) => const BoardPrintSheet()),
+      );
+      await tester.pumpAndSettle();
+      final spec = (jsonDecode(
+        File(
+          'design/figcraft/specs/board_print_sheet_${brightness.name}.json',
+        ).readAsStringSync(),
+      ) as Map).cast<String, Object?>();
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+    });
+  }
 }

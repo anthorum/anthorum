@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
@@ -997,6 +998,11 @@ class _WhiteboardState extends State<Whiteboard> {
   }
 
   Future<void> printBoard() async {
+    final picked = await showAppSheet<(String?,)>(
+      context,
+      builder: (_) => const BoardPrintSheet(),
+    );
+    if (picked == null || !mounted) return;
     try {
       final notes = {for (final n in widget.index?.notes ?? <NoteRef>[]) n.id: n.title};
       final pdf = await boardPdfBytes(
@@ -1005,12 +1011,40 @@ class _WhiteboardState extends State<Whiteboard> {
             () async => (await TylogAssets.load()).managedVaultFiles)(),
         titleOf: (ref) => notes[ref] ?? ref,
         compile: widget.printCompile,
+        fit: picked.$1,
       );
       if (!mounted) return;
-      await (widget.onSharePdf ?? sharePdf)(board.title, pdf);
+      await (widget.onSharePdf ?? exportPdf)(board.title, pdf);
     } catch (e) {
       if (mounted) showSnack(context, 'Could not print: $e');
     }
+  }
+
+  /// Desktop: a save dialog (the macOS share sheet has no "save to file"),
+  /// then Share on the snack for AirDrop, Mail, Messages or Telegram.
+  /// Phones: the share sheet, which has Save to Files and every app.
+  Future<void> exportPdf(String name, Uint8List pdf) async {
+    final filename = '${safeNoteFileName(name)}.pdf';
+    if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+      final saved = await FilePicker.saveFile(
+        fileName: filename,
+        bytes: pdf,
+        mimeType: 'application/pdf',
+        allowedExtensions: const ['pdf'],
+        type: FileType.custom,
+      );
+      if (!mounted) return;
+      showSnack(
+        context,
+        saved == null ? 'Not saved' : 'Saved $filename',
+        action: Platform.isLinux
+            ? null
+            : SnackBarAction(label: 'Share', onPressed: () => sharePdf(name, pdf)),
+        persist: false,
+      );
+      return;
+    }
+    await sharePdf(name, pdf);
   }
 
   Future<void> sharePdf(String name, Uint8List pdf) async {
@@ -1753,7 +1787,7 @@ class _WhiteboardState extends State<Whiteboard> {
           ),
         IconButton(
           key: const ValueKey('board-print'),
-          tooltip: 'Print',
+          tooltip: 'Print or export PDF',
           onPressed: printBoard,
           icon: const Icon(Icons.print),
         ),
@@ -2431,3 +2465,33 @@ ShapeBorder? cardOutline(BuildContext context, BoardCard card) {
   };
 }
 
+/// Print and export layouts for a board: the whole board on one page (A4, A3,
+/// or a full-size poster a print dialog scales to any paper), or readable A4
+/// pages. Pops `(fit,)`, the tylog-diagram `fit` option (null = pages).
+class BoardPrintSheet extends StatelessWidget {
+  const BoardPrintSheet({super.key});
+
+  static const layouts = <(String?, String, String)>[
+    ('a4', 'One page, A4', 'The whole board on one sheet'),
+    ('a3', 'One page, A3', 'Larger text when printed on A3'),
+    ('poster', 'One page, full size', 'Poster: zoom in, or scale to any paper'),
+    (null, 'Readable pages', 'A4 pages at a readable text size'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => AppSheet(
+    title: 'Print or export PDF',
+    children: [
+      for (final (fit, title, subtitle) in layouts)
+        ListTile(
+          key: ValueKey('board-print-${fit ?? 'pages'}'),
+          leading: Icon(
+            fit == null ? Icons.auto_stories_outlined : Icons.crop_landscape,
+          ),
+          title: Text(title),
+          subtitle: Text(subtitle),
+          onTap: () => Navigator.pop(context, (fit,)),
+        ),
+    ],
+  );
+}
