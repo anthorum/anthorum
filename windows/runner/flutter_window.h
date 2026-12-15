@@ -15,6 +15,10 @@ class FlutterWindow : public Win32Window {
   explicit FlutterWindow(const flutter::DartProject& project);
   virtual ~FlutterWindow();
 
+  // Keep the window hidden at start while the tray icon is in place
+  // (a login start).
+  void SetStartHidden(bool start_hidden) { start_hidden_ = start_hidden; }
+
  protected:
   // Win32Window:
   bool OnCreate() override;
@@ -28,6 +32,19 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Notification-area (tray) icon: closing the window hides it and TyLog
+  // keeps syncing and processing in the background, as on macOS.
+  bool AddTrayIcon();
+  void RemoveTrayIcon();
+  void ShowTrayMenu();
+  void ShowMainWindow();
+
+  bool tray_added_ = false;
+  // Set by the tray's Quit item so the next WM_CLOSE really exits.
+  bool quitting_ = false;
+  bool start_hidden_ = false;
+  UINT taskbar_created_message_ = 0;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
