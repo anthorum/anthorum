@@ -52,6 +52,8 @@ Projects and articles are ordinary notes with `kind: "project"` or `kind: "artic
 
 A new vault shows the core: Today, Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards) and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, the Articles tab, Build PDF, Continue reading, the idea strip), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory). The choice is saved in the vault, so every device of the vault agrees. Search always covers every note: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its notes already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears.
 
+A new vault asks once what it is for: Journal only, Family (family tree), Research (papers and citations), Lab (lab loans and scanning) or Everything. Closing the question keeps Journal only. A shared family tree switches on Family tree in its own space when you open it.
+
 Settings > Extensions lists everything installed in one place: the extensions as switches, then your packs (lessons, shared trees, class materials). A pack that needs an extension switches it on when you install it and off again when you remove it, unless you had switched it on yourself.
 
 ## Workspace

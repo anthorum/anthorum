@@ -183,6 +183,8 @@ import 'import/legacy_import_runner.dart';
 import 'vault.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
+import 'widgets/vault_purpose_sheet.dart';
+import 'package:tylog_core/tylog_core.dart' show applyVaultPurpose;
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';

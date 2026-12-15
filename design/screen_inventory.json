@@ -116,6 +116,9 @@
     "SyncStoragePage": [
       "settings_sync_storage"
     ],
+    "VaultPurposeSheet": [
+      "first_run_purpose"
+    ],
     "VaultsSheet": [
       "vaults_sheet"
     ],

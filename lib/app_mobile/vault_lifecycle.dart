@@ -171,6 +171,9 @@ extension _VaultLifecycle on _HomeScreenState {
         final entry = await registry.addTree(selection);
         await registry.select(entry);
         await _openVault(entry);
+        if (selected.inspection.kind == VaultStorageKind.empty) {
+          await _askVaultPurpose();
+        }
         return true;
       } catch (error) {
         if (mounted) {
@@ -193,6 +196,9 @@ extension _VaultLifecycle on _HomeScreenState {
       }
       return false;
     }
+    final isNew =
+        (await inspectVaultStorage(LocalVaultStorage(Directory(path)))).kind ==
+        VaultStorageKind.empty;
     final registry = vaultRegistry!;
     final entry = await registry.add(path);
     await _switchVault(entry);
@@ -200,7 +206,25 @@ extension _VaultLifecycle on _HomeScreenState {
       await registry.select(entry);
       await _openVault(entry);
     }
+    if (isNew) await _askVaultPurpose();
     return true;
+  }
+
+  /// A new vault asks what it is for (CX.6) and switches on that purpose's
+  /// extensions. Closing the sheet keeps Journal only.
+  Future<void> _askVaultPurpose() async {
+    final vault = workspace.vault;
+    if (!mounted || vault == null) return;
+    final purpose = await askVaultPurpose(context) ?? 'journal';
+    if (!identical(workspace.vault, vault)) return;
+    try {
+      await applyVaultPurpose(vault.storage, purpose);
+      await workspace.reloadKindRegistry();
+    } catch (error) {
+      if (mounted) {
+        _rebuild(() => status = 'Could not save the vault purpose: $error');
+      }
+    }
   }
 
   Future<bool> _createAppLocalVault() async {
@@ -224,6 +248,7 @@ extension _VaultLifecycle on _HomeScreenState {
       final entry = await registry.createAppLocal(value);
       await registry.select(entry);
       await _openVault(entry);
+      await _askVaultPurpose();
       return true;
     } catch (error) {
       if (mounted) _rebuild(() => status = 'Could not create vault: $error');

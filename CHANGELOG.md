@@ -14,6 +14,7 @@ their history is in the commit log and the GitHub release notes.
 
 - A new vault shows only the core: Today, Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards) and More. Seven extensions switch on in Settings > Extensions: OpenLabTwin, Digitisation, News desk, Family tree, Research, AI helpers and Developer. Their menus, tabs, Today blocks and commands stay hidden while they are off; search still covers every note. An existing vault turns on, once, the extensions its notes already use (decision 0057, docs/plans/2026-12-15-core-extensions-plan.md).
 - Settings > Extensions shows one Installed list: the seven extensions as switches, then every installed pack. A pack can name the extensions it needs (`requires.builtin`, for example a family-tree share needs Family tree): installing it switches them on, and removing the last pack that needs one switches it off again, unless you had it on before (docs/extension-packs.md).
+- A new vault asks what it is for: Journal only (the default), Family, Research, Lab or Everything, and switches on the matching extensions. A shared family tree asks for Family tree, which opening it switches on in the shared space (`requires` in the share manifest, docs/sharing.md).
 - OpenLabTwin's Loans on equipment pages, "Out now" and lab refusals now show only with OpenLabTwin on; `/bug`, `/featurerequest` and the GitHub `/done` only with Developer on.
 
 ### Fixed
