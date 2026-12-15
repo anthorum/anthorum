@@ -1,0 +1,88 @@
+# TyLog in your editor (`tylog lsp`)
+
+`tylog lsp` is a language server for TyLog vaults. It knows the notes around
+the file you edit, which a Typst language server cannot:
+
+| Feature | What you get |
+|---|---|
+| Go to definition | On `#tylog.ref-note("…")`, jump to the note (by id, alias, title or file name) |
+| References | On a link: every note that links to the same target. Anywhere else: the backlinks of the current note |
+| Hover | Title, kind, backlink count and the first lines of the linked note |
+| Diagnostics | Dead links (warning) and links that match more than one note (information), as you type; saving a new note clears them |
+| Completion | Inside `ref-note("` the note ids; after `[[` a full `#tylog.ref-note("id")[Title]` link |
+| Outline | Headings as a nested outline (code samples skipped) |
+| Workspace symbols | Find a note by title, id or alias |
+| Document links | Every resolved link is clickable |
+
+It reads source only (no Typst compile), so it starts at once on large vaults.
+The vault root is the nearest folder above the workspace with
+`.tylog/settings.json` or `_system/tylog.typ`.
+
+With TyLog's own Typst engine, `tylog-engine`, installed beside `tylog`,
+the same server also does the Typst language:
+
+| Feature | What you get |
+|---|---|
+| Compile errors and warnings | As you type (after a short pause), with Typst's hints, in any `.typ` file |
+| Completion | Functions, parameters, fields, symbols, labels, fonts, packages, file paths, as snippets |
+| Hover | Docs of functions and parameters, values of variables |
+| Go to definition | Into imported files and packages |
+
+The engine is a small Rust program on the official Typst crates (Typst
+0.15); it reads packages from the local cache and downloads `@preview`
+ones on first use. `tylog lsp` finds it through `TYLOG_ENGINE`, then next to
+the `tylog` executable, then on the `PATH`; without it the vault features
+still work. The CLI downloads (macOS arm64, Linux x64, Windows x64) ship
+it next to `tylog`; keep the two files together. To build it yourself:
+
+```sh
+cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
+cp packages/tylog_engine/target/release/tylog-engine "$(dirname "$(command -v tylog)")/"
+```
+
+Why we build our own and what comes next:
+[research/2026-12-15-tinymist-comparison.md](research/2026-12-15-tinymist-comparison.md).
+
+Install the CLI first (download from the release, see [mcp.md](mcp.md)) and
+check that `tylog` is on your `PATH`.
+
+## Helix
+
+`~/.config/helix/languages.toml`:
+
+```toml
+[language-server.tylog]
+command = "tylog"
+args = ["lsp"]
+
+[[language]]
+name = "typst"
+language-servers = ["tylog"]  # add another Typst server here if you use one
+```
+
+## Neovim (0.11 or newer)
+
+```lua
+vim.lsp.config('tylog', {
+  cmd = { 'tylog', 'lsp' },
+  filetypes = { 'typst' },
+  root_markers = { '.tylog', '_system' },
+})
+vim.lsp.enable('tylog')
+```
+
+## Emacs (lsp-mode)
+
+```elisp
+(with-eval-after-load 'lsp-mode
+  (lsp-register-client
+   (make-lsp-client :new-connection (lsp-stdio-connection '("tylog" "lsp"))
+                    :activation-fn (lsp-activate-on "typst")
+                    :add-on? t
+                    :server-id 'tylog)))
+```
+
+## VS Code and Zed
+
+Both need a small extension to start a second server for Typst files. It is
+planned (LSP.11 in the tracker). Until then use Helix, Neovim or Emacs.

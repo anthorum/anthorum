@@ -87,6 +87,10 @@ jobs:
         run: |
           mkdir -p tylog-cli
           (cd packages/tylog_core && dart pub get && dart compile exe bin/tylog.dart -o ../../tylog-cli/tylog)
+          # TyLog's own Typst engine for `tylog lsp` (docs/editors.md).
+          cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
+          ./tool/assert_glibc.sh packages/tylog_engine/target/release/tylog-engine 2.35
+          cp packages/tylog_engine/target/release/tylog-engine tylog-cli/
           cp -R typst tylog-cli/typst
           tar czf tylog-cli-linux-x64.tar.gz -C tylog-cli .
           sha256sum tylog-cli-linux-x64.tar.gz > tylog-cli-linux-x64.tar.gz.sha256
