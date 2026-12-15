@@ -1,5 +1,7 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+document_sheet_dark.json	missing
+document_sheet_light.json	missing
 new_document_sheet_dark.json	missing
 new_document_sheet_light.json	missing
 review_sheet_dark.json	stale
