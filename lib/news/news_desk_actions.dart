@@ -17,6 +17,7 @@ class NewsDeskActions extends StatefulWidget {
     super.key,
     required this.storage,
     required this.record,
+    this.path,
     required this.kind,
     required this.owner,
     required this.properties,
@@ -24,6 +25,9 @@ class NewsDeskActions extends StatefulWidget {
 
   final VaultStorage storage;
   final String record;
+
+  /// The record's file: its draft text is shown above the buttons.
+  final String? path;
   final String kind;
   final String owner;
   final Map<String, Object?> properties;
@@ -60,6 +64,7 @@ String _capital(String s) =>
 class _NewsDeskActionsState extends State<NewsDeskActions> {
   List<NewsDecision> _decisions = const [];
   String _publishMode = 'queue';
+  String _draft = '';
   bool _busy = false;
 
   @override
@@ -71,6 +76,14 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
   Future<void> _load() async {
     final decisions = await readNewsDecisions(widget.storage, widget.owner);
     final mode = await newsPublishMode(widget.storage);
+    var draft = '';
+    if (widget.path case final path? when widget.kind == newsItemKind) {
+      try {
+        draft = newsDraftText(await widget.storage.readText(path));
+      } on Object {
+        // The decision still works without the text; Open page shows the error.
+      }
+    }
     if (!mounted) return;
     setState(() {
       // Keep a decision sent while the outbox was still being read.
@@ -80,6 +93,7 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
         ..._decisions.where((d) => !read.contains(d.id)),
       ];
       _publishMode = mode;
+      _draft = draft;
     });
   }
 
@@ -122,7 +136,15 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
         key: const Key('news-desk-actions'),
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: kSpace8,
-        children: children,
+        children: [
+          if (_draft.isNotEmpty)
+            SelectableText(
+              _draft,
+              key: const Key('news-draft'),
+              style: theme.textTheme.bodyLarge,
+            ),
+          ...children,
+        ],
       ),
     );
   }

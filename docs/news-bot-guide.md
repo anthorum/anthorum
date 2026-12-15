@@ -14,8 +14,8 @@ The publish choice is saved in the vault, so it applies on all your devices.
 
 ## Decide drafts
 
-1. Open More > News desk and pick the **To decide** view. It is at the far right of the row of chips, so swipe the row. If it isn't there, tap Table, then Cards. **By status** shows the same items as a board.
-2. Tap an item. To read the draft text, tap **Open page** at the bottom, then go back and tap the item again to decide.
+1. Open More > News desk and it opens on **To decide**, the drafts waiting for you, newest first. **By status** in the row of chips shows every item as a board.
+2. Tap an item. The draft text is at the top, with the decision buttons right under it. **Open page** at the bottom also shows the source article.
 3. Choose one:
 
 | Button | What the bot does |

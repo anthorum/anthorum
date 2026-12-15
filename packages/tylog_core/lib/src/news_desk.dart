@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'scanner.dart' show unescapeMarkup;
 import 'storage.dart';
 import 'table/database_view.dart';
 import 'table/table_query.dart';
@@ -295,17 +296,17 @@ DatabaseViews newsDeskViews(String kind) {
     ],
     _ => [
       view(
-        'board',
-        'By status',
-        ViewLayout.board,
-        group: 'status',
-        sort: 'drafted_at',
-      ),
-      view(
         'pending',
         'To decide',
         ViewLayout.cards,
         filter: equals('status', 'pending'),
+        sort: 'drafted_at',
+      ),
+      view(
+        'board',
+        'By status',
+        ViewLayout.board,
+        group: 'status',
         sort: 'drafted_at',
       ),
       view('all', 'All', ViewLayout.table, sort: 'drafted_at'),
@@ -331,4 +332,22 @@ Map<String, Object> pendingChannelFields(
     }
   }
   return pending;
+}
+
+final _headerEnd = RegExp(r'^\)[ \t]*\r?\n', multiLine: true);
+final _longUrl = RegExp(r'https?://([^\s/]+)/\S{30,}');
+
+/// The draft a bot wrote in a news-item record, as plain text: without the
+/// note header and the copied source article, and with long links shortened to
+/// their site (the Link field has the whole address).
+String newsDraftText(String source) {
+  final header = source.contains('tylog.note.with(')
+      ? _headerEnd.firstMatch(source)?.end ?? 0
+      : 0;
+  return unescapeMarkup(
+    source
+        .substring(header)
+        .split(RegExp(r'^=+ Source\s*$', multiLine: true))
+        .first,
+  ).replaceAllMapped(_longUrl, (m) => '${m[1]}/…').trim();
 }

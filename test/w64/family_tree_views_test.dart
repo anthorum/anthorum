@@ -147,6 +147,11 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> wholeTree(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Whole tree'));
+    await settle(tester);
+  }
+
   Board shown(WidgetTester tester) {
     final state = tester.state(find.byType(Whiteboard));
     return (state as dynamic).board as Board;
@@ -200,6 +205,10 @@ void main() {
 
   testWidgets('a drawn view is never saved; the default view comes back', (tester) async {
     await open(tester, Brightness.light);
+    await wholeTree(tester);
+    // The whole tree's own zoom is saved; a drawn view is not.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
+    await settle(tester);
     final path = boardPath('family-ann');
     final before = (await tester.runAsync(() => storage.readText(path)))!;
     await tester.tap(find.byKey(const Key('family-direction')));
@@ -214,6 +223,7 @@ void main() {
   for (final brightness in Brightness.values) {
     testWidgets('w64_family_tree_right ${brightness.name}: oldest on the left', (tester) async {
       await open(tester, brightness);
+      await wholeTree(tester);
       await tester.tap(find.byKey(const Key('family-direction')));
       await settle(tester);
       await save(tester, 'family_tree_right_${brightness.name}');
@@ -230,6 +240,7 @@ void main() {
 
     testWidgets('w64_family_tree_years ${brightness.name}: by birth year, with a ruler', (tester) async {
       await open(tester, brightness);
+      await wholeTree(tester);
       await tester.tap(find.byKey(const Key('family-direction')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('family-years')));
@@ -248,6 +259,15 @@ void main() {
 
     testWidgets('w64_family_tree_focus ${brightness.name}: an hourglass around one person', (tester) async {
       await open(tester, brightness);
+      // The tree is too big to read when fitted: it opens on its own person.
+      final viewer = tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+      expect(viewer.transformationController!.value.getMaxScaleOnAxis(), greaterThanOrEqualTo(0.69));
+      expect(tester.getRect(find.byType(InteractiveViewer)).contains(card(tester, 'ann').center), isTrue);
+      expect(find.byKey(const Key('family-back')), findsNothing);
+      await save(tester, 'family_tree_focus_${brightness.name}');
+      compare(tester, 'w64_family_tree_focus', brightness);
+      await wholeTree(tester);
+      expect(shown(tester).cards.where((c) => c.type == 'person'), hasLength(_people.length));
       await tester.tap(find.byKey(const Key('family-home')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('family-up')));
@@ -260,12 +280,11 @@ void main() {
       expect(shown(tester).cards.singleWhere((c) => c.id == 'ann').extra['focus'], isTrue);
       expect(find.byKey(const Key('family-focus')), findsOneWidget);
       expect(find.byKey(const Key('family-back')), findsOneWidget);
-      await save(tester, 'family_tree_focus_${brightness.name}');
-      compare(tester, 'w64_family_tree_focus', brightness);
     });
 
     testWidgets('w64_family_filters ${brightness.name}: side, surname, unsure, years', (tester) async {
       await open(tester, brightness);
+      await wholeTree(tester);
       await tester.tap(find.byKey(const Key('family-filters')));
       await settle(tester);
       expect(find.text('Filters'), findsOneWidget);
@@ -281,6 +300,7 @@ void main() {
 
     testWidgets('w64_family_card_menu ${brightness.name}: long-press a card', (tester) async {
       await open(tester, brightness);
+      await wholeTree(tester);
       await zoomTo(tester, 0.8, const Offset(500, 100));
       final b = shown(tester);
       final kate = b.cards.singleWhere((c) => c.id == 'kate');
@@ -294,6 +314,7 @@ void main() {
 
     testWidgets('w64_family_path ${brightness.name}: how Kate is related to Ann', (tester) async {
       await open(tester, brightness);
+      await wholeTree(tester);
       final kate = shown(tester).cards.singleWhere((c) => c.id == 'kate');
       await zoomTo(tester, 0.8, Offset(kate.x - 100.0, kate.y - 200.0));
       await tester.longPress(find.byKey(const ValueKey('board-card-kate')));

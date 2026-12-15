@@ -105,6 +105,16 @@ void main() {
         );
         addTearDown(() => tester.runAsync(() => deleteTempDir(dir!)));
         final storage = LocalVaultStorage(dir!);
+        const path = 'notes/records/news-item/r0.typ';
+        await tester.runAsync(() async {
+          await storage.createDirectory('notes/records/news-item');
+          await storage.writeText(
+            path,
+            '#show: tylog.note.with(\n  id: "r0",\n)\n\n'
+            'The new library opens on Monday, with longer evening hours.\n'
+            '== Source\nThe copied article.\n',
+          );
+        });
         final controller = DatabaseController(_Source(news));
         await tester.runAsync(controller.load);
         addTearDown(controller.dispose);
@@ -136,9 +146,10 @@ void main() {
           controller: controller,
           row: 0,
           onOpenPath: (_) {},
-          recordActions: (_, path) => NewsDeskActions(
+          recordActions: (_, _) => NewsDeskActions(
             storage: storage,
             record: 'r0',
+            path: path,
             kind: news ? newsItemKind : channelKind,
             owner: 'amadora-news',
             properties: news
@@ -147,11 +158,14 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        // The outbox and the publish setting are read from disk.
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pumpAndSettle();
+        // The outbox, the publish setting and the draft are read from disk,
+        // one after the other.
+        for (var i = 0; i < 10; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pumpAndSettle();
+        }
         final result = compareScreen(
           tester,
           frameDigest(spec),

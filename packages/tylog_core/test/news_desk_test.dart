@@ -197,6 +197,34 @@ void main() {
       DatabaseViews.parse(channels.canonicalJson).canonicalJson,
       channels.canonicalJson,
     );
-    expect(newsDeskViews(newsItemKind).views.first.group, 'status');
+    expect(newsDeskViews(newsItemKind).views.map((v) => v.id), [
+      'pending',
+      'board',
+      'all',
+    ]);
+  });
+
+  test('draft text: no header, no source article, plain, short links', () {
+    const record = '''
+#import "/_system/tylog.typ" as tylog
+
+#show: tylog.note.with(
+  id: "amadora-1",
+  properties: ("status": "pending",),
+)
+
+A new library opens (on Monday).
+\\#city \\#culture
+
+Source: https://news.example.com/rss/articles/CBMilgFBVV95cUxON2ZVZFBua08xV2
+== Source
+The copied article.
+''';
+    expect(
+      newsDraftText(record),
+      'A new library opens (on Monday).\n#city #culture\n\n'
+      'Source: news.example.com/…',
+    );
+    expect(newsDraftText('Just text'), 'Just text');
   });
 }

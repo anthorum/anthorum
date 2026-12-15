@@ -3,6 +3,18 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Changed
+
+- News desk opens on To decide and Channels on To review, whose chip is scrolled into view. Opening a draft shows its text above the decision buttons, so you no longer need Open page to read it.
+- A family tree too big to read on the screen opens on its own person (three generations up, two down) at a readable size. The × on the person's chip shows the whole tree. A tree you left at a readable zoom opens where you left it.
+- Records a bot keeps have no New button and no automatic "No ..." chips, and their databases are titled News items and Channels.
+
+### Fixed
+
+- Saved views were sometimes missing when a database was opened again, until the layout was switched.
+
 ## 0.40.0+217
 
 ### Added
