@@ -66,7 +66,7 @@ A daily log only works if it is on the phone. TyLog's release platform is Androi
 - No Zotero connector yet. Citations come from a BibTeX file and citekey-named pages. InkyCap and Zettlr are ahead here.
 - No block references or query language. If you live in Logseq's outliner, you will miss them.
 - No executable plugins. Extensions are data-only packs and folder mounts, by design.
-- One developer.
+- One developer. The code is MIT-licensed.
 
 ## How it compares
 
@@ -81,10 +81,10 @@ A daily log only works if it is on the phone. TyLog's release platform is Androi
 
 ## Try it
 
-Releases for Android, macOS, Windows and Linux are on GitHub: <https://github.com/berlogabob/TypstSeq/releases>. Logseq and Obsidian vaults can be imported from Settings > Import.
+TyLog is open source under the MIT licence. Releases for Android, macOS, Windows and Linux are on GitHub: <https://github.com/berlogabob/TypstSeq/releases>. Logseq and Obsidian vaults can be imported from Settings > Import.
 
 If you use InkyCap or write your thesis in Typst, I would like to hear how you keep your log. A shared convention for Typst note metadata would let both tools read the same vault.
 
 ---
 
-**Before publishing:** add a screenshot of the link-decision strip and of a thesis draft PDF; check that the example note compiles against the current `_system/tylog.typ`; decide the licence (the repo has none, so do not call it open source yet); link the Typst Forum InkyCap thread when posting there.
+**Before publishing:** add a screenshot of the link-decision strip and of a thesis draft PDF; check that the example note compiles against the current `_system/tylog.typ`; link the Typst Forum InkyCap thread when posting there.

@@ -75,6 +75,10 @@ make verify
 
 Linux is compile-tested on release tags.
 
+## License
+
+TyLog is released under the [MIT License](LICENSE). `packages/typst_flutter` keeps its own Apache-2.0 licence.
+
 ## Documentation
 
 - [User handbook](USER_MANUAL.md)
