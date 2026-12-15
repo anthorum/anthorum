@@ -56,6 +56,10 @@ Old apps keep these keys untouched (`extra` round-trips) and draw a plain line.
   straight into the next block gets a "→ N" tag. A ```family fence (person link or id) in a note prints that person's family tree the same way (`withMermaidDrawings(source, notes: ...)`). Cuts avoid going through a frame (journey sections, groups) and frames inside a block show whole. If one rank is too wide even at 0.6, or with
   `compact: false`, it prints an overview page with a numbered grid, then one page per grid part (cuts
   snap to gaps, 24 pt overlap, "→ p. N" tags). The same applies inline (`page: none`).
+- `fit: "a4" | "a3" | "poster"` (default `none`) skips all of that and prints one page: the whole board
+  on A4 or A3 (portrait or landscape, whichever is larger, title above, however small the text gets), or
+  `poster`, one page the board's own size at full scale, which a print dialog scales to any paper. The
+  app's Print button offers these as "One page, A4 / A3 / full size" next to "Readable pages".
 - Edges are straight lines clipped to the border of each node's rect (a `point` node is its centre; a
   `diamond` node clips to the diamond), or polylines through `via`. The
   label sits at the midpoint on a white pad. Heads and tails are drawn with `polygon` / `line` / `circle`.

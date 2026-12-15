@@ -3645,3 +3645,13 @@ Comparison of TyLog with InkyCap, Logseq, Obsidian and Zettlr, with a chapter on
 - [x] TV.2 `tylog show <file | id | title>`: glow-like terminal view of a note (source-only, no compile), `lib/src/terminal_render.dart`, tests in `test/terminal_render_test.dart`
 - [x] TV.4 CLI downloads for Linux x64 and Windows x64 next to the macOS one in each release (linux.yml, release.yml)
 - [ ] TV.3 owner: publish `tylog-diagram` 0.1.0 to Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst
+
+## Search recents and board print layouts (2026-12-15)
+
+User (Mac, 11:32): an empty Search started with every item A-Z, no recent notes; the family tree's Print only opened the macOS share sheet (no Save to file, no Telegram), and big trees printed as several pages, no one-pager.
+
+- [x] SR.1 empty Search lists recently opened notes first (newest first, "Recent · <kind>"), the rest after; a recent note outside the capped browse list is looked up by path (`test/knowledge_screen_test.dart`)
+- [x] BP.1 tylog-diagram `fit: "a4" | "a3" | "poster"`: the whole board on one page (`packages/tylog_core/test/board_source_test.dart`)
+- [x] BP.2 Print asks for the layout (`BoardPrintSheet`, frame `board_print_sheet` light/dark); desktop saves with a save dialog, then Share on the snack (macOS/Windows); phones keep the share sheet
+- [ ] BP.3 Mac check: Print > One page, A4 on the real family tree, Save, then Share to Telegram
+

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:tylog_core/tylog_core.dart';
@@ -23,7 +24,7 @@ String _titleOf(String ref) {
   return ref;
 }
 
-Future<void> _compile(String source) async {
+Future<Uint8List> _compile(String source) async {
   final dir = await Directory.systemTemp.createTemp('board-source-test');
   addTearDown(() => dir.delete(recursive: true));
 
@@ -54,10 +55,9 @@ Future<void> _compile(String source) async {
     '${dir.path}/out.pdf',
   ]);
   expect(result.exitCode, 0, reason: '${result.stderr}\n${result.stdout}');
-  expect(
-    (await File('${dir.path}/out.pdf').readAsBytes()).take(4).toList(),
-    '%PDF'.codeUnits,
-  );
+  final pdf = await File('${dir.path}/out.pdf').readAsBytes();
+  expect(pdf.take(4).toList(), '%PDF'.codeUnits);
+  return pdf;
 }
 
 Directory _repoRoot() {
@@ -134,6 +134,37 @@ void main() {
       await _compile(boardTypstSource(data));
     },
   );
+
+  test('fit puts a board too big for one readable page on one page', () async {
+    final board = Board(
+      id: 'wide',
+      title: 'Wide',
+      layout: 'free',
+      cards: [
+        for (var i = 0; i < 120; i++)
+          BoardCard(
+            id: 'c$i',
+            type: 'text',
+            text: 'Person $i',
+            x: (i % 40) * 260.0,
+            y: (i ~/ 40) * 160.0,
+            w: 220,
+            h: 110,
+          ),
+      ],
+    );
+    final data = boardDiagramData(board, titleOf: _titleOf);
+    int pages(Uint8List pdf) =>
+        RegExp(r'/Type\s*/Page[^s]').allMatches(latin1.decode(pdf)).length;
+    expect(pages(await _compile(boardTypstSource(data))), greaterThan(1));
+    for (final fit in ['a4', 'a3', 'poster']) {
+      expect(
+        pages(await _compile(boardTypstSource(data, fit: fit))),
+        1,
+        reason: fit,
+      );
+    }
+  });
 
   test('compiled source supports an empty board', () async {
     final board = Board(id: 'empty', title: 'Empty', layout: 'free');
@@ -243,14 +274,18 @@ void mainDiagramsInNotes() {
       );
       final notes = [
         person('dad', {
-          'partners': ['[[mum1|M1]] married 1990, divorced 2000', '[[mum2|M2]] married 2003'],
+          'partners': [
+            '[[mum1|M1]] married 1990, divorced 2000',
+            '[[mum2|M2]] married 2003',
+          ],
         }),
         person('mum1', {}),
         person('mum2', {'spouse': '[[dad|D]]'}),
         person('a', {'parents': '[[dad|D]], [[mum1|M1]]'}),
         person('b', {'parents': '[[dad|D]], [[mum2|M2]]'}),
       ];
-      const note = '= Us\n\n```family\n[[a|Ana]]\n```\n\n```family\nnobody\n```\n';
+      const note =
+          '= Us\n\n```family\n[[a|Ana]]\n```\n\n```family\nnobody\n```\n';
       final out = withMermaidDrawings(note, notes: notes);
       expect('#tylog-board('.allMatches(out), hasLength(1));
       expect(out, contains('Name a family tree'));
