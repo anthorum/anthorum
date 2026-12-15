@@ -81,6 +81,7 @@ export 'src/vault.dart';
 export 'src/voronoi.dart';
 
 export 'src/language_server.dart';
+export 'src/preview_server.dart';
 export 'src/typst_engine.dart';
 export 'src/mounts.dart';
 export 'src/repo_map.dart';
