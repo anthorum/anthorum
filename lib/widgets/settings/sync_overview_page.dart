@@ -296,12 +296,13 @@ class _SyncDeviceSheetState extends State<SyncDeviceSheet> {
     final tag = normalizeDeviceTag(raw);
     _newTag.clear();
     if (tag.isEmpty) return;
-    if (!_known.contains(tag))
+    if (!_known.contains(tag)) {
       setState(
         () => _known
           ..add(tag)
           ..sort(),
       );
+    }
     await _toggle(tag, true);
   }
 
