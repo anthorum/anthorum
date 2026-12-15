@@ -144,8 +144,9 @@ class _TyLogReadViewState extends State<TyLogReadView> {
         : null;
     return AdaptiveTextSelectionToolbar.buttonItems(
       anchors: state.contextMenuAnchors,
+      // Review actions first: on a phone the toolbar folds what doesn't
+      // fit into its overflow menu, and Copy is the one to give up.
       buttonItems: [
-        ...state.contextMenuButtonItems,
         for (final action in widget.selectionActions)
           ContextMenuButtonItem(
             label: action.label,
@@ -167,6 +168,7 @@ class _TyLogReadViewState extends State<TyLogReadView> {
               action.onSelected(located);
             },
           ),
+        ...state.contextMenuButtonItems,
       ],
     );
   }

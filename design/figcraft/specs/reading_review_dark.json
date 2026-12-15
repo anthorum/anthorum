@@ -1,0 +1,248 @@
+{
+ "name": "Reading \u00b7 review marks \u00b7 Dark",
+ "page": "Notes",
+ "mode": "dark",
+ "source": "lib/widgets/reading_mode.dart",
+ "slot": 7,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Read",
+   "actions": []
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Document",
+   "pad": [
+    0,
+    "editorInset",
+    0,
+    "editorInset"
+   ],
+   "c": [
+    {
+     "t": "spacer",
+     "size": 56
+    },
+    {
+     "t": "text",
+     "v": "Method",
+     "style": "headlineSmall",
+     "name": "Heading"
+    },
+    {
+     "t": "spacer",
+     "size": "s8"
+    },
+    {
+     "t": "row",
+     "name": "Line",
+     "c": [
+      {
+       "t": "text",
+       "v": "The ",
+       "style": "bodyLarge",
+       "w": "hug"
+      },
+      {
+       "t": "mark",
+       "v": "archive",
+       "tone": "blue",
+       "name": "Comment mark"
+      },
+      {
+       "t": "text",
+       "v": " keeps ",
+       "style": "bodyLarge",
+       "w": "hug"
+      },
+      {
+       "t": "mark",
+       "v": "every note as it was ",
+       "tone": "yellow",
+       "name": "Highlight"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line",
+     "c": [
+      {
+       "t": "mark",
+       "v": "written.",
+       "tone": "yellow",
+       "name": "Highlight"
+      },
+      {
+       "t": "text",
+       "v": " An ",
+       "style": "bodyLarge",
+       "w": "hug"
+      },
+      {
+       "t": "mark",
+       "v": "anthology",
+       "tone": "pink",
+       "name": "Entity mark"
+      },
+      {
+       "t": "text",
+       "v": " selects and orders",
+       "style": "bodyLarge",
+       "w": "hug"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line",
+     "c": [
+      {
+       "t": "text",
+       "v": "notes for one ",
+       "style": "bodyLarge",
+       "w": "hug"
+      },
+      {
+       "t": "mark",
+       "v": "reader",
+       "tone": "selection",
+       "name": "Selection"
+      },
+      {
+       "t": "text",
+       "v": ".",
+       "style": "bodyLarge",
+       "w": "hug"
+      }
+     ]
+    },
+    {
+     "t": "spacer",
+     "size": "s24"
+    },
+    {
+     "t": "row",
+     "name": "Line",
+     "c": [
+      {
+       "t": "text",
+       "v": "The ",
+       "style": "bodyLarge",
+       "w": "hug"
+      },
+      {
+       "t": "mark",
+       "v": "supervisor",
+       "tone": "green",
+       "name": "Tag mark"
+      },
+      {
+       "t": "text",
+       "v": " reads the chapter and",
+       "style": "bodyLarge",
+       "w": "hug"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line",
+     "c": [
+      {
+       "t": "text",
+       "v": "leaves comments beside it, never inside it.",
+       "style": "bodyLarge",
+       "w": "hug"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 304,
+   "y": 92,
+   "node": {
+    "t": "iconbtn",
+    "v": "text_fields",
+    "bg": "secondaryContainer",
+    "name": "Reading settings"
+   }
+  },
+  {
+   "x": 8,
+   "y": 212,
+   "node": {
+    "t": "row",
+    "name": "Selection menu",
+    "bg": "surfaceContainerHigh",
+    "radius": "full",
+    "pad": [
+     0,
+     "s8",
+     0,
+     "s16"
+    ],
+    "gap": "s4",
+    "cross": "center",
+    "h": 48,
+    "c": [
+     {
+      "t": "text",
+      "v": "Highlight",
+      "w": "hug",
+      "name": "Menu item"
+     },
+     {
+      "t": "text",
+      "v": "Comment",
+      "w": "hug",
+      "name": "Menu item"
+     },
+     {
+      "t": "text",
+      "v": "Tag",
+      "w": "hug",
+      "name": "Menu item"
+     },
+     {
+      "t": "iconbtn",
+      "v": "more_vert",
+      "name": "More"
+     }
+    ]
+   }
+  },
+  {
+   "x": 102,
+   "y": 284,
+   "node": {
+    "t": "box",
+    "bg": "primary",
+    "w": 20,
+    "h": 20,
+    "circle": true,
+    "name": "Handle"
+   }
+  },
+  {
+   "x": 172,
+   "y": 284,
+   "node": {
+    "t": "box",
+    "bg": "primary",
+    "w": 20,
+    "h": 20,
+    "circle": true,
+    "name": "Handle"
+   }
+  }
+ ]
+}

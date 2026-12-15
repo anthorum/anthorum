@@ -30,6 +30,7 @@ class FrameDigest {
 // Node type -> keys read as text, in reading order. A new node type is one line.
 const _textKeys = <String, List<String>>{
   'text': ['v'],
+  'mark': ['v'],
   'appbar': ['v', 'sub'],
   'button': ['v'],
   'chip': ['v'],

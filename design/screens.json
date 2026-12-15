@@ -1023,12 +1023,52 @@
     "share_join": {
       "status": "covered",
       "test": "test/design/share_frames_test.dart"
+    },
+    "reading_review": {
+      "status": "covered",
+      "knownDrift": [
+        "Method",
+        "The ",
+        "archive",
+        " keeps ",
+        "every note as it was ",
+        "written.",
+        " An ",
+        "anthology",
+        " selects and orders",
+        "notes for one ",
+        "reader",
+        ".",
+        "supervisor",
+        " reads the chapter and",
+        "leaves comments beside it, never inside it.",
+        "Tag"
+      ],
+      "driftReasons": {
+        "Method": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "The ": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "archive": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        " keeps ": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "every note as it was ": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "written.": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        " An ": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "anthology": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        " selects and orders": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "notes for one ": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "reader": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        ".": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "supervisor": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        " reads the chapter and": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "leaves comments beside it, never inside it.": "frame: the frame lays the document out line by line so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "Tag": "screen: the test font draws the selection menu wider than Roboto, so Tag folds into the overflow menu in the test"
+      },
+      "test": "test/design/reading_review_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 87,
+    "covered": 88,
     "manual": 17,
-    "drift": 246,
+    "drift": 262,
     "hashes": {
       "db_add_field": "8d7de8fa80c5c25c99ff21946af87e032954f7636630247f589f833689ea6f3c",
       "db_board": "2894ddb99806fddec7fde0ebb07fe177da947147170e4f323a79de337bda2d9b",
@@ -1116,7 +1156,8 @@
       "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5",
       "shares_sheet_space": "52b53ddb433ccbea425de689e2f63d07f62949657cd6b0a9e002b3ece4bd3f88",
       "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
-      "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31"
+      "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31",
+      "reading_review": "a3b42b75e839e5b5264412240d77f95f09bd885a8670286795b2b8d67eb0ef46"
     }
   }
 }

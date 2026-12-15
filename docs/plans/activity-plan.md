@@ -3671,11 +3671,11 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [x] RT.2 app: reading mode selection menu Highlight / Comment / Tag / Entity on notes, chapters and shared notes (`lib/app_mobile/review_flow.dart`, `lib/review/review_store.dart`); annotations drawn as backgrounds where they still anchor (`applyReadMarks`, `annotationMarks`); tests `test/review_tools_test.dart`. ReadingMode is still unframed in FigCraft (it was before; framing it is RT.6)
 - [x] RT.3 Tag (annotation with `#tylog.tag`, so the tag finds the review note) and Entity (pick an entity or create one named after the selection)
 - [ ] RT.3b Tag on own headered notes also adds the tag to the note's header
-- [ ] RT.6 FigCraft frames for ReadingMode with highlights and the selection menu (light, dark), then move it to `framed`
+- [x] RT.6 FigCraft frame `reading_review` (light, dark, page Notes): reading mode with comment, highlight, entity and tag marks plus the selection menu; new spec node `mark` (highlight run, colours from `kHighlight*`); screen test `test/design/reading_review_frames_test.dart`; ReadingMode moved to `framed`. Review actions now come first in the selection menu, before Copy
 - [ ] RT.4 review layer: reviewer's notes beside the text, Resolve, Make task; Shares: Send review back, Open review
 - [ ] RT.5 `mine/` notes of shared spaces are not a note root yet, so a recipient's own notes are not indexed; make `mine/` searchable in shared spaces
 - [ ] DV.1 Documents record (schema 2 of `typst-projects.json`): several per project, template, style, bibliography, deadline
-- [ ] DV.2 template folders `templates/<institution>/` + New document sheet
+- [ ] DV.2 template folders (choice 4, 2026-12-15): core `templates/<name>/` in the vault (IADE in `templates/iade/`: template, citation style, cover), indexed by search but not a note root for writing; an extension pack may ship its own templates under `templates/<extension>/`, installed and removed with the pack. New document sheet lists both
 - [ ] DV.3 style passed to the build; cite check before Final
 - [ ] DV.4 document page: chapters, words, deadline, Inbox from tagged daily lines
 - [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
