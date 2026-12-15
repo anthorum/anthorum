@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import 'extension_settings.dart'
+    show extensionEnabled, optionalBuiltInExtensions, writeExtensionChoice;
 import 'ontology.dart' show ontologyDir;
 import 'scanner.dart' show locateTypstCalls, taskField;
 import 'short_commands.dart' show parseShortCommands;
@@ -26,6 +28,8 @@ class ModulePack {
     this.unit,
     this.files, {
     this.commands,
+    this.requiresBuiltin = const [],
+    this.requiresApp,
   });
 
   final String id;
@@ -39,6 +43,15 @@ class ModulePack {
   /// The manifest's `commands` list (ADR 0005), validated; kept in the module
   /// record so `loadShortCommands` lists them. Null when the pack has none.
   final List<Object?>? commands;
+
+  /// First-party extensions this pack needs (`requires.builtin`, decision
+  /// 0057): installing the pack turns them on, removing the last pack that
+  /// needs one turns it off. The code is in the app; the pack brings data.
+  final List<String> requiresBuiltin;
+
+  /// Lowest app version the pack needs (`requires.app`, e.g. `>=0.41.0`),
+  /// shown before install. Not enforced yet.
+  final String? requiresApp;
 
   static final _idPattern = RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$');
 
@@ -91,6 +104,29 @@ class ModulePack {
       throw FormatException('Unlisted file in pack: ${unlisted.first}');
     }
     final name = (manifest['name'] as String?) ?? id;
+    final requires = manifest['requires'];
+    final builtin = <String>[];
+    String? requiresApp;
+    if (requires != null) {
+      if (requires is! Map) {
+        throw const FormatException('requires must be an object');
+      }
+      final app = requires['app'];
+      if (app != null && app is! String) {
+        throw const FormatException('requires.app must be a string');
+      }
+      requiresApp = app as String?;
+      final ids = requires['builtin'] ?? const [];
+      if (ids is! List) {
+        throw const FormatException('requires.builtin must be a list');
+      }
+      for (final id in ids) {
+        if (id is! String || !optionalBuiltInExtensions.containsKey(id)) {
+          throw FormatException('Unknown built-in extension: $id');
+        }
+        builtin.add(id);
+      }
+    }
     final commands = manifest['commands'];
     parseShortCommands(commands, extension: id, extensionName: name);
     return ModulePack._(
@@ -100,6 +136,8 @@ class ModulePack {
       unit,
       files,
       commands: commands == null ? null : List<Object?>.from(commands as List),
+      requiresBuiltin: builtin,
+      requiresApp: requiresApp,
     );
   }
 
@@ -259,6 +297,13 @@ Future<ModuleInstallResult> installModule(
     installed[target] = digest;
     written.add(target);
   }
+  // Built-ins this pack switches on; an upgrade keeps the earlier list, so
+  // uninstall turns off only what a pack turned on, never a user's choice.
+  final turnedOn = <String>{
+    ...?(record['turnedOn'] as List?)?.whereType<String>(),
+    for (final builtin in pack.requiresBuiltin)
+      if (!await extensionEnabled(storage, builtin)) builtin,
+  }.toList();
   await storage.writeText(
     moduleRecordPath(pack.id),
     jsonEncode({
@@ -273,8 +318,14 @@ Future<ModuleInstallResult> installModule(
       'start': _iso(start),
       'files': installed,
       'commands': pack.commands,
+      if (pack.requiresBuiltin.isNotEmpty)
+        'requires': {'builtin': pack.requiresBuiltin},
+      if (turnedOn.isNotEmpty) 'turnedOn': turnedOn,
     }),
   );
+  for (final builtin in turnedOn) {
+    await writeExtensionChoice(storage, builtin, true);
+  }
   return ModuleInstallResult(written: written, skipped: skipped);
 }
 
@@ -284,6 +335,7 @@ Future<ModuleInstallResult> uninstallModule(
   String id,
 ) async {
   final owned = await _readRecord(storage, id);
+  final released = await _requiredBuiltins(storage, id, 'turnedOn');
   final written = <String>[];
   final skipped = <String>[];
   for (final entry in owned.entries) {
@@ -316,7 +368,64 @@ Future<ModuleInstallResult> uninstallModule(
   if (await storage.exists(moduleRecordPath(id))) {
     await storage.delete(moduleRecordPath(id));
   }
+  // A built-in this pack switched on goes off with it, unless another
+  // installed pack needs it: that pack then owns switching it off.
+  if (released.isNotEmpty) {
+    var others = <String>[];
+    try {
+      others = [
+        for (final entry in await storage.list(path: '_system/modules'))
+          if (!entry.isDirectory && entry.path.endsWith('.json'))
+            entry.path.split('/').last.replaceFirst('.json', ''),
+      ];
+    } catch (_) {
+      // No modules folder: nothing else needs them.
+    }
+    final handedOver = <String>{};
+    for (final other in others) {
+      final needs = (await _requiredBuiltins(
+        storage,
+        other,
+        'requires',
+      )).intersection(released).difference(handedOver);
+      if (needs.isEmpty) continue;
+      final path = moduleRecordPath(other);
+      final record = Map<String, dynamic>.from(
+        jsonDecode(await storage.readText(path)) as Map,
+      );
+      record['turnedOn'] = {
+        ...?(record['turnedOn'] as List?)?.whereType<String>(),
+        ...needs,
+      }.toList();
+      await storage.writeText(path, jsonEncode(record));
+      handedOver.addAll(needs);
+    }
+    for (final builtin in released.difference(handedOver)) {
+      await writeExtensionChoice(storage, builtin, false);
+    }
+  }
   return ModuleInstallResult(written: written, skipped: skipped);
+}
+
+/// Built-ins in pack [id]'s record: `turnedOn` (what its install switched
+/// on) or `requires` (what it needs).
+Future<Set<String>> _requiredBuiltins(
+  VaultStorage storage,
+  String id,
+  String field,
+) async {
+  try {
+    final record = jsonDecode(await storage.readText(moduleRecordPath(id)));
+    var ids = record is Map ? record[field] : null;
+    if (ids is Map) ids = ids['builtin'];
+    return {
+      if (ids is List)
+        for (final id in ids)
+          if (id is String && optionalBuiltInExtensions.containsKey(id)) id,
+    };
+  } catch (_) {
+    return const {};
+  }
 }
 
 /// Shifts open-task due dates in owned notes, including user-edited notes.

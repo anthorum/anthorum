@@ -50,6 +50,12 @@
       "main_entity_page",
       "main_entity_page_reverse"
     ],
+    "ExtensionDetailPage": [
+      "extension_detail"
+    ],
+    "ExtensionsBrowsePage": [
+      "extensions_browse"
+    ],
     "ExtensionsPage": [
       "settings_extensions"
     ],
@@ -69,7 +75,7 @@
       "main_today",
       "main_journal",
       "main_library_sections",
-      "main_search",
+      "main_library_search",
       "main_more_sheet"
     ],
     "JoinShareDialog": [
@@ -126,6 +132,9 @@
     ],
     "UpdateAvailableDialog": [
       "update_available_dialog"
+    ],
+    "VaultPurposeSheet": [
+      "first_run_purpose"
     ],
     "VaultsSheet": [
       "vaults_sheet"

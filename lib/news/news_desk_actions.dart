@@ -9,7 +9,7 @@ import '../widgets/ds/library_toolbar.dart';
 import '../widgets/snack.dart';
 
 /// News desk decisions in a record's peek (contract:
-/// docs/plans/2026-12-14-news-desk/contract.md). The record belongs to the
+/// docs/modules/workers/news-desk.md). The record belongs to the
 /// bot named in its `owner`; a decision is a new outbox file, and the peek
 /// shows it as waiting until the bot writes the record again.
 class NewsDeskActions extends StatefulWidget {

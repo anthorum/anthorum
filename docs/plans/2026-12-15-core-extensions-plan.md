@@ -82,7 +82,7 @@ Today there are three separate things: data packs (`.tylogpack`, notes and asset
 
 Modelled on the Logseq marketplace (a GitHub repo with one manifest per plugin, submitted by pull request) and Obsidian's registry (a JSON list on GitHub; since May 2026 Obsidian Community adds automatic scans and permission disclosures).
 
-- **Registry:** public repo `berlogabob/tylog-extensions`, one file per extension `extensions/<id>.json`: id, name, one-line summary, author, repo, kind (`pack`, `pack+builtin`, `pack+worker`), icon, one screenshot, permissions, minimum app version, category (Everyday, Family, Research, Lab, Developer, Languages), licence, reserved `price`.
+- **Registry:** (as built in CX.7: one file, `registry/index.json` in this repo, schema in docs/extension-packs.md; a separate repo can follow once outside authors publish) public repo `berlogabob/tylog-extensions`, one file per extension `extensions/<id>.json`: id, name, one-line summary, author, repo, kind (`pack`, `pack+builtin`, `pack+worker`), icon, one screenshot, permissions, minimum app version, category (Everyday, Family, Research, Lab, Developer, Languages), licence, reserved `price`.
 - **CI** validates each entry and builds `index.json`. The app fetches it from raw.githubusercontent.com when you open Browse (and at most weekly for update badges).
 - **Install** = the newest GitHub Release `.tylogpack` asset, the update channel packs already use.
 - **Submission** = pull request to the registry. First-party entries carry an "Official" badge; community entries appear after you merge them. Packs are data only, so review is mostly the manifest. A worker entry says plainly "needs a program you run".

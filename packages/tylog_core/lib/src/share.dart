@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 
 import 'age.dart';
 import 'board.dart' show boardPath;
+import 'extension_settings.dart'
+    show inferExtensions, optionalBuiltInExtensions, writeExtensionChoice;
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
 import 'scanner.dart'
@@ -558,6 +560,14 @@ Future<SharePackage> buildSharePackage(
 
   final paths = files.keys.toList()..sort();
   final when = builtAt.toUtc().toIso8601String();
+  final requires = inferExtensions(
+    notes: [
+      for (final note in plan.notes)
+        (kind: note.kind, path: note.path, properties: note.properties.keys),
+    ],
+    hasAiSettings: false,
+    hasMounts: false,
+  ).toList()..sort();
   final manifest = <String, Object?>{
     'schema': 2,
     'kind': 'share',
@@ -569,6 +579,9 @@ Future<SharePackage> buildSharePackage(
     'mode': 'read-only',
     'builtAt': when,
     if (plan.boardPaths.isNotEmpty) 'open': plan.boardPaths.first,
+    // The extensions a recipient needs to see it (CX.6): a family tree
+    // share asks for Family tree.
+    if (requires.isNotEmpty) 'requires': {'builtin': requires},
     'files': [
       for (final path in paths)
         {'path': path, 'sha256': sha256.convert(files[path]!).toString()},
@@ -607,9 +620,13 @@ class SharePackageContents {
     required this.builtAt,
     required this.files,
     this.open,
+    this.requiresBuiltin = const [],
   });
 
   final String id, name, owner, ownerId, builtAt;
+
+  /// First-party extensions the share asks for (`requires.builtin`).
+  final List<String> requiresBuiltin;
   final int version;
   final String? open;
 
@@ -695,7 +712,15 @@ SharePackageContents parseSharePackage(Uint8List zip) {
     throw FormatException('Unlisted file in share: ${unlisted.first}');
   }
   final open = m['open'];
+  final requires = m['requires'];
+  final builtin = requires is Map ? requires['builtin'] : null;
   return SharePackageContents(
+    requiresBuiltin: [
+      // Unknown ids are skipped: a newer app's extension is not an error.
+      if (builtin is List)
+        for (final id in builtin)
+          if (id is String && optionalBuiltInExtensions.containsKey(id)) id,
+    ],
     id: id,
     name: (m['name'] as String?) ?? id,
     version: version,
@@ -851,6 +876,9 @@ Future<ShareInstallResult> installShare(
   }
   await space.createDirectory('_system');
   await space.createDirectory(shareOwnNotesDir);
+  for (final id in contents.requiresBuiltin) {
+    await writeExtensionChoice(space, id, true);
+  }
   final record = ShareSpaceRecord(
     id: contents.id,
     name: contents.name,

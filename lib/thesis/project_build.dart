@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
-import 'package:tylog_core/tylog_core.dart' show TypstProject, VaultStorage;
+import 'package:tylog_core/tylog_core.dart'
+    show CiteCheck, TypstProject, VaultStorage, checkCitations;
+
+import '../bibliography.dart' show bibtexKeys;
 
 import '../report.dart';
 
@@ -33,7 +36,13 @@ Future<({String path, Uint8List bytes, int pages})> buildTypstProject(
   final compiled = await compilePdfLoadingRequested(
     storage,
     await storage.readText('${project.root}/${project.main}'),
-    inputs: {'final': '$finalBuild'},
+    inputs: {
+      'final': '$finalBuild',
+      // DV.3: the Document's style and bibliography, for templates that read
+      // `sys.inputs.at("style", default: "apa")`.
+      'style': ?project.style,
+      'bibliography': ?project.bibliography,
+    },
     resolve: (requested) =>
         projectFilePath(dir, requested) ??
         (throw StateError('outside the project')),
@@ -44,4 +53,38 @@ Future<({String path, Uint8List bytes, int pages})> buildTypstProject(
   final path = '$outDir/$name-${finalBuild ? 'final' : 'draft'}.pdf';
   await storage.writeBytes(path, compiled.bytes);
   return (path: path, bytes: compiled.bytes, pages: compiled.pages);
+}
+
+/// Citation check of [project] before a Final build (DV.3): its `.typ`
+/// files under the main file's folder against its bibliography. Null when
+/// there is no bibliography to check against.
+Future<CiteCheck?> checkProjectCitations(
+  VaultStorage storage,
+  TypstProject project,
+) async {
+  final dir = projectDir(project);
+  final bib = '$dir/${project.bibliography ?? 'references.bib'}';
+  if (!bib.endsWith('.bib') || !await storage.exists(bib)) return null;
+  final sources = <String>[];
+  Future<void> walk(String path) async {
+    for (final entry in await storage.list(path: path)) {
+      if (entry.isDirectory) {
+        await walk(entry.path);
+      } else if (entry.path.endsWith('.typ')) {
+        sources.add(await storage.readText(entry.path));
+      }
+    }
+  }
+
+  await walk(dir);
+  return checkCitations(sources, bibtexKeys(await storage.readText(bib)));
+}
+
+/// "2 citations have no entry: @a, @b" or null when every key is found.
+String? citeCheckMessage(CiteCheck? check) {
+  if (check == null || check.ok) return null;
+  final n = check.missing.length;
+  final shown = check.missing.take(3).map((k) => '@$k').join(', ');
+  return '$n ${n == 1 ? 'citation has' : 'citations have'} no entry: '
+      '$shown${n > 3 ? '…' : ''}';
 }
