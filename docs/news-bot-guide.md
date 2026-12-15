@@ -14,8 +14,8 @@ The publish choice is saved in the vault, so it applies on all your devices.
 
 ## Decide drafts
 
-1. Open More > News desk and pick the **To decide** view. **By status** shows the same items as a board, **All** as a table.
-2. Tap an item to read the draft.
+1. Open More > News desk and pick the **To decide** view. It is at the far right of the row of chips, so swipe the row. If it isn't there, tap Table, then Cards. **By status** shows the same items as a board.
+2. Tap an item. To read the draft text, tap **Open page** at the bottom, then go back and tap the item again to decide.
 3. Choose one:
 
 | Button | What the bot does |
@@ -37,7 +37,7 @@ Good to know:
 
 ## Manage channels
 
-Open More > Channels. **To review** lists the sites the bot found and you have not judged yet. Tap one and set:
+Open More > Channels. **To review** (swipe the row of chips to the right) lists the sites the bot found and you have not judged yet. Tap one and set:
 
 - **Source** on: the bot starts drafting news from it. Off: it stops.
 - **Status** Disabled or Rejected: the bot stops reading it, even with Source on. The other statuses are labels for you.
