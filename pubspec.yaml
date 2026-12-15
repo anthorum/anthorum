@@ -104,6 +104,7 @@ flutter:
     - docs/modules/PACK-SPEC.md
     - docs/modules/AUTHORING.md
     - docs/audio-transcription.md
+    - registry/index.json
     - typst/tylog/
     - typst/vault/
     - typst/packages/tylog-diagram/0.1.0/

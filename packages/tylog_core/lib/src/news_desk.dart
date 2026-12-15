@@ -8,7 +8,7 @@ import 'table/table_query.dart';
 
 /// News desk extension: a bot's `news-item` and `channel` records, and the
 /// user's decisions sent back through the outbox. Contract:
-/// docs/plans/2026-12-14-news-desk/contract.md.
+/// docs/modules/workers/news-desk.md.
 ///
 /// The bot owns its record files (they reach the vault by a one-way copy), so
 /// a decision is never written into a record: it is a new file under

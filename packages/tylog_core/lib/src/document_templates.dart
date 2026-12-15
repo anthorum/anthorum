@@ -1,0 +1,211 @@
+import 'dart:convert';
+
+import 'typst_projects.dart';
+import 'validation.dart' show isSafeVaultPath;
+import 'storage.dart';
+
+/// Folder of document templates in a vault (DV.2): `templates/<name>/`, one
+/// folder per institution or kind (IADE dissertation in `templates/iade/`).
+/// An extension pack ships its own the same way, as `templates/<pack id>/`,
+/// installed and removed with the pack. Outside the note roots: a template's
+/// `.typ` files are never notes.
+const templatesDir = 'templates';
+
+/// `templates/<name>/template.json`: what a New document copies.
+class DocumentTemplate {
+  const DocumentTemplate({
+    required this.folder,
+    required this.name,
+    required this.main,
+    this.description = '',
+    this.style,
+    this.bibliography,
+  });
+
+  /// Vault path of the template folder, e.g. `templates/iade`.
+  final String folder;
+  final String name, description;
+
+  /// Main file relative to the folder, e.g. `main.typ`.
+  final String main;
+  final String? style, bibliography;
+
+  static DocumentTemplate? fromJson(String folder, Object? json) {
+    if (json is! Map) return null;
+    final name = json['name'], main = json['main'];
+    if (name is! String || name.trim().isEmpty) return null;
+    if (main is! String || !main.endsWith('.typ') || !_safeRelative(main)) {
+      return null;
+    }
+    String? text(String key) {
+      final value = json[key];
+      return value is String && value.trim().isNotEmpty ? value.trim() : null;
+    }
+
+    final bibliography = text('bibliography');
+    return DocumentTemplate(
+      folder: folder,
+      name: name.trim(),
+      main: main,
+      description: text('description') ?? '',
+      style: text('style'),
+      bibliography: bibliography != null && _safeRelative(bibliography)
+          ? bibliography
+          : null,
+    );
+  }
+}
+
+bool _safeRelative(String path) {
+  final segments = path.split('/');
+  return path.isNotEmpty &&
+      !path.startsWith('/') &&
+      segments.every((s) => s.isNotEmpty && s != '.' && s != '..');
+}
+
+/// Every readable template under [templatesDir], by name.
+Future<List<DocumentTemplate>> listDocumentTemplates(
+  VaultStorage storage,
+) async {
+  if (!await storage.exists(templatesDir)) return const [];
+  final result = <DocumentTemplate>[];
+  for (final entry in await storage.list(path: templatesDir)) {
+    if (!entry.isDirectory) continue;
+    final path = '${entry.path}/template.json';
+    if (!await storage.exists(path)) continue;
+    try {
+      final template = DocumentTemplate.fromJson(
+        entry.path,
+        jsonDecode(await storage.readText(path)),
+      );
+      if (template != null) result.add(template);
+    } catch (_) {
+      // A broken template is left out; the others still show.
+    }
+  }
+  result.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  return result;
+}
+
+/// Files of [folder] (recursive), as paths relative to it.
+Future<List<String>> _filesUnder(VaultStorage storage, String folder) async {
+  final out = <String>[];
+  Future<void> walk(String dir) async {
+    for (final entry in await storage.list(path: dir)) {
+      if (entry.isDirectory) {
+        await walk(entry.path);
+      } else {
+        out.add(entry.path.substring(folder.length + 1));
+      }
+    }
+  }
+
+  await walk(folder);
+  out.sort();
+  return out;
+}
+
+/// A folder-safe slug for a document name: `Final report` -> `final-report`.
+String documentSlug(String name) {
+  final slug = name
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  return slug.isEmpty ? 'document' : slug;
+}
+
+/// New document from [template]: copies the template folder (without
+/// `template.json`) into `projects/<slug>/` and adds a Document entry to the
+/// projects manifest. Throws [StateError] when that folder already exists.
+Future<TypstProject> createDocumentFromTemplate(
+  VaultStorage storage,
+  DocumentTemplate template, {
+  required String name,
+  String? deadline,
+}) async {
+  final root = 'projects/${documentSlug(name)}';
+  if (!isSafeVaultPath(root)) throw StateError('Not a usable name: $name');
+  if (await storage.exists(root)) {
+    throw StateError('$root already exists');
+  }
+  final files = await _filesUnder(storage, template.folder);
+  for (final rel in files) {
+    if (rel == 'template.json') continue;
+    final target = '$root/$rel';
+    await storage.createDirectory(target.substring(0, target.lastIndexOf('/')));
+    await storage.writeBytes(
+      target,
+      await storage.readBytes('${template.folder}/$rel'),
+    );
+  }
+  final project = TypstProject(
+    root: root,
+    main: template.main,
+    name: name.trim(),
+    style: template.style,
+    bibliography: template.bibliography,
+    template: template.folder,
+    deadline: deadline,
+  );
+  final existing = await storage.exists(kTypstProjectsPath)
+      ? parseTypstProjects(await storage.readText(kTypstProjectsPath))
+      : const <TypstProject>[];
+  await storage.createDirectory('_system/settings');
+  await storage.writeText(
+    kTypstProjectsPath,
+    encodeTypstProjects([...existing, project]),
+  );
+  return project;
+}
+
+/// What a Final build checks about citations (DV.3): keys cited in the text
+/// with no bibliography entry, and entries never cited.
+class CiteCheck {
+  const CiteCheck({required this.missing, required this.unused});
+
+  final List<String> missing, unused;
+
+  bool get ok => missing.isEmpty;
+}
+
+final _labelDef = RegExp(r'<([A-Za-z0-9_:.\-]+)>');
+final _atRef = RegExp(
+  r'(?<![\w.@/])@([A-Za-z0-9_][A-Za-z0-9_:.\-]*[A-Za-z0-9_]|[A-Za-z0-9_])',
+);
+final _citeCall = RegExp(r'#cite\(\s*<([A-Za-z0-9_:.\-]+)>');
+final _lineComment = RegExp(r'//[^\n]*');
+final _blockComment = RegExp(r'/\*.*?\*/', dotAll: true);
+final _rawBlock = RegExp(r'```.*?```|`[^`\n]*`', dotAll: true);
+
+/// The citation keys [sources] (Typst files) refer to with `@key` or
+/// `#cite(<key>)`, leaving out references to labels the sources define
+/// (`@fig:map` for `<fig:map>`).
+Set<String> citedKeys(Iterable<String> sources) {
+  final labels = <String>{}, refs = <String>{};
+  for (final raw in sources) {
+    final source = raw
+        .replaceAll(_blockComment, ' ')
+        .replaceAll(_lineComment, ' ')
+        .replaceAll(_rawBlock, ' ');
+    for (final m in _citeCall.allMatches(source)) {
+      refs.add(m[1]!);
+    }
+    final withoutCites = source.replaceAll(_citeCall, ' ');
+    for (final m in _labelDef.allMatches(withoutCites)) {
+      labels.add(m[1]!);
+    }
+    for (final m in _atRef.allMatches(withoutCites)) {
+      refs.add(m[1]!);
+    }
+  }
+  return refs.difference(labels);
+}
+
+/// Compares the keys [sources] cite with [bibKeys].
+CiteCheck checkCitations(Iterable<String> sources, Set<String> bibKeys) {
+  final cited = citedKeys(sources);
+  return CiteCheck(
+    missing: (cited.difference(bibKeys).toList()..sort()),
+    unused: (bibKeys.difference(cited).toList()..sort()),
+  );
+}

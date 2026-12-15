@@ -23,18 +23,18 @@
    "c": [
     {
      "t": "section",
-     "v": "Packs",
+     "v": "Installed",
      "divider": false
     },
     {
      "t": "tile",
-     "lead": "school_outlined",
-     "title": "Meu portugu\u00eas",
-     "sub": "Version 1 \u00b7 personal"
-    },
-    {
-     "t": "section",
-     "v": "Built in"
+     "name": "Browse",
+     "lead": "storefront_outlined",
+     "title": "Browse extensions",
+     "sub": "Find more and see what each one adds",
+     "trail": [
+      "chevron_right"
+     ]
     },
     {
      "t": "tile",
@@ -126,6 +126,12 @@
        "on": false
       }
      ]
+    },
+    {
+     "t": "tile",
+     "lead": "school_outlined",
+     "title": "Meu portugu\u00eas",
+     "sub": "Version 1 \u00b7 personal"
     },
     {
      "t": "tile",

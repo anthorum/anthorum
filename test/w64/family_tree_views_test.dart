@@ -207,10 +207,14 @@ void main() {
     await open(tester, Brightness.light);
     await wholeTree(tester);
     // The whole tree's own zoom is saved; a drawn view is not.
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
-    await settle(tester);
     final path = boardPath('family-ann');
-    final before = (await tester.runAsync(() => storage.readText(path)))!;
+    Future<String> read() async => (await tester.runAsync(() => storage.readText(path)))!;
+    var before = await read();
+    for (var i = 0; i < 20 && Board.fromJson(jsonDecode(before) as Map<String, dynamic>).viewport.zoom == 1; i++) {
+      await settle(tester); // the save's write can land late on a busy machine
+      before = await read();
+    }
+    expect(Board.fromJson(jsonDecode(before) as Map<String, dynamic>).viewport.zoom, lessThan(0.7));
     await tester.tap(find.byKey(const Key('family-direction')));
     await settle(tester);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
