@@ -15,7 +15,7 @@ Only TyLog carries one format from phone capture through linked research notes t
 
 ## Actions (ranked)
 
-1. Add an OSI licence file. Without one the repo is "all rights reserved"; articles cannot say open source and JOSS is blocked.
+1. Done: MIT licence file at the repo root (the Typst package was already MIT). JOSS still needs six months of public development history.
 2. Zotero bridge: read a Better BibTeX auto-exported `.bib` and create paper pages.
 3. Contact InkyCap about a shared Typst note-metadata convention or importer.
 4. PDF/A export for thesis submission.

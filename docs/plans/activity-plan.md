@@ -3634,7 +3634,7 @@ Comparison of TyLog with InkyCap, Logseq, Obsidian and Zettlr, with a chapter on
 - [x] PC.1 comparison and log + research chapter
 - [x] PC.2 blog draft `docs/articles/2026-12-15-blog-day-log-is-a-typst-program.md` (Typst Forum Showcase + dev blog)
 - [x] PC.3 CHI 2027 Posters draft `docs/articles/2026-12-15-chi27-poster-draft.md` (due 21 Jan 2027 AoE, 4 pages, anonymous)
-- [ ] PC.4 owner: choose a licence (none in the repo: blocks "open source" wording and JOSS)
+- [x] PC.4 MIT licence at the repo root, matching `typst/tylog` (`packages/typst_flutter` stays Apache-2.0)
 - [ ] PC.5 fill the poster's `[TODO]` counts from the link-decision files (`_system/enrich/feedback/*.jsonl`), no names; one synthetic-day figure; move into the ACM template
 - [ ] PC.6 publish the blog post after screenshots and a compile check of the example note
 - [ ] PC.7 later: Zotero bridge (Better BibTeX `.bib` to paper pages), PDF/A export, contact InkyCap about a shared metadata convention
