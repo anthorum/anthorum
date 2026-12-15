@@ -1,0 +1,108 @@
+{
+ "name": "Document sheet \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/document_sheet.dart",
+ "slot": 81,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Dissertation",
+      "sub": "Due 2027-06-30 \u00b7 197 days left \u00b7 9,325 words",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "picture_as_pdf_outlined",
+          "title": "Build PDF",
+          "sub": "Draft or final \u00b7 Citations: apa"
+         },
+         {
+          "t": "section",
+          "v": "Chapters"
+         },
+         {
+          "t": "tile",
+          "lead": "article_outlined",
+          "title": "Introduction",
+          "sub": "2,140 words"
+         },
+         {
+          "t": "tile",
+          "lead": "article_outlined",
+          "title": "Literature review",
+          "sub": "5,310 words"
+         },
+         {
+          "t": "tile",
+          "lead": "article_outlined",
+          "title": "Method",
+          "sub": "1,875 words"
+         },
+         {
+          "t": "tile",
+          "lead": "article_outlined",
+          "title": "Findings",
+          "sub": "412 words \u00b7 not in the main file"
+         },
+         {
+          "t": "section",
+          "v": "Inbox"
+         },
+         {
+          "t": "tile",
+          "lead": "inbox_outlined",
+          "title": "Ask the supervisor about the cover page",
+          "sub": "2026-12-15"
+         },
+         {
+          "t": "tile",
+          "lead": "inbox_outlined",
+          "title": "Read Baddeley for the method chapter",
+          "sub": "2026-12-14"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

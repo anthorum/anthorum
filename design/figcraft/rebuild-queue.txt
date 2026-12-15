@@ -108,6 +108,8 @@ diagram_flowchart_dark.json	missing
 diagram_flowchart_light.json	missing
 diagram_journey_dark.json	missing
 diagram_journey_light.json	missing
+document_sheet_dark.json	missing
+document_sheet_light.json	missing
 github_sign_in_code_dark.json	missing
 github_sign_in_code_light.json	missing
 graph_local_depth_dark.json	missing

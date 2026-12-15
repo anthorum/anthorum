@@ -3697,7 +3697,7 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [x] DV.1 Documents record: optional `name`, `style`, `bibliography`, `template`, `deadline` on each `typst-projects.json` entry (old entries unchanged), `encodeTypstProjects`. Was: Documents record (schema 2 of `typst-projects.json`): several per project, template, style, bibliography, deadline
 - [x] DV.2 templates: core `listDocumentTemplates` / `createDocumentFromTemplate`; More → New document (`NewDocumentSheet`, surface `moreNewDocument`, Research extension), frame `new_document_sheet`. Template folders `templates/<name>/` in core; extension packs ship `templates/<pack id>/`
 - [x] DV.3 style and bibliography passed to the build as `sys.inputs`; Final build checks citations (`checkCitations`, `checkProjectCitations`) and names missing keys
-- [ ] DV.4 document page: chapters, words, deadline, Inbox from tagged daily lines
+- [x] DV.4 document page: More → Document (was Build PDF, same Research gate) opens `DocumentSheet`: deadline, days left, words, chapters in include order (loose `chapters/` files last), Inbox of daily lines tagged with the name or root folder, Build PDF inside; core `document_status.dart`; frame `document_sheet`
 - [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
 - [ ] GW.1 group space, every transport per member (P2P, offline `.tylogsync`, Nextcloud, GitHub), changes deduplicated by id, keep-both conflicts
 - [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
