@@ -27,11 +27,13 @@ void main() {
   Widget surface({
     bool empty = false,
     bool searchOpen = false,
+    bool showArticles = true,
     ValueChanged<String>? onOpenPath,
   }) => MaterialApp(
     home: Scaffold(
       body: LibraryView(
         searchOpen: searchOpen,
+        showArticles: showArticles,
         calendar: const [],
         dayMarks: (daily: <String>{}, refs: <String>{}),
         index: VaultIndex(
@@ -217,4 +219,14 @@ void main() {
       expect(find.byType(SegmentedButton<bool>), findsOneWidget);
     },
   );
+
+  testWidgets('without the Articles tab, articles list under Notes (J-003)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(surface(showArticles: false));
+    await tester.pumpAndSettle();
+    expect(find.text('Articles'), findsNothing);
+    expect(find.text('an-article'), findsOneWidget);
+    expect(find.text('a-screenshot'), findsNothing);
+  });
 }
