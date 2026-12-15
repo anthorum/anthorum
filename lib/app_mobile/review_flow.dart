@@ -124,6 +124,14 @@ extension _ReviewFlow on _HomeScreenState {
       context,
       builder: (_) => ReviewSheet(
         review: _readReview,
+        onMakeTask: (annotation) => unawaited(
+          _reviewTask(
+            reviewTaskText(
+              annotation,
+              index?.notesByPath[path]?.title ?? _currentTitle(path),
+            ),
+          ),
+        ),
         onResolve: (annotation, from, resolved) => unawaited(() async {
           try {
             await resolveAnnotation(
@@ -154,5 +162,27 @@ extension _ReviewFlow on _HomeScreenState {
         }()),
       ),
     );
+  }
+
+  /// Adds [text] as a task at the end of today's page.
+  Future<void> _reviewTask(String text) async {
+    final opened = vault;
+    if (opened == null) return;
+    try {
+      final today = await workspace.ensureTodayNote();
+      final id = await opened.nextTaskId(
+        text,
+        knownIds: {...?index?.tasks.map((t) => t.id)},
+      );
+      final saved = await workspace.mutateNote(today, (source) {
+        final separator = source.isEmpty || source.endsWith('\n') ? '' : '\n';
+        return '$source$separator${taskSnippet(id: id, text: text)}\n';
+      });
+      if (!saved) throw StateError('today\'s page could not be saved');
+      unawaited(workspace.refreshIndex(always: true));
+      if (mounted) showSnack(context, 'Task added to today');
+    } catch (error) {
+      if (mounted) showSnack(context, 'Could not add the task: $error');
+    }
   }
 }

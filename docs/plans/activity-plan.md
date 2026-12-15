@@ -3693,10 +3693,11 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [ ] RT.3b Tag on own headered notes also adds the tag to the note's header
 - [x] RT.6 FigCraft frame `reading_review` (light, dark, page Notes): reading mode with comment, highlight, entity and tag marks plus the selection menu; new spec node `mark` (highlight run, colours from `kHighlight*`); screen test `test/design/reading_review_frames_test.dart`; ReadingMode moved to `framed`. Review actions now come first in the selection menu, before Copy
 - [x] RT.4 review layer: Review button in reading mode (open count) opens `ReviewSheet` (yours + per reviewer, Resolve / Reopen, `setAnnotationResolved` rewrites one line); shared space Shares sheet: Send review back (name once in `mine/reviewer.json`, `reviewerIdFromName`); Vaults → Open shared file also installs a `.tylogreview` into the open vault. Frames `review_sheet` (new), `shares_sheet_space`, `vaults_sheet`, `reading_review` updated
-- [ ] RT.4b Make task from a review row; `.tylogreview` opened by double-click / Android VIEW like `.tylogshare`; tap a mark in the text to open its row
+- [x] RT.4b Make task from a review row: adds `#tylog.task` to today's page with the comment, quote and document title (`reviewTaskText`)
+- [ ] RT.4c `.tylogreview` opened by double-click / Android VIEW / Share to TyLog like `.tylogshare` (needs device checks); tap a mark in the text to open its row
 - [ ] RT.5 `mine/` notes of shared spaces are not a note root yet, so a recipient's own notes are not indexed; make `mine/` searchable in shared spaces
 - [x] DV.1 Documents record: optional `name`, `style`, `bibliography`, `template`, `deadline` on each `typst-projects.json` entry (old entries unchanged), `encodeTypstProjects`. Was: Documents record (schema 2 of `typst-projects.json`): several per project, template, style, bibliography, deadline
-- [ ] DV.2 (core done: `listDocumentTemplates`, `createDocumentFromTemplate`; UI New document sheet next) template folders (choice 4, 2026-12-15): core `templates/<name>/` in the vault (IADE in `templates/iade/`: template, citation style, cover), indexed by search but not a note root for writing; an extension pack may ship its own templates under `templates/<extension>/`, installed and removed with the pack. New document sheet lists both
+- [x] DV.2 templates: core `listDocumentTemplates` / `createDocumentFromTemplate`; More → New document (`NewDocumentSheet`, surface `moreNewDocument`, Research extension), frame `new_document_sheet`. Template folders `templates/<name>/` in core; extension packs ship `templates/<pack id>/`
 - [x] DV.3 style and bibliography passed to the build as `sys.inputs`; Final build checks citations (`checkCitations`, `checkProjectCitations`) and names missing keys
 - [ ] DV.4 document page: chapters, words, deadline, Inbox from tagged daily lines
 - [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
@@ -3767,10 +3768,10 @@ Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and i
 - [ ] LSP.17 fixture snapshot tests for the language server and a sample vault
 - [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open)
 - [x] LSP.19 guard test: app and engine on the same Typst version
-- [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal
-- [ ] HEAL.1 tag heal detectors by level (source, index, compile); source-only ones on every save
-- [ ] HEAL.2 heal writes through the single write path
-- [ ] HEAL.3 rule: every repaired breakage gets a fixture first
+- [x] LSP.20 `workspace/executeCommand`: export, new note, today, heal
+- [x] HEAL.1 tag heal detectors by level (source, vault, compile); editor quick fixes skip compile level; app auto-apply stays on its 15-min run (on-save apply would rewrite text mid-typing)
+- [x] HEAL.2 heal writes through the single write path (verified: `mutateNote`; create never overwrites; LSP fixes applied by the editor)
+- [x] HEAL.3 rule: every repaired breakage gets a fixture first (guard: `heal_levels_test.dart`)
 
 ## Background on every desktop (2026-12-15)
 
