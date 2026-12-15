@@ -9,11 +9,10 @@ import 'values.dart';
 
 /// `tylog lsp`: a Language Server Protocol server for a TyLog vault.
 ///
-/// Tinymist knows Typst; this server knows the vault around it: which note a
-/// `#tylog.ref-note("…")` points at, who links back, which links are dead.
-/// It parses source only (no Typst compile), so it starts in a moment on a
-/// vault of thousands of notes and runs next to Tinymist in any editor that
-/// allows two servers per language.
+/// This layer knows the vault: which note a `#tylog.ref-note("…")` points
+/// at, who links back, which links are dead. It parses source only (no Typst
+/// compile), so it starts in a moment on a vault of thousands of notes.
+/// Typst language features come from TyLog's own engine (LSP.2 onward).
 class TylogLanguageServer {
   TylogLanguageServer({required this.notify});
 
@@ -253,7 +252,7 @@ class TylogLanguageServer {
       final level = match[1]!.length;
       final symbol = <String, Object?>{
         'name': match[2]!.trim(),
-        'kind': 15, // String: the outline kind Tinymist uses for headings
+        'kind': 15, // String: headings are text, not code symbols
         'range': _range(source, match.start, match.end),
         'selectionRange': _range(source, match.start, match.end),
         'children': <Map<String, Object?>>[],

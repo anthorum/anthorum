@@ -3665,15 +3665,19 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 
 ## Editor language server (LSP) (2026-12-15)
 
-Andre: "there's only one option Tinymist to use it with console and IDE, maybe we could become good alternative? ... lets build strong competitor." Comparison and plan: [../research/2026-12-15-tinymist-comparison.md](../research/2026-12-15-tinymist-comparison.md). Position: own the vault layer Tinymist lacks, run beside it, then put Tinymist behind `tylog lsp` (LSP.5).
+Andre: "there's only one option Tinymist to use it with console and IDE, maybe we could become good alternative? ... lets build strong competitor." 12:47: "we have agent memory and mcp ... prime typst cli". 13:07: "we should not embed tinymist inside, we should have our own and better". Comparison and phases: [../research/2026-12-15-tinymist-comparison.md](../research/2026-12-15-tinymist-comparison.md). Own engine `tylog-engine` (Rust, official typst + typst-ide crates) behind `tylog lsp`; no Tinymist.
 
-- [x] LSP.1 `tylog lsp`: go to note, backlinks, hover, dead links, `[[` completion, outline, workspace symbols, document links (`lib/src/language_server.dart`, docs/editors.md)
-- [ ] LSP.2 rename a note updates every link; "create note" code action on a dead link
-- [ ] LSP.3 tags, tasks, dates (completion, validation diagnostics, date hover)
-- [ ] LSP.4 compile diagnostics on save and an Export code lens
-- [ ] LSP.5 `tylog lsp --with-tinymist`: one server that forwards Typst requests to Tinymist and merges results
-- [ ] LSP.6 VS Code and Zed extensions
-- [ ] LSP.7 live preview (`tylog preview`)
-- [ ] LSP.8 Typst Forum post and awesome-typst entry
-- [ ] LSP.9 `tylog mcp` on any Typst project (outline, find, compile errors, edit a section) for AI agents (Andre 12:47: "we have agent memory and mcp ... prime typst cli")
-- [ ] LSP.10 agent memory in the editor: facts and decisions citing a note as hover and code lens, `recall` command
+- [x] LSP.1 `tylog lsp` vault layer: go to note, backlinks, hover, dead links, `[[` completion, outline, workspace symbols, document links (`lib/src/language_server.dart`, docs/editors.md)
+- [ ] LSP.2 `tylog-engine`: compile errors as you type; `tylog export` without a separate `typst`
+- [ ] LSP.3 Typst completion, hover, go to definition (`typst-ide`)
+- [ ] LSP.4 CLI downloads ship the engine
+- [ ] LSP.5 `tylog preview` in the browser with click-to-source
+- [ ] LSP.6 preview images in the terminal (kitty / sixel)
+- [ ] LSP.7 export PDF/PNG/SVG/HTML from the engine, Export code lens
+- [ ] LSP.8 formatting, folding, semantic highlighting
+- [ ] LSP.9 rename notes and symbols; "create note" on a dead link
+- [ ] LSP.10 tags, tasks, dates in the editor
+- [ ] LSP.11 VS Code and Zed extensions
+- [ ] LSP.12 `tylog mcp` on any Typst project
+- [ ] LSP.13 agent memory in the editor
+- [ ] LSP.14 Typst Forum post and awesome-typst entry

@@ -18,9 +18,11 @@ It reads source only (no Typst compile), so it starts at once on large vaults.
 The vault root is the nearest folder above the workspace with
 `.tylog/settings.json` or `_system/tylog.typ`.
 
-Run it next to [Tinymist](https://github.com/Myriad-Dreamin/tinymist), which
-does the Typst language itself (completion of functions, preview, export).
-Why and what comes next: [research/2026-12-15-tinymist-comparison.md](research/2026-12-15-tinymist-comparison.md).
+Typst language features (compile errors, completion of Typst functions,
+preview, export) come next from TyLog's own engine, `tylog-engine`
+(LSP.2 to LSP.7). Until then an editor can keep any Typst server it already
+uses beside `tylog lsp`. Why and what comes next:
+[research/2026-12-15-tinymist-comparison.md](research/2026-12-15-tinymist-comparison.md).
 
 Install the CLI first (download from the release, see [mcp.md](mcp.md)) and
 check that `tylog` is on your `PATH`.
@@ -36,7 +38,7 @@ args = ["lsp"]
 
 [[language]]
 name = "typst"
-language-servers = ["tinymist", "tylog"]
+language-servers = ["tylog"]  # add another Typst server here if you use one
 ```
 
 ## Neovim (0.11 or newer)
@@ -47,7 +49,7 @@ vim.lsp.config('tylog', {
   filetypes = { 'typst' },
   root_markers = { '.tylog', '_system' },
 })
-vim.lsp.enable({ 'tinymist', 'tylog' })
+vim.lsp.enable('tylog')
 ```
 
 ## Emacs (lsp-mode)
@@ -64,4 +66,4 @@ vim.lsp.enable({ 'tinymist', 'tylog' })
 ## VS Code and Zed
 
 Both need a small extension to start a second server for Typst files. It is
-planned (LSP.6 in the tracker). Until then use Helix, Neovim or Emacs.
+planned (LSP.11 in the tracker). Until then use Helix, Neovim or Emacs.
