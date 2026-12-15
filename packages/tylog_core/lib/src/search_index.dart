@@ -98,6 +98,30 @@ class _SearchDocument {
     snippet: snippet,
   );
 
+  /// Sum of [frequency] over [terms]; [marks] flags the same terms by
+  /// vocabulary id. A short prefix ("a") matches thousands of words, and one
+  /// binary search per word per document took 13 s on a 14,000-note vault,
+  /// so a long term list walks this document's own terms instead.
+  int frequencyOf(Set<int> terms, Uint8List marks) {
+    if (terms.isEmpty) return 0;
+    if (terms.length * 16 < termIds.length) {
+      var sum = 0;
+      for (final term in terms) {
+        sum += frequency(term);
+      }
+      return sum;
+    }
+    final overflow = overflowTermFrequencies;
+    var sum = 0;
+    for (var i = 0; i < termIds.length; i++) {
+      final term = termIds[i];
+      if (term < marks.length && marks[term] != 0) {
+        sum += overflow?[term] ?? termFrequencies[i];
+      }
+    }
+    return sum;
+  }
+
   int frequency(int term) {
     final overflow = overflowTermFrequencies?[term];
     if (overflow != null) return overflow;
@@ -588,6 +612,10 @@ class PkmsSearchIndex {
               ...lists.first,
             }, (result, values) => result..retainAll(values));
     }
+    final termMarks = Uint8List(terms.isEmpty ? 0 : _vocabulary.length);
+    for (final term in terms) {
+      termMarks[term] = 1;
+    }
     final normalized = query.trim().toLowerCase();
     final results = <({PkmsSearchResult result, int tier, int phraseHits})>[];
     for (final documentId in candidates) {
@@ -596,10 +624,7 @@ class PkmsSearchIndex {
       if (tag != null && !document.tags.contains(tag)) continue;
       if (fileKind != null && document.fileKind != fileKind) continue;
       if (status != null && document.status != status) continue;
-      final textHits = terms.fold<int>(
-        0,
-        (sum, term) => sum + document.frequency(term),
-      );
+      final textHits = document.frequencyOf(terms, termMarks);
       final idMatch = document.id.toLowerCase() == normalized;
       final title = document.title.toLowerCase();
       final titleMatch =
