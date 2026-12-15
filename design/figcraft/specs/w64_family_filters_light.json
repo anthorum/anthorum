@@ -3,7 +3,7 @@
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
- "slot": 54,
+ "slot": 68,
  "top": [
   {
    "t": "appbar",

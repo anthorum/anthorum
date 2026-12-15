@@ -5,7 +5,7 @@
 
 Writes design/figcraft/specs/w64_family_*_{light,dark}.json and adds the toolbar row to
 w64_family_tree_board(_zoom). Cards and connectors are placed where the test drew them (canvas
-coordinates); card names show once a card is wide enough to read. Made-up family only.
+coordinates); the filter and path frames leave names out, their cards are too small behind the sheet. Made-up family only.
 """
 
 import json
@@ -91,7 +91,8 @@ def canvas(render, names=True):
             continue
         nodes.append({"t": "box", "name": "Connector", "w": max(1, round(x1 - x0)), "h": max(1, round(y1 - y0)),
                       "bg": "outline", "abs": [round(x0), round(y0)]})
-    readable = names and CARD_W * z >= 110
+    roomy = CARD_W * z >= 110
+    pad, font = 10 * z, max(8, round(14 * z, 1))  # the app scales titleSmall; 8 px keeps names readable
     for c in board["cards"]:
         x, y = at(c["x"], c["y"])
         w, h = c.get("w", 240) * z, c.get("h", 120) * z
@@ -105,16 +106,18 @@ def canvas(render, names=True):
             continue
         box = {"t": "box", "name": f"Card {render['titles'].get(c['id'], c['id'])}", "w": round(w), "h": round(h),
                "bg": "surfaceContainerLow", "border": "primary" if c.get("focus") else "outlineVariant",
-               "radius": "medium" if readable else "small", "abs": [round(x), round(y)]}
+               "radius": "medium" if roomy else "small", "abs": [round(x), round(y)]}
         if c.get("focus"):
             box["borderW"] = 2
         if c.get("faded"):
             box["opacity"] = 0.3
         nodes.append(box)
-        if readable:
-            texts.append((y + 10, x + 10, {"t": "text", "v": render["titles"][c["id"]], "style": "titleSmall",
-                                           "color": "onSurface", "w": round(w - 20), "maxLines": 1,
-                                           "abs": [round(x + 10), round(y + 10)]}))
+        if names:
+            name = {"t": "text", "v": render["titles"][c["id"]], "style": "titleSmall", "color": "onSurface",
+                    "fontSize": font, "w": round(w - 2 * pad), "maxLines": 1, "abs": [round(x + pad), round(y + pad)]}
+            if c.get("faded"):
+                name["opacity"] = 0.3
+            texts.append((y + pad, x + pad, name))
     texts.sort(key=lambda t: (round(t[0]), t[1]))
     return {"t": "col", "name": "Canvas", "bg": "surface", "h": CANVAS_H, "clip": True,
             "c": nodes + [t[2] for t in texts]}
@@ -175,11 +178,11 @@ FRAMES = {
                               dict(right=True, years=True), True, None),
     "w64_family_tree_focus": ("family_tree_focus", "Main pages", 80, "Family tree focus",
                               dict(focus="Reed Ann", up=1, down=2, home=False, back=True), True, None),
-    "w64_family_filters": ("family_filters", "Sheets & Dialogs", 54, "Family tree filters",
+    "w64_family_filters": ("family_filters", "Sheets & Dialogs", 68, "Family tree filters",
                            dict(filters=1), False, lambda: [scrim(), sheet(filters_sheet())]),
-    "w64_family_card_menu": ("family_card_menu", "Sheets & Dialogs", 56, "Family tree card menu",
+    "w64_family_card_menu": ("family_card_menu", "Sheets & Dialogs", 70, "Family tree card menu",
                              dict(), True, lambda: [menu(64, 240)]),
-    "w64_family_path": ("family_path", "Sheets & Dialogs", 58, "Family tree relationship path",
+    "w64_family_path": ("family_path", "Sheets & Dialogs", 72, "Family tree relationship path",
                         dict(path="3 steps"), False, lambda: [scrim(), sheet(path_sheet())]),
 }
 
@@ -196,11 +199,12 @@ def main(render_dir):
             (SPECS / f"{frame}_{mode}.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
             print("wrote", frame, mode)
     # The plain board gains the same toolbar row.
-    for frame in ["w64_family_tree_board", "w64_family_tree_board_zoom"]:
-        for mode in ["light", "dark"]:
+    for frame, slot in [("w64_family_tree_board", 82), ("w64_family_tree_board_zoom", 84)]:
+        for i, mode in enumerate(["light", "dark"]):
             path = SPECS / f"{frame}_{mode}.json"
             spec = json.loads(path.read_text())
             spec["top"] = [t for t in spec["top"] if t.get("name") != "Family toolbar"] + [toolbar()]
+            spec["slot"] = slot + i
             spec["source"] = "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_layout.dart"
             path.write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
             print("toolbar", frame, mode)

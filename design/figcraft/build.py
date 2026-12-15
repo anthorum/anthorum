@@ -453,6 +453,10 @@ def m_container(layout):
 def m_text(e, n, parent, pdir):
     style = n.get("style", "bodyMedium")
     p = text_props(style, n.get("color", "onSurface"))
+    if "fontSize" in n:  # text on a scaled canvas: the style's font at the size it is drawn
+        fam, sty, size, height, spacing = TYPE[style]
+        del p["textStyle"]
+        p.update(text_style_value(fam, sty, n["fontSize"], height, spacing and spacing * n["fontSize"] / size))
     if n.get("align"):
         p["textAlign"] = n["align"]
     if n.get("maxLines"):

@@ -76,7 +76,7 @@ Common container keys: `gap`, `pad` (n, [v,h] or [t,r,b,l]), `bg`, `border`, `bo
 |---|---|---|
 | `col` / `row` | container keys | vertical / horizontal auto layout |
 | `card` | container keys, `dir: "h"` | outlined card: surfaceContainerLow, outlineVariant, radius medium, pad s12 |
-| `text` | `v`, `style` (Material text style), `color`, `align`, `maxLines`, `w`, `abs` | text |
+| `text` | `v`, `style` (Material text style), `color`, `align`, `maxLines`, `w`, `abs`, `fontSize` (text on a zoomed canvas: drawn at this size, `style` stays the app's style) | text |
 | `icon` | `v` (Material icon name), `size`, `color` | icon |
 | `iconbtn` | `v`, `size`, `color`, `bg` | IconButton, 48x48 |
 | `button` | `v`, `kind` (filled/primary, tonal, outlined/secondary, text, danger), `icon`, `w`, `state` | FilledButton, FilledButton.tonal, OutlinedButton, TextButton |

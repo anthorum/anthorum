@@ -3,7 +3,7 @@
  "page": "Sheets & Dialogs",
  "mode": "dark",
  "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
- "slot": 57,
+ "slot": 71,
  "top": [
   {
    "t": "appbar",
@@ -472,11 +472,12 @@
      "v": "Reed John",
      "style": "titleSmall",
      "color": "onSurface",
-     "w": 124,
+     "fontSize": 11.2,
+     "w": 128,
      "maxLines": 1,
      "abs": [
-      13,
-      23
+      11,
+      21
      ]
     },
     {
@@ -484,11 +485,12 @@
      "v": "Park Leo",
      "style": "titleSmall",
      "color": "onSurface",
-     "w": 124,
+     "fontSize": 11.2,
+     "w": 128,
      "maxLines": 1,
      "abs": [
-      -118,
-      170
+      -120,
+      168
      ]
     },
     {
@@ -496,11 +498,12 @@
      "v": "Park Kate",
      "style": "titleSmall",
      "color": "onSurface",
-     "w": 124,
+     "fontSize": 11.2,
+     "w": 128,
      "maxLines": 1,
      "abs": [
-      90,
-      170
+      88,
+      168
      ]
     },
     {
@@ -508,11 +511,12 @@
      "v": "Moss Max",
      "style": "titleSmall",
      "color": "onSurface",
-     "w": 124,
+     "fontSize": 11.2,
+     "w": 128,
      "maxLines": 1,
      "abs": [
-      298,
-      170
+      296,
+      168
      ]
     },
     {
@@ -520,11 +524,12 @@
      "v": "Park Mia",
      "style": "titleSmall",
      "color": "onSurface",
-     "w": 124,
+     "fontSize": 11.2,
+     "w": 128,
      "maxLines": 1,
      "abs": [
-      -17,
-      317
+      -19,
+      315
      ]
     },
     {
@@ -532,11 +537,12 @@
      "v": "Moss Lily",
      "style": "titleSmall",
      "color": "onSurface",
-     "w": 124,
+     "fontSize": 11.2,
+     "w": 128,
      "maxLines": 1,
      "abs": [
-      197,
-      317
+      195,
+      315
      ]
     }
    ]
