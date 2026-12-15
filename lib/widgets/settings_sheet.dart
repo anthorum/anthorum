@@ -30,6 +30,7 @@ class SettingsSheet extends StatefulWidget {
     required this.syncStatusSubtitle,
     required this.onNextcloud,
     this.onDevices,
+    this.onShares,
     required this.vaultCount,
     required this.themeMode,
     required this.onThemeModeChanged,
@@ -96,6 +97,9 @@ class SettingsSheet extends StatefulWidget {
 
   /// Opens P2P device pairing; null hides it.
   final VoidCallback? onDevices;
+
+  /// Opens the Shares sheet (docs/sharing.md); null hides it.
+  final VoidCallback? onShares;
   final int vaultCount;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;

@@ -221,6 +221,17 @@ import 'widgets/sync_dashboard.dart';
 import 'widgets/sync_status.dart';
 import 'widgets/idea_hub.dart';
 import 'widgets/vaults_sheet.dart';
+import 'widgets/share_sheets.dart';
+import 'share_spaces.dart';
+import 'package:tylog_core/tylog_core.dart'
+    show
+        AgeNoMatch,
+        SharePackageContents,
+        ShareRecord,
+        ShareSelect,
+        listShareRecords,
+        readShareFile,
+        writeShareRecord;
 import 'widgets/work_surface.dart';
 import 'widgets/whiteboard.dart' show BoardsTabController;
 import 'widgets/today_dock.dart';
@@ -259,6 +270,7 @@ part 'app_mobile/graph_flow.dart';
 part 'app_mobile/home_panes.dart';
 part 'app_mobile/repo_map_flow.dart';
 part 'app_mobile/p2p_flow.dart';
+part 'app_mobile/shares_flow.dart';
 
 String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
   final usage = equipmentUsage(index)[equipmentId];
@@ -2346,10 +2358,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// [onAction] runs before any vault action: Settings passes its close
   /// there, so dismissing the sheet returns to Settings (AU.3).
-  void _showVaults({VoidCallback? onAction}) {
+  void _showVaults({VoidCallback? onAction}) =>
+      unawaited(_showVaultsAsync(onAction: onAction));
+
+  Future<void> _showVaultsAsync({VoidCallback? onAction}) async {
     final registry = vaultRegistry;
     void act() => onAction?.call();
-    showAppSheet<void>(
+    final shared = await sharedSpaces(registry?.entries ?? const []);
+    if (!mounted) return;
+    await showAppSheet<void>(
       context,
       builder: (context) => VaultsSheet(
         vaults: registry?.entries ?? const [],
@@ -2376,6 +2393,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 unawaited(_moveVaultToAppStorage(entry));
               }
             : null,
+        onOpenSharedFile: () {
+          act();
+          unawaited(_openSharedFile());
+        },
+        sharedSubtitles: {
+          for (final e in shared.entries) e.key: sharedSpaceSubtitle(e.value),
+        },
       ),
     );
   }

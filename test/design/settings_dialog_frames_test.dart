@@ -62,6 +62,7 @@ SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
   syncStatusSubtitle: 'Nextcloud · synced 2 min ago',
   onNextcloud: onNextcloud ?? () {},
   onDevices: () {},
+  onShares: () {},
   vaultCount: 2,
   themeMode: ThemeMode.system,
   onThemeModeChanged: (_) {},

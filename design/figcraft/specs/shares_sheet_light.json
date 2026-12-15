@@ -1,0 +1,77 @@
+{
+ "name": "Shares sheet \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/share_sheets.dart",
+ "slot": 54,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Shares",
+      "sub": "Send notes to people who open them in TyLog",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "share_outlined",
+          "title": "Portuguese class",
+          "sub": "Version 2 \u00b7 no passphrase",
+          "name": "Share"
+         },
+         {
+          "t": "tile",
+          "lead": "family_restroom",
+          "title": "Share the family tree",
+          "sub": "Everyone tagged family-tree, with the tree"
+         },
+         {
+          "t": "tile",
+          "lead": "add",
+          "title": "New share",
+          "sub": "Notes with a tag, such as a class"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

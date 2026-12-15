@@ -64,6 +64,7 @@ SettingsSheet _settings({VoidCallback? onManageVaults}) => SettingsSheet(
   syncStatusSubtitle: 'Nextcloud · synced 2 min ago',
   onNextcloud: () {},
   onDevices: () {},
+  onShares: () {},
   vaultCount: 2,
   themeMode: ThemeMode.system,
   onThemeModeChanged: (_) {},
@@ -89,6 +90,12 @@ const _vaults = [
     id: 'thesis',
     name: 'Thesis',
     path: '/data/user/0/org.tylog.tylog/files/vaults/thesis',
+    storageKind: 'app-local',
+  ),
+  VaultEntry(
+    id: 'family',
+    name: 'Family tree',
+    path: '/data/user/0/org.tylog.tylog/files/vaults/family',
     storageKind: 'app-local',
   ),
 ];
@@ -216,6 +223,10 @@ void main() {
                     onSwitchVault: (_) {},
                     onForgetVault: (_) {},
                     onDeleteVault: (_) {},
+                    onOpenSharedFile: () {},
+                    sharedSubtitles: const {
+                      'family': 'Shared by Ana · read-only · version 3',
+                    },
                   ),
                 ),
               ),

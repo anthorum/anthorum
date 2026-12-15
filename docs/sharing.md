@@ -1,6 +1,6 @@
 # Sharing: shares and `.tylogshare` packages
 
-**Status: phase 1 in progress (2026-12-14).** Core (record, exporter, package parser, shared-space install) is in `packages/tylog_core/lib/src/share.dart`, with CLI `tylog share-build <vault> <id> <out.tylogshare> [--recipient age1…] [--passphrase P]` (with the password checkbox on and no recipient, a passphrase is generated and printed) and `tylog share-open <file> <space-dir> [--identity FILE] [--passphrase P]`; app screens and P2P follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
+**Status: phase 1 in progress (2026-12-14).** Core (record, exporter, package parser, shared-space install) is in `packages/tylog_core/lib/src/share.dart`, with CLI `tylog share-build <vault> <id> <out.tylogshare> [--recipient age1…] [--passphrase P]` (with the password checkbox on and no recipient, a passphrase is generated and printed) and `tylog share-open <file> <space-dir> [--identity FILE] [--passphrase P]`; App (`lib/share_spaces.dart`, `lib/widgets/share_sheets.dart`): Settings → Sync & storage → Shares lists shares, offers "Share the family tree" when family-tree notes exist, edits a share (name, From, tag, Passphrase, Living people in full, "What leaves" preview) and sends the file through the system share sheet, showing the generated passphrase once; Vaults → "Open shared file" opens a `.tylogshare`, asks for the passphrase when it is locked and opens the shared space. Open-with and P2P follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
 
 A **share** is a named selection of vault content that other people open in TyLog: the family tree for relatives, a board, a project, class materials. The owner keeps one share record; TyLog builds a package from it and delivers it as a file, over P2P, or (later) through Nextcloud. Recipients get a separate read-only space and can add their own notes beside the shared ones.
 
@@ -13,6 +13,7 @@ A **share** is a named selection of vault content that other people open in TyLo
   "schema": 1,
   "id": "family-tree",
   "name": "Family tree",
+  "from": "Ana",
   "select": { "tags": ["family-tree"], "kinds": [], "idPrefixes": ["family-"], "paths": [] },
   "boards": ["family-tree"],
   "ontologies": ["family"],
@@ -26,6 +27,7 @@ A **share** is a named selection of vault content that other people open in TyLo
 }
 ```
 
+- `from`: the owner's name as recipients see it ("Shared by Ana"); written into the package's `owner`.
 - `select`: a note is in the share when it matches any listed tag, kind, id prefix or vault-path prefix. Rules, not a hand-picked list, so a person added later joins the next version.
 - `boards` and `ontologies`: board ids and ontology pack ids the notes need to draw (the family board needs the `family` ontology).
 - `fields.drop`: header properties removed from every shared note (for example `email`).
@@ -75,9 +77,9 @@ A `.tylogshare` is a ZIP (or an age file wrapping that ZIP, see Encryption) with
 
 ## Recipient side
 
-Opening a package creates or updates a **shared space**: its own vault in the app's data folder (`shared/<ownerId>-<id>/`), listed in the Vaults sheet under "Shared with me", with `_system/share.json` recording the share id, owner, version and the installed file hashes.
+Opening a package creates or updates a **shared space**: its own app-local vault, listed in the Vaults sheet with "Shared by <owner> · read-only · version N" under its name, with `_system/share.json` recording the share id, owner, version and the installed file hashes.
 
-- **Read-only**: notes from the package cannot be edited (the editor shows a "Shared by <owner>" bar). A newer version replaces only files whose bytes still match what was installed, and removes files the owner dropped.
+- **Read-only**: notes from the package cannot be edited (the editor shows the read-only bar with "shared by <owner> · read-only"). A newer version replaces only files whose bytes still match what was installed, and removes files the owner dropped.
 - **Own comments**: the recipient writes notes under `mine/` in the shared space. They link to shared notes, are never touched by an update, and never go back to the owner.
 - An older or equal version is refused with a message; a package with the same id from a different `ownerId` opens as a different space.
 

@@ -88,6 +88,7 @@ class ShareRecord {
   const ShareRecord({
     required this.id,
     required this.name,
+    this.from = '',
     this.select = const ShareSelect(),
     this.boards = const [],
     this.ontologies = const [],
@@ -102,6 +103,9 @@ class ShareRecord {
   });
 
   final String id, name, living, sync;
+
+  /// The owner's name as recipients see it ("Shared by …").
+  final String from;
   final ShareSelect select;
   final List<String> boards, ontologies, dropFields, deliveries;
   final bool password;
@@ -125,6 +129,7 @@ class ShareRecord {
     'schema',
     'id',
     'name',
+    'from',
     'select',
     'boards',
     'ontologies',
@@ -167,6 +172,7 @@ class ShareRecord {
     return ShareRecord(
       id: id,
       name: (json['name'] as String?) ?? id,
+      from: (json['from'] as String?) ?? '',
       select: ShareSelect.fromJson(json['select']),
       boards: _strings(json['boards']),
       ontologies: _strings(json['ontologies']),
@@ -188,6 +194,7 @@ class ShareRecord {
     'schema': 1,
     'id': id,
     'name': name,
+    if (from.isNotEmpty) 'from': from,
     'select': select.toJson(),
     'boards': boards,
     'ontologies': ontologies,
@@ -201,15 +208,24 @@ class ShareRecord {
     ...extra,
   };
 
-  ShareRecord copyWith({int? version, String? builtAt}) => ShareRecord(
+  ShareRecord copyWith({
+    String? name,
+    String? from,
+    ShareSelect? select,
+    String? living,
+    bool? password,
+    int? version,
+    String? builtAt,
+  }) => ShareRecord(
     id: id,
-    name: name,
-    select: select,
+    name: name ?? this.name,
+    from: from ?? this.from,
+    select: select ?? this.select,
     boards: boards,
     ontologies: ontologies,
     dropFields: dropFields,
-    living: living,
-    password: password,
+    living: living ?? this.living,
+    password: password ?? this.password,
     deliveries: deliveries,
     sync: sync,
     version: version ?? this.version,

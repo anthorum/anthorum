@@ -1,0 +1,61 @@
+{
+ "name": "Share passphrase \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/share_sheets.dart",
+ "slot": 59,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Passphrase",
+      "action": "Done",
+      "cancel": "Copy",
+      "c": [
+       {
+        "t": "text",
+        "v": "Tell it to the people you send Family tree to, by phone or in person. TyLog does not keep it.",
+        "style": "bodyMedium",
+        "w": "fill"
+       },
+       {
+        "t": "text",
+        "v": "kebu-trax-mipo-dwen-safy",
+        "style": "titleMedium"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

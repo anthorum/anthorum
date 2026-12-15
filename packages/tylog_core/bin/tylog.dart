@@ -1317,7 +1317,7 @@ Future<int> _shareBuild(List<String> args) async {
   }
   final storage = LocalVaultStorage(Directory(args[0]).absolute);
   final id = args[1];
-  var owner = '';
+  String? owner;
   var dryRun = false;
   String? passphrase;
   final recipients = <String>[];
@@ -1354,7 +1354,7 @@ Future<int> _shareBuild(List<String> args) async {
     index,
     record,
     ownerId: await ensureShareOwnerId(storage),
-    ownerName: owner,
+    ownerName: owner ?? record.from,
     builtAt: now,
   );
   final plan = package.plan;

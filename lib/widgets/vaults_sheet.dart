@@ -15,6 +15,8 @@ class VaultsSheet extends StatelessWidget {
     required this.onForgetVault,
     required this.onDeleteVault,
     this.onMoveToAppStorage,
+    this.onOpenSharedFile,
+    this.sharedSubtitles = const {},
   });
 
   final List<VaultEntry> vaults;
@@ -24,6 +26,12 @@ class VaultsSheet extends StatelessWidget {
   final ValueChanged<VaultEntry> onForgetVault;
   final ValueChanged<VaultEntry> onDeleteVault;
   final ValueChanged<VaultEntry>? onMoveToAppStorage;
+
+  /// Opens a `.tylogshare` someone sent (docs/sharing.md); null hides it.
+  final VoidCallback? onOpenSharedFile;
+
+  /// "Shared by … · read-only" for shared spaces, by vault id.
+  final Map<String, String> sharedSubtitles;
 
   @override
   Widget build(BuildContext context) => AppSheet(
@@ -35,9 +43,11 @@ class VaultsSheet extends StatelessWidget {
               ? Icons.radio_button_checked
               : Icons.radio_button_off,
           title: entry.name,
-          subtitle: entry.storageKind == 'app-local'
-              ? 'App storage'
-              : friendlyVaultPath(entry.treeUri ?? entry.path),
+          subtitle:
+              sharedSubtitles[entry.id] ??
+              (entry.storageKind == 'app-local'
+                  ? 'App storage'
+                  : friendlyVaultPath(entry.treeUri ?? entry.path)),
           singleLineSubtitle: true,
           onTap: entry.id == activeVaultId
               ? null
@@ -89,6 +99,16 @@ class VaultsSheet extends StatelessWidget {
           onAddVault();
         },
       ),
+      if (onOpenSharedFile != null)
+        AppTile(
+          icon: Icons.file_open_outlined,
+          title: 'Open shared file',
+          subtitle: 'A .tylogshare someone sent you',
+          onTap: () {
+            Navigator.pop(context);
+            onOpenSharedFile!();
+          },
+        ),
     ],
   );
 }

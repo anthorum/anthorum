@@ -45,6 +45,13 @@ class SyncStoragePage extends StatelessWidget {
           subtitle: 'Sync directly with your other devices',
           onTap: settings.onDevices,
         ),
+      if (settings.onShares != null)
+        AppTile(
+          icon: Icons.share_outlined,
+          title: 'Shares',
+          subtitle: 'Send notes to family or a class',
+          onTap: settings.onShares,
+        ),
     ],
   );
 }
