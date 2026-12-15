@@ -5,11 +5,15 @@ import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tylog_scan/tylog_scan.dart' show detectionSide;
 
-/// A small grey frame from the camera, upright, for page detection.
+/// A small frame from the camera, upright, for page detection: luma plus,
+/// when the camera gives colour, the chroma planes (Cb, Cr) at the same size.
 class GrayFrame {
-  const GrayFrame(this.gray, this.width, this.height);
+  const GrayFrame(this.gray, this.width, this.height, {this.cb, this.cr});
   final Uint8List gray;
+  final Uint8List? cb;
+  final Uint8List? cr;
   final int width;
   final int height;
 }
@@ -21,7 +25,8 @@ abstract class ScanCamera {
   /// The live picture, upright.
   Widget preview();
 
-  /// Small grey frames, a few per second.
+  /// Small frames, about [detectionSide] px on the long side, several per
+  /// second.
   Stream<GrayFrame> get frames;
 
   /// A full photo (JPEG), upright as the device stores it.
@@ -52,7 +57,8 @@ class PluginScanCamera implements ScanCamera {
     );
     final controller = CameraController(
       back,
-      ResolutionPreset.veryHigh,
+      // 2160p: at 1080p a page is ~800 px wide, below the flat page's 1240 px.
+      ResolutionPreset.ultraHigh,
       enableAudio: false,
       imageFormatGroup: Platform.isIOS
           ? ImageFormatGroup.bgra8888
@@ -69,37 +75,71 @@ class PluginScanCamera implements ScanCamera {
     _streaming = true;
     await controller.startImageStream((image) {
       final now = DateTime.now();
-      if (now.difference(_last) < const Duration(milliseconds: 250)) return;
+      if (now.difference(_last) < const Duration(milliseconds: 150)) return;
       _last = now;
-      _frames.add(_gray(image, controller.description.sensorOrientation));
+      _frames.add(_small(image, controller.description.sensorOrientation));
     });
   }
 
-  /// The luminance plane, shrunk to about 240 px and turned upright.
-  static GrayFrame _gray(CameraImage image, int sensorDegrees) {
-    final plane = image.planes.first;
+  /// The frame shrunk to about [detectionSide] px and turned upright: luma
+  /// averaged over four samples per small pixel (less noise, so a white
+  /// page's faint edge survives), chroma sampled once (it is smooth).
+  static GrayFrame _small(CameraImage image, int sensorDegrees) {
     final bgra = image.format.group == ImageFormatGroup.bgra8888;
-    final step = math.max(1, math.max(image.width, image.height) ~/ 240);
+    final step = math.max(
+      1,
+      math.max(image.width, image.height) ~/ detectionSide,
+    );
     final w = image.width ~/ step, h = image.height ~/ step;
     final turns = Platform.isAndroid ? (sensorDegrees ~/ 90) % 4 : 0;
     final ow = turns.isOdd ? h : w, oh = turns.isOdd ? w : h;
-    final out = Uint8List(ow * oh);
+    final luma = Uint8List(ow * oh);
+    final hasChroma = bgra || image.planes.length >= 3;
+    final cb = hasChroma ? Uint8List(ow * oh) : null;
+    final cr = hasChroma ? Uint8List(ow * oh) : null;
+    final p0 = image.planes.first;
+    final y0 = p0.bytes, row0 = p0.bytesPerRow;
+    final a = step ~/ 4, b = (3 * step) ~/ 4;
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         final sx = x * step, sy = y * step;
-        final v = bgra
-            ? plane.bytes[sy * plane.bytesPerRow + sx * 4 + 1]
-            : plane.bytes[sy * plane.bytesPerRow + sx];
         final (tx, ty) = switch (turns) {
           1 => (h - 1 - y, x),
           2 => (w - 1 - x, h - 1 - y),
           3 => (y, w - 1 - x),
           _ => (x, y),
         };
-        out[ty * ow + tx] = v;
+        final o = ty * ow + tx;
+        if (bgra) {
+          var sb = 0, sg = 0, sr = 0;
+          for (final (dx, dy) in [(a, a), (b, a), (a, b), (b, b)]) {
+            final i = (sy + dy) * row0 + (sx + dx) * 4;
+            sb += y0[i];
+            sg += y0[i + 1];
+            sr += y0[i + 2];
+          }
+          final r = sr / 4, g = sg / 4, bl = sb / 4;
+          final yv = 0.299 * r + 0.587 * g + 0.114 * bl;
+          luma[o] = yv.round().clamp(0, 255);
+          cb![o] = (128 + 0.564 * (bl - yv)).round().clamp(0, 255);
+          cr![o] = (128 + 0.713 * (r - yv)).round().clamp(0, 255);
+        } else {
+          luma[o] =
+              (y0[(sy + a) * row0 + sx + a] +
+                  y0[(sy + a) * row0 + sx + b] +
+                  y0[(sy + b) * row0 + sx + a] +
+                  y0[(sy + b) * row0 + sx + b]) >>
+              2;
+          if (hasChroma) {
+            final u = image.planes[1], v = image.planes[2];
+            final cx = (sx + step ~/ 2) >> 1, cy = (sy + step ~/ 2) >> 1;
+            cb![o] = u.bytes[cy * u.bytesPerRow + cx * (u.bytesPerPixel ?? 1)];
+            cr![o] = v.bytes[cy * v.bytesPerRow + cx * (v.bytesPerPixel ?? 1)];
+          }
+        }
       }
     }
-    return GrayFrame(out, ow, oh);
+    return GrayFrame(luma, ow, oh, cb: cb, cr: cr);
   }
 
   @override

@@ -54,6 +54,8 @@ Future<int> runTylog(List<String> arguments) async {
     'share-build' => _shareBuild(args),
     'share-open' => _shareOpen(args),
     'review-build' => _reviewBuild(args),
+    'group-sync-build' => _groupSyncBuild(args),
+    'group-sync-open' => _groupSyncOpen(args),
     'review-open' => _reviewOpen(args),
     'mcp' => _mcp(args),
     'lsp' => _lsp(args),
@@ -1596,6 +1598,57 @@ Future<int> _reviewBuild(List<String> args) async {
   return 0;
 }
 
+/// Builds a `.tylogsync` of a member's edits in a group space (GW.1).
+Future<int> _groupSyncBuild(List<String> args) async {
+  if (args.length != 3) {
+    throw _UsageException(
+      'group-sync-build <space-dir> <member-id> <out.tylogsync>',
+    );
+  }
+  try {
+    final bundle = await buildGroupBundle(
+      LocalVaultStorage(Directory(args[0]).absolute),
+      memberId: args[1],
+      now: DateTime.now(),
+    );
+    await File(args[2]).writeAsBytes(bundle.zip);
+    stdout.writeln('${bundle.changes.length} changes -> ${args[2]}');
+    return 0;
+  } on StateError catch (error) {
+    stderr.writeln(error.message);
+    return 1;
+  }
+}
+
+/// Applies a `.tylogsync` to a group space: new changes once, keep-both copies
+/// where both sides edited.
+Future<int> _groupSyncOpen(List<String> args) async {
+  if (args.length != 2) {
+    throw _UsageException('group-sync-open <file.tylogsync> <space-dir>');
+  }
+  try {
+    final result = await applyGroupBundle(
+      LocalVaultStorage(Directory(args[1]).absolute),
+      await File(args[0]).readAsBytes(),
+      now: DateTime.now(),
+    );
+    stdout.writeln(
+      '${result.applied.length} applied, ${result.skipped.length} already here, '
+      '${result.kept.length} kept both',
+    );
+    for (final copy in result.kept) {
+      stdout.writeln('  kept both: $copy');
+    }
+    return 0;
+  } on FormatException catch (error) {
+    stderr.writeln('invalid: ${error.message}');
+    return 1;
+  } on StateError catch (error) {
+    stderr.writeln(error.message);
+    return 1;
+  }
+}
+
 /// Installs a `.tylogreview` into the owner's vault under `notes/reviews/from-…/`.
 Future<int> _reviewOpen(List<String> args) async {
   if (args.length != 2) {
@@ -2616,6 +2669,8 @@ Usage:
   tylog share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]
   tylog review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>
   tylog review-open <file.tylogreview> <vault>
+  tylog group-sync-build <space-dir> <member-id> <out.tylogsync>
+  tylog group-sync-open <file.tylogsync> <space-dir>
   tylog cluster-diff --vault <dir> --from YYYY-MM-DD --to YYYY-MM-DD
   tylog eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]
   tylog eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]

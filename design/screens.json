@@ -972,6 +972,10 @@
       "status": "covered",
       "test": "test/design/news_frames_test.dart"
     },
+    "news_peek_edit": {
+      "status": "covered",
+      "test": "test/design/news_frames_test.dart"
+    },
     "channel_peek": {
       "status": "covered",
       "test": "test/design/news_frames_test.dart"
@@ -988,8 +992,8 @@
       "status": "covered",
       "test": "test/w64/family_tree_views_test.dart",
       "unordered": [
-        "1",
-        "2"
+        "2",
+        "3"
       ]
     },
     "w64_family_filters": {
@@ -1180,11 +1184,12 @@
       "scan_review_desktop_stacked": "56873ac0b123142171df40598988ee8115799f9c63c8325ea72adb8410c7c2a5",
       "scan_new_collection": "23565d79eb58e254790e2890bcc5684ea1cecef8a18e9a45a54406663977dc50",
       "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
-      "news_peek": "9fedf689d541c27c66778674e1e7258db8c2f6b1923b74979d6bb14b5711e563",
+      "news_peek": "9fb42e6c1e44fd89f6126fe011906f9964d4f0c60749b0cb59e1217ddb596aaa",
+      "news_peek_edit": "019da9dbd1308b0f5a291d240df4af47775b0a566ed72c0f9407a53235a6242a",
       "channel_peek": "63026872112e11fbc3cc672c704c4c9ddcf6edc6dd0e6e515611025f50bcbb6a",
       "w64_family_tree_right": "ab6ba9ea0014b4a515d4506f96311c4ed41f5763f5c434d2e7fc2feef772f2f3",
       "w64_family_tree_years": "f4aee601a0e0099ecc0a1487c29480f27c27df92c929ad6c30268638daa907a1",
-      "w64_family_tree_focus": "cd7e28b654405e3fc498cc9abbee68d3a3a00391eab2db84c94493e17ce29371",
+      "w64_family_tree_focus": "c3ec495eff2f8bbb1badb38ef06cca1a901cfe699e5b1568cf594e6615e74cb5",
       "w64_family_filters": "3076308f867f148c21075391cbc6e5b7052b5ebee0854430049c9bbe3256ede7",
       "w64_family_card_menu": "aa414d83db039de84ba8a059d696ad043293c3c107a29cf5acf1a9f91ae7cef6",
       "w64_family_path": "abe137865e49163572f54b6b723ff1b947a46ea92c33e987faccc7e23088c957",

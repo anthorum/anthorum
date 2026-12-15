@@ -277,6 +277,8 @@ IconData iconForKind(String? kind, {KindRegistry? registry}) {
         'paper' => Icons.picture_as_pdf_outlined,
         'chapter' => Icons.menu_book_outlined,
         'screenshot' => AppIcons.screenshot,
+        'news-item' => AppIcons.newsDesk,
+        'channel' => AppIcons.channels,
         'daily' => AppIcons.daily,
         _ => Icons.description_outlined, // generic note reference
       };
@@ -342,6 +344,8 @@ String pluralLabelForKind(String kind, {KindRegistry? registry}) {
     'paper' => 'Papers',
     'chapter' => 'Chapters',
     'typst-file' => 'Typst files',
+    'news-item' => 'News items',
+    'channel' => 'Channels',
     _ => labelForKind(kind, registry: registry),
   };
 }

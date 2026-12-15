@@ -14,8 +14,8 @@ The publish choice is saved in the vault, so it applies on all your devices.
 
 ## Decide drafts
 
-1. Open More > News desk and pick the **To decide** view. It is at the far right of the row of chips, so swipe the row. If it isn't there, tap Table, then Cards. **By status** shows the same items as a board.
-2. Tap an item. To read the draft text, tap **Open page** at the bottom, then go back and tap the item again to decide.
+1. Open More > News desk and it opens on **To decide**, the drafts waiting for you, newest first. **By status** in the row of chips shows every item as a board.
+2. Tap an item. The draft text is at the top, with the decision buttons right under it. **Open page** at the bottom also shows the source article.
 3. Choose one:
 
 | Button | What the bot does |
@@ -25,19 +25,23 @@ The publish choice is saved in the vault, so it applies on all your devices.
 | Skip | Drops it |
 | Duplicate | Drops it and records that the story was already covered |
 | Error | Drops it and records why: Typo, Wrong place or Other |
+| Edit | Lets you correct the text. Save keeps the draft waiting, Save and publish does what Publish does |
 
 4. The item says **Waiting for the bot** until the bot has applied the choice. The bot looks every 5 minutes and its answer takes up to 5 more to come back, plus your own sync, so allow about 10 to 15 minutes.
 
 Good to know:
 
-- You can't edit a draft's text in TyLog. The bot keeps these records, so their fields are read-only.
-- Once an item is queued, TyLog has no buttons for it. Use the draft in Telegram: «Опубликовать сейчас» posts it now, «Убрать из очереди» removes it, which also skips it.
+- If the news is good but the text has a mistake, use Edit, not Error. A draft you already skipped or sent to Error has **Reopen** and **Edit**. The text of a plain skip is kept for 14 days.
+- In Telegram the same buttons are «Исправить» and «Вернуть». Answer the bot's question with the whole corrected text, or with lines like `Ойерасе -> Оэйраше`.
+- The bot remembers a corrected name and fixes it in the other waiting drafts and in new ones. In Telegram, «Забыть» under its answer removes the rule.
+- After «Не та локация» the bot offers to stop taking news about that place. News that also mention Amadora or Lisbon still come.
+- Once an item is queued, TyLog only has Edit for it. Use the draft in Telegram for the rest: «Опубликовать сейчас» posts it now, «Убрать из очереди» removes it, which also skips it.
 - A draft nobody decides is skipped after 2 days.
 - If you decide the same draft in both places, the first decision wins and TyLog shows the conflict.
 
 ## Manage channels
 
-Open More > Channels. **To review** (swipe the row of chips to the right) lists the sites the bot found and you have not judged yet. Tap one and set:
+Open More > Channels. It opens on **To review**, which lists the sites the bot found and you have not judged yet. Tap one and set:
 
 - **Source** on: the bot starts drafting news from it. Off: it stops.
 - **Status** Disabled or Rejected: the bot stops reading it, even with Source on. The other statuses are labels for you.

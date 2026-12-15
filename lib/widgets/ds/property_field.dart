@@ -412,6 +412,9 @@ class _PropertyFieldState extends State<PropertyField> {
       type == ColumnType.date && parseTableDate(_value) != null
           ? dayMonthYear(parseTableDate(_value)!)
           : _value,
+      // A feed link can be hundreds of characters; editing shows all of it.
+      maxLines: type == ColumnType.url ? 2 : null,
+      overflow: type == ColumnType.url ? TextOverflow.ellipsis : null,
       style: type == ColumnType.email || type == ColumnType.url
           ? TextStyle(color: theme.colorScheme.primary)
           : null,

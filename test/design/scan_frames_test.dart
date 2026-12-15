@@ -207,7 +207,7 @@ void main() {
 
     testWidgets('scan_capture ${brightness.name} frame', (tester) async {
       await pump(tester, brightness, const SizedBox());
-      final saved = <ScanResult>[];
+      final saved = <PendingScan>[];
       await tester.pumpWidget(
         MaterialApp(
           theme: tyLogTheme(brightness),

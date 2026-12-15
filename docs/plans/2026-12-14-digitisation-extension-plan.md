@@ -17,6 +17,8 @@ Andre, 2026-12-14: "if we add scan from phone with paper detection and autocorre
 
 Change on 2026-12-14 (build): page detection and flattening are pure Dart (`packages/tylog_scan`: Otsu threshold, largest bright region, four extreme corners, homography warp; levels + CLAHE + gamma for the view filter), not `opencv_dart`. `opencv_dart` 2.x builds OpenCV from source in every app build (it failed to fetch in the cloud build and would add a long native build to CI and tens of MB to the APK). The screen is still our own FigCraft screen, as decided; the PC side (tylog-form-ocr) keeps OpenCV in Python.
 
+Change on 2026-12-15 (DS.19): the bright-region detector merged a white page with a white desk (P30: 4 of 4 outlines wrong). Detection now works on edges (`page_detect.dart`): luma and chroma gradients scaled to each channel's noise (paper is a little bluer than a desk), thin edges, a Hough transform where each edge votes near its own direction, every pair of near-parallel lines times another pair as a candidate outline, scored by side support that steps one way all along and reaches the corners, size, and closeness to the last frame. It runs on 320 px frames (240 loses faint edges, 480 splits them); stills sharpen the corners on a 960 px copy. The bright region stays as one candidate. ML segmenters (ML Kit document scanner, DocAligner) were not taken: ML Kit brings its own screen and Android only, DocAligner needs an ONNX runtime in the app; revisit if edges fail on real use.
+
 Transport: P2P sync (released 0.38.2, WebDAV over an iroh tunnel) between the phone and the Studio PC; Nextcloud stays possible for other users. The Linux node is not used for now (Andre: "for now we can use windows pc").
 
 ## Facts checked on 2026-12-14
