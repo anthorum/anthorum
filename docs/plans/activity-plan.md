@@ -3616,3 +3616,13 @@ Choices: recipients view read-only and add their own notes (`mine/`); file and l
 - [ ] SH.17 Nextcloud delivery (phase 3)
 - [ ] SH.18 GitHub delivery (phase 3)
 - [ ] SH.19 later: iroh-docs read/write tickets
+
+## Linux quarter-window rendering (2026-12-15)
+
+0.38.9 on MX Linux 25.3 (Xfce, xfwm4, X11, 96 dpi, 1920x1080, no scaling) still draws the UI in the bottom-left quarter: GTK allocates the view 1280x720 while Dart lays out about 640x360. Unchanged with Skia, `LIBGL_ALWAYS_SOFTWARE=1`, `GDK_SCALE=2` or a resize. Flutter 3.50's `fl_view.cc` sends allocation × `gtk_widget_get_scale_factor` as the window metrics, so the halving happens before or inside that call, not in TyLog's Dart code (no view-size overrides in `lib/`). No matching Flutter issue found.
+
+- [x] LQ.1 fix found on the lab node: `FLUTTER_LINUX_RENDERER=software` fills the window; GL stays at a quarter on X11 with Skia and Impeller and every GDK_GL variant, while GTK's allocation and draw call are right. The runner now sets it on X11 when unset (`FLUTTER_LINUX_RENDERER=opengl` re-tests GL); Wayland unchanged. Showing the window in `activate` was tried in the first commit and dropped as unproven
+- [x] LQ.2 `TYLOG_GTK` lines (allocation, scale, GdkWindow size, monitor, GDK_SCALE) from the runner and `TYLOG_STARTUP view-metrics` lines (physical size, dpr, display) from Dart
+- [x] LQ.3 `.github/workflows/linux.yml`: AppImage job reused by release.yml, and on a push touching `linux/` it also builds a stock `flutter create` app on Flutter 3.50.0 (artifact `flutter-stock-linux`)
+- [x] LQ.5 stock `flutter create` app (3.50.0) checked on the lab node: same quarter with GL, so it is a Flutter bug; with the software renderer and Impeller on it aborts ("Impeller DlText cannot be drawn to a Skia canvas"), so the runner forces Impeller off with the software renderer. Upstream issue draft: project files `linux-quarter/flutter-issue-draft.md`
+- [ ] LQ.4 lab node runs the next bundled release (or this branch's `tylog-linux` artifact) and checks the window is full
