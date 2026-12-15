@@ -85,7 +85,7 @@ class _Source implements TableSource {
 }
 
 void main() {
-  for (final frame in ['news_peek', 'channel_peek']) {
+  for (final frame in ['news_peek', 'news_peek_edit', 'channel_peek']) {
     for (final brightness in Brightness.values) {
       testWidgets('$frame ${brightness.name}', (tester) async {
         final spec =
@@ -99,12 +99,22 @@ void main() {
         tester.view.physicalSize = const Size(360, 800);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        final news = frame == 'news_peek';
+        final news = frame != 'channel_peek';
         final dir = await tester.runAsync(
           () => Directory.systemTemp.createTemp('news-frames'),
         );
         addTearDown(() => tester.runAsync(() => deleteTempDir(dir!)));
         final storage = LocalVaultStorage(dir!);
+        const path = 'notes/records/news-item/r0.typ';
+        await tester.runAsync(() async {
+          await storage.createDirectory('notes/records/news-item');
+          await storage.writeText(
+            path,
+            '#show: tylog.note.with(\n  id: "r0",\n)\n\n'
+            'The new library opens on Monday, with longer evening hours.\n'
+            '== Source\nThe copied article.\n',
+          );
+        });
         final controller = DatabaseController(_Source(news));
         await tester.runAsync(controller.load);
         addTearDown(controller.dispose);
@@ -136,9 +146,10 @@ void main() {
           controller: controller,
           row: 0,
           onOpenPath: (_) {},
-          recordActions: (_, path) => NewsDeskActions(
+          recordActions: (_, _) => NewsDeskActions(
             storage: storage,
             record: 'r0',
+            path: path,
             kind: news ? newsItemKind : channelKind,
             owner: 'amadora-news',
             properties: news
@@ -147,11 +158,18 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        // The outbox and the publish setting are read from disk.
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pumpAndSettle();
+        // The outbox, the publish setting and the draft are read from disk,
+        // one after the other.
+        for (var i = 0; i < 10; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pumpAndSettle();
+        }
+        if (frame == 'news_peek_edit') {
+          await tester.tap(find.byKey(const Key('news-edit')));
+          await tester.pumpAndSettle();
+        }
         final result = compareScreen(
           tester,
           frameDigest(spec),
@@ -204,5 +222,69 @@ void main() {
     );
     expect(sent!.single.action, 'queue');
     expect(sent.single.record, 'amadora-1');
+  });
+
+  testWidgets('a skipped draft is corrected and sent back', (tester) async {
+    final dir = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('news-edit'),
+    );
+    addTearDown(() => tester.runAsync(() => deleteTempDir(dir!)));
+    final storage = LocalVaultStorage(dir!);
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await tester.runAsync(
+      () => storage.writeText(
+        'r.typ',
+        'A draft with a tyop in it.\n\\#city\n\nSource: https://n.example/a\n',
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: tyLogTheme(Brightness.light),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: NewsDeskActions(
+              storage: storage,
+              record: 'amadora-1',
+              path: 'r.typ',
+              kind: newsItemKind,
+              owner: 'amadora-news',
+              properties: const {'status': 'skipped', 'reason': 'error:typo'},
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle();
+    expect(find.byKey(const Key('news-reopen')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('news-edit')));
+    await tester.pump();
+    final field = find.byKey(const Key('news-edit-text'));
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      'A draft with a tyop in it.\n#city',
+    );
+    await tester.enterText(field, 'A draft with a typo in it.\n#city');
+    await tester.pump();
+    await tester.runAsync(
+      () => tester.tap(find.byKey(const Key('news-edit-publish'))),
+    );
+    await settle();
+    expect(find.text('Waiting for the bot: Edit'), findsOneWidget);
+    expect(find.textContaining('a typo in it'), findsOneWidget);
+    final sent = await tester.runAsync(
+      () => readNewsDecisions(storage, 'amadora-news'),
+    );
+    expect(
+      (sent!.single.action, sent.single.text, sent.single.then),
+      ('edit', 'A draft with a typo in it.\n#city', 'queue'),
+    );
   });
 }
