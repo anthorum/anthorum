@@ -837,8 +837,10 @@ extension _HomePanes on _HomeScreenState {
   }) {
     Widget? dailyReferences;
     final v = vault;
-    LinkedReferences? referencesWith(ValueChanged<String> onOpenPath) =>
-        (backlinks.isEmpty && citedIn.isEmpty) || v == null
+    LinkedReferences? referencesWith(
+      ValueChanged<String> onOpenPath, {
+      bool expanded = false,
+    }) => (backlinks.isEmpty && citedIn.isEmpty) || v == null
         ? null
         : LinkedReferences(
             title: currentNote.kind == 'paper' ? 'Thoughts elsewhere' : null,
@@ -861,6 +863,7 @@ extension _HomePanes on _HomeScreenState {
             parts: _pagePartsOf(sourceController.text),
             citedIn: citedIn,
             citeKey: citeKey is String ? citeKey : null,
+            initiallyExpanded: expanded,
           );
     final references = referencesWith(_openPath);
     // Entity pages (not papers, whose "Thoughts elsewhere" lead the page)
@@ -874,12 +877,14 @@ extension _HomePanes on _HomeScreenState {
         child: referencesWith((path) {
           Navigator.pop(sheetContext);
           _openPath(path);
-        })!,
+        }, expanded: true)!,
       ),
     );
     final plainContent = documentContent;
+    // The daily dock shows them in a sheet the person opened to read them,
+    // so there they start expanded; the panel under a page starts collapsed.
     if (currentDaily != null && references != null) {
-      dailyReferences = references;
+      dailyReferences = referencesWith(_openPath, expanded: true);
     }
     final headerColumns = [
       const TableColumn('Title', ColumnType.text, readOnly: true),

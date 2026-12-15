@@ -3559,3 +3559,9 @@ Andre: "Focus mode on one person. Show layout in different ways ... we have time
 - [ ] FV.2 UI: toolbar row (Down/Right, Years, Focus with up/down steppers, Home, Back, Filter), filter sheet (side, surname chips, unsure, year window from the graph's timeline window), long-press menu (Focus here, How are we related?), faded and focus cards, ruler cards on the board
 - [ ] FV.3 FigCraft frames (light and dark) for the toolbar, filter sheet, Right and Years layouts and long-press menu; `design/screens.json`, screen tests, `screen_inventory.json`
 - [ ] FV.4 phone check on the real family (136 people) after the next build
+
+## Linked references collapsed by default (2026-12-15)
+
+Andre: "Linked reference keeps showing in expand mode. We want to make it collapse by default. Everywhere in app. To show content."
+
+- [x] LR.1 `LinkedReferences` starts collapsed (`initiallyExpanded: false`); the session-wide open/closed choice per panel title stays. Sheets opened to read references (daily dock References, entity Mentioned chip) pass `initiallyExpanded: true` with local state. Tests in `test/linked_references_title_test.dart`. No FigCraft frame shows the panel, so no frame change

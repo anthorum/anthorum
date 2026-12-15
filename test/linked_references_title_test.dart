@@ -51,6 +51,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: LinkedReferences(
+            initiallyExpanded: true,
             backlinks: sources.keys.toList(),
             index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
             targets: const {'ch2'},
@@ -86,6 +87,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: LinkedReferences(
+            initiallyExpanded: true,
             backlinks: const ['daily/c.typ'],
             index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
             targets: const {'ch2'},
@@ -112,6 +114,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: LinkedReferences(
+            initiallyExpanded: true,
             title: 'Thoughts elsewhere',
             backlinks: const [],
             index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
@@ -143,10 +146,10 @@ void main() {
       onOpenPath: (_) {},
     );
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: panel())));
-    expect(find.byIcon(Icons.expand_more), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
     await tester.tap(find.text('Resize check (1)'));
     await tester.pump();
-    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    expect(find.byIcon(Icons.expand_more), findsOneWidget);
 
     // A different parent, as when the layout switches to the side rail.
     await tester.pumpWidget(
@@ -156,6 +159,30 @@ void main() {
         ),
       ),
     );
+    expect(find.byIcon(Icons.expand_more), findsOneWidget);
+  });
+
+  testWidgets('starts collapsed: header and count only', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LinkedReferences(
+            title: 'Collapsed check',
+            backlinks: const ['daily/c.typ'],
+            index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+            targets: const {'ch2'},
+            readSource: (_) async => 'w #tylog.ref-note("ch2")[Ch 2]',
+            onOpenPath: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Collapsed check (1)'), findsOneWidget);
     expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    expect(find.text('w Ch 2'), findsNothing);
+    await tester.tap(find.text('Collapsed check (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('w Ch 2'), findsOneWidget);
   });
 }

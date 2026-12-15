@@ -21,7 +21,10 @@ const project = NoteRef(
   outgoingLinks: [],
 );
 const index = VaultIndex(
-  notesByPath: {'screenshots/2026/02/shot-1.typ': shot, 'projects/Flow.typ': project},
+  notesByPath: {
+    'screenshots/2026/02/shot-1.typ': shot,
+    'projects/Flow.typ': project,
+  },
   backlinksByTarget: {},
 );
 
@@ -33,6 +36,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: LinkedReferences(
+            initiallyExpanded: true,
             backlinks: const ['screenshots/2026/02/shot-1.typ'],
             index: index,
             targets: const {'flow'},

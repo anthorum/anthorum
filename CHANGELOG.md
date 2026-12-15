@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Changed
+
+- Linked references (and a paper's "Thoughts elsewhere") under a page start collapsed, showing only the header and count, so the page's own content keeps the screen. Tap the header to open them; the choice holds for the rest of the session. The references sheets you open yourself (the daily dock's References, an entity's Mentioned chip) still open expanded.
+
 ## 0.38.9+215
 
 ### Fixed
