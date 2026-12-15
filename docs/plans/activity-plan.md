@@ -3726,7 +3726,7 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.3 L1 journeys: mama, light student, professor (full student after CX.6)
 - [x] PT.4 designer auditor lenses + dispatch in `tool/persona_audit/` (Andre 13:32: here first, extract later); merge.py reads any `findings-*.json`
 - [ ] PT.3b fix P-001..P-008 (P-001, P-002, P-004 with CX.3; P-006 also breaks the stacked-rows rule)
-- [ ] PT.5 Maestro persona flows, first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/`
+- [ ] PT.5 Maestro persona flows, first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/` (2026-12-15: lens run done, `docs/audits/personas/2026-12-15-p30/report.md`, 26 findings, 4 sev-3; handed to the design-audit and core-vs-extensions threads. Open: Maestro journeys, dark theme, merge.py still writes the 2026-12-10 run's version/date)
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 
