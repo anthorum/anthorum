@@ -72,7 +72,7 @@ Not a persona with journeys: a reviewer over every persona's screens. Checks:
 
 ### 3.4 Fleet kept in sync across apps
 
-The framework (persona schema, lens prompts, reviewer dispatch, merge, report template, metrics) is app-agnostic; each app keeps its personas, seed data and journey drivers. Start it in this repo under `tool/persona_audit/` with no TyLog imports, and move it to a shared repo when FlowGroove adopts it (FlowGroove's live-jam roles become its first persona files). Moving earlier means a second repo to keep in step before anything uses it.
+The framework (persona schema, lens prompts, reviewer dispatch, merge, report template, metrics) is app-agnostic; each app keeps its personas, seed data and journey drivers. Andre chose (2026-12-15 13:32): start it in this repo under `tool/persona_audit/` with no TyLog imports, and move it to a shared repo when FlowGroove adopts it (FlowGroove's live-jam roles become its first persona files).
 
 ## 4. Personas
 
@@ -91,10 +91,11 @@ Wave 2: researcher (literature, graph, search across 10k notes), lab technician 
 ## 5. Tasks
 
 - [x] PT.0 FlowGroove reuse check, research, this plan
-- [ ] PT.1 persona schema + loader + `test/personas/persona_files_test.dart`; wave-1 persona files
-- [ ] PT.2 L1 harness: seeded vault per purpose, pump at persona device settings, guideline + words + budget checks per visited screen
+- [x] PT.1 persona schema + loader + `test/personas/persona_files_test.dart`; wave-1 persona files (mama, student_light, student_full, professor)
+- [x] PT.2 L1 harness `test/personas/persona_screens_test.dart`: seeded vault per purpose, persona width/text/theme, tap target + label + contrast + overflow + words + budget per screen, `known_findings` ratchet; first run `docs/audits/personas/2026-12-15/report.md` (P-001..P-008). Phone shell only (professor's desktop shell later)
 - [ ] PT.3 L1 journeys for mama, light student, professor (full student after CX.6 purpose picker)
-- [ ] PT.4 designer auditor references in `tool/persona_audit/lenses/` (heuristics, ux-laws, visual, flows-states, design-system, a11y, persona lens), dispatch + merge (from `tool/app_audit/`)
+- [x] PT.4 framework `tool/persona_audit/` (README, seven lenses, `dispatch.sh`; `tool/app_audit/merge.py` picks up any `findings-*.json`). Not run yet: needs the Mac (Codex)
+- [ ] PT.3b fixes for P-001..P-008 (P-001, P-002, P-004 come with CX.3)
 - [ ] PT.5 Maestro persona flows + first L2/L3 run on the P30 `.profiletest`; findings into `docs/audits/personas/<date>/`
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 extract `tool/persona_audit/` into a shared repo when FlowGroove adopts it
