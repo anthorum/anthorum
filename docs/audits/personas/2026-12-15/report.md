@@ -12,10 +12,10 @@ green and fails on any new one.
 
 | ID | Persona(s) | Finding | Lens | Sev | Next |
 |---|---|---|---|---|---|
-| P-001 | mama, student_light | Library shows 6 tabs after CX.3 (was 7; budget 4 / 5). Core keeps Notes, Screenshots, Tasks, Calendar, Audio, Boards (`coreBudget` libraryTab 6) | UX-HICK, DS-BUDGET | 3 | core-vs-extensions owner: either lower the core budget or lower the personas' budget |
-| P-002 | mama, student_light | More sheet shows 11 entries (budget 6 / 8) | UX-HICK, DS-BUDGET | 2 | CX.3 |
-| P-003 | mama | "New entity" in More | PW-WORD, H2 | 2 | rename to "New person or place" in a family vault |
-| P-004 | mama, student_light | Settings row "Problems, index, import" | PW-WORD, H2 | 2 | move under an Advanced group (CX.3) |
+| P-001 | mama, student_light | Library shows 6 tabs after CX.3 (was 7; budget 4 / 5). Core keeps Notes, Screenshots, Tasks, Calendar, Audio, Boards (`coreBudget` libraryTab 6) | UX-HICK, DS-BUDGET | — | closed: Andre chose 14:25 to keep all 6 core tabs in every vault; persona tab budgets raised to 6 |
+| P-002 | mama, student_light | More sheet shows 11 entries (budget 6 / 8) | UX-HICK, DS-BUDGET | 2 | core-vs-extensions thread trims More (follow-up to PR 154) |
+| P-003 | mama | "New entity" in More | PW-WORD, H2 | 2 | core-vs-extensions thread (wording) |
+| P-004 | mama, student_light | Settings row "Problems, index, import" | PW-WORD, H2 | 2 | core-vs-extensions thread (wording) |
 | P-005 | mama | Settings row "Sync and storage" | PW-WORD | 1 | keep; "sync" is acceptable once she has a second device. Kept as a finding to decide, not to fix |
 | P-006 | all phones | Library › Audio: the Record / Import file row overflows at 393 dp (63 px) and 360 dp at 1.5x (191 px) | VD-RESP, DS-ROWS | 2 | confirm on the P30 (test font is wider than real text); the row is also a stacked control row under the search toolbar (DS-ROWS): move Record into the toolbar's end, Import into its menu |
 | P-007 | mama | Library › Tasks: a row overflows by 18 px at 360 dp, 1.5x text | VD-RESP, A11Y-SCALE | 2 | confirm on the P30 at 150% font |

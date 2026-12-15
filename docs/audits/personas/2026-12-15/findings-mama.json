@@ -6,7 +6,6 @@
   "theme": "light"
  },
  "findings": [
-  "budget library_tabs: 6 > 4",
   "budget more_entries: 11 > 6",
   "overflow library/audio: RenderFlex",
   "overflow library/tasks: RenderFlex",

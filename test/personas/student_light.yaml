@@ -5,7 +5,7 @@ who: >-
 purpose: journal
 extensions: []
 device: {platform: android, width_dp: 393, height_dp: 851, text_scale: 1.0, theme: dark}
-surface_budget: {nav_destinations: 4, library_tabs: 5, more_entries: 8}
+surface_budget: {nav_destinations: 4, library_tabs: 6, more_entries: 8}
 journeys:
   - id: class_note
     goal: Capture what the teacher said during class
@@ -29,7 +29,6 @@ lens: >-
   anything here that makes the app look complicated?
 # Ratchet: findings already known (docs/audits/personas/2026-12-15/report.md).
 known_findings:
-  - 'budget library_tabs: 6 > 5'
   - 'budget more_entries: 11 > 8'
   - 'overflow library/audio: RenderFlex'
   - 'word settings: "index" in "Problems, index, import"'
