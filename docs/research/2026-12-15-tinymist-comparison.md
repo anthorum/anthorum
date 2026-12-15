@@ -105,6 +105,8 @@ Phase 5, editors, agents, release
   hover and code lens, `recall` as a command
 - [ ] LSP.14 Typst Forum post and awesome-typst entry once phases 2 and 3 land
 
+Practices worth copying, also for the app's self-healing: [2026-12-15-tinymist-practices.md](2026-12-15-tinymist-practices.md) (LSP.15 to LSP.20, HEAL.1 to HEAL.3).
+
 Sources: [Tinymist README](https://github.com/Myriad-Dreamin/tinymist),
 [docs](https://myriad-dreamin.github.io/tinymist/),
 [Obsidian plugin thread](https://forum.obsidian.md/t/plugin-tinymist-a-proper-typst-writing-environment-for-obsidian/119110).

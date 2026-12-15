@@ -3681,3 +3681,15 @@ Andre: "there's only one option Tinymist to use it with console and IDE, maybe w
 - [ ] LSP.12 `tylog mcp` on any Typst project
 - [ ] LSP.13 agent memory in the editor
 - [ ] LSP.14 Typst Forum post and awesome-typst entry
+
+Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and improvement ... capturing best practices on example of tinymist ... will help main app"): [../research/2026-12-15-tinymist-practices.md](../research/2026-12-15-tinymist-practices.md).
+
+- [ ] LSP.15 heal fixes as code actions; one problem-code catalogue for CLI, app and editor
+- [ ] LSP.16 `--syntax-only` for `tylog lsp`; battery mode for the app's checks
+- [ ] LSP.17 fixture snapshot tests for the language server and a sample vault
+- [ ] LSP.18 engine: `--font-path`, `--no-system-fonts`, offline packages; fmt and clippy in CI
+- [ ] LSP.19 guard test: app and engine on the same Typst version
+- [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal
+- [ ] HEAL.1 tag heal detectors by level (source, index, compile); source-only ones on every save
+- [ ] HEAL.2 heal writes through the single write path
+- [ ] HEAL.3 rule: every repaired breakage gets a fixture first
