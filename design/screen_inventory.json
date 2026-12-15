@@ -113,7 +113,9 @@
       "review_sheet"
     ],
     "ScanReviewScreen": [
-      "scan_review"
+      "scan_review",
+      "scan_review_desktop",
+      "scan_review_desktop_stacked"
     ],
     "SettingsSheet": [
       "settings_home"

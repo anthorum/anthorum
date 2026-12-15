@@ -185,6 +185,10 @@ scan_new_collection_light.json	missing
 scan_page_check_dark.json	missing
 scan_page_check_light.json	missing
 scan_review_dark.json	missing
+scan_review_desktop_dark.json	missing
+scan_review_desktop_light.json	missing
+scan_review_desktop_stacked_dark.json	missing
+scan_review_desktop_stacked_light.json	missing
 scan_review_light.json	missing
 settings_about_dark.json	missing
 settings_about_light.json	missing
