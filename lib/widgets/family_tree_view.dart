@@ -1,0 +1,483 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:tylog_core/tylog_core.dart';
+
+import 'constants.dart';
+import 'ds/app_sheet.dart';
+import 'ds/library_toolbar.dart';
+
+/// How a family tree board is shown: the layout, an hourglass focus, filters
+/// and a relationship path. The default view is the saved board; any other
+/// view is drawn from the vault and never saved (FV.2).
+class FamilyView {
+  const FamilyView({
+    this.direction = FamilyDirection.down,
+    this.years = false,
+    this.focus,
+    this.up = 3,
+    this.down = 2,
+    this.filter = const FamilyFilter(),
+    this.path = const [],
+    this.pathFrom,
+  });
+
+  final FamilyDirection direction;
+
+  /// Places couples at their birth year (with a ruler).
+  final bool years;
+
+  /// The person of the hourglass; null shows the whole tree.
+  final String? focus;
+
+  /// Generations above and below [focus].
+  final int up, down;
+  final FamilyFilter filter;
+
+  /// A relationship path from [pathFrom], shown by fading everyone else.
+  final List<FamilyStep> path;
+  final String? pathFrom;
+
+  bool get isDefault =>
+      direction == FamilyDirection.down &&
+      !years &&
+      focus == null &&
+      filter.isEmpty &&
+      path.isEmpty;
+
+  FamilyView copyWith({
+    FamilyDirection? direction,
+    bool? years,
+    String? Function()? focus,
+    int? up,
+    int? down,
+    FamilyFilter? filter,
+    List<FamilyStep>? path,
+    String? Function()? pathFrom,
+  }) => FamilyView(
+    direction: direction ?? this.direction,
+    years: years ?? this.years,
+    focus: focus == null ? this.focus : focus(),
+    up: up ?? this.up,
+    down: down ?? this.down,
+    filter: filter ?? this.filter,
+    path: path ?? this.path,
+    pathFrom: pathFrom == null ? this.pathFrom : pathFrom(),
+  );
+}
+
+/// Filters that are set, for the Filter button's badge.
+int familyActiveFilters(FamilyFilter f) =>
+    (f.side != null ? 1 : 0) +
+    (f.surname != null ? 1 : 0) +
+    (f.showUnsure ? 0 : 1) +
+    (f.fromYear != null || f.toYear != null ? 1 : 0);
+
+/// [saved] drawn again from [data] as [view] shows it, keeping its id, title
+/// and scope. [home] is the tree's own person (sides of the whole tree).
+Board familyViewBoard(
+  Board saved,
+  FamilyTreeData data,
+  FamilyView view, {
+  required String home,
+}) {
+  final shown = view.focus == null
+      ? data
+      : familyHourglass(data, view.focus!, up: view.up, down: view.down);
+  final onPath = {?view.pathFrom, for (final s in view.path) s.id};
+  final faded = {
+    ...familyFaded(data, view.focus ?? home, view.filter),
+    if (onPath.isNotEmpty)
+      for (final p in shown.people)
+        if (!onPath.contains(p.id)) p.id,
+  };
+  final drawn = familyBoard(
+    shown.people,
+    titleOf: (id) => shown.titles[id] ?? id,
+    extras: shown.extras,
+    direction: view.direction,
+    bornYears: view.years ? familyBornYears(shown) : null,
+    faded: faded,
+    focus: view.focus,
+  );
+  final json = saved.toJson();
+  return Board.fromJson({
+    ...drawn.toJson(),
+    'id': saved.id,
+    'title': saved.title,
+    if (json['scope'] != null) 'scope': json['scope'],
+  });
+}
+
+/// The family tree's one control row (Compact UI: no second row). Layout and
+/// Years are icon toggles; with a focus, the person's chip and the
+/// generation steppers; Home and Back once focus has moved; Filter pinned at
+/// the end.
+class FamilyToolbar extends StatelessWidget {
+  const FamilyToolbar({
+    super.key,
+    required this.view,
+    required this.titleOf,
+    required this.depths,
+    required this.onChanged,
+    required this.onFilters,
+    required this.onPath,
+    this.onHome,
+    this.onBack,
+  });
+
+  final FamilyView view;
+  final String Function(String id) titleOf;
+
+  /// How many generations the focus person has above and below.
+  final ({int up, int down}) depths;
+  final ValueChanged<FamilyView> onChanged;
+  final VoidCallback onFilters;
+  final VoidCallback onPath;
+  final VoidCallback? onHome, onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final right = view.direction == FamilyDirection.right;
+    final active = familyActiveFilters(view.filter);
+    Widget stepper(
+      String key,
+      IconData icon,
+      int value,
+      int max,
+      ValueChanged<int> pick,
+    ) => PopupMenuButton<int>(
+      key: Key(key),
+      tooltip: icon == Icons.north ? 'Generations up' : 'Generations down',
+      initialValue: value,
+      onSelected: pick,
+      itemBuilder: (_) => [
+        for (var n = 0; n <= (max < value ? value : max); n++)
+          PopupMenuItem(value: n, child: Text('$n')),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kSpace4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: kIconSmall),
+            Text('$value'),
+          ],
+        ),
+      ),
+    );
+    return SizedBox(
+      height: 48,
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+              child: Row(
+                children: [
+                  IconButton(
+                    key: const Key('family-direction'),
+                    tooltip: right ? 'Oldest on the left' : 'Oldest at the top',
+                    onPressed: () => onChanged(
+                      view.copyWith(
+                        direction: right
+                            ? FamilyDirection.down
+                            : FamilyDirection.right,
+                      ),
+                    ),
+                    icon: Icon(right ? Icons.east : Icons.south),
+                  ),
+                  IconButton(
+                    key: const Key('family-years'),
+                    tooltip: 'Years',
+                    isSelected: view.years,
+                    onPressed: () =>
+                        onChanged(view.copyWith(years: !view.years)),
+                    icon: const Icon(Icons.calendar_month),
+                  ),
+                  if (view.focus case final focus?) ...[
+                    InputChip(
+                      key: const Key('family-focus'),
+                      avatar: const Icon(
+                        Icons.center_focus_strong,
+                        size: kIconSmall,
+                      ),
+                      label: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 120),
+                        child: Text(
+                          titleOf(focus),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      onDeleted: () =>
+                          onChanged(view.copyWith(focus: () => null)),
+                      deleteButtonTooltipMessage: 'Whole tree',
+                    ),
+                    stepper(
+                      'family-up',
+                      Icons.north,
+                      view.up,
+                      depths.up,
+                      (n) => onChanged(view.copyWith(up: n)),
+                    ),
+                    stepper(
+                      'family-down',
+                      Icons.south,
+                      view.down,
+                      depths.down,
+                      (n) => onChanged(view.copyWith(down: n)),
+                    ),
+                  ],
+                  if (onHome != null)
+                    IconButton(
+                      key: const Key('family-home'),
+                      tooltip: 'Home person',
+                      onPressed: onHome,
+                      icon: const Icon(Icons.home_outlined),
+                    ),
+                  if (onBack != null)
+                    IconButton(
+                      key: const Key('family-back'),
+                      tooltip: 'Back',
+                      onPressed: onBack,
+                      icon: const Icon(Icons.undo),
+                    ),
+                  if (view.path.isNotEmpty)
+                    InputChip(
+                      key: const Key('family-path'),
+                      avatar: const Icon(Icons.route, size: kIconSmall),
+                      label: Text(
+                        '${view.path.length} ${view.path.length == 1 ? 'step' : 'steps'}',
+                      ),
+                      onPressed: onPath,
+                      onDeleted: () => onChanged(
+                        view.copyWith(path: const [], pathFrom: () => null),
+                      ),
+                      deleteButtonTooltipMessage: 'Clear path',
+                    ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            key: const Key('family-filters'),
+            tooltip: 'Filters',
+            isSelected: active > 0,
+            onPressed: onFilters,
+            icon: Badge(
+              isLabelVisible: active > 0,
+              label: Text('$active'),
+              child: const Icon(Icons.filter_list),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The family tree's filter sheet: side (one per parent of [owner]),
+/// surname, unsure, and a birth-year window.
+Future<void> showFamilyFilters(
+  BuildContext context, {
+  required FamilyTreeData data,
+  required String owner,
+  required FamilyFilter filter,
+  required ValueChanged<FamilyFilter> onChanged,
+}) => showAppSheet<void>(
+  context,
+  isScrollControlled: true,
+  builder: (context) => FamilyFilterSheet(
+    data: data,
+    owner: owner,
+    filter: filter,
+    onChanged: onChanged,
+  ),
+);
+
+class FamilyFilterSheet extends StatefulWidget {
+  const FamilyFilterSheet({
+    super.key,
+    required this.data,
+    required this.owner,
+    required this.filter,
+    required this.onChanged,
+  });
+
+  final FamilyTreeData data;
+
+  /// Whose sides the Side chips name.
+  final String owner;
+  final FamilyFilter filter;
+  final ValueChanged<FamilyFilter> onChanged;
+
+  @override
+  State<FamilyFilterSheet> createState() => _FamilyFilterSheetState();
+}
+
+class _FamilyFilterSheetState extends State<FamilyFilterSheet> {
+  late FamilyFilter filter = widget.filter;
+  late final sides = familySides(widget.data, widget.owner);
+  late final surnames = familySurnames(widget.data);
+  late final years = familyBornYears(widget.data).values.toList()..sort();
+
+  void set(FamilyFilter next) {
+    setState(() => filter = next);
+    widget.onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget section(String text) => Padding(
+      padding: const EdgeInsets.only(top: kSpace16, bottom: kSpace8),
+      child: Text(text, style: theme.textTheme.titleSmall),
+    );
+    final first = years.isEmpty ? 0 : years.first,
+        last = years.isEmpty ? 0 : years.last;
+    return AppSheet(
+      title: 'Filters',
+      subtitle: 'Others fade but keep their place.',
+      trailing: filter.isEmpty
+          ? null
+          : TextButton(
+              key: const Key('family-filters-reset'),
+              onPressed: () => set(const FamilyFilter()),
+              child: const Text('Reset'),
+            ),
+      children: [
+        if (sides.isNotEmpty) ...[
+          section('Side'),
+          Wrap(
+            spacing: kSpace8,
+            runSpacing: kSpace8,
+            children: [
+              for (final parent in sides.keys)
+                LibraryFilterChip(
+                  key: ValueKey('family-side-$parent'),
+                  label: widget.data.titles[parent] ?? parent,
+                  count: sides[parent]!.length,
+                  selected: filter.side == parent,
+                  onSelected: (on) =>
+                      set(filter.copyWith(side: () => on ? parent : null)),
+                ),
+            ],
+          ),
+        ],
+        if (surnames.isNotEmpty) ...[
+          section('Surname'),
+          Wrap(
+            spacing: kSpace8,
+            runSpacing: kSpace8,
+            children: [
+              for (final s in surnames)
+                LibraryFilterChip(
+                  key: ValueKey('family-surname-${s.key}'),
+                  label: s.label,
+                  count: s.count,
+                  selected: filter.surname == s.key,
+                  onSelected: (on) =>
+                      set(filter.copyWith(surname: () => on ? s.key : null)),
+                ),
+            ],
+          ),
+        ],
+        if (widget.data.unsure.isNotEmpty) ...[
+          section('Unsure'),
+          LibraryFilterChip(
+            key: const Key('family-unsure'),
+            label: 'Show unsure people',
+            count: widget.data.unsure.length,
+            selected: filter.showUnsure,
+            onSelected: (on) => set(filter.copyWith(showUnsure: on)),
+          ),
+        ],
+        if (last > first) ...[
+          section('Born'),
+          Text(
+            '${filter.fromYear ?? first} – ${filter.toYear ?? last}',
+            key: const Key('family-years-label'),
+            style: theme.textTheme.bodyMedium,
+          ),
+          RangeSlider(
+            key: const Key('family-years-window'),
+            min: first.toDouble(),
+            max: last.toDouble(),
+            divisions: last - first,
+            values: RangeValues(
+              (filter.fromYear ?? first).clamp(first, last).toDouble(),
+              (filter.toYear ?? last).clamp(first, last).toDouble(),
+            ),
+            onChanged: (r) => set(
+              filter.copyWith(
+                fromYear: () =>
+                    r.start.round() <= first ? null : r.start.round(),
+                toYear: () => r.end.round() >= last ? null : r.end.round(),
+              ),
+            ),
+          ),
+          Text(
+            'People without a birth year stay visible.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Words for a path step.
+String familyRelationLabel(String relation) => switch (relation) {
+  'parent' => 'Parent',
+  'child' => 'Child',
+  'partner' => 'Partner',
+  _ => relation,
+};
+
+/// "How are we related?": each step from [from] to the last person.
+Future<void> showFamilyPath(
+  BuildContext context, {
+  required String from,
+  required List<FamilyStep> path,
+  required String Function(String id) titleOf,
+}) => showAppSheet<void>(
+  context,
+  builder: (context) => AppSheet(
+    title: 'How are we related?',
+    subtitle: path.isEmpty
+        ? 'No family link found.'
+        : '${titleOf(from)} to ${titleOf(path.last.id)}: ${path.length} ${path.length == 1 ? 'step' : 'steps'}',
+    children: [
+      ListTile(
+        key: const Key('family-path-start'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.person_outline),
+        title: Text(titleOf(from)),
+      ),
+      for (final (i, step) in path.indexed)
+        ListTile(
+          key: ValueKey('family-path-${step.id}'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.subdirectory_arrow_right),
+          title: Text(titleOf(step.id)),
+          subtitle: Text(
+            '${familyRelationLabel(step.relation)} of ${titleOf(i == 0 ? from : path[i - 1].id)}',
+          ),
+        ),
+    ],
+  ),
+);
+
+/// The focus person's card outline: the primary colour, 2 px.
+ShapeBorder familyFocusOutline(BuildContext context) => RoundedRectangleBorder(
+  borderRadius: BorderRadius.circular(kRadiusMedium),
+  side: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+);
+
+/// A family tree board as Family tree draws it: pinned to a person, only
+/// person cards and connector points.
+bool isFamilyBoard(Board board) =>
+    board.scopeEntity != null &&
+    board.cards.any((c) => c.type == 'person') &&
+    board.cards.every((c) => c.type == 'person' || c.type == 'point');

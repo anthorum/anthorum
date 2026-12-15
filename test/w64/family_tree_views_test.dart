@@ -1,0 +1,313 @@
+// frame: w64_family_tree_right
+// frame: w64_family_tree_years
+// frame: w64_family_tree_focus
+// frame: w64_family_filters
+// frame: w64_family_card_menu
+// frame: w64_family_path
+//
+// The family tree's views (FV.2) on a phone, from a made-up family: oldest
+// on the left, by birth year, focus on one person (hourglass), the filter
+// sheet, the long-press menu and "How are we related?". With RENDER_DIR set
+// it also saves PNGs and the card rects (for the frames, see
+// design/figcraft/family_frames.py):
+//
+//   RENDER_DIR=/tmp/render flutter test test/w64/family_tree_views_test.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tylog/widgets/constants.dart';
+import 'package:tylog/widgets/entity_header.dart';
+import 'package:tylog/widgets/whiteboard.dart';
+import 'package:tylog_core/tylog_core.dart';
+
+import '../design/support/frame_digest.dart';
+import '../design/support/screen_compare.dart';
+import '../support/temp_dir.dart';
+
+const _partners = {
+  'kate': ['[[max|Max Moss]] married 2008, divorced 2015', '[[leo|Leo Park]] married 2018'],
+};
+
+/// (id, name, born, parents, spouse)
+const _people = [
+  ('may', 'Hart May', '1931', <String>[], null),
+  ('rose', 'Hart Rose', '1956', ['may'], 'bob'),
+  ('bob', 'Hart Bob', '1954', <String>[], 'rose'),
+  ('paul', 'Hart Paul', '1959', ['may'], 'iris'),
+  ('iris', 'Hart Iris', '1961', <String>[], 'paul'),
+  ('john', 'Reed John', '1950', <String>[], 'jane'),
+  ('jane', 'Reed Jane', '1952', <String>[], 'john'),
+  ('ann', 'Reed Ann', '1982', ['rose', 'bob'], 'tom'),
+  ('tom', 'Reed Tom', '1980', ['john', 'jane'], 'ann'),
+  ('kate', 'Park Kate', '1984', ['john', 'jane'], null),
+  ('max', 'Moss Max', '1983', <String>[], null),
+  ('lily', 'Moss Lily', '2010', ['kate', 'max'], null),
+  ('leo', 'Park Leo', '', <String>[], null),
+  ('mia', 'Park Mia', '2019', ['kate', 'leo'], null),
+  ('sam', 'Hart Sam', '1988', ['paul', 'iris'], null),
+  ('gus', 'Hart Gus', '1991', ['paul', 'iris'], null),
+];
+
+String _link(String id) => '[[$id|${_people.firstWhere((p) => p.$1 == id).$2}]]';
+
+NoteRef _note((String, String, String, List<String>, String?) p) => NoteRef(
+  id: p.$1,
+  path: 'people/${p.$1}.typ',
+  title: p.$2,
+  kind: 'person',
+  outgoingLinks: const [],
+  tags: p.$1 == 'leo' ? const [familyUnsureTag] : const [],
+  properties: {
+    if (p.$3.isNotEmpty) 'born': p.$3,
+    if (p.$4.isNotEmpty) 'parents': p.$4.map(_link).join(', '),
+    if (p.$5 case final spouse?) 'spouse': _link(spouse),
+    'partners': ?_partners[p.$1],
+  },
+);
+
+Map<String, Object?> _spec(String frame, Brightness brightness) =>
+    (jsonDecode(File('design/figcraft/specs/${frame}_${brightness.name}.json').readAsStringSync()) as Map)
+        .cast<String, Object?>();
+
+Map<String, Object?> _entry(String frame) =>
+    (((jsonDecode(File('design/screens.json').readAsStringSync()) as Map)['frames'] as Map)[frame] as Map)
+        .cast<String, Object?>();
+
+Set<String> _list(String frame, String key) => ((_entry(frame)[key] as List?) ?? const []).cast<String>().toSet();
+
+Future<void> _loadFonts() async {
+  final cache = '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts';
+  Future<ByteData> bytes(String name) async => ByteData.sublistView(File('$cache/$name').readAsBytesSync());
+  await (FontLoader('Roboto')
+        ..addFont(bytes('Roboto-Regular.ttf'))
+        ..addFont(bytes('Roboto-Medium.ttf')))
+      .load();
+  await (FontLoader('MaterialIcons')..addFont(bytes('MaterialIcons-Regular.otf'))).load();
+}
+
+void main() {
+  final renderDir = Platform.environment['RENDER_DIR'];
+  late Directory dir;
+  late LocalVaultStorage storage;
+  late VaultIndex index;
+  final shot = GlobalKey();
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('family-views');
+    storage = LocalVaultStorage(dir);
+    Directory('${dir.path}/people').createSync();
+    for (final p in _people) {
+      File('${dir.path}/people/${p.$1}.typ').writeAsStringSync(
+        '#import "/_system/tylog.typ" as tylog\n'
+        '#show: tylog.note.with(id: "${p.$1}", title: "${p.$2}", kind: "person")\n\n'
+        'Born ${p.$3}\n',
+      );
+    }
+    final notes = [for (final p in _people) _note(p)];
+    index = VaultIndex(notesByPath: {for (final n in notes) n.path: n}, backlinksByTarget: const {});
+  });
+  tearDown(() => deleteTempDir(dir));
+
+  Future<Board> draw(WidgetTester tester) async => (await tester.runAsync(
+    () => createFamilyTreeBoard(
+      FamilyTreeHost(storage: storage, index: index, onOpenBoard: (_, _) {}),
+      index.notes.firstWhere((n) => n.id == 'ann'),
+    ),
+  ))!;
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  Future<void> open(WidgetTester tester, Brightness brightness) async {
+    final board = await draw(tester);
+    if (renderDir != null) await tester.runAsync(_loadFonts);
+    tester.view.physicalSize = const Size(360, 776);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: shot,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: tyLogTheme(brightness),
+          home: Whiteboard(board: board, storage: storage, index: index),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Board shown(WidgetTester tester) {
+    final state = tester.state(find.byType(Whiteboard));
+    return (state as dynamic).board as Board;
+  }
+
+  Future<void> save(WidgetTester tester, String name) async {
+    if (renderDir == null) return;
+    await tester.runAsync(() async {
+      final boundary = shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      Directory(renderDir).createSync(recursive: true);
+      File('$renderDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+    });
+    final board = shown(tester);
+    final viewer = tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    final m = viewer.transformationController!.value;
+    final canvas = tester.getRect(find.byType(InteractiveViewer));
+    File('$renderDir/$name.json').writeAsStringSync(
+      jsonEncode({
+        'board': board.toJson(),
+        'titles': {for (final p in _people) p.$1: p.$2},
+        'zoom': m.storage[0],
+        'tx': m.storage[12] - 50000 * m.storage[0] + canvas.left,
+        'ty': m.storage[13] - 50000 * m.storage[0] + canvas.top,
+        'canvas': [canvas.left, canvas.top, canvas.width, canvas.height],
+      }),
+    );
+  }
+
+  void compare(WidgetTester tester, String frame, Brightness brightness) {
+    final result = compareScreen(
+      tester,
+      frameDigest(_spec(frame, brightness)),
+      brightness: brightness,
+      knownDrift: _list(frame, 'knownDrift'),
+      unordered: _list(frame, 'unordered'),
+    );
+    expect(result.ok, isTrue, reason: result.toString());
+  }
+
+  Rect card(WidgetTester tester, String id) => tester.getRect(find.byKey(ValueKey('board-card-$id')));
+
+  Future<void> zoomTo(WidgetTester tester, double zoom, Offset scene) async {
+    final viewer = tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    viewer.transformationController!.value = Matrix4.identity()
+      ..translateByDouble(-(scene.dx + 50000) * zoom, -(scene.dy + 50000) * zoom, 0, 1)
+      ..scaleByDouble(zoom, zoom, zoom, 1);
+    await settle(tester);
+  }
+
+  testWidgets('a drawn view is never saved; the default view comes back', (tester) async {
+    await open(tester, Brightness.light);
+    final path = boardPath('family-ann');
+    final before = (await tester.runAsync(() => storage.readText(path)))!;
+    await tester.tap(find.byKey(const Key('family-direction')));
+    await settle(tester);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
+    expect(await tester.runAsync(() => storage.readText(path)), before);
+    await tester.tap(find.byKey(const Key('family-direction')));
+    await settle(tester);
+    expect(card(tester, 'may').top, lessThan(card(tester, 'ann').top));
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('w64_family_tree_right ${brightness.name}: oldest on the left', (tester) async {
+      await open(tester, brightness);
+      await tester.tap(find.byKey(const Key('family-direction')));
+      await settle(tester);
+      await save(tester, 'family_tree_right_${brightness.name}');
+      expect(card(tester, 'may').left, lessThan(card(tester, 'rose').left));
+      expect(card(tester, 'rose').left, lessThan(card(tester, 'ann').left));
+      expect(card(tester, 'ann').left, lessThan(card(tester, 'lily').left));
+      expect(card(tester, 'ann').left, card(tester, 'tom').left);
+      final view = tester.getRect(find.byType(InteractiveViewer));
+      for (final id in ['may', 'gus', 'mia']) {
+        expect(view.contains(card(tester, id).center), isTrue, reason: id);
+      }
+      compare(tester, 'w64_family_tree_right', brightness);
+    });
+
+    testWidgets('w64_family_tree_years ${brightness.name}: by birth year, with a ruler', (tester) async {
+      await open(tester, brightness);
+      await tester.tap(find.byKey(const Key('family-direction')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('family-years')));
+      await settle(tester);
+      final b = shown(tester);
+      BoardCard c(String id) => b.cards.singleWhere((x) => x.id == id);
+      // Sam (1988) before Gus (1991); Lily (2010) before Mia (2019).
+      expect(c('sam').x, lessThan(c('gus').x));
+      expect(c('lily').x, lessThan(c('mia').x));
+      await zoomTo(tester, 0.5, Offset(c('ann').x - 260.0, c('ann').y - 360.0));
+      await save(tester, 'family_tree_years_${brightness.name}');
+      expect(find.byKey(const ValueKey('board-year-1980')), findsOneWidget);
+      expect(find.text('Reed Ann'), findsOneWidget);
+      compare(tester, 'w64_family_tree_years', brightness);
+    });
+
+    testWidgets('w64_family_tree_focus ${brightness.name}: an hourglass around one person', (tester) async {
+      await open(tester, brightness);
+      await tester.tap(find.byKey(const Key('family-home')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('family-up')));
+      await settle(tester);
+      await tester.tap(find.text('1').last);
+      await settle(tester);
+      final ids = shown(tester).cards.where((c) => c.type == 'person').map((c) => c.id).toSet();
+      // Ann, Tom, her parents; Tom's parents are not Ann's ancestors.
+      expect(ids, {'ann', 'tom', 'rose', 'bob'});
+      expect(shown(tester).cards.singleWhere((c) => c.id == 'ann').extra['focus'], isTrue);
+      expect(find.byKey(const Key('family-focus')), findsOneWidget);
+      expect(find.byKey(const Key('family-back')), findsOneWidget);
+      await save(tester, 'family_tree_focus_${brightness.name}');
+      compare(tester, 'w64_family_tree_focus', brightness);
+    });
+
+    testWidgets('w64_family_filters ${brightness.name}: side, surname, unsure, years', (tester) async {
+      await open(tester, brightness);
+      await tester.tap(find.byKey(const Key('family-filters')));
+      await settle(tester);
+      expect(find.text('Filters'), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('family-surname-${familySurnameKey('Hart')}')));
+      await settle(tester);
+      await save(tester, 'family_filters_${brightness.name}');
+      compare(tester, 'w64_family_filters', brightness);
+      // Not a Hart: faded in place.
+      final b = shown(tester);
+      expect(b.cards.singleWhere((c) => c.id == 'tom').extra['faded'], isTrue);
+      expect(b.cards.singleWhere((c) => c.id == 'rose').extra.containsKey('faded'), isFalse);
+    });
+
+    testWidgets('w64_family_card_menu ${brightness.name}: long-press a card', (tester) async {
+      await open(tester, brightness);
+      await zoomTo(tester, 0.8, const Offset(500, 100));
+      final b = shown(tester);
+      final kate = b.cards.singleWhere((c) => c.id == 'kate');
+      await zoomTo(tester, 0.8, Offset(kate.x - 100.0, kate.y - 200.0));
+      await tester.longPress(find.byKey(const ValueKey('board-card-kate')));
+      await settle(tester);
+      expect(find.byKey(const Key('family-menu-focus')), findsOneWidget);
+      await save(tester, 'family_card_menu_${brightness.name}');
+      compare(tester, 'w64_family_card_menu', brightness);
+    });
+
+    testWidgets('w64_family_path ${brightness.name}: how Kate is related to Ann', (tester) async {
+      await open(tester, brightness);
+      final kate = shown(tester).cards.singleWhere((c) => c.id == 'kate');
+      await zoomTo(tester, 0.8, Offset(kate.x - 100.0, kate.y - 200.0));
+      await tester.longPress(find.byKey(const ValueKey('board-card-kate')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('family-menu-path')));
+      await settle(tester);
+      expect(find.text('How are we related?'), findsOneWidget);
+      expect(find.text('Partner of Reed Ann'), findsOneWidget);
+      expect(find.text('Child of Reed Jane'), findsOneWidget);
+      await save(tester, 'family_path_${brightness.name}');
+      compare(tester, 'w64_family_path', brightness);
+      final b = shown(tester);
+      expect(b.cards.singleWhere((c) => c.id == 'may').extra['faded'], isTrue);
+      expect(b.cards.singleWhere((c) => c.id == 'jane').extra.containsKey('faded'), isFalse);
+    });
+  }
+}

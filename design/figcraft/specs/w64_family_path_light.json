@@ -1,0 +1,472 @@
+{
+ "name": "Family tree relationship path · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
+ "slot": 58,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Reed Ann family tree",
+   "actions": [
+    "add",
+    "crop_square",
+    "share",
+    "print",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Family toolbar",
+   "h": "tap",
+   "w": "fill",
+   "cross": "center",
+   "gap": 0,
+   "pad": [
+    0,
+    "s8"
+   ],
+   "c": [
+    {
+     "t": "iconbtn",
+     "v": "south"
+    },
+    {
+     "t": "iconbtn",
+     "v": "calendar_month"
+    },
+    {
+     "t": "iconbtn",
+     "v": "home"
+    },
+    {
+     "t": "row",
+     "name": "Chip",
+     "h": 32,
+     "radius": "small",
+     "pad": [
+      0,
+      "s8"
+     ],
+     "gap": "s4",
+     "cross": "center",
+     "border": "outlineVariant",
+     "c": [
+      {
+       "t": "icon",
+       "v": "route",
+       "size": "dense",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "text",
+       "v": "3 steps",
+       "style": "labelLarge",
+       "color": "onSurfaceVariant",
+       "w": "hug",
+       "name": "Label"
+      },
+      {
+       "t": "icon",
+       "v": "close",
+       "size": "dense",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "iconbtn",
+     "v": "filter_list"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Canvas",
+   "bg": "surface",
+   "h": 664,
+   "clip": true,
+   "c": [
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17846,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17872,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17849,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17846,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 3,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17849,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17623,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17599,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17619,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17580,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 20,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17619,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 20,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17599,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17777,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17754,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17714,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17799,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 45,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17799,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 40,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17754,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17760,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17737,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17738,
+      -17798
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17714,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17690,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17690,
+      -17798
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17724,
+      -17881
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17623,
+      -17864
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17825,
+      -17864
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 101,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17825,
+      -17864
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 101,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17724,
+      -17864
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "How are we related?",
+      "sub": "Reed Ann to Park Kate: 3 steps",
+      "gap": 0,
+      "c": [
+       {
+        "t": "tile",
+        "lead": "person_outline",
+        "title": "Reed Ann",
+        "name": "Step/Reed Ann"
+       },
+       {
+        "t": "tile",
+        "lead": "subdirectory_arrow_right",
+        "title": "Reed Tom",
+        "sub": "Partner of Reed Ann",
+        "name": "Step/Reed Tom"
+       },
+       {
+        "t": "tile",
+        "lead": "subdirectory_arrow_right",
+        "title": "Reed Jane",
+        "sub": "Parent of Reed Tom",
+        "name": "Step/Reed Jane"
+       },
+       {
+        "t": "tile",
+        "lead": "subdirectory_arrow_right",
+        "title": "Park Kate",
+        "sub": "Child of Reed Jane",
+        "name": "Step/Park Kate"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
