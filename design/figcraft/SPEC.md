@@ -11,6 +11,7 @@ Offline (anyone):
 uv run --no-project python design/figcraft/build.py check [spec.json ...]
 uv run --no-project python design/figcraft/build.py dryrun
 uv run --no-project python design/figcraft/contrast.py
+uv run --no-project python design/figcraft/build.py audit [--queue|--check]
 ```
 
 `check` expands every spec and reports unknown pages, icons, sizes, link targets, colours that are not palette
@@ -21,12 +22,28 @@ Live (run only by the session owner, FigCraft must run with its control channel,
 
 ```
 uv run --no-project python design/figcraft/build.py screen design/figcraft/specs/x.json [--png out.png]
-uv run --no-project python design/figcraft/build.py all
+uv run --no-project python design/figcraft/build.py all [--save]
 ```
+
+## The one FigCraft file
+
+`design/figcraft/tylog-screens.figcraft` on main is the only FigCraft file of the app's screens. The specs are the
+source; the file is built from them and is never edited or saved by hand, from a worktree or as a copy elsewhere.
+
+- Every frame carries a stamp of its spec and the tokens (plugin data `tylog.spec`).
+- `build.py audit` (offline) lists the frames the saved file lacks, has unstamped or has from an older spec.
+  `audit --queue` writes that list to `design/figcraft/rebuild-queue.txt`; CI runs `audit --check`
+  (`tool/test_figcraft_audit.py`) and fails while the queue does not match the file.
+- A change to a spec or to the tokens therefore commits the spec plus the updated queue, nothing else.
+- `build.py all --save` (Mac, FigCraft running, after `git pull` on main) builds every spec into a scratch document,
+  saves it over the canonical file and empties the queue. Commit the file and the queue together.
+
+To look at the screens, open the canonical file from an up-to-date main checkout.
 
 `all` builds a NEW scratch document ("TyLog Screens") with the `TyLog` variable collection (modes Light, Dark;
 Light is the default), the 15 text styles, number collections Spacing, Radius, Icon and Size, the pages, a
-Foundations page and every spec. It never saves or publishes, and re-activates the previous document.
+Foundations page and every spec. Without `--save` it never saves or publishes; with `--save` it saves the scratch
+document over the canonical file (only when every spec built). Either way it re-activates the previous document.
 
 ## Screen
 
