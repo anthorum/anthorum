@@ -25,7 +25,7 @@ understands the language itself.
 | Outline (headings) | yes | yes | |
 | Go to definition / references of Typst symbols | yes | definition yes; references, rename LSP.9 | |
 | Formatting (typstyle) | yes | no | LSP.8 |
-| Live preview in browser | yes | no | LSP.5 |
+| Live preview in browser | yes | yes, `tylog preview` and `tylog.preview` with click-to-source | |
 | Preview in the terminal | no | text, `tylog show` | images LSP.6 |
 | Export PDF/SVG/PNG/HTML | yes | PDF, `tylog export` (needs `typst`) | LSP.7 |
 | Lint, test, coverage, profiling | yes | no | not planned |
@@ -82,7 +82,7 @@ Phase 2, the engine: Typst inside `tylog lsp`
   Windows)
 
 Phase 3, preview and output
-- [ ] LSP.5 `tylog preview`: live SVG pages in the browser, click a page to
+- [x] LSP.5 `tylog preview`: live SVG pages in the browser, click a page to
   jump to the source and back (`typst-ide` jump)
 - [ ] LSP.6 preview in the terminal: pages as images (kitty / sixel), text
   view (`tylog show`) where images are not supported

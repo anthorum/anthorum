@@ -606,8 +606,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 }
 
-/// One live frame's page outline and its signature, found in an isolate.
-/// Top level so the isolate's closure captures only the frame.
+// Image work on another isolate. These stay top-level: a closure made inside a
+// State method can carry the State with it, and Isolate.run then throws
+// "object is unsendable".
+
+/// One live frame's page outline and its signature.
 Future<(Quad, Float32List)?> _detectInFrame(GrayFrame frame, Quad? previous) =>
     Isolate.run(() {
       final quad = detectPage(
@@ -719,8 +722,14 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
       _filter = true;
       _preview = null;
     });
-    final bytes = await _blackAndWhitePreview(image, quad);
-    if (mounted && _filter) setState(() => _preview = bytes);
+    try {
+      final bytes = await _blackAndWhitePreview(image, quad);
+      if (mounted && _filter) setState(() => _preview = bytes);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _filter = false);
+      showSnack(context, 'Could not make the black-and-white view: $error');
+    }
   }
 
   /// Hands the page back at once; flattening and encoding (seconds on a

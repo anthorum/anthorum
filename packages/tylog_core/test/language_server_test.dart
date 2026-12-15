@@ -223,7 +223,7 @@ void main() {
     final done = serveLanguageServer(
       input.stream,
       IOSink(output.sink),
-      create: (n) =>
+      create: (n, _) =>
           TylogLanguageServer(notify: n, startEngine: (_) async => null),
     );
     void send(Map<String, Object?> message) {
@@ -293,6 +293,93 @@ void main() {
     expect((code['contents'] as Map)['value'], '```typst\n1 + 1\n```');
     await withEngine.dispose();
     expect(engine.closed, isTrue);
+  });
+
+  test('quick fixes come from the vault heal detectors', () async {
+    const body =
+        'See #tylog.ref-note("LIGHTING")[light] and '
+        '#tylog.ref-note("Brand New Topic")[new].';
+    await server.handle('textDocument/didOpen', {
+      'textDocument': {
+        'uri': uri('notes/fix.typ'),
+        'text': _note('fix', 'Fix', body),
+      },
+    });
+    Future<List<Map>> actions(int from, int to) async =>
+        (await server.handle('textDocument/codeAction', {
+                  'textDocument': {'uri': uri('notes/fix.typ')},
+                  'range': {
+                    'start': {'line': 2, 'character': from},
+                    'end': {'line': 2, 'character': to},
+                  },
+                  'context': {'diagnostics': <Object?>[]},
+                })
+                as List)
+            .cast<Map>();
+
+    final caseFix = (await actions(10, 10)).single;
+    expect(caseFix['title'], 'Heal: fix the letter case of the link');
+    expect(caseFix['isPreferred'], isTrue);
+    final change =
+        ((caseFix['edit'] as Map)['documentChanges'] as List).single as Map;
+    expect((change['textDocument'] as Map)['uri'], uri('notes/fix.typ'));
+    expect(
+      ((change['edits'] as List).single as Map)['newText'],
+      contains('lighting'),
+    );
+
+    final create = (await actions(50, 50)).single;
+    expect(create['title'], 'Heal: create the note "Brand New Topic"');
+    final steps = (create['edit'] as Map)['documentChanges'] as List;
+    expect((steps.first as Map)['kind'], 'create');
+    expect(
+      (((steps.last as Map)['edits'] as List).single as Map)['newText'],
+      contains('title: "Brand New Topic"'),
+    );
+
+    // No dead link under the cursor, no quick fix.
+    expect(await actions(0, 2), isEmpty);
+  });
+
+  test('tylog.preview opens the browser and jumps the editor', () async {
+    final requests = <(String, Map<String, Object?>)>[];
+    final withEngine = TylogLanguageServer(
+      notify: (_, _) {},
+      requestClient: (m, p) => requests.add((m, p)),
+      startEngine: (_) async => _FakeEngine(),
+      checkDelay: Duration.zero,
+    );
+    addTearDown(withEngine.dispose);
+    await withEngine.handle('initialize', {'rootUri': root.uri.toString()});
+    expect(
+      ((await withEngine.handle('initialize', {'rootUri': root.uri.toString()})
+              as Map)['capabilities']
+          as Map)['executeCommandProvider'],
+      {
+        'commands': ['tylog.preview'],
+      },
+    );
+    final result =
+        await withEngine.handle('workspace/executeCommand', {
+              'command': 'tylog.preview',
+              'arguments': [uri('notes/today.typ')],
+            })
+            as Map;
+    final url = result['url'] as String;
+    expect(url, startsWith('http://127.0.0.1:'));
+    expect(requests.single.$1, 'window/showDocument');
+    expect(requests.single.$2, {'uri': url, 'external': true});
+
+    final client = HttpClient();
+    addTearDown(client.close);
+    final post = await client.postUrl(Uri.parse(url).resolve('/jump'));
+    post.write('{"page": 1, "x": 10, "y": 10}');
+    await (await post.close()).drain<void>();
+    expect(requests.last.$2['uri'], uri('notes/today.typ'));
+    expect(requests.last.$2['selection'], {
+      'start': {'line': 2, 'character': 5},
+      'end': {'line': 2, 'character': 5},
+    });
   });
 
   test('real tylog-engine, when TYLOG_ENGINE points at one', () async {
@@ -373,6 +460,7 @@ class _FakeEngine implements TypstEngine {
         ],
       },
       'hover' => {'text': '1 + 1', 'code': true},
+      'jump' => {'path': request['path'], 'line': 2, 'character': 5},
       _ => null,
     };
   }

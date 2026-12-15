@@ -14,10 +14,18 @@ typedef ReviewResolve =
 /// The review of one document (RT.4): the reader's own marks, then each
 /// reviewer's, with Resolve on every row (docs/sharing.md, Review back).
 class ReviewSheet extends StatefulWidget {
-  const ReviewSheet({super.key, required this.review, required this.onResolve});
+  const ReviewSheet({
+    super.key,
+    required this.review,
+    required this.onResolve,
+    this.onMakeTask,
+  });
 
   final DocumentReview review;
   final ReviewResolve onResolve;
+
+  /// Turns a mark into a task on today's page (RT.4b); hidden when null.
+  final ValueChanged<Annotation>? onMakeTask;
 
   /// "3 open · 1 resolved".
   static String summary(Iterable<Annotation> all) {
@@ -66,10 +74,21 @@ class _ReviewSheetState extends State<ReviewSheet> {
         title: '“${list[i].quote}”',
         subtitle: ReviewSheet.detail(list[i]),
         enabled: !list[i].resolved,
-        trailing: IconButton(
-          icon: Icon(list[i].resolved ? Icons.undo : Icons.check),
-          tooltip: list[i].resolved ? 'Reopen' : 'Resolve',
-          onPressed: () => _toggle(list, i, from),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.onMakeTask != null && !list[i].resolved)
+              IconButton(
+                icon: const Icon(Icons.add_task),
+                tooltip: 'Make task',
+                onPressed: () => widget.onMakeTask!(list[i]),
+              ),
+            IconButton(
+              icon: Icon(list[i].resolved ? Icons.undo : Icons.check),
+              tooltip: list[i].resolved ? 'Reopen' : 'Resolve',
+              onPressed: () => _toggle(list, i, from),
+            ),
+          ],
         ),
       ),
   ];
@@ -99,4 +118,12 @@ class _ReviewSheetState extends State<ReviewSheet> {
     }
     return folder.replaceFirst('from-', '');
   }
+}
+
+/// The text of a task made from [a] on the document titled [title].
+String reviewTaskText(Annotation a, String title) {
+  final comment = a.comment?.trim() ?? '';
+  return comment.isEmpty
+      ? 'Review “${a.quote}” ($title)'
+      : '$comment (“${a.quote}”, $title)';
 }

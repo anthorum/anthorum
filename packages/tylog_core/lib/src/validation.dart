@@ -61,6 +61,8 @@ Future<PkmsValidationReport> validatePkmsStorage(
     'chapter',
     'typst-file',
     'audio',
+    'scan',
+    'collection',
   };
   const taskStatuses = {'todo', 'doing', 'done', 'cancelled'};
   const priorities = {'low', 'normal', 'high', 'urgent'};
