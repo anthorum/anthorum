@@ -43,6 +43,11 @@ Future<dynamic> _mount(WidgetTester tester) async {
         'As @baddeley2000 found.\n\n$_padding\n\n= Memory models\n\nBody.',
       ),
     );
+    // Build PDF belongs to the Research extension (CX.3).
+    await storage.writeText(
+      '_system/settings/extensions.json',
+      '{"enabled": {"research": true}, "inferred": 1}',
+    );
     await storage.writeText(
       '_system/settings/typst-projects.json',
       '[{"root":"projects/thesis","main":"thesis/main.typ"}]',
@@ -85,6 +90,7 @@ Future<dynamic> _mount(WidgetTester tester) async {
   await tester.pumpAndSettle();
   final dynamic home = tester.state(find.byType(HomeScreen));
   home.workspace.vault = Vault.withStorage(storage);
+  home.workspace.enabledExtensions.value = {'research'};
   home.workspace.index = await tester.runAsync(() => scanVaultStorage(storage));
   home.workspace.notifyListeners();
   await tester.pump();
