@@ -138,116 +138,6 @@ int otsuThreshold(Uint8List gray) {
   return threshold;
 }
 
-Uint8List _boxBlur(Uint8List gray, int width, int height, int radius) {
-  final tmp = Uint8List(gray.length);
-  final out = Uint8List(gray.length);
-  for (var y = 0; y < height; y++) {
-    var sum = 0, count = 0;
-    final row = y * width;
-    for (var x = -radius; x < width; x++) {
-      final add = x + radius;
-      if (add < width) {
-        sum += gray[row + add];
-        count++;
-      }
-      final drop = x - radius - 1;
-      if (drop >= 0) {
-        sum -= gray[row + drop];
-        count--;
-      }
-      if (x >= 0) tmp[row + x] = sum ~/ count;
-    }
-  }
-  for (var x = 0; x < width; x++) {
-    var sum = 0, count = 0;
-    for (var y = -radius; y < height; y++) {
-      final add = y + radius;
-      if (add < height) {
-        sum += tmp[add * width + x];
-        count++;
-      }
-      final drop = y - radius - 1;
-      if (drop >= 0) {
-        sum -= tmp[drop * width + x];
-        count--;
-      }
-      if (y >= 0) out[y * width + x] = sum ~/ count;
-    }
-  }
-  return out;
-}
-
-/// Finds a sheet of paper in a small grey frame (about 320 px on the long
-/// side): the largest bright region after Otsu's threshold, its four extreme
-/// corners, accepted when the outline is convex, covers 15–98% of the frame
-/// and fills most of the region. Null when no clear page is in view.
-Quad? detectPage(Uint8List gray, int width, int height) {
-  if (gray.length != width * height || width < 8 || height < 8) return null;
-  final blurred = _boxBlur(gray, width, height, 2);
-  final threshold = otsuThreshold(blurred);
-  final labels = Int32List(gray.length);
-  final stack = <int>[];
-  var bestLabel = 0, bestSize = 0, label = 0;
-  for (var start = 0; start < blurred.length; start++) {
-    if (labels[start] != 0 || blurred[start] <= threshold) continue;
-    label++;
-    var size = 0;
-    stack.add(start);
-    labels[start] = label;
-    while (stack.isNotEmpty) {
-      final i = stack.removeLast();
-      size++;
-      final x = i % width, y = i ~/ width;
-      for (final n in [
-        if (x > 0) i - 1,
-        if (x < width - 1) i + 1,
-        if (y > 0) i - width,
-        if (y < height - 1) i + width,
-      ]) {
-        if (labels[n] == 0 && blurred[n] > threshold) {
-          labels[n] = label;
-          stack.add(n);
-        }
-      }
-    }
-    if (size > bestSize) {
-      bestSize = size;
-      bestLabel = label;
-    }
-  }
-  final frame = width * height;
-  if (bestSize < frame * 0.15 || bestSize > frame * 0.98) return null;
-  Pt? tl, tr, br, bl;
-  double minSum = double.infinity, maxSum = -double.infinity;
-  double minDiff = double.infinity, maxDiff = -double.infinity;
-  for (var i = 0; i < labels.length; i++) {
-    if (labels[i] != bestLabel) continue;
-    final x = (i % width).toDouble(), y = (i ~/ width).toDouble();
-    final sum = x + y, diff = x - y;
-    if (sum < minSum) {
-      minSum = sum;
-      tl = Pt(x, y);
-    }
-    if (sum > maxSum) {
-      maxSum = sum;
-      br = Pt(x, y);
-    }
-    if (diff > maxDiff) {
-      maxDiff = diff;
-      tr = Pt(x, y);
-    }
-    if (diff < minDiff) {
-      minDiff = diff;
-      bl = Pt(x, y);
-    }
-  }
-  final quad = Quad(tl!, tr!, br!, bl!);
-  if (!quad.isConvex) return null;
-  final fill = bestSize / quad.area;
-  if (fill < 0.85 || fill > 1.15) return null;
-  return quad;
-}
-
 /// The homography that maps [from] onto [to] (row-major 3x3, h33 = 1).
 List<double> homography(Quad from, Quad to) {
   final a = List.generate(8, (_) => List<double>.filled(9, 0));
@@ -331,9 +221,20 @@ Uint8List warpPage(
   return out;
 }
 
-/// A small grey copy of an RGBA image for [detectPage], plus its scale
-/// (small pixels -> full pixels).
-(Uint8List, int, int, double) grayPreview(
+/// A small copy of a photo for page detection: luma plus the two chroma
+/// planes (Cb, Cr), each small pixel the average of its block.
+class SmallFrame {
+  const SmallFrame(this.luma, this.cb, this.cr, this.width, this.height);
+  final Uint8List luma;
+  final Uint8List cb;
+  final Uint8List cr;
+  final int width;
+  final int height;
+}
+
+/// [SmallFrame] of an RGBA image, its long side about [longSide] px, plus
+/// its scale (small pixels -> full pixels).
+(SmallFrame, double) smallFrame(
   Uint8List rgba,
   int width,
   int height, {
@@ -343,15 +244,55 @@ Uint8List warpPage(
   final factor = scale < 1 ? 1.0 : scale;
   final w = math.max(1, (width / factor).floor());
   final h = math.max(1, (height / factor).floor());
-  final out = Uint8List(w * h);
+  final luma = Uint8List(w * h), cb = Uint8List(w * h), cr = Uint8List(w * h);
+  final sr = Int32List(w), sg = Int32List(w), sb = Int32List(w);
+  final counts = Int32List(w);
+  final step = factor.ceil();
   for (var y = 0; y < h; y++) {
-    final sy = math.min(height - 1, (y * factor).floor());
+    sr.fillRange(0, w, 0);
+    sg.fillRange(0, w, 0);
+    sb.fillRange(0, w, 0);
+    counts.fillRange(0, w, 0);
+    final y0 = (y * factor).floor();
+    final y1 = math.min(height, y0 + step);
+    for (var sy = y0; sy < y1; sy++) {
+      final row = sy * width;
+      for (var x = 0; x < w; x++) {
+        final x0 = (x * factor).floor();
+        final x1 = math.min(width, x0 + step);
+        var r = 0, g = 0, b = 0;
+        for (var sx = x0; sx < x1; sx++) {
+          final i = (row + sx) * 4;
+          r += rgba[i];
+          g += rgba[i + 1];
+          b += rgba[i + 2];
+        }
+        sr[x] += r;
+        sg[x] += g;
+        sb[x] += b;
+        counts[x] += x1 - x0;
+      }
+    }
     for (var x = 0; x < w; x++) {
-      final sx = math.min(width - 1, (x * factor).floor());
-      final i = (sy * width + sx) * 4;
-      out[y * w + x] =
-          (rgba[i] * 77 + rgba[i + 1] * 150 + rgba[i + 2] * 29) >> 8;
+      final n = math.max(1, counts[x]);
+      final r = sr[x] / n, g = sg[x] / n, b = sb[x] / n;
+      final yv = 0.299 * r + 0.587 * g + 0.114 * b;
+      final o = y * w + x;
+      luma[o] = yv.round().clamp(0, 255);
+      cb[o] = (128 + 0.564 * (b - yv)).round().clamp(0, 255);
+      cr[o] = (128 + 0.713 * (r - yv)).round().clamp(0, 255);
     }
   }
-  return (out, w, h, factor);
+  return (SmallFrame(luma, cb, cr, w, h), factor);
+}
+
+/// A small grey copy of an RGBA image, plus its scale.
+(Uint8List, int, int, double) grayPreview(
+  Uint8List rgba,
+  int width,
+  int height, {
+  int longSide = 320,
+}) {
+  final (frame, scale) = smallFrame(rgba, width, height, longSide: longSide);
+  return (frame.luma, frame.width, frame.height, scale);
 }
