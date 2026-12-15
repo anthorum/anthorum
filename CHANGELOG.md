@@ -15,6 +15,8 @@ their history is in the commit log and the GitHub release notes.
 - Boards and family trees: Print now asks for a layout: one page on A4, one page on A3, one page at full size (a poster that a print dialog scales to any paper), or the readable A4 pages as before.
 - macOS, Windows and Linux: Print saves the PDF with a save dialog, then offers Share (AirDrop, Mail, Messages, and Telegram when its share extension is on) on macOS and Windows. Phones keep the share sheet.
 
+- iPadOS 15: releases include `TyLog-ios15-unsigned.ipa` for iPads that stop at iPadOS 15 (iPad mini 4, iPad Air 2). It is built with Xcode 16.4, installs next to an older TyLog as "TyLog 15", and the release fails if any part of it needs a newer iOS (docs/ios-legacy.md).
+
 ### Changed
 
 - Windows and Linux: TyLog keeps running in the background like on macOS. Closing the window hides it to the tray (Windows notification area; Linux trays such as Xfce's status tray), so sync, the vault watcher and AI processing go on; click the icon to bring the window back, or right-click it for Open TyLog and Quit TyLog. On Linux desktops with no tray (GNOME, Wayland), closing still quits. Linux now runs one copy per session: a second start brings the running window forward.
