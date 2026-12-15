@@ -321,7 +321,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('More offers Build PDF, draft or final, only in a project', (
+  testWidgets('More offers the Document, then Build PDF, only in a project', (
     tester,
   ) async {
     final home = await _mount(tester);
@@ -337,7 +337,7 @@ void main() {
     await tester.tap(find.text('More').last);
     await tester.pumpAndSettle();
     expect(find.text('Share as PDF'), findsOneWidget);
-    expect(find.text('Build PDF'), findsNothing);
+    expect(find.text('Document'), findsNothing);
     // The More sheet can reach the top of the screen; close it directly.
     Navigator.of(tester.element(find.text('Share as PDF'))).pop();
     await tester.pumpAndSettle();
@@ -349,11 +349,11 @@ void main() {
     );
     await settle();
     // The project loads with real IO after the chapter opens; until it has,
-    // the menu has no Build PDF.
+    // the menu has no Document.
     for (var i = 0; ; i++) {
       await tester.tap(find.text('More').last);
       await tester.pumpAndSettle();
-      if (find.text('Build PDF').evaluate().isNotEmpty || i == 100) break;
+      if (find.text('Document').evaluate().isNotEmpty || i == 100) break;
       // The More sheet can reach the top of the screen; close it directly.
       Navigator.of(tester.element(find.text('Share as PDF'))).pop();
       await tester.pumpAndSettle();
@@ -361,6 +361,13 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
     }
+    await tester.tap(find.text('Document'));
+    // The sheet reads the project's files and daily pages with real IO.
+    for (var i = 0; i < 100 && find.text('Chapters').evaluate().isEmpty; i++) {
+      await settle();
+    }
+    expect(find.text('Chapters'), findsOneWidget);
+    expect(find.text('Inbox'), findsOneWidget);
     await tester.tap(find.text('Build PDF'));
     await settle();
     expect(find.text('Draft'), findsOneWidget);

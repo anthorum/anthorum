@@ -26,6 +26,7 @@ The live tracker is `docs/plans/activity-plan.md` (Wave 33 at the bottom: articl
 
 ## Engineering rules
 
+- Self-healing: a new heal detector gets a fixture test of the real breakage first, then an entry in `detectorTier` and `detectorLevel` (source, vault or compile); `heal_levels_test.dart` enforces both. Editor requests run source and vault levels only.
 - Keep transient shell and graph status in overlays; use AnimatedSize only for docks that reserve space, and settle animations before tapping them.
 - Default Flutter-test startup suppresses database and updater side effects; injected fixture vaults are supported.
 - Keep macOS unsandboxed until persistent security-scoped bookmarks support folder access; App Store delivery needs that work.

@@ -7,14 +7,21 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Editors: `tylog lsp` commands `tylog.today`, `tylog.newNote`, `tylog.heal` (all sure fixes in a file at once) and `tylog.export` (PDF), with the app's command names (docs/editors.md).
+- `tylog lsp --syntax-only` for weak machines (no Typst engine, vault features only); the engine reads fonts from `--font-path`, the vault's `_system/fonts`, and can leave system fonts out (`--no-system-fonts`) for the same output everywhere.
+- Editors: dead links offer quick fixes from TyLog's self-healing (the same fixes as `tylog heal`): fix the letter case, point to the renamed note, create the missing note, and more.
+- Live preview: `tylog preview <file.typ>` shows a Typst file in the browser and redraws it as files change; click a word on a page to get its place in the source. From an editor, the `tylog.preview` command previews what you type and a click moves the editor to that place (docs/editors.md).
 - CLI: `tylog lsp`, a language server for TyLog vaults for Helix, Neovim and Emacs: go to the linked note, backlinks as references, hover preview, dead-link warnings as you type, `[[` link completion, heading outline, find a note by title (docs/editors.md).
 - `tylog-engine`, TyLog's own Typst engine (Rust, official Typst 0.15 crates): with it, `tylog lsp` also shows Typst compile errors as you type and offers completion, hover docs and go to definition for Typst code, in any `.typ` file. The CLI downloads ship it next to `tylog`.
 - Boards and family trees: Print now asks for a layout: one page on A4, one page on A3, one page at full size (a poster that a print dialog scales to any paper), or the readable A4 pages as before.
 - macOS, Windows and Linux: Print saves the PDF with a save dialog, then offers Share (AirDrop, Mail, Messages, and Telegram when its share extension is on) on macOS and Windows. Phones keep the share sheet.
 
+- iPadOS 15: releases include `TyLog-ios15-unsigned.ipa` for iPads that stop at iPadOS 15 (iPad mini 4, iPad Air 2). It is built with Xcode 16.4, installs next to an older TyLog as "TyLog 15", and the release fails if any part of it needs a newer iOS (docs/ios-legacy.md).
+
 ### Changed
 
 - Plainer menus for family members (persona audit, 2026-12-15): More drops Problems (it stays in Settings > Maintenance) and lists Review and Processing only with AI helpers on, so a fresh vault's More has 8 entries instead of 11. "New entity" is now "New person or place", "Sync and storage" is "Devices and backup", "Sync not connected" is "Backup not set up". Settings > Maintenance groups its tools under Import and Advanced, each with a line on when to use it; Semantic search shows only with AI helpers on. The Extensions row counts the extensions that are on instead of saying None.
+- Digitisation: the scanner finds a white page on a white desk. Detection follows the page's edges and its slight colour difference from the desk instead of the brightest region, runs off the screen's thread (the preview no longer stutters), takes the page after about half a second held still, and does not take the same sheet again after a save (it waits for a sheet with different content, compared on a tiny copy of the page). Save returns to the camera at once: the photo is decoded once by the phone, and the flat page is made in the background while you take the next one.
 - Windows and Linux: TyLog keeps running in the background like on macOS. Closing the window hides it to the tray (Windows notification area; Linux trays such as Xfce's status tray), so sync, the vault watcher and AI processing go on; click the icon to bring the window back, or right-click it for Open TyLog and Quit TyLog. On Linux desktops with no tray (GNOME, Wayland), closing still quits. Linux now runs one copy per session: a second start brings the running window forward.
 - macOS: the menu bar icon is the TyLog app icon instead of the generic book.
 - macOS, Windows and Linux: Settings > General > **Start at login** starts TyLog at login hidden in the tray or menu bar, so sync and AI processing run without opening it (macOS login agent, Windows Run key, Linux XDG autostart).
@@ -27,6 +34,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Digitisation: the text notes of scans and collections (`scans/`, `collections/`) were left out of the index and of sync. They now show in Library and search, and sync with the photos and records. New ones also carry the TyLog import they need to render.
+- Digitisation: Check page (after a scan or Import photos) could fail before it showed the page or its black-and-white view. Both work again.
 - Search was slow while typing: the first letter matched thousands of words and the query took 9 to 14 seconds on a 14,000-note vault, holding up every later keystroke. It now takes 0.1 to 0.2 s with the same results. After the index changes, the answer no longer waits for the 16 MB search cache to be written (about 2 s), and desktops keep the search index in memory for 10 minutes instead of reloading it after one idle minute.
 - Search: an empty search lists recently opened notes first again, marked "Recent", instead of starting with every item in alphabetical order.
 

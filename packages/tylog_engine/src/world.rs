@@ -18,6 +18,21 @@ use typst_kit::files::{FileStore, FsRoot, SystemFiles};
 use typst_kit::fonts::{self, FontStore};
 use typst_kit::packages::SystemPackages;
 
+/// Where fonts come from (`--font-path`, `--no-system-fonts`).
+pub struct FontOptions {
+    pub paths: Vec<PathBuf>,
+    pub system: bool,
+}
+
+impl Default for FontOptions {
+    fn default() -> Self {
+        Self {
+            paths: Vec::new(),
+            system: true,
+        }
+    }
+}
+
 pub struct EngineWorld {
     root: PathBuf,
     main: FileId,
@@ -29,16 +44,30 @@ pub struct EngineWorld {
 }
 
 impl EngineWorld {
-    pub fn new(root: PathBuf) -> Self {
+    /// [font_paths] first (files or folders), then the vault's own
+    /// `_system/fonts`, then system fonts unless turned off; Typst's
+    /// embedded fonts are always there. Turning system fonts off makes
+    /// output the same on every machine.
+    pub fn with_fonts(root: PathBuf, options: &FontOptions) -> Self {
         let mut fonts = FontStore::new();
+        for path in &options.paths {
+            fonts.extend(fonts::scan(path));
+        }
+        let vault_fonts = root.join("_system").join("fonts");
+        if vault_fonts.is_dir() {
+            fonts.extend(fonts::scan(&vault_fonts));
+        }
         fonts.extend(fonts::embedded());
-        fonts.extend(fonts::system());
+        if options.system {
+            fonts.extend(fonts::system());
+        }
         let packages = SystemPackages::new(SystemDownloader::new(concat!(
             "tylog-engine/",
             env!("CARGO_PKG_VERSION")
         )));
         let files = FileStore::new(SystemFiles::new(FsRoot::new(root.clone()), packages));
-        let main = RootedPath::new(VirtualRoot::Project, VirtualPath::new("/main.typ").unwrap()).intern();
+        let main =
+            RootedPath::new(VirtualRoot::Project, VirtualPath::new("/main.typ").unwrap()).intern();
         Self {
             root,
             main,
@@ -52,7 +81,11 @@ impl EngineWorld {
 
     /// The file id of a real path inside the root.
     pub fn file_id(&self, path: &Path) -> Result<FileId, String> {
-        let absolute = if path.is_absolute() { path.to_path_buf() } else { self.root.join(path) };
+        let absolute = if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            self.root.join(path)
+        };
         let absolute = std::fs::canonicalize(&absolute).unwrap_or(absolute);
         let vpath = VirtualPath::virtualize(&self.root, &absolute)
             .map_err(|_| format!("{} is outside {}", path.display(), self.root.display()))?;
@@ -141,7 +174,9 @@ impl IdeWorld for EngineWorld {
         let mut out = Vec::new();
         let mut stack = vec![self.root.clone()];
         while let Some(dir) = stack.pop() {
-            let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+            let Ok(entries) = std::fs::read_dir(&dir) else {
+                continue;
+            };
             for entry in entries.flatten() {
                 let path = entry.path();
                 let name = entry.file_name();
@@ -161,4 +196,3 @@ impl IdeWorld for EngineWorld {
         out
     }
 }
-

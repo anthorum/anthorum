@@ -33,12 +33,14 @@ covers the basics), the debugger (DAP), the Typst test runner, hook scripts.
 
 ## Steps
 
-- [ ] LSP.15 heal fixes as code actions; one problem-code catalogue for CLI, app and editor (6, 5)
-- [ ] LSP.16 `--syntax-only` for `tylog lsp`; battery mode for the app's checks (2)
+- [x] LSP.15 heal fixes as quick fixes (code actions) in `tylog lsp` (6, 5)
+- [ ] LSP.15b one problem-code catalogue for CLI, app and editor
+- [x] LSP.16 `--syntax-only` for `tylog lsp`
+- [ ] LSP.16b battery mode for the app's checks (2)
 - [ ] LSP.17 fixture snapshot tests for the language server and a sample vault (7)
-- [ ] LSP.18 engine: `--font-path`, `--no-system-fonts`, offline packages; fmt and clippy in CI (8, 9, 14)
-- [ ] LSP.19 guard test: app and engine on the same Typst version (13)
-- [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal (12)
-- [ ] HEAL.1 tag heal detectors by level and run source-only ones on every save (1)
-- [ ] HEAL.2 heal writes through the single write path (3)
-- [ ] HEAL.3 rule: every repaired breakage gets a fixture first (7)
+- [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open) (8, 9, 14)
+- [x] LSP.19 guard test: app and engine on the same Typst version (13)
+- [x] LSP.20 `workspace/executeCommand`: export, new note, today, heal (12)
+- [x] HEAL.1 tag heal detectors by level (`HealLevel` source, vault, compile; `detectHeal(levels:)`); editor quick fixes never wait on a compile. The app keeps auto-applying only on its 15-minute run: applying on every save would rewrite text while the person types (1)
+- [x] HEAL.2 heal writes through the single write path (3): checked, already true. App heal edits go through `mutateNote` (the editor's queue); a created page never overwrites; editor quick fixes are a WorkspaceEdit the editor applies itself
+- [x] HEAL.3 rule: every repaired breakage gets a fixture first (7); `heal_levels_test.dart` fails when a detector has no tier, no level, or no test naming it

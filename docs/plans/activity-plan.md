@@ -3365,6 +3365,8 @@ Andre chose the first use (orient in a clipped repository, then a map for agents
 
 The `p2p-sync` branch (2026-11-27, 6 commits) replayed onto main: the paired device serves its vault as WebDAV over an iroh tunnel and the other side runs the normal sync against it, so AU.1/AU.9/AU.10 apply unchanged. Off until a device is paired on the Devices page.
 
+P2P.F1 (2026-12-15): the tunnel test sometimes got back only part of 3 MB. Cause: noq-proto 1.4 (iroh's QUIC) closed the whole connection with `INTERNAL_ERROR "too many gaps in stream buffer"` when a slow reader let a stream's receive buffer split into more than 1024 chunks, because it never merged chunks it had already compacted (fixed upstream in noq PR 866, noq 1.5). Reproduced 6 of 300 runs on a GitHub runner, 0 of 400 after `cargo update` to noq 1.7.0 (iroh 1.4.1 unchanged). Real syncs were never silently damaged: a cut upload fails its `OC-Checksum`/Content-Length check on the server, a cut download fails the client's length and `X-Hash-SHA256` checks, and the file is retried next round; but every stream on that connection failed at once. Still open upstream: noq issue 891 (more than 1024 real gaps after a loss burst also closes the connection).
+
 - [x] Port the commits; three clashes (vault registry, controller sync code now in `workspace_sync.dart`, app_mobile parts); analyze, sync and P2P tests, `cargo test p2p_node` green
 - [x] Device test 2026-12-11, Studio Windows debug build (isolated app data) <-> P30 `org.tylog.tylog.p2ptest` (debug-signed, own scratch vault; `.profiletest` untouched): pairing + first sync ~1 s; edit Windows -> phone 4 s, phone -> Windows 10 s; delete + rename 11 s; offline edits on both sides -> conflict, each side kept its text; peer write to the note open in the editor -> conflict, no overwrite. Evidence on the Studio in `MyHermes/p2p-scratch` (gitignored).
 - [x] Devices page said "Not synced yet" after syncs (no notifyListeners; serving side never recorded a time) and listed the phone as "localhost": fixed
@@ -3554,6 +3556,7 @@ Andre: phone scanning with paper detection and distortion correction, a B/W cont
 - [x] DS.3, DS.6–DS.8 package, switch, filter, Collections, Review; DS.4 specs and frame tests (live FigCraft document on the Mac left); DS.5 camera screen (P30 run left)
 - [x] DS.10 PC watch reader (tylog-form-ocr PR 2), DS.12 send to openlabtwin (openlabtwin PR 6)
 - [ ] DS.11 import of the 113 photos, DS.13 accuracy table
+- [x] DS.19 page detection from colour edges and lines (white page on a white desk), live detection off the UI thread, no double capture (page signature), save returns at once and flattens in the background (P30: white desk and dark table right; repeat-capture and save-time fixes after the first P30 pass)
 
 ## Family tree views: focus, left to right, years, filters (2026-12-14)
 
@@ -3693,12 +3696,13 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [ ] RT.3b Tag on own headered notes also adds the tag to the note's header
 - [x] RT.6 FigCraft frame `reading_review` (light, dark, page Notes): reading mode with comment, highlight, entity and tag marks plus the selection menu; new spec node `mark` (highlight run, colours from `kHighlight*`); screen test `test/design/reading_review_frames_test.dart`; ReadingMode moved to `framed`. Review actions now come first in the selection menu, before Copy
 - [x] RT.4 review layer: Review button in reading mode (open count) opens `ReviewSheet` (yours + per reviewer, Resolve / Reopen, `setAnnotationResolved` rewrites one line); shared space Shares sheet: Send review back (name once in `mine/reviewer.json`, `reviewerIdFromName`); Vaults → Open shared file also installs a `.tylogreview` into the open vault. Frames `review_sheet` (new), `shares_sheet_space`, `vaults_sheet`, `reading_review` updated
-- [ ] RT.4b Make task from a review row; `.tylogreview` opened by double-click / Android VIEW like `.tylogshare`; tap a mark in the text to open its row
+- [x] RT.4b Make task from a review row: adds `#tylog.task` to today's page with the comment, quote and document title (`reviewTaskText`)
+- [ ] RT.4c `.tylogreview` opened by double-click / Android VIEW / Share to TyLog like `.tylogshare` (needs device checks); tap a mark in the text to open its row
 - [ ] RT.5 `mine/` notes of shared spaces are not a note root yet, so a recipient's own notes are not indexed; make `mine/` searchable in shared spaces
 - [x] DV.1 Documents record: optional `name`, `style`, `bibliography`, `template`, `deadline` on each `typst-projects.json` entry (old entries unchanged), `encodeTypstProjects`. Was: Documents record (schema 2 of `typst-projects.json`): several per project, template, style, bibliography, deadline
-- [ ] DV.2 (core done: `listDocumentTemplates`, `createDocumentFromTemplate`; UI New document sheet next) template folders (choice 4, 2026-12-15): core `templates/<name>/` in the vault (IADE in `templates/iade/`: template, citation style, cover), indexed by search but not a note root for writing; an extension pack may ship its own templates under `templates/<extension>/`, installed and removed with the pack. New document sheet lists both
+- [x] DV.2 templates: core `listDocumentTemplates` / `createDocumentFromTemplate`; More → New document (`NewDocumentSheet`, surface `moreNewDocument`, Research extension), frame `new_document_sheet`. Template folders `templates/<name>/` in core; extension packs ship `templates/<pack id>/`
 - [x] DV.3 style and bibliography passed to the build as `sys.inputs`; Final build checks citations (`checkCitations`, `checkProjectCitations`) and names missing keys
-- [ ] DV.4 document page: chapters, words, deadline, Inbox from tagged daily lines
+- [x] DV.4 document page: More → Document (was Build PDF, same Research gate) opens `DocumentSheet`: deadline, days left, words, chapters in include order (loose `chapters/` files last), Inbox of daily lines tagged with the name or root folder, Build PDF inside; core `document_status.dart`; frame `document_sheet`
 - [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
 - [ ] GW.1 group space, every transport per member (P2P, offline `.tylogsync`, Nextcloud, GitHub), changes deduplicated by id, keep-both conflicts
 - [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
@@ -3727,7 +3731,9 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.3 L1 journeys: mama, light student, professor (full student after CX.6)
 - [x] PT.4 designer auditor lenses + dispatch in `tool/persona_audit/` (Andre 13:32: here first, extract later); merge.py reads any `findings-*.json`
 - [ ] PT.3b fix P-001..P-008 (P-001, P-002, P-004 with CX.3; P-006 also breaks the stacked-rows rule)
-- [ ] PT.5 Maestro persona flows (2026-12-15: written, `.maestro/personas/` + made-up seed vault `test/personas/seed/`; not yet run on the P30), first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/` (2026-12-15: lens run done, `docs/audits/personas/2026-12-15-p30/report.md`, 26 findings, 4 sev-3; handed to the design-audit and core-vs-extensions threads. Open: Maestro journeys, dark theme, merge.py still writes the 2026-12-10 run's version/date)
+- [x] PT.5 Persona journeys and lens runs on the P30 `.profiletest` (2026-12-15): light lens run `docs/audits/personas/2026-12-15-p30/report.md` (F-001..F-026); journeys and dark theme `docs/audits/personas/2026-12-15-round3/report.md` (8 journeys: 5 pass, 1 misses its tap limit, 2 fail; J-001..J-007, D-001..D-007). Flows run over adb (`adb_run.py`), Maestro hangs on the P30
+- [ ] PT.5b fix J-001..J-007 and D-001..D-007 (first: J-001 due date in a line makes no task, J-002 New on Tasks makes a page, J-003 saved articles hidden without Research)
+- [ ] PT.5c `tool/app_audit/merge.py` writes the 2026-12-10 run's version and date into `findings.json`
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 
@@ -3739,7 +3745,7 @@ Andre: "there's only one option Tinymist to use it with console and IDE, maybe w
 - [x] LSP.2 `tylog-engine`: compile errors as you type; `tylog export` without a separate `typst`
 - [x] LSP.3 Typst completion, hover, go to definition (`typst-ide`)
 - [x] LSP.4 CLI downloads ship the engine
-- [ ] LSP.5 `tylog preview` in the browser with click-to-source
+- [x] LSP.5 `tylog preview` in the browser with click-to-source
 - [ ] LSP.6 preview images in the terminal (kitty / sixel)
 - [ ] LSP.7 export PDF/PNG/SVG/HTML from the engine, Export code lens
 - [ ] LSP.8 formatting, folding, semantic highlighting
@@ -3752,15 +3758,17 @@ Andre: "there's only one option Tinymist to use it with console and IDE, maybe w
 
 Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and improvement ... capturing best practices on example of tinymist ... will help main app"): [../research/2026-12-15-tinymist-practices.md](../research/2026-12-15-tinymist-practices.md).
 
-- [ ] LSP.15 heal fixes as code actions; one problem-code catalogue for CLI, app and editor
-- [ ] LSP.16 `--syntax-only` for `tylog lsp`; battery mode for the app's checks
+- [x] LSP.15 heal fixes as quick fixes (code actions) in `tylog lsp`
+- [ ] LSP.15b one problem-code catalogue for CLI, app and editor
+- [x] LSP.16 `--syntax-only` for `tylog lsp`
+- [ ] LSP.16b battery mode for the app's checks
 - [ ] LSP.17 fixture snapshot tests for the language server and a sample vault
-- [ ] LSP.18 engine: `--font-path`, `--no-system-fonts`, offline packages; fmt and clippy in CI
-- [ ] LSP.19 guard test: app and engine on the same Typst version
-- [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal
-- [ ] HEAL.1 tag heal detectors by level (source, index, compile); source-only ones on every save
-- [ ] HEAL.2 heal writes through the single write path
-- [ ] HEAL.3 rule: every repaired breakage gets a fixture first
+- [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open)
+- [x] LSP.19 guard test: app and engine on the same Typst version
+- [x] LSP.20 `workspace/executeCommand`: export, new note, today, heal
+- [x] HEAL.1 tag heal detectors by level (source, vault, compile); editor quick fixes skip compile level; app auto-apply stays on its 15-min run (on-save apply would rewrite text mid-typing)
+- [x] HEAL.2 heal writes through the single write path (verified: `mutateNote`; create never overwrites; LSP fixes applied by the editor)
+- [x] HEAL.3 rule: every repaired breakage gets a fixture first (guard: `heal_levels_test.dart`)
 
 ## Background on every desktop (2026-12-15)
 
