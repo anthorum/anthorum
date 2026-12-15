@@ -3569,7 +3569,7 @@ Andre: "Focus mode on one person. Show layout in different ways ... we have time
 
 ## News desk extension (2026-12-14)
 
-Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [2026-12-14-news-desk/contract.md](2026-12-14-news-desk/contract.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.
+Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [docs/modules/workers/news-desk.md](../modules/workers/news-desk.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.
 
 - [x] ND.1 contract: bot-owned records, one outbox file per decision, publish = queue by default
 - [x] ND.2 tylog_core news_desk (outbox writer/reader, waiting state, saved views), ontology classes news-item and channel
@@ -3666,10 +3666,10 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 - [x] CX.2 extension registry in `tylog_core` (seven ids), migration that turns on what a vault already uses
 - [x] CX.3 gate Library tabs, More entries, entity header actions, Settings groups, Today and Incoming cards, short commands per owner (frames for each changed screen)
 - [x] CX.4 OpenLabTwin leaks: Loans, Out now, lab refusals, equipment kind behind `olt`
-- [ ] CX.5 pack-backed built-ins (`requires.builtin`), first-party packs, one Installed list (frame `settings_extensions`)
-- [ ] CX.6 first-run purpose picker; a share package can ask for an extension (frame `first_run_purpose`)
-- [ ] CX.7 registry repo `tylog-extensions`, `index.json`, Browse and detail screens (frames `extensions_browse`, `extension_detail`)
-- [ ] CX.8 developer guideline (plan section 7)
+- [x] CX.5 pack-backed built-ins (`requires.builtin`), first-party packs, one Installed list (frame `settings_extensions`)
+- [x] CX.6 first-run purpose picker; a share package can ask for an extension (frame `first_run_purpose`)
+- [x] CX.7 registry (`registry/index.json` in this repo, not a separate repo yet), Browse and detail screens (frames `extensions_browse`, `extension_detail`)
+- [x] CX.8 developer guideline (plan section 7): docs/modules/README.md entry page, WORKERS.md, news desk contract moved to docs/modules/workers/, manifest schema (`requires`, `commands`, `category`, `homepage`, `permissions`), `tylog pack-validate` prints `requires`
 - [ ] CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
 
 ## Design system back in one place (DS1) (2026-12-15)

@@ -50,6 +50,12 @@
       "main_entity_page",
       "main_entity_page_reverse"
     ],
+    "ExtensionDetailPage": [
+      "extension_detail"
+    ],
+    "ExtensionsBrowsePage": [
+      "extensions_browse"
+    ],
     "ExtensionsPage": [
       "settings_extensions"
     ],
@@ -124,6 +130,9 @@
     ],
     "UpdateAvailableDialog": [
       "update_available_dialog"
+    ],
+    "VaultPurposeSheet": [
+      "first_run_purpose"
     ],
     "VaultsSheet": [
       "vaults_sheet"

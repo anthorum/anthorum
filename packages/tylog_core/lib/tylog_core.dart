@@ -33,6 +33,7 @@ export 'src/loan_accept.dart';
 export 'src/loan_due.dart';
 export 'src/session_log.dart';
 export 'src/short_commands.dart';
+export 'src/extension_registry.dart';
 export 'src/extension_settings.dart';
 export 'src/news_desk.dart';
 export 'src/scan_archive.dart';

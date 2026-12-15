@@ -117,7 +117,7 @@ const kCoreOntology = <String, Object?>{
       'fields': ['location', 'serial', 'status'],
     },
     // News desk extension: records a news bot writes (owner set), decided
-    // through the outbox (docs/plans/2026-12-14-news-desk/contract.md).
+    // through the outbox (docs/modules/workers/news-desk.md).
     'news-item': {
       'is_a': 'thing',
       'label': 'News item',
