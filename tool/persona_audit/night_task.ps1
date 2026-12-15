@@ -8,15 +8,21 @@
 #   $Avd     = "p30_android10"                  # emulator -list-avds
 #   $OutBase = "C:\Users\me\persona-night"   # outside the vault; one folder per night, reviewed before anything moves
 #   $Until   = "07:00"
-#   $QwenCmd = "C:\llama\llama-server.exe"      # local Qwen 4 server on the CPU (not Studio)
-#   $QwenArgs = "-m C:\models\Qwen4-35B-A3B-UD-IQ1_S.gguf --port 8899 --alias qwen4-iq1s-cpu"
+#   $LlmUrl  = "http://127.0.0.1:8888/v1"       # Studio on the GPU (default), or a CPU server
+#   $LlmModel = ""                              # empty: the 1-bit Qwen 4 Studio lists (UD-IQ1_S)
+#   $LlmKey  = ""                               # empty: local_review.py finds the Studio key itself
+#   $QwenCmd = ""                               # optional: a server to start if $LlmUrl is down
+#   $QwenArgs = ""
+#   $BeforeNight = { }                          # optional: pause jobs that swap Studio's model
+#   $AfterNight  = { }                          # and bring them back (also runs at the end time)
 #   $Sdk     = "$HOME\Android\Sdk"
 #   $Vault   = "/sdcard/Documents/TyLogPersonaVault"   # seed vault on the emulator, reset before each persona
-#   $env:CUDA_VISIBLE_DEVICES = "-1"                   # keeps the Qwen server off the graphics card
 #
 # The task: keeps the PC awake while it runs (this process only, no power settings changed), starts
-# the Qwen server if it is not up, then runs night.py, which starts the emulator and skips everything
-# already finished; at the end both are stopped again. After a crash it simply starts again; once the night's end time is past,
+# the model server (if one is configured), pauses jobs that would swap the Studio model
+# ($BeforeNight), then runs night.py, which starts the emulator and skips everything already
+# finished; at the end the emulator and that server are stopped and the jobs restored.
+# After a crash it simply starts again; once the night's end time is past,
 # night.py restores the font scale and exits at once.
 param([switch]$Install)
 $ErrorActionPreference = "Continue"
@@ -49,7 +55,19 @@ function Say($m) { "$(Get-Date -Format s) $m" | Tee-Object -FilePath $Log -Appen
 $State = Join-Path $Out "state.json"
 if (Test-Path $State) {
     $end = (Get-Content $State -Raw | ConvertFrom-Json).end
-    if ($end -and (Get-Date) -ge [datetime]$end) { Say "night already over ($end)"; exit 0 }
+    if ($end -and (Get-Date) -ge [datetime]$end) {
+        Say "night already over ($end)"
+        if ($AfterNight) { & $AfterNight }   # in case the PC crashed before the restore ran
+        exit 0
+    }
+}
+
+# The log-on trigger also fires in the daytime: only a night already begun goes on then.
+$now = (Get-Date).TimeOfDay
+if (-not (Test-Path $State) -and $now -ge [timespan]$Until -and $now -lt [timespan]"21:00") {
+    Say "daytime, no night to continue"
+    if ($AfterNight) { & $AfterNight }
+    exit 0
 }
 
 Add-Type -Namespace Win -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
@@ -60,16 +78,20 @@ $env:PATH += ";" + (Join-Path $Sdk "platform-tools")
 $env:ADB = $adb
 $env:ANDROID_HOME = $Sdk
 $env:PYTHONUTF8 = "1"
-$env:TYLOG_LLM_URL = "http://127.0.0.1:8899/v1"
-$env:TYLOG_LLM_MODEL = "qwen4-iq1s-cpu"
-$env:TYLOG_LLM_KEY = "none"
+if (-not $LlmUrl) { $LlmUrl = "http://127.0.0.1:8888/v1" }
+$env:TYLOG_LLM_URL = $LlmUrl
+if ($LlmModel) { $env:TYLOG_LLM_MODEL = $LlmModel }
+if ($LlmKey) { $env:TYLOG_LLM_KEY = $LlmKey }
+$u = [uri]$LlmUrl
+function LlmUp { Test-NetConnection $u.Host -Port $u.Port -InformationLevel Quiet -WarningAction SilentlyContinue }
 
-if (-not (Test-NetConnection 127.0.0.1 -Port 8899 -InformationLevel Quiet -WarningAction SilentlyContinue)) {
-    Say "starting Qwen server"
+if ($QwenCmd -and -not (LlmUp)) {
+    Say "starting model server"
     Start-Process -FilePath $QwenCmd -ArgumentList $QwenArgs -WindowStyle Minimized `
         -RedirectStandardError (Join-Path $Out "qwen.log")
-    for ($i = 0; $i -lt 120 -and -not (Test-NetConnection 127.0.0.1 -Port 8899 -InformationLevel Quiet -WarningAction SilentlyContinue); $i++) { Start-Sleep 5 }
+    for ($i = 0; $i -lt 120 -and -not (LlmUp); $i++) { Start-Sleep 5 }
 }
+if ($BeforeNight) { Say "pausing other model jobs"; & $BeforeNight }
 
 $nightArgs = @($Serial, $Out, "--until", $Until)
 if ($Avd) { $nightArgs += @("--avd", $Avd) }
@@ -82,6 +104,7 @@ for ($try = 1; $try -le 20; $try++) {
     Start-Sleep 60
 }
 if ($Avd) { & $adb -s $Serial emu kill | Out-Null }
-$server = (Get-NetTCPConnection -LocalPort 8899 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
-if ($server -and (Get-Process -Id $server).Path -eq $QwenCmd) { Stop-Process -Id $server; Say "Qwen server stopped" }
+$server = (Get-NetTCPConnection -LocalPort $u.Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
+if ($QwenCmd -and $server -and (Get-Process -Id $server).Path -eq $QwenCmd) { Stop-Process -Id $server; Say "model server stopped" }
+if ($AfterNight) { Say "restoring other model jobs"; & $AfterNight }
 [Win.Power]::SetThreadExecutionState(0x80000000) | Out-Null
