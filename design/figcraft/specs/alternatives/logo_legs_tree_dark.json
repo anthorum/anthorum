@@ -1,0 +1,2536 @@
+{
+ "name": "Logo variants tree · Dark",
+ "page": "Alternatives",
+ "mode": "dark",
+ "size": "desktop-tall",
+ "slot": 43,
+ "source": "variants only; the shipped icon is app_icon_{light,dark}.json",
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Logo variants: family tree",
+   "sub": "Each step changes one thing from its parent, starting at the shipped icon"
+  }
+ ],
+ "pad": "s24",
+ "gap": "s8",
+ "body": [
+  {
+   "t": "row",
+   "gap": "s16",
+   "cross": "min",
+   "w": "fill",
+   "c": [
+    {
+     "t": "text",
+     "v": "Step 0",
+     "style": "labelMedium",
+     "color": "onSurfaceVariant",
+     "w": 72
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree O",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Mneme end",
+           "c": [
+            50.0,
+            22.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50.0,
+            56.19
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree O 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 50.24 C35.28 39.84 39.31 24.97 50.00 22.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Mneme end",
+           "c": [
+            50.0,
+            22.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 54.53 C71.52 51.62 82.38 62.54 79.44 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 63.80 C43.20 77.11 28.31 81.06 20.56 73.19",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            73.19
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50.0,
+            56.19
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "Original (shipped)",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "head 6% below centre",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "v": "↓",
+   "style": "titleMedium",
+   "color": "outline",
+   "w": "fill"
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "cross": "min",
+   "w": "fill",
+   "c": [
+    {
+     "t": "text",
+     "v": "Step 1",
+     "style": "labelMedium",
+     "color": "onSurfaceVariant",
+     "w": 72
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree Z",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 44.05 C35.28 33.65 39.31 18.78 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Mneme end",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 48.34 C71.52 45.43 82.38 56.35 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 57.61 C43.20 70.92 28.31 74.87 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50.0,
+            50.0
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree Z 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 44.05 C35.28 33.65 39.31 18.78 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Mneme end",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 48.34 C71.52 45.43 82.38 56.35 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Aoide end",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 57.61 C43.20 70.92 28.31 74.87 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 10.0
+          },
+          {
+           "k": "circle",
+           "name": "Melete end",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50.0,
+            50.0
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "Centred",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from Original: head moved to the exact centre",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "v": "↓",
+   "style": "titleMedium",
+   "color": "outline",
+   "w": "fill"
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "cross": "min",
+   "w": "fill",
+   "c": [
+    {
+     "t": "text",
+     "v": "Step 2",
+     "style": "labelMedium",
+     "color": "onSurfaceVariant",
+     "w": 72
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree A1",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M38.29 36.99 C32.27 30.31 38.66 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.12 46.36 C75.92 44.49 84.35 56.74 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M44.59 66.64 C41.81 75.20 26.99 76.37 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 11,
+           "fill": "inversePrimary"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree A1 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M38.29 36.99 C32.27 30.31 38.66 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.12 46.36 C75.92 44.49 84.35 56.74 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M44.59 66.64 C41.81 75.20 26.99 76.37 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 11,
+           "fill": "inversePrimary"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "A1",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from Centred: wider gap, legs detached from the head",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "v": "↓",
+   "style": "titleMedium",
+   "color": "outline",
+   "w": "fill"
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "cross": "min",
+   "w": "fill",
+   "c": [
+    {
+     "t": "text",
+     "v": "Step 3",
+     "style": "labelMedium",
+     "color": "onSurfaceVariant",
+     "w": 72
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree A2",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M61.71 36.99 C67.73 30.31 61.34 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.88 46.36 C24.08 44.49 15.65 56.74 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M55.41 66.64 C58.19 75.20 73.01 76.37 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 11,
+           "fill": "inversePrimary"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree A2 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M61.71 36.99 C67.73 30.31 61.34 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.88 46.36 C24.08 44.49 15.65 56.74 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M55.41 66.64 C58.19 75.20 73.01 76.37 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 11,
+           "fill": "inversePrimary"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "A2",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from A1: runs right to left",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree B1",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M38.29 36.99 C32.27 30.31 38.66 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.12 46.36 C75.92 44.49 84.35 56.74 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M44.59 66.64 C41.81 75.20 26.99 76.37 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "onPrimary",
+           "sw": 4.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree B1 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M38.29 36.99 C32.27 30.31 38.66 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.12 46.36 C75.92 44.49 84.35 56.74 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M44.59 66.64 C41.81 75.20 26.99 76.37 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "onPrimary",
+           "sw": 4.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "B1",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from A1: hollow head",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree E1",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M38.29 36.99 C32.27 30.31 38.66 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.12 46.36 C75.92 44.49 84.35 56.74 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M44.59 66.64 C41.81 75.20 26.99 76.37 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "inversePrimary",
+           "sw": 4.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree E1 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M38.29 36.99 C32.27 30.31 38.66 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.12 46.36 C75.92 44.49 84.35 56.74 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M44.59 66.64 C41.81 75.20 26.99 76.37 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "inversePrimary",
+           "sw": 4.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "E1",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from A1: hollow accent head",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree C1",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.15 33.51 L39.30 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.21 53.18 L81.47 55.81 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M38.64 63.32 L29.24 74.35 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 11,
+           "fill": "inversePrimary"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree C1 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.15 33.51 L39.30 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.21 53.18 L81.47 55.81 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M38.64 63.32 L29.24 74.35 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 11,
+           "fill": "inversePrimary"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "C1",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from A1: kneed legs",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "v": "↓",
+   "style": "titleMedium",
+   "color": "outline",
+   "w": "fill"
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "cross": "min",
+   "w": "fill",
+   "c": [
+    {
+     "t": "text",
+     "v": "Step 4",
+     "style": "labelMedium",
+     "color": "onSurfaceVariant",
+     "w": 72
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree B2",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M61.71 36.99 C67.73 30.31 61.34 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.88 46.36 C24.08 44.49 15.65 56.74 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M55.41 66.64 C58.19 75.20 73.01 76.37 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "onPrimary",
+           "sw": 4.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree B2 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M61.71 36.99 C67.73 30.31 61.34 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.88 46.36 C24.08 44.49 15.65 56.74 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M55.41 66.64 C58.19 75.20 73.01 76.37 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "onPrimary",
+           "sw": 4.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "B2",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from B1: runs right to left",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree E2",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M61.71 36.99 C67.73 30.31 61.34 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.88 46.36 C24.08 44.49 15.65 56.74 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M55.41 66.64 C58.19 75.20 73.01 76.37 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "inversePrimary",
+           "sw": 4.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree E2 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M61.71 36.99 C67.73 30.31 61.34 16.89 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.88 46.36 C24.08 44.49 15.65 56.74 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M55.41 66.64 C58.19 75.20 73.01 76.37 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "inversePrimary",
+           "sw": 4.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "E2",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from E1: runs right to left",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree C2",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M55.85 33.51 L60.70 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.79 53.18 L18.53 55.81 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M61.36 63.32 L70.76 74.35 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 11,
+           "fill": "inversePrimary"
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree C2 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M55.85 33.51 L60.70 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.79 53.18 L18.53 55.81 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M61.36 63.32 L70.76 74.35 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 11,
+           "fill": "inversePrimary"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "C2",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from C1: runs right to left",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree D1",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.15 33.51 L39.30 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.21 53.18 L81.47 55.81 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M38.64 63.32 L29.24 74.35 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "onPrimary",
+           "sw": 4.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree D1 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.15 33.51 L39.30 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.21 53.18 L81.47 55.81 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M38.64 63.32 L29.24 74.35 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "onPrimary",
+           "sw": 4.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "D1",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from C1: hollow head",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree F1",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.15 33.51 L39.30 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.21 53.18 L81.47 55.81 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M38.64 63.32 L29.24 74.35 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "inversePrimary",
+           "sw": 4.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree F1 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.15 33.51 L39.30 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M67.21 53.18 L81.47 55.81 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M38.64 63.32 L29.24 74.35 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "inversePrimary",
+           "sw": 4.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "F1",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from C1: hollow accent head",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "v": "↓",
+   "style": "titleMedium",
+   "color": "outline",
+   "w": "fill"
+  },
+  {
+   "t": "row",
+   "gap": "s16",
+   "cross": "min",
+   "w": "fill",
+   "c": [
+    {
+     "t": "text",
+     "v": "Step 5",
+     "style": "labelMedium",
+     "color": "onSurfaceVariant",
+     "w": 72
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree D2",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M55.85 33.51 L60.70 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.79 53.18 L18.53 55.81 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M61.36 63.32 L70.76 74.35 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "onPrimary",
+           "sw": 4.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree D2 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M55.85 33.51 L60.70 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.79 53.18 L18.53 55.81 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M61.36 63.32 L70.76 74.35 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "onPrimary",
+           "sw": 4.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "D2",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from D1: runs right to left",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s4",
+     "cross": "center",
+     "w": 176,
+     "c": [
+      {
+       "t": "row",
+       "gap": "s8",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Tree F2",
+         "size": 96,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M55.85 33.51 L60.70 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.79 53.18 L18.53 55.81 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M61.36 63.32 L70.76 74.35 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "inversePrimary",
+           "sw": 4.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Tree F2 32",
+         "size": 32,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M55.85 33.51 L60.70 19.84 L50.00 11.62",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            11.62
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M32.79 53.18 L18.53 55.81 L16.76 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            16.76,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M61.36 63.32 L70.76 74.35 L83.24 69.19",
+           "stroke": "onPrimary",
+           "sw": 9.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            83.24,
+            69.19
+           ],
+           "r": 7,
+           "fill": "onPrimary"
+          },
+          {
+           "k": "circle",
+           "name": "Head (hollow)",
+           "c": [
+            50,
+            50
+           ],
+           "r": 8.75,
+           "fill": "none",
+           "stroke": "inversePrimary",
+           "sw": 4.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "F2",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "from F1: runs right to left",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
