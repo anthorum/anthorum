@@ -3365,6 +3365,8 @@ Andre chose the first use (orient in a clipped repository, then a map for agents
 
 The `p2p-sync` branch (2026-11-27, 6 commits) replayed onto main: the paired device serves its vault as WebDAV over an iroh tunnel and the other side runs the normal sync against it, so AU.1/AU.9/AU.10 apply unchanged. Off until a device is paired on the Devices page.
 
+P2P.F1 (2026-12-15): the tunnel test sometimes got back only part of 3 MB. Cause: noq-proto 1.4 (iroh's QUIC) closed the whole connection with `INTERNAL_ERROR "too many gaps in stream buffer"` when a slow reader let a stream's receive buffer split into more than 1024 chunks, because it never merged chunks it had already compacted (fixed upstream in noq PR 866, noq 1.5). Reproduced 6 of 300 runs on a GitHub runner, 0 of 400 after `cargo update` to noq 1.7.0 (iroh 1.4.1 unchanged). Real syncs were never silently damaged: a cut upload fails its `OC-Checksum`/Content-Length check on the server, a cut download fails the client's length and `X-Hash-SHA256` checks, and the file is retried next round; but every stream on that connection failed at once. Still open upstream: noq issue 891 (more than 1024 real gaps after a loss burst also closes the connection).
+
 - [x] Port the commits; three clashes (vault registry, controller sync code now in `workspace_sync.dart`, app_mobile parts); analyze, sync and P2P tests, `cargo test p2p_node` green
 - [x] Device test 2026-12-11, Studio Windows debug build (isolated app data) <-> P30 `org.tylog.tylog.p2ptest` (debug-signed, own scratch vault; `.profiletest` untouched): pairing + first sync ~1 s; edit Windows -> phone 4 s, phone -> Windows 10 s; delete + rename 11 s; offline edits on both sides -> conflict, each side kept its text; peer write to the note open in the editor -> conflict, no overwrite. Evidence on the Studio in `MyHermes/p2p-scratch` (gitignored).
 - [x] Devices page said "Not synced yet" after syncs (no notifyListeners; serving side never recorded a time) and listed the phone as "localhost": fixed
@@ -3699,7 +3701,7 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [x] DV.1 Documents record: optional `name`, `style`, `bibliography`, `template`, `deadline` on each `typst-projects.json` entry (old entries unchanged), `encodeTypstProjects`. Was: Documents record (schema 2 of `typst-projects.json`): several per project, template, style, bibliography, deadline
 - [x] DV.2 templates: core `listDocumentTemplates` / `createDocumentFromTemplate`; More → New document (`NewDocumentSheet`, surface `moreNewDocument`, Research extension), frame `new_document_sheet`. Template folders `templates/<name>/` in core; extension packs ship `templates/<pack id>/`
 - [x] DV.3 style and bibliography passed to the build as `sys.inputs`; Final build checks citations (`checkCitations`, `checkProjectCitations`) and names missing keys
-- [ ] DV.4 document page: chapters, words, deadline, Inbox from tagged daily lines
+- [x] DV.4 document page: More → Document (was Build PDF, same Research gate) opens `DocumentSheet`: deadline, days left, words, chapters in include order (loose `chapters/` files last), Inbox of daily lines tagged with the name or root folder, Build PDF inside; core `document_status.dart`; frame `document_sheet`
 - [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
 - [ ] GW.1 group space, every transport per member (P2P, offline `.tylogsync`, Nextcloud, GitHub), changes deduplicated by id, keep-both conflicts
 - [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
@@ -3775,10 +3777,10 @@ Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and i
 - [ ] LSP.17 fixture snapshot tests for the language server and a sample vault
 - [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open)
 - [x] LSP.19 guard test: app and engine on the same Typst version
-- [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal
-- [ ] HEAL.1 tag heal detectors by level (source, index, compile); source-only ones on every save
-- [ ] HEAL.2 heal writes through the single write path
-- [ ] HEAL.3 rule: every repaired breakage gets a fixture first
+- [x] LSP.20 `workspace/executeCommand`: export, new note, today, heal
+- [x] HEAL.1 tag heal detectors by level (source, vault, compile); editor quick fixes skip compile level; app auto-apply stays on its 15-min run (on-save apply would rewrite text mid-typing)
+- [x] HEAL.2 heal writes through the single write path (verified: `mutateNote`; create never overwrites; LSP fixes applied by the editor)
+- [x] HEAL.3 rule: every repaired breakage gets a fixture first (guard: `heal_levels_test.dart`)
 
 ## Background on every desktop (2026-12-15)
 

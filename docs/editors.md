@@ -65,6 +65,23 @@ that place in the source.
 
 Both need `tylog-engine`.
 
+## Commands
+
+Run them the same way as `tylog.preview` (Helix `:lsp-workspace-command`,
+Neovim `vim.lsp.buf.execute_command`, Emacs `lsp-execute-command`). They have
+the same names as the app's short commands.
+
+| Command | Arguments | What it does |
+|---|---|---|
+| `tylog.today` | none | Opens today's daily page (`daily/YYYY/MM/YYYY-MM-DD.typ`), starting it when it is new. |
+| `tylog.newNote` | title (optional) | Starts a note in `notes/` with a new id and opens it. |
+| `tylog.heal` | file URI (optional) | Applies every sure fix for the file's dead links at once; the editor makes the change, so you can undo it. |
+| `tylog.export` | file URI (optional) | Writes the PDF next to the file (needs `tylog-engine`). |
+| `tylog.preview` | file URI (optional) | Live preview in the browser (above). |
+
+Without a file argument a command uses the file you opened last. An existing
+page is never overwritten.
+
 ## Weak machines and fonts
 
 - `tylog lsp --syntax-only` does not start the engine: no compiles, a few MB

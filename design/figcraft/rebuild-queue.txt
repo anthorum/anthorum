@@ -110,6 +110,8 @@ diagram_flowchart_dark.json	missing
 diagram_flowchart_light.json	missing
 diagram_journey_dark.json	missing
 diagram_journey_light.json	missing
+document_sheet_dark.json	missing
+document_sheet_light.json	missing
 extension_detail_dark.json	missing
 extension_detail_light.json	missing
 extensions_browse_dark.json	missing

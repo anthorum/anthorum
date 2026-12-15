@@ -73,6 +73,11 @@ async fn introduce(a: &Peer, b: &Peer) -> String {
 
 /// Sends `data` through `port` and returns what came back before EOF.
 async fn round_trip(port: u16, data: &[u8]) -> Vec<u8> {
+    round_trip_result(port, data).await.0
+}
+
+/// [`round_trip`], plus the read error that ended it early, if any.
+async fn round_trip_result(port: u16, data: &[u8]) -> (Vec<u8>, Option<std::io::Error>) {
     let tcp = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
     let (mut r, mut w) = tcp.into_split();
     let data = data.to_vec();
@@ -81,9 +86,9 @@ async fn round_trip(port: u16, data: &[u8]) -> Vec<u8> {
         let _ = w.shutdown().await;
     });
     let mut back = Vec::new();
-    let _ = r.read_to_end(&mut back).await;
+    let error = r.read_to_end(&mut back).await.err();
     let _ = writer.await;
-    back
+    (back, error)
 }
 
 fn run<F: std::future::Future<Output = ()>>(f: F) {
@@ -104,8 +109,16 @@ fn bytes_round_trip_through_the_tunnel() {
         assert_eq!(a.node.open_peer_port(&id).await.unwrap(), port);
 
         let big: Vec<u8> = (0..3_000_000u32).map(|i| (i * 31 % 251) as u8).collect();
-        let (one, two) = tokio::join!(round_trip(port, &big), round_trip(port, b"hello"));
-        assert!(one == big, "large echo differs ({} bytes back)", one.len());
+        // 3 MB backs up in the receive buffer of a debug build. noq-proto
+        // before 1.5 never merged the chunks it had compacted, so this closed
+        // the connection with "too many gaps in stream buffer" (P2P.F1).
+        let (one, two) = tokio::join!(round_trip_result(port, &big), round_trip(port, b"hello"));
+        let (one, error) = one;
+        assert!(
+            one == big,
+            "large echo differs ({} bytes back, {error:?})",
+            one.len()
+        );
         assert_eq!(two, b"hello");
         assert_eq!(a.node.peer_route(&id).await, "direct");
 
