@@ -57,6 +57,7 @@ class KnowledgeScreen extends StatefulWidget {
     this.onShelfPrefsChanged,
     this.onNavigate,
     this.recentPaths = const [],
+    this.initialKind,
   });
 
   final ValueChanged<int>? onNavigate;
@@ -64,6 +65,9 @@ class KnowledgeScreen extends StatefulWidget {
   /// Recently opened notes, newest first. An empty search lists them first,
   /// marked Recent, before everything else.
   final List<String> recentPaths;
+
+  /// The Library tab Search opened from ('Notes', 'Articles', ...); null = All.
+  final String? initialKind;
   final Map<String, String> shelfPrefs;
   final ValueChanged<Map<String, String>>? onShelfPrefsChanged;
   final Future<void> Function(TaskRef, String)? onSetTaskStatus;
@@ -160,7 +164,8 @@ class KnowledgeScreen extends StatefulWidget {
   State<KnowledgeScreen> createState() => _KnowledgeScreenState();
 }
 
-class _KnowledgeScreenState extends State<KnowledgeScreen> {
+class _KnowledgeScreenState extends State<KnowledgeScreen>
+    with SingleTickerProviderStateMixin {
   late bool _tree = widget.shelfPrefs['knowledge.view'] == 'tree';
   late KnowledgeView view = widget.initialView;
   late String query = widget.initialQuery;
@@ -231,6 +236,12 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   @override
   void initState() {
     super.initState();
+    _kind = _kinds.contains(widget.initialKind) ? widget.initialKind : null;
+    _kindTabs = TabController(
+      length: _kinds.length + 1,
+      initialIndex: _kind == null ? 0 : _kinds.indexOf(_kind!) + 1,
+      vsync: this,
+    );
     _searchController.text = query;
     _isSearchReady = widget.searchReady?.call() ?? true;
     _observedSearchRevision = widget.searchRevision?.call() ?? 0;
@@ -259,6 +270,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     widget.searchState?.removeListener(_searchStateChanged);
     _searchDebounce?.cancel();
     _searchController.dispose();
+    _kindTabs.dispose();
     super.dispose();
   }
 
@@ -481,7 +493,8 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         // Opened from a top-bar icon, so it gets a way back on desktop too.
         leading: Navigator.of(context).canPop() ? const BackButton() : null,
         title: switch (view) {
-          KnowledgeView.search => 'Search',
+          // Search is Library's search: same title, same tabs.
+          KnowledgeView.search => 'Library',
           KnowledgeView.problems => 'Problems',
         },
         actions: [
@@ -496,7 +509,14 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       body: switch (view) {
         KnowledgeView.search => Stack(
           children: [
-            Positioned.fill(child: _search()),
+            Positioned.fill(
+              child: Column(
+                children: [
+                  _kindTabBar(),
+                  Expanded(child: _search()),
+                ],
+              ),
+            ),
             if (_searchFailed)
               Positioned(
                 top: 0,
@@ -576,9 +596,26 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   }
 
   /// The Library shelves as filters over one answer: Search is Library's
-  /// search now, so its results narrow by the same names as the tabs.
+  /// search, so its results narrow by the same tabs (All first: dailies and
+  /// pages that sit on no shelf).
   static const _kinds = ['Notes', 'Articles', 'Screenshots', 'Tasks', 'Audio'];
   String? _kind;
+  late final TabController _kindTabs;
+
+  /// The Library tab row, one choice at a time, in place of a chip row that
+  /// repeated the tabs (design critique 2026-12-15).
+  Widget _kindTabBar() => TabBar(
+    key: const Key('search-kind-tabs'),
+    controller: _kindTabs,
+    isScrollable: true,
+    tabAlignment: TabAlignment.start,
+    onTap: (i) => setState(() => _kind = i == 0 ? null : _kinds[i - 1]),
+    tabs: [
+      const Tab(key: ValueKey('search-kind-All'), text: 'All'),
+      for (final kind in _kinds)
+        Tab(key: ValueKey('search-kind-$kind'), text: kind),
+    ],
+  );
   (List<PkmsSearchResult>, String?)? _shownFor;
   List<PkmsSearchResult> _shownResults = const [];
 
@@ -769,16 +806,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                           }
                         },
                       ),
-                    ),
-                  // The Library shelves, last: active filters and
-                  // suggestions read first.
-                  for (final kind in _kinds)
-                    LibraryFilterChip(
-                      key: ValueKey('search-kind-$kind'),
-                      label: kind,
-                      selected: _kind == kind,
-                      onSelected: (_) =>
-                          setState(() => _kind = _kind == kind ? null : kind),
                     ),
                 ],
                 trailing: EntityTreeToggle(
