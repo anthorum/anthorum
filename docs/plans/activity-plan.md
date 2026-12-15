@@ -3740,6 +3740,7 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.5b fix J-001..J-007 and D-001..D-007 (first: J-001 due date in a line makes no task, J-002 New on Tasks makes a page, J-003 saved articles hidden without Research)
 - [ ] PT.5c `tool/app_audit/merge.py` writes the 2026-12-10 run's version and date into `findings.json`
 - [ ] PT.5c local reviewer (`tool/persona_audit/local_review.py`, Qwen 4 on Studio) and overnight loop (`night.py`); first night run on the Windows PC (emulator) or the P30
+- [ ] PT.5d night run survives the Windows PC's crashes: per-screen review checkpoint, `.done/` step markers and `state.json` in `night.py`, scheduled task `night_task.ps1` (CPU Qwen 4 on port 8899, emulator 1080x2340, Android 10). Results: report PR in `docs/audits/personas/` and a vault note written once after the run
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 
