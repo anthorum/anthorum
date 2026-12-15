@@ -6,6 +6,7 @@ import 'review_queue.dart';
 import 'review/review_store.dart';
 import 'widgets/review_sheet.dart';
 import 'widgets/new_document_sheet.dart';
+import 'widgets/document_sheet.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
@@ -264,6 +265,11 @@ import 'package:tylog_core/tylog_core.dart'
         newAnnotationId,
         DocumentTemplate,
         listDocumentTemplates,
+        DocumentInboxLine,
+        daysToDeadline,
+        documentChapters,
+        documentInboxLines,
+        documentInboxTags,
         createDocumentFromTemplate,
         ReviewPackageContents,
         parseReviewPackage,
@@ -3042,8 +3048,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       workspace.shows(Surface.moreBuildPdf))
                     tile(
                       _ShellAction.buildProject,
-                      Icons.picture_as_pdf_outlined,
-                      'Build PDF',
+                      Icons.description_outlined,
+                      'Document',
                     ),
                   // Pages had no delete on the phone, only articles and
                   // screenshots did (AU.4). Daily pages are kept.
@@ -3232,7 +3238,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _ShellAction.sharePdf:
         await _sharePdf();
       case _ShellAction.buildProject:
-        await _buildProjectPdf();
+        await _showDocument();
       case _ShellAction.settings:
         _showSettings();
       case _ShellAction.processing:

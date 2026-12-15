@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Editors: `tylog lsp` commands `tylog.today`, `tylog.newNote`, `tylog.heal` (all sure fixes in a file at once) and `tylog.export` (PDF), with the app's command names (docs/editors.md).
 - `tylog lsp --syntax-only` for weak machines (no Typst engine, vault features only); the engine reads fonts from `--font-path`, the vault's `_system/fonts`, and can leave system fonts out (`--no-system-fonts`) for the same output everywhere.
 - Editors: dead links offer quick fixes from TyLog's self-healing (the same fixes as `tylog heal`): fix the letter case, point to the renamed note, create the missing note, and more.
 - Live preview: `tylog preview <file.typ>` shows a Typst file in the browser and redraws it as files change; click a word on a page to get its place in the source. From an editor, the `tylog.preview` command previews what you type and a click moves the editor to that place (docs/editors.md).
