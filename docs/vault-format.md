@@ -458,6 +458,6 @@ a side effect of creating an article.
 
 ## Bot vault handoff
 
-A bot vault is a separate directory mounted by TyLog, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). TyLog mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a).
+A bot vault is a separate directory mounted by TyLog, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). TyLog mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a). Workers that write owned records into the main vault and read decisions from `_system/outbox/<owner>/` follow [modules/WORKERS.md](modules/WORKERS.md).
 
 Records written over MCP live in `notes/records/<kind>/` and carry an `owner` property. Only that owner may change them.

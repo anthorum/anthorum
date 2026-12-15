@@ -10,6 +10,7 @@ Map<String, Uint8List> archive(
   Map<String, String> files, {
   String id = 'p1',
   Object? unit,
+  Object? requires,
 }) {
   Uint8List b(String s) => Uint8List.fromList(utf8.encode(s));
   final out = {for (final e in files.entries) e.key: b(e.value)};
@@ -20,6 +21,7 @@ Map<String, Uint8List> archive(
       'name': 'P',
       'version': '1',
       'unit': ?unit,
+      'requires': ?requires,
       'files': [
         for (final e in out.entries)
           {'path': e.key, 'sha256': sha256.convert(e.value).toString()},
@@ -350,5 +352,47 @@ score:: 32/40
       () => ModulePack.parse(archive(files, id: 'Bad Id')),
       throwsFormatException,
     );
+  });
+
+  group('requires.builtin', () {
+    ModulePack needing(String id, List<String> builtin) => ModulePack.parse(
+      archive(
+        {'notes/1.typ': 'x'},
+        id: id,
+        requires: {'app': '>=0.41.0', 'builtin': builtin},
+      ),
+    );
+
+    test('parses app and built-ins, rejects unknown ids', () {
+      final pack = needing('p1', ['family']);
+      expect(pack.requiresBuiltin, ['family']);
+      expect(pack.requiresApp, '>=0.41.0');
+      expect(() => needing('p1', ['nope']), throwsA(isA<FormatException>()));
+      expect(
+        () => ModulePack.parse(archive({}, requires: 'family')),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
+    test(
+      'install turns the extension on; last uninstall turns it off',
+      () async {
+        expect(await extensionEnabled(storage, 'family'), isFalse);
+        await installModule(storage, needing('a', ['family']), DateTime(2026));
+        await installModule(storage, needing('b', ['family']), DateTime(2026));
+        expect(await extensionEnabled(storage, 'family'), isTrue);
+        await uninstallModule(storage, 'a');
+        expect(await extensionEnabled(storage, 'family'), isTrue);
+        await uninstallModule(storage, 'b');
+        expect(await extensionEnabled(storage, 'family'), isFalse);
+      },
+    );
+
+    test('uninstall keeps an extension the user had switched on', () async {
+      await writeExtensionChoice(storage, 'research', true);
+      await installModule(storage, needing('a', ['research']), DateTime(2026));
+      await uninstallModule(storage, 'a');
+      expect(await extensionEnabled(storage, 'research'), isTrue);
+    });
   });
 }

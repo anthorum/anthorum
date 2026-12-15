@@ -3569,7 +3569,7 @@ Andre: "Focus mode on one person. Show layout in different ways ... we have time
 
 ## News desk extension (2026-12-14)
 
-Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [2026-12-14-news-desk/contract.md](2026-12-14-news-desk/contract.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.
+Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot: revised plan"). Built-in `news`, off by default. Contract with the bot: [docs/modules/workers/news-desk.md](../modules/workers/news-desk.md). The bot side (outbox reader, channel records) is on branch `tylog-news-desk` of the private bot repo, not deployed.
 
 - [x] ND.1 contract: bot-owned records, one outbox file per decision, publish = queue by default
 - [x] ND.2 tylog_core news_desk (outbox writer/reader, waiting state, saved views), ontology classes news-item and channel
@@ -3666,10 +3666,10 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 - [x] CX.2 extension registry in `tylog_core` (seven ids), migration that turns on what a vault already uses
 - [x] CX.3 gate Library tabs, More entries, entity header actions, Settings groups, Today and Incoming cards, short commands per owner (frames for each changed screen)
 - [x] CX.4 OpenLabTwin leaks: Loans, Out now, lab refusals, equipment kind behind `olt`
-- [ ] CX.5 pack-backed built-ins (`requires.builtin`), first-party packs, one Installed list (frame `settings_extensions`)
-- [ ] CX.6 first-run purpose picker; a share package can ask for an extension (frame `first_run_purpose`)
-- [ ] CX.7 registry repo `tylog-extensions`, `index.json`, Browse and detail screens (frames `extensions_browse`, `extension_detail`)
-- [ ] CX.8 developer guideline (plan section 7)
+- [x] CX.5 pack-backed built-ins (`requires.builtin`), first-party packs, one Installed list (frame `settings_extensions`)
+- [x] CX.6 first-run purpose picker; a share package can ask for an extension (frame `first_run_purpose`)
+- [x] CX.7 registry (`registry/index.json` in this repo, not a separate repo yet), Browse and detail screens (frames `extensions_browse`, `extension_detail`)
+- [x] CX.8 developer guideline (plan section 7): docs/modules/README.md entry page, WORKERS.md, news desk contract moved to docs/modules/workers/, manifest schema (`requires`, `commands`, `category`, `homepage`, `permissions`), `tylog pack-validate` prints `requires`
 - [ ] CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
 
 ## Design system back in one place (DS1) (2026-12-15)
@@ -3678,9 +3678,10 @@ Andre: "tylog screens? its outdated totally ... why do we have different variant
 
 - [x] DS1.1 one canonical file: frames stamped with a spec+tokens hash, `build.py audit [--queue|--check]`, `design/figcraft/rebuild-queue.txt` checked in CI (`tool/test_figcraft_audit.py`), `build.py all --save`; rule in AGENTS.md and SPEC.md
 - [ ] DS1.2 Mac: `git pull`, `build.py all --save`, commit the file and the empty queue; confirm the stamps survive a save (audit shows `fresh`)
-- [ ] DS1.3 Search inside Library (Andre's pick 2026-12-15 13:23): the magnifier turns the Library header into a search field over the open tab; the separate Search page and its chips that repeat the Library tabs go away (frames `main_library_sections` with search open, `main_search` retired)
+- [x] DS1.3 Search inside Library (Andre's pick 2026-12-15 13:23): the magnifier turns the Library header into a search field over the open tab; the separate Search page and its chips that repeat the Library tabs go away (frames `main_library_sections` with search open, `main_search` retired) Done: the search view carries the Library title and the Library tab row (All first) as its one shelf filter and opens on the tab it came from; the List/Tree toggle never stands on a row of its own (Search, Library toolbars, empty Notes tab); the Search failed banner sits at the bottom, not over the field.
 - [ ] DS1.4 bring the `manual` main pages (Today, Journal, Library, note, More) under screen tests, so a page cannot drift from its frame again
 - [ ] DS1.5 delete the stray copies on the Mac once DS1.2 lands (`Documents/FigCraft/tylog-screens-2026-12-14.figcraft`, worktree copies)
+- [ ] DS1.6 persona fleet P30 findings for the design system (`docs/audits/personas/2026-12-15-p30/report.md`, PR 157): F-001 Today checkboxes 18-25 dp, F-003 Library pinned view/sort buttons cover chips at text 1.5, F-002 family tree cards ignore system font, F-006 Tasks date chip cut, F-007 person header cut, F-008/F-009 inline link sizes, F-012 Search controls, F-015 empty agenda icons, F-022/F-023 empty states, F-024/F-025 calendar, F-026 Articles shelf has no frame
 
 ## Review tools and spaces (2026-12-15)
 

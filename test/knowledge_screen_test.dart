@@ -788,7 +788,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PageHeader), findsOneWidget);
-    expect(find.text('Search'), findsOneWidget);
+    // Search is Library's search: the Library title over the Library tabs.
+    expect(find.text('Library'), findsOneWidget);
+    expect(find.byKey(const Key('search-kind-tabs')), findsOneWidget);
     expect(find.byKey(const ValueKey('page-header-search')), findsNothing);
     expect(find.byKey(const ValueKey('page-header-more')), findsNothing);
   });
@@ -821,9 +823,10 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'read');
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
-    // Shelf chips (Notes, Articles…) come first; one tag suggestion follows.
+    // The shelves are the Library tab row now; the chips hold the one tag
+    // suggestion only.
     final suggestions = find.byType(LibraryFilterChip);
-    expect(suggestions, findsNWidgets(6));
+    expect(suggestions, findsOneWidget);
     expect(
       find.byType(ChoiceChip),
       findsNWidgets(suggestions.evaluate().length),
@@ -907,5 +910,64 @@ void main() {
     // One control row under the field, not one row per control.
     final fieldBottom = tester.getBottomLeft(find.byType(TextField).first).dy;
     expect(tester.getTopLeft(toggle).dy - fieldBottom, lessThan(kSpace16 * 2));
+  });
+
+  testWidgets(
+    'Library tabs filter one answer and open on the tab Search came from',
+    (tester) async {
+      PkmsSearchResult hit(String id, String kind) => PkmsSearchResult(
+        id: id,
+        path: 'notes/$id.typ',
+        title: id,
+        kind: kind,
+        tags: const [],
+        score: 0,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: KnowledgeScreen(
+            index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+            search: (_, _, _) async => [
+              hit('Plain page', 'note'),
+              hit('Paper one', 'article'),
+            ],
+            problems: const [],
+            onOpenNote: (_) {},
+            initialKind: 'Articles',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Paper one'), findsOneWidget);
+      expect(find.text('Plain page'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('search-kind-All')));
+      await tester.pumpAndSettle();
+      expect(find.text('Paper one'), findsOneWidget);
+      expect(find.text('Plain page'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('search-kind-Notes')));
+      await tester.pumpAndSettle();
+      expect(find.text('Paper one'), findsNothing);
+      expect(find.text('Plain page'), findsOneWidget);
+    },
+  );
+
+  testWidgets('with no chips the List/Tree toggle sits on the field row', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          search: (_, _, _) async => const [],
+          problems: const [],
+          onOpenNote: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('search-controls')), findsNothing);
+    final field = tester.getRect(find.byType(TextField));
+    final toggle = tester.getRect(find.byType(EntityTreeToggle));
+    expect(toggle.center.dy, closeTo(field.center.dy, kSpace16));
   });
 }

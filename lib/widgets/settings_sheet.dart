@@ -44,6 +44,7 @@ class SettingsSheet extends StatefulWidget {
     required this.onImportVault,
     required this.onInstallModule,
     this.onUpdateModule,
+    this.onInstallPack,
     this.onProblems,
     this.onRebuildIndex,
     this.onRelinkVault,
@@ -115,6 +116,9 @@ class SettingsSheet extends StatefulWidget {
   final Future<void> Function() onImportVault;
   final Future<void> Function() onInstallModule;
   final Future<void> Function(InstalledModule)? onUpdateModule;
+
+  /// Installs a registry pack from `owner/repo` (Extensions > Browse).
+  final Future<void> Function(String repo)? onInstallPack;
 
   final VoidCallback? onProblems;
 
