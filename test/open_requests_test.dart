@@ -1,0 +1,38 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tylog/open_requests.dart';
+
+void main() {
+  test('open requests keep each path once and skip flags', () async {
+    final requests = OpenRequests.instance;
+    requests.take();
+    var fired = 0;
+    final sub = requests.changes.listen((_) => fired++);
+    addTearDown(sub.cancel);
+    requests.add([
+      '/a/Family.tylogshare',
+      '--flag',
+      '',
+      '/a/Family.tylogshare',
+    ]);
+    await Future<void>.delayed(Duration.zero);
+    expect(fired, 1);
+    expect(requests.take(), ['/a/Family.tylogshare']);
+    expect(requests.take(), isEmpty);
+  });
+
+  test('the Windows inbox sits under LOCALAPPDATA', () {
+    expect(
+      windowsOpenInbox({'LOCALAPPDATA': r'C:\Users\a\AppData\Local'}),
+      r'C:\Users\a\AppData\Local\TyLog\open-inbox',
+    );
+    expect(windowsOpenInbox({}), isNull);
+  });
+
+  test('the registry file opens .tylogshare with the launcher', () {
+    final reg = windowsShareTypeRegistry(r'C:\Tools\TyLog-windows.exe');
+    expect(reg, startsWith('Windows Registry Editor Version 5.00\r\n'));
+    expect(reg, contains(r'[HKEY_CURRENT_USER\Software\Classes\.tylogshare]'));
+    expect(reg, contains('@="TyLog.Share"'));
+    expect(reg, contains(r'@="\"C:\\Tools\\TyLog-windows.exe\" \"%1\""'));
+  });
+}

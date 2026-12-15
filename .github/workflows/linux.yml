@@ -68,9 +68,13 @@ jobs:
           ln -s tylog AppDir/AppRun
           # The runner sets the program name (WM_CLASS) to the application ID,
           # so the desktop entry and icon use it too and docks match the window.
-          printf '[Desktop Entry]\nName=TyLog\nComment=Local-first journal and research notes\nExec=tylog\nIcon=org.tylog.tylog\nType=Application\nCategories=Office;\nStartupWMClass=org.tylog.tylog\n' > AppDir/org.tylog.tylog.desktop
+          printf '[Desktop Entry]\nName=TyLog\nComment=Local-first journal and research notes\nExec=tylog %f\nIcon=org.tylog.tylog\nType=Application\nCategories=Office;\nMimeType=application/x-tylogshare;\nStartupWMClass=org.tylog.tylog\n' > AppDir/org.tylog.tylog.desktop
           mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
           cp AppDir/org.tylog.tylog.desktop AppDir/usr/share/applications/
+          # .tylogshare files (docs/sharing.md); desktop tools that integrate the
+          # AppImage (AppImageLauncher, appimaged) register this type.
+          mkdir -p AppDir/usr/share/mime/packages
+          printf '<?xml version="1.0"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n  <mime-type type="application/x-tylogshare">\n    <comment>TyLog share</comment>\n    <glob pattern="*.tylogshare"/>\n  </mime-type>\n</mime-info>\n' > AppDir/usr/share/mime/packages/org.tylog.tylog.xml
           cp linux/runner/resources/tylog.png AppDir/org.tylog.tylog.png
           cp linux/runner/resources/tylog.png AppDir/usr/share/icons/hicolor/256x256/apps/org.tylog.tylog.png
           ln -s org.tylog.tylog.png AppDir/.DirIcon

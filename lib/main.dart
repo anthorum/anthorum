@@ -15,13 +15,16 @@ import 'diagnostics/view_metrics_trace.dart';
 // a function in a file the import graph never reaches.
 // ignore: unused_import
 import 'vault_service.dart';
+import 'open_requests.dart';
 import 'rich_editor.dart' show debugEnableEditorWindow;
 import 'widgets/fold_store.dart';
 export 'app_mobile.dart';
 
-void main() {
+void main([List<String> arguments = const []]) {
   startupClock.start();
   WidgetsFlutterBinding.ensureInitialized();
+  // A double-clicked .tylogshare (docs/sharing.md); opened once a vault is.
+  unawaited(OpenRequests.instance.start(arguments));
   // Thousands of screenshot thumbnails: the default 100 MB / 1000-image cache
   // (keyed by each file's full bytes) grew a phone past 800 MB while scrolling.
   PaintingBinding.instance.imageCache

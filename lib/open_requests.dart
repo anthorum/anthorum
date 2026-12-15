@@ -1,0 +1,166 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+
+/// Files the desktop OS asks TyLog to open (docs/sharing.md → Deliveries):
+/// a double-clicked `.tylogshare`.
+///
+/// - Start-up: the paths arrive as `main` arguments (Windows, Linux).
+/// - macOS: the app delegate buffers `application(_:openFiles:)` and pokes
+///   `filesAvailable` on `org.tylog.tylog/open`; Dart drains `pendingFiles`.
+/// - Windows, app already running: the second start cannot run (single
+///   instance), so the runner drops each path as a `.txt` file into
+///   [windowsOpenInbox], which the running app watches.
+class OpenRequests {
+  OpenRequests._();
+
+  static final instance = OpenRequests._();
+  static const channel = MethodChannel('org.tylog.tylog/open');
+
+  final _paths = <String>[];
+  final _changes = StreamController<void>.broadcast();
+  StreamSubscription<FileSystemEvent>? _inbox;
+
+  /// Fires when new paths are waiting in [take].
+  Stream<void> get changes => _changes.stream;
+
+  void add(Iterable<String> paths) {
+    var added = false;
+    for (final path in paths) {
+      if (path.isEmpty || path.startsWith('-') || _paths.contains(path)) {
+        continue;
+      }
+      _paths.add(path);
+      added = true;
+    }
+    if (added) _changes.add(null);
+  }
+
+  /// The waiting paths, emptied.
+  List<String> take() {
+    final paths = List<String>.of(_paths);
+    _paths.clear();
+    return paths;
+  }
+
+  Future<void> start(List<String> arguments) async {
+    add(arguments.where((a) => a.toLowerCase().endsWith(openableExtension)));
+    if (Platform.isMacOS) {
+      channel.setMethodCallHandler((call) async {
+        if (call.method == 'filesAvailable') await _drainMac();
+      });
+      await _drainMac();
+    }
+    if (Platform.isWindows) {
+      final inbox = windowsOpenInbox();
+      if (inbox != null) await _watchInbox(Directory(inbox));
+      final launcher = Platform.environment['TYLOG_LAUNCHER'];
+      if (launcher != null && launcher.isNotEmpty) {
+        unawaited(registerWindowsShareType(launcher));
+      }
+    }
+  }
+
+  Future<void> _drainMac() async {
+    try {
+      final files = await channel.invokeListMethod<String>('pendingFiles');
+      if (files != null) add(files);
+    } on MissingPluginException {
+      // An older runner without the channel.
+    } on PlatformException {
+      // Nothing to open.
+    }
+  }
+
+  Future<void> _watchInbox(Directory inbox) async {
+    try {
+      await inbox.create(recursive: true);
+      await _readInbox(inbox);
+      _inbox = inbox.watch().listen((_) => unawaited(_readInbox(inbox)));
+    } on FileSystemException {
+      // No inbox: double-click still works when TyLog is closed.
+    }
+  }
+
+  Future<void> _readInbox(Directory inbox) async {
+    final paths = <String>[];
+    await for (final entry in inbox.list()) {
+      if (entry is! File || !entry.path.endsWith('.txt')) continue;
+      try {
+        paths.add((await entry.readAsString()).trim());
+        await entry.delete();
+      } on FileSystemException {
+        // Still being written; the next event reads it.
+      }
+    }
+    add(paths);
+  }
+
+  Future<void> dispose() async {
+    await _inbox?.cancel();
+  }
+}
+
+const openableExtension = '.tylogshare';
+
+/// `%LOCALAPPDATA%\TyLog\open-inbox`, shared with `windows/runner/main.cpp`.
+String? windowsOpenInbox([Map<String, String>? environment]) {
+  final local = (environment ?? Platform.environment)['LOCALAPPDATA'];
+  if (local == null || local.isEmpty) return null;
+  return '$local\\TyLog\\open-inbox';
+}
+
+/// The per-user registry file that makes a double-clicked `.tylogshare` open
+/// in TyLog through [launcher] (no admin rights, HKCU only).
+String windowsShareTypeRegistry(String launcher) {
+  final exe = launcher.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
+  return [
+    'Windows Registry Editor Version 5.00',
+    '',
+    r'[HKEY_CURRENT_USER\Software\Classes\.tylogshare]',
+    '@="TyLog.Share"',
+    '',
+    r'[HKEY_CURRENT_USER\Software\Classes\TyLog.Share]',
+    '@="TyLog share"',
+    '',
+    r'[HKEY_CURRENT_USER\Software\Classes\TyLog.Share\DefaultIcon]',
+    '@="\\"$exe\\",0"',
+    '',
+    r'[HKEY_CURRENT_USER\Software\Classes\TyLog.Share\shell\open\command]',
+    '@="\\"$exe\\" \\"%1\\""',
+    '',
+  ].join('\r\n');
+}
+
+/// Registers the `.tylogshare` type for this user when it does not point at
+/// [launcher] yet (the launcher moves when the user moves the exe).
+Future<void> registerWindowsShareType(String launcher) async {
+  try {
+    final current = await Process.run('reg', [
+      'query',
+      r'HKCU\Software\Classes\TyLog.Share\shell\open\command',
+      '/ve',
+    ]);
+    if (current.exitCode == 0 &&
+        (current.stdout as String).contains('"$launcher" "%1"')) {
+      return;
+    }
+    final file = File(
+      '${Directory.systemTemp.path}\\tylog-share-type-$pid.reg',
+    );
+    // regedit files are UTF-16 LE with a byte order mark.
+    final text = windowsShareTypeRegistry(launcher);
+    final bytes = <int>[0xFF, 0xFE];
+    for (final unit in text.codeUnits) {
+      bytes
+        ..add(unit & 0xFF)
+        ..add(unit >> 8);
+    }
+    await file.writeAsBytes(bytes);
+    await Process.run('reg', ['import', file.path]);
+    await file.delete();
+  } on Object {
+    // Opening from Vaults -> Open shared file still works.
+  }
+}
