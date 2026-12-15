@@ -3745,7 +3745,7 @@ Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and i
 - [ ] LSP.16 `--syntax-only` for `tylog lsp`; battery mode for the app's checks
 - [ ] LSP.17 fixture snapshot tests for the language server and a sample vault
 - [ ] LSP.18 engine: `--font-path`, `--no-system-fonts`, offline packages; fmt and clippy in CI
-- [ ] LSP.19 guard test: app and engine on the same Typst version
+- [x] LSP.19 guard test: app and engine on the same Typst version
 - [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal
 - [ ] HEAL.1 tag heal detectors by level (source, index, compile); source-only ones on every save
 - [ ] HEAL.2 heal writes through the single write path
