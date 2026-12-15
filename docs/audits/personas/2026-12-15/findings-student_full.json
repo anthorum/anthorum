@@ -8,5 +8,23 @@
  "findings": [
   "overflow library/audio: RenderFlex"
  ],
- "counts": {}
+ "counts": {},
+ "seen": {
+  "nav_destinations": 4,
+  "library_tabs": 7,
+  "more_entries": 11
+ },
+ "visited": [
+  "today",
+  "journal",
+  "library/notes",
+  "library/articles",
+  "library/screenshots",
+  "library/tasks",
+  "library/calendar",
+  "library/audio",
+  "library/boards",
+  "more",
+  "settings"
+ ]
 }
