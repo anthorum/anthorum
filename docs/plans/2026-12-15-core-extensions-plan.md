@@ -1,13 +1,13 @@
 # TyLog core and extensions: audit and plan
 
-2026-12-15 · read from code at `d435ec5` (Release 0.40.0+217). Choices made by Andre 2026-12-15 11:50 (section 9). Decision: openlabtwin 0057.
+2026-12-15 · read from code at `d435ec5` (Release 0.40.0+217). Choices made by Andre 2026-12-15 11:50-11:51 (section 9). Decision: openlabtwin 0057.
 
 ## 1. The short answer
 
 - **Half of your ask already exists.** Since EXT.3 (2026-12-14) OpenLabTwin, Digitisation and News desk are "optional built-ins": compiled into the app but **off by default** per vault (`_system/settings/extensions.json`). A fresh vault never shows their menus. Your own vaults show them because you switched them on.
 - **What still makes the app look heavy is everything else.** A fresh vault with all three off still shows 7 Library tabs, up to 16 entries in More, 7 Settings groups and 6 actions on a person's page. Most of that is research, AI, lab and developer tooling.
 - **Some lab parts leak into core** even with OpenLabTwin off: equipment Loans on entity pages, "Out now" on Today, lab-result refusals in Incoming (`refreshLabResults` runs on every vault).
-- **Proposal:** a small core (logbook first: Journal, pages, tasks, calendar, search, people, sync, sharing) and nine first-party extensions. Every extension is a package (`.tylogpack`), including the ones whose code ships inside the app. A simple catalogue on GitHub lists them. A surface-budget test stops core from growing back.
+- **Proposal:** a small core (logbook first: Journal, pages, tasks, calendar, search, people, sync, sharing) and seven first-party extensions. Every extension is a package (`.tylogpack`), including the ones whose code ships inside the app. A simple catalogue on GitHub lists them. A surface-budget test stops core from growing back.
 
 ## 2. What the app has today (fresh vault, all extensions off)
 
@@ -45,11 +45,11 @@ The test for core: **would your wife or parents miss it on day one?**
 | Core keeps | First glance after the change |
 |---|---|
 | Today and Journal (daily log, timestamped capture) | Bottom bar: Today, Journal, Library, More (unchanged) |
-| Pages, people and places (entities), links, linked references (collapsed) | Library tabs: **Notes, Tasks, Calendar, Audio** (4 instead of 7) |
-| Tasks and reminders, calendar and agenda, audio notes (recorder, Audio tab) | More: Vaults, Settings, New page, This note (Favorite, Context, Share as PDF, Delete), Graph (about 9 instead of 16) |
+| Pages, people and places (entities), links, linked references (collapsed) | Library tabs: **Notes, Screenshots, Tasks, Calendar, Audio, Boards** (6 instead of 7; Articles moves to Research) |
+| Tasks and reminders, calendar and agenda, audio notes (recorder, Audio tab), Screenshots inbox, Boards and tables (databases, kanban, whiteboard) | More: Vaults, Settings, New page, This note (Favorite, Context, Share as PDF, Delete), Graph (about 9 instead of 16) |
 | Search | Review, Processing and Problems appear only as a badge when they have something |
 | Graph (Network and Neighbourhood views) | Settings: General (with Calendars), Sync and storage, Extensions, About; Maintenance folds into About > Advanced |
-| Sync (Nextcloud, P2P), vaults, sharing packages, updater | Person page: Timeline, Edit details |
+| Sync (Nextcloud, P2P), vaults, sharing packages, updater | Person page: Timeline, Board, Edit details |
 | Images and attachments, Share as PDF, Typst preview | Today: Agenda, the day's note, linked references |
 
 ## 4. Proposed extensions (all first party, all off in a fresh vault)
@@ -61,13 +61,11 @@ The test for core: **would your wife or parents miss it on day one?**
 | **News desk** | News desk, Channels, peeks, outbox | built-in + bot worker | Amadora |
 | **Family tree** | tree views, Focus, relation fields, family board | built-in | family; turned on when a family share is opened |
 | **Research** | papers, PDF reader and highlights, citations, bibliography, Build PDF, draft notes, Articles tab, Continue reading, Idea hub, graph atlas views (Territory, Topics, Timeline) | built-in | thesis |
-| **AI helpers** | AI servers, Fill info, Magic, Incoming suggestions, semantic search, small models, audio transcription | built-in, needs a server | power users |
-| **Screenshots inbox** | Screenshots tab, OCR settings | built-in + PC worker | you |
-| **Boards and tables** | Boards tab, whiteboard, kanban, databases | built-in | power users |
+| **AI helpers** | AI servers, Fill info, Magic, Incoming suggestions, semantic search, small models, audio transcription, screenshot OCR | built-in, needs a server | power users |
 | **Developer** | GitHub sources and push, GitHub project boards, `/bug` and `/featurerequest`, repo map, agent memory facts, bot vaults, MCP notes | built-in | you, agents |
 | Language packs (Meu português, PT class) | lessons, `/pt` commands | data pack (exists) | learners |
 
-**Your own vaults lose nothing.** On first open after the change, a vault with no choice yet gets the extensions whose data it already has (papers → Research, equipment → OpenLabTwin, family records → Family tree, screenshots → Screenshots, boards → Boards, GitHub sources or facts → Developer, an AI server set → AI helpers). Only a brand-new vault starts with core only. This follows the rule EXT.3 already uses for OpenLabTwin sign-ins.
+**Your own vaults lose nothing.** On first open after the change, a vault with no choice yet gets the extensions whose data it already has (papers → Research, equipment → OpenLabTwin, family records → Family tree, GitHub sources or facts → Developer, an AI server set → AI helpers). Only a brand-new vault starts with core only. This follows the rule EXT.3 already uses for OpenLabTwin sign-ins.
 
 ## 5. Extension = package: one model instead of three
 
@@ -109,7 +107,7 @@ Today the guide is `docs/modules/AUTHORING.md` + `PACK-SPEC.md` + `manifest.sche
 | Step | What | FigCraft |
 |---|---|---|
 | CX.1 | Surface-budget test: every menu entry, tab and settings group carries an owner (core or an extension id); core above budget fails the test | none |
-| CX.2 | Extension registry in `tylog_core` (nine ids), migration that turns on what a vault already uses | none |
+| CX.2 | Extension registry in `tylog_core` (seven ids), migration that turns on what a vault already uses | none |
 | CX.3 | Gate Library tabs, More entries, entity header actions, Settings groups, Today and Incoming cards, short commands per owner | updated frames for each changed screen |
 | CX.4 | Close the OpenLabTwin leaks: Loans, Out now, lab refusals, equipment kind | entity header, Today |
 | CX.5 | Pack-backed built-ins: `requires.builtin`, first-party packs, one Installed list | `settings_extensions` |
@@ -123,7 +121,7 @@ CX.1 to CX.5 can ship as one bundled release (your rule: fewer releases).
 
 ## 9. Choices made (Andre, 2026-12-15 11:50, decision cards)
 
-1. Core list: as drafted, **plus Audio notes in core** (recorder and Audio tab; transcription still comes from AI helpers).
+1. Core list: as drafted, **plus Audio notes, Screenshots inbox, and Boards and tables (databases, kanban, whiteboard) in core** (card 11:50, message 11:51). Transcription and screenshot OCR still come from AI helpers; GitHub project boards stay in Developer.
 2. New vault: **purpose picker** on first run (Journal only by default, Family, Research, Lab, Everything).
 3. Built-ins become **installable packs in one Installed list**.
 4. Marketplace **now, in this plan** (CX.7).
