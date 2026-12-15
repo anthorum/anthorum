@@ -1,0 +1,39 @@
+[
+  {
+    "title": "Heal: create the note \"Nowhere Yet\"",
+    "kind": "quickfix",
+    "isPreferred": false,
+    "edit": {
+      "documentChanges": [
+        {
+          "kind": "create",
+          "uri": "vault:///notes/Nowhere%20Yet.typ",
+          "options": {
+            "ignoreIfExists": true
+          }
+        },
+        {
+          "textDocument": {
+            "uri": "vault:///notes/Nowhere%20Yet.typ",
+            "version": null
+          },
+          "edits": [
+            {
+              "range": {
+                "start": {
+                  "line": 0,
+                  "character": 0
+                },
+                "end": {
+                  "line": 0,
+                  "character": 0
+                }
+              },
+              "newText": "#import \"/_system/tylog.typ\" as tylog\n\n#show: tylog.note.with(\n  id: \"heal-30535b67037e\",\n  title: \"Nowhere Yet\",\n  kind: \"note\",\n  date: none,\n  tags: (),\n  aliases: (),\n  project: none,\n  properties: (:),\n)\n\n= Nowhere Yet\n\n"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

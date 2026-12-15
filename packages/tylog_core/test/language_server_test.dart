@@ -116,7 +116,7 @@ void main() {
     expect(value, contains('Key light first.'));
   });
 
-  test('opening a note publishes dead-link warnings', () async {
+  test('opening a note publishes broken-link warnings', () async {
     final text = await File('${root.path}/notes/today.typ').readAsString();
     await server.handle('textDocument/didOpen', {
       'textDocument': {'uri': uri('notes/today.typ'), 'text': text},
