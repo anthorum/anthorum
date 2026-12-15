@@ -20,6 +20,7 @@ Download from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases)
 - **Linux:** `TyLog-x86_64.AppImage` or `TyLog-linux-x64.tar.gz` (x86-64; needs glibc 2.35 or newer: Ubuntu 22.04, Debian 12, MX Linux 23 and later). Make the AppImage executable and run it. Linux does not update itself: install the new release over the old one. Android checks GitHub about once a day and offers the update (one tap on Android's install prompt; off in Settings > About).
 - **Windows:** `TyLog-windows.exe`.
 - **iOS:** `TyLog-ios-unsigned.zip` is an unsigned build for development, not an installable release.
+- **iPad on iPadOS 15** (e.g. iPad mini 4): `TyLog-ios15-unsigned.ipa`, built with Xcode 16.4 because Xcode 27 cannot deploy below iOS 17. Install it with a free Apple ID through Sideloadly; it sits next to any older TyLog as "TyLog 15" and must be reinstalled every 7 days ([docs/ios-legacy.md](docs/ios-legacy.md)).
 
 ## Features
 
