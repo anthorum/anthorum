@@ -1063,10 +1063,14 @@
         "Tag": "screen: the test font draws the selection menu wider than Roboto, so Tag folds into the overflow menu in the test"
       },
       "test": "test/design/reading_review_frames_test.dart"
+    },
+    "board_print_sheet": {
+      "status": "covered",
+      "test": "test/w64/whiteboard_print_test.dart"
     }
   },
   "baseline": {
-    "covered": 88,
+    "covered": 89,
     "manual": 17,
     "drift": 262,
     "hashes": {
@@ -1157,7 +1161,8 @@
       "shares_sheet_space": "52b53ddb433ccbea425de689e2f63d07f62949657cd6b0a9e002b3ece4bd3f88",
       "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
       "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31",
-      "reading_review": "7d248745e6e1ef2f53aa4b057ec1d0ebe845ad0a10e721440bd0095c7763574a"
+      "reading_review": "7d248745e6e1ef2f53aa4b057ec1d0ebe845ad0a10e721440bd0095c7763574a",
+      "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f"
     }
   }
 }

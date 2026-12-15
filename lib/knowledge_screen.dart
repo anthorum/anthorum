@@ -56,9 +56,14 @@ class KnowledgeScreen extends StatefulWidget {
     this.shelfPrefs = const {},
     this.onShelfPrefsChanged,
     this.onNavigate,
+    this.recentPaths = const [],
   });
 
   final ValueChanged<int>? onNavigate;
+
+  /// Recently opened notes, newest first. An empty search lists them first,
+  /// marked Recent, before everything else.
+  final List<String> recentPaths;
   final Map<String, String> shelfPrefs;
   final ValueChanged<Map<String, String>>? onShelfPrefsChanged;
   final Future<void> Function(TaskRef, String)? onSetTaskStatus;
@@ -284,6 +289,27 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     }
   }
 
+  /// Paths [_recentFirst] put on top of the last empty search.
+  Set<String> _recentShown = const {};
+
+  /// [all] with the recently opened notes first, newest first. A recent note
+  /// the browse list left out (it is capped) is looked up by path.
+  List<PkmsSearchResult> _recentFirst(List<PkmsSearchResult> all) {
+    final byPath = {for (final r in all) r.path: r};
+    final recent = <PkmsSearchResult>[];
+    for (final path in widget.recentPaths) {
+      final hit = byPath[path] ?? widget.resolveMissing?.call(path);
+      if (hit != null && recent.every((r) => r.path != path)) recent.add(hit);
+    }
+    _recentShown = {for (final r in recent) r.path};
+    if (recent.isEmpty) return all;
+    return [
+      ...recent,
+      for (final r in all)
+        if (!_recentShown.contains(r.path)) r,
+    ];
+  }
+
   /// Re-queries for the current [query]/[selectedTag]/[selectedStatus].
   ///
   /// Debounced because it crosses an isolate boundary and the field fires on
@@ -305,7 +331,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     bool stale() => !mounted || generation != _searchGeneration;
     Future<void> run() async {
       final text = query;
-      final List<PkmsSearchResult> keyword;
+      List<PkmsSearchResult> keyword;
       try {
         keyword = await widget.search(text, selectedTag, selectedStatus);
       } catch (error, stack) {
@@ -318,6 +344,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         return;
       }
       if (stale()) return;
+      final browsing =
+          text.trim().isEmpty && selectedTag == null && selectedStatus == null;
+      if (browsing) keyword = _recentFirst(keyword);
       final vectorSearch = widget.vectorSearch;
       final citedSearch = widget.citedSearch;
       // A one- or two-letter query has no meaning to embed; skip the model.
@@ -857,7 +886,14 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             : titleKindFolderCounts['$titleKindKey|$folder']! > 1
             ? result.path.substring(result.path.lastIndexOf('/') + 1)
             : folder;
-        final subtitle = searchMatchLabel(labelForKind(result.kind), result);
+        final matchLabel = searchMatchLabel(labelForKind(result.kind), result);
+        final subtitle =
+            query.isEmpty &&
+                selectedTag == null &&
+                selectedStatus == null &&
+                _recentShown.contains(result.path)
+            ? 'Recent · $matchLabel'
+            : matchLabel;
         final task = result.kind == 'task' ? _taskFor(result) : null;
         if (task != null) {
           final taskTextKey = task.text.trim().toLowerCase();

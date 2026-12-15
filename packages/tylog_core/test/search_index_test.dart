@@ -119,6 +119,29 @@ void main() {
     expect(index.search('EXACT-ID').single.matchedIn, SearchMatch.id);
   });
 
+  test('a one-letter prefix counts every matching word, and fast', () async {
+    final root = await Directory.systemTemp.createTemp('tylog_search_prefix_');
+    addTearDown(() => root.delete(recursive: true));
+    // Many distinct words starting with "a": the prefix matches thousands of
+    // vocabulary terms, which once cost one binary search per term per note.
+    final index = await _buildIndex(root, {
+      for (var n = 0; n < 300; n++)
+        'n$n':
+            '#show: tylog.note.with(id: "n$n", title: "Note $n")\n'
+            '${[for (var w = 0; w < 40; w++) 'a${n}x$w'].join(' ')} '
+            '${n == 7 ? 'apple apple apple' : ''} zebra',
+    });
+    final watch = Stopwatch()..start();
+    final hits = index.search('a', limit: 1000);
+    expect(watch.elapsedMilliseconds, lessThan(2000));
+    expect(hits, hasLength(300));
+    // 40 unique a-words each, plus three "apple" in note 7.
+    final byId = {for (final hit in hits) hit.id: hit.textHits};
+    expect(byId['n7'], 43);
+    expect(byId['n8'], 40);
+    expect(index.search('apple').single.textHits, 3);
+  });
+
   test('title prefix outranks arbitrarily many body hits', () async {
     final root = await Directory.systemTemp.createTemp('tylog_search_title_');
     addTearDown(() => root.delete(recursive: true));

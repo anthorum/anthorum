@@ -16,6 +16,9 @@
     "BlockPaletteSheet": [
       "w67_block_palette"
     ],
+    "BoardPrintSheet": [
+      "board_print_sheet"
+    ],
     "BoardsTab": [
       "w64_whiteboard"
     ],
