@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Digitisation: the collection shows how many scans wait, are read, reviewed or skipped, plus the reader's accuracy; Check next walks through the scans to check. Fields you change are marked Corrected and counted. On a wide window the page sits on the left at full height and the fields on the right, like screenshots, and the page zooms with the mouse wheel, pinch or a double click. A button stacks the page above the text, the divider drags, and each device remembers both (screenshots too). Previous and Next (Alt+Left/Right) move between scans without marking them. The page has a Fit menu (page, width, height, 100%, crop to text, center), Rotate, Pin (the next scan keeps the zoom, crop and turn) and a small navigator while zoomed; each scan shows its photo's time.
 - Editors: `tylog lsp` commands `tylog.today`, `tylog.newNote`, `tylog.heal` (all sure fixes in a file at once) and `tylog.export` (PDF), with the app's command names (docs/editors.md).
 - `tylog lsp --syntax-only` for weak machines (no Typst engine, vault features only); the engine reads fonts from `--font-path`, the vault's `_system/fonts`, and can leave system fonts out (`--no-system-fonts`) for the same output everywhere.
 - Editors: dead links offer quick fixes from TyLog's self-healing (the same fixes as `tylog heal`): fix the letter case, point to the renamed note, create the missing note, and more.
@@ -21,6 +22,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- Digitisation: the black and white page is made in the background in about a second instead of minutes, and the next scan's is ready before you get to it.
 - One list of problem names for the app, the CLI and the editor: the health report names every problem in plain words, and `tylog lsp` reports dead links with the same `broken-link` code as the Problems screen.
 - Digitisation: the scanner takes photos at 2160p instead of 1080p, so handwriting stays readable on the flat page.
 - Digitisation: the scanner finds a white page on a white desk. Detection follows the page's edges and its slight colour difference from the desk instead of the brightest region, runs off the screen's thread (the preview no longer stutters), takes the page after about half a second held still, and does not take the same sheet again after a save (it waits for a sheet with different content, compared on a tiny copy of the page). Save returns to the camera at once: the photo is decoded once by the phone, and the flat page is made in the background while you take the next one.

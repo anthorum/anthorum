@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:tylog_core/tylog_core.dart';
 import 'package:tylog_scan/tylog_scan.dart';
@@ -13,6 +15,8 @@ import '../widgets/ds/app_empty_state.dart';
 import '../widgets/ds/app_section.dart';
 import '../widgets/ds/app_tile.dart';
 import '../widgets/loading.dart';
+import '../widgets/picture_split.dart';
+import '../widgets/picture_viewer.dart';
 import '../widgets/snack.dart';
 import 'scan_camera.dart';
 
@@ -47,6 +51,40 @@ String scanCountsLine(Map<String, int> counts) {
     '$total ${total == 1 ? 'scan' : 'scans'}',
     for (final key in order)
       if ((counts[key] ?? 0) > 0) '${counts[key]} ${names[key] ?? key}',
+  ].join(' · ');
+}
+
+/// Counts by status (and `skip`), as [ScanArchive.counts] gives them.
+Map<String, int> scanCounts(Iterable<ScanRecord> records) {
+  final out = <String, int>{};
+  for (final record in records) {
+    final key = record.skip != null ? 'skip' : record.status.label;
+    out[key] = (out[key] ?? 0) + 1;
+  }
+  return out;
+}
+
+const _fieldNames = {
+  'out_on': 'taken on',
+  'back_on': 'returned on',
+  'name': 'name',
+  'student_number': 'student number',
+  'course': 'course',
+  'lines': 'items',
+};
+
+/// The reader's accuracy over reviewed scans, or null before any review.
+String? scanAccuracyLine(ScanAccuracy accuracy) {
+  final share = accuracy.share;
+  if (share == null) return null;
+  final fixed = accuracy.byField.entries.toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+  return [
+    'Reader right on ${(share * 100).round()}% of fields '
+        '(${accuracy.scans} checked)',
+    '${accuracy.perfect} with no fix',
+    if (fixed.isNotEmpty)
+      'most fixed: ${_fieldNames[fixed.first.key] ?? fixed.first.key}',
   ].join(' · ');
 }
 
@@ -227,6 +265,22 @@ String scanTitle(ScanRecord record) {
   return 'Scan ${c.year}-${two(c.month)}-${two(c.day)} ${two(c.hour)}:${two(c.minute)}';
 }
 
+/// When the photo was taken (or imported): `2026-12-14 18:30`.
+String scanTakenLine(ScanRecord record) {
+  final c = record.created;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${c.year}-${two(c.month)}-${two(c.day)} ${two(c.hour)}:${two(c.minute)}';
+}
+
+/// The list line under a scan: its state and, unless the title already
+/// is the time, when the photo was taken.
+String scanListLine(ScanRecord record) {
+  final taken = scanTakenLine(record);
+  return scanTitle(record).endsWith(taken)
+      ? scanStatusLine(record)
+      : '${scanStatusLine(record)} · $taken';
+}
+
 String scanStatusLine(ScanRecord record) => switch (record) {
   ScanRecord(skip: final reason?) => 'Skipped: $reason',
   ScanRecord(status: ScanStatus.fresh) => 'Waiting for the reader',
@@ -329,7 +383,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
     }
   }
 
+  /// Scans a person still has to check, in list order.
+  static List<ScanRecord> _toCheck(Iterable<ScanRecord> scans) => [
+    for (final scan in scans)
+      if (scan.skip == null && scan.status == ScanStatus.read) scan,
+  ];
+
+  /// Opens [record]; when it is done the next scan to check follows.
   Future<void> _review(ScanRecord record) async {
+    final scans = _scans ?? const <ScanRecord>[];
+    final after = scans.skipWhile((s) => s.id != record.id).skip(1);
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -337,15 +400,37 @@ class _CollectionScreenState extends State<CollectionScreen> {
           archive: widget.archive,
           collection: widget.collection,
           record: record,
+          queue: _toCheck(after),
+          scans: scans,
         ),
       ),
     );
     await _load();
   }
 
+  Widget _summary(BuildContext context, List<ScanRecord> scans) {
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    final accuracy = widget.collection.readsLoanForms
+        ? scanAccuracyLine(ScanAccuracy.of(scans))
+        : null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(kSpace16, kSpace8, kSpace16, kSpace8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(scanCountsLine(scanCounts(scans)), style: style),
+          if (accuracy != null) Text(accuracy, style: style),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scans = _scans;
+    final toCheck = scans == null ? const <ScanRecord>[] : _toCheck(scans);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.collection.name),
@@ -364,6 +449,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
             ),
         ],
       ),
+      floatingActionButton: toCheck.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _review(toCheck.first),
+              icon: const Icon(AppIcons.checkNext),
+              label: const Text('Check next'),
+            ),
       body: SafeArea(
         child: scans == null
             ? const Center(child: LoadingIndicator())
@@ -376,9 +468,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     : 'Import photos of the pages; each is found and flattened for you.',
               )
             : ListView.builder(
-                itemCount: scans.length,
+                itemCount: scans.length + 1,
                 itemBuilder: (context, i) {
-                  final record = scans[i];
+                  if (i == 0) return _summary(context, scans);
+                  final record = scans[i - 1];
                   return ListTile(
                     key: ValueKey(record.id),
                     leading: SizedBox.square(
@@ -396,7 +489,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       ),
                     ),
                     title: Text(scanTitle(record)),
-                    subtitle: Text(scanStatusLine(record)),
+                    subtitle: Text(scanListLine(record)),
                     onTap: () => _review(record),
                   );
                 },
@@ -841,21 +934,101 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
 }
 
 /// The reader's fields beside the page: fix them, then mark the scan
-/// reviewed or skip it (DS.8).
+/// reviewed or skip it (DS.8). On a wide window the page sits on the left at
+/// full height and the fields on the right, like a screenshot (DS.16).
 class ScanReviewScreen extends StatefulWidget {
   const ScanReviewScreen({
     super.key,
     required this.archive,
     required this.collection,
     required this.record,
+    this.queue = const [],
+    this.scans = const [],
   });
 
   final ScanArchive archive;
   final ScanCollection collection;
   final ScanRecord record;
 
+  /// The collection's scans in list order, for Prev and Next.
+  final List<ScanRecord> scans;
+
+  /// Scans to check after this one: Mark reviewed and Skip show the next
+  /// in place (black and white stays on).
+  final List<ScanRecord> queue;
+
   @override
   State<ScanReviewScreen> createState() => _ScanReviewScreenState();
+}
+
+/// A page's size in pixels and where its writing is (fractions), read
+/// from a small copy the platform decodes (DS.18).
+Future<(Size, Rect?)> pageGeometry(Uint8List page) async {
+  final buffer = await ui.ImmutableBuffer.fromUint8List(page);
+  final descriptor = await ui.ImageDescriptor.encoded(buffer);
+  final size = Size(descriptor.width.toDouble(), descriptor.height.toDouble());
+  const across = 300;
+  final codec = await descriptor.instantiateCodec(
+    targetWidth: math.min(across, descriptor.width),
+    targetHeight:
+        (math.min(across, descriptor.width) *
+                descriptor.height /
+                descriptor.width)
+            .round()
+            .clamp(1, descriptor.height),
+  );
+  final small = (await codec.getNextFrame()).image;
+  final data = await small.toByteData(format: ui.ImageByteFormat.rawRgba);
+  final (w, h) = (small.width, small.height);
+  small.dispose();
+  codec.dispose();
+  descriptor.dispose();
+  buffer.dispose();
+  final box = textBounds(data!.buffer.asUint8List(), w, h);
+  return (
+    size,
+    box == null ? null : Rect.fromLTRB(box.$1, box.$2, box.$3, box.$4),
+  );
+}
+
+/// The black-and-white view of a page, long side at most [maxSide]. The
+/// platform decoder shrinks the page and the result stays a GPU image, so
+/// no JPEG is decoded or encoded in Dart (DS.16: that took minutes).
+Future<ui.Image> blackAndWhitePage(Uint8List page, {int maxSide = 2400}) async {
+  final buffer = await ui.ImmutableBuffer.fromUint8List(page);
+  final descriptor = await ui.ImageDescriptor.encoded(buffer);
+  final shrink = math.min(
+    1.0,
+    maxSide / math.max(descriptor.width, descriptor.height),
+  );
+  final codec = await descriptor.instantiateCodec(
+    targetWidth: (descriptor.width * shrink).round(),
+    targetHeight: (descriptor.height * shrink).round(),
+  );
+  final colour = (await codec.getNextFrame()).image;
+  final width = colour.width, height = colour.height;
+  final data = await colour.toByteData(format: ui.ImageByteFormat.rawRgba);
+  colour.dispose();
+  codec.dispose();
+  descriptor.dispose();
+  buffer.dispose();
+  final rgba = data!.buffer.asUint8List();
+  final grey = await Isolate.run(
+    () => applyViewFilter(rgba, width, height, const ViewFilter()),
+  );
+  final out = await ui.ImmutableBuffer.fromUint8List(grey);
+  final raw = ui.ImageDescriptor.raw(
+    out,
+    width: width,
+    height: height,
+    pixelFormat: ui.PixelFormat.rgba8888,
+  );
+  final rawCodec = await raw.instantiateCodec();
+  final image = (await rawCodec.getNextFrame()).image;
+  rawCodec.dispose();
+  raw.dispose();
+  out.dispose();
+  return image;
 }
 
 /// `2 × Arduino Uno` lines <-> `[{text, qty}]`.
@@ -888,12 +1061,26 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   ];
 
   late ScanRecord record = widget.record;
+  late final _queue = List.of(widget.queue);
+
+  /// The page view; a pinned one also carries over to the next scan you
+  /// open from the list, until the app closes.
+  static PictureView _lastView = const PictureView();
+  late final ValueNotifier<PictureView> _view = ValueNotifier(
+    _lastView.pinned ? _lastView.next() : const PictureView(),
+  )..addListener(() => _lastView = _view.value);
+  Size? _pageSize;
+  Rect? _textBox;
   final _controllers = <String, TextEditingController>{};
   final _lines = TextEditingController();
   final _notes = TextEditingController();
   Map<String, double> _confidence = const {};
+
+  /// The reader's fields while the scan is not reviewed yet: a field that
+  /// differs from them is marked Corrected and counted.
+  Map<String, Object?>? _read;
   Uint8List? _page;
-  Uint8List? _filtered;
+  ui.Image? _filtered;
   bool _filter = false;
   bool _loading = true;
   bool _saving = false;
@@ -917,10 +1104,22 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     }
     _lines.dispose();
     _notes.dispose();
+    _view.dispose();
+    for (final id in List.of(_blackAndWhite.keys)) {
+      _forget(id);
+    }
     super.dispose();
   }
 
   Future<void> _load() async {
+    // Read it again: a scan met earlier may have been reviewed since.
+    final fresh = await widget.archive.scan(
+      this.record.collection,
+      this.record.id,
+    );
+    if (!mounted) return;
+    if (fresh != null && fresh.id == this.record.id) this.record = fresh;
+    final record = this.record;
     final reading = await widget.archive.reading(record);
     Uint8List? page;
     try {
@@ -940,29 +1139,65 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     _lines.text = linesToText(fields['lines']);
     final notes = _form ? fields['notes'] : (record.text ?? reading?.text);
     _notes.text = notes is String ? notes : '';
-    if (!mounted) return;
+    (Size, Rect?)? geometry;
+    if (page != null) {
+      try {
+        geometry = await pageGeometry(page);
+      } catch (_) {}
+    }
+    if (!mounted || record != this.record) return;
     setState(() {
       _page = page;
+      _pageSize = geometry?.$1;
+      _textBox = geometry?.$2;
+      _read = reviewed || reading == null ? null : reading.fields;
       _confidence = reviewed ? const {} : reading?.confidence ?? const {};
       _loading = false;
     });
+    if (_filter) unawaited(_makeFiltered());
   }
 
-  Future<void> _toggleFilter() async {
-    if (_filter || _page == null) {
+  /// Black-and-white pages by scan id, made off the UI isolate. The next
+  /// scan's is started while this one is checked, so moving on is instant.
+  final _blackAndWhite = <String, Future<ui.Image?>>{};
+
+  Future<ui.Image?> _blackAndWhiteOf(ScanRecord scan, [Uint8List? page]) =>
+      _blackAndWhite.putIfAbsent(scan.id, () async {
+        try {
+          final bytes =
+              page ??
+              await widget.archive.storage.readBytes(
+                scanPagePath(scan.collection, scan.id),
+              );
+          return await blackAndWhitePage(bytes);
+        } catch (_) {
+          return null;
+        }
+      });
+
+  void _forget(String id) {
+    final image = _blackAndWhite.remove(id);
+    if (image != null) unawaited(image.then((i) => i?.dispose()));
+  }
+
+  Future<void> _makeFiltered() async {
+    final page = _page;
+    final scan = record;
+    if (page == null || _filtered != null) return;
+    final image = await _blackAndWhiteOf(scan, page);
+    if (!mounted || scan != record || !_filter) return;
+    if (image == null) {
       setState(() => _filter = false);
+      showSnack(context, 'Could not make the black and white page');
       return;
     }
-    setState(() => _filter = true);
-    if (_filtered != null) return;
-    final page = _page!;
-    final bytes = await Isolate.run(
-      () => encodeJpeg(
-        filteredPage(decodePhoto(page), const ViewFilter()),
-        quality: 85,
-      ),
-    );
-    if (mounted) setState(() => _filtered = bytes);
+    setState(() => _filtered = image);
+    if (_queue.isNotEmpty) unawaited(_blackAndWhiteOf(_queue.first));
+  }
+
+  void _toggleFilter() {
+    setState(() => _filter = !_filter && _page != null);
+    if (_filter) unawaited(_makeFiltered());
   }
 
   Map<String, Object?> _collect() {
@@ -978,18 +1213,64 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     };
   }
 
+  /// Shows the next scan to check in place, or goes back to the list.
+  void _next() {
+    _queue.removeWhere((s) => s.id == record.id);
+    if (_queue.isEmpty) {
+      Navigator.pop(context);
+      return;
+    }
+    _show(_queue.removeAt(0));
+  }
+
+  /// The scan [step] places away in the collection list, or null at an end.
+  ScanRecord? _neighbour(int step) {
+    final scans = widget.scans;
+    final i = scans.indexWhere((s) => s.id == record.id);
+    final j = i + step;
+    return i < 0 || j < 0 || j >= scans.length ? null : scans[j];
+  }
+
+  /// Prev and Next: move through the collection without marking anything.
+  void _browse(int step) {
+    final to = _neighbour(step);
+    if (to == null || _saving) return;
+    _queue.removeWhere((s) => s.id == to.id);
+    _show(to);
+  }
+
+  void _show(ScanRecord to) {
+    final keep = _queue.isEmpty ? null : _queue.first.id;
+    for (final id in List.of(_blackAndWhite.keys)) {
+      if (id != to.id && id != keep) _forget(id);
+    }
+    _view.value = _view.value.next();
+    setState(() {
+      record = to;
+      _filtered = null;
+      _read = null;
+      _confidence = const {};
+      _page = null;
+      _pageSize = null;
+      _textBox = null;
+      _loading = true;
+      _saving = false;
+    });
+    unawaited(_load());
+  }
+
   Future<void> _markReviewed() async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
       record = _form
-          ? await widget.archive.review(record, fields: _collect())
+          ? await widget.archive.review(record, fields: _collect(), read: _read)
           : await widget.archive.review(
               record,
               fields: const {},
               text: _notes.text.trim(),
             );
-      if (mounted) Navigator.pop(context);
+      if (mounted) _next();
     } catch (error) {
       if (mounted) {
         setState(() => _saving = false);
@@ -1001,25 +1282,174 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   Future<void> _skip(String reason) async {
     try {
       record = await widget.archive.setSkip(record, reason);
-      if (mounted) Navigator.pop(context);
+      if (mounted) _next();
     } catch (error) {
       if (mounted) showSnack(context, 'Could not skip: $error');
     }
   }
 
-  String? _check(String? key) => key != null && (_confidence[key] ?? 1) < 0.8
-      ? 'Check: read with low confidence'
-      : null;
+  /// Corrected when the field differs from what the reader wrote; else the
+  /// low-confidence warning, if any.
+  String? _hint(String key, String? confidence, Object? value) {
+    final read = _read;
+    if (read != null && scanFieldText(read[key]) != scanFieldText(value)) {
+      return 'Corrected';
+    }
+    return confidence != null && (_confidence[confidence] ?? 1) < 0.8
+        ? 'Check: read with low confidence'
+        : null;
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String key,
+    String label,
+    String? confidence, {
+    bool lines = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: kSpace12),
+    child: ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (_, value, _) => TextField(
+        controller: controller,
+        readOnly: _locked,
+        minLines: lines ? 2 : 1,
+        maxLines: lines ? null : 1,
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: _hint(
+            key,
+            confidence,
+            lines ? linesFromText(value.text) : value.text,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _picture({bool wide = false}) {
+    final page = _page;
+    final filtered = _filtered;
+    if (page == null || (_filter && filtered == null)) {
+      if (!_filter) return const Center(child: Icon(AppIcons.scan));
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const LoadingIndicator(),
+            const SizedBox(height: kSpace8),
+            Text(
+              'Making the black and white page',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      );
+    }
+    return PictureViewer(
+      key: ValueKey(record.id),
+      view: _view,
+      imageSize: _pageSize,
+      textBox: _textBox,
+      tools: [if (wide) const PictureSplitSwitch()],
+      picture: () => _filter
+          ? RawImage(
+              key: const ValueKey('scan-black-and-white'),
+              image: filtered,
+              fit: BoxFit.contain,
+            )
+          : Image.memory(page, fit: BoxFit.contain, gaplessPlayback: true),
+    );
+  }
+
+  List<Widget> _details(BuildContext context) => [
+    Text(
+      [
+        scanStatusLine(record),
+        'photo ${scanTakenLine(record)}',
+        if (_queue.isNotEmpty) '${_queue.length} more to check',
+      ].join(' · '),
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
+    const SizedBox(height: kSpace8),
+  ];
+
+  List<Widget> _inputs() => [
+    if (_form)
+      for (final (key, label, confidence) in _fields)
+        _field(_controllers[key]!, key, label, confidence),
+    if (_form)
+      _field(
+        _lines,
+        'lines',
+        'Items, one per line (2 × Arduino)',
+        'lines',
+        lines: true,
+      ),
+    TextField(
+      controller: _notes,
+      readOnly: _locked,
+      minLines: _form ? 1 : 6,
+      maxLines: null,
+      decoration: InputDecoration(
+        labelText: _form ? 'Notes' : 'Text of the page',
+      ),
+    ),
+  ];
 
   @override
-  Widget build(BuildContext context) {
-    final page = _filter ? _filtered : _page;
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () =>
+          _browse(-1),
+      const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () =>
+          _browse(1),
+      const SingleActivator(LogicalKeyboardKey.keyB, alt: true): () {
+        if (_page != null) _toggleFilter();
+      },
+      const SingleActivator(LogicalKeyboardKey.keyR, alt: true): () =>
+          _view.value = _view.value.rotated(),
+      const SingleActivator(LogicalKeyboardKey.keyP, alt: true): () =>
+          _view.value = _view.value.withPinned(!_view.value.pinned),
+      for (final (key, fit) in const [
+        (LogicalKeyboardKey.digit0, PictureFit.page),
+        (LogicalKeyboardKey.keyW, PictureFit.width),
+        (LogicalKeyboardKey.keyH, PictureFit.height),
+        (LogicalKeyboardKey.digit1, PictureFit.actual),
+        (LogicalKeyboardKey.keyT, PictureFit.text),
+        (LogicalKeyboardKey.keyC, PictureFit.center),
+      ])
+        SingleActivator(key, alt: true): () =>
+            _view.value = _view.value.withFit(fit),
+    },
+    child: Focus(autofocus: true, child: _scaffold(context)),
+  );
+
+  Widget _scaffold(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(scanTitle(record)),
+        title: Text(
+          MediaQuery.sizeOf(context).width < kPictureSplitWidth
+              ? scanTitle(record).split('/').last
+              : scanTitle(record),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
+          if (widget.scans.length > 1) ...[
+            IconButton(
+              tooltip: withKeys('Previous scan', 'Alt+Left'),
+              icon: const Icon(Icons.chevron_left),
+              onPressed: _neighbour(-1) == null ? null : () => _browse(-1),
+            ),
+            IconButton(
+              tooltip: withKeys('Next scan', 'Alt+Right'),
+              icon: const Icon(Icons.chevron_right),
+              onPressed: _neighbour(1) == null ? null : () => _browse(1),
+            ),
+          ],
           IconButton(
-            tooltip: 'Black and white',
+            tooltip: withKeys('Black and white', 'Alt+B'),
             isSelected: _filter,
             icon: const Icon(AppIcons.viewFilter),
             onPressed: _page == null ? null : _toggleFilter,
@@ -1046,65 +1476,25 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       body: SafeArea(
         child: _loading
             ? const Center(child: LoadingIndicator())
-            : ListView(
-                padding: const EdgeInsets.all(kSpace16),
-                children: [
-                  Text(
-                    scanStatusLine(record),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: kSpace8),
-                  SizedBox(
-                    height: MediaQuery.sizeOf(context).height * 0.45,
-                    child: page == null
-                        ? Center(
-                            child: _filter
-                                ? const LoadingIndicator()
-                                : const Icon(AppIcons.scan),
-                          )
-                        : InteractiveViewer(
-                            maxScale: 6,
-                            child: Image.memory(page, gaplessPlayback: true),
+            : LayoutBuilder(
+                builder: (context, box) => box.maxWidth >= kPictureSplitWidth
+                    ? PictureSplit(
+                        switchOnPicture: false,
+                        picture: _picture(wide: true),
+                        details: [..._details(context), ..._inputs()],
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.all(kSpace16),
+                        children: [
+                          ..._details(context),
+                          SizedBox(
+                            height: MediaQuery.sizeOf(context).height * 0.45,
+                            child: _picture(),
                           ),
-                  ),
-                  const SizedBox(height: kSpace16),
-                  if (_form)
-                    for (final (key, label, confidence) in _fields)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: kSpace12),
-                        child: TextField(
-                          controller: _controllers[key],
-                          readOnly: _locked,
-                          decoration: InputDecoration(
-                            labelText: label,
-                            helperText: _check(confidence),
-                          ),
-                        ),
+                          const SizedBox(height: kSpace16),
+                          ..._inputs(),
+                        ],
                       ),
-                  if (_form)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: kSpace12),
-                      child: TextField(
-                        controller: _lines,
-                        readOnly: _locked,
-                        minLines: 2,
-                        maxLines: null,
-                        decoration: InputDecoration(
-                          labelText: 'Items, one per line (2 × Arduino)',
-                          helperText: _check('lines'),
-                        ),
-                      ),
-                    ),
-                  TextField(
-                    controller: _notes,
-                    readOnly: _locked,
-                    minLines: _form ? 1 : 6,
-                    maxLines: null,
-                    decoration: InputDecoration(
-                      labelText: _form ? 'Notes' : 'Text of the page',
-                    ),
-                  ),
-                ],
               ),
       ),
     );

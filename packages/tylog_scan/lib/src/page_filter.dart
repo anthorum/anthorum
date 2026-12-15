@@ -86,6 +86,17 @@ Uint8List clahe(
       }
     }
   }
+  // Bilinear blend of the four nearest tile maps. The column weights are
+  // the same on every row, so they are worked out once (DS.16: a 3000 px
+  // page took minutes on the Windows PC with this inside the pixel loop).
+  final col0 = Int32List(width), col1 = Int32List(width);
+  final colW = Float64List(width);
+  for (var x = 0; x < width; x++) {
+    final gx = (x + 0.5) / tileW - 0.5;
+    col0[x] = gx.floor().clamp(0, tx - 1);
+    col1[x] = (gx.floor() + 1).clamp(0, tx - 1);
+    colW[x] = gx < 0 || gx > tx - 1 ? 0.0 : (gx - gx.floor()).clamp(0.0, 1.0);
+  }
   final out = Uint8List(gray.length);
   for (var y = 0; y < height; y++) {
     final gy = (y + 0.5) / tileH - 0.5;
@@ -93,17 +104,15 @@ Uint8List clahe(
         j1 = (gy.floor() + 1).clamp(0, ty - 1);
     final fy = (gy - gy.floor()).clamp(0.0, 1.0);
     final wy = gy < 0 || gy > ty - 1 ? 0.0 : fy;
+    final row = y * width;
     for (var x = 0; x < width; x++) {
-      final gx = (x + 0.5) / tileW - 0.5;
-      final i0 = gx.floor().clamp(0, tx - 1),
-          i1 = (gx.floor() + 1).clamp(0, tx - 1);
-      final fx = (gx - gx.floor()).clamp(0.0, 1.0);
-      final wx = gx < 0 || gx > tx - 1 ? 0.0 : fx;
-      final v = gray[y * width + x];
+      final wx = colW[x];
+      final v = gray[row + x];
+      final i0 = col0[x], i1 = col1[x];
       final top = maps[j0 * tx + i0][v] * (1 - wx) + maps[j0 * tx + i1][v] * wx;
       final bottom =
           maps[j1 * tx + i0][v] * (1 - wx) + maps[j1 * tx + i1][v] * wx;
-      out[y * width + x] = (top * (1 - wy) + bottom * wy).round();
+      out[row + x] = (top * (1 - wy) + bottom * wy).round();
     }
   }
   return out;
@@ -173,4 +182,69 @@ Uint8List applyViewFilter(
     out[o + 3] = 255;
   }
   return out;
+}
+
+/// Where the writing sits on a page: the box around rows and columns that
+/// hold enough ink (pixels well darker than the paper), with a small
+/// margin, as fractions 0..1 (left, top, right, bottom). Null when the page
+/// looks blank. Used by the review's Crop to text (DS.18); [rgba] is a small
+/// copy of the page (a few hundred pixels across is enough).
+(double, double, double, double)? textBounds(
+  Uint8List rgba,
+  int width,
+  int height, {
+  double margin = 0.02,
+}) {
+  if (width < 4 || height < 4) return null;
+  final grey = toGray(rgba);
+  final histogram = List<int>.filled(256, 0);
+  for (final v in grey) {
+    histogram[v]++;
+  }
+  var seen = 0, paper = 255;
+  for (var v = 0; v < 256; v++) {
+    seen += histogram[v];
+    if (seen >= grey.length * 0.6) {
+      paper = v;
+      break;
+    }
+  }
+  final ink = paper - 50;
+  if (ink <= 0) return null;
+  final rows = List<int>.filled(height, 0), cols = List<int>.filled(width, 0);
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      if (grey[y * width + x] < ink) {
+        rows[y]++;
+        cols[x]++;
+      }
+    }
+  }
+  // A row or column counts once 1% of it is ink; ignore the outer 1% of the
+  // page, where a flattened edge or a table shadow can stay dark.
+  int first(List<int> counts, int length, int across) {
+    final edge = (length * 0.01).ceil();
+    for (var i = edge; i < length - edge; i++) {
+      if (counts[i] >= across * 0.01) return i;
+    }
+    return -1;
+  }
+
+  int last(List<int> counts, int length, int across) {
+    final edge = (length * 0.01).ceil();
+    for (var i = length - 1 - edge; i >= edge; i--) {
+      if (counts[i] >= across * 0.01) return i;
+    }
+    return -1;
+  }
+
+  final top = first(rows, height, width), bottom = last(rows, height, width);
+  final left = first(cols, width, height), right = last(cols, width, height);
+  if (top < 0 || left < 0 || bottom <= top || right <= left) return null;
+  return (
+    math.max(0.0, left / width - margin),
+    math.max(0.0, top / height - margin),
+    math.min(1.0, (right + 1) / width + margin),
+    math.min(1.0, (bottom + 1) / height + margin),
+  );
 }

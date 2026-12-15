@@ -952,6 +952,14 @@
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
     },
+    "scan_review_desktop": {
+      "status": "covered",
+      "test": "test/design/scan_frames_test.dart"
+    },
+    "scan_review_desktop_stacked": {
+      "status": "covered",
+      "test": "test/design/scan_frames_test.dart"
+    },
     "scan_new_collection": {
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
@@ -1102,7 +1110,7 @@
     }
   },
   "baseline": {
-    "covered": 97,
+    "covered": 99,
     "manual": 17,
     "drift": 262,
     "hashes": {
@@ -1172,10 +1180,12 @@
       "github_sign_in_code": "b62695d7e3370ae79be9a44cde9878f6fc8d746ae773b9a42f7a983ce794d918",
       "settings_extensions": "53c43634d03cd9deb4f5d96d95b06adba11e7e2d57f6f92d06ac200fe404e7df",
       "scan_collections": "6d226c5e23128689b336a772257db6b2ad001d388d3a9efbe201136cfe84da64",
-      "scan_collection": "d264fcd9e07c867e5ad05b6d8a1ffad26895133f5e2c5ee169b70c2559ad8efa",
+      "scan_collection": "f7ab4de5d03dc14f6b1b989c0e36e07fd382daf9b7cc0542f6f55bb4de2250e5",
       "scan_capture": "8765e1b2f0b3d4386688fdfe2ca24154728d3b65919597329509d66640316d32",
       "scan_page_check": "d73d2f1ec3f33aa2f5861fdf79b5b4b5428d498b92a6bbbe1485f2e6a556000e",
-      "scan_review": "0b09277201234d81f2f33ad5bfec00f086abeb5d43fcb65cdec50fd3f219ebe2",
+      "scan_review": "465e4d5220605b4254bcb6ce4d1322fef240be69e891586eb4d38cb2d5713f28",
+      "scan_review_desktop": "1951eee29f07c209beca047c6ea9e568c813227112f3de84ae77d552d582e70b",
+      "scan_review_desktop_stacked": "56873ac0b123142171df40598988ee8115799f9c63c8325ea72adb8410c7c2a5",
       "scan_new_collection": "23565d79eb58e254790e2890bcc5684ea1cecef8a18e9a45a54406663977dc50",
       "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
       "news_peek": "9fb42e6c1e44fd89f6126fe011906f9964d4f0c60749b0cb59e1217ddb596aaa",

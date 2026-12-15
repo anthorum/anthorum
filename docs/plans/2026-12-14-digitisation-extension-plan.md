@@ -60,6 +60,7 @@ Gates: `flutter analyze`, the package's tests, `test/design/screen_inventory_tes
 - [ ] **DS.13** Accuracy for the thesis: compare reviewed fields with the first reading (per field, per batch, before and after flattening). DONE WHEN the table is in this file.
 - [x] **DS.14** Docs: USER_MANUAL (Digitisation), docs/extension-packs.md (Built in list), openlabtwin docs (ARCHITECTURE, STAFF-GUIDE, ROADMAP). Done: USER_MANUAL, CHANGELOG, openlabtwin OPERATIONS/ROADMAP/ARCHITECTURE (PR 6); extension-packs.md has no built-in list, nothing to add.
 - [ ] **DS.15** Later: any-paper collections (plain text reading, no fields); background sync of a not-open vault on the phone; the Linux node as the store.
+- [x] **DS.16** Review on the PC (2026-12-15): counts and Check next, fast black and white (platform decode, filter off the UI isolate, cached, next made ahead), zoom, page beside the fields on a wide window (shared `PictureSplit`), corrections per field stored in scan.json (`corrections: {checked, changed}`) and the reader's accuracy on the collection. DS.13 can sum `corrections` instead of re-comparing.
 
 ## Order
 
