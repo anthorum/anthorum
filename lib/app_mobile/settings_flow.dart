@@ -257,6 +257,10 @@ extension _SettingsFlow on _HomeScreenState {
                     _closeSettings(context);
                     unawaited(_showDevices());
                   },
+                  onShares: () {
+                    _closeSettings(context);
+                    unawaited(_showShares());
+                  },
                   onEnableReminders: () async {
                     await taskScheduler.requestPermission();
                     await taskScheduler.reconcile(index?.tasks ?? const []);

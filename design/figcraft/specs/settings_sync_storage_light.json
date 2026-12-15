@@ -67,6 +67,12 @@
      "lead": "devices_outlined",
      "title": "Devices",
      "sub": "Sync directly with your other devices"
+    },
+    {
+     "t": "tile",
+     "lead": "share_outlined",
+     "title": "Shares",
+     "sub": "Send notes to family or a class"
     }
    ]
   }

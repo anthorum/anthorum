@@ -51,6 +51,8 @@ import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
 import 'olt/olt_client.dart';
 import 'package:tylog_core/tylog_core.dart'
+    show ShareSpaceRecord, isSharedPath, readShareSpace;
+import 'package:tylog_core/tylog_core.dart'
     show
         ModulePack,
         listInstalledModules,
@@ -344,9 +346,25 @@ class WorkspaceController extends ChangeNotifier {
 
   String? note;
 
+  /// Set when the open vault is a shared space (docs/sharing.md): the
+  /// owner's files in it are read-only.
+  ShareSpaceRecord? shareSpace;
+
+  bool get noteIsShared =>
+      note != null && shareSpace != null && isSharedPath(shareSpace!, note!);
+
+  /// True when the open note cannot be edited: a read-only extension file or
+  /// a file in a shared space that came from its owner.
   bool get noteIsExtension =>
-      (note?.startsWith('ext/') ?? false) && _pushMountFor(note!) == null;
+      ((note?.startsWith('ext/') ?? false) && _pushMountFor(note!) == null) ||
+      noteIsShared;
   String? get extensionName {
+    if (noteIsShared) {
+      final owner = shareSpace!.owner;
+      return owner.isEmpty
+          ? 'shared · read-only'
+          : 'shared by $owner · read-only';
+    }
     if (!(note?.startsWith('ext/') ?? false)) return null;
     final id = note!.split('/')[1];
     return mounts.where((mount) => mount.id == id).firstOrNull?.name ?? id;

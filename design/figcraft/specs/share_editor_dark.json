@@ -1,0 +1,134 @@
+{
+ "name": "Share editor \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/share_sheets.dart",
+ "slot": 57,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Share",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": "s16",
+        "c": [
+         {
+          "t": "input",
+          "label": "Name",
+          "v": "Family tree"
+         },
+         {
+          "t": "input",
+          "label": "From",
+          "v": "Ana"
+         },
+         {
+          "t": "input",
+          "label": "Notes tagged",
+          "v": "family-tree"
+         },
+         {
+          "t": "col",
+          "gap": 0,
+          "c": [
+           {
+            "t": "switchrow",
+            "title": "Passphrase",
+            "sub": "People type a passphrase you tell them",
+            "on": true
+           },
+           {
+            "t": "switchrow",
+            "title": "Living people in full",
+            "sub": "Off: name and birth year only",
+            "on": true
+           }
+          ]
+         },
+         {
+          "t": "col",
+          "gap": 0,
+          "c": [
+           {
+            "t": "section",
+            "v": "What leaves"
+           },
+           {
+            "t": "text",
+            "v": "42 notes \u00b7 3 files \u00b7 1 board",
+            "style": "bodyMedium",
+            "w": "fill"
+           },
+           {
+            "t": "text",
+            "v": "2 links to notes outside the share become plain text",
+            "style": "bodyMedium",
+            "w": "fill"
+           },
+           {
+            "t": "text",
+            "v": "Removed: email",
+            "style": "bodyMedium",
+            "w": "fill"
+           }
+          ]
+         }
+        ]
+       }
+      ],
+      "trailing": {
+       "t": "row",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "button",
+         "v": "Save",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Send file",
+         "kind": "filled"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

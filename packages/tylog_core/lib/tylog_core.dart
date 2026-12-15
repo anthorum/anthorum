@@ -58,6 +58,8 @@ export 'src/note_edit.dart';
 export 'src/part_of.dart';
 export 'src/proposed_entities.dart';
 export 'src/module_pack.dart';
+export 'src/age.dart';
+export 'src/share.dart';
 export 'src/class_pack.dart';
 export 'src/ontology.dart';
 export 'src/ontology_edit.dart';

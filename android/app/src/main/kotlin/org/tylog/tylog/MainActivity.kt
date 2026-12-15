@@ -55,8 +55,13 @@ class MainActivity : FlutterActivity() {
     @Suppress("DEPRECATION")
     private fun receiveShare(intent: Intent?) {
         if (intent == null || (intent.action != Intent.ACTION_SEND &&
-                intent.action != Intent.ACTION_SEND_MULTIPLE)) return
-        val streams = if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+                intent.action != Intent.ACTION_SEND_MULTIPLE &&
+                intent.action != Intent.ACTION_VIEW)) return
+        // ACTION_VIEW: "Open with TyLog" on a file, such as a .tylogshare a
+        // messenger received; the Dart side opens shares and offers the rest.
+        val streams = if (intent.action == Intent.ACTION_VIEW) {
+            listOfNotNull(intent.data)
+        } else if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
             intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
         } else {
             listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))

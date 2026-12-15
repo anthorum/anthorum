@@ -3590,3 +3590,29 @@ Andre: "We discussed automatically update android app. Is it possible to do?" Ch
 Andre: "Linked reference keeps showing in expand mode. We want to make it collapse by default. Everywhere in app. To show content."
 
 - [x] LR.1 `LinkedReferences` starts collapsed (`initiallyExpanded: false`); the session-wide open/closed choice per panel title stays. Sheets opened to read references (daily dock References, entity Mentioned chip) pass `initiallyExpanded: true` with local state. Tests in `test/linked_references_title_test.dart`. No FigCraft frame shows the panel, so no frame change
+
+## Sharing as packages (2026-12-14)
+
+Andre: share results not only as PDF but as a package others open in TyLog (the family tree with sister and parents, boards, projects, class materials), by file, P2P, Nextcloud or GitHub, read-only or synced, sync on charging. Researched Obsidian, Anytype, Logseq, Syncthing, iroh docs, Gramps; seven choices made on cards, then "go with recommendations". Spec: [`docs/sharing.md`](../sharing.md); decision openlabtwin 0056.
+
+Choices: recipients view read-only and add their own notes (`mine/`); file and live P2P ship together; family devices unknown, so Android and computers first, iPhone later; Nextcloud only with encrypted packages by default; living-people detail per share (family default full); password is a per-share checkbox for any content (paired devices get files locked to their key, others a passphrase), with a warning, never a block, when person notes leave without one; live shares sync on Wi-Fi and charging by default.
+
+- [x] SH.1 choices made (cards 2026-12-14 23:36–23:41)
+- [x] SH.2 spec `docs/sharing.md`
+- [x] SH.3 decision record (openlabtwin 0056)
+- [x] SH.4 package format: schema 2 `kind: share` manifest, parser and validation in `tylog_core` (`share.dart`, `test/share_test.dart`)
+- [x] SH.5 exporter in `tylog_core`: share record, selection rules, link cutting, field drop, living rule, board cards outside the share dropped, deterministic ZIP; CLI `tylog share-build` / `share-open`
+- [x] SH.6 Share settings + "What leaves" preview screens (FigCraft frames light/dark, screen tests): Shares sheet, Share editor, passphrase dialogs (slots 54-61), Shares tile in Sync & storage
+- [ ] SH.7 encryption: core done (`age.dart`, interop with rage checked both ways, `test/age_test.dart` opens a rage-made file; `lockSharePackage`, `readShareFile`, generated passphrases, CLI); left: device age key in the keystore and its exchange during pairing
+- [x] SH.8 importer: core `installShare` (safe updates, `mine/` untouched, older versions refused); app: Vaults → "Open shared file", passphrase prompt, shared space as an app-local vault with a "Shared by" line, read-only bar
+- [ ] SH.9 open-with: Android done (VIEW filter for octet-stream, Share to TyLog; renamed files recognised by manifest; device check with SH.11); left: desktop file association (Windows registry/MSIX, macOS CFBundleDocumentTypes + open-file event, Linux .desktop MimeType) and passing the path into a running app
+- [ ] SH.10 recipient comments under `mine/` survive updates
+- [ ] SH.11 device test: Mac/PC export, P30 `.profiletest` and Windows open; through a messenger
+- [ ] SH.12 serve a shared space over P2P without opening it (shares the DS.9 work)
+- [ ] SH.13 read-only peers: DAV refuses PUT/DELETE/MOVE/MKCOL/PROPPATCH
+- [ ] SH.14 sync timing per share (default Wi-Fi + charging), pull to refresh
+- [ ] SH.15 idle battery and data with one family peer
+- [ ] SH.16 invite by QR or from the package ("get live updates")
+- [ ] SH.17 Nextcloud delivery (phase 3)
+- [ ] SH.18 GitHub delivery (phase 3)
+- [ ] SH.19 later: iroh-docs read/write tickets

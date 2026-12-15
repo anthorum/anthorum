@@ -1,0 +1,231 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:tylog_core/tylog_core.dart';
+
+import 'vault_registry.dart';
+
+/// App side of sharing (docs/sharing.md): shared spaces on the recipient's
+/// device and building a file to send on the owner's.
+
+/// Cheap check before reading a handed-over file: shares travel as
+/// `.tylogshare` or, renamed by a messenger, as a generic binary.
+bool mightBeShareFile(String name, String? mime) =>
+    name.toLowerCase().endsWith('.tylogshare') ||
+    const {
+      'application/octet-stream',
+      'application/zip',
+      'application/x-zip-compressed',
+    }.contains(mime);
+
+/// Whether a file handed to TyLog (shared to it or opened with it) is a
+/// share package: by its name, as an age file, or by its manifest, since
+/// messengers rename files.
+bool looksLikeShareFile(String name, Uint8List bytes) {
+  if (name.toLowerCase().endsWith('.tylogshare') || isAgeFile(bytes)) {
+    return true;
+  }
+  // ZIP local file header.
+  if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4b) return false;
+  try {
+    parseSharePackage(bytes);
+    return true;
+  } on FormatException {
+    return false;
+  }
+}
+
+/// Shared spaces among the registry's vaults, by vault id.
+Future<Map<String, ShareSpaceRecord>> sharedSpaces(
+  List<VaultEntry> entries,
+) async {
+  final spaces = <String, ShareSpaceRecord>{};
+  for (final entry in entries) {
+    if (entry.storageKind != 'app-local') continue;
+    if (!await File('${entry.path}/$shareSpaceRecordPath').exists()) continue;
+    final record = await readShareSpace(entry.storage);
+    if (record != null) spaces[entry.id] = record;
+  }
+  return spaces;
+}
+
+/// The Vaults sheet line under a shared space's name.
+String sharedSpaceSubtitle(ShareSpaceRecord space) => [
+  if (space.owner.isNotEmpty) 'Shared by ${space.owner}' else 'Shared',
+  'read-only',
+  'version ${space.version}',
+].join(' · ');
+
+class OpenedShare {
+  const OpenedShare(this.entry, this.result, this.contents);
+  final VaultEntry entry;
+  final ShareInstallResult result;
+  final SharePackageContents contents;
+}
+
+/// Installs [contents] into its shared space, creating the space the first
+/// time. Throws [StateError] for an older version.
+Future<OpenedShare> openSharedPackage(
+  VaultRegistry registry,
+  SharePackageContents contents, {
+  Directory? supportDirectory,
+}) async {
+  final spaces = await sharedSpaces(registry.entries);
+  VaultEntry? entry;
+  for (final candidate in registry.entries) {
+    final space = spaces[candidate.id];
+    if (space != null &&
+        space.id == contents.id &&
+        space.ownerId == contents.ownerId) {
+      entry = candidate;
+      break;
+    }
+  }
+  final created = entry == null;
+  entry ??= await registry.createAppLocal(
+    contents.name,
+    supportDirectory: supportDirectory,
+  );
+  try {
+    final result = await installShare(entry.storage, contents);
+    return OpenedShare(entry, result, contents);
+  } catch (_) {
+    if (created) await registry.delete(entry);
+    rethrow;
+  }
+}
+
+/// What the Share sheet shows before anything is sent.
+class SharePreview {
+  const SharePreview(this.package);
+  final SharePackage package;
+
+  SharePlan get plan => package.plan;
+
+  /// "12 notes · 3 files · 1 board".
+  String get contents {
+    final p = plan;
+    String count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
+    return [
+      count(p.notes.length, 'note', 'notes'),
+      if (p.assetPaths.isNotEmpty) count(p.assetPaths.length, 'file', 'files'),
+      if (p.boardPaths.isNotEmpty)
+        count(p.boardPaths.length, 'board', 'boards'),
+    ].join(' · ');
+  }
+
+  /// Lines on what the filters removed or changed.
+  List<String> get changes => [
+    if (package.cutLinks.isNotEmpty)
+      '${package.cutLinks.length} '
+          '${package.cutLinks.length == 1 ? 'link' : 'links'} to notes '
+          'outside the share become plain text',
+    if (plan.limitedPeople.isNotEmpty)
+      '${plan.limitedPeople.length} living '
+          '${plan.limitedPeople.length == 1 ? 'person shows' : 'people show'} '
+          'name and birth year only',
+    if (package.droppedFields.isNotEmpty)
+      'Removed: ${package.droppedFields.keys.join(', ')}',
+    if (package.droppedBoardCards > 0)
+      '${package.droppedBoardCards} board '
+          '${package.droppedBoardCards == 1 ? 'card' : 'cards'} '
+          'for unshared notes left out',
+  ];
+
+  List<String> get warnings => [
+    for (final w in package.warnings) shareWarningText(w),
+  ];
+}
+
+String shareWarningText(ShareWarning warning) => switch (warning) {
+  ShareWarning.personNotesWithoutPassword =>
+    'People notes go without a password: anyone who gets the file can read them',
+  ShareWarning.personNotesToGithub =>
+    'People notes would go to GitHub, a public place',
+  ShareWarning.empty => 'Nothing matches this share yet',
+  ShareWarning.missingParts => 'A board or family pack named here is missing',
+};
+
+Future<SharePreview> previewShare(
+  VaultStorage storage,
+  VaultIndex index,
+  ShareRecord record,
+) async => SharePreview(
+  await buildSharePackage(
+    storage,
+    index,
+    record,
+    ownerId: '0' * 32,
+    ownerName: '',
+    builtAt: DateTime.utc(2000),
+  ),
+);
+
+/// A built, possibly locked file ready to send, and the passphrase to tell
+/// recipients when one was made.
+class ShareFile {
+  const ShareFile(this.bytes, this.version, this.passphrase);
+  final Uint8List bytes;
+  final int version;
+  final String? passphrase;
+}
+
+/// Builds the next version of [record], locks it with a new passphrase when
+/// its password checkbox is on, and records the version in the vault.
+Future<ShareFile> buildShareFile(
+  VaultStorage storage,
+  VaultIndex index,
+  ShareRecord record, {
+  required String ownerName,
+  DateTime? now,
+}) async {
+  final when = (now ?? DateTime.now()).toUtc();
+  final package = await buildSharePackage(
+    storage,
+    index,
+    record,
+    ownerId: await ensureShareOwnerId(storage),
+    ownerName: ownerName,
+    builtAt: when,
+  );
+  final version = package.manifest['version'] as int;
+  String? passphrase;
+  var bytes = package.zip;
+  if (record.password) {
+    passphrase = generateSharePassphrase();
+    bytes = await lockSharePackage(bytes, passphrase: passphrase);
+  }
+  await writeShareRecord(
+    storage,
+    record.copyWith(version: version, builtAt: when.toIso8601String()),
+  );
+  return ShareFile(bytes, version, passphrase);
+}
+
+/// A new share's record: the family preset selects the family tree.
+ShareRecord newShareRecord({
+  required String name,
+  required List<String> tags,
+  bool family = false,
+  bool password = true,
+}) {
+  final select = ShareSelect(tags: tags);
+  final id = name
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  final safe = id.isEmpty
+      ? 'share-${DateTime.now().millisecondsSinceEpoch}'
+      : id.length > 64
+      ? id.substring(0, 64)
+      : id;
+  return ShareRecord(
+    id: safe,
+    name: name,
+    select: select,
+    boards: family ? const ['family'] : const [],
+    ontologies: family ? const ['family'] : const [],
+    living: ShareRecord.defaultLiving(select),
+    password: password,
+  );
+}

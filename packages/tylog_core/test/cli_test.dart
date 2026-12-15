@@ -96,7 +96,10 @@ void main() {
     ], environment);
     expect(export.exitCode, 0, reason: export.stderr.toString());
     expect(await pdf.length(), greaterThan(100));
-  });
+    // Each step is a separate `dart run`, which compiles the CLI (about 6 s
+    // on a runner since the age crypto packages); five of them passed the
+    // default 30 s.
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('CLI export draws Mermaid fences instead of printing code', () async {
     final typst = await Process.run('typst', ['--version']);
