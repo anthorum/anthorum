@@ -1,0 +1,615 @@
+{
+ "name": "Family tree filters · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
+ "slot": 55,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Reed Ann family tree",
+   "actions": [
+    "add",
+    "crop_square",
+    "share",
+    "print",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Family toolbar",
+   "h": "tap",
+   "w": "fill",
+   "cross": "center",
+   "gap": 0,
+   "pad": [
+    0,
+    "s8"
+   ],
+   "c": [
+    {
+     "t": "iconbtn",
+     "v": "south"
+    },
+    {
+     "t": "iconbtn",
+     "v": "calendar_month"
+    },
+    {
+     "t": "iconbtn",
+     "v": "home"
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "row",
+     "name": "Filters",
+     "w": "tap",
+     "h": "tap",
+     "main": "center",
+     "cross": "center",
+     "c": [
+      {
+       "t": "iconbtn",
+       "v": "filter_list",
+       "color": "primary"
+      },
+      {
+       "t": "box",
+       "name": "Badge",
+       "w": 16,
+       "h": 16,
+       "circle": true,
+       "bg": "error",
+       "abs": [
+        26,
+        6
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Canvas",
+   "bg": "surface",
+   "h": 664,
+   "clip": true,
+   "c": [
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17846,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17872,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17849,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17846,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 3,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17849,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17623,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17599,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17619,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17580,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 20,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17619,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 20,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17599,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17777,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17754,
+      -17848
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17714,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17799,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 45,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17799,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 40,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17754,
+      -17831
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17760,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17737,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17738,
+      -17798
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 47,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17714,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17690,
+      -17815
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17690,
+      -17798
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17724,
+      -17881
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17623,
+      -17864
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 1,
+     "h": 16,
+     "bg": "outline",
+     "abs": [
+      -17825,
+      -17864
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 101,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17825,
+      -17864
+     ]
+    },
+    {
+     "t": "box",
+     "name": "Connector",
+     "w": 101,
+     "h": 1,
+     "bg": "outline",
+     "abs": [
+      -17724,
+      -17864
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Filters",
+      "sub": "Others fade but keep their place.",
+      "trailing": {
+       "t": "button",
+       "kind": "text",
+       "v": "Reset"
+      },
+      "gap": "s8",
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         "s8",
+         0,
+         0,
+         0
+        ],
+        "c": [
+         {
+          "t": "text",
+          "v": "Side",
+          "style": "titleSmall",
+          "color": "onSurface"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "wrap": true,
+        "gap": "s8",
+        "crossGap": "s8",
+        "w": "fill",
+        "c": [
+         {
+          "t": "chip",
+          "v": "Hart Rose",
+          "count": 9
+         },
+         {
+          "t": "chip",
+          "v": "Hart Bob",
+          "count": 4
+         }
+        ]
+       },
+       {
+        "t": "col",
+        "pad": [
+         "s8",
+         0,
+         0,
+         0
+        ],
+        "c": [
+         {
+          "t": "text",
+          "v": "Surname",
+          "style": "titleSmall",
+          "color": "onSurface"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "wrap": true,
+        "gap": "s8",
+        "crossGap": "s8",
+        "w": "fill",
+        "c": [
+         {
+          "t": "chip",
+          "v": "Hart",
+          "count": 7,
+          "sel": true
+         },
+         {
+          "t": "chip",
+          "v": "Reed",
+          "count": 4
+         },
+         {
+          "t": "chip",
+          "v": "Park",
+          "count": 3
+         },
+         {
+          "t": "chip",
+          "v": "Moss",
+          "count": 2
+         }
+        ]
+       },
+       {
+        "t": "col",
+        "pad": [
+         "s8",
+         0,
+         0,
+         0
+        ],
+        "c": [
+         {
+          "t": "text",
+          "v": "Unsure",
+          "style": "titleSmall",
+          "color": "onSurface"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "wrap": true,
+        "gap": "s8",
+        "crossGap": "s8",
+        "w": "fill",
+        "c": [
+         {
+          "t": "chip",
+          "v": "Show unsure people",
+          "count": 1,
+          "sel": true
+         }
+        ]
+       },
+       {
+        "t": "col",
+        "pad": [
+         "s8",
+         0,
+         0,
+         0
+        ],
+        "c": [
+         {
+          "t": "text",
+          "v": "Born",
+          "style": "titleSmall",
+          "color": "onSurface"
+         }
+        ]
+       },
+       {
+        "t": "text",
+        "v": "1931 – 2019",
+        "style": "bodyMedium"
+       },
+       {
+        "t": "row",
+        "name": "Range slider",
+        "h": "tap",
+        "w": "fill",
+        "cross": "center",
+        "pad": [
+         0,
+         "s12"
+        ],
+        "c": [
+         {
+          "t": "box",
+          "w": 20,
+          "h": 20,
+          "circle": true,
+          "bg": "primary"
+         },
+         {
+          "t": "box",
+          "w": "fill",
+          "h": 4,
+          "bg": "primary",
+          "radius": "full"
+         },
+         {
+          "t": "box",
+          "w": 20,
+          "h": 20,
+          "circle": true,
+          "bg": "primary"
+         }
+        ]
+       },
+       {
+        "t": "text",
+        "v": "People without a birth year stay visible.",
+        "style": "bodySmall",
+        "color": "onSurfaceVariant"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

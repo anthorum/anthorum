@@ -223,6 +223,22 @@ A note link in running text never drops whole to the next line: in the editor
 a chip too long for the rest of its line wraps in place (hanging from the
 line's top), and read views draw links as tinted, wrapping text.
 
+### Family tree toolbar
+A family tree board (Family tree in the entity menu) has one control row under
+the app bar (`FamilyToolbar`, `lib/widgets/family_tree_view.dart`), never a
+second one: icon toggles for the layout (oldest at the top or on the left) and
+Years (couples at their birth year, with a ruler); with a focus, the person's
+chip and the up and down generation steppers; Home and Back; a path chip; and
+Filters pinned at the end with a count badge. The filter sheet
+(`FamilyFilterSheet`) uses `LibraryFilterChip` for side, surname and unsure,
+and a range slider for the birth years. Filtered-out cards fade to 30% in
+place; the focus card has a 2 px primary outline. Long-press a card for Focus
+here and "How are we related?". Any view but the default is drawn from the
+vault and never saved. Frames: `w64_family_tree_right`, `_years`, `_focus`,
+`w64_family_filters`, `w64_family_card_menu`, `w64_family_path`, made with
+`design/figcraft/family_frames.py` from the renders of
+`test/w64/family_tree_views_test.dart`.
+
 ### `PropertyPill`
 Use `PropertyPill` for values of select, status and relation fields. Its
 `PropertyPillTone` can be neutral, primary or tertiary. Supply `onTap` to make

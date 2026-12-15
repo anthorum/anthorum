@@ -968,6 +968,34 @@
       "status": "covered",
       "test": "test/design/news_frames_test.dart"
     },
+    "w64_family_tree_right": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
+    "w64_family_tree_years": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
+    "w64_family_tree_focus": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart",
+      "unordered": [
+        "1",
+        "2"
+      ]
+    },
+    "w64_family_filters": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
+    "w64_family_card_menu": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
+    "w64_family_path": {
+      "status": "covered",
+      "test": "test/w64/family_tree_views_test.dart"
+    },
     "shares_sheet": {
       "status": "covered",
       "test": "test/design/share_frames_test.dart"
@@ -986,7 +1014,7 @@
     }
   },
   "baseline": {
-    "covered": 78,
+    "covered": 84,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -1038,8 +1066,8 @@
       "repo_map_page_note": "33c757e67c5a658d831cf67ce4d136ee9495fbad3396a1b55a1a3903af616f41",
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
       "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
-      "w64_family_tree_board": "2e049c5e18deb5a3af5c5d0e9c048b51c98740fbabd7b4661b116621fc7f6160",
-      "w64_family_tree_board_zoom": "10188cef34f3bee0bcb580f2f2bd54798a77dd7d94d8eac249e5859e2cd8dd11",
+      "w64_family_tree_board": "5d69dfafb47cdb1c43246a7e9b49bfb3b6c4ff68312488e2a90201cb9440724b",
+      "w64_family_tree_board_zoom": "d29da006d788e19807758f4fb62ebb8839bb2c918a7b88de2d21be6fb05ddb4b",
       "settings_home": "f7d817208a19ad4c36ab5148b51878710c01b4206313841d9d5a741b0b556a28",
       "settings_general": "6cf2c779c208433578898abf410ff80773d946b47491946ffe31c5bec6d8b9c6",
       "settings_sync_storage": "6889f021c3fe4b629905bf5e7571cfb6b6465fd4a4d26ede35fee6cd6eebf283",
@@ -1064,6 +1092,12 @@
       "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
       "news_peek": "9fedf689d541c27c66778674e1e7258db8c2f6b1923b74979d6bb14b5711e563",
       "channel_peek": "63026872112e11fbc3cc672c704c4c9ddcf6edc6dd0e6e515611025f50bcbb6a",
+      "w64_family_tree_right": "755c0408cc47655636211cc0b6aa86dcb4b62bda32827e6abf8d6fd558ad1921",
+      "w64_family_tree_years": "fbb186ccc41384f9f0b068640cf36157219da48cb0b8c7871da74510beb27f6e",
+      "w64_family_tree_focus": "4f3a889c6b2ac99663506b2acfea72858d5eb9b8c188308609887eef42968a6e",
+      "w64_family_filters": "1d2989641b582448dbb6a15f38d36c200db3a395dc7d72f8c12c560f62442f3c",
+      "w64_family_card_menu": "64c57c65b3c5bab2739a98a9a58e950b1dc34aaaac99a54b96ebac529c003086",
+      "w64_family_path": "0256e729584c7bb99ee74580a72437174efb46e08a807597f6f6be21d32bf470",
       "shares_sheet": "230e8cff7e9e5dd7930c74b8ddc09b4a3bd4dbcb6130b773f086e4e711235d49",
       "share_editor": "acb8d7579937e3e5f420d4dd8374e0e3f358f252b8f29e912074cde82c0888ff",
       "share_passphrase": "7779fc24d5470298c58138ba9b75b8dd9e233368b58d2bfda962d639369a3578",
