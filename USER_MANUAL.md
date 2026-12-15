@@ -304,7 +304,7 @@ The Sync dashboard shows the complete bounded diagnostic log, transfer/deletion 
 
 On Windows, files whose names Windows cannot use are skipped on this computer and listed on the Sync screen; they stay on the server.
 
-Settings > Devices shows every vault and every paired device on one screen. A vault lists the devices it syncs with, shares to, or comes from, or says "Only on this device". A device shows its state (synced, changes waiting, last try failed), the vaults it gets, and on tap the vaults it does not get. A vault syncs with its devices while it is open in TyLog on both, so a closed vault shows its last sync time. Tap a device to sync it now or give it tags such as "family"; the tag row at the top then filters the devices and the vaults they get. Pair a device opens the pairing page of the open vault; a device pairs once per vault.
+Settings > Devices shows every vault and every paired device on one screen. A vault lists the devices it syncs with, shares to, or comes from, or says "Only on this device". A device shows its state (synced, changes waiting, last try failed), the vaults it gets, and on tap the vaults it does not get. Every vault with paired devices syncs while TyLog runs on both devices, whether the vault is open or not: closed vaults sync every 2 minutes on a computer and every 5 minutes on a phone or tablet (only while TyLog is in front), and the index of a closed vault catches up when you open it. Changes waiting and errors are shown for the open vault. Tap a device to sync it now or give it tags such as "family"; the tag row at the top then filters the devices and the vaults they get. Pair a device opens the pairing page of the open vault; a device pairs once per vault.
 
 ## Backup and troubleshooting
 

@@ -3769,6 +3769,8 @@ Andre (15:02): share AI settings as a package too, so mama and papa get the fami
 - [x] AIP.7b Android: shared space > Shares > Send new screenshots (asks for photo access, starts from that moment); each update check on Wi-Fi sends screenshots added since, 20 at a time (`ScreenshotsBridge.kt`, `lib/screenshots_auto_send.dart`, `test/screenshots_auto_send_test.dart`)
 - [ ] AIP.9 audio transcription for family by the same route
 - [ ] AIP.8 device check: parent Android + Andre's PC (drop_worker running), one screenshot end to end
+- [x] SO.3 closed vaults keep syncing: one app-wide `P2pNode` (`lib/p2p/p2p_node.dart`) owns the iroh node and routes each tunnel request to the vault whose pair secret it carries; a background `P2pService` per closed vault with peers serves it and syncs headless (`NextcloudSync` + `VaultLock` 'service', handover to the UI), every 2 min desktop / 5 min phone (`test/p2p/p2p_node_routing_test.dart`)
+- [ ] SO.3b device check: Mac + Windows paired in two vaults, edit the closed one on Windows, see it arrive on the Mac without opening it
 
 ## Editor language server (LSP) (2026-12-15)
 

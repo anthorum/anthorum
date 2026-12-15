@@ -113,8 +113,8 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
           Padding(
             padding: const EdgeInsets.all(kSpace8),
             child: Text(
-              'What syncs with which device. A vault syncs with its devices '
-              'while it is open in TyLog on both.',
+              'What syncs with which device. Vaults sync while TyLog runs '
+              'on both devices, open or not.',
               style: theme.textTheme.bodyMedium,
             ),
           ),
@@ -334,7 +334,7 @@ class _SyncDeviceSheetState extends State<SyncDeviceSheet> {
             : link.lastSyncAt == null
             ? 'Not synced yet'
             : 'Synced ${syncAgo(link.lastSyncAt!)}';
-        return link.active ? state : '$state · syncs when open';
+        return state;
     }
   }
 

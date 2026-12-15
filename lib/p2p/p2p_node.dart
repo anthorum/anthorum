@@ -1,0 +1,205 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/services.dart';
+import 'package:typst_flutter/typst_flutter.dart' as native;
+
+import '../secure_storage.dart';
+import 'vault_dav_server.dart';
+
+/// One vault served through the node: its DAV server and the devices it lets
+/// in. [P2pService] is the one implementation.
+abstract interface class P2pVaultHost {
+  String get vaultId;
+
+  /// Null until the vault's service has built its server.
+  VaultDavServer? get davServer;
+
+  /// Node ids this vault lets through the tunnel.
+  Iterable<String> get allowedPeers;
+
+  /// A device paired with the code this vault showed.
+  Future<void> paired(native.PairedPeer peer);
+}
+
+/// The app's one iroh node. The node key is app-wide, so a device has one
+/// node id for every vault; the tunnel forwards to a single local port, and
+/// this front server hands each request to the vault whose pairing secret it
+/// carries. That lets closed vaults keep serving (and syncing) while another
+/// vault is open.
+class P2pNode {
+  P2pNode._();
+
+  static final instance = P2pNode._();
+
+  static const _secure = SafeSecureStorage();
+  static const _nodeKeyName = 'p2p-node-key';
+
+  final _hosts = <String, P2pVaultHost>{};
+  final _openPorts = <String, int>{};
+  HttpServer? _front;
+  String? _nodeId;
+  StreamSubscription<native.PairedPeer>? _pairedEvents;
+  Future<void>? _starting;
+  P2pVaultHost? _codeOwner;
+
+  /// Why P2P is off on this device, or null while it runs.
+  String? unavailable;
+
+  String? get nodeId => _nodeId;
+  bool get running => _nodeId != null;
+  Iterable<String> get vaultIds => _hosts.keys;
+
+  /// Adds [host] and starts the node if it is the first. Returns the node id,
+  /// or null when P2P cannot run ([unavailable] says why).
+  Future<String?> attach(P2pVaultHost host) async {
+    _hosts[host.vaultId] = host;
+    await (_starting ??= _start().whenComplete(() => _starting = null));
+    if (running) refreshAllowed();
+    return _nodeId;
+  }
+
+  /// Removes [host]; the node stops with the last one.
+  Future<void> detach(P2pVaultHost host) async {
+    if (!identical(_hosts[host.vaultId], host)) return;
+    _hosts.remove(host.vaultId);
+    if (identical(_codeOwner, host)) _codeOwner = null;
+    if (_hosts.isEmpty) {
+      await _stop();
+    } else if (running) {
+      refreshAllowed();
+    }
+  }
+
+  /// Lets in every device any attached vault allows.
+  void refreshAllowed() {
+    if (!running) return;
+    native.p2pSetPairedPeers(
+      {for (final host in _hosts.values) ...host.allowedPeers}.toList(),
+    );
+  }
+
+  /// A one-time pairing code; the device that uses it is paired with [owner].
+  Future<String> pairingCode(P2pVaultHost owner) async {
+    final code = await native.p2pPairingCode();
+    _codeOwner = owner;
+    return code;
+  }
+
+  /// A loopback port that reaches [peerId]'s node.
+  Future<int> openPort(String peerId) async =>
+      _openPorts[peerId] ??= await native.p2pOpenPeerPort(peerId);
+
+  /// Closes the port to [peerId] once no attached vault lets it in.
+  Future<void> releasePort(String peerId) async {
+    if (_hosts.values.any((host) => host.allowedPeers.contains(peerId))) {
+      return;
+    }
+    if (_openPorts.remove(peerId) != null) {
+      await native.p2pClosePeerPort(peerId);
+    }
+  }
+
+  Future<void> _start() async {
+    if (running) return;
+    try {
+      if (Platform.isAndroid) {
+        final ready = await const MethodChannel(
+          'org.tylog.tylog/share',
+        ).invokeMethod<bool>('initP2p');
+        if (ready != true) {
+          unavailable = 'P2P is not included in this build';
+          return;
+        }
+      }
+      final front = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      front.listen((request) => unawaited(_route(request)));
+      _front = front;
+      _nodeId = await native.p2pStart(
+        await _nodeKey(),
+        front.port,
+        _deviceName(),
+      );
+      _pairedEvents = native.p2pPairedEvents().listen((peer) {
+        final owner = _codeOwner;
+        _codeOwner = null;
+        if (owner != null) unawaited(owner.paired(peer));
+      });
+      unavailable = null;
+    } on native.PeerError catch (error) {
+      await _front?.close(force: true);
+      _front = null;
+      _nodeId = null;
+      unavailable = error.kind == native.PeerErrorKind.notEnabled
+          ? 'P2P is not included in this build'
+          : error.message;
+    }
+  }
+
+  Future<void> _stop() async {
+    await _pairedEvents?.cancel();
+    _pairedEvents = null;
+    for (final peer in _openPorts.keys.toList()) {
+      await native.p2pClosePeerPort(peer);
+    }
+    _openPorts.clear();
+    if (running) await native.p2pStop();
+    _nodeId = null;
+    await _front?.close(force: true);
+    _front = null;
+  }
+
+  /// Hands [request] to the vault whose credentials it carries.
+  Future<void> _route(HttpRequest request) async {
+    final server = routeFor(request, _hosts.values);
+    if (server != null) return server.handle(request);
+    final response = request.response;
+    try {
+      await request.drain<void>();
+      response.statusCode = HttpStatus.unauthorized;
+      response.headers.set('WWW-Authenticate', 'Basic realm="TyLog"');
+    } finally {
+      await response.close();
+    }
+  }
+
+  /// The server of the first vault that accepts [request]'s credentials.
+  static VaultDavServer? routeFor(
+    HttpRequest request,
+    Iterable<P2pVaultHost> hosts,
+  ) {
+    for (final host in hosts) {
+      final server = host.davServer;
+      if (server != null && server.accepts(request)) return server;
+    }
+    return null;
+  }
+
+  static String _deviceName() {
+    String? host;
+    try {
+      host = Platform.localHostname;
+    } catch (_) {}
+    // Android and iOS report "localhost", which names no device in a list.
+    if (host != null && host.isNotEmpty && host != 'localhost') return host;
+    if (Platform.isAndroid) return 'Android device';
+    if (Platform.isIOS) return 'iPhone or iPad';
+    return Platform.operatingSystem;
+  }
+
+  static Future<Uint8List> _nodeKey() async {
+    final stored = await _secure.read(key: _nodeKeyName);
+    if (stored != null) {
+      final bytes = base64Decode(stored);
+      if (bytes.length == 32) return bytes;
+    }
+    final random = Random.secure();
+    final key = Uint8List.fromList(
+      List.generate(32, (_) => random.nextInt(256)),
+    );
+    await _secure.write(key: _nodeKeyName, value: base64Encode(key));
+    return key;
+  }
+}

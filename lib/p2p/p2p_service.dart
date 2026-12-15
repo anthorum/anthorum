@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart';
 import '../secure_storage.dart';
 import 'package:material_ui/material_ui.dart' show ChangeNotifier;
 import 'package:tylog_core/tylog_core.dart'
@@ -14,10 +13,12 @@ import 'package:typst_flutter/typst_flutter.dart' as native;
 import '../nextcloud_sync.dart';
 import '../vault.dart';
 import 'live_share.dart';
+import 'p2p_node.dart';
 import 'peer_entry.dart';
 import 'vault_dav_server.dart';
 
-/// P2P sync for the open vault: serves it to paired devices through the iroh
+/// P2P sync for one vault (the open one, or a closed one syncing in the
+/// background): serves it to paired devices through the iroh
 /// tunnel and syncs with each of them through the ordinary engine.
 ///
 /// For each pair one side syncs and the other only serves, so a pair keeps a
@@ -27,7 +28,7 @@ import 'vault_dav_server.dart';
 ///
 /// Both sides derive the pair's DAV password from the pairing code they both
 /// saw; it is kept in the OS keystore, per vault and peer.
-class P2pService extends ChangeNotifier {
+class P2pService extends ChangeNotifier implements P2pVaultHost {
   P2pService({
     required this.vaultId,
     required this.vault,
@@ -39,8 +40,13 @@ class P2pService extends ChangeNotifier {
     this.recipients,
     this.saveRecipients,
     this.sharePackage,
-  });
+    P2pNode? node,
+  }) : node = node ?? P2pNode.instance;
 
+  /// The app's iroh node, shared by every vault's service.
+  final P2pNode node;
+
+  @override
   final String vaultId;
   final Vault vault;
 
@@ -70,16 +76,13 @@ class P2pService extends ChangeNotifier {
   List<PeerEntry> _recipients() => recipients?.call() ?? const [];
 
   static const _secure = SafeSecureStorage();
-  static const _nodeKeyName = 'p2p-node-key';
 
   VaultDavServer? _server;
   String? _nodeId;
   String? _code;
-  StreamSubscription<native.PairedPeer>? _pairedEvents;
   final _secrets = <String, String>{};
   final _shareSecrets = <String, String>{};
   String? _codeShare;
-  final _openPorts = <String, int>{};
   final _servedTimers = <String, Timer>{};
 
   /// Why P2P is off on this device (a build without the native feature), or
@@ -89,102 +92,90 @@ class P2pService extends ChangeNotifier {
   String? get nodeId => _nodeId;
   bool get running => _nodeId != null;
 
+  @override
+  VaultDavServer? get davServer => _server;
+
+  @override
+  Iterable<String> get allowedPeers => _allowed();
+
   Future<void> start() async {
     if (running) return;
-    try {
-      if (Platform.isAndroid) {
-        final ready = await const MethodChannel(
-          'org.tylog.tylog/share',
-        ).invokeMethod<bool>('initP2p');
-        if (ready != true) {
-          unavailable = 'P2P is not included in this build';
-          notifyListeners();
-          return;
+    for (final peer in peers()) {
+      _secrets[peer.nodeId] =
+          await _secure.read(key: _secretKey(peer.nodeId)) ?? '';
+    }
+    for (final recipient in _recipients()) {
+      _shareSecrets[recipient.nodeId] =
+          await _secure.read(key: _shareSecretKey(recipient.nodeId)) ?? '';
+    }
+    final server = VaultDavServer(
+      storage: vault.storage,
+      generation: vault.writeGeneration,
+      shareAccess: _shareAccess,
+      sharePackage: (id) async {
+        final package =
+            await (sharePackage?.call(id) ??
+                readLivePackage(vault.storage, id));
+        return package == null
+            ? null
+            : (version: package.version, bytes: package.bytes);
+      },
+      // Family AI (decision 0059): screenshots of a share's recipients
+      // wait in the synced vault for the machine with the AI server.
+      onDrop: (share, user, name, bytes) async {
+        final records = await listShareRecords(vault.storage);
+        final record = records.where((r) => r.id == share).firstOrNull;
+        if (record == null || !shareReadsScreenshots(record.extra)) {
+          return false;
         }
-      }
-      for (final peer in peers()) {
-        _secrets[peer.nodeId] =
-            await _secure.read(key: _secretKey(peer.nodeId)) ?? '';
-      }
-      for (final recipient in _recipients()) {
-        _shareSecrets[recipient.nodeId] =
-            await _secure.read(key: _shareSecretKey(recipient.nodeId)) ?? '';
-      }
-      final server = VaultDavServer(
-        storage: vault.storage,
-        generation: vault.writeGeneration,
-        shareAccess: _shareAccess,
-        sharePackage: (id) async {
-          final package =
-              await (sharePackage?.call(id) ??
-                  readLivePackage(vault.storage, id));
-          return package == null
-              ? null
-              : (version: package.version, bytes: package.bytes);
-        },
-        // Family AI (decision 0059): screenshots of a share's recipients
-        // wait in the synced vault for the machine with the AI server.
-        onDrop: (share, user, name, bytes) async {
-          final records = await listShareRecords(vault.storage);
-          final record = records.where((r) => r.id == share).firstOrNull;
-          if (record == null || !shareReadsScreenshots(record.extra)) {
-            return false;
-          }
-          final path = await saveDrop(
-            vault.storage,
-            share: share,
-            recipient: user,
-            name: name,
-            bytes: bytes,
-          );
-          if (path != null) {
-            // Marked like a peer's write, so it syncs on to the AI machine.
-            vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
-            onPeerWrote?.call(path);
-          }
-          return path != null;
-        },
-        dropResults: (share, user) =>
-            readDropResults(vault.storage, share: share, recipient: user),
-        authorize: (user, password) {
-          final expected = _secrets[user];
-          final shareExpected = _shareSecrets[user];
-          final ok =
-              (expected != null &&
-                  expected.isNotEmpty &&
-                  constantTimeEquals(password, expected)) ||
-              (shareExpected != null &&
-                  shareExpected.isNotEmpty &&
-                  constantTimeEquals(password, shareExpected));
-          // The serving side has no sync of its own to finish: a peer's
-          // requests are its sign of life, recorded once they settle.
-          if (ok) _servedSoon(user);
-          return ok;
-        },
-        onWritten: (path) {
+        final path = await saveDrop(
+          vault.storage,
+          share: share,
+          recipient: user,
+          name: name,
+          bytes: bytes,
+        );
+        if (path != null) {
+          // Marked like a peer's write, so it syncs on to the AI machine.
           vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
           onPeerWrote?.call(path);
-        },
-        onNotify: () {
-          // The tunnel hides which peer asked; sync every peer we lead.
-          for (final peer in peers()) {
-            if (_leads(peer.nodeId)) onPeerAsked?.call(peer.nodeId);
-          }
-        },
-      );
-      final port = await server.start();
-      _server = server;
-      _nodeId = await native.p2pStart(await _nodeKey(), port, _deviceName());
-      native.p2pSetPairedPeers(_allowed());
-      _pairedEvents = native.p2pPairedEvents().listen(_paired);
-      unavailable = null;
-    } on native.PeerError catch (error) {
-      await _server?.close();
+        }
+        return path != null;
+      },
+      dropResults: (share, user) =>
+          readDropResults(vault.storage, share: share, recipient: user),
+      authorize: (user, password) {
+        final expected = _secrets[user];
+        final shareExpected = _shareSecrets[user];
+        final ok =
+            (expected != null &&
+                expected.isNotEmpty &&
+                constantTimeEquals(password, expected)) ||
+            (shareExpected != null &&
+                shareExpected.isNotEmpty &&
+                constantTimeEquals(password, shareExpected));
+        // The serving side has no sync of its own to finish: a peer's
+        // requests are its sign of life, recorded once they settle.
+        if (ok) _servedSoon(user);
+        return ok;
+      },
+      onWritten: (path) {
+        vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
+        onPeerWrote?.call(path);
+      },
+      onNotify: () {
+        // The tunnel hides which peer asked; sync every peer we lead.
+        for (final peer in peers()) {
+          if (_leads(peer.nodeId)) onPeerAsked?.call(peer.nodeId);
+        }
+      },
+    );
+    _server = server;
+    _nodeId = await node.attach(this);
+    unavailable = node.unavailable;
+    if (_nodeId == null) {
+      await node.detach(this);
       _server = null;
-      _nodeId = null;
-      unavailable = error.kind == native.PeerErrorKind.notEnabled
-          ? 'P2P is not included in this build'
-          : error.message;
     }
     notifyListeners();
   }
@@ -194,22 +185,15 @@ class P2pService extends ChangeNotifier {
       timer.cancel();
     }
     _servedTimers.clear();
-    await _pairedEvents?.cancel();
-    _pairedEvents = null;
-    for (final peer in _openPorts.keys.toList()) {
-      await native.p2pClosePeerPort(peer);
-    }
-    _openPorts.clear();
-    if (running) await native.p2pStop();
     _nodeId = null;
-    await _server?.close();
     _server = null;
+    await node.detach(this);
     notifyListeners();
   }
 
   /// A one-time code for another device to enter (10 minutes, single use).
   Future<String> pairingCode() async {
-    final code = await native.p2pPairingCode();
+    final code = await node.pairingCode(this);
     _code = code;
     return code;
   }
@@ -220,7 +204,8 @@ class P2pService extends ChangeNotifier {
     return _addPeer(peer.nodeId, peer.name, _secretFor(code.trim()));
   }
 
-  Future<void> _paired(native.PairedPeer peer) async {
+  @override
+  Future<void> paired(native.PairedPeer peer) async {
     final code = _code;
     if (code == null) return;
     _code = null;
@@ -284,7 +269,7 @@ class P2pService extends ChangeNotifier {
         if (recipient.nodeId != id) recipient,
       entry,
     ]);
-    if (running) native.p2pSetPairedPeers(_allowed());
+    if (running) node.refreshAllowed();
     notifyListeners();
   }
 
@@ -312,7 +297,7 @@ class P2pService extends ChangeNotifier {
       await _secure.delete(key: _shareSecretKey(id));
       _shareSecrets.remove(id);
     }
-    if (running) native.p2pSetPairedPeers(_allowed());
+    if (running) node.refreshAllowed();
     notifyListeners();
   }
 
@@ -349,9 +334,7 @@ class P2pService extends ChangeNotifier {
       );
     }
     try {
-      final port = _openPorts[source.nodeId] ??= await native.p2pOpenPeerPort(
-        source.nodeId,
-      );
+      final port = await node.openPort(source.nodeId);
       return await fetchLiveShare(
         space: vault.storage,
         baseUrl: 'http://127.0.0.1:$port',
@@ -372,9 +355,7 @@ class P2pService extends ChangeNotifier {
     if (id == null) return null;
     final secret = await _secure.read(key: _shareSecretKey(source.nodeId));
     if (secret == null || secret.isEmpty) return null;
-    final port = _openPorts[source.nodeId] ??= await native.p2pOpenPeerPort(
-      source.nodeId,
-    );
+    final port = await node.openPort(source.nodeId);
     return ('http://127.0.0.1:$port', id, secret);
   }
 
@@ -424,7 +405,7 @@ class P2pService extends ChangeNotifier {
         if (peer.nodeId != id) peer,
       entry,
     ]);
-    native.p2pSetPairedPeers(_allowed());
+    node.refreshAllowed();
     notifyListeners();
     return entry;
   }
@@ -436,9 +417,9 @@ class P2pService extends ChangeNotifier {
     ]);
     await _secure.delete(key: _secretKey(id));
     _secrets.remove(id);
-    if (_openPorts.remove(id) != null) await native.p2pClosePeerPort(id);
     if (running) {
-      native.p2pSetPairedPeers(_allowed());
+      node.refreshAllowed();
+      await node.releasePort(id);
     }
     notifyListeners();
   }
@@ -521,7 +502,7 @@ class P2pService extends ChangeNotifier {
   }
 
   Future<NextcloudConfig> peerConfig(String peerId) async {
-    final port = _openPorts[peerId] ??= await native.p2pOpenPeerPort(peerId);
+    final port = await node.openPort(peerId);
     return NextcloudConfig(
       serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
       username: _nodeId!,
@@ -592,32 +573,6 @@ class P2pService extends ChangeNotifier {
 
   static String _secretFor(String code) =>
       sha256.convert(utf8.encode('tylog-dav:$code')).toString();
-
-  static String _deviceName() {
-    String? host;
-    try {
-      host = Platform.localHostname;
-    } catch (_) {}
-    // Android and iOS report "localhost", which names no device in a list.
-    if (host != null && host.isNotEmpty && host != 'localhost') return host;
-    if (Platform.isAndroid) return 'Android device';
-    if (Platform.isIOS) return 'iPhone or iPad';
-    return Platform.operatingSystem;
-  }
-
-  static Future<Uint8List> _nodeKey() async {
-    final stored = await _secure.read(key: _nodeKeyName);
-    if (stored != null) {
-      final bytes = base64Decode(stored);
-      if (bytes.length == 32) return bytes;
-    }
-    final random = Random.secure();
-    final key = Uint8List.fromList(
-      List.generate(32, (_) => random.nextInt(256)),
-    );
-    await _secure.write(key: _nodeKeyName, value: base64Encode(key));
-    return key;
-  }
 
   @override
   void dispose() {

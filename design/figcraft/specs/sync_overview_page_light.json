@@ -29,7 +29,7 @@
      "c": [
       {
        "t": "text",
-       "v": "What syncs with which device. A vault syncs with its devices while it is open in TyLog on both.",
+       "v": "What syncs with which device. Vaults sync while TyLog runs on both devices, open or not.",
        "style": "bodyMedium",
        "w": "fill"
       }

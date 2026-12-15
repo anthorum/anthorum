@@ -140,4 +140,108 @@ extension _P2pFlow on _HomeScreenState {
       ),
     );
   }
+
+  /// How often closed vaults sync with their devices. Slower on phones,
+  /// where the node costs battery.
+  static Duration get _closedSyncEvery => Platform.isAndroid || Platform.isIOS
+      ? const Duration(minutes: 5)
+      : const Duration(minutes: 2);
+
+  /// Keeps one background P2P service per closed vault that has paired
+  /// devices or share recipients: it serves the vault to them and syncs with
+  /// the devices this one leads, so a vault keeps syncing while another one
+  /// is open (SO.3).
+  Future<void> _syncClosedP2p() async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    final wanted = {
+      for (final entry in registry.entries)
+        if (entry.id != registry.activeId &&
+            entry.shareSource == null &&
+            (entry.peers.isNotEmpty || entry.shareRecipients.isNotEmpty))
+          entry.id: entry,
+    };
+    for (final id in _p2pClosed.keys.toList()) {
+      if (wanted.containsKey(id)) continue;
+      final service = _p2pClosed.remove(id)!;
+      await service.stop();
+      service.dispose();
+    }
+    for (final entry in wanted.values) {
+      if (_p2pClosed.containsKey(entry.id)) continue;
+      final vault = Vault.withStorage(entry.storage);
+      late final P2pService service;
+      service = P2pService(
+        vaultId: entry.id,
+        vault: vault,
+        peers: () => registry.entries
+            .firstWhere((item) => item.id == entry.id, orElse: () => entry)
+            .peers,
+        savePeers: (peers) => registry.setPeers(entry.id, peers),
+        syncPeer: (config) => _syncClosedVault(vault, config),
+        onPeerAsked: (id) => unawaited(service.syncWith(id)),
+        recipients: () => registry.entries
+            .firstWhere((item) => item.id == entry.id, orElse: () => entry)
+            .shareRecipients,
+        saveRecipients: (recipients) =>
+            registry.setShareRecipients(entry.id, recipients),
+      );
+      _p2pClosed[entry.id] = service;
+      await service.start();
+      if (!service.running) {
+        _p2pClosed.remove(entry.id);
+        service.dispose();
+      }
+    }
+    _p2pClosedTimer?.cancel();
+    _p2pClosedTimer = null;
+    if (_p2pClosed.isEmpty) return;
+    _p2pClosedTimer = Timer.periodic(_closedSyncEvery, (_) {
+      for (final service in _p2pClosed.values.toList()) {
+        if (service.running) unawaited(service.syncAll());
+      }
+    });
+    for (final service in _p2pClosed.values.toList()) {
+      unawaited(service.syncAll());
+    }
+  }
+
+  Future<void> _stopClosedP2p() async {
+    _p2pClosedTimer?.cancel();
+    _p2pClosedTimer = null;
+    for (final service in _p2pClosed.values.toList()) {
+      await service.stop();
+      service.dispose();
+    }
+    _p2pClosed.clear();
+  }
+
+  /// One sync of a closed vault with a peer, without the workspace: the same
+  /// engine and lock as the Android background service, handing the vault
+  /// over as soon as the app opens it. Its index catches up on open.
+  Future<bool> _syncClosedVault(Vault vault, NextcloudConfig config) async {
+    final storage = vault.storage;
+    if (!await VaultLock.acquire(
+      storage,
+      'service',
+      validFor: const Duration(minutes: 5),
+    )) {
+      return false;
+    }
+    var handover = false;
+    final watch = Timer.periodic(const Duration(seconds: 2), (_) async {
+      handover |= await VaultLock.handoverRequested(storage);
+    });
+    try {
+      await NextcloudSync(
+        config,
+      ).sync(vault, trigger: 'peer-closed', isCancelled: () => handover);
+      return !handover;
+    } on Object {
+      return false;
+    } finally {
+      watch.cancel();
+      await VaultLock.release(storage, 'service');
+    }
+  }
 }

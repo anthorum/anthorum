@@ -31,7 +31,8 @@ class DeviceLink {
   final String vaultName;
   final DeviceLinkKind kind;
 
-  /// The vault open on this device: the only one whose P2P node runs.
+  /// The vault open on this device (pending changes and errors are known
+  /// only for it).
   final bool active;
   final DateTime? lastSyncAt;
   final String? route;

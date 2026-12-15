@@ -194,6 +194,7 @@ import 'database/paged_notes.dart';
 import 'import/legacy_import_plan.dart';
 import 'import/legacy_import_runner.dart';
 import 'vault.dart';
+import 'vault_lock.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'widgets/vault_purpose_sheet.dart';
@@ -590,6 +591,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final TyLogEditingController richController;
   late final WorkspaceController workspace;
   P2pService? _p2p;
+
+  /// P2P services of the closed vaults that have paired devices, by vault id.
+  final _p2pClosed = <String, P2pService>{};
+  Timer? _p2pClosedTimer;
   Timer? _p2pTimer;
   Timer? _p2pRescanTimer;
   // Launch lands in the journal editor with today's file open.
@@ -1366,6 +1371,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     unawaited(_stopP2p());
+    unawaited(_stopClosedP2p());
     _screenshotsApplyTimer?.cancel();
     _screenshotsPullTimer?.cancel();
     _openGeneration++;
