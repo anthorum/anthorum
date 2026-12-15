@@ -91,66 +91,9 @@ jobs:
             tylog-android.apk.sha256
 
   linux-appimage:
-    # The oldest supported Ubuntu, so the bundle runs on Debian 12 based
-    # distros such as MX Linux 23 (glibc 2.36). ubuntu-latest linked against
-    # glibc 2.43 and the app would not start there. GitHub retires this image
-    # on 2027-03-23; move the build into a Debian 12 container before then.
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libjsoncpp-dev
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          flutter-version: 3.50.0 # pinned so a new stable cannot break CI unreviewed
-          cache: true
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: packages/typst_flutter/.typst_flutter_prebuilt
-          key: prebuilt-${{ runner.os }}-jammy-${{ hashFiles('packages/typst_flutter/pubspec.yaml', 'packages/typst_flutter/rust/**') }}
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            packages/typst_flutter/.native-build-1.92.0-rustup-linux
-          key: native-linux-jammy-${{ hashFiles('packages/typst_flutter/rust/Cargo.lock') }}
-          restore-keys: native-linux-jammy-
-      # Android is not needed for a Linux bundle, and cargo-ndk plus four ABIs is
-      # the slowest part of the script.
-      - run: TYLOG_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
-      - run: ./tool/assert_source_built.sh linux
-      - run: flutter build linux --release
-      - name: Check the bundle runs on glibc 2.35
-        run: ./tool/assert_glibc.sh build/linux/x64/release/bundle 2.35
-      - run: tar czf TyLog-linux-x64.tar.gz -C build/linux/x64/release/bundle .
-      - name: Build AppImage
-        run: |
-          mkdir -p AppDir
-          cp -r build/linux/x64/release/bundle/. AppDir/
-          ln -s tylog AppDir/AppRun
-          # The runner sets the program name (WM_CLASS) to the application ID,
-          # so the desktop entry and icon use it too and docks match the window.
-          printf '[Desktop Entry]\nName=TyLog\nComment=Local-first journal and research notes\nExec=tylog\nIcon=org.tylog.tylog\nType=Application\nCategories=Office;\nStartupWMClass=org.tylog.tylog\n' > AppDir/org.tylog.tylog.desktop
-          mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
-          cp AppDir/org.tylog.tylog.desktop AppDir/usr/share/applications/
-          cp linux/runner/resources/tylog.png AppDir/org.tylog.tylog.png
-          cp linux/runner/resources/tylog.png AppDir/usr/share/icons/hicolor/256x256/apps/org.tylog.tylog.png
-          ln -s org.tylog.tylog.png AppDir/.DirIcon
-          curl -fL --retry 5 --retry-all-errors -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
-          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
-          chmod +x appimagetool
-          ARCH=x86_64 ./appimagetool --appimage-extract-and-run AppDir TyLog-x86_64.AppImage
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: tylog-linux
-          path: |
-            TyLog-x86_64.AppImage
-            TyLog-linux-x64.tar.gz
+    uses: ./.github/workflows/linux.yml
+    with:
+      release: true
 
   windows:
     runs-on: windows-latest
