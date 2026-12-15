@@ -2,7 +2,19 @@
 
 #include <optional>
 
+#include <shellapi.h>
+
 #include "flutter/generated_plugin_registrant.h"
+#include "resource.h"
+
+namespace {
+
+constexpr UINT kTrayIconId = 1;
+constexpr UINT kTrayCallbackMessage = WM_APP + 1;
+constexpr UINT kMenuOpen = 1;
+constexpr UINT kMenuQuit = 2;
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -36,10 +48,75 @@ bool FlutterWindow::OnCreate() {
   // window is shown. It is a no-op if the first frame hasn't completed yet.
   flutter_controller_->ForceRedraw();
 
+  // Explorer broadcasts this after it restarts; the icon must be added again.
+  taskbar_created_message_ = RegisterWindowMessage(L"TaskbarCreated");
+  tray_added_ = AddTrayIcon();
+
   return true;
 }
 
+bool FlutterWindow::AddTrayIcon() {
+  NOTIFYICONDATA data = {};
+  data.cbSize = sizeof(data);
+  data.hWnd = GetHandle();
+  data.uID = kTrayIconId;
+  data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+  data.uCallbackMessage = kTrayCallbackMessage;
+  data.hIcon = static_cast<HICON>(LoadImage(
+      GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON), IMAGE_ICON,
+      GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0));
+  wcscpy_s(data.szTip, L"TyLog");
+  return Shell_NotifyIcon(NIM_ADD, &data) == TRUE;
+}
+
+void FlutterWindow::RemoveTrayIcon() {
+  if (!tray_added_) return;
+  NOTIFYICONDATA data = {};
+  data.cbSize = sizeof(data);
+  data.hWnd = GetHandle();
+  data.uID = kTrayIconId;
+  Shell_NotifyIcon(NIM_DELETE, &data);
+  tray_added_ = false;
+}
+
+void FlutterWindow::ShowMainWindow() {
+  HWND window = GetHandle();
+  if (!window) return;
+  if (IsIconic(window)) {
+    ShowWindow(window, SW_RESTORE);
+  } else {
+    ShowWindow(window, SW_SHOW);
+  }
+  SetForegroundWindow(window);
+}
+
+void FlutterWindow::ShowTrayMenu() {
+  HWND window = GetHandle();
+  HMENU menu = CreatePopupMenu();
+  if (!menu) return;
+  AppendMenu(menu, MF_STRING, kMenuOpen, L"Open TyLog");
+  AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
+  AppendMenu(menu, MF_STRING, kMenuQuit, L"Quit TyLog");
+  SetMenuDefaultItem(menu, kMenuOpen, FALSE);
+  POINT cursor;
+  GetCursorPos(&cursor);
+  // Required so the menu closes when the user clicks elsewhere.
+  SetForegroundWindow(window);
+  UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY |
+                                          TPM_RIGHTBUTTON,
+                                cursor.x, cursor.y, 0, window, nullptr);
+  DestroyMenu(menu);
+  if (command == kMenuOpen) {
+    ShowMainWindow();
+  } else if (command == kMenuQuit) {
+    quitting_ = true;
+    // Through WM_CLOSE so Flutter asks Dart to shut down cleanly first.
+    PostMessage(window, WM_CLOSE, 0, 0);
+  }
+}
+
 void FlutterWindow::OnDestroy() {
+  RemoveTrayIcon();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -51,6 +128,30 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // With the tray icon in place, closing the window only hides it: the
+  // worker, vault watcher and sync keep running. Quit lives in the tray menu.
+  if (message == WM_CLOSE && tray_added_ && !quitting_) {
+    ShowWindow(hwnd, SW_HIDE);
+    return 0;
+  }
+  if (message == kTrayCallbackMessage) {
+    switch (LOWORD(lparam)) {
+      case WM_LBUTTONUP:
+      case WM_LBUTTONDBLCLK:
+        ShowMainWindow();
+        break;
+      case WM_RBUTTONUP:
+      case WM_CONTEXTMENU:
+        ShowTrayMenu();
+        break;
+    }
+    return 0;
+  }
+  if (taskbar_created_message_ != 0 && message == taskbar_created_message_) {
+    tray_added_ = AddTrayIcon();
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

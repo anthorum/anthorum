@@ -38,7 +38,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
     HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"TyLog");
     if (existing) {
-      if (::IsIconic(existing)) ::ShowWindow(existing, SW_RESTORE);
+      // Closed to the tray, the window is hidden rather than minimised.
+      if (::IsIconic(existing)) {
+        ::ShowWindow(existing, SW_RESTORE);
+      } else if (!::IsWindowVisible(existing)) {
+        ::ShowWindow(existing, SW_SHOW);
+      }
       ::SetForegroundWindow(existing);
     }
     return EXIT_SUCCESS;

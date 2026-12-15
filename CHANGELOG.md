@@ -14,6 +14,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- Windows and Linux: TyLog keeps running in the background like on macOS. Closing the window hides it to the tray (Windows notification area; Linux trays such as Xfce's status tray), so sync, the vault watcher and AI processing go on; click the icon to bring the window back, or right-click it for Open TyLog and Quit TyLog. On Linux desktops with no tray (GNOME, Wayland), closing still quits. Linux now runs one copy per session: a second start brings the running window forward.
+- macOS: the menu bar icon is the TyLog app icon instead of the generic book.
 - A new vault shows only the core: Today, Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards) and More. Seven extensions switch on in Settings > Extensions: OpenLabTwin, Digitisation, News desk, Family tree, Research, AI helpers and Developer. Their menus, tabs, Today blocks and commands stay hidden while they are off; search still covers every note. An existing vault turns on, once, the extensions its notes already use (decision 0057, docs/plans/2026-12-15-core-extensions-plan.md).
 - OpenLabTwin's Loans on equipment pages, "Out now" and lab refusals now show only with OpenLabTwin on; `/bug`, `/featurerequest` and the GitHub `/done` only with Developer on.
 
