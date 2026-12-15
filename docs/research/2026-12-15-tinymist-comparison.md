@@ -78,7 +78,7 @@ Phase 2, the engine: Typst inside `tylog lsp`
   them as you type (debounced) and `tylog export` uses it
 - [x] LSP.3 completion, hover and go to definition for Typst code via
   `typst-ide`, merged with the vault answers
-- [ ] LSP.4 CLI downloads ship the engine next to `tylog` (macOS, Linux,
+- [x] LSP.4 CLI downloads ship the engine next to `tylog` (macOS, Linux,
   Windows)
 
 Phase 3, preview and output

@@ -32,15 +32,15 @@ The engine is a small Rust program on the official Typst crates (Typst
 0.15); it reads packages from the local cache and downloads `@preview`
 ones on first use. `tylog lsp` finds it through `TYLOG_ENGINE`, then next to
 the `tylog` executable, then on the `PATH`; without it the vault features
-still work. Build it from the repository:
+still work. The CLI downloads (macOS arm64, Linux x64, Windows x64) ship
+it next to `tylog`; keep the two files together. To build it yourself:
 
 ```sh
 cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
 cp packages/tylog_engine/target/release/tylog-engine "$(dirname "$(command -v tylog)")/"
 ```
 
-Release downloads will ship it next to `tylog` (LSP.4). Why we build our own
-and what comes next:
+Why we build our own and what comes next:
 [research/2026-12-15-tinymist-comparison.md](research/2026-12-15-tinymist-comparison.md).
 
 Install the CLI first (download from the release, see [mcp.md](mcp.md)) and
