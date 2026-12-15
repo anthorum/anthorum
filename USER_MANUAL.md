@@ -213,6 +213,8 @@ In a chapter or the main file, **More → Build PDF** builds the whole thesis as
 
 In reading mode, select text in any note, chapter or shared note: the selection menu adds **Highlight**, **Comment**, **Tag** and **Entity**. Comment and Tag ask for the words; Entity picks an existing person, place or other entity, or creates one named after the selection. Nothing is written into the text itself: each document gets a review note `notes/reviews/<document>.typ` (in a shared space, `mine/reviews/`), and the marks show as coloured backgrounds when you read it again (highlights yellow, comments blue, tags green, entities pink). A selection that crosses a link or chip cannot be marked; select plain text. Reviews a supervisor sends back as a `.tylogreview` file live under `notes/reviews/from-<reviewer>-<share>/` and show the same way.
 
+The **Review** button in reading mode's top bar (it shows how many marks are still open) lists your marks and each reviewer's, newest reviewer first. Tap the check to resolve one: its colour disappears from the text and the row stays, greyed, with Reopen. If you are the reader of a shared space, its Shares sheet offers **Send review back**: type your name once and send the file to the owner. The owner opens it with Vaults → Open shared file.
+
 ## Settings
 
 Settings has a search box: type a word (for example "ocr") to list the matching pages and subpages, then tap one to open it. In a window at least 900 px wide, Settings shows the page list and the open page side by side.

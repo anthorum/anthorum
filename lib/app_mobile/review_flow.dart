@@ -13,6 +13,7 @@ extension _ReviewFlow on _HomeScreenState {
     if (path == null || path == _readAnnotationsPath) return;
     _readAnnotationsPath = path;
     _readAnnotations = const [];
+    _readReview = DocumentReview.empty;
     final opened = vault;
     if (opened == null) return;
     unawaited(() async {
@@ -22,7 +23,10 @@ extension _ReviewFlow on _HomeScreenState {
           _reviewTarget(path),
         );
         if (!mounted || _readAnnotationsPath != path) return;
-        _rebuild(() => _readAnnotations = review.all);
+        _rebuild(() {
+          _readReview = review;
+          _readAnnotations = review.all;
+        });
       } catch (_) {
         // An unreadable review note only costs the highlights.
       }
@@ -98,13 +102,57 @@ extension _ReviewFlow on _HomeScreenState {
         ),
       );
       if (!mounted || _readAnnotationsPath != path) return;
-      final received = _readAnnotations.where(
-        (a) => !saved.any((own) => own.id == a.id),
-      );
-      _rebuild(() => _readAnnotations = [...saved, ...received]);
+      _rebuild(() {
+        _readReview = DocumentReview(
+          own: saved,
+          received: _readReview.received,
+        );
+        _readAnnotations = _readReview.all;
+      });
       unawaited(workspace.refreshIndex(always: true));
     } catch (error) {
       if (mounted) showSnack(context, 'Could not save that: $error');
     }
+  }
+
+  /// Reading app bar -> Review: every mark on [path], Resolve per row.
+  Future<void> _showReview(String path) async {
+    final opened = vault;
+    if (opened == null) return;
+    final target = _reviewTarget(path);
+    await showAppSheet<void>(
+      context,
+      builder: (_) => ReviewSheet(
+        review: _readReview,
+        onResolve: (annotation, from, resolved) => unawaited(() async {
+          try {
+            await resolveAnnotation(
+              opened.storage,
+              target: target,
+              id: annotation.id,
+              resolved: resolved,
+              from: from,
+            );
+          } catch (error) {
+            if (mounted) showSnack(context, 'Could not save that: $error');
+            return;
+          }
+          if (!mounted || _readAnnotationsPath != path) return;
+          List<Annotation> swap(List<Annotation> list) => [
+            for (final a in list) a.id == annotation.id ? annotation : a,
+          ];
+          _rebuild(() {
+            _readReview = DocumentReview(
+              own: from == null ? swap(_readReview.own) : _readReview.own,
+              received: {
+                for (final e in _readReview.received.entries)
+                  e.key: e.key == from ? swap(e.value) : e.value,
+              },
+            );
+            _readAnnotations = _readReview.all;
+          });
+        }()),
+      ),
+    );
   }
 }

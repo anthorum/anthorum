@@ -397,3 +397,42 @@ String? _decodeTypstString(String raw) {
   }
   return out.toString();
 }
+
+/// [source] (a review note) with annotation [id] marked [resolved]: its
+/// metadata line and the `(resolved)` mark of its list line. Unchanged when
+/// the note has no such annotation.
+String setAnnotationResolved(String source, String id, bool resolved) {
+  final lines = source.split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    final match = _annotationLine.firstMatch(lines[i]);
+    if (match == null) continue;
+    final raw = _decodeTypstString(match[1]!);
+    if (raw == null) continue;
+    final Annotation? annotation;
+    try {
+      annotation = Annotation.fromJson(jsonDecode(raw));
+    } on FormatException {
+      continue;
+    }
+    if (annotation == null || annotation.id != id) continue;
+    lines[i] = annotationLine(annotation.copyWith(resolved: resolved));
+    if (i + 1 < lines.length && lines[i + 1].startsWith('- ')) {
+      final rest = lines[i + 1]
+          .substring(2)
+          .replaceFirst(RegExp(r'^\(resolved\) '), '');
+      lines[i + 1] = '- ${resolved ? '(resolved) ' : ''}$rest';
+    }
+  }
+  return lines.join('\n');
+}
+
+/// A reviewer id from a display name: lowercase letters, digits and
+/// dashes, as review package folders need (`from-<id>-<share>`).
+String reviewerIdFromName(String name) {
+  final slug = name
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  final cut = slug.length > 40 ? slug.substring(0, 40) : slug;
+  return cut.isEmpty ? 'reviewer' : cut.replaceAll(RegExp(r'-+$'), '');
+}

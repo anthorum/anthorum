@@ -1,0 +1,94 @@
+{
+ "name": "Review sheet \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/review_sheet.dart",
+ "slot": 77,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Review",
+      "sub": "3 open \u00b7 1 resolved",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "section",
+          "v": "From Prof. Lopes"
+         },
+         {
+          "t": "tile",
+          "lead": "comment_outlined",
+          "title": "\u201cthe archive keeps everything\u201d",
+          "sub": "Which archive? Name it here",
+          "trail": "check"
+         },
+         {
+          "t": "tile",
+          "lead": "sell_outlined",
+          "title": "\u201canthology\u201d",
+          "sub": "#method",
+          "trail": "check"
+         },
+         {
+          "t": "section",
+          "v": "Yours"
+         },
+         {
+          "t": "tile",
+          "lead": "border_color_outlined",
+          "title": "\u201cevery note as it was written\u201d",
+          "sub": "Highlight",
+          "trail": "check"
+         },
+         {
+          "t": "tile",
+          "lead": "comment_outlined",
+          "title": "\u201csupervisor\u201d",
+          "sub": "Resolved \u00b7 Ask about the cover page",
+          "trail": "undo"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
