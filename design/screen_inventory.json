@@ -96,6 +96,9 @@
     "PageCheckScreen": [
       "scan_page_check"
     ],
+    "ReadingMode": [
+      "reading_review"
+    ],
     "ScanReviewScreen": [
       "scan_review"
     ],
@@ -121,6 +124,9 @@
     ],
     "SyncStoragePage": [
       "settings_sync_storage"
+    ],
+    "UpdateAvailableDialog": [
+      "update_available_dialog"
     ],
     "VaultPurposeSheet": [
       "first_run_purpose"
@@ -164,9 +170,6 @@
     ],
     "_RichCellDialog": [
       "db_typst_rich_cell"
-    ],
-    "UpdateAvailableDialog": [
-      "update_available_dialog"
     ]
   },
   "parts": {
@@ -191,7 +194,6 @@
     "P2pScratchPage": "lib/widgets/settings/p2p_scratch_page.dart",
     "PdfReaderScreen": "lib/pdf/pdf_reader_screen.dart",
     "ProcessingScreen": "lib/widgets/processing_screen.dart",
-    "ReadingMode": "lib/widgets/reading_mode.dart",
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
     "SyncDashboardScreen": "lib/widgets/sync_dashboard.dart",
     "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
@@ -206,6 +208,6 @@
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 26
+    "unframed": 25
   }
 }

@@ -10,6 +10,9 @@ import 'package:tylog_core/table.dart'
     show TypstGroup, loadTypstTable, typstCellText;
 import 'package:tylog_core/tylog_core.dart'
     show
+        Annotation,
+        AnnotationKind,
+        anchorAnnotation,
         MermaidParseError,
         VaultStorage,
         boardLinkLine,

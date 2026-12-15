@@ -3672,6 +3672,27 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 - [x] CX.8 developer guideline (plan section 7): docs/modules/README.md entry page, WORKERS.md, news desk contract moved to docs/modules/workers/, manifest schema (`requires`, `commands`, `category`, `homepage`, `permissions`), `tylog pack-validate` prints `requires`
 - [ ] CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
 
+## Review tools and spaces (2026-12-15)
+
+Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault is the archive; deliverables and shares are anthologies; other material lives in spaces the vault mounts. Owner's choices 2026-12-15: family tree data in its own space; group spaces sync over every transport, picked per member (P2P and offline file need no account); supervisor feedback comes back as a review package. Owner asked (12:20) to build the review tools first, so the professor can give feedback.
+
+- [x] RT.1 core: annotations (`annotations.dart`: quote/prefix/suffix anchoring, review notes `notes/reviews/`, `mine/reviews/` in shared spaces) and `.tylogreview` (`review_package.dart`, CLI `review-build`, `review-open`), tests `packages/tylog_core/test/annotations_test.dart`
+- [x] RT.2 app: reading mode selection menu Highlight / Comment / Tag / Entity on notes, chapters and shared notes (`lib/app_mobile/review_flow.dart`, `lib/review/review_store.dart`); annotations drawn as backgrounds where they still anchor (`applyReadMarks`, `annotationMarks`); tests `test/review_tools_test.dart`. ReadingMode is still unframed in FigCraft (it was before; framing it is RT.6)
+- [x] RT.3 Tag (annotation with `#tylog.tag`, so the tag finds the review note) and Entity (pick an entity or create one named after the selection)
+- [ ] RT.3b Tag on own headered notes also adds the tag to the note's header
+- [x] RT.6 FigCraft frame `reading_review` (light, dark, page Notes): reading mode with comment, highlight, entity and tag marks plus the selection menu; new spec node `mark` (highlight run, colours from `kHighlight*`); screen test `test/design/reading_review_frames_test.dart`; ReadingMode moved to `framed`. Review actions now come first in the selection menu, before Copy
+- [ ] RT.4 review layer: reviewer's notes beside the text, Resolve, Make task; Shares: Send review back, Open review
+- [ ] RT.5 `mine/` notes of shared spaces are not a note root yet, so a recipient's own notes are not indexed; make `mine/` searchable in shared spaces
+- [ ] DV.1 Documents record (schema 2 of `typst-projects.json`): several per project, template, style, bibliography, deadline
+- [ ] DV.2 template folders (choice 4, 2026-12-15): core `templates/<name>/` in the vault (IADE in `templates/iade/`: template, citation style, cover), indexed by search but not a note root for writing; an extension pack may ship its own templates under `templates/<extension>/`, installed and removed with the pack. New document sheet lists both
+- [ ] DV.3 style passed to the build; cite check before Final
+- [ ] DV.4 document page: chapters, words, deadline, Inbox from tagged daily lines
+- [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
+- [ ] GW.1 group space, every transport per member (P2P, offline `.tylogsync`, Nextcloud, GitHub), changes deduplicated by id, keep-both conflicts
+- [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
+- [ ] RV.2 teaching course (owner, 2026-12-15: may teach a class next term): course project with private `prep/` and paperwork Documents (FUC, PUC, reports), `materials/` published by a share with GitHub delivery (students all have GitHub); guard `share: never` on prep notes and paperwork, shown in the share preview and left out
+- [ ] PG.1 graph Scope (vault / project / space); PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
+
 ## Search recents and board print layouts (2026-12-15)
 
 User (Mac, 11:32): an empty Search started with every item A-Z, no recent notes; the family tree's Print only opened the macOS share sheet (no Save to file, no Telegram), and big trees printed as several pages, no one-pager.
@@ -3682,3 +3703,17 @@ User (Mac, 11:32): an empty Search started with every item A-Z, no recent notes;
 - [x] SR.2 (user 11:52 "takes too long") measured on the Mac vault's search cache (13,965 notes, 16 MB gzip): one-letter queries 3-14 s (`a` 13.7 s), load 1.8 s, save 2.0 s. Fix: text hits walk the note's own terms when the prefix matches many words (`a` 0.2 s, results identical on 17 queries); the worker answers before flushing the cache; desktop keeps the index 10 min (phones 60 s)
 - [ ] BP.3 Mac check: Print > One page, A4 on the real family tree, Save, then Share to Telegram
 
+
+## Persona test fleet (PT) (2026-12-15)
+
+Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab technician, researcher, Andre, songwriter, logbooker, students, designer auditor); 13:28: reuse FlowGroove, keep the fleet in sync as an audit framework, research first. Plan: `docs/plans/2026-12-15-persona-test-fleet-plan.md`.
+
+- [x] PT.0 FlowGroove reuse check, research, plan
+- [x] PT.1 persona schema, loader, format test; wave-1 persona files (`test/personas/`)
+- [x] PT.2 L1 harness `test/personas/persona_screens_test.dart` with `known_findings` ratchet; first run `docs/audits/personas/2026-12-15/report.md` (P-001..P-008)
+- [ ] PT.3 L1 journeys: mama, light student, professor (full student after CX.6)
+- [x] PT.4 designer auditor lenses + dispatch in `tool/persona_audit/` (Andre 13:32: here first, extract later); merge.py reads any `findings-*.json`
+- [ ] PT.3b fix P-001..P-008 (P-001, P-002, P-004 with CX.3; P-006 also breaks the stacked-rows rule)
+- [ ] PT.5 Maestro persona flows, first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/`
+- [ ] PT.6 wave 2 personas
+- [ ] PT.7 shared repo when FlowGroove adopts it

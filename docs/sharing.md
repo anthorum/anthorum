@@ -116,6 +116,10 @@ A file is a snapshot; live updates keep a shared space current without sending f
 
 This replaces the earlier idea of serving the shared space as a vault synced by the engine: one package endpoint needs no second vault served, no read-only sync mode and no change to the engine. Read-only DAV for other peers exists too (`VaultDavServer.readOnly`).
 
+## Review back
+
+A recipient who reviews (a supervisor reading a thesis share) highlights and comments in the shared space; the notes go to `mine/reviews/` (docs/vault-format.md, Review notes). **Send review back** builds a `.tylogreview` ZIP with a manifest (`schema 1`, `kind: review`, share id, owner id, reviewer name and id, `builtAt`, file hashes) and only `mine/reviews/*.typ`; nothing else from the space leaves. The owner opens it: it is checked against the owner id, must be newer than the last one from that reviewer and share, and is written to `notes/reviews/from-<reviewerId>-<share>/` (each note's id gets `-from-<reviewerId>` so it never clashes with the owner's own review note). A newer package replaces the older one and removes notes the reviewer dropped. Nothing in the owner's notes or chapters changes. Record per install: `_system/reviews/from-<reviewerId>-<share>.json`. CLI: `tylog review-build <space-dir> <out.tylogreview> <name> <id>`, `tylog review-open <file.tylogreview> <vault>`. Code: `packages/tylog_core/lib/src/review_package.dart`.
+
 ## Conflicts
 
 Read-only shares cannot conflict: the owner's version wins and recipients' notes live in `mine/`. Two-way shares are not in this phase.

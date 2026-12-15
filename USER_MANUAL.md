@@ -213,6 +213,10 @@ Tapping `@key` or `#cite(<key>)` opens the paper page with that citekey, or offe
 
 In a chapter or the main file, **More → Build PDF** builds the whole thesis as **Draft** (draft notes shown) or **Final** (hidden), writing `outputs/thesis/thesis-draft.pdf` or `outputs/thesis/thesis-final.pdf` and opening it.
 
+## Review: highlight, comment, tag, entity
+
+In reading mode, select text in any note, chapter or shared note: the selection menu adds **Highlight**, **Comment**, **Tag** and **Entity**. Comment and Tag ask for the words; Entity picks an existing person, place or other entity, or creates one named after the selection. Nothing is written into the text itself: each document gets a review note `notes/reviews/<document>.typ` (in a shared space, `mine/reviews/`), and the marks show as coloured backgrounds when you read it again (highlights yellow, comments blue, tags green, entities pink). A selection that crosses a link or chip cannot be marked; select plain text. Reviews a supervisor sends back as a `.tylogreview` file live under `notes/reviews/from-<reviewer>-<share>/` and show the same way.
+
 ## Settings
 
 Settings has a search box: type a word (for example "ocr") to list the matching pages and subpages, then tap one to open it. In a window at least 900 px wide, Settings shows the page list and the open page side by side.
