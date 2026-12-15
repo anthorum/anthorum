@@ -3572,8 +3572,10 @@ Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot:
 - [x] ND.2 tylog_core news_desk (outbox writer/reader, waiting state, saved views), ontology classes news-item and channel
 - [x] ND.3 owner-locked records, peek decisions (news item, channel), More entries, Extensions switch + publish setting
 - [x] ND.4 frame specs news_peek and channel_peek, Extensions tile, frame tests (live FigCraft document on the Mac left)
-- [ ] ND.5 rclone: upload notes/records/channel and pull _system/outbox/amadora-news on the node (bot thread)
+- [x] ND.5 rclone: upload notes/records/channel and pull _system/outbox/amadora-news on the node (checked 2026-12-15: settings and upload timer on, 56 channel records in the vault; no decision has gone through yet)
 - [ ] ND.6 device check on the P30 `.profiletest` with the real vault once the bot writes channel records
+- [x] ND.7 user guide `docs/news-bot-guide.md`
+- [ ] ND.8 bot: act on the Monitor, Archive and Competitor ticks (today only Source and Disabled/Rejected change what it does)
 
 ## Android updates itself (2026-12-14)
 
@@ -3645,6 +3647,21 @@ Comparison of TyLog with InkyCap, Logseq, Obsidian and Zettlr, with a chapter on
 - [x] TV.2 `tylog show <file | id | title>`: glow-like terminal view of a note (source-only, no compile), `lib/src/terminal_render.dart`, tests in `test/terminal_render_test.dart`
 - [x] TV.4 CLI downloads for Linux x64 and Windows x64 next to the macOS one in each release (linux.yml, release.yml)
 - [ ] TV.3 owner: publish `tylog-diagram` 0.1.0 to Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst
+
+## Core and extensions (CX) (2026-12-15)
+
+Andre: "openlabtwin and digitalizator must be excluded from default app ... more btns and menus they see - less they will use app ... define core and extensions, but not becoming obsidian." Audit and plan: [2026-12-15-core-extensions-plan.md](2026-12-15-core-extensions-plan.md). Choices on cards 11:50 and a message 11:51: core as drafted plus Audio notes, Screenshots inbox, and Boards and tables ("all things that connect to tables"); purpose picker for new vaults; built-ins become installable packs in one Installed list; marketplace in this plan. Decision record: openlabtwin 0057.
+
+- [x] CX.0 audit, plan, choices
+- [ ] CX.1 surface-budget test: every menu entry, tab and settings group has an owner (core or an extension id); core above budget fails
+- [ ] CX.2 extension registry in `tylog_core` (seven ids), migration that turns on what a vault already uses
+- [ ] CX.3 gate Library tabs, More entries, entity header actions, Settings groups, Today and Incoming cards, short commands per owner (frames for each changed screen)
+- [ ] CX.4 OpenLabTwin leaks: Loans, Out now, lab refusals, equipment kind behind `olt`
+- [ ] CX.5 pack-backed built-ins (`requires.builtin`), first-party packs, one Installed list (frame `settings_extensions`)
+- [ ] CX.6 first-run purpose picker; a share package can ask for an extension (frame `first_run_purpose`)
+- [ ] CX.7 registry repo `tylog-extensions`, `index.json`, Browse and detail screens (frames `extensions_browse`, `extension_detail`)
+- [ ] CX.8 developer guideline (plan section 7)
+- [ ] CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
 
 ## Search recents and board print layouts (2026-12-15)
 
