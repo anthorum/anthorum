@@ -133,19 +133,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final reader = find.textContaining('reader', findRichText: true).first;
-      final box = tester.getRect(reader);
-      // Long-press "reader" at the end of the first paragraph.
+      final doc = find.textContaining('chapter', findRichText: true).first;
+      final box = tester.getRect(doc);
+      // Long-press "chapter" in the second paragraph.
       final painter = TextPainter(
-        text: (tester.widget<RichText>(reader)).text,
+        text: (tester.widget<RichText>(doc)).text,
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: box.width);
       final at = painter.getOffsetForCaret(
         TextPosition(
           offset:
               (tester.widget<RichText>(
-                reader,
-              )).text.toPlainText().indexOf('reader') +
+                doc,
+              )).text.toPlainText().indexOf('chapter') +
               2,
         ),
         Rect.zero,
