@@ -3662,3 +3662,18 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 - [ ] CX.7 registry repo `tylog-extensions`, `index.json`, Browse and detail screens (frames `extensions_browse`, `extension_detail`)
 - [ ] CX.8 developer guideline (plan section 7)
 - [ ] CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
+
+## Editor language server (LSP) (2026-12-15)
+
+Andre: "there's only one option Tinymist to use it with console and IDE, maybe we could become good alternative? ... lets build strong competitor." Comparison and plan: [../research/2026-12-15-tinymist-comparison.md](../research/2026-12-15-tinymist-comparison.md). Position: own the vault layer Tinymist lacks, run beside it, then put Tinymist behind `tylog lsp` (LSP.5).
+
+- [x] LSP.1 `tylog lsp`: go to note, backlinks, hover, dead links, `[[` completion, outline, workspace symbols, document links (`lib/src/language_server.dart`, docs/editors.md)
+- [ ] LSP.2 rename a note updates every link; "create note" code action on a dead link
+- [ ] LSP.3 tags, tasks, dates (completion, validation diagnostics, date hover)
+- [ ] LSP.4 compile diagnostics on save and an Export code lens
+- [ ] LSP.5 `tylog lsp --with-tinymist`: one server that forwards Typst requests to Tinymist and merges results
+- [ ] LSP.6 VS Code and Zed extensions
+- [ ] LSP.7 live preview (`tylog preview`)
+- [ ] LSP.8 Typst Forum post and awesome-typst entry
+- [ ] LSP.9 `tylog mcp` on any Typst project (outline, find, compile errors, edit a section) for AI agents (Andre 12:47: "we have agent memory and mcp ... prime typst cli")
+- [ ] LSP.10 agent memory in the editor: facts and decisions citing a note as hover and code lens, `recall` command

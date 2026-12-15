@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Added
+
+- CLI: `tylog lsp`, a language server for TyLog vaults that runs next to Tinymist in Helix, Neovim and Emacs: go to the linked note, backlinks as references, hover preview, dead-link warnings as you type, `[[` link completion, heading outline, find a note by title (docs/editors.md).
+
 ## 0.40.0+217
 
 ### Added

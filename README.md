@@ -86,6 +86,8 @@ TyLog is released under the [MIT License](LICENSE). `packages/typst_flutter` kee
 - [TyLog ecosystem and CLI](docs/tylog-ecosystem.md)
 - [TyLog Format v1](spec/tylog-format-v1.md)
 - [Typst package](typst/tylog/README.md)
+- [TyLog in your editor (`tylog lsp`, next to Tinymist)](docs/editors.md)
+- [CLI vs Tinymist: comparison and plan](docs/research/2026-12-15-tinymist-comparison.md)
 - [Name and logo (brand note)](docs/brand/name-and-logo.md)
 - [Comparison with InkyCap, Logseq, Obsidian, Zettlr and article drafts](docs/research/2026-12-15-pkm-comparison.md)
 - [Changelog](CHANGELOG.md)

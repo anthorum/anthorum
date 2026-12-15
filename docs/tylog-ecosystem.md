@@ -108,6 +108,7 @@ dart run bin/tylog.dart migrate-mentions <vault> [--apply]
 dart run bin/tylog.dart repair-merges <vault> [--apply] [--only PATH]
 dart run bin/tylog.dart export <file.typ> [output.pdf]
 dart run bin/tylog.dart show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
+dart run bin/tylog.dart lsp [--stdio]
 dart run bin/tylog.dart pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
 dart run bin/tylog.dart pack-validate <file.tylogpack>
 dart run bin/tylog.dart eval-links --vault <dir> --gold <file.jsonl> [--ontology]
@@ -136,6 +137,9 @@ theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
   the writer's own functions (`#entry("2024")[Did X]` shows `2024 · Did X`).
   Colours are on in a terminal and off when
   piped or with `NO_COLOR`; page with `... --color | less -R`.
+- `lsp` is a language server for editors (stdio): go to the linked note,
+  backlinks, hover, dead-link warnings, `[[` completion, outline. It runs
+  next to Tinymist; setup per editor in [editors.md](editors.md).
 - `dedupe <vault> [--apply]` resolves duplicate note ids: identical imported
   articles are deleted, daily twins merged, id collisions reassigned; dry-run
   by default.

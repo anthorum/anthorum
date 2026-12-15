@@ -1,0 +1,67 @@
+# TyLog in your editor (`tylog lsp`)
+
+`tylog lsp` is a language server for TyLog vaults. It knows the notes around
+the file you edit, which a Typst language server cannot:
+
+| Feature | What you get |
+|---|---|
+| Go to definition | On `#tylog.ref-note("…")`, jump to the note (by id, alias, title or file name) |
+| References | On a link: every note that links to the same target. Anywhere else: the backlinks of the current note |
+| Hover | Title, kind, backlink count and the first lines of the linked note |
+| Diagnostics | Dead links (warning) and links that match more than one note (information), as you type; saving a new note clears them |
+| Completion | Inside `ref-note("` the note ids; after `[[` a full `#tylog.ref-note("id")[Title]` link |
+| Outline | Headings as a nested outline (code samples skipped) |
+| Workspace symbols | Find a note by title, id or alias |
+| Document links | Every resolved link is clickable |
+
+It reads source only (no Typst compile), so it starts at once on large vaults.
+The vault root is the nearest folder above the workspace with
+`.tylog/settings.json` or `_system/tylog.typ`.
+
+Run it next to [Tinymist](https://github.com/Myriad-Dreamin/tinymist), which
+does the Typst language itself (completion of functions, preview, export).
+Why and what comes next: [research/2026-12-15-tinymist-comparison.md](research/2026-12-15-tinymist-comparison.md).
+
+Install the CLI first (download from the release, see [mcp.md](mcp.md)) and
+check that `tylog` is on your `PATH`.
+
+## Helix
+
+`~/.config/helix/languages.toml`:
+
+```toml
+[language-server.tylog]
+command = "tylog"
+args = ["lsp"]
+
+[[language]]
+name = "typst"
+language-servers = ["tinymist", "tylog"]
+```
+
+## Neovim (0.11 or newer)
+
+```lua
+vim.lsp.config('tylog', {
+  cmd = { 'tylog', 'lsp' },
+  filetypes = { 'typst' },
+  root_markers = { '.tylog', '_system' },
+})
+vim.lsp.enable({ 'tinymist', 'tylog' })
+```
+
+## Emacs (lsp-mode)
+
+```elisp
+(with-eval-after-load 'lsp-mode
+  (lsp-register-client
+   (make-lsp-client :new-connection (lsp-stdio-connection '("tylog" "lsp"))
+                    :activation-fn (lsp-activate-on "typst")
+                    :add-on? t
+                    :server-id 'tylog)))
+```
+
+## VS Code and Zed
+
+Both need a small extension to start a second server for Typst files. It is
+planned (LSP.6 in the tracker). Until then use Helix, Neovim or Emacs.
