@@ -3647,3 +3647,21 @@ Comparison of TyLog with InkyCap, Logseq, Obsidian and Zettlr, with a chapter on
 - [x] TV.2 `tylog show <file | id | title>`: glow-like terminal view of a note (source-only, no compile), `lib/src/terminal_render.dart`, tests in `test/terminal_render_test.dart`
 - [x] TV.4 CLI downloads for Linux x64 and Windows x64 next to the macOS one in each release (linux.yml, release.yml)
 - [ ] TV.3 owner: publish `tylog-diagram` 0.1.0 to Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst
+
+## Review tools and spaces (2026-12-15)
+
+Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault is the archive; deliverables and shares are anthologies; other material lives in spaces the vault mounts. Owner's choices 2026-12-15: family tree data in its own space; group spaces sync over every transport, picked per member (P2P and offline file need no account); supervisor feedback comes back as a review package. Owner asked (12:20) to build the review tools first, so the professor can give feedback.
+
+- [x] RT.1 core: annotations (`annotations.dart`: quote/prefix/suffix anchoring, review notes `notes/reviews/`, `mine/reviews/` in shared spaces) and `.tylogreview` (`review_package.dart`, CLI `review-build`, `review-open`), tests `packages/tylog_core/test/annotations_test.dart`
+- [ ] RT.2 app: reading mode selection bar Highlight / Comment / Tag / Entity on notes, chapters and shared notes; highlights drawn from review notes; FigCraft frames (light, dark)
+- [ ] RT.3 Tag (own note header, or annotation on chapters and shared notes) and Entity (new person, place, organisation or concept note named after the selection)
+- [ ] RT.4 review layer: reviewer's notes beside the text, Resolve, Make task; Shares: Send review back, Open review
+- [ ] RT.5 `mine/` notes of shared spaces are not a note root yet, so a recipient's own notes are not indexed; make `mine/` searchable in shared spaces
+- [ ] DV.1 Documents record (schema 2 of `typst-projects.json`): several per project, template, style, bibliography, deadline
+- [ ] DV.2 template folders `templates/<institution>/` + New document sheet
+- [ ] DV.3 style passed to the build; cite check before Final
+- [ ] DV.4 document page: chapters, words, deadline, Inbox from tagged daily lines
+- [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
+- [ ] GW.1 group space, every transport per member (P2P, offline `.tylogsync`, Nextcloud, GitHub), changes deduplicated by id, keep-both conflicts
+- [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
+- [ ] PG.1 graph Scope (vault / project / space); PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts

@@ -52,6 +52,8 @@ Future<int> runTylog(List<String> arguments) async {
     'pack-validate' => _packValidate(args),
     'share-build' => _shareBuild(args),
     'share-open' => _shareOpen(args),
+    'review-build' => _reviewBuild(args),
+    'review-open' => _reviewOpen(args),
     'mcp' => _mcp(args),
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
@@ -1443,6 +1445,57 @@ Future<int> _shareOpen(List<String> args) async {
   return 0;
 }
 
+/// Builds a `.tylogreview` from a shared space's `mine/reviews/` notes.
+Future<int> _reviewBuild(List<String> args) async {
+  if (args.length != 4) {
+    throw _UsageException(
+      'review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>',
+    );
+  }
+  final ReviewPackage package;
+  try {
+    package = await buildReviewPackage(
+      LocalVaultStorage(Directory(args[0]).absolute),
+      reviewer: args[2],
+      reviewerId: args[3],
+      builtAt: DateTime.now(),
+    );
+  } on StateError catch (error) {
+    stderr.writeln(error.message);
+    return 1;
+  }
+  await File(args[1]).writeAsBytes(package.zip);
+  stdout.writeln('${package.paths.length} review notes -> ${args[1]}');
+  return 0;
+}
+
+/// Installs a `.tylogreview` into the owner's vault under `notes/reviews/from-…/`.
+Future<int> _reviewOpen(List<String> args) async {
+  if (args.length != 2) {
+    throw _UsageException('review-open <file.tylogreview> <vault>');
+  }
+  final storage = LocalVaultStorage(Directory(args[1]).absolute);
+  try {
+    final contents = parseReviewPackage(await File(args[0]).readAsBytes());
+    final result = await installReview(
+      storage,
+      contents,
+      ownerId: await ensureShareOwnerId(storage),
+    );
+    stdout.writeln(
+      '${result.folder}: ${result.written.length} notes, '
+      '${result.annotations} annotations, ${result.removed.length} removed',
+    );
+    return 0;
+  } on FormatException catch (error) {
+    stderr.writeln('invalid: ${error.message}');
+    return 1;
+  } on StateError catch (error) {
+    stderr.writeln(error.message);
+    return 1;
+  }
+}
+
 /// Checks a `.tylogpack` against docs/modules/PACK-SPEC.md: manifest, hashes,
 /// paths, and that notes import nothing but the tylog helper (the in-app
 /// compile has no other files).
@@ -2425,6 +2478,8 @@ Usage:
   tylog pack-validate <file.tylogpack>
   tylog share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]
   tylog share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]
+  tylog review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>
+  tylog review-open <file.tylogreview> <vault>
   tylog cluster-diff --vault <dir> --from YYYY-MM-DD --to YYYY-MM-DD
   tylog eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]
   tylog eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]
