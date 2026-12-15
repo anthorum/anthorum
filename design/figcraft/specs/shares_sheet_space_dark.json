@@ -64,6 +64,12 @@
           "title": "Send new screenshots",
           "sub": "By themselves, on Wi-Fi, when this space opens",
           "on": true
+         },
+         {
+          "t": "tile",
+          "lead": "rate_review_outlined",
+          "title": "Send review back",
+          "sub": "2 reviewed notes, as a file for Ana"
          }
         ]
        }

@@ -7,6 +7,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- CLI: `tylog lsp`, a language server for TyLog vaults for Helix, Neovim and Emacs: go to the linked note, backlinks as references, hover preview, dead-link warnings as you type, `[[` link completion, heading outline, find a note by title (docs/editors.md).
+- `tylog-engine`, TyLog's own Typst engine (Rust, official Typst 0.15 crates): with it, `tylog lsp` also shows Typst compile errors as you type and offers completion, hover docs and go to definition for Typst code, in any `.typ` file. The CLI downloads ship it next to `tylog`.
 - Boards and family trees: Print now asks for a layout: one page on A4, one page on A3, one page at full size (a poster that a print dialog scales to any paper), or the readable A4 pages as before.
 - macOS, Windows and Linux: Print saves the PDF with a save dialog, then offers Share (AirDrop, Mail, Messages, and Telegram when its share extension is on) on macOS and Windows. Phones keep the share sheet.
 

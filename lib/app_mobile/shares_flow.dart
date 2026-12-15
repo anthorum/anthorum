@@ -12,6 +12,7 @@ extension _SharesFlow on _HomeScreenState {
       final source = vaultRegistry?.active.shareSource;
       const phone = ScreenshotsSource();
       final autoSend = await readScreenshotsSend(v.storage);
+      final reviewed = await countSpaceReviewNotes(v.storage);
       if (!mounted) return;
       await showAppSheet<void>(
         context,
@@ -29,6 +30,8 @@ extension _SharesFlow on _HomeScreenState {
           onSendNewScreenshotsChanged: phone.available
               ? (on) => _setSendNewScreenshots(v.storage, on)
               : null,
+          reviewNotes: reviewed,
+          onSendReview: () => unawaited(_sendReviewBack(space)),
         ),
       );
       return;
@@ -375,6 +378,85 @@ extension _SharesFlow on _HomeScreenState {
   Future<void> _openSharedBytes(Uint8List bytes) async {
     final registry = vaultRegistry;
     if (registry == null) return;
+    // A `.tylogreview` coming back from a reader goes into the open vault.
+    final ReviewPackageContents review;
+    try {
+      review = parseReviewPackage(bytes);
+    } on FormatException {
+      return _openShareBytes(registry, bytes);
+    }
+    await _installReviewBytes(review);
+  }
+
+  /// Shared space -> Send review back: the reader's review notes as a
+  /// `.tylogreview` for the owner (docs/sharing.md, Review back).
+  Future<void> _sendReviewBack(ShareSpaceRecord space) async {
+    final v = vault;
+    if (v == null) return;
+    const namePath = 'mine/reviewer.json';
+    String? saved;
+    try {
+      if (await v.storage.exists(namePath)) {
+        saved =
+            (jsonDecode(await v.storage.readText(namePath)) as Map)['name']
+                as String?;
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    final name = (await _askText(
+      'Your name, shown to ${space.owner.isEmpty ? 'the sender' : space.owner}',
+      initialValue: saved,
+    ))?.trim();
+    if (name == null || name.isEmpty || !mounted) return;
+    try {
+      await v.storage.createDirectory('mine');
+      await v.storage.writeText(namePath, jsonEncode({'name': name}));
+      final package = await buildReviewPackage(
+        v.storage,
+        reviewer: name,
+        reviewerId: reviewerIdFromName(name),
+        builtAt: DateTime.now(),
+      );
+      if (!mounted) return;
+      await _shareFileBytes(
+        '${space.name} review',
+        package.zip,
+        extension: 'tylogreview',
+        mimeType: 'application/octet-stream',
+      );
+    } catch (error) {
+      if (mounted) showSnack(context, 'Could not build the review: $error');
+    }
+  }
+
+  /// Owner: installs a reader's review beside the shared notes.
+  Future<void> _installReviewBytes(ReviewPackageContents review) async {
+    final v = vault;
+    if (v == null) return;
+    if (workspace.shareSpace != null) {
+      showSnack(context, 'Open your own vault to add a review');
+      return;
+    }
+    try {
+      final result = await installReview(
+        v.storage,
+        review,
+        ownerId: await ensureShareOwnerId(v.storage),
+      );
+      if (!mounted) return;
+      unawaited(workspace.refreshIndex(always: true));
+      showSnack(
+        context,
+        'Review from ${review.reviewer}: ${result.annotations} '
+        '${result.annotations == 1 ? 'mark' : 'marks'} in '
+        '${result.written.length} ${result.written.length == 1 ? 'note' : 'notes'}',
+      );
+    } on StateError catch (error) {
+      if (mounted) showSnack(context, error.message);
+    }
+  }
+
+  Future<void> _openShareBytes(VaultRegistry registry, Uint8List bytes) async {
     SharePackageContents? contents;
     String? passphrase;
     var wrong = false;

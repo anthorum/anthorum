@@ -193,6 +193,8 @@ void main() {
             onSendScreenshots: () {},
             sendNewScreenshots: true,
             onSendNewScreenshotsChanged: (on) async => on,
+            reviewNotes: 2,
+            onSendReview: () {},
           ),
         ),
       );

@@ -37,6 +37,7 @@ Naming: every token starts with `k`. Scales picked by value are named by value
 1. `design/tokens/tokens.json` is the only place a token value is edited.
 2. `dart run tool/design_tokens_gen.dart` writes `lib/widgets/tokens.g.dart` from it (`--check` fails when the file is stale).
 3. FigCraft frames are built from the same JSON: `design/figcraft/build.py`, specs in `design/figcraft/specs/`.
+   There is one FigCraft file, `design/figcraft/tylog-screens.figcraft` on main, built only by `build.py all --save`; `build.py audit` and `design/figcraft/rebuild-queue.txt` (checked in CI) say which frames it lacks or has from an older spec (`design/figcraft/SPEC.md` → The one FigCraft file).
 4. Each framed screen has a widget test that compares the screen with its frame (`test/design/support/frame_digest.dart`, `screen_compare.dart`).
 5. `design/screens.json` and `dart run tool/design_ratchet.dart` keep a matching screen from drifting: covered frames never fall, `manual` never grows, `knownDrift` never grows, and a changed frame forces its screen test to run again (then `dart run tool/design_ratchet.dart --update`).
 

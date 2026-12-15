@@ -4,6 +4,7 @@ import 'widgets/ds/page_header.dart';
 import 'reading_log.dart';
 import 'review_queue.dart';
 import 'review/review_store.dart';
+import 'widgets/review_sheet.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
@@ -265,6 +266,12 @@ import 'package:tylog_core/tylog_core.dart'
         AnnotationKind,
         annotationFromSelection,
         newAnnotationId,
+        ReviewPackageContents,
+        parseReviewPackage,
+        buildReviewPackage,
+        reviewerIdFromName,
+        installReview,
+        ensureShareOwnerId,
         AgeNoMatch,
         SharePackageContents,
         ShareRecord,
@@ -566,6 +573,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Review annotations of the note open in reading mode (RT.2).
   List<Annotation> _readAnnotations = const [];
+  DocumentReview _readReview = DocumentReview.empty;
   String? _readAnnotationsPath;
 
   /// Paths of the repositories mapped in [vault], for the files a note names
@@ -3295,6 +3303,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         path: current,
         annotations: _readAnnotations,
         selectionActions: _readSelectionActions(current),
+        onReview: current == null || _readAnnotations.isEmpty
+            ? null
+            : () => unawaited(_showReview(current)),
+        reviewOpen: _readAnnotations.where((a) => !a.resolved).length,
         imageResolver: _readAsset,
         resolveKind: _resolveKind,
         fontScale: vaultRegistry?.readingFontScale ?? 1,
