@@ -3681,3 +3681,16 @@ User (Mac, 11:32): an empty Search started with every item A-Z, no recent notes;
 - [x] SR.2 (user 11:52 "takes too long") measured on the Mac vault's search cache (13,965 notes, 16 MB gzip): one-letter queries 3-14 s (`a` 13.7 s), load 1.8 s, save 2.0 s. Fix: text hits walk the note's own terms when the prefix matches many words (`a` 0.2 s, results identical on 17 queries); the worker answers before flushing the cache; desktop keeps the index 10 min (phones 60 s)
 - [ ] BP.3 Mac check: Print > One page, A4 on the real family tree, Save, then Share to Telegram
 
+
+## Persona test fleet (PT) (2026-12-15)
+
+Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab technician, researcher, Andre, songwriter, logbooker, students, designer auditor); 13:28: reuse FlowGroove, keep the fleet in sync as an audit framework, research first. Plan: `docs/plans/2026-12-15-persona-test-fleet-plan.md`.
+
+- [x] PT.0 FlowGroove reuse check, research, plan
+- [ ] PT.1 persona schema, loader, format test; wave-1 persona files
+- [ ] PT.2 L1 harness: seeded vault per purpose, persona device settings, guideline + words + surface-budget checks
+- [ ] PT.3 L1 journeys: mama, light student, professor (full student after CX.6)
+- [ ] PT.4 designer auditor lenses + dispatch + merge in `tool/persona_audit/`
+- [ ] PT.5 Maestro persona flows, first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/`
+- [ ] PT.6 wave 2 personas
+- [ ] PT.7 shared repo when FlowGroove adopts it
