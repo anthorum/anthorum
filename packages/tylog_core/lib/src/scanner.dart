@@ -957,6 +957,9 @@ const _noteRoots = [
   'projects/',
   'articles/',
   'screenshots/',
+  // Digitisation's notes (scan_archive.dart).
+  'scans/',
+  'collections/',
   'ext/',
 ];
 

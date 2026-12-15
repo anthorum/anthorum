@@ -5,6 +5,7 @@ import 'reading_log.dart';
 import 'review_queue.dart';
 import 'review/review_store.dart';
 import 'widgets/review_sheet.dart';
+import 'widgets/new_document_sheet.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
@@ -261,6 +262,9 @@ import 'package:tylog_core/tylog_core.dart'
         AnnotationKind,
         annotationFromSelection,
         newAnnotationId,
+        DocumentTemplate,
+        listDocumentTemplates,
+        createDocumentFromTemplate,
         ReviewPackageContents,
         parseReviewPackage,
         buildReviewPackage,
@@ -3004,6 +3008,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   Icons.person_add_alt,
                   'New entity',
                 ),
+                if (workspace.shows(Surface.moreNewDocument))
+                  tile(
+                    _ShellAction.newDocument,
+                    Icons.description_outlined,
+                    'New document',
+                  ),
               ],
             ),
             if (vault != null && note != null)
@@ -3174,6 +3184,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await _newPage();
       case _ShellAction.newEntity:
         await _createEntity();
+      case _ShellAction.newDocument:
+        await _newDocument();
       case _ShellAction.graph:
         _enterView('graph');
       case _ShellAction.split:
@@ -3949,6 +3961,7 @@ enum _ShellAction {
   vaults,
   newPage,
   newEntity,
+  newDocument,
   sharePdf,
   buildProject,
   graph,

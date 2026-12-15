@@ -1,4 +1,5 @@
 import 'package:test/test.dart';
+import 'package:tylog_core/src/scan_archive.dart';
 import 'package:tylog_core/sync_paths.dart';
 
 void main() {
@@ -12,6 +13,21 @@ void main() {
   test('extension notes are never syncable', () {
     expect(isSyncableVaultPath('ext/course/notes/a.typ'), isFalse);
     expect(isSyncableVaultPath('notes/a.typ'), isTrue);
+  });
+
+  test('every file of a scan syncs, its text notes too', () {
+    const id = '20261103-134529-a6db';
+    for (final path in [
+      scanCollectionRecordPath('loans'),
+      scanCollectionNotePath('loans'),
+      scanNotePath('loans', id),
+      scanRecordPath('loans', id),
+      scanReadingPath('loans', id),
+      scanOriginalPath('loans', id),
+      scanPagePath('loans', id),
+    ]) {
+      expect(isSyncableVaultPath(path), isTrue, reason: path);
+    }
   });
 
   test('sync skips git, rag and build folders', () {
