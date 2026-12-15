@@ -1,4 +1,61 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'page_geometry.dart';
+
+/// A tiny flattened copy of the page inside [quad] (12 x 16 grey cells of
+/// its inner part, zero mean, unit length): the same sheet seen from
+/// another angle gives nearly the same signature, another sheet does not.
+/// The outer margin is left out: page edges, binding and shadows look alike
+/// on every sheet.
+Float32List pageSignature(Uint8List gray, int width, int height, Quad quad) {
+  const cols = 12, rows = 16, inset = 0.1;
+  final h = homography(Quad.frame(2, 2), quad); // unit page -> frame
+  final out = Float32List(cols * rows);
+  var mean = 0.0;
+  for (var y = 0; y < rows; y++) {
+    for (var x = 0; x < cols; x++) {
+      // Average a 3x3 grid of samples inside the cell.
+      var sum = 0;
+      for (var sy = 0; sy < 3; sy++) {
+        for (var sx = 0; sx < 3; sx++) {
+          final u = inset + (1 - 2 * inset) * (x + (sx + 0.5) / 3) / cols;
+          final v = inset + (1 - 2 * inset) * (y + (sy + 0.5) / 3) / rows;
+          final p = applyHomography(h, Pt(u, v));
+          final px = p.x.round().clamp(0, width - 1);
+          final py = p.y.round().clamp(0, height - 1);
+          sum += gray[py * width + px];
+        }
+      }
+      final value = sum / 9;
+      out[y * cols + x] = value;
+      mean += value;
+    }
+  }
+  mean /= out.length;
+  var norm = 0.0;
+  for (var i = 0; i < out.length; i++) {
+    out[i] -= mean;
+    norm += out[i] * out[i];
+  }
+  norm = math.sqrt(norm);
+  // A blank page has no pattern: it stays all zeros.
+  if (norm < 1e-6) return out;
+  for (var i = 0; i < out.length; i++) {
+    out[i] /= norm;
+  }
+  return out;
+}
+
+/// Correlation of two signatures, -1..1 (1: same page).
+double signatureMatch(Float32List a, Float32List b) {
+  if (a.length != b.length) return 0;
+  var dot = 0.0;
+  for (var i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+  }
+  return dot;
+}
 
 /// The live outline's state on the Scan screen: smooths the outline the
 /// screen draws, says when it has held still long enough to take the page,
@@ -7,20 +64,25 @@ import 'page_geometry.dart';
 /// Outlines are frame-relative (0..1 on both axes).
 class AutoCapture {
   /// Frames in a row whose outline moves less than [steadyDrift] before the
-  /// page is taken: about half a second at the camera's frame rate.
+  /// page is taken: about half a second at the camera's frame rate. Loose
+  /// enough for a hand-held phone.
   static const steadyFrames = 3;
-  static const steadyDrift = 0.015;
+  static const steadyDrift = 0.025;
 
   /// Frames without a page before the outline goes, so one blurry frame
   /// does not make it flicker.
   static const keepMissed = 2;
 
-  /// How far a taken page must move before it counts as a new page.
-  static const newPageDrift = 0.08;
+  /// After a page is taken, auto capture waits for a different page: its
+  /// [pageSignature] must match the taken one less than this. Where frames
+  /// carry no signature, the page must be out of view for [goneFrames].
+  static const samePage = 0.5;
+  static const goneFrames = 20;
 
   Quad? _shown;
   Quad? _previous;
-  Quad? _taken;
+  Float32List? _signature;
+  Float32List? _taken;
   int _steady = 0;
   int _missed = 0;
   bool _armed = true;
@@ -34,23 +96,26 @@ class AutoCapture {
   /// Whether auto capture may take the next steady page.
   bool get armed => _armed;
 
-  /// Feeds one frame's outline (null: no page). True when the page should
-  /// be taken now.
-  bool add(Quad? outline) {
+  /// Feeds one frame's outline (null: no page) and, when known, the page's
+  /// [signature]. True when the page should be taken now.
+  bool add(Quad? outline, {Float32List? signature}) {
     if (outline == null) {
       _steady = 0;
       _missed++;
       if (_missed > keepMissed) {
         _previous = null;
         _shown = null;
-        _armed = true; // the page left the view
       }
+      if (_missed >= goneFrames && _taken == null) _armed = true;
       return false;
     }
     _missed = 0;
+    if (signature != null) _signature = signature;
     final taken = _taken;
     if (!_armed &&
-        (taken == null || outline.driftFrom(taken, 1, 1) > newPageDrift)) {
+        taken != null &&
+        signature != null &&
+        signatureMatch(taken, signature) < samePage) {
       _armed = true;
     }
     final drift = _previous == null ? 1.0 : outline.driftFrom(_previous!, 1, 1);
@@ -63,11 +128,16 @@ class AutoCapture {
   }
 
   /// A page was taken (by auto capture or the shutter): hold auto capture
-  /// until this page leaves the view or clearly moves.
+  /// until a different page is in view.
   void taken() {
-    _taken = _previous;
+    final signature = _signature;
+    // A blank signature can't tell pages apart: fall back to "out of view".
+    _taken = signature != null && signature.any((v) => v != 0)
+        ? signature
+        : null;
     _armed = false;
     _steady = 0;
+    _missed = 0;
   }
 
   static Quad _blend(Quad a, Quad b) {

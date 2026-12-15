@@ -280,11 +280,21 @@ class _CollectionScreenState extends State<CollectionScreen> {
     }
   }
 
-  Future<void> _save(ScanResult result) => widget.archive.addScan(
-    widget.collection,
-    original: result.original,
-    page: result.page,
-  );
+  final _storing = <Future<void>>{};
+
+  Future<void> _save(PendingScan pending) {
+    late final Future<void> job;
+    job = () async {
+      final result = await pending.result;
+      await widget.archive.addScan(
+        widget.collection,
+        original: result.original,
+        page: result.page,
+      );
+    }().whenComplete(() => _storing.remove(job));
+    _storing.add(job);
+    return job;
+  }
 
   Future<void> _scan() async {
     final factory = widget.cameraFactory;
@@ -295,6 +305,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
         builder: (_) => CaptureScreen(camera: factory(), onSave: _save),
       ),
     );
+    // Pages taken last may still be flattening.
+    await Future.wait(_storing.toList()).catchError((_) => <void>[]);
     await _load();
   }
 
@@ -303,12 +315,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
     var saved = 0;
     for (final photo in photos) {
       if (!mounted) return;
-      final result = await Navigator.push<ScanResult>(
+      final pending = await Navigator.push<PendingScan>(
         context,
         MaterialPageRoute(builder: (_) => PageCheckScreen(photo: photo)),
       );
-      if (result == null) break;
-      await _save(result);
+      if (pending == null) break;
+      await _save(pending);
       saved++;
     }
     await _load();
@@ -448,7 +460,10 @@ class CaptureScreen extends StatefulWidget {
 
   /// Pages already saved in this session (the title counts on from it).
   final int initialSaved;
-  final Future<void> Function(ScanResult result) onSave;
+
+  /// Stores a page; [PendingScan.result] may still be flattening, so the
+  /// camera is ready for the next page at once.
+  final Future<void> Function(PendingScan scan) onSave;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -488,27 +503,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
       frame.width.toDouble(),
       frame.height.toDouble(),
     );
-    Quad? found;
+    (Quad, Float32List)? found;
     try {
-      found = await Isolate.run(
-        () => detectPage(
-          frame.gray,
-          frame.width,
-          frame.height,
-          cb: frame.cb,
-          cr: frame.cr,
-          previous: previous,
-        ),
-      );
+      found = await _detectInFrame(frame, previous);
     } finally {
       _detecting = false;
     }
     if (!mounted || _busy) return;
-    _showDetection(found?.scaleXY(1 / frame.width, 1 / frame.height));
-  }
-
-  void _showDetection(Quad? relative) {
-    final take = _live.add(relative);
+    final take = _live.add(
+      found?.$1.scaleXY(1 / frame.width, 1 / frame.height),
+      signature: found?.$2,
+    );
     setState(() {});
     if (_auto && take) unawaited(_capture());
   }
@@ -520,18 +525,25 @@ class _CaptureScreenState extends State<CaptureScreen> {
     try {
       final photo = await widget.camera.takePicture();
       if (!mounted) return;
-      final result = await Navigator.push<ScanResult>(
+      final pending = await Navigator.push<PendingScan>(
         context,
         MaterialPageRoute(builder: (_) => PageCheckScreen(photo: photo)),
       );
-      if (result != null) {
-        await widget.onSave(result);
-        if (mounted) setState(() => _saved++);
-      }
+      if (pending != null) unawaited(_store(pending));
     } catch (error) {
       if (mounted) showSnack(context, 'Could not take the page: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Flattening and storing run while the camera looks for the next page.
+  Future<void> _store(PendingScan pending) async {
+    try {
+      await widget.onSave(pending);
+      if (mounted) setState(() => _saved++);
+    } catch (error) {
+      if (mounted) showSnack(context, 'Could not save the page: $error');
     }
   }
 
@@ -594,6 +606,41 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 }
 
+/// One live frame's page outline and its signature, found in an isolate.
+/// Top level so the isolate's closure captures only the frame.
+Future<(Quad, Float32List)?> _detectInFrame(GrayFrame frame, Quad? previous) =>
+    Isolate.run(() {
+      final quad = detectPage(
+        frame.gray,
+        frame.width,
+        frame.height,
+        cb: frame.cb,
+        cr: frame.cr,
+        previous: previous,
+      );
+      if (quad == null) return null;
+      return (quad, pageSignature(frame.gray, frame.width, frame.height, quad));
+    });
+
+Future<(Quad, bool)> _findPage(RgbaImage image) =>
+    Isolate.run(() => findPage(image));
+
+Future<Uint8List> _blackAndWhitePreview(RgbaImage image, Quad quad) =>
+    Isolate.run(() {
+      final page = flattenPage(image, quad, maxSide: 1600);
+      return encodeJpeg(filteredPage(page, const ViewFilter()), quality: 85);
+    });
+
+Future<ScanResult> _flattenPhoto(Uint8List photo, RgbaImage image, Quad quad) =>
+    Isolate.run(() => scanFromDecoded(photo, image, quad));
+
+/// A page the reviewer accepted: the flat page is still being made (in an
+/// isolate) while the camera goes on.
+class PendingScan {
+  const PendingScan(this.result);
+  final Future<ScanResult> result;
+}
+
 /// Corners of the found page over the photo: drag to fix, then save the flat
 /// page. The contrast button previews the black-and-white view (DS.6).
 class PageCheckScreen extends StatefulWidget {
@@ -646,7 +693,7 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
   Future<void> _detect() async {
     try {
       final image = await decodeOnPlatform(widget.photo);
-      final (quad, found) = await Isolate.run(() => findPage(image));
+      final (quad, found) = await _findPage(image);
       final width = image.width, height = image.height;
       if (!mounted) return;
       setState(() {
@@ -672,29 +719,20 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
       _filter = true;
       _preview = null;
     });
-    final bytes = await Isolate.run(() {
-      final page = flattenPage(image, quad, maxSide: 1600);
-      return encodeJpeg(filteredPage(page, const ViewFilter()), quality: 85);
-    });
+    final bytes = await _blackAndWhitePreview(image, quad);
     if (mounted && _filter) setState(() => _preview = bytes);
   }
 
-  Future<void> _save() async {
+  /// Hands the page back at once; flattening and encoding (seconds on a
+  /// phone at 2160p) finish in the background.
+  void _save() {
     final quad = _quad, image = _image;
     if (quad == null || image == null || _saving) return;
     setState(() => _saving = true);
-    final photo = widget.photo;
-    try {
-      final result = await Isolate.run(
-        () => scanFromDecoded(photo, image, quad),
-      );
-      if (mounted) Navigator.pop(context, result);
-    } catch (error) {
-      if (mounted) {
-        setState(() => _saving = false);
-        showSnack(context, 'Could not flatten the page: $error');
-      }
-    }
+    Navigator.pop(
+      context,
+      PendingScan(_flattenPhoto(widget.photo, image, quad)),
+    );
   }
 
   Widget _editor(BoxConstraints box) {
