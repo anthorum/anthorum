@@ -94,7 +94,8 @@
       "reading_review"
     ],
     "ScanReviewScreen": [
-      "scan_review"
+      "scan_review",
+      "scan_review_desktop"
     ],
     "SettingsSheet": [
       "settings_home"

@@ -82,6 +82,8 @@ void main() {
       find.widgetWithText(TextField, 'Ana Exampel'),
       'Ana Example',
     );
+    await tester.pump();
+    expect(find.text('Corrected'), findsOneWidget);
     await tester.tap(find.byTooltip('Mark reviewed'));
     for (var i = 0; i < 50; i++) {
       await tester.runAsync(
@@ -95,6 +97,10 @@ void main() {
     expect(saved.fields['lines'], [
       {'text': 'Arduino', 'qty': 2},
     ]);
+    expect(saved.extra['corrections'], {
+      'checked': 2,
+      'changed': ['name'],
+    });
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => deleteTempDir(root));
   });
@@ -111,4 +117,106 @@ void main() {
       expect(optionalBuiltInExtensions['scan'], 'Digitisation');
     },
   );
+
+  testWidgets('Check next walks the scans to check, black and white stays on', (
+    tester,
+  ) async {
+    late Directory root;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final pixels = Uint8List(64 * 48 * 4)..fillRange(0, 64 * 48 * 4, 200);
+    final page = encodeJpeg(RgbaImage(pixels, 64, 48));
+    var clock = DateTime(2026, 12, 15, 10);
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-queue');
+      archive = ScanArchive(
+        LocalVaultStorage(Directory('${root.path}/vault')),
+        clock: () => clock,
+      );
+      forms = await archive.createCollection('Forms');
+      for (final source in ['first.jpg', 'second.jpg', 'third.jpg']) {
+        clock = clock.subtract(const Duration(minutes: 1));
+        final scan = await archive.addScan(
+          forms,
+          original: page,
+          page: page,
+          source: source,
+        );
+        if (source == 'third.jpg') continue; // still waiting for the reader
+        await archive.storage.writeText(
+          scanReadingPath(forms.id, scan.id),
+          jsonEncode({
+            'fields': {'name': ''},
+          }),
+        );
+      }
+    });
+    Future<void> settle(bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CollectionScreen(archive: archive, collection: forms),
+      ),
+    );
+    await settle(() => find.text('first.jpg').evaluate().isNotEmpty);
+    expect(find.text('3 scans · 1 new · 2 read'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1)); // the FAB scales in
+    await tester.tap(find.text('Check next'));
+    await settle(
+      () => find.textContaining('more to check').evaluate().isNotEmpty,
+    );
+    await tester.pump(const Duration(seconds: 1)); // the page slides in
+    expect(find.widgetWithText(AppBar, 'first.jpg'), findsOneWidget);
+    expect(find.text('Read, check it · 1 more to check'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Black and white'));
+    await settle(
+      () => find
+          .byKey(const ValueKey('scan-black-and-white'))
+          .evaluate()
+          .isNotEmpty,
+    );
+    expect(find.byKey(const ValueKey('scan-black-and-white')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Mark reviewed'));
+    await settle(
+      () => find.widgetWithText(AppBar, 'second.jpg').evaluate().isNotEmpty,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await settle(
+      () => find
+          .byKey(const ValueKey('scan-black-and-white'))
+          .evaluate()
+          .isNotEmpty,
+    );
+    expect(find.textContaining('more to check'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('scan-black-and-white')),
+      findsOneWidget,
+      reason: 'still B&W',
+    );
+
+    await tester.tap(find.byTooltip('Mark reviewed'));
+    await settle(
+      () => find.text('3 scans · 1 new · 2 reviewed').evaluate().isNotEmpty,
+    );
+    expect(find.text('3 scans · 1 new · 2 reviewed'), findsOneWidget);
+    expect(
+      find.text('Reader right on 0% of fields (2 checked) · 2 with no fix'),
+      findsNothing,
+      reason: 'empty reader fields are not counted',
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => deleteTempDir(root));
+  });
 }

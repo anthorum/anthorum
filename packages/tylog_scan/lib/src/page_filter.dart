@@ -86,6 +86,17 @@ Uint8List clahe(
       }
     }
   }
+  // Bilinear blend of the four nearest tile maps. The column weights are
+  // the same on every row, so they are worked out once (DS.16: a 3000 px
+  // page took minutes on the Windows PC with this inside the pixel loop).
+  final col0 = Int32List(width), col1 = Int32List(width);
+  final colW = Float64List(width);
+  for (var x = 0; x < width; x++) {
+    final gx = (x + 0.5) / tileW - 0.5;
+    col0[x] = gx.floor().clamp(0, tx - 1);
+    col1[x] = (gx.floor() + 1).clamp(0, tx - 1);
+    colW[x] = gx < 0 || gx > tx - 1 ? 0.0 : (gx - gx.floor()).clamp(0.0, 1.0);
+  }
   final out = Uint8List(gray.length);
   for (var y = 0; y < height; y++) {
     final gy = (y + 0.5) / tileH - 0.5;
@@ -93,17 +104,15 @@ Uint8List clahe(
         j1 = (gy.floor() + 1).clamp(0, ty - 1);
     final fy = (gy - gy.floor()).clamp(0.0, 1.0);
     final wy = gy < 0 || gy > ty - 1 ? 0.0 : fy;
+    final row = y * width;
     for (var x = 0; x < width; x++) {
-      final gx = (x + 0.5) / tileW - 0.5;
-      final i0 = gx.floor().clamp(0, tx - 1),
-          i1 = (gx.floor() + 1).clamp(0, tx - 1);
-      final fx = (gx - gx.floor()).clamp(0.0, 1.0);
-      final wx = gx < 0 || gx > tx - 1 ? 0.0 : fx;
-      final v = gray[y * width + x];
+      final wx = colW[x];
+      final v = gray[row + x];
+      final i0 = col0[x], i1 = col1[x];
       final top = maps[j0 * tx + i0][v] * (1 - wx) + maps[j0 * tx + i1][v] * wx;
       final bottom =
           maps[j1 * tx + i0][v] * (1 - wx) + maps[j1 * tx + i1][v] * wx;
-      out[y * width + x] = (top * (1 - wy) + bottom * wy).round();
+      out[row + x] = (top * (1 - wy) + bottom * wy).round();
     }
   }
   return out;

@@ -91,6 +91,7 @@ class AppIcons {
   static const IconData photoImport = Icons.add_photo_alternate_outlined;
   static const IconData viewFilter = Icons.contrast;
   static const IconData skip = Icons.block;
+  static const IconData checkNext = Icons.fact_check_outlined;
   static const IconData newsDesk = Icons.newspaper_outlined;
   static const IconData family = Icons.family_restroom_outlined;
   static const IconData research = Icons.menu_book_outlined;

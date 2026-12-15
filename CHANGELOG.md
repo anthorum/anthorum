@@ -7,11 +7,13 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Digitisation: the collection shows how many scans wait, are read, reviewed or skipped, plus the reader's accuracy; Check next walks through the scans to check. Fields you change are marked Corrected and counted. On a wide window the page sits on the left at full height and the fields on the right, like screenshots, and the page zooms with the mouse wheel, pinch or a double click.
 - Boards and family trees: Print now asks for a layout: one page on A4, one page on A3, one page at full size (a poster that a print dialog scales to any paper), or the readable A4 pages as before.
 - macOS, Windows and Linux: Print saves the PDF with a save dialog, then offers Share (AirDrop, Mail, Messages, and Telegram when its share extension is on) on macOS and Windows. Phones keep the share sheet.
 
 ### Changed
 
+- Digitisation: the black and white page is made in the background in about a second instead of minutes, and the next scan's is ready before you get to it.
 - A new vault shows only the core: Today, Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards) and More. Seven extensions switch on in Settings > Extensions: OpenLabTwin, Digitisation, News desk, Family tree, Research, AI helpers and Developer. Their menus, tabs, Today blocks and commands stay hidden while they are off; search still covers every note. An existing vault turns on, once, the extensions its notes already use (decision 0057, docs/plans/2026-12-15-core-extensions-plan.md).
 - OpenLabTwin's Loans on equipment pages, "Out now" and lab refusals now show only with OpenLabTwin on; `/bug`, `/featurerequest` and the GitHub `/done` only with Developer on.
 

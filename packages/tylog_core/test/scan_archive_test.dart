@@ -177,4 +177,45 @@ void main() {
     );
     expect(note, contains(r'\= not a heading \/\/ nor a comment'));
   });
+
+  test('review keeps which fields a person corrected (DS.16)', () async {
+    final forms = await archive.createCollection('Forms');
+    final a = await archive.addScan(forms, original: original, page: page);
+    final b = await archive.addScan(forms, original: original, page: page);
+    final read = {
+      'name': 'Ana  Example',
+      'out_on': '2026-03-10',
+      'student_number': null,
+      'lines': [
+        {'text': 'Arduino Uno', 'qty': 2},
+      ],
+    };
+    // Spacing and case are not corrections; a changed date and items are.
+    await archive.review(
+      a,
+      fields: {
+        'name': 'ana example',
+        'out_on': '2026-03-11',
+        'student_number': '',
+        'lines': [
+          {'text': 'Arduino Uno', 'qty': 3},
+        ],
+      },
+      read: read,
+    );
+    expect(a.extra['corrections'], {
+      'checked': 3,
+      'changed': ['out_on', 'lines'],
+    });
+    await archive.review(b, fields: Map.of(read), read: read);
+    final stored = await archive.scans(forms.id);
+    final accuracy = ScanAccuracy.of(stored);
+    expect(accuracy.scans, 2);
+    expect(accuracy.checked, 6);
+    expect(accuracy.right, 4);
+    expect(accuracy.perfect, 1);
+    expect(accuracy.byField, {'out_on': 1, 'lines': 1});
+    expect(accuracy.share, closeTo(4 / 6, 1e-9));
+    expect(ScanAccuracy.of(const []).share, isNull);
+  });
 }

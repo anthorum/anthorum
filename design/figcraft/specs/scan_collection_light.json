@@ -28,6 +28,17 @@
    "gap": 0,
    "c": [
     {
+     "t": "text",
+     "name": "Summary",
+     "v": "3 scans \u00b7 1 new \u00b7 1 read \u00b7 1 reviewed",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "pad": [
+      "s8",
+      "s16"
+     ]
+    },
+    {
      "t": "tile",
      "name": "Scan",
      "lead": "image",
@@ -47,6 +58,29 @@
      "lead": "image",
      "title": "Ana Example",
      "sub": "Reviewed"
+    }
+   ]
+  },
+  {
+   "t": "spacer"
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "name": "FAB area",
+   "pad": [
+    "s16",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "fab",
+     "icon": "fact_check_outlined",
+     "v": "Check next"
     }
    ]
   }
