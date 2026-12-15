@@ -65,6 +65,8 @@ The test for core: **would your wife or parents miss it on day one?**
 | **Developer** | GitHub sources and push, GitHub project boards, `/bug` and `/featurerequest`, repo map, agent memory facts, bot vaults, MCP notes | built-in | you, agents |
 | Language packs (Meu português, PT class) | lessons, `/pt` commands | data pack (exists) | learners |
 
+**Search always sees everything.** The index and search are core and read every note in the vault, whatever is switched on. An extension that is off hides only its menus, tabs and commands; its notes (articles, papers, OLT records, news items, family records) still show in search and in linked references. Screenshots, audio and tables are core, so their text stays searchable too.
+
 **Your own vaults lose nothing.** On first open after the change, a vault with no choice yet gets the extensions whose data it already has (papers → Research, equipment → OpenLabTwin, family records → Family tree, GitHub sources or facts → Developer, an AI server set → AI helpers). Only a brand-new vault starts with core only. This follows the rule EXT.3 already uses for OpenLabTwin sign-ins.
 
 ## 5. Extension = package: one model instead of three
