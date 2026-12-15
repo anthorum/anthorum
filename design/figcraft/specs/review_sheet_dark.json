@@ -56,14 +56,20 @@
           "lead": "comment_outlined",
           "title": "\u201cthe archive keeps everything\u201d",
           "sub": "Which archive? Name it here",
-          "trail": "check"
+          "trail": [
+           "add_task",
+           "check"
+          ]
          },
          {
           "t": "tile",
           "lead": "sell_outlined",
           "title": "\u201canthology\u201d",
           "sub": "#method",
-          "trail": "check"
+          "trail": [
+           "add_task",
+           "check"
+          ]
          },
          {
           "t": "section",
@@ -74,7 +80,10 @@
           "lead": "border_color_outlined",
           "title": "\u201cevery note as it was written\u201d",
           "sub": "Highlight",
-          "trail": "check"
+          "trail": [
+           "add_task",
+           "check"
+          ]
          },
          {
           "t": "tile",

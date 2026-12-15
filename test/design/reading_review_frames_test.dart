@@ -210,7 +210,7 @@ void _reviewSheetTests() {
         ),
       );
       const professor = 'Prof. Lopes';
-      final resolved = <String>[];
+      final resolved = <String>[], tasks = <String>[];
       unawaited(
         showAppSheet<void>(
           page,
@@ -254,6 +254,7 @@ void _reviewSheetTests() {
               },
             ),
             onResolve: (a, from, value) => resolved.add('${a.id} $from $value'),
+            onMakeTask: (a) => tasks.add(reviewTaskText(a, 'Chapter 2')),
           ),
         ),
       );
@@ -276,6 +277,9 @@ void _reviewSheetTests() {
       await tester.tap(find.byTooltip('Resolve').first);
       await tester.pumpAndSettle();
       expect(resolved, ['a-1 from-prof-lopes-thesis true']);
+      // Make task on the next open row (a tag: no comment, so the quote).
+      await tester.tap(find.byTooltip('Make task').first);
+      expect(tasks, ['Review “anthology” (Chapter 2)']);
       expect(find.text('3 open · 1 resolved'), findsNothing);
       expect(find.text('2 open · 2 resolved'), findsOneWidget);
     });
