@@ -194,9 +194,12 @@ void main() {
   }, skip: renderDir == null);
 
   for (final brightness in Brightness.values) {
-    testWidgets('w64_family_tree_board ${brightness.name}: opens fitted, generations in rows', (tester) async {
+    testWidgets('w64_family_tree_board ${brightness.name}: the whole tree fitted, generations in rows', (tester) async {
       final board = await draw(tester);
       await open(tester, board, brightness);
+      await tester.tap(find.byTooltip('Whole tree'));
+      await tester.pump();
+      await tester.pump();
       await save(tester, 'family_tree_board_${brightness.name}', board);
       final view = tester.getRect(find.byType(InteractiveViewer));
       final cards = {

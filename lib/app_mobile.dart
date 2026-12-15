@@ -2836,7 +2836,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await store.load();
       await store.save(newsDeskViews(kind));
     }
-    await _openEntityKindTable(kind);
+    await _openEntityKindTable(
+      kind,
+      viewId: kind == channelKind ? 'review' : 'pending',
+    );
   }
 
   /// The peek's decision buttons for a record a news bot keeps.
@@ -2856,29 +2859,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       key: ValueKey(path),
       storage: v.storage,
       record: note.id,
+      path: path,
       kind: note.kind,
       owner: owner,
       properties: note.properties,
     );
   }
 
+  bool _botKeeps(String kind) =>
+      workspace.enabledExtensions.value.contains('news') &&
+      {newsItemKind, channelKind}.contains(kind);
+
   Future<void> _openEntityKindTable(
     String kind, {
     String? partOfId,
     ({String field, String id, String? title})? linksTo,
+    String? viewId,
   }) async {
     final v = vault;
     if (v == null) return;
     final packs = await installedPackPaths(v.storage);
+    // Read before the screen is built: nothing redraws it when they arrive.
+    final views = DatabaseViewStore(v.storage, kind);
+    await views.load();
     if (!mounted) return;
     _closeDatabase();
     final controller = _databaseSource(kind, partOfId, packs, kindOntology);
+    final opening = views.views.views.where((w) => w.id == viewId).firstOrNull;
+    if (opening != null) controller.setView(opening);
     unawaited(controller.load());
     if (linksTo != null) {
       controller.showLinksTo(linksTo.field, linksTo.id, title: linksTo.title);
     }
-    final views = DatabaseViewStore(v.storage, kind);
-    unawaited(views.load());
     _databaseTarget = (kind: kind, partOfId: partOfId);
     _databaseLinksTo = linksTo;
     _databaseController = controller;
@@ -3443,9 +3455,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           kind: _databaseTarget!.kind,
           icon: iconForKind(_databaseTarget!.kind),
           store: _databaseViews,
-          initialLayout:
-              isDesktopPlatform &&
-                  !Platform.environment.containsKey('FLUTTER_TEST')
+          initialLayout: _databaseController!.view.id != 'all'
+              ? _databaseController!.view.layout
+              : isDesktopPlatform &&
+                    !Platform.environment.containsKey('FLUTTER_TEST')
               ? ViewLayout.table
               : null,
           diagram: DatabaseDiagram(
@@ -3465,12 +3478,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           onOpenPath: _openPath,
           onOpenUrl: _openUrl,
           recordActions: _newsDeskActions,
-          onNew: () => unawaited(
-            _createEntity(
-              initialKind: _databaseTarget!.kind,
-              partOf: [?_databaseTarget!.partOfId],
-            ).then((_) => _databaseController?.reload()),
-          ),
+          // A bot keeps these records: a new one would be nobody's.
+          onNew: _botKeeps(_databaseTarget!.kind)
+              ? null
+              : () => unawaited(
+                  _createEntity(
+                    initialKind: _databaseTarget!.kind,
+                    partOf: [?_databaseTarget!.partOfId],
+                  ).then((_) => _databaseController?.reload()),
+                ),
         ),
       ),
       'preview' when !workspace.typstPackagesReady => const Center(

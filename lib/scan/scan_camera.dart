@@ -57,7 +57,8 @@ class PluginScanCamera implements ScanCamera {
     );
     final controller = CameraController(
       back,
-      ResolutionPreset.veryHigh,
+      // 2160p: at 1080p a page is ~800 px wide, below the flat page's 1240 px.
+      ResolutionPreset.ultraHigh,
       enableAudio: false,
       imageFormatGroup: Platform.isIOS
           ? ImageFormatGroup.bgra8888

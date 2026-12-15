@@ -48,10 +48,12 @@ One JSON file per decision, created once and never rewritten, so two devices nev
 
 `action` for `news-item`: `publish`, `queue`, `skip`, `duplicate`, `error`; `error` may carry `"reason": "typo" | "location" | "other"` (default `other`). For `channel`: `set`, with `fields` holding only the changed user fields, for example `{"status": "watching", "monitor": "true", "tags": ["cultura"]}`.
 
+Corrections: `edit` carries `"text"` (the corrected post without its source line, at most 3500 characters) and may carry `"then": "publish" | "queue"`; `reopen` brings a skipped, expired or Error draft back to `pending` as it was. Both work on a `skipped` record as long as the bot still has its text (an `edit` also reopens it), and `edit` on a `queued` one, which keeps its place. The bot keeps the source line, and the tags when the text has none. A refused edit comes back with the event's `decision_id` and a `conflict`. A name spelled differently in the corrected text becomes a rule for the bot's next and waiting drafts.
+
 The Publish button writes `queue` unless the vault setting `_system/news-desk.json` says `{"publish": "now"}` (default `queue`). The bot may still treat `publish` as queue + Undo.
 
 The bot answers a TyLog queue by editing the Telegram draft to say it was queued from TyLog, with an unqueue button.
 
 Bot rules: every 5 minutes, pull the folder (rclone copy from `TyLogVault/_system/outbox/<owner>/`), handle each unseen `id` once, ignore rows with another schema or an unknown record, never delete outbox files. First decision per draft wins, Telegram or TyLog; a later one is kept as `conflict` on the record. After applying, upsert the record with the new values, `decided_from: tylog` and `decision_id`.
 
-TyLog shows a decision as "waiting for the bot" until the record's `decision_id` equals the event id (or, for a news item, its status is no longer `pending`).
+TyLog shows a decision as "waiting for the bot" until the record's `decision_id` equals the event id (or, for a news item, its status is no longer `pending`; `edit` and `reopen` also wait while it is `queued` or `skipped`).
