@@ -17,6 +17,7 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - The "Update available" dialog is one framed dialog on every platform (Later, then Install or Update & restart); the release notes are shown in it.
+- Linked references (and a paper's "Thoughts elsewhere") under a page start collapsed, showing only the header and count, so the page's own content keeps the screen. Tap the header to open them; the choice holds for the rest of the session. The references sheets you open yourself (the daily dock's References, an entity's Mentioned chip) still open expanded.
 
 ## 0.38.9+215
 

@@ -493,6 +493,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: LinkedReferences(
+            initiallyExpanded: true,
             backlinks: const ['daily/2026-07-21.typ'],
             index: index,
             targets: const {'fernando', 'fernando marson'},
