@@ -1071,10 +1071,14 @@
     "review_sheet": {
       "status": "covered",
       "test": "test/design/reading_review_frames_test.dart"
+    },
+    "new_document_sheet": {
+      "status": "covered",
+      "test": "test/design/new_document_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 90,
+    "covered": 91,
     "manual": 17,
     "drift": 262,
     "hashes": {
@@ -1167,7 +1171,8 @@
       "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31",
       "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
-      "review_sheet": "42c0a57c5f9cc08d77ae5285375688c117e2a371fbdd4faa5c530e356c2b4bf3"
+      "review_sheet": "42c0a57c5f9cc08d77ae5285375688c117e2a371fbdd4faa5c530e356c2b4bf3",
+      "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366"
     }
   }
 }

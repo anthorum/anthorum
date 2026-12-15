@@ -513,4 +513,36 @@ extension _ShareFlow on _HomeScreenState {
       }
     }
   }
+
+  /// More -> New document (DV.2): pick a template, name the document, copy
+  /// it into `projects/<slug>/` and open its main file.
+  Future<void> _newDocument() async {
+    final v = vault;
+    if (v == null) return;
+    if (dirty && !await _save(syncAfter: false)) return;
+    final templates = await listDocumentTemplates(v.storage);
+    if (!mounted) return;
+    final template = await showAppSheet<DocumentTemplate>(
+      context,
+      builder: (_) => NewDocumentSheet(templates: templates),
+    );
+    if (template == null || !mounted) return;
+    final name = (await _askText(
+      'Name of the document',
+      initialValue: template.name,
+    ))?.trim();
+    if (name == null || name.isEmpty || !mounted || vault != v) return;
+    try {
+      final project = await createDocumentFromTemplate(
+        v.storage,
+        template,
+        name: name,
+      );
+      await workspace.refreshIndex(always: true);
+      if (!mounted || vault != v) return;
+      await _openNote('${project.root}/${project.main}');
+    } on StateError catch (error) {
+      if (mounted) showSnack(context, error.message);
+    }
+  }
 }
