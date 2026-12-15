@@ -3,12 +3,19 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.40.0+217
 
 ### Added
 
+- Sharing as packages: share part of a vault (the family tree, a board, class materials) as one `.tylogshare` file. Settings > Sync & storage > Shares lists shares, with a "Share the family tree" preset and a Share editor that previews what leaves (links outside the share become plain labels; living people can be limited; an optional passphrase is shown once). Send the file with the share sheet. Vaults > Open shared file installs it as its own read-only space ("Shared by X · read-only · version N"); your own notes in it go under `mine/`. CLI: `tylog share-build`, `tylog share-open` (docs/sharing.md).
+- Live updates for shares over P2P: the Share editor's Live updates gives a one-time code; a recipient pastes it in the shared space (Shares > Get live updates) and gets newer versions with Check for updates, and once each time the space opens. Recipients reach only their own packages, read-only.
+- Double-click a `.tylogshare` to open it in TyLog on macOS, Windows (registered for the current user by the single-file app) and Linux (AppImage MIME type).
 - CLI: `tylog show <note>` prints a note in the terminal, like `glow` for Markdown (title and tags, headings, wrapped paragraphs, lists, tasks, code, tables, links). Works on any Typst file, not only vault notes. Give a file, a note id or a title; colours turn off when piped or with `NO_COLOR`.
 - The command-line tool now ships for Linux x64 (`tylog-cli-linux-x64.tar.gz`) and Windows x64 (`tylog-cli-windows-x64.zip`) as well as Apple Silicon (docs/mcp.md).
+
+### Changed
+
+- TyLog is now licensed under the GNU AGPL-3.0. The `tylog` Typst package stays MIT, so other tools can use the note format.
 
 ### Fixed
 
