@@ -225,6 +225,50 @@ The copied article.
       'A new library opens (on Monday).\n#city #culture\n\n'
       'Source: news.example.com/…',
     );
+    expect(
+      newsDraftBody(record),
+      'A new library opens (on Monday).\n#city #culture',
+    );
     expect(newsDraftText('Just text'), 'Just text');
+    expect(newsDraftBody('Just text'), 'Just text');
   });
+
+  test(
+    'a correction carries the text and can wait on a queued or skipped draft',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('news-edit');
+      addTearDown(() => dir.delete(recursive: true));
+      final storage = LocalVaultStorage(dir);
+      Future<NewsDecision> send(String action, {String? text, String? then}) =>
+          writeNewsDecision(
+            storage,
+            owner: 'amadora-news',
+            record: 'amadora-1',
+            kind: newsItemKind,
+            action: action,
+            text: text,
+            then: then,
+          );
+      await expectLater(send('edit'), throwsFormatException);
+      await expectLater(send('edit', text: 'a' * 3501), throwsFormatException);
+      await expectLater(
+        send('edit', text: 'a', then: 'x'),
+        throwsFormatException,
+      );
+      await expectLater(send('skip', text: 'a'), throwsFormatException);
+      final edit = await send('edit', text: 'Better', then: 'queue');
+      final read = await readNewsDecisions(storage, 'amadora-news');
+      expect((read.single.text, read.single.then), ('Better', 'queue'));
+      Map<String, NewsDecision> waiting(String status, [String? id]) =>
+          waitingNewsDecisions(read, {
+            'amadora-1': {'status': status, 'decision_id': ?id},
+          });
+      expect(waiting('skipped'), hasLength(1));
+    expect(waiting('queued'), hasLength(1));
+    expect(waiting('queued', edit.id), isEmpty);
+      expect(waiting('pending'), hasLength(1));
+      expect(waiting('pending', edit.id), isEmpty);
+      expect(waiting('published'), isEmpty);
+    },
+  );
 }

@@ -42,6 +42,8 @@ const _actionLabels = {
   'skip': 'Skip',
   'duplicate': 'Duplicate',
   'error': 'Error',
+  'edit': 'Edit',
+  'reopen': 'Reopen',
 };
 
 const _actionIcons = {
@@ -50,6 +52,8 @@ const _actionIcons = {
   'skip': AppIcons.skip,
   'duplicate': AppIcons.duplicate,
   'error': AppIcons.reportError,
+  'edit': AppIcons.edit,
+  'reopen': Icons.undo,
 };
 
 const _errorLabels = {
@@ -65,7 +69,17 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
   List<NewsDecision> _decisions = const [];
   String _publishMode = 'queue';
   String _draft = '';
+  String _draftBody = '';
   bool _busy = false;
+
+  /// The correction being typed; null when not editing.
+  TextEditingController? _editing;
+
+  @override
+  void dispose() {
+    _editing?.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -76,10 +90,12 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
   Future<void> _load() async {
     final decisions = await readNewsDecisions(widget.storage, widget.owner);
     final mode = await newsPublishMode(widget.storage);
-    var draft = '';
+    var draft = '', body = '';
     if (widget.path case final path? when widget.kind == newsItemKind) {
       try {
-        draft = newsDraftText(await widget.storage.readText(path));
+        final source = await widget.storage.readText(path);
+        draft = newsDraftText(source);
+        body = newsDraftBody(source);
       } on Object {
         // The decision still works without the text; Open page shows the error.
       }
@@ -94,6 +110,7 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
       ];
       _publishMode = mode;
       _draft = draft;
+      _draftBody = body;
     });
   }
 
@@ -101,6 +118,8 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
     String action, [
     Map<String, Object> fields = const {},
     String? reason,
+    String? text,
+    String? then,
   ]) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -113,9 +132,18 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
         action: action,
         fields: fields,
         reason: reason,
+        text: text,
+        then: then,
       );
       if (!mounted) return;
-      setState(() => _decisions = [..._decisions, decision]);
+      setState(() {
+        _decisions = [..._decisions, decision];
+        if (text != null) {
+          // Show the corrected text while the bot applies it.
+          _draft = text;
+          _stopEditing();
+        }
+      });
       showSnack(context, 'Sent to ${widget.owner}');
     } on Object catch (error) {
       if (mounted) showSnack(context, 'Could not send: $error');
@@ -123,6 +151,84 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  void _stopEditing() {
+    final done = _editing;
+    _editing = null;
+    // The field still listens until this frame is drawn.
+    WidgetsBinding.instance.addPostFrameCallback((_) => done?.dispose());
+  }
+
+  void _sendEdit([String? then]) => _send(
+    'edit',
+    const {},
+    null,
+    _editing!.text.trim(),
+    then == null ? null : newsOutboxAction(then, _publishMode),
+  );
+
+  Widget _editor(ThemeData theme) => ListenableBuilder(
+    listenable: _editing!,
+    builder: (context, _) {
+      final text = _editing!.text.trim();
+      final ok = !_busy && text.length >= 10;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: kSpace8,
+        children: [
+          TextField(
+            key: const Key('news-edit-text'),
+            controller: _editing,
+            maxLines: null,
+            maxLength: newsDraftMaxLength,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Draft text',
+              border: OutlineInputBorder(),
+              counterText: '',
+            ),
+          ),
+          Wrap(
+            spacing: kSpace8,
+            runSpacing: kSpace8,
+            children: [
+              FilledButton.icon(
+                key: const Key('news-edit-publish'),
+                onPressed: ok ? () => _sendEdit('publish') : null,
+                icon: const Icon(AppIcons.publish),
+                label: const Text('Save and publish'),
+              ),
+              OutlinedButton(
+                key: const Key('news-edit-save'),
+                onPressed: ok ? _sendEdit : null,
+                child: const Text('Save'),
+              ),
+              TextButton(
+                key: const Key('news-edit-cancel'),
+                onPressed: _busy ? null : () => setState(_stopEditing),
+                child: const Text('Cancel'),
+              ),
+            ],
+          ),
+          Text(
+            'The bot keeps the source link. It remembers corrected names for '
+            'the next drafts.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _button(String action, VoidCallback onPressed) => OutlinedButton.icon(
+    key: Key('news-$action'),
+    onPressed: _busy ? null : onPressed,
+    icon: Icon(_actionIcons[action]),
+    label: Text(_actionLabels[action]!),
+  );
+
+  void _startEditing() =>
+      setState(() => _editing = TextEditingController(text: _draftBody));
 
   @override
   Widget build(BuildContext context) {
@@ -137,13 +243,15 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: kSpace8,
         children: [
-          if (_draft.isNotEmpty)
+          if (_editing != null)
+            _editor(theme)
+          else if (_draft.isNotEmpty)
             SelectableText(
               _draft,
               key: const Key('news-draft'),
               style: theme.textTheme.bodyLarge,
             ),
-          ...children,
+          if (_editing == null) ...children,
         ],
       ),
     );
@@ -178,6 +286,18 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
           Text(
             'Conflict: ${props['conflict']}',
             style: theme.textTheme.bodySmall,
+          ),
+        // The bot drops the text of an old skip; without it there is nothing
+        // to bring back.
+        if (const {'queued', 'skipped'}.contains(status) &&
+            _draftBody.isNotEmpty)
+          Wrap(
+            spacing: kSpace8,
+            runSpacing: kSpace8,
+            children: [
+              if (status == 'skipped') _button('reopen', () => _send('reopen')),
+              _button('edit', _startEditing),
+            ],
           ),
       ];
     }
@@ -216,12 +336,8 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
                 ),
               )
             else
-              OutlinedButton.icon(
-                key: Key('news-$button'),
-                onPressed: _busy ? null : () => _send(button),
-                icon: Icon(_actionIcons[button]),
-                label: Text(_actionLabels[button]!),
-              ),
+              _button(button, () => _send(button)),
+          if (_draftBody.isNotEmpty) _button('edit', _startEditing),
         ],
       ),
       Text(

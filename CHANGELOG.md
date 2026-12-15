@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- News desk: Edit corrects a draft's text, then Save keeps it waiting or Save and publish sends it on. A skipped or Error draft has Reopen and Edit, so good news with a mistake is no longer lost. The bot remembers corrected names and fixes them in its other drafts.
 - Boards and family trees: Print now asks for a layout: one page on A4, one page on A3, one page at full size (a poster that a print dialog scales to any paper), or the readable A4 pages as before.
 - macOS, Windows and Linux: Print saves the PDF with a save dialog, then offers Share (AirDrop, Mail, Messages, and Telegram when its share extension is on) on macOS and Windows. Phones keep the share sheet.
 

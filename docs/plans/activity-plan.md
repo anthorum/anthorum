@@ -3581,6 +3581,7 @@ Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot:
 - [x] ND.11 (P30) the peek has the decision buttons but not the draft text; the text is only on Open page, which has no buttons. Show the draft text in the peek, and shorten long Google News links. Done: `newsDraftText` above the buttons, links shortened in the text
 - [x] ND.12 (P30) titles read "news-item" and "channel", not "News desk" and "Channels"; the New button makes no sense on records the bot keeps. Done: News items and Channels, no New button
 - [ ] ND.13 (P30) a database opened while the index is rebuilding stays at 0 records after it finishes, until it is reopened
+- [x] ND.14 Edit and Reopen for drafts: outbox `edit` (text, then) and `reopen`, in the peek; bot side in amadora-news-bot PR 3 («Исправить», «Вернуть», name rules, places to leave out, heal of waiting drafts). The bot must run PR 3 before a TyLog release offers Edit: an older bot ignores the event
 - [x] ND.7 user guide `docs/news-bot-guide.md`
 - [ ] ND.8 bot: act on the Monitor, Archive and Competitor ticks (today only Source and Disabled/Rejected change what it does)
 

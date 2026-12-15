@@ -1,0 +1,156 @@
+{
+ "name": "News item edit \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/news/news_desk_actions.dart",
+ "slot": 76,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "newspaper_outlined",
+   "leadingColor": "primary",
+   "v": "News items \u00b7 3",
+   "actions": [
+    "search",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "View switcher",
+   "pad": [
+    "s8",
+    "s16",
+    "s8",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "segmented",
+     "items": [
+      "Cards",
+      "Table",
+      "Board"
+     ],
+     "icons": [
+      "view_agenda",
+      "table_chart",
+      "view_column"
+     ],
+     "sel": 0,
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "body": [],
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "C\u00e2mara opens a new library",
+      "trailing": {
+       "t": "row",
+       "c": [
+        {
+         "t": "iconbtn",
+         "v": "chevron_left",
+         "name": "Previous"
+        },
+        {
+         "t": "iconbtn",
+         "v": "chevron_right",
+         "name": "Next"
+        }
+       ]
+      },
+      "gap": "s8",
+      "c": [
+       {
+        "t": "input",
+        "label": "Draft text",
+        "v": "The new library opens on Monday, with longer evening hours.",
+        "state": "focus"
+       },
+       {
+        "t": "row",
+        "name": "Decisions",
+        "gap": "s8",
+        "wrap": true,
+        "c": [
+         {
+          "t": "button",
+          "kind": "filled",
+          "v": "Save and publish",
+          "icon": "send_outlined"
+         },
+         {
+          "t": "button",
+          "kind": "outlined",
+          "v": "Save"
+         },
+         {
+          "t": "button",
+          "kind": "text",
+          "v": "Cancel"
+         }
+        ]
+       },
+       {
+        "t": "text",
+        "v": "The bot keeps the source link. It remembers corrected names for the next drafts.",
+        "style": "bodySmall"
+       },
+       {
+        "t": "spacer",
+        "size": "s12"
+       },
+       {
+        "t": "field",
+        "style": "notion",
+        "label": "Status",
+        "kind": "select",
+        "v": "pending",
+        "lock": true,
+        "greyed": true
+       },
+       {
+        "t": "field",
+        "style": "notion",
+        "label": "Source",
+        "kind": "text",
+        "v": "Example News",
+        "lock": true,
+        "greyed": true
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

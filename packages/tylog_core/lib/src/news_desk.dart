@@ -21,6 +21,13 @@ const newsDeskSettingsPath = '_system/news-desk.json';
 /// What the peek sheet offers for a news item.
 const newsItemActions = ['publish', 'queue', 'skip', 'duplicate', 'error'];
 
+/// Corrections of a draft's text: `edit` carries the text, `reopen` brings a
+/// skipped or Error draft back as it was.
+const newsItemCorrections = ['edit', 'reopen'];
+
+/// The bot refuses a longer post.
+const newsDraftMaxLength = 3500;
+
 /// Board columns, in the bot's order.
 const newsItemStatuses = ['pending', 'queued', 'published', 'skipped'];
 const channelStatuses = [
@@ -58,6 +65,8 @@ class NewsDecision {
     required this.at,
     this.fields = const {},
     this.reason,
+    this.text,
+    this.then,
   });
 
   final String id;
@@ -72,6 +81,12 @@ class NewsDecision {
   /// `error` only: `typo`, `location` or `other`.
   final String? reason;
 
+  /// `edit` only: the corrected post, without its source line.
+  final String? text;
+
+  /// `edit` only: `publish` or `queue` right after the correction.
+  final String? then;
+
   Map<String, Object> toJson() => {
     'schema': 1,
     'id': id,
@@ -82,6 +97,8 @@ class NewsDecision {
     'from': 'tylog',
     if (fields.isNotEmpty) 'fields': fields,
     'reason': ?reason,
+    'text': ?text,
+    'then': ?then,
   };
 
   static NewsDecision? fromJson(Object? json) {
@@ -111,6 +128,8 @@ class NewsDecision {
             }
           : const {},
       reason: json['reason'] is String ? json['reason'] as String : null,
+      text: json['text'] is String ? json['text'] as String : null,
+      then: json['then'] is String ? json['then'] as String : null,
     );
   }
 }
@@ -148,6 +167,8 @@ Future<NewsDecision> writeNewsDecision(
   required String action,
   Map<String, Object> fields = const {},
   String? reason,
+  String? text,
+  String? then,
   DateTime? now,
   Random? random,
 }) async {
@@ -155,7 +176,15 @@ Future<NewsDecision> writeNewsDecision(
     throw FormatException('Invalid owner or record', '$owner/$record');
   }
   final valid = switch (kind) {
-    newsItemKind => newsItemActions.contains(action),
+    newsItemKind =>
+      action == 'edit'
+          ? text != null &&
+                text.trim().isNotEmpty &&
+                text.length <= newsDraftMaxLength &&
+                const {null, 'publish', 'queue'}.contains(then)
+          : text == null &&
+                then == null &&
+                (newsItemActions.contains(action) || action == 'reopen'),
     channelKind =>
       action == 'set' &&
           fields.isNotEmpty &&
@@ -181,6 +210,8 @@ Future<NewsDecision> writeNewsDecision(
     at: at,
     fields: fields,
     reason: reason,
+    text: text,
+    then: then,
   );
   final stamp = at
       .toIso8601String()
@@ -218,7 +249,8 @@ Future<List<NewsDecision>> readNewsDecisions(
 }
 
 /// The newest decision per record that the bot has not applied yet: the
-/// record's `decision_id` differs and, for a news item, it is still pending.
+/// record's `decision_id` differs and, for a news item, it is still pending
+/// (a correction can also wait on a queued or skipped one).
 Map<String, NewsDecision> waitingNewsDecisions(
   List<NewsDecision> decisions,
   Map<String, Map<String, Object?>> recordProperties,
@@ -229,7 +261,10 @@ Map<String, NewsDecision> waitingNewsDecisions(
     if (props == null) continue;
     final applied =
         props['decision_id'] == decision.id ||
-        (decision.kind == newsItemKind && props['status'] != 'pending');
+        (decision.kind == newsItemKind &&
+            props['status'] != 'pending' &&
+            !(props['status'] != 'published' &&
+                newsItemCorrections.contains(decision.action)));
     if (applied) {
       waiting.remove(decision.record);
     } else {
@@ -340,7 +375,17 @@ final _longUrl = RegExp(r'https?://([^\s/]+)/\S{30,}');
 /// The draft a bot wrote in a news-item record, as plain text: without the
 /// note header and the copied source article, and with long links shortened to
 /// their site (the Link field has the whole address).
-String newsDraftText(String source) {
+String newsDraftText(String source) =>
+    _draft(source).replaceAllMapped(_longUrl, (m) => '${m[1]}/…').trim();
+
+final _sourceLine = RegExp(r'\n\s*[^\n:]{1,20}: https?://\S+$');
+
+/// The part of the draft the user corrects: without its last line, the source
+/// link, which the bot keeps.
+String newsDraftBody(String source) =>
+    _draft(source).trim().replaceFirst(_sourceLine, '').trim();
+
+String _draft(String source) {
   final header = source.contains('tylog.note.with(')
       ? _headerEnd.firstMatch(source)?.end ?? 0
       : 0;
@@ -349,5 +394,5 @@ String newsDraftText(String source) {
         .substring(header)
         .split(RegExp(r'^=+ Source\s*$', multiLine: true))
         .first,
-  ).replaceAllMapped(_longUrl, (m) => '${m[1]}/…').trim();
+  );
 }

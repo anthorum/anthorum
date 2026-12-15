@@ -130,6 +130,12 @@
           "kind": "outlined",
           "v": "Error",
           "icon": "report_outlined"
+         },
+         {
+          "t": "button",
+          "kind": "outlined",
+          "v": "Edit",
+          "icon": "edit_outlined"
          }
         ]
        },
