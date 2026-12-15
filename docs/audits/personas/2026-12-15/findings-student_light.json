@@ -6,10 +6,26 @@
   "theme": "dark"
  },
  "findings": [
-  "budget library_tabs: 7 > 5",
   "budget more_entries: 11 > 8",
   "overflow library/audio: RenderFlex",
   "word settings: \"index\" in \"Problems, index, import\""
  ],
- "counts": {}
+ "counts": {},
+ "seen": {
+  "nav_destinations": 4,
+  "library_tabs": 6,
+  "more_entries": 11
+ },
+ "visited": [
+  "today",
+  "journal",
+  "library/notes",
+  "library/screenshots",
+  "library/tasks",
+  "library/calendar",
+  "library/audio",
+  "library/boards",
+  "more",
+  "settings"
+ ]
 }

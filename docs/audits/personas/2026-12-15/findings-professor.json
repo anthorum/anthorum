@@ -1,0 +1,28 @@
+{
+ "persona": "professor",
+ "device": {
+  "width_dp": 1280.0,
+  "text_scale": 1.0,
+  "theme": "light"
+ },
+ "findings": [],
+ "counts": {},
+ "seen": {
+  "nav_destinations": 4,
+  "library_tabs": 7,
+  "more_entries": 11
+ },
+ "visited": [
+  "today",
+  "journal",
+  "library/notes",
+  "library/articles",
+  "library/screenshots",
+  "library/tasks",
+  "library/calendar",
+  "library/audio",
+  "library/boards",
+  "more",
+  "settings"
+ ]
+}
