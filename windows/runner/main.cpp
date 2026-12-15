@@ -2,6 +2,7 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // start brings the running window forward instead.
   ::CreateMutexW(nullptr, TRUE, L"Local\\TyLog.SingleInstance");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    // A login start (--hidden) while TyLog already runs has nothing to do.
+    std::vector<std::string> start_arguments = GetCommandLineArguments();
+    if (std::find(start_arguments.begin(), start_arguments.end(),
+                  "--hidden") != start_arguments.end()) {
+      return EXIT_SUCCESS;
+    }
     // A double-clicked .tylogshare while TyLog runs: hand the path to the
     // running app through its open inbox (lib/open_requests.dart).
     std::vector<std::string> arguments = GetCommandLineArguments();
@@ -38,7 +45,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
     HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"TyLog");
     if (existing) {
-      if (::IsIconic(existing)) ::ShowWindow(existing, SW_RESTORE);
+      // Closed to the tray, the window is hidden rather than minimised.
+      if (::IsIconic(existing)) {
+        ::ShowWindow(existing, SW_RESTORE);
+      } else if (!::IsWindowVisible(existing)) {
+        ::ShowWindow(existing, SW_SHOW);
+      }
       ::SetForegroundWindow(existing);
     }
     return EXIT_SUCCESS;
@@ -59,9 +71,15 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
 
+  // Started at login (lib/login_start.dart): stay in the tray.
+  const bool start_hidden =
+      std::find(command_line_arguments.begin(), command_line_arguments.end(),
+                "--hidden") != command_line_arguments.end();
+
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
+  window.SetStartHidden(start_hidden);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
   if (!window.Create(L"TyLog", origin, size)) {

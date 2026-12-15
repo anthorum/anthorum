@@ -1,0 +1,55 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tylog/login_start.dart';
+
+void main() {
+  test('the Mac login agent opens the app bundle hidden', () {
+    final bundle = macAppBundle('/Applications/TyLog.app/Contents/MacOS/TyLog');
+    expect(bundle, '/Applications/TyLog.app');
+    final plist = macLoginAgentPlist('/Users/a/R&D/TyLog.app');
+    expect(plist, contains('<string>/usr/bin/open</string>'));
+    expect(plist, contains('<string>/Users/a/R&amp;D/TyLog.app</string>'));
+    expect(plist, contains('<string>--hidden</string>'));
+    expect(plist, contains('<key>RunAtLoad</key>'));
+  });
+
+  test('the Linux autostart entry quotes the executable', () {
+    final entry = linuxAutostartEntry(r'/home/a/My Apps/TyLog$1.AppImage');
+    expect(
+      entry,
+      contains(r'Exec="/home/a/My Apps/TyLog\$1.AppImage" --hidden'),
+    );
+    expect(entry, startsWith('[Desktop Entry]\n'));
+  });
+
+  test('the Windows Run value starts the launcher hidden', () {
+    expect(
+      windowsRunCommand(r'C:\Users\a\TyLog-windows.exe'),
+      r'"C:\Users\a\TyLog-windows.exe" --hidden',
+    );
+  });
+
+  test(
+    'Linux login start writes and removes the XDG autostart entry',
+    () async {
+      final config = await Directory.systemTemp.createTemp('login_start');
+      addTearDown(() => config.delete(recursive: true));
+      final start = LoginStart(
+        environment: {'XDG_CONFIG_HOME': config.path, 'HOME': config.path},
+        executable: '/opt/tylog/tylog',
+      );
+      expect(await start.isEnabled(), isFalse);
+      await start.setEnabled(true);
+      final entry = File('${config.path}/autostart/org.tylog.tylog.desktop');
+      expect(
+        await entry.readAsString(),
+        contains('"/opt/tylog/tylog" --hidden'),
+      );
+      expect(await start.isEnabled(), isTrue);
+      await start.setEnabled(false);
+      expect(await entry.exists(), isFalse);
+    },
+    skip: !Platform.isLinux,
+  );
+}
