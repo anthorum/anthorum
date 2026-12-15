@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tylog/widgets/picture_viewer.dart';
@@ -92,8 +93,8 @@ void main() {
     expect(find.byKey(const ValueKey('picture-navigator')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('picture-fit')));
     await tester.pumpAndSettle();
-    expect(find.text('Crop to text  ·  Alt+T'), findsOneWidget);
-    await tester.tap(find.text('Fit width  ·  Alt+W'));
+    expect(find.text('Crop to text'), findsOneWidget);
+    await tester.tap(find.text('Fit width'));
     await tester.pumpAndSettle();
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer),
@@ -101,12 +102,43 @@ void main() {
     expect(viewer.transformationController!.value.getMaxScaleOnAxis(), 2);
     expect(find.byKey(const ValueKey('picture-navigator')), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Pin the view for the next scans (Alt+P)'));
+    await tester.tap(find.byTooltip('Pin the view for the next scans'));
     await tester.pump();
     expect(view.value.pinned, isTrue);
-    await tester.tap(find.byTooltip('Rotate (Alt+R)'));
+    await tester.tap(find.byTooltip('Rotate'));
     await tester.pumpAndSettle();
     expect(view.value.turns, 1);
     expect(find.byType(RotatedBox), findsWidgets);
   });
+
+  testWidgets(
+    'desktops show the keys in the menu, phones do not',
+    (tester) async {
+      final view = ValueNotifier(const PictureView());
+      addTearDown(view.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PictureViewer(
+              view: view,
+              imageSize: image,
+              picture: () => const ColoredBox(color: Colors.white),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('picture-fit')));
+      await tester.pumpAndSettle();
+      final desktop = defaultTargetPlatform == TargetPlatform.windows;
+      expect(
+        find.text(desktop ? 'Fit width (Alt+W)' : 'Fit width'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip(desktop ? 'Rotate (Alt+R)' : 'Rotate'), findsOne);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.windows,
+      TargetPlatform.android,
+    }),
+  );
 }

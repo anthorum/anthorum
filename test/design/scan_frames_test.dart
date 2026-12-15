@@ -315,7 +315,7 @@ void main() {
         tester,
         () => find.text('2026-03-11').evaluate().isNotEmpty,
       );
-      expect(find.byTooltip('Previous scan (Alt+Left)'), findsOneWidget);
+      expect(find.byTooltip('Previous scan'), findsOneWidget);
       expect(find.byTooltip('Page beside the text'), findsOneWidget);
       await tester.enterText(
         find.widgetWithText(TextField, 'Ana Example'),

@@ -186,7 +186,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.byTooltip('Black and white (Alt+B)'));
+    await tester.tap(find.byTooltip('Black and white'));
     await settle(
       () => find
           .byKey(const ValueKey('scan-black-and-white'))
@@ -288,9 +288,9 @@ void main() {
     );
     expect(next.onPressed, isNull, reason: 'last scan');
 
-    await tester.tap(find.byTooltip('Previous scan (Alt+Left)'));
+    await tester.tap(find.byTooltip('Previous scan'));
     await settle(() => title('b.jpg').evaluate().isNotEmpty);
-    await tester.tap(find.byTooltip('Previous scan (Alt+Left)'));
+    await tester.tap(find.byTooltip('Previous scan'));
     await settle(() => title('a.jpg').evaluate().isNotEmpty);
     expect(title('a.jpg'), findsOneWidget);
 

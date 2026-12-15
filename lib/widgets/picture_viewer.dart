@@ -1,9 +1,19 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
 import 'constants.dart';
+
+/// [label] with its keyboard keys on a desktop; phones show the label
+/// only (DS.18).
+String withKeys(String label, String keys) => switch (defaultTargetPlatform) {
+  TargetPlatform.macOS ||
+  TargetPlatform.windows ||
+  TargetPlatform.linux => '$label ($keys)',
+  _ => label,
+};
 
 /// How a picture is fitted into its viewer.
 enum PictureFit {
@@ -270,7 +280,7 @@ class _PictureViewerState extends State<PictureViewer> {
             for (final fit in fits)
               PopupMenuItem(
                 value: fit,
-                child: Text('${fit.label}  ·  ${fit.keys}'),
+                child: Text(withKeys(fit.label, fit.keys)),
               ),
           ],
           icon: const Icon(AppIcons.viewFit),
@@ -281,15 +291,15 @@ class _PictureViewerState extends State<PictureViewer> {
         ),
         const SizedBox(width: kSpace4),
         IconButton.filledTonal(
-          tooltip: 'Rotate (Alt+R)',
+          tooltip: withKeys('Rotate', 'Alt+R'),
           icon: const Icon(AppIcons.rotate),
           onPressed: () => widget.view.value = view.rotated(),
         ),
         const SizedBox(width: kSpace4),
         IconButton.filledTonal(
           tooltip: view.pinned
-              ? 'Unpin the view (Alt+P)'
-              : 'Pin the view for the next scans (Alt+P)',
+              ? withKeys('Unpin the view', 'Alt+P')
+              : withKeys('Pin the view for the next scans', 'Alt+P'),
           isSelected: view.pinned,
           icon: const Icon(AppIcons.pin),
           selectedIcon: const Icon(AppIcons.pinned),

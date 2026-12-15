@@ -1343,22 +1343,28 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   Widget _scaffold(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(scanTitle(record)),
+        title: Text(
+          MediaQuery.sizeOf(context).width < kPictureSplitWidth
+              ? scanTitle(record).split('/').last
+              : scanTitle(record),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (widget.scans.length > 1) ...[
             IconButton(
-              tooltip: 'Previous scan (Alt+Left)',
+              tooltip: withKeys('Previous scan', 'Alt+Left'),
               icon: const Icon(Icons.chevron_left),
               onPressed: _neighbour(-1) == null ? null : () => _browse(-1),
             ),
             IconButton(
-              tooltip: 'Next scan (Alt+Right)',
+              tooltip: withKeys('Next scan', 'Alt+Right'),
               icon: const Icon(Icons.chevron_right),
               onPressed: _neighbour(1) == null ? null : () => _browse(1),
             ),
           ],
           IconButton(
-            tooltip: 'Black and white (Alt+B)',
+            tooltip: withKeys('Black and white', 'Alt+B'),
             isSelected: _filter,
             icon: const Icon(AppIcons.viewFilter),
             onPressed: _page == null ? null : _toggleFilter,
