@@ -12,7 +12,7 @@ class SyncStoragePage extends StatelessWidget {
   final SettingsSheet settings;
   @override
   Widget build(BuildContext context) => SettingsPage(
-    title: 'Sync and storage',
+    title: 'Devices and backup',
     children: [
       Padding(
         padding: const EdgeInsets.all(kSpace8),

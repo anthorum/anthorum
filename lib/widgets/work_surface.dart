@@ -933,7 +933,7 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
                   ),
                   secondaryAction: OutlinedButton(
                     onPressed: widget.onCreateEntity,
-                    child: const Text('New entity'),
+                    child: const Text('New person or place'),
                   ),
                 )
               : tree && _collection == null

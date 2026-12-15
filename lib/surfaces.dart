@@ -34,7 +34,7 @@ enum Surface {
   moreVaults(SurfacePlace.more, 'Vaults'),
   moreSettings(SurfacePlace.more, 'Settings'),
   moreNewPage(SurfacePlace.more, 'New page'),
-  moreNewEntity(SurfacePlace.more, 'New entity'),
+  moreNewEntity(SurfacePlace.more, 'New person or place'),
   moreFavorite(SurfacePlace.more, 'Add to favorites'),
   moreContext(SurfacePlace.more, 'Context'),
   moreNamespace(SurfacePlace.more, 'Convert namespace'),
@@ -46,15 +46,15 @@ enum Surface {
   moreDigitisation(SurfacePlace.more, 'Digitisation', 'scan'),
   moreNewsDesk(SurfacePlace.more, 'News desk', 'news'),
   moreChannels(SurfacePlace.more, 'Channels', 'news'),
-  moreReview(SurfacePlace.more, 'Review'),
-  moreProcessing(SurfacePlace.more, 'Processing'),
-  moreProblems(SurfacePlace.more, 'Problems'),
+  // Suggestions and OCR or transcription jobs come from AI helpers.
+  moreReview(SurfacePlace.more, 'Review', 'ai'),
+  moreProcessing(SurfacePlace.more, 'Processing', 'ai'),
 
   // Settings groups.
   settingsGeneral(SurfacePlace.settingsGroup, 'General'),
   settingsCalendars(SurfacePlace.settingsGroup, 'Calendars'),
   settingsAi(SurfacePlace.settingsGroup, 'AI', 'ai'),
-  settingsSync(SurfacePlace.settingsGroup, 'Sync and storage'),
+  settingsSync(SurfacePlace.settingsGroup, 'Devices and backup'),
   settingsExtensions(SurfacePlace.settingsGroup, 'Extensions'),
   settingsMaintenance(SurfacePlace.settingsGroup, 'Maintenance'),
   settingsAbout(SurfacePlace.settingsGroup, 'About'),
