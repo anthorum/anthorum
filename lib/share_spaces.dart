@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:tylog_core/tylog_core.dart';
 
+import 'p2p/live_share.dart';
 import 'vault_registry.dart';
 
 /// App side of sharing (docs/sharing.md): shared spaces on the recipient's
@@ -171,13 +172,15 @@ class ShareFile {
 }
 
 /// Builds the next version of [record], locks it with a new passphrase when
-/// its password checkbox is on, and records the version in the vault.
+/// its password checkbox is on (and [lock] is true), and records the version
+/// in the vault. Live recipients get the unlocked copy over P2P, whose tunnel
+/// is encrypted.
 Future<ShareFile> buildShareFile(
   VaultStorage storage,
   VaultIndex index,
   ShareRecord record, {
-  required String ownerName,
   DateTime? now,
+  bool lock = true,
 }) async {
   final when = (now ?? DateTime.now()).toUtc();
   final package = await buildSharePackage(
@@ -185,13 +188,13 @@ Future<ShareFile> buildShareFile(
     index,
     record,
     ownerId: await ensureShareOwnerId(storage),
-    ownerName: ownerName,
+    ownerName: record.from,
     builtAt: when,
   );
   final version = package.manifest['version'] as int;
   String? passphrase;
   var bytes = package.zip;
-  if (record.password) {
+  if (record.password && lock) {
     passphrase = generateSharePassphrase();
     bytes = await lockSharePackage(bytes, passphrase: passphrase);
   }
@@ -199,7 +202,49 @@ Future<ShareFile> buildShareFile(
     storage,
     record.copyWith(version: version, builtAt: when.toIso8601String()),
   );
+  await storeLivePackage(
+    storage,
+    record.id,
+    version,
+    package.zip,
+    digest: liveDigest(package.manifest),
+  );
   return ShareFile(bytes, version, passphrase);
+}
+
+/// The package a live recipient gets: the stored one while the share's
+/// content is the same, otherwise a new version built now.
+Future<LivePackage?> currentLivePackage(
+  VaultStorage storage,
+  VaultIndex index,
+  String id, {
+  DateTime? now,
+}) async {
+  ShareRecord? record;
+  for (final candidate in await listShareRecords(storage)) {
+    if (candidate.id == id) record = candidate;
+  }
+  if (record == null) return null;
+  final stored = await readLivePackage(storage, id);
+  final when = (now ?? DateTime.now()).toUtc();
+  final package = await buildSharePackage(
+    storage,
+    index,
+    record,
+    ownerId: await ensureShareOwnerId(storage),
+    ownerName: record.from,
+    builtAt: when,
+  );
+  final digest = liveDigest(package.manifest);
+  if (stored != null && stored.digest == digest) return stored;
+  if (package.plan.notes.isEmpty) return stored;
+  final version = package.manifest['version'] as int;
+  await writeShareRecord(
+    storage,
+    record.copyWith(version: version, builtAt: when.toIso8601String()),
+  );
+  await storeLivePackage(storage, id, version, package.zip, digest: digest);
+  return LivePackage(version, package.zip, digest);
 }
 
 /// A new share's record: the family preset selects the family tree.

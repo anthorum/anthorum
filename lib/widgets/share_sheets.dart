@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart' show ShareRecord, ShareSelect;
+import 'package:tylog_core/tylog_core.dart'
+    show ShareRecord, ShareSelect, ShareSpaceRecord;
 
-import '../share_spaces.dart' show SharePreview;
+import '../share_spaces.dart' show SharePreview, sharedSpaceSubtitle;
 import 'constants.dart';
 import 'ds/app_section.dart';
 import 'ds/app_sheet.dart';
@@ -15,6 +16,10 @@ class SharesSheet extends StatelessWidget {
     required this.onOpen,
     required this.onNew,
     this.onNewFamily,
+    this.space,
+    this.liveSource,
+    this.onLive,
+    this.liveDevices = const {},
   });
 
   final List<ShareRecord> shares;
@@ -24,13 +29,49 @@ class SharesSheet extends StatelessWidget {
   /// Shown when the vault has a family tree.
   final VoidCallback? onNewFamily;
 
-  static String subtitle(ShareRecord share) => [
+  /// Set when the open vault is a shared space: the sheet then offers only
+  /// its live updates, joined from [liveSource] (the owner's device) or not.
+  final ShareSpaceRecord? space;
+  final String? liveSource;
+  final VoidCallback? onLive;
+
+  /// Devices on live updates, by share id.
+  final Map<String, int> liveDevices;
+
+  static String subtitle(ShareRecord share, {int live = 0}) => [
     share.version == 0 ? 'Not sent yet' : 'Version ${share.version}',
     share.password ? 'passphrase' : 'no passphrase',
+    if (live > 0) 'live on $live ${live == 1 ? 'device' : 'devices'}',
   ].join(' · ');
 
   @override
-  Widget build(BuildContext context) => AppSheet(
+  Widget build(BuildContext context) {
+    final space = this.space;
+    if (space != null) {
+      final owner = space.owner.isEmpty ? 'the sender' : space.owner;
+      final source = liveSource;
+      return AppSheet(
+        title: space.name,
+        subtitle: sharedSpaceSubtitle(space),
+        children: [
+          AppTile(
+            icon: source == null ? Icons.cell_tower : Icons.refresh,
+            title: source == null ? 'Get live updates' : 'Check for updates',
+            subtitle: source == null
+                ? 'Type the code from $owner\'s device'
+                : 'From $source',
+            onTap: () {
+              Navigator.pop(context);
+              onLive?.call();
+            },
+          ),
+        ],
+      );
+    }
+    return _owner(context);
+  }
+
+  Widget _owner(BuildContext context) => AppSheet(
     title: 'Shares',
     subtitle: 'Send notes to people who open them in TyLog',
     children: [
@@ -38,7 +79,7 @@ class SharesSheet extends StatelessWidget {
         AppTile(
           icon: Icons.share_outlined,
           title: share.name,
-          subtitle: subtitle(share),
+          subtitle: subtitle(share, live: liveDevices[share.id] ?? 0),
           onTap: () {
             Navigator.pop(context);
             onOpen(share);
@@ -67,8 +108,11 @@ class SharesSheet extends StatelessWidget {
   );
 }
 
-/// What the editor returns: save only, or save and send a file.
-typedef ShareEditResult = ({ShareRecord record, bool send});
+enum ShareEditAction { save, send, invite }
+
+/// What the editor returns: save only, save and send a file, or save and
+/// invite a device to live updates.
+typedef ShareEditResult = ({ShareRecord record, ShareEditAction action});
 
 /// One share: name, which notes, passphrase and living-people switches, and
 /// what would leave the vault, counted before anything is sent.
@@ -77,10 +121,14 @@ class ShareEditorSheet extends StatefulWidget {
     super.key,
     required this.initial,
     required this.preview,
+    this.liveDevices = 0,
   });
 
   final ShareRecord initial;
   final Future<SharePreview> Function(ShareRecord record) preview;
+
+  /// Devices on this share's live updates.
+  final int liveDevices;
 
   @override
   State<ShareEditorSheet> createState() => _ShareEditorSheetState();
@@ -151,15 +199,20 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           TextButton(
-            onPressed: () =>
-                Navigator.pop(context, (record: _record, send: false)),
+            onPressed: () => Navigator.pop(context, (
+              record: _record,
+              action: ShareEditAction.save,
+            )),
             child: const Text('Save'),
           ),
           const SizedBox(width: kSpace8),
           FilledButton(
             onPressed: preview == null || preview.plan.notes.isEmpty
                 ? null
-                : () => Navigator.pop(context, (record: _record, send: true)),
+                : () => Navigator.pop(context, (
+                    record: _record,
+                    action: ShareEditAction.send,
+                  )),
             child: const Text('Send file'),
           ),
         ],
@@ -211,6 +264,20 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
             setState(() => _livingFull = value);
             _refresh();
           },
+        ),
+        AppTile(
+          icon: Icons.cell_tower,
+          title: 'Live updates',
+          subtitle: switch (widget.liveDevices) {
+            0 => 'Invite a device with a code',
+            1 => '1 device · invite another with a code',
+            final n => '$n devices · invite another with a code',
+          },
+          enabled: preview != null && preview.plan.notes.isNotEmpty,
+          onTap: () => Navigator.pop(context, (
+            record: _record,
+            action: ShareEditAction.invite,
+          )),
         ),
         AppSection(
           title: 'What leaves',
@@ -342,6 +409,104 @@ class _OpenSharePassphraseDialogState extends State<OpenSharePassphraseDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(onPressed: _open, child: const Text('Open')),
+    ],
+  );
+}
+
+/// The owner's device shows a one-time code that invites a device to a
+/// share's live updates.
+class ShareInviteDialog extends StatelessWidget {
+  const ShareInviteDialog({
+    super.key,
+    required this.name,
+    required this.code,
+    required this.onCopy,
+  });
+
+  final String name;
+  final String code;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Live updates'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Send it to one person, for example in the chat where you sent '
+          'the file. On their device: open $name, then Shares, Get live '
+          'updates. It works once, within 10 minutes.',
+        ),
+        const SizedBox(height: kSpace16),
+        SelectableText(code, style: Theme.of(context).textTheme.titleMedium),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: onCopy, child: const Text('Copy')),
+      FilledButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Done'),
+      ),
+    ],
+  );
+}
+
+/// Asks a shared space's reader for the code the owner's device showed.
+class JoinShareDialog extends StatefulWidget {
+  const JoinShareDialog({super.key, required this.owner, this.wrong = false});
+
+  final String owner;
+
+  /// The last code did not work.
+  final bool wrong;
+
+  @override
+  State<JoinShareDialog> createState() => _JoinShareDialogState();
+}
+
+class _JoinShareDialogState extends State<JoinShareDialog> {
+  final _code = TextEditingController();
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  void _join() {
+    final code = _code.text.trim();
+    if (code.isNotEmpty) Navigator.pop(context, code);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Get live updates'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Paste the code ${widget.owner} sent you.'),
+        const SizedBox(height: kSpace16),
+        TextField(
+          controller: _code,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: 'Code',
+            border: kFieldBorder,
+            errorText: widget.wrong ? 'That code did not work' : null,
+          ),
+          onSubmitted: (_) => _join(),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _join, child: const Text('Join')),
     ],
   );
 }

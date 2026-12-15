@@ -1,6 +1,6 @@
 # Sharing: shares and `.tylogshare` packages
 
-**Status: phase 1 in progress (2026-12-14).** Core (record, exporter, package parser, shared-space install) is in `packages/tylog_core/lib/src/share.dart`, with CLI `tylog share-build <vault> <id> <out.tylogshare> [--recipient age1…] [--passphrase P]` (with the password checkbox on and no recipient, a passphrase is generated and printed) and `tylog share-open <file> <space-dir> [--identity FILE] [--passphrase P]`; App (`lib/share_spaces.dart`, `lib/widgets/share_sheets.dart`): Settings → Sync & storage → Shares lists shares, offers "Share the family tree" when family-tree notes exist, edits a share (name, From, tag, Passphrase, Living people in full, "What leaves" preview) and sends the file through the system share sheet, showing the generated passphrase once; Vaults → "Open shared file" opens a `.tylogshare`, asks for the passphrase when it is locked and opens the shared space. Open-with and P2P follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
+**Status: phase 1 in progress (2026-12-14).** Core (record, exporter, package parser, shared-space install) is in `packages/tylog_core/lib/src/share.dart`, with CLI `tylog share-build <vault> <id> <out.tylogshare> [--recipient age1…] [--passphrase P]` (with the password checkbox on and no recipient, a passphrase is generated and printed) and `tylog share-open <file> <space-dir> [--identity FILE] [--passphrase P]`; App (`lib/share_spaces.dart`, `lib/widgets/share_sheets.dart`): Settings → Sync & storage → Shares lists shares, offers "Share the family tree" when family-tree notes exist, edits a share (name, From, tag, Passphrase, Living people in full, "What leaves" preview) and sends the file through the system share sheet, showing the generated passphrase once; Vaults → "Open shared file" opens a `.tylogshare`, asks for the passphrase when it is locked and opens the shared space. Android "Open with TyLog" works; live updates over P2P are in (see Live updates); device tests, background timing and desktop file association follow. Plan and the owner's seven choices: tracker section "Sharing as packages" in `docs/plans/activity-plan.md` (SH.1–SH.19); decision record openlabtwin 0056.
 
 A **share** is a named selection of vault content that other people open in TyLog: the family tree for relatives, a board, a project, class materials. The owner keeps one share record; TyLog builds a package from it and delivers it as a file, over P2P, or (later) through Nextcloud. Recipients get a separate read-only space and can add their own notes beside the shared ones.
 
@@ -98,9 +98,21 @@ The identity (private key) stays in the OS keystore, never in a vault or package
 | Delivery | Owner side | Recipient side |
 | --- | --- | --- |
 | File | Share sheet / save dialog with the `.tylogshare` file | Android: "Open with TyLog" (VIEW filter on `application/octet-stream`, the type messengers give it) or "Share to TyLog"; TyLog recognises the file by its `.tylogshare` name, an age header, or its manifest when a messenger renamed it, and opens it instead of offering to attach it. Desktop: Vaults → Open shared file (file association later); iOS later |
-| P2P | The shared space is a small vault served over the existing WebDAV-over-iroh link; read-only peers get GET/PROPFIND only | Syncs with the normal engine under the share's `sync` timing |
+| P2P (live updates) | The owner's device serves the share's newest package over the existing iroh link (see Live updates) | Asks for the version and installs only a newer package, the same way as opening a file |
 | Nextcloud (phase 3) | Package uploaded to a per-share folder; with `password: false` a warning for person notes | Pulls the newest package |
 | GitHub (phase 3) | Package as a release asset | As the pack update channel |
+
+## Live updates
+
+A file is a snapshot; live updates keep a shared space current without sending files again (`lib/p2p/live_share.dart`, `P2pService`).
+
+- **Invite**: in the Share editor, Live updates shows a one-time code (the P2P pairing code, single use, 10 minutes). The owner sends it, for example in the chat where the file went. On the recipient's device, the shared space's Shares sheet offers Get live updates; pasting the code pairs the two devices for this share only.
+- **What a recipient reaches**: recipients are kept under the vault's `shareRecipients` in `vaults.json`, never under `peers`, with their own keystore secret. On the owner's P2P server they reach only `GET`/`HEAD /tylog-share/<id>` for their shares; the vault, the notify hook and other shares answer 403. They are not sync peers and nothing goes back to the owner.
+- **Serving**: the owner's device keeps the newest package in `.tylog/shares-out/` (device-local, never synced) with a digest of its content. When a recipient asks, the owner's device rebuilds the package from the current notes; a changed digest becomes the next version, an unchanged one is served as it is. `HEAD` answers the version in `x-tylog-share-version`, so a check costs one small request. The tunnel is encrypted, so live packages travel unlocked.
+- **Fetching**: the recipient asks when the shared space opens and from Shares → Check for updates; a newer version is downloaded and installed with the same rules as a file (edited files and `mine/` stay). The P2P node on the recipient runs only for the check.
+- **Both online**: the owner's app must be running with the vault open for a check to reach it; otherwise the recipient keeps the version it has and tries again next time. Background checks on Wi-Fi and charging (the `sync` default) are SH.14.
+
+This replaces the earlier idea of serving the shared space as a vault synced by the engine: one package endpoint needs no second vault served, no read-only sync mode and no change to the engine. Read-only DAV for other peers exists too (`VaultDavServer.readOnly`).
 
 ## Conflicts
 

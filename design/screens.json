@@ -1011,10 +1011,22 @@
     "share_open_passphrase": {
       "status": "covered",
       "test": "test/design/share_frames_test.dart"
+    },
+    "shares_sheet_space": {
+      "status": "covered",
+      "test": "test/design/share_frames_test.dart"
+    },
+    "share_invite": {
+      "status": "covered",
+      "test": "test/design/share_frames_test.dart"
+    },
+    "share_join": {
+      "status": "covered",
+      "test": "test/design/share_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 84,
+    "covered": 87,
     "manual": 17,
     "drift": 246,
     "hashes": {
@@ -1099,9 +1111,12 @@
       "w64_family_card_menu": "64c57c65b3c5bab2739a98a9a58e950b1dc34aaaac99a54b96ebac529c003086",
       "w64_family_path": "0256e729584c7bb99ee74580a72437174efb46e08a807597f6f6be21d32bf470",
       "shares_sheet": "230e8cff7e9e5dd7930c74b8ddc09b4a3bd4dbcb6130b773f086e4e711235d49",
-      "share_editor": "acb8d7579937e3e5f420d4dd8374e0e3f358f252b8f29e912074cde82c0888ff",
+      "share_editor": "ee976fb97e6a9943b3136e79fe572e59aa0e5c4c3db79cfa093bca31ed85540a",
       "share_passphrase": "7779fc24d5470298c58138ba9b75b8dd9e233368b58d2bfda962d639369a3578",
-      "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5"
+      "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5",
+      "shares_sheet_space": "52b53ddb433ccbea425de689e2f63d07f62949657cd6b0a9e002b3ece4bd3f88",
+      "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
+      "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31"
     }
   }
 }

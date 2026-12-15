@@ -27,7 +27,9 @@ extension _P2pFlow on _HomeScreenState {
       return;
     }
     await _stopP2p();
-    if (!force && entry.peers.isEmpty) return;
+    if (!force && entry.peers.isEmpty && entry.shareRecipients.isEmpty) {
+      return;
+    }
     late final P2pService service;
     service = P2pService(
       vaultId: entry.id,
@@ -40,6 +42,18 @@ extension _P2pFlow on _HomeScreenState {
           workspace.syncNow(trigger: 'peer', configOverride: config),
       onPeerWrote: (_) => _queueP2pRescan(),
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
+      recipients: () => registry.entries
+          .firstWhere((item) => item.id == entry.id, orElse: () => entry)
+          .shareRecipients,
+      saveRecipients: (recipients) =>
+          registry.setShareRecipients(entry.id, recipients),
+      sharePackage: (id) async {
+        final current = workspace.index;
+        if (current == null || !identical(workspace.vault, opened)) {
+          return readLivePackage(opened.storage, id);
+        }
+        return currentLivePackage(opened.storage, current, id);
+      },
     );
     _p2p = service;
     workspace.peerConfigFor = service.configForConflict;
@@ -85,7 +99,10 @@ extension _P2pFlow on _HomeScreenState {
       ),
     );
     // Pairing opened the node; keep it only if a device is now paired.
-    if (_p2p == service && (vaultRegistry?.active.peers.isEmpty ?? true)) {
+    final active = vaultRegistry?.active;
+    if (_p2p == service &&
+        (active == null ||
+            (active.peers.isEmpty && active.shareRecipients.isEmpty))) {
       await _stopP2p();
     }
   }

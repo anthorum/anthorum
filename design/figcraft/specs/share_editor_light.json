@@ -76,6 +76,12 @@
             "title": "Living people in full",
             "sub": "Off: name and birth year only",
             "on": true
+           },
+           {
+            "t": "tile",
+            "lead": "cell_tower",
+            "title": "Live updates",
+            "sub": "Invite a device with a code"
            }
           ]
          },

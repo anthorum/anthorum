@@ -11,6 +11,7 @@ import 'package:typst_flutter/typst_flutter.dart' as native;
 
 import '../nextcloud_sync.dart';
 import '../vault.dart';
+import 'live_share.dart';
 import 'peer_entry.dart';
 import 'vault_dav_server.dart';
 
@@ -33,6 +34,9 @@ class P2pService extends ChangeNotifier {
     required this.syncPeer,
     this.onPeerWrote,
     this.onPeerAsked,
+    this.recipients,
+    this.saveRecipients,
+    this.sharePackage,
   });
 
   final String vaultId;
@@ -53,6 +57,16 @@ class P2pService extends ChangeNotifier {
   /// A peer asked this device to sync with it now.
   final void Function(String peerId)? onPeerAsked;
 
+  /// Devices that fetch this vault's live shares (docs/sharing.md); they get
+  /// their share packages and nothing else.
+  final List<PeerEntry> Function()? recipients;
+  final Future<void> Function(List<PeerEntry> recipients)? saveRecipients;
+
+  /// The package of a live share to serve, rebuilt when its notes changed.
+  final Future<LivePackage?> Function(String shareId)? sharePackage;
+
+  List<PeerEntry> _recipients() => recipients?.call() ?? const [];
+
   static const _secure = SafeSecureStorage();
   static const _nodeKeyName = 'p2p-node-key';
 
@@ -61,6 +75,8 @@ class P2pService extends ChangeNotifier {
   String? _code;
   StreamSubscription<native.PairedPeer>? _pairedEvents;
   final _secrets = <String, String>{};
+  final _shareSecrets = <String, String>{};
+  String? _codeShare;
   final _openPorts = <String, int>{};
   final _servedTimers = <String, Timer>{};
 
@@ -88,15 +104,32 @@ class P2pService extends ChangeNotifier {
         _secrets[peer.nodeId] =
             await _secure.read(key: _secretKey(peer.nodeId)) ?? '';
       }
+      for (final recipient in _recipients()) {
+        _shareSecrets[recipient.nodeId] =
+            await _secure.read(key: _shareSecretKey(recipient.nodeId)) ?? '';
+      }
       final server = VaultDavServer(
         storage: vault.storage,
         generation: vault.writeGeneration,
+        shareAccess: _shareAccess,
+        sharePackage: (id) async {
+          final package =
+              await (sharePackage?.call(id) ??
+                  readLivePackage(vault.storage, id));
+          return package == null
+              ? null
+              : (version: package.version, bytes: package.bytes);
+        },
         authorize: (user, password) {
           final expected = _secrets[user];
+          final shareExpected = _shareSecrets[user];
           final ok =
-              expected != null &&
-              expected.isNotEmpty &&
-              constantTimeEquals(password, expected);
+              (expected != null &&
+                  expected.isNotEmpty &&
+                  constantTimeEquals(password, expected)) ||
+              (shareExpected != null &&
+                  shareExpected.isNotEmpty &&
+                  constantTimeEquals(password, shareExpected));
           // The serving side has no sync of its own to finish: a peer's
           // requests are its sign of life, recorded once they settle.
           if (ok) _servedSoon(user);
@@ -116,7 +149,7 @@ class P2pService extends ChangeNotifier {
       final port = await server.start();
       _server = server;
       _nodeId = await native.p2pStart(await _nodeKey(), port, _deviceName());
-      native.p2pSetPairedPeers(peers().map((peer) => peer.nodeId).toList());
+      native.p2pSetPairedPeers(_allowed());
       _pairedEvents = native.p2pPairedEvents().listen(_paired);
       unavailable = null;
     } on native.PeerError catch (error) {
@@ -165,7 +198,143 @@ class P2pService extends ChangeNotifier {
     final code = _code;
     if (code == null) return;
     _code = null;
-    await _addPeer(peer.nodeId, peer.name, _secretFor(code));
+    final share = _codeShare;
+    _codeShare = null;
+    if (share != null) {
+      await _addRecipient(peer.nodeId, peer.name, share, _secretFor(code));
+    } else {
+      await _addPeer(peer.nodeId, peer.name, _secretFor(code));
+    }
+  }
+
+  /// Node ids allowed to connect: paired devices and share recipients.
+  List<String> _allowed() => {
+    for (final peer in peers()) peer.nodeId,
+    for (final recipient in _recipients()) recipient.nodeId,
+  }.toList();
+
+  /// Null for a device paired with the vault (it may sync everything), the
+  /// fetchable share ids for a recipient, and an empty set for anyone else.
+  Set<String>? _shareAccess(String user) {
+    if (peers().any((peer) => peer.nodeId == user)) return null;
+    for (final recipient in _recipients()) {
+      if (recipient.nodeId == user) return recipient.shares.toSet();
+    }
+    return const {};
+  }
+
+  /// A one-time code that invites a device to live updates of [shareId]:
+  /// it fetches that share's packages and reaches nothing else.
+  Future<String> shareInviteCode(String shareId) async {
+    final code = await pairingCode();
+    _codeShare = shareId;
+    return code;
+  }
+
+  Future<void> _addRecipient(
+    String id,
+    String name,
+    String shareId,
+    String secret,
+  ) async {
+    final save = saveRecipients;
+    if (save == null) return;
+    await _secure.write(key: _shareSecretKey(id), value: secret);
+    _shareSecrets[id] = secret;
+    final existing = _recipients().where((r) => r.nodeId == id).firstOrNull;
+    final entry = existing == null
+        ? PeerEntry(
+            nodeId: id,
+            name: name,
+            pairedAt: DateTime.now().toUtc(),
+            shares: [shareId],
+          )
+        : existing.copyWith(
+            name: name,
+            shares: {...existing.shares, shareId}.toList(),
+          );
+    await save([
+      for (final recipient in _recipients())
+        if (recipient.nodeId != id) recipient,
+      entry,
+    ]);
+    if (running) native.p2pSetPairedPeers(_allowed());
+    notifyListeners();
+  }
+
+  /// Stops sending [shareId] to [id]; a recipient left with no share is
+  /// removed and its secret forgotten.
+  Future<void> removeRecipient(String id, {String? shareId}) async {
+    final save = saveRecipients;
+    if (save == null) return;
+    final kept = <PeerEntry>[];
+    for (final recipient in _recipients()) {
+      if (recipient.nodeId != id) {
+        kept.add(recipient);
+        continue;
+      }
+      final shares = shareId == null
+          ? const <String>[]
+          : [
+              for (final share in recipient.shares)
+                if (share != shareId) share,
+            ];
+      if (shares.isNotEmpty) kept.add(recipient.copyWith(shares: shares));
+    }
+    await save(kept);
+    if (!kept.any((recipient) => recipient.nodeId == id)) {
+      await _secure.delete(key: _shareSecretKey(id));
+      _shareSecrets.remove(id);
+    }
+    if (running) native.p2pSetPairedPeers(_allowed());
+    notifyListeners();
+  }
+
+  /// On a shared space: joins the owner's live updates with the code the
+  /// owner's device showed. The owner is not a sync peer of this space.
+  Future<PeerEntry> joinShare(String code) async {
+    final peer = await native.p2pPair(code.trim());
+    await _secure.write(
+      key: _shareSecretKey(peer.nodeId),
+      value: _secretFor(code.trim()),
+    );
+    return PeerEntry(
+      nodeId: peer.nodeId,
+      name: peer.name,
+      pairedAt: DateTime.now().toUtc(),
+    );
+  }
+
+  /// On a shared space: fetches and installs a newer version from [source],
+  /// the owner's device.
+  Future<LiveShareFetch> fetchShare(PeerEntry source) async {
+    final id = _nodeId;
+    if (id == null) {
+      return const LiveShareFetch(
+        LiveShareStatus.unavailable,
+        error: 'P2P is off',
+      );
+    }
+    final secret = await _secure.read(key: _shareSecretKey(source.nodeId));
+    if (secret == null || secret.isEmpty) {
+      return const LiveShareFetch(
+        LiveShareStatus.unavailable,
+        error: 'Not joined to live updates',
+      );
+    }
+    try {
+      final port = _openPorts[source.nodeId] ??= await native.p2pOpenPeerPort(
+        source.nodeId,
+      );
+      return await fetchLiveShare(
+        space: vault.storage,
+        baseUrl: 'http://127.0.0.1:$port',
+        user: id,
+        password: secret,
+      );
+    } on native.PeerError catch (error) {
+      return LiveShareFetch(LiveShareStatus.unavailable, error: error.message);
+    }
   }
 
   Future<PeerEntry> _addPeer(String id, String name, String secret) async {
@@ -181,7 +350,7 @@ class P2pService extends ChangeNotifier {
         if (peer.nodeId != id) peer,
       entry,
     ]);
-    native.p2pSetPairedPeers(peers().map((peer) => peer.nodeId).toList());
+    native.p2pSetPairedPeers(_allowed());
     notifyListeners();
     return entry;
   }
@@ -195,7 +364,7 @@ class P2pService extends ChangeNotifier {
     _secrets.remove(id);
     if (_openPorts.remove(id) != null) await native.p2pClosePeerPort(id);
     if (running) {
-      native.p2pSetPairedPeers(peers().map((peer) => peer.nodeId).toList());
+      native.p2pSetPairedPeers(_allowed());
     }
     notifyListeners();
   }
@@ -344,6 +513,8 @@ class P2pService extends ChangeNotifier {
   bool _leads(String peerId) => (_nodeId ?? '').compareTo(peerId) < 0;
 
   String _secretKey(String peerId) => 'p2p-dav-$vaultId-$peerId';
+
+  String _shareSecretKey(String peerId) => 'p2p-share-$vaultId-$peerId';
 
   static String _secretFor(String code) =>
       sha256.convert(utf8.encode('tylog-dav:$code')).toString();
