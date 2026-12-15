@@ -19,10 +19,13 @@ their history is in the commit log and the GitHub release notes.
 
 - iPadOS 15: releases include `TyLog-ios15-unsigned.ipa` for iPads that stop at iPadOS 15 (iPad mini 4, iPad Air 2). It is built with Xcode 16.4, installs next to an older TyLog as "TyLog 15", and the release fails if any part of it needs a newer iOS (docs/ios-legacy.md).
 
+- Digitisation: a Flashlight button on the scanner turns the phone's torch on for dim rooms (it says so when the camera has none).
+
 ### Changed
 
 - Digitisation: the scanner takes photos at 2160p instead of 1080p, so handwriting stays readable on the flat page.
 - Digitisation: the scanner finds a white page on a white desk. Detection follows the page's edges and its slight colour difference from the desk instead of the brightest region, runs off the screen's thread (the preview no longer stutters), takes the page after about half a second held still, and does not take the same sheet again after a save (it waits for a sheet with different content, compared on a tiny copy of the page). Save returns to the camera at once: the photo is decoded once by the phone, and the flat page is made in the background while you take the next one.
+- Digitisation: the scanner also finds a page whose edge is only a faint shadow on a white desk (it compares the strips on both sides of each edge), and the photo check keeps the outline the live view found when its own search does a worse job, so the bottom of the page is no longer cut off. One jumpy frame no longer counts as a new sheet: the same sheet is not taken again.
 - Windows and Linux: TyLog keeps running in the background like on macOS. Closing the window hides it to the tray (Windows notification area; Linux trays such as Xfce's status tray), so sync, the vault watcher and AI processing go on; click the icon to bring the window back, or right-click it for Open TyLog and Quit TyLog. On Linux desktops with no tray (GNOME, Wayland), closing still quits. Linux now runs one copy per session: a second start brings the running window forward.
 - macOS: the menu bar icon is the TyLog app icon instead of the generic book.
 - macOS, Windows and Linux: Settings > General > **Start at login** starts TyLog at login hidden in the tray or menu bar, so sync and AI processing run without opening it (macOS login agent, Windows Run key, Linux XDG autostart).

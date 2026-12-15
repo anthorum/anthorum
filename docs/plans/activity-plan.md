@@ -3557,6 +3557,7 @@ Andre: phone scanning with paper detection and distortion correction, a B/W cont
 - [x] DS.10 PC watch reader (tylog-form-ocr PR 2), DS.12 send to openlabtwin (openlabtwin PR 6)
 - [ ] DS.11 import of the 113 photos, DS.13 accuracy table
 - [x] DS.19 page detection from colour edges and lines (white page on a white desk), live detection off the UI thread, no double capture (page signature), save returns at once and flattens in the background (P30: white desk and dark table right; repeat-capture and save-time fixes after the first P30 pass)
+- [x] DS.20 scanner round 2 (A24 and P30 on a white desk): strip test for faint page edges, still check falls back to the live outline, AutoCapture re-arms only after 4 mismatching frames and never on the sheet just taken, Flashlight button (FigCraft scan_capture light/dark)
 
 ## Family tree views: focus, left to right, years, filters (2026-12-14)
 

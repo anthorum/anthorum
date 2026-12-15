@@ -54,6 +54,8 @@ class _FakeCamera implements ScanCamera {
   @override
   Future<Uint8List> takePicture() async => _photo();
   @override
+  Future<bool> setTorch(bool on) async => true;
+  @override
   Future<void> dispose() => _frames.close();
 }
 
