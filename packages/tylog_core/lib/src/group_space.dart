@@ -27,6 +27,9 @@ const groupStatePath = '_system/group/state.json';
 const groupAppliedPath = '_system/group/applied.json';
 const groupConflictsPath = '_system/group/conflicts.json';
 
+/// This device's member id (`{"id": …}`); never sent.
+const groupMePath = '_system/group/me.json';
+
 /// Transports a member can use; a member may list several.
 const groupTransports = {'p2p', 'file', 'nextcloud', 'github'};
 
@@ -472,4 +475,198 @@ Future<String> _freeCopyPath(
         : '$stem (from $safe $n)$ext';
     if (!await storage.exists(candidate)) return candidate;
   }
+}
+
+/// Builds an invite: a `.tylogsync` with every file of the space as a new
+/// file, so a member who has nothing yet starts from the whole space.
+/// Changes nothing in [storage].
+Future<GroupBundle> buildGroupInvite(
+  VaultStorage storage, {
+  required String memberId,
+  required DateTime now,
+}) async {
+  final space = await readGroupSpace(storage);
+  if (space == null) throw StateError('Not a group space');
+  final at = now.toUtc().toIso8601String();
+  final copies = (await _readJson(storage, groupConflictsPath)).keys.toSet();
+  final archive = Archive();
+  final changes = <GroupChange>[];
+  final current = await _digests(storage);
+  for (final path in current.keys.toList()..sort()) {
+    if (copies.contains(path)) continue;
+    changes.add(
+      GroupChange(
+        path: path,
+        base: null,
+        digest: current[path],
+        author: memberId,
+        at: at,
+      ),
+    );
+    final bytes = await storage.readBytes(path);
+    archive.addFile(ArchiveFile('files/$path', bytes.length, bytes));
+  }
+  final manifest = {
+    'schema': 1,
+    'kind': 'tylogsync',
+    'space': space.id,
+    'name': space.name,
+    'invite': true,
+    'from': memberId,
+    'builtAt': at,
+    'changes': [for (final c in changes) c.toJson()],
+  };
+  final manifestBytes = utf8.encode(jsonEncode(manifest));
+  archive.addFile(
+    ArchiveFile('manifest.json', manifestBytes.length, manifestBytes),
+  );
+  return GroupBundle(
+    zip: Uint8List.fromList(ZipEncoder().encode(archive)),
+    changes: changes,
+  );
+}
+
+/// The space a `.tylogsync` belongs to, read from its manifest without
+/// applying it; null when [bytes] is not one.
+({String space, String name, String from, bool invite})? peekGroupBundle(
+  List<int> bytes,
+) {
+  try {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final file = archive.findFile('manifest.json');
+    if (file == null) return null;
+    final manifest = jsonDecode(utf8.decode(file.content as List<int>));
+    if (manifest is! Map || manifest['kind'] != 'tylogsync') return null;
+    final space = manifest['space'], from = manifest['from'];
+    if (space is! String || from is! String) return null;
+    final name = manifest['name'];
+    return (
+      space: space,
+      name: name is String && name.isNotEmpty ? name : space,
+      from: from,
+      invite: manifest['invite'] == true,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Joins a group space from an invite into the empty [storage] and adds
+/// [me] as a member (that change travels with the next bundle). Throws
+/// [FormatException] when [bundle] is not an invite.
+Future<GroupSpace> joinGroupSpace(
+  VaultStorage storage,
+  List<int> bundle, {
+  required GroupMember me,
+  required DateTime now,
+}) async {
+  final peek = peekGroupBundle(bundle);
+  if (peek == null || !peek.invite) {
+    throw const FormatException('Not an invite to a group space');
+  }
+  final archive = ZipDecoder().decodeBytes(bundle);
+  final record = archive.findFile('files/$groupSpacePath');
+  if (record == null) throw const FormatException('The invite has no record');
+  final Object? json;
+  try {
+    json = jsonDecode(utf8.decode(record.content as List<int>));
+  } on FormatException {
+    throw const FormatException('The invite has a broken record');
+  }
+  final space = GroupSpace.fromJson(json);
+  if (space == null || space.id != peek.space) {
+    throw const FormatException('The invite has a broken record');
+  }
+  if (await storage.exists(groupSpacePath)) {
+    throw StateError('Already a group space');
+  }
+  // The record exactly as sent, so its change applies as already here.
+  await storage.writeBytes(groupSpacePath, record.content as List<int>);
+  await _writeJson(storage, groupStatePath, <String, Object?>{});
+  await applyGroupBundle(storage, bundle, now: now);
+  await storage.writeText(groupMePath, '${jsonEncode({'id': me.id})}\n');
+  if (space.member(me.id) != null) return space;
+  final joined = GroupSpace(
+    id: space.id,
+    name: space.name,
+    members: [...space.members, me],
+  );
+  await storage.writeText(
+    groupSpacePath,
+    '${const JsonEncoder.withIndent('  ').convert(joined.toJson())}\n',
+  );
+  return joined;
+}
+
+/// This device's member id in the space, or null before one is set.
+Future<String?> readGroupMe(VaultStorage storage) async {
+  final id = (await _readJson(storage, groupMePath))['id'];
+  return id is String && _id.hasMatch(id) ? id : null;
+}
+
+Future<void> writeGroupMe(VaultStorage storage, String id) =>
+    storage.writeText(groupMePath, '${jsonEncode({'id': id})}\n');
+
+/// A member id from a display name: lowercase letters, digits and dashes.
+String groupMemberId(String name) {
+  const folds = {
+    'a': 'àáâãäå',
+    'c': 'ç',
+    'e': 'èéêë',
+    'i': 'ìíîï',
+    'n': 'ñ',
+    'o': 'òóôõöø',
+    'u': 'ùúûü',
+    'y': 'ýÿ',
+  };
+  var lower = name.toLowerCase();
+  folds.forEach((plain, marked) {
+    for (final ch in marked.split('')) {
+      lower = lower.replaceAll(ch, plain);
+    }
+  });
+  final id = lower
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  final short = id.length > 40 ? id.substring(0, 40) : id;
+  return short.isEmpty ? 'member' : short;
+}
+
+/// A keep-both copy and the file it sits beside.
+typedef GroupCopy = ({String copy, String of, String from});
+
+/// The keep-both copies waiting for a choice, by path.
+Future<List<GroupCopy>> groupCopies(VaultStorage storage) async {
+  final conflicts = await _readJson(storage, groupConflictsPath);
+  final result = <GroupCopy>[];
+  for (final entry in conflicts.entries) {
+    final value = entry.value;
+    if (value is! Map || !await storage.exists(entry.key)) continue;
+    result.add((
+      copy: entry.key,
+      of: value['of'] as String? ?? '',
+      from: value['from'] as String? ?? '',
+    ));
+  }
+  result.sort((a, b) => a.copy.compareTo(b.copy));
+  return result;
+}
+
+/// Settles a keep-both copy: [takeTheirs] writes its text over the file
+/// (an edit that travels with the next bundle), otherwise the copy goes.
+Future<void> resolveGroupCopy(
+  VaultStorage storage,
+  String copy, {
+  required bool takeTheirs,
+}) async {
+  final conflicts = await _readJson(storage, groupConflictsPath);
+  final entry = conflicts[copy];
+  if (entry is! Map) throw StateError('Not a kept copy: $copy');
+  final of = entry['of'];
+  if (takeTheirs && of is String && isSafeVaultPath(of)) {
+    await storage.writeBytes(of, await storage.readBytes(copy));
+  }
+  if (await storage.exists(copy)) await storage.delete(copy);
+  conflicts.remove(copy);
+  await _writeJson(storage, groupConflictsPath, conflicts);
 }

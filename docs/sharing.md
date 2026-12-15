@@ -133,6 +133,10 @@ A group space (GW.1) is a small vault that several people edit, for class group 
 - Applying: a file still at the change's base takes the new text (or is deleted); a file that already has the new text is only recorded; a file that changed here too keeps both: the incoming text is written as `<name> (from <member>).typ` beside it and listed in `_system/group/conflicts.json`, and that copy never travels back. A delete of a file edited here keeps the edit.
 - A bundle of another space is refused. Send each bundle to every member (relaying through a member is later work).
 
+An **invite** (`buildGroupInvite`, manifest `invite: true` and `name`) carries every file of the space as new; `joinGroupSpace` starts an empty vault from it (the record exactly as sent), adds the joiner as a member (that edit travels with their first bundle) and keeps their member id in `_system/group/me.json`, which never travels. `peekGroupBundle` reads a bundle's space, name and sender without applying it. `groupCopies` lists keep-both copies; `resolveGroupCopy` keeps yours (the copy goes) or takes theirs (its text replaces the file, an edit that travels next time).
+
+In the app (GW.1b): Vaults → **New group space** (name, your name) makes an app-storage vault with you as the first member. In a group space, **Shares** opens the group sheet: **Send changes** (count of pending changes, a `.tylogsync` to hand to the share sheet or save), **Invite** (the whole space as a file for a new member), the members with how each one syncs, and **Kept both** rows (tap: Keep mine or Take theirs). Vaults → **Open shared file** also reads a `.tylogsync`: changes go into the space they belong to; an invite to a space this device has not joined asks your name and opens it as a new vault. Code: `lib/group_spaces.dart`, `lib/app_mobile/group_flow.dart`, `lib/widgets/group_sheet.dart`.
+
 CLI: `tylog group-sync-build <space-dir> <member-id> <out.tylogsync>`, `tylog group-sync-open <file.tylogsync> <space-dir>`. Code: `packages/tylog_core/lib/src/group_space.dart`.
 
 ## Conflicts
