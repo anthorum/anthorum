@@ -10,6 +10,7 @@ manifest.json
 notes/**.typ     TyLog format v1 notes (spec/tylog-format-v1.md)
 assets/**        audio, images (anything)
 ontology.json    optional: the pack's domain ontology (docs/ontology/README.md)
+settings/ai.json optional: an AI setup, servers and task routing, never keys (docs/extension-packs.md)
 ```
 `manifest.json`: `{"schema":1, "id":"pt-pt-a2b1", "name":..., "version":"1.0.0",
 "files":[{"path":"notes/0001.typ","sha256":"<hex>"}, ...]}`.
@@ -25,6 +26,7 @@ The install record retains `unit`; old records default to `"tasks"`.
 - `notes/x` -> `projects/<id>/x`
 - `assets/x` -> `assets/modules/<id>/x`
 - `ontology.json` -> `_system/settings/ontology/<id>.json`
+- `settings/ai.json` -> merged into `_system/settings/ai.json`; replaced values kept in the record and restored at uninstall
 - record -> `_system/modules/<id>.json` (installed hashes)
 
 ## Tokens in notes (resolved at install)

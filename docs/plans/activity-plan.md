@@ -3717,3 +3717,17 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.5 Maestro persona flows, first L2/L3 run on the P30 `.profiletest`, findings in `docs/audits/personas/<date>/`
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
+
+## AI setups as packs (AIP) (2026-12-15)
+
+Andre (15:02): share AI settings as a package too, so mama and papa get the family tree plus settings that process their screenshots on Andre's unsloth machine; a modular library of settings. Plan: [2026-12-15-ai-setup-packs.md](2026-12-15-ai-setup-packs.md); decision openlabtwin 0059.
+
+- [x] AIP.1 `settings/ai.json` piece in a `.tylogpack`: validated (no keys, tokens, logins or unknown fields), merged at install with each replaced value recorded, restored at uninstall unless changed by hand, upgrades take back the old version first (`packages/tylog_core/lib/src/ai_pack.dart`, `test/ai_pack_test.dart`)
+- [x] AIP.2 `tylog ai-pack` cuts servers and tasks from a vault's AI settings into a pack (`test/ai_pack_cli_test.dart`)
+- [x] AIP.3 app install: an AI setup's date picker names its servers; snack says AI settings updated
+- [ ] AIP.4 Settings > AI: "Share as setup…" sheet (pick servers and tasks) and the installed setups listed there; FigCraft frames light/dark
+- [ ] AIP.5 owner: per live share "Process their screenshots on my AI", `/tylog-drop/<share-id>` on the owner's device, recipient check, size/type caps
+- [ ] AIP.6 screenshots worker reads `_system/drops/`, writes results to `_system/drops-out/`, served back with share updates
+- [ ] AIP.7 recipient: `screenshots.via: "share:<id>"`, phone sends new screenshots on Wi-Fi and imports finished notes
+- [ ] AIP.8 device check: parent Android + Andre's PC, one screenshot end to end
+

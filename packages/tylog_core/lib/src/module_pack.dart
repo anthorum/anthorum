@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import 'ai_pack.dart';
 import 'extension_settings.dart'
     show extensionEnabled, optionalBuiltInExtensions, writeExtensionChoice;
 import 'ontology.dart' show ontologyDir;
@@ -30,6 +31,7 @@ class ModulePack {
     this.commands,
     this.requiresBuiltin = const [],
     this.requiresApp,
+    this.aiSettings,
   });
 
   final String id;
@@ -52,6 +54,11 @@ class ModulePack {
   /// Lowest app version the pack needs (`requires.app`, e.g. `>=0.41.0`),
   /// shown before install. Not enforced yet.
   final String? requiresApp;
+
+  /// The pack's piece of AI settings (`settings/ai.json`, ai_pack.dart),
+  /// validated; merged into `_system/settings/ai.json` at install, never
+  /// installed as a file. Null when the pack has none.
+  final Map<String, Object?>? aiSettings;
 
   static final _idPattern = RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$');
 
@@ -87,7 +94,8 @@ class ModulePack {
       if (!isSafeVaultPath(path) ||
           !(path.startsWith('notes/') ||
               path.startsWith('assets/') ||
-              path == 'ontology.json')) {
+              path == 'ontology.json' ||
+              path == aiSettingsPiecePath)) {
         throw FormatException('Unsafe or unsupported pack path: $path');
       }
       final bytes = archive[path];
@@ -138,6 +146,9 @@ class ModulePack {
       commands: commands == null ? null : List<Object?>.from(commands as List),
       requiresBuiltin: builtin,
       requiresApp: requiresApp,
+      aiSettings: files.containsKey(aiSettingsPiecePath)
+          ? validateAiSettingsPiece(_json(files[aiSettingsPiecePath]!))
+          : null,
     );
   }
 
@@ -165,6 +176,16 @@ class ModulePack {
       },
     );
     return Uint8List.fromList(utf8.encode(text));
+  }
+}
+
+Object? _json(Uint8List bytes) {
+  try {
+    return jsonDecode(utf8.decode(bytes));
+  } on FormatException catch (e) {
+    throw FormatException(
+      '$aiSettingsPiecePath is not valid JSON: ${e.message}',
+    );
   }
 }
 
@@ -265,7 +286,8 @@ Future<ModuleInstallResult> installModule(
   final installed = <String, String>{};
   final written = <String>[];
   final skipped = <String>[];
-  final targets = pack.files.keys.map(pack.targetOf).toSet();
+  final packFiles = pack.files.keys.where((p) => p != aiSettingsPiecePath);
+  final targets = packFiles.map(pack.targetOf).toSet();
   for (final entry in owned.entries) {
     if (targets.contains(entry.key) || !await storage.exists(entry.key)) {
       continue;
@@ -277,7 +299,7 @@ Future<ModuleInstallResult> installModule(
       skipped.add(entry.key);
     }
   }
-  for (final packPath in pack.files.keys) {
+  for (final packPath in packFiles) {
     final target = pack.targetOf(packPath);
     final bytes = pack.render(packPath, start);
     final digest = sha256.convert(bytes).toString();
@@ -304,10 +326,23 @@ Future<ModuleInstallResult> installModule(
     for (final builtin in pack.requiresBuiltin)
       if (!await extensionEnabled(storage, builtin)) builtin,
   }.toList();
+  // AI settings: an upgrade first takes back what the older version set.
+  final earlierAi = _aiChanges(record);
+  final aiChanges = pack.aiSettings == null && earlierAi.isEmpty
+      ? const <AiPieceChange>[]
+      : await installAiSettingsPiece(
+          storage,
+          pack.id,
+          pack.aiSettings ?? const {},
+          earlier: earlierAi,
+        );
   await storage.writeText(
     moduleRecordPath(pack.id),
     jsonEncode({
       ...record,
+      'aiSettings': aiChanges.isEmpty
+          ? null
+          : [for (final c in aiChanges) c.toJson()],
       'updateAvailableVersion': null,
       if (github != null)
         'source': {...?(record['source'] as Map?), 'github': github},
@@ -338,6 +373,14 @@ Future<ModuleInstallResult> uninstallModule(
   final released = await _requiredBuiltins(storage, id, 'turnedOn');
   final written = <String>[];
   final skipped = <String>[];
+  final recordPath = moduleRecordPath(id);
+  if (await storage.exists(recordPath)) {
+    final changes = _aiChanges(jsonDecode(await storage.readText(recordPath)));
+    final kept = await uninstallAiSettingsPiece(storage, id, changes);
+    if (changes.isNotEmpty) {
+      (kept.isEmpty ? written : skipped).add(aiSettingsFile);
+    }
+  }
   for (final entry in owned.entries) {
     if (!await storage.exists(entry.key)) continue;
     if (await storage.hash(entry.key) == entry.value) {
@@ -406,6 +449,12 @@ Future<ModuleInstallResult> uninstallModule(
   }
   return ModuleInstallResult(written: written, skipped: skipped);
 }
+
+List<AiPieceChange> _aiChanges(Object? record) => [
+  if (record is Map && record['aiSettings'] is List)
+    for (final c in record['aiSettings'] as List)
+      ?AiPieceChange.fromJson(c),
+];
 
 /// Built-ins in pack [id]'s record: `turnedOn` (what its install switched
 /// on) or `requires` (what it needs).
