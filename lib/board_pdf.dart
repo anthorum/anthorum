@@ -13,10 +13,13 @@ Future<Uint8List> boardPdfBytes(
     required String source,
     required Map<String, Uint8List> files,
     String paper,
-})? compile,
+  })?
+  compile,
+  String? fit,
 }) => (compile ?? compileSourcePdf)(
   source: boardTypstSource(
     boardDiagramData(board, titleOf: titleOf, bodyOf: bodyOf),
+    fit: fit,
   ),
   files: files,
 );

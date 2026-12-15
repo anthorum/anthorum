@@ -3662,3 +3662,14 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 - [ ] CX.7 registry repo `tylog-extensions`, `index.json`, Browse and detail screens (frames `extensions_browse`, `extension_detail`)
 - [ ] CX.8 developer guideline (plan section 7)
 - [ ] CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
+
+## Search recents and board print layouts (2026-12-15)
+
+User (Mac, 11:32): an empty Search started with every item A-Z, no recent notes; the family tree's Print only opened the macOS share sheet (no Save to file, no Telegram), and big trees printed as several pages, no one-pager.
+
+- [x] SR.1 empty Search lists recently opened notes first (newest first, "Recent · <kind>"), the rest after; a recent note outside the capped browse list is looked up by path (`test/knowledge_screen_test.dart`)
+- [x] BP.1 tylog-diagram `fit: "a4" | "a3" | "poster"`: the whole board on one page (`packages/tylog_core/test/board_source_test.dart`)
+- [x] BP.2 Print asks for the layout (`BoardPrintSheet`, frame `board_print_sheet` light/dark); desktop saves with a save dialog, then Share on the snack (macOS/Windows); phones keep the share sheet
+- [x] SR.2 (user 11:52 "takes too long") measured on the Mac vault's search cache (13,965 notes, 16 MB gzip): one-letter queries 3-14 s (`a` 13.7 s), load 1.8 s, save 2.0 s. Fix: text hits walk the note's own terms when the prefix matches many words (`a` 0.2 s, results identical on 17 queries); the worker answers before flushing the cache; desktop keeps the index 10 min (phones 60 s)
+- [ ] BP.3 Mac check: Print > One page, A4 on the real family tree, Save, then Share to Telegram
+
