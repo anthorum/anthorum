@@ -830,7 +830,7 @@ class TylogLanguageServer {
         'range': _range(source, link.targetStart, link.targetEnd),
         'severity': ambiguous ? 3 : 2, // Information : Warning
         'source': 'tylog',
-        'code': ambiguous ? 'ambiguous-link' : 'dead-link',
+        'code': ambiguous ? 'ambiguous-link' : 'broken-link',
         'message': ambiguous
             ? '"${link.target}" matches ${resolved.candidates.length} notes: '
                   '${resolved.candidates.join(', ')}'

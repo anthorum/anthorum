@@ -20,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- One list of problem names for the app, the CLI and the editor: the health report names every problem in plain words, and `tylog lsp` reports dead links with the same `broken-link` code as the Problems screen.
 - Windows and Linux: TyLog keeps running in the background like on macOS. Closing the window hides it to the tray (Windows notification area; Linux trays such as Xfce's status tray), so sync, the vault watcher and AI processing go on; click the icon to bring the window back, or right-click it for Open TyLog and Quit TyLog. On Linux desktops with no tray (GNOME, Wayland), closing still quits. Linux now runs one copy per session: a second start brings the running window forward.
 - macOS: the menu bar icon is the TyLog app icon instead of the generic book.
 - macOS, Windows and Linux: Settings > General > **Start at login** starts TyLog at login hidden in the tray or menu bar, so sync and AI processing run without opening it (macOS login agent, Windows Run key, Linux XDG autostart).

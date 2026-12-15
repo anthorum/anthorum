@@ -14,7 +14,7 @@
       },
       "severity": 2,
       "source": "tylog",
-      "code": "dead-link",
+      "code": "broken-link",
       "message": "No note \"STAGE LIGHTING\" in this vault"
     },
     {
@@ -30,7 +30,7 @@
       },
       "severity": 2,
       "source": "tylog",
-      "code": "dead-link",
+      "code": "broken-link",
       "message": "No note \"Nowhere Yet\" in this vault"
     }
   ]

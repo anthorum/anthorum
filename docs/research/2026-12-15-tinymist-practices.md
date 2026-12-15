@@ -34,7 +34,7 @@ covers the basics), the debugger (DAP), the Typst test runner, hook scripts.
 ## Steps
 
 - [x] LSP.15 heal fixes as quick fixes (code actions) in `tylog lsp` (6, 5)
-- [ ] LSP.15b one problem-code catalogue for CLI, app and editor
+- [x] LSP.15b one problem-code catalogue for CLI, app and editor: `problemTitles` in `tylog_core` (`problem_codes.dart`); the app's health texts read it, `tylog lsp` uses `broken-link` like the index; `problem_codes_test.dart` fails on an unlisted code
 - [x] LSP.16 `--syntax-only` for `tylog lsp`
 - [ ] LSP.16b battery mode for the app's checks (2)
 - [x] LSP.17 fixture snapshot tests for the language server and a sample vault (7): `spec/fixtures/lsp/` (made-up vault, `cases.jsonl`, `snapshots/`), replayed by `lsp_fixtures_test.dart`
