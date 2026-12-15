@@ -566,7 +566,16 @@ Future<VaultIndex> scanVaultStorage(
     final donorHash = donatedNote?.contentHash == null
         ? null
         : knownHashes[relative] ?? await timedHash(relative);
-    final donated = donorHash != null && donorHash == donatedNote!.contentHash;
+    // A peer's *failed* inspection says nothing about these bytes: its engine
+    // may have been stopped or too old. Adopting it skipped the retry below on
+    // every scan, so one bad pass on one device marked valid notes as legacy
+    // on all of them for good. Inspect it here instead; once this device has
+    // its own failed entry, the per-scan retry cap applies as usual.
+    final donated =
+        donorHash != null &&
+        donorHash == donatedNote!.contentHash &&
+        !(activeInspector != null &&
+            donatedNote.metadataSource == 'fallback-inspected');
     final cachedIndex = donated ? donor : previous;
     final cached = cachedIndex?.notesByPath[relative];
     // [stale] carries the paths this process just wrote. SAF reports mtime at
@@ -957,6 +966,8 @@ const _noteRoots = [
   'projects/',
   'articles/',
   'screenshots/',
+  // Event notes made from calendar classes (calendar_feeds.dart).
+  'events/',
   // Digitisation's notes (scan_archive.dart).
   'scans/',
   'collections/',

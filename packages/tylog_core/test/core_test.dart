@@ -394,6 +394,46 @@ void main() {
     );
   });
 
+  test('a peer\'s failed inspection is not adopted as this device\'s', () async {
+    final root = await Directory.systemTemp.createTemp('tylog_core_donor_fail_');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = LocalVaultStorage(root);
+    await storage.writeText(
+      'notes/a.typ',
+      '#show: tylog.note.with(id: "a", title: "A")',
+    );
+    final peer = await scanVaultStorage(storage, inspector: _FailingInspector());
+    expect(peer.notes.single.metadataSource, 'fallback-inspected');
+
+    final healthy = _SourceInspector();
+    final index = await scanVaultStorage(
+      storage,
+      inspector: healthy,
+      donor: peer,
+    );
+
+    expect(healthy.calls, 1);
+    expect(index.notes.single.metadataSource, 'typst-query');
+    expect(index.problems.where((p) => p.code == 'metadata-fallback'), isEmpty);
+  });
+
+  test('a link to a calendar event note resolves', () async {
+    final root = await Directory.systemTemp.createTemp('tylog_core_events_');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = LocalVaultStorage(root);
+    await storage.writeText(
+      'events/2026/11/e1.typ',
+      '#show: tylog.note.with(id: "e1", title: "Class", kind: "event")',
+    );
+    await storage.writeText(
+      'daily/2026/11/2026-11-30.typ',
+      '#show: tylog.note.with(id: "2026-11-30", title: "Day")\n'
+          '#tylog.ref-note("e1")[Class]',
+    );
+    final index = await scanVaultStorage(storage, inspector: _SourceInspector());
+    expect(index.problems.where((p) => p.code == 'broken-link'), isEmpty);
+  });
+
   test(
     'but only a few per scan, so a broken vault cannot pin the CPU',
     () async {

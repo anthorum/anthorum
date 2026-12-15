@@ -33,6 +33,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Library > Problems: a year or a month alone (`1863`, `1863-05`) is accepted as a date, so family pages with only a birth year are no longer reported.
+- Library > Problems: notes another device failed to read are read again on this one, instead of staying "legacy parsing" on every device.
+- Notes made from calendar classes (`events/`) are indexed and synced: links to them open and are no longer reported as broken.
+- Self-healing no longer "fixes" a link that is already exact when two pages share one id.
 - Digitisation: the text notes of scans and collections (`scans/`, `collections/`) were left out of the index and of sync. They now show in Library and search, and sync with the photos and records. New ones also carry the TyLog import they need to render.
 - Digitisation: Check page (after a scan or Import photos) could fail before it showed the page or its black-and-white view. Both work again.
 - Search was slow while typing: the first letter matched thousands of words and the query took 9 to 14 seconds on a 14,000-note vault, holding up every later keystroke. It now takes 0.1 to 0.2 s with the same results. After the index changes, the answer no longer waits for the 16 MB search cache to be written (about 2 s), and desktops keep the search index in memory for 10 minutes instead of reloading it after one idle minute.
