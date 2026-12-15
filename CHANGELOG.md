@@ -3,17 +3,22 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.39.0+216
 
 ### Added
 
 - Android updates itself from GitHub releases. About once a day (and in Settings > About > Check for updates) TyLog looks for a newer release; "Install" downloads the APK, checks it against the release's SHA-256 and that it is TyLog signed with the same key, then Android shows its own install prompt (the first time it asks to allow installs from TyLog). Android never lets a sideloaded app update without that one tap. Turn the daily check off with Settings > About > Update automatically. Debug and `.profiletest` builds never offer it. Releases now publish `tylog-android.apk.sha256`.
 - News desk (Settings > Extensions > Built in, off by default): decide a news bot's drafts in TyLog. More > News desk opens its news items (By status board, To decide, All), More > Channels every channel the bot found (To review, By status, Sources, Monitored, Archive, Trial, By platform). Records a bot keeps are read-only; a record's peek has Publish, Queue, Skip, Duplicate and Error (typo, wrong place, other) for a draft, and status and roles (source, monitor, archive, competitor) for a channel. Each choice goes to the bot's outbox in the vault and shows "Waiting for the bot" until the bot applies it. Publish puts the draft in the bot's queue unless "Publish posts at once" is on.
+- Family tree views: a slim toolbar on a family tree board switches between oldest at the top or on the left, and Years (couples at their birth year, with a ruler). Long-press a person for "Focus here" (their ancestors and descendants, with generation steppers) or "How are we related to …?" (the steps between two people, everyone else faded). Filters fade people by side of the family, surname (male and female forms count as one), unsure entries and birth years. These views are drawn from the vault and never saved over the board.
 
 ### Changed
 
 - The "Update available" dialog is one framed dialog on every platform (Later, then Install or Update & restart); the release notes are shown in it.
 - Linked references (and a paper's "Thoughts elsewhere") under a page start collapsed, showing only the header and count, so the page's own content keeps the screen. Tap the header to open them; the choice holds for the rest of the session. The references sheets you open yourself (the daily dock's References, an entity's Mentioned chip) still open expanded.
+
+### Fixed
+
+- Search shows one loading bar under the filter chips while a query runs, not a second one above the keyboard.
 
 ## 0.38.9+215
 
