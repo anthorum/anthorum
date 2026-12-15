@@ -120,6 +120,12 @@ extension _ShareFlow on _HomeScreenState {
       _queueCloudSync();
       if (!mounted || vault != buildVault) return;
       await _openAttachment(built.path, asPaper: false);
+      if (finalBuild) {
+        final warning = citeCheckMessage(
+          await checkProjectCitations(buildVault.storage, project),
+        );
+        if (warning != null && mounted) showSnack(context, warning);
+      }
     } catch (error) {
       if (mounted) unawaited(_showTypstHelp(error: error.toString()));
     }

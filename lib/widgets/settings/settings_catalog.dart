@@ -158,7 +158,11 @@ Widget _extensions(
   SettingsSheet s, {
   ValueChanged<String>? onPaperChanged,
   ValueChanged<ThemeMode>? onThemeChanged,
-}) => ExtensionsPage(workspace: s.workspace, onUpdateModule: s.onUpdateModule);
+}) => ExtensionsPage(
+  workspace: s.workspace,
+  onUpdateModule: s.onUpdateModule,
+  onInstallPack: s.onInstallPack,
+);
 Widget _about(
   SettingsSheet s, {
   ValueChanged<String>? onPaperChanged,

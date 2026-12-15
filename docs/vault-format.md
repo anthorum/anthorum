@@ -384,6 +384,30 @@ links, notes, or decisions.
 `[{"root":"projects/thesis","main":"thesis/main.typ"}]` (`root` is
 vault-relative, `main` is relative to root).
 
+Each entry is one **Document**, a thing handed in (DV.1). Optional keys:
+`name` (display name), `style` (citation style: a Typst built-in such as
+`apa`, which is APA 7, or a `.csl` path beside the main file), `bibliography`
+(beside the main file; default `references.bib`), `template` (the
+`templates/<name>` folder it came from) and `deadline` (`YYYY-MM-DD`). A root
+may have several entries. The build passes `style` and `bibliography` as
+`--input style=…` / `--input bibliography=…`, so a template reads
+`sys.inputs.at("style", default: "apa")` instead of hard-coding it.
+
+### Templates
+
+`templates/<name>/` holds one document template (IADE in `templates/iade/`),
+outside the note roots. `template.json`: `name`, `main` (file relative to the
+folder), optional `description`, `style`, `bibliography`. New document copies
+the folder (without `template.json`) to `projects/<slug>/` and adds a
+Document entry. An extension pack ships its templates the same way, as
+`templates/<pack id>/`, installed and removed with the pack. Code:
+`packages/tylog_core/lib/src/document_templates.dart`.
+
+A Final build checks citations: every `@key` or `#cite(<key>)` in the
+project's `.typ` files (labels the files define, comments and raw text left
+out) against the BibTeX keys of the Document's bibliography; missing keys
+show after the build (`checkProjectCitations`, `lib/thesis/project_build.dart`).
+
 Inside a root, a `.typ` file with a TyLog header is a normal note (paper pages
 are). A `.typ` file without a header is a project file: indexed with an id from
 its relative path, title from its first `= heading` or the file stem, kind
@@ -427,6 +451,6 @@ a side effect of creating an article.
 
 ## Bot vault handoff
 
-A bot vault is a separate directory mounted by TyLog, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). TyLog mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a).
+A bot vault is a separate directory mounted by TyLog, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). TyLog mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a). Workers that write owned records into the main vault and read decisions from `_system/outbox/<owner>/` follow [modules/WORKERS.md](modules/WORKERS.md).
 
 Records written over MCP live in `notes/records/<kind>/` and carry an `owner` property. Only that owner may change them.

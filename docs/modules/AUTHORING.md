@@ -3,7 +3,8 @@
 A practical guide for building a `.tylogpack` (a data-only zip; nothing in a
 pack executes). Based on `PACK-SPEC.md`, `manifest.schema.json`, the example
 pack [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt), and
-`packages/tylog_core/lib/src/module_pack.dart`.
+`packages/tylog_core/lib/src/module_pack.dart`. Which kind of extension to
+write (data pack, pack + built-in, pack + worker): [README.md](README.md).
 
 ## What a pack is
 
@@ -275,7 +276,9 @@ Files land in the synced vault prefixes listed above.
 ## Publishing
 
 Attach the `.tylogpack` to a GitHub release. Readers install it from the
-downloaded file via Settings > Modules > Install from file. The worked example
+downloaded file via Settings > Modules > Install from file. To appear in
+Settings > Extensions > Browse, add one `pack` entry to `registry/index.json`
+with a pull request (docs/extension-packs.md > Registry and Browse). The worked example
 with full tooling lives at [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt).
 
 ## Common mistakes
