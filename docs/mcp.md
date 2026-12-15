@@ -125,6 +125,8 @@ The server's `initialize` instructions ask agents to call `recall` before workin
 
 Arguments: `kind`, `id`, `title`, `properties`, and `owner` are required. `body` is optional and defaults to an empty string. The record path is `notes/records/<kind>/<id>.typ`.
 
+A worker (a bot that owns records and reads decisions from the outbox) follows [modules/WORKERS.md](modules/WORKERS.md).
+
 The tool creates the record when the path does not exist. To update a record, its `owner` property must equal the supplied `owner`; user notes are never updated. Existing properties not sent in `properties` are kept, sent keys replace their old values, and the body is replaced.
 
 `kind` and `id` must each be 1–80 lowercase letters, digits, dots, underscores, or hyphens, beginning with a lowercase letter or digit. `title` and `owner` must be non-empty and contain no control characters. Property names must start with a lowercase letter and contain at most 64 lowercase letters, digits, or underscores. Property values must be strings or lists of strings without control characters. `body` must be a string without NUL. The id must not already belong to another scanned note. Each successful write adds a create or update line to `_system/decisions/mcp.jsonl`.

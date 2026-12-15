@@ -3,7 +3,8 @@
 A practical guide for building a `.tylogpack` (a data-only zip; nothing in a
 pack executes). Based on `PACK-SPEC.md`, `manifest.schema.json`, the example
 pack [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt), and
-`packages/tylog_core/lib/src/module_pack.dart`.
+`packages/tylog_core/lib/src/module_pack.dart`. Which kind of extension to
+write (data pack, pack + built-in, pack + worker): [README.md](README.md).
 
 ## What a pack is
 

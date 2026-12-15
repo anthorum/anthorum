@@ -5,7 +5,8 @@ contracts. A module pack is an installable, versioned bundle of notes and
 assets. A mount exposes files from a local directory or GitHub repository
 under `ext/<id>/`. Neither is executable code. Runtime behavior and supported
 fields are defined by the app; unknown module record fields should be
-preserved when editing a record.
+preserved when editing a record. Start at [modules/README.md](modules/README.md)
+(Writing a TyLog extension) for which kind of extension to write.
 
 ## First-party extensions
 

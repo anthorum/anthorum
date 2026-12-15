@@ -2798,7 +2798,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// News desk extension: the kind's database, with its saved views the
-  /// first time (docs/plans/2026-12-14-news-desk/contract.md).
+  /// first time (docs/modules/workers/news-desk.md).
   Future<void> _openNewsDesk(String kind) async {
     final v = vault;
     if (v == null) return;
