@@ -44,6 +44,8 @@ alternatives/w68_review_dark.json	missing
 alternatives/w68_review_light.json	missing
 alternatives/w68_today_dark.json	missing
 alternatives/w68_today_light.json	missing
+board_print_sheet_dark.json	missing
+board_print_sheet_light.json	missing
 calendar_editor_dark.json	missing
 calendar_editor_light.json	missing
 channel_peek_dark.json	unstamped
