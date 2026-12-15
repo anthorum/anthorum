@@ -17,7 +17,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Digitisation: the text notes of scans and collections (`scans/`, `collections/`) now sync with the photos and records, so scans turn up in search on every device.
+- Digitisation: the text notes of scans and collections (`scans/`, `collections/`) were left out of the index and of sync. They now show in Library and search, and sync with the photos and records. New ones also carry the TyLog import they need to render.
 - Search was slow while typing: the first letter matched thousands of words and the query took 9 to 14 seconds on a 14,000-note vault, holding up every later keystroke. It now takes 0.1 to 0.2 s with the same results. After the index changes, the answer no longer waits for the 16 MB search cache to be written (about 2 s), and desktops keep the search index in memory for 10 minutes instead of reloading it after one idle minute.
 - Search: an empty search lists recently opened notes first again, marked "Recent", instead of starting with every item in alphabetical order.
 

@@ -83,6 +83,27 @@ void main() {
     expect((await archive.scans(c.id)).single.id, scan.id);
   });
 
+  test('scan and collection notes are indexed and can compile', () async {
+    final c = await archive.createCollection('IADE loan forms');
+    final scan = await archive.addScan(c, original: original, page: page);
+    final index = await scanVaultStorage(storage);
+    expect({for (final note in index.notes) note.path: note.kind}, {
+      scanCollectionNotePath(c.id): 'collection',
+      scanNotePath(c.id, scan.id): 'scan',
+    });
+    for (final note in index.notes) {
+      expect(
+        await storage.readText(note.path),
+        startsWith('#import "/_system/tylog.typ" as tylog'),
+      );
+    }
+    final report = await validatePkmsStorage(storage, index);
+    expect(
+      report.problems.where((p) => p.code == 'extension-note-kind'),
+      isEmpty,
+    );
+  });
+
   test('a reading moves new to read; review, skip and send', () async {
     final c = await archive.createCollection('IADE loan forms');
     final scan = await archive.addScan(c, original: original, page: page);
