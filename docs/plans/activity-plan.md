@@ -3530,6 +3530,8 @@ Andre: "lets improve our logo in figcraft + add a note about name, meanings." Th
 - [x] LG.4 brand note `docs/brand/name-and-logo.md`: name meaning, tagline, logo and muses, drawing rules, names rejected, Hermes stays internal
 - [x] LG.5 frames built in the live FigCraft document on the Mac (2026-12-14, `build.py screen`, 0 failures; saved copy on the Mac), vault work log written
 - [ ] LG.6 phone check after the next build: launcher icon, themed icon, round mask
+- [x] LG.7 variant matrix (2026-12-15, Andre: legs running right to left, kneed legs, hollow head, bigger gap): frames `logo_legs_matrix_{light,dark}` (Alternatives 40/41), 8 variants A1-D2, head at the exact centre; shipped icon unchanged
+- [ ] LG.8 Andre picks a variant (or keeps Three muses); then redraw `app_icon_*` and re-run `app_icon.py`
 
 ## Notes from other tools show up live (2026-12-14)
 
