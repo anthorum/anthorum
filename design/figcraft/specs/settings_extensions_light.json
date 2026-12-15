@@ -23,18 +23,8 @@
    "c": [
     {
      "t": "section",
-     "v": "Packs",
+     "v": "Installed",
      "divider": false
-    },
-    {
-     "t": "tile",
-     "lead": "school_outlined",
-     "title": "Meu portugu\u00eas",
-     "sub": "Version 1 \u00b7 personal"
-    },
-    {
-     "t": "section",
-     "v": "Built in"
     },
     {
      "t": "tile",
@@ -126,6 +116,12 @@
        "on": false
       }
      ]
+    },
+    {
+     "t": "tile",
+     "lead": "school_outlined",
+     "title": "Meu portugu\u00eas",
+     "sub": "Version 1 \u00b7 personal"
     },
     {
      "t": "tile",

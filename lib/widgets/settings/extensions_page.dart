@@ -515,46 +515,11 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         return SettingsPage(
           title: 'Extensions',
           children: [
+            // One Installed list (CX.5): first-party extensions as
+            // switches, then every pack, so nothing is split by origin.
             AppSection(
-              title: 'Packs',
+              title: 'Installed',
               divider: false,
-              children: [
-                if (_modules.isEmpty)
-                  const AppTile(
-                    icon: Icons.school_outlined,
-                    title: 'No packs installed',
-                    enabled: false,
-                  ),
-                // Every installed pack: from GitHub, or made on this vault
-                // (Meu português has no GitHub source; EXT.1).
-                for (final module in _modules)
-                  AppTile(
-                    icon: Icons.school_outlined,
-                    title: module.name,
-                    subtitle:
-                        'Version ${module.version} · ${module.github ?? 'personal'}'
-                        '${module.updateAvailableVersion == null ? '' : ' · ${module.updateAvailableVersion} available'}',
-                    // An icon, not a text button: a phone keeps the
-                    // pack's name readable.
-                    trailing:
-                        module.updateAvailableVersion != null &&
-                            widget.onUpdateModule != null
-                        ? IconButton(
-                            tooltip:
-                                'Update to ${module.updateAvailableVersion}',
-                            icon: const Icon(Icons.system_update_alt),
-                            onPressed: _busy
-                                ? null
-                                : () => _run(
-                                    () => widget.onUpdateModule!(module),
-                                  ),
-                          )
-                        : null,
-                  ),
-              ],
-            ),
-            AppSection(
-              title: 'Built in',
               children: [
                 // Every first-party extension, off in a new vault (CX.2).
                 for (final MapEntry(key: id, value: name)
@@ -595,6 +560,32 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                             );
                             if (mounted) setState(() => _publishNow = value);
                           }),
+                  ),
+                // Every installed pack: from GitHub, or made on this vault
+                // (Meu português has no GitHub source; EXT.1).
+                for (final module in _modules)
+                  AppTile(
+                    icon: Icons.school_outlined,
+                    title: module.name,
+                    subtitle:
+                        'Version ${module.version} · ${module.github ?? 'personal'}'
+                        '${module.updateAvailableVersion == null ? '' : ' · ${module.updateAvailableVersion} available'}',
+                    // An icon, not a text button: a phone keeps the
+                    // pack's name readable.
+                    trailing:
+                        module.updateAvailableVersion != null &&
+                            widget.onUpdateModule != null
+                        ? IconButton(
+                            tooltip:
+                                'Update to ${module.updateAvailableVersion}',
+                            icon: const Icon(Icons.system_update_alt),
+                            onPressed: _busy
+                                ? null
+                                : () => _run(
+                                    () => widget.onUpdateModule!(module),
+                                  ),
+                          )
+                        : null,
                   ),
                 AppTile(
                   key: const ValueKey('extensions-short-commands'),

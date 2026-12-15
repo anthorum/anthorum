@@ -3666,7 +3666,7 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 - [x] CX.2 extension registry in `tylog_core` (seven ids), migration that turns on what a vault already uses
 - [x] CX.3 gate Library tabs, More entries, entity header actions, Settings groups, Today and Incoming cards, short commands per owner (frames for each changed screen)
 - [x] CX.4 OpenLabTwin leaks: Loans, Out now, lab refusals, equipment kind behind `olt`
-- [ ] CX.5 pack-backed built-ins (`requires.builtin`), first-party packs, one Installed list (frame `settings_extensions`)
+- [x] CX.5 pack-backed built-ins (`requires.builtin`), first-party packs, one Installed list (frame `settings_extensions`)
 - [ ] CX.6 first-run purpose picker; a share package can ask for an extension (frame `first_run_purpose`)
 - [ ] CX.7 registry repo `tylog-extensions`, `index.json`, Browse and detail screens (frames `extensions_browse`, `extension_detail`)
 - [ ] CX.8 developer guideline (plan section 7)

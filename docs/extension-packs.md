@@ -55,6 +55,16 @@ scripts, app code, or arbitrary vault paths. Upgrade and uninstall only replace
 or remove files that still match the prior installed bytes; user edits and
 unowned pre-existing files are kept.
 
+### Requires
+
+Optional `requires` names what the pack needs: `app` (a version range string,
+for example `">=0.41.0"`, shown to the user) and `builtin`, a list of
+first-party extension ids (`olt`, `scan`, `news`, `family`, `research`, `ai`,
+`dev`). An unknown id rejects the pack. Installing the pack switches those
+extensions on; uninstalling the last pack that needs one switches it off
+again, unless the user had it on before. A family-tree share package, for
+example, declares `"requires": { "builtin": ["family"] }`.
+
 ### Short commands
 
 Optional `commands` declares the pack's slash commands (ADR 0005). Each entry
@@ -79,6 +89,9 @@ installed vault path to the SHA-256 digest of the installed bytes and is the
 ownership list used for safe upgrades and uninstall. This sample shows the
 record shape; `source.github` is present when a GitHub update source is set.
 The app may add update-check fields, and older records may omit newer fields.
+`turnedOn` lists the built-in extensions this install switched on, so
+uninstall turns off only those (and hands them to another installed pack that
+still requires them).
 
 ```json
 {
@@ -89,6 +102,8 @@ The app may add update-check fields, and older records may omit newer fields.
   "start": "2026-11-05",
   "source": { "github": "example/demo-lessons" },
   "commands": null,
+  "requires": { "builtin": ["family"] },
+  "turnedOn": ["family"],
   "files": {
     "projects/demo-lesson/lesson-1.typ": "<sha256 of installed bytes>",
     "assets/modules/demo-lesson/audio/lesson-1.mp3": "<sha256 of installed bytes>"
