@@ -3706,7 +3706,9 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [x] DV.3 style and bibliography passed to the build as `sys.inputs`; Final build checks citations (`checkCitations`, `checkProjectCitations`) and names missing keys
 - [x] DV.4 document page: More → Document (was Build PDF, same Research gate) opens `DocumentSheet`: deadline, days left, words, chapters in include order (loose `chapters/` files last), Inbox of daily lines tagged with the name or root folder, Build PDF inside; core `document_status.dart`; frame `document_sheet`
 - [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
-- [ ] GW.1 group space, every transport per member (P2P, offline `.tylogsync`, Nextcloud, GitHub), changes deduplicated by id, keep-both conflicts
+- [x] GW.1a group space core: `_system/group.json` (members, transports per member), agreed state, `.tylogsync` bundles, changes deduplicated by id, keep-both copies (`group_space.dart`, CLI `group-sync-build` / `group-sync-open`, docs/sharing.md → Group spaces)
+- [ ] GW.1b app: Vaults → New group space (name, members, their transports), mounted as `ext/<id>/`; Send changes / Open changes file; keep-both copies listed with Keep mine / Take theirs; FigCraft frames
+- [ ] GW.2 carriers: the same bundles over P2P (pairing code per member, any member relays), a shared Nextcloud folder and a GitHub repo
 - [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
 - [ ] RV.2 teaching course (owner, 2026-12-15: may teach a class next term): course project with private `prep/` and paperwork Documents (FUC, PUC, reports), `materials/` published by a share with GitHub delivery (students all have GitHub); guard `share: never` on prep notes and paperwork, shown in the share preview and left out
 - [ ] PG.1 graph Scope (vault / project / space); PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
