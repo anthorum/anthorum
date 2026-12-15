@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tylog/thesis/project_build.dart';
-import 'package:tylog_core/tylog_core.dart' show TypstProject;
+import 'package:tylog_core/tylog_core.dart' show LocalVaultStorage, TypstProject;
 
 import 'fixtures/typst_project.dart';
 
@@ -24,6 +24,35 @@ void main() {
     expect(projectFilePath(dir, '../x.typ'), isNull);
     expect(projectFilePath(dir, '/../../_system/tylog.typ'), isNull);
     expect(projectFilePath(dir, ''), isNull);
+  });
+
+  test('a Final build checks citations against the bibliography', () async {
+    final dir = await Directory.systemTemp.createTemp('cite-check');
+    addTearDown(() => dir.delete(recursive: true));
+    Future<void> write(String path, String text) async {
+      final file = File('${dir.path}/projects/thesis/thesis/$path');
+      await file.parent.create(recursive: true);
+      await file.writeAsString(text);
+    }
+
+    await write('main.typ', 'See @warburg1927.\n#include "chapters/one.typ"\n');
+    await write('chapters/one.typ', 'And @nobody2020, @fig:x.\n<fig:x>\n');
+    await write(
+      'references.bib',
+      '@book{warburg1927, title={Mnemosyne}}\n@book{spare2001, title={X}}\n',
+    );
+    final storage = LocalVaultStorage(dir);
+    final check = await checkProjectCitations(storage, project);
+    expect(check!.missing, ['nobody2020']);
+    expect(check.unused, ['spare2001']);
+    expect(citeCheckMessage(check), '1 citation has no entry: @nobody2020');
+    expect(
+      await checkProjectCitations(
+        storage,
+        const TypstProject(root: 'projects/none', main: 'main.typ'),
+      ),
+      isNull,
+    );
   });
 
   test('the fixture compiles; the final build drops draft notes', () async {
