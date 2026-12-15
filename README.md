@@ -82,6 +82,7 @@ TyLog is released under the [MIT License](LICENSE). `packages/typst_flutter` kee
 ## Documentation
 
 - [User handbook](USER_MANUAL.md)
+- [Using the Amadora news bot from TyLog](docs/news-bot-guide.md)
 - [TyLog ecosystem and CLI](docs/tylog-ecosystem.md)
 - [TyLog Format v1](spec/tylog-format-v1.md)
 - [Typst package](typst/tylog/README.md)

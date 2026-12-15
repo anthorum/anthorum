@@ -3572,8 +3572,10 @@ Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot:
 - [x] ND.2 tylog_core news_desk (outbox writer/reader, waiting state, saved views), ontology classes news-item and channel
 - [x] ND.3 owner-locked records, peek decisions (news item, channel), More entries, Extensions switch + publish setting
 - [x] ND.4 frame specs news_peek and channel_peek, Extensions tile, frame tests (live FigCraft document on the Mac left)
-- [ ] ND.5 rclone: upload notes/records/channel and pull _system/outbox/amadora-news on the node (bot thread)
+- [x] ND.5 rclone: upload notes/records/channel and pull _system/outbox/amadora-news on the node (checked 2026-12-15: settings and upload timer on, 56 channel records in the vault; no decision has gone through yet)
 - [ ] ND.6 device check on the P30 `.profiletest` with the real vault once the bot writes channel records
+- [x] ND.7 user guide `docs/news-bot-guide.md`
+- [ ] ND.8 bot: act on the Monitor, Archive and Competitor ticks (today only Source and Disabled/Rejected change what it does)
 
 ## Android updates itself (2026-12-14)
 
