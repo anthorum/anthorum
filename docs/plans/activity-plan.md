@@ -3571,3 +3571,12 @@ Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot:
 - [ ] ND.5 rclone: upload notes/records/channel and pull _system/outbox/amadora-news on the node (bot thread)
 - [ ] ND.6 device check on the P30 `.profiletest` with the real vault once the bot writes channel records
 
+
+## Linux quarter-window rendering (2026-12-15)
+
+0.38.9 on MX Linux 25.3 (Xfce, xfwm4, X11, 96 dpi, 1920x1080, no scaling) still draws the UI in the bottom-left quarter: GTK allocates the view 1280x720 while Dart lays out about 640x360. Unchanged with Skia, `LIBGL_ALWAYS_SOFTWARE=1`, `GDK_SCALE=2` or a resize. Flutter 3.50's `fl_view.cc` sends allocation × `gtk_widget_get_scale_factor` as the window metrics, so the halving happens before or inside that call, not in TyLog's Dart code (no view-size overrides in `lib/`). No matching Flutter issue found.
+
+- [x] LQ.1 runner shows the window in `activate` (template order before 3.24); `TYLOG_SHOW_ON_FIRST_FRAME=1` keeps the old order for an A/B run
+- [x] LQ.2 `TYLOG_GTK` lines (allocation, scale, GdkWindow size, monitor, GDK_SCALE) from the runner and `TYLOG_STARTUP view-metrics` lines (physical size, dpr, display) from Dart
+- [x] LQ.3 `.github/workflows/linux.yml`: AppImage job reused by release.yml, and on a push touching `linux/` it also builds a stock `flutter create` app on Flutter 3.50.0 (artifact `flutter-stock-linux`)
+- [ ] LQ.4 lab node runs the stock app, then the test AppImage with and without `TYLOG_SHOW_ON_FIRST_FRAME=1`, and sends the TYLOG_GTK / view-metrics lines

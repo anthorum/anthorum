@@ -29,8 +29,54 @@ static void set_window_icon(GtkWindow* window) {
   }
 }
 
+// Prints what GTK gives the Flutter view (TYLOG_GTK lines on stdout), to set
+// against Dart's TYLOG_STARTUP view-metrics lines. MX Linux 25 / Xfce drew the
+// UI into the bottom-left quarter while GTK allocated the whole window.
+static void log_view_geometry(const char* reason, GtkWidget* view) {
+  static int left = 40;
+  if (left <= 0) return;
+  left--;
+  GtkAllocation allocation;
+  gtk_widget_get_allocation(view, &allocation);
+  GtkWidget* toplevel = gtk_widget_get_toplevel(view);
+  GdkWindow* gdk_window = gtk_widget_get_window(toplevel);
+  int window_width = -1, window_height = -1;
+  if (gdk_window != nullptr) {
+    window_width = gdk_window_get_width(gdk_window);
+    window_height = gdk_window_get_height(gdk_window);
+  }
+  GdkMonitor* monitor =
+      gdk_window != nullptr
+          ? gdk_display_get_monitor_at_window(gtk_widget_get_display(view),
+                                              gdk_window)
+          : nullptr;
+  GdkRectangle geometry = {0, 0, -1, -1};
+  int monitor_scale = -1;
+  if (monitor != nullptr) {
+    gdk_monitor_get_geometry(monitor, &geometry);
+    monitor_scale = gdk_monitor_get_scale_factor(monitor);
+  }
+  g_print(
+      "TYLOG_GTK %s view=%dx%d scale=%d window=%dx%d mapped=%d "
+      "monitor=%dx%d monitor_scale=%d GDK_SCALE=%s GDK_DPI_SCALE=%s\n",
+      reason, allocation.width, allocation.height,
+      gtk_widget_get_scale_factor(view), window_width, window_height,
+      gtk_widget_get_mapped(toplevel), geometry.width, geometry.height,
+      monitor_scale, g_getenv("GDK_SCALE"), g_getenv("GDK_DPI_SCALE"));
+  fflush(stdout);
+}
+
+static void size_allocate_cb(GtkWidget* view, GdkRectangle*, gpointer) {
+  log_view_geometry("size-allocate", view);
+}
+
+static void map_cb(GtkWidget* window, gpointer view) {
+  log_view_geometry("map", GTK_WIDGET(view));
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
+  log_view_geometry("first-frame", GTK_WIDGET(view));
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
@@ -88,12 +134,22 @@ static void my_application_activate(GApplication* application) {
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
-
-  // Show the window when Flutter renders.
-  // Requires the view to be realized so we can start rendering.
+  g_signal_connect(view, "size-allocate", G_CALLBACK(size_allocate_cb),
+                   nullptr);
+  g_signal_connect(window, "map", G_CALLBACK(map_cb), view);
   g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
                            self);
-  gtk_widget_realize(GTK_WIDGET(view));
+
+  // Show the window now, as Flutter's template did before 3.24, rather than
+  // realizing it hidden and showing it on the first frame: on MX Linux 25 /
+  // Xfce the hidden realize left Flutter drawing into the bottom-left quarter.
+  // TYLOG_SHOW_ON_FIRST_FRAME=1 restores the template's order to compare.
+  if (g_strcmp0(g_getenv("TYLOG_SHOW_ON_FIRST_FRAME"), "1") == 0) {
+    // Requires the view to be realized so we can start rendering.
+    gtk_widget_realize(GTK_WIDGET(view));
+  } else {
+    gtk_widget_show(GTK_WIDGET(window));
+  }
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
