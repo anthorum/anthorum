@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import 'page_detect.dart';
 import 'page_filter.dart';
 import 'page_geometry.dart';
 
@@ -39,14 +40,29 @@ Uint8List encodeJpeg(RgbaImage image, {int quality = 90}) => img.encodeJpg(
 /// Finds the page in a full-size photo; the whole frame when none is clear.
 /// The second value says whether a page was found.
 (Quad, bool) findPage(RgbaImage photo) {
-  final (gray, w, h, scale) = grayPreview(
+  final (small, scale) = smallFrame(
     photo.bytes,
     photo.width,
     photo.height,
+    longSide: detectionSide,
   );
-  final quad = detectPage(gray, w, h);
+  final quad = detectPage(
+    small.luma,
+    small.width,
+    small.height,
+    cb: small.cb,
+    cr: small.cr,
+  );
   if (quad == null) return (Quad.frame(photo.width, photo.height), false);
-  return (quad.scale(scale), true);
+  // Sharpen the corners on a 3x larger copy, then scale to the photo.
+  final (large, largeScale) = smallFrame(
+    photo.bytes,
+    photo.width,
+    photo.height,
+    longSide: detectionSide * 3,
+  );
+  final refined = refinePage(large, quad.scale(scale / largeScale));
+  return (refined.scale(largeScale), true);
 }
 
 /// The flat colour page inside [quad], its long side at most [maxSide] px.
@@ -95,10 +111,21 @@ class ScanResult {
 ScanResult processPhoto(Uint8List original, {Quad? quad}) {
   final photo = decodePhoto(original);
   final (detected, found) = quad == null ? findPage(photo) : (quad, true);
-  return ScanResult(
-    original: original,
-    page: encodeJpeg(flattenPage(photo, detected)),
-    quad: detected,
-    found: found,
-  );
+  return scanFromDecoded(original, photo, detected, found: found);
 }
+
+/// [processPhoto] for a photo already decoded (upright, as [original]
+/// shows): flatten and encode only. The phone decodes the photo once, on
+/// the platform, and reuses it here: decoding a 2160p JPEG in Dart took
+/// seconds on the P30.
+ScanResult scanFromDecoded(
+  Uint8List original,
+  RgbaImage photo,
+  Quad quad, {
+  bool found = true,
+}) => ScanResult(
+  original: original,
+  page: encodeJpeg(flattenPage(photo, quad)),
+  quad: quad,
+  found: found,
+);
