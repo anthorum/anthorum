@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'heal_detect.dart';
+import 'heal_record.dart';
 import 'models.dart';
 import 'scanner.dart';
 import 'preview_server.dart';
@@ -62,6 +64,9 @@ class TylogLanguageServer {
     'documentSymbolProvider': true,
     'workspaceSymbolProvider': true,
     'documentLinkProvider': {'resolveProvider': false},
+    'codeActionProvider': {
+      'codeActionKinds': ['quickfix'],
+    },
     'executeCommandProvider': {
       'commands': ['tylog.preview'],
     },
@@ -122,6 +127,8 @@ class TylogLanguageServer {
         return _documentSymbols(params);
       case 'textDocument/documentLink':
         return _documentLinks(params);
+      case 'textDocument/codeAction':
+        return _codeActions(params);
       case 'workspace/executeCommand':
         return _executeCommand(params);
       case 'workspace/symbol':
@@ -354,7 +361,9 @@ class TylogLanguageServer {
   List<Map<String, Object?>> _completion(Map<String, Object?> params) {
     final (path, source, offset) = _position(params);
     if (source == null) return const [];
-    final lineStart = source.lastIndexOf('\n', offset - 1) + 1;
+    final lineStart = (offset == 0
+        ? 0
+        : source.lastIndexOf('\n', offset - 1) + 1);
     final before = source.substring(lineStart, offset);
     final refOpen = RegExp(r'ref-note\(\s*"([^"]*)$').firstMatch(before);
     final wiki = RegExp(r'\[\[([^\]]*)$').firstMatch(before);
@@ -522,6 +531,154 @@ class TylogLanguageServer {
             'location': _location(note.path),
           },
     ];
+  }
+
+  // ---- self-healing as quick fixes ----------------------------------------
+
+  /// The vault's heal detectors (the same ones as `tylog heal` and the app's
+  /// Fix button) offered as quick fixes for the dead links in [range].
+  Future<List<Map<String, Object?>>> _codeActions(
+    Map<String, Object?> params,
+  ) async {
+    final path = _pathOf((params['textDocument'] as Map)['uri'] as String);
+    final source = path == null ? null : _sources[path];
+    if (path == null || source == null) return const [];
+    final range = params['range'] as Map;
+    final from = _offset(
+      source,
+      (range['start'] as Map)['line'] as int,
+      (range['start'] as Map)['character'] as int,
+    );
+    final to = _offset(
+      source,
+      (range['end'] as Map)['line'] as int,
+      (range['end'] as Map)['character'] as int,
+    );
+    final broken = [
+      for (final link in _links[path] ?? const <_Link>[])
+        if (link.end >= from && link.start <= to)
+          if (_resolve.resolve(link.target)
+              case LinkResolution(status: final status)
+              when status != LinkResolutionStatus.resolved &&
+                  !link.target.contains('://') &&
+                  !link.target.startsWith('olt-'))
+            (link, status),
+    ];
+    if (broken.isEmpty) return const [];
+    final index = VaultIndex(
+      notesByPath: Map.of(_notes),
+      backlinksByTarget: const {},
+      problems: [
+        for (final (link, status) in broken)
+          PkmsProblem(
+            code: status == LinkResolutionStatus.ambiguous
+                ? 'ambiguous-link'
+                : 'broken-link',
+            severity: PkmsSeverity.warning,
+            subject: path,
+            message: '${status.name} link: ${link.target}',
+          ),
+      ],
+    );
+    final List<HealRecord> records;
+    try {
+      records = await detectHeal(
+        index,
+        _read,
+        HealLedger(const []),
+        device: 'tylog-lsp',
+      );
+    } on HealRefused {
+      return const [];
+    }
+    final targets = {for (final (link, _) in broken) link.target};
+    final actions = <Map<String, Object?>>[];
+    for (final record in records) {
+      if (record.subject != path) continue;
+      final here = record.edits.where((e) => e.path == path);
+      final relevant = here.isNotEmpty
+          ? here.any((e) => e.start <= to && e.start + e.before.length >= from)
+          : targets.contains(record.evidence['target']);
+      if (!relevant) continue;
+      final edit = await _workspaceEdit(record.edits);
+      if (edit == null) continue;
+      actions.add({
+        'title': _healTitle(record),
+        'kind': 'quickfix',
+        'isPreferred': record.tier == 1,
+        'edit': edit,
+      });
+    }
+    return actions;
+  }
+
+  Future<String> _read(String path) async =>
+      _sources[path] ?? await File(_absolute(path)).readAsString();
+
+  Future<Map<String, Object?>?> _workspaceEdit(List<HealEdit> edits) async {
+    final changes = <Object?>[];
+    final byPath = <String, List<HealEdit>>{};
+    for (final edit in edits) {
+      byPath.putIfAbsent(edit.path, () => []).add(edit);
+    }
+    for (final MapEntry(key: path, value: list) in byPath.entries) {
+      final uri = _uriOf(path);
+      final exists =
+          _sources.containsKey(path) || File(_absolute(path)).existsSync();
+      if (!exists) {
+        if (list.length != 1 || list.single.before.isNotEmpty) return null;
+        changes.add({
+          'kind': 'create',
+          'uri': uri,
+          'options': {'ignoreIfExists': true},
+        });
+        changes.add({
+          'textDocument': {'uri': uri, 'version': null},
+          'edits': [
+            {'range': _range('', 0, 0), 'newText': list.single.after},
+          ],
+        });
+        continue;
+      }
+      final text = await _read(path);
+      final textEdits = <Object?>[];
+      for (final edit in list) {
+        final end = edit.start + edit.before.length;
+        if (end > text.length ||
+            text.substring(edit.start, end) != edit.before) {
+          return null; // the note changed since the detectors read it
+        }
+        textEdits.add({
+          'range': _range(text, edit.start, end),
+          'newText': edit.after,
+        });
+      }
+      changes.add({
+        'textDocument': {'uri': uri, 'version': null},
+        'edits': textEdits,
+      });
+    }
+    return {'documentChanges': changes};
+  }
+
+  static String _healTitle(HealRecord record) {
+    final target = record.evidence['target'];
+    return switch (record.detector) {
+      'empty-target' => 'Heal: remove the empty link, keep its text',
+      'journal-date' => 'Heal: make it a date link',
+      'literal-code' => 'Heal: show it as code, not a link',
+      'case-only' => 'Heal: fix the letter case of the link',
+      'md-path' => 'Heal: link to the note, not the .md path',
+      'anchor' => 'Heal: link to the note that has this heading',
+      'redirect' => 'Heal: point to the renamed note',
+      'raw-ref' => 'Heal: make it a note link',
+      'same-name' => 'Heal: link to the note with the same name',
+      'create-page' => 'Heal: create the note "$target"',
+      'needs-import' => 'Heal: add the missing import',
+      'drop-link' => 'Heal: remove the link, keep its text',
+      'deleted-target' => 'Heal: unlink the deleted note',
+      final other => 'Heal: $other',
+    };
   }
 
   // ---- diagnostics --------------------------------------------------------
@@ -699,7 +856,9 @@ Map<String, Object?> _range(String source, int start, int end) => {
 };
 
 Map<String, Object?> _pos(String source, int offset) {
-  final lineStart = source.lastIndexOf('\n', offset - 1) + 1;
+  final lineStart = (offset == 0
+      ? 0
+      : source.lastIndexOf('\n', offset - 1) + 1);
   return {'line': _lineOf(source, offset), 'character': offset - lineStart};
 }
 

@@ -9,6 +9,7 @@ the file you edit, which a Typst language server cannot:
 | References | On a link: every note that links to the same target. Anywhere else: the backlinks of the current note |
 | Hover | Title, kind, backlink count and the first lines of the linked note |
 | Diagnostics | Dead links (warning) and links that match more than one note (information), as you type; saving a new note clears them |
+| Quick fixes | On a dead link, the vault's self-healing fixes (the same as `tylog heal` and the app's Fix): fix the letter case, link to the renamed note, create the missing note, and more |
 | Completion | Inside `ref-note("` the note ids; after `[[` a full `#tylog.ref-note("id")[Title]` link |
 | Outline | Headings as a nested outline (code samples skipped) |
 | Workspace symbols | Find a note by title, id or alias |

@@ -295,6 +295,52 @@ void main() {
     expect(engine.closed, isTrue);
   });
 
+  test('quick fixes come from the vault heal detectors', () async {
+    const body =
+        'See #tylog.ref-note("LIGHTING")[light] and '
+        '#tylog.ref-note("Brand New Topic")[new].';
+    await server.handle('textDocument/didOpen', {
+      'textDocument': {
+        'uri': uri('notes/fix.typ'),
+        'text': _note('fix', 'Fix', body),
+      },
+    });
+    Future<List<Map>> actions(int from, int to) async =>
+        (await server.handle('textDocument/codeAction', {
+                  'textDocument': {'uri': uri('notes/fix.typ')},
+                  'range': {
+                    'start': {'line': 2, 'character': from},
+                    'end': {'line': 2, 'character': to},
+                  },
+                  'context': {'diagnostics': <Object?>[]},
+                })
+                as List)
+            .cast<Map>();
+
+    final caseFix = (await actions(10, 10)).single;
+    expect(caseFix['title'], 'Heal: fix the letter case of the link');
+    expect(caseFix['isPreferred'], isTrue);
+    final change =
+        ((caseFix['edit'] as Map)['documentChanges'] as List).single as Map;
+    expect((change['textDocument'] as Map)['uri'], uri('notes/fix.typ'));
+    expect(
+      ((change['edits'] as List).single as Map)['newText'],
+      contains('lighting'),
+    );
+
+    final create = (await actions(50, 50)).single;
+    expect(create['title'], 'Heal: create the note "Brand New Topic"');
+    final steps = (create['edit'] as Map)['documentChanges'] as List;
+    expect((steps.first as Map)['kind'], 'create');
+    expect(
+      (((steps.last as Map)['edits'] as List).single as Map)['newText'],
+      contains('title: "Brand New Topic"'),
+    );
+
+    // No dead link under the cursor, no quick fix.
+    expect(await actions(0, 2), isEmpty);
+  });
+
   test('tylog.preview opens the browser and jumps the editor', () async {
     final requests = <(String, Map<String, Object?>)>[];
     final withEngine = TylogLanguageServer(
