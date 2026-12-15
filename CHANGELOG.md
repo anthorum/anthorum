@@ -38,6 +38,7 @@ their history is in the commit log and the GitHub release notes.
 - OpenLabTwin's Loans on equipment pages, "Out now" and lab refusals now show only with OpenLabTwin on; `/bug`, `/featurerequest` and the GitHub `/done` only with Developer on.
 - Plainer menus for family members (persona audit, 2026-12-15): More drops Problems (it stays in Settings > Maintenance) and lists Review and Processing only with AI helpers on, so a fresh vault's More has 8 entries instead of 11. "New entity" is now "New person or place", "Sync and storage" is "Devices and backup", "Sync not connected" is "Backup not set up". Settings > Maintenance groups its tools under Import and Advanced, each with a line on when to use it; Semantic search shows only with AI helpers on. The Extensions row counts the extensions that are on instead of saying None.
 - With Research off, the Library has no Articles tab, so articles now list under Notes (with their own Articles chip) instead of being reachable only from search.
+- With Family tree on, More > Views has **Family tree**: it opens the tree you changed last, or on first use draws the tree of the person with the most family links, so the tree is two taps from anywhere instead of three (person, More, Family tree).
 
 ### Fixed
 
