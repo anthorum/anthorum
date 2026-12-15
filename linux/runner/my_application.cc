@@ -18,6 +18,9 @@ struct _MyApplication {
   GtkWidget* tray_menu;
   // Set by the tray's Quit item so the next close really exits.
   gboolean quitting;
+  // Started at login (--hidden, lib/login_start.dart): stay in the tray.
+  gboolean start_hidden;
+  guint tray_wait_seconds;
   // Paths a second start handed over (a double-clicked .tylogshare), kept
   // until Dart drains them over `org.tylog.tylog/open` (lib/open_requests.dart).
   GPtrArray* pending_files;
@@ -187,9 +190,25 @@ static void map_cb(GtkWidget* window, gpointer view) {
   log_view_geometry("map", GTK_WIDGET(view));
 }
 
+// A login start waits for the panel's tray to take the icon (the panel may
+// start after TyLog). No tray within 15 s: show the window after all.
+static gboolean tray_wait_cb(gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (tray_is_shown(self)) return G_SOURCE_REMOVE;
+  if (++self->tray_wait_seconds >= 15) {
+    show_main_window(self);
+    return G_SOURCE_REMOVE;
+  }
+  return G_SOURCE_CONTINUE;
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   log_view_geometry("first-frame", GTK_WIDGET(view));
+  if (self->start_hidden) {
+    if (!tray_is_shown(self)) g_timeout_add_seconds(1, tray_wait_cb, self);
+    return;
+  }
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
@@ -306,6 +325,9 @@ static gboolean my_application_local_command_line(GApplication* application,
   MyApplication* self = MY_APPLICATION(application);
   // Strip out the first argument as it is the binary name.
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
+  self->start_hidden = g_strv_contains(
+      const_cast<const gchar* const*>(self->dart_entrypoint_arguments),
+      "--hidden");
 
   g_autoptr(GError) error = nullptr;
   if (!g_application_register(application, nullptr, &error)) {
@@ -325,7 +347,9 @@ static gboolean my_application_local_command_line(GApplication* application,
         g_ptr_array_add(files, g_file_new_for_commandline_arg(*arg));
       }
     }
-    if (files->len > 0) {
+    if (self->start_hidden && files->len == 0) {
+      // A login start while TyLog already runs has nothing to do.
+    } else if (files->len > 0) {
       g_application_open(application,
                          reinterpret_cast<GFile**>(files->pdata), files->len,
                          "");

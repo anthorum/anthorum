@@ -47,6 +47,10 @@ Legal. This applies to note sharing and report PDFs. Unmodified managed themes
 upgrade automatically; a customized `_system/theme.typ` is not overwritten
 and keeps its own layout unless adapted to the preview/export inputs.
 
+On macOS, Windows and Linux, closing the window keeps TyLog running in the
+menu bar or tray (sync, vault watcher, AI processing); quit from the tray
+icon. Settings → **Start at login** starts it there at login, with no window.
+
 ## Development
 
 macOS deliberately runs without App Sandbox to retain folder access; sandboxing requires persistent security-scoped bookmarks before App Store delivery.

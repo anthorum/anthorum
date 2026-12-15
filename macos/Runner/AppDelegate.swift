@@ -67,6 +67,12 @@ class AppDelegate: FlutterAppDelegate {
       openChannel = channel
     }
     super.applicationDidFinishLaunching(notification)
+    // Started at login (lib/login_start.dart): stay in the menu bar.
+    if CommandLine.arguments.contains("--hidden") {
+      DispatchQueue.main.async { [weak self] in
+        self?.mainFlutterWindow?.orderOut(nil)
+      }
+    }
   }
 
   // Reopen via the Dock icon too, matching the status item.

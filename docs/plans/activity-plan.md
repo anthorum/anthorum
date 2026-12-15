@@ -3768,5 +3768,5 @@ Andre 15:43: "on macbook tylog are running in background with icon of book ... o
 - [x] BG.1 macOS menu bar icon = app icon
 - [x] BG.2 Windows tray icon (app_icon.ico), close hides, Open/Quit menu, re-added after Explorer restarts; a second start shows the hidden window
 - [x] BG.3 Linux tray (GtkStatusIcon, XEmbed: Xfce status tray), close hides only while a tray shows the icon; one copy per session, a second start hands `.tylogshare` paths over `org.tylog.tylog/open`
-- [ ] BG.4 device check: Windows PC (close, tray, quit, second start), TechLAB-01 Xfce, Mac menu bar icon
-- [ ] BG.5 start with the OS (login item / Startup folder / XDG autostart), hidden to the tray
+- [x] BG.5 Settings > General > Start at login (Andre 15:48 "lets add run on system start option too"): Mac LaunchAgent (`open -a ... --args --hidden`), Windows HKCU Run, Linux XDG autostart; `--hidden` keeps the window in the tray (`lib/login_start.dart`)
+- [ ] BG.4 device check: Windows PC (close, tray, quit, second start, login start), TechLAB-01 Xfce, Mac menu bar icon and login start

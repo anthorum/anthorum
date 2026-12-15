@@ -15,6 +15,10 @@ class FlutterWindow : public Win32Window {
   explicit FlutterWindow(const flutter::DartProject& project);
   virtual ~FlutterWindow();
 
+  // Keep the window hidden at start while the tray icon is in place
+  // (a login start).
+  void SetStartHidden(bool start_hidden) { start_hidden_ = start_hidden; }
+
  protected:
   // Win32Window:
   bool OnCreate() override;
@@ -39,6 +43,7 @@ class FlutterWindow : public Win32Window {
   bool tray_added_ = false;
   // Set by the tray's Quit item so the next WM_CLOSE really exits.
   bool quitting_ = false;
+  bool start_hidden_ = false;
   UINT taskbar_created_message_ = 0;
 };
 

@@ -154,6 +154,8 @@ repo_map_page_dark.json	missing
 repo_map_page_light.json	missing
 repo_map_page_note_dark.json	missing
 repo_map_page_note_light.json	missing
+review_sheet_dark.json	missing
+review_sheet_light.json	missing
 review_slm_card_dark.json	missing
 review_slm_card_light.json	missing
 scan_capture_dark.json	missing

@@ -39,18 +39,22 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  // Explorer broadcasts this after it restarts; the icon must be added again.
+  taskbar_created_message_ = RegisterWindowMessage(L"TaskbarCreated");
+  tray_added_ = AddTrayIcon();
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+    // A login start stays in the tray, unless the tray is not there yet
+    // (Explorer still starting): then show the window rather than nothing.
+    if (!(start_hidden_ && tray_added_)) {
+      this->Show();
+    }
   });
 
   // Flutter can complete the first frame before the "show window" callback is
   // registered. The following call ensures a frame is pending to ensure the
   // window is shown. It is a no-op if the first frame hasn't completed yet.
   flutter_controller_->ForceRedraw();
-
-  // Explorer broadcasts this after it restarts; the icon must be added again.
-  taskbar_created_message_ = RegisterWindowMessage(L"TaskbarCreated");
-  tray_added_ = AddTrayIcon();
 
   return true;
 }
