@@ -1,0 +1,15 @@
+{
+ "persona": "student_light",
+ "device": {
+  "width_dp": 393.0,
+  "text_scale": 1.0,
+  "theme": "dark"
+ },
+ "findings": [
+  "budget library_tabs: 7 > 5",
+  "budget more_entries: 11 > 8",
+  "overflow library/audio: RenderFlex",
+  "word settings: \"index\" in \"Problems, index, import\""
+ ],
+ "counts": {}
+}

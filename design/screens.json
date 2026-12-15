@@ -1024,15 +1024,55 @@
       "status": "covered",
       "test": "test/design/share_frames_test.dart"
     },
+    "reading_review": {
+      "status": "covered",
+      "knownDrift": [
+        "Method",
+        "The ",
+        "archive",
+        " keeps ",
+        "every note as it was ",
+        "written.",
+        " An ",
+        "anthology",
+        " selects and orders",
+        "notes for one reader.",
+        "supervisor",
+        " reads the ",
+        "chapter",
+        " and",
+        "leaves comments beside it, never inside it.",
+        "Tag"
+      ],
+      "driftReasons": {
+        "Method": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "The ": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "archive": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        " keeps ": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "every note as it was ": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "written.": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        " An ": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "anthology": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        " selects and orders": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "notes for one reader.": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "supervisor": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        " reads the ": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "chapter": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        " and": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "leaves comments beside it, never inside it.": "frame: the frame lays the document out line by line, with no-break spaces, so marks can sit behind words; the screen draws the whole document as one text with highlighted spans",
+        "Tag": "screen: the test font draws the selection menu wider than Roboto, so Tag folds into the overflow menu in the test"
+      },
+      "test": "test/design/reading_review_frames_test.dart"
+    },
     "board_print_sheet": {
       "status": "covered",
       "test": "test/w64/whiteboard_print_test.dart"
     }
   },
   "baseline": {
-    "covered": 88,
+    "covered": 89,
     "manual": 17,
-    "drift": 246,
+    "drift": 262,
     "hashes": {
       "db_add_field": "8d7de8fa80c5c25c99ff21946af87e032954f7636630247f589f833689ea6f3c",
       "db_board": "2894ddb99806fddec7fde0ebb07fe177da947147170e4f323a79de337bda2d9b",
@@ -1098,7 +1138,7 @@
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "37485dfcef06580effac7fe3536d279e70fb7b8e6674ec8a428801857cc00a99",
       "github_sign_in_code": "b62695d7e3370ae79be9a44cde9878f6fc8d746ae773b9a42f7a983ce794d918",
-      "settings_extensions": "989df7eed319646ef4e9c69da82fb9b2e33d06c0aedd90bf4fd0aa5d526626b4",
+      "settings_extensions": "5207e9633719a7748395e371d4d81691b30b0f682c29dd0977b65d72ad97c6a4",
       "scan_collections": "6d226c5e23128689b336a772257db6b2ad001d388d3a9efbe201136cfe84da64",
       "scan_collection": "d264fcd9e07c867e5ad05b6d8a1ffad26895133f5e2c5ee169b70c2559ad8efa",
       "scan_capture": "8765e1b2f0b3d4386688fdfe2ca24154728d3b65919597329509d66640316d32",
@@ -1121,6 +1161,7 @@
       "shares_sheet_space": "52b53ddb433ccbea425de689e2f63d07f62949657cd6b0a9e002b3ece4bd3f88",
       "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
       "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31",
+      "reading_review": "7d248745e6e1ef2f53aa4b057ec1d0ebe845ad0a10e721440bd0095c7763574a",
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f"
     }
   }

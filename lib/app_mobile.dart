@@ -3,6 +3,7 @@ import 'widgets/primary_nav.dart';
 import 'widgets/ds/page_header.dart';
 import 'reading_log.dart';
 import 'review_queue.dart';
+import 'review/review_store.dart';
 import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
@@ -27,6 +28,7 @@ import 'dart:ui' show AppExitResponse;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
@@ -103,6 +105,7 @@ import 'graph.dart';
 import 'atlas_views.dart';
 import 'knowledge_screen.dart';
 import 'scan/scan_camera.dart';
+import 'surfaces.dart';
 import 'scan/scan_screens.dart';
 import 'news/news_desk_actions.dart';
 import 'package:tylog_core/tylog_core.dart'
@@ -251,6 +254,10 @@ import 'open_requests.dart';
 import 'p2p/live_share.dart' show LiveShareStatus, readLivePackage;
 import 'package:tylog_core/tylog_core.dart'
     show
+        Annotation,
+        AnnotationKind,
+        annotationFromSelection,
+        newAnnotationId,
         AgeNoMatch,
         SharePackageContents,
         ShareRecord,
@@ -298,6 +305,7 @@ part 'app_mobile/home_panes.dart';
 part 'app_mobile/repo_map_flow.dart';
 part 'app_mobile/p2p_flow.dart';
 part 'app_mobile/shares_flow.dart';
+part 'app_mobile/review_flow.dart';
 
 String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
   final usage = equipmentUsage(index)[equipmentId];
@@ -548,6 +556,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Launch lands in the journal editor with today's file open.
   String mode = 'normal';
   bool _editScreenshot = false;
+
+  /// Review annotations of the note open in reading mode (RT.2).
+  List<Annotation> _readAnnotations = const [];
+  String? _readAnnotationsPath;
 
   /// Paths of the repositories mapped in [vault], for the files a note names
   /// (Repo map); loaded once per vault and after a map update.
@@ -1425,7 +1437,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_labResultsRevision != revision) {
       _labResultsRevision = revision;
       final storage = vault?.storage;
-      if (storage != null) {
+      if (storage != null && workspace.shows(Surface.todayLabRefusals)) {
         unawaited(refreshLabResults(storage));
       } else {
         labResultsNotifier.value = const {};
@@ -2810,7 +2822,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// The peek's decision buttons for a record a news bot keeps.
   Widget? _newsDeskActions(BuildContext context, String path) {
     final v = vault;
-    if (v == null || !workspace.enabledExtensions.value.contains('news')) {
+    if (v == null || !workspace.shows(Surface.moreNewsDesk)) {
       return null;
     }
     final note = index?.notes.where((n) => n.path == path).firstOrNull;
@@ -2994,7 +3006,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       'Convert namespace',
                     ),
                   tile(_ShellAction.sharePdf, Icons.ios_share, 'Share as PDF'),
-                  if (_projectPreview?.path == note)
+                  if (_projectPreview?.path == note &&
+                      workspace.shows(Surface.moreBuildPdf))
                     tile(
                       _ShellAction.buildProject,
                       Icons.picture_as_pdf_outlined,
@@ -3015,15 +3028,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               title: 'Views',
               children: [
                 tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
-                if (vault != null &&
-                    workspace.enabledExtensions.value.contains('scan'))
+                if (vault != null && workspace.shows(Surface.moreDigitisation))
                   tile(
                     _ShellAction.digitisation,
                     AppIcons.scan,
                     'Digitisation',
                   ),
-                if (vault != null &&
-                    workspace.enabledExtensions.value.contains('news')) ...[
+                if (vault != null && workspace.shows(Surface.moreNewsDesk)) ...[
+                  // Channels share the News desk switch (Surface.moreChannels).
+
                   tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
                   tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
                 ],
@@ -3269,9 +3282,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           break;
         }
       }
+      _ensureReadAnnotations(current);
       return ReadingMode(
         source: _currentSource(),
         path: current,
+        annotations: _readAnnotations,
+        selectionActions: _readSelectionActions(current),
         imageResolver: _readAsset,
         resolveKind: _resolveKind,
         fontScale: vaultRegistry?.readingFontScale ?? 1,
@@ -3570,8 +3586,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
     if (mode == 'normal' && currentNote != null) {
-      final own = repoOfProperties(currentNote.properties);
-      final named = _filesNamedInNote(v, richController.text);
+      // Repo maps belong to the Developer extension (CX.3).
+      final dev = workspace.shows(Surface.todayRepoMap);
+      final own = dev ? repoOfProperties(currentNote.properties) : null;
+      final named = dev
+          ? _filesNamedInNote(v, richController.text)
+          : const <RepoFileMention>[];
       if (own != null || named.isNotEmpty) {
         documentContent = Column(
           children: [
@@ -3674,9 +3694,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         !(isTodayDocument && compactHeight)) {
       documentContent = Column(
         children: [
-          if (keyboardUp)
-            const SizedBox.shrink()
-          else
+          if (!keyboardUp && workspace.shows(Surface.todayIdeaHub))
             IdeaHubStrip(
               key: ValueKey((
                 vault,

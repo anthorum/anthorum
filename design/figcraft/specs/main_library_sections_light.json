@@ -48,33 +48,6 @@
     },
     {
      "t": "col",
-     "name": "Tab/Articles",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Articles",
-       "style": "titleSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "none",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
-    },
-    {
-     "t": "col",
      "name": "Tab/Screenshots",
      "h": "tap",
      "main": "center",

@@ -199,8 +199,10 @@ Future<List<ShortCommand>> loadShortCommands(VaultStorage storage) async {
   }
   final commands = [
     for (final command in builtInShortCommands)
-      if ((!optionalBuiltInExtensions.containsKey(command.extension) ||
-              choices[command.extension] == true) &&
+      if (extensionOn(
+            choices,
+            commandGroupExtension[command.extension] ?? command.extension,
+          ) &&
           (!builtInExtensionPacks.containsKey(command.extension) ||
               installedPacks.contains(command.extension)))
         command,

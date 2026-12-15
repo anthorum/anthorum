@@ -7,6 +7,19 @@ under `ext/<id>/`. Neither is executable code. Runtime behavior and supported
 fields are defined by the app; unknown module record fields should be
 preserved when editing a record.
 
+## First-party extensions
+
+Seven first-party extensions ship inside the app and stay off in a new vault
+(decision 0057): `olt` OpenLabTwin, `scan` Digitisation, `news` News desk,
+`family` Family tree, `research` Research, `ai` AI helpers and `dev`
+Developer. The vault records each choice in
+`_system/settings/extensions.json` as `{"enabled": {"<id>": true}, "inferred": 1}`;
+`inferred` marks the one-time check that turned on what an older vault
+already used. `lib/surfaces.dart` lists every menu entry, Library tab,
+Settings group, entity action and Today block with its owner, and
+`test/surfaces_test.dart` keeps the core within its budget. Search and the
+index ignore these switches.
+
 ## Manifest
 
 A `.tylogpack` is a ZIP containing `manifest.json` and the files it lists.

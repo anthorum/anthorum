@@ -1,3 +1,4 @@
+import 'dart:convert';
 // ignore_for_file: depend_on_referenced_packages
 import 'dart:async';
 import 'dart:io';
@@ -20,6 +21,8 @@ import 'package:tylog/knowledge_screen.dart';
 import 'package:tylog/table/database_screen.dart';
 import 'package:tylog/models.dart';
 import 'package:tylog_core/search_index.dart';
+import 'package:tylog_core/tylog_core.dart'
+    show extensionSettingsPath, optionalBuiltInExtensions;
 import 'package:tylog/vault.dart';
 import 'package:tylog/vault_storage.dart';
 import 'package:tylog/widgets/idea_hub.dart';
@@ -39,12 +42,23 @@ Future<void> _emptyStartup() async {}
 
 Future<dynamic> _mount(WidgetTester tester, _GatedStorage storage) async {
   await storage.writeText('notes/current.typ', 'Original');
+  // Every extension on, as the vault's own choice: these tests walk the
+  // full app (CX.3).
+  await storage.writeText(
+    extensionSettingsPath,
+    jsonEncode({
+      'enabled': {for (final id in optionalBuiltInExtensions.keys) id: true},
+      'inferred': 1,
+    }),
+  );
   await tester.pumpWidget(
     const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
   );
   await tester.pumpAndSettle();
   final dynamic home = tester.state(find.byType(HomeScreen));
   home.workspace.vault = Vault.withStorage(storage);
+  home.workspace.enabledExtensions.value = optionalBuiltInExtensions.keys
+      .toSet();
   home.workspace.index = const VaultIndex(
     notesByPath: {},
     backlinksByTarget: {},
