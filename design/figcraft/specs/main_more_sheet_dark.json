@@ -420,7 +420,7 @@
        {
         "t": "tile",
         "lead": "person_add",
-        "title": "New entity",
+        "title": "New person or place",
         "minH": 48
        },
        {
@@ -453,18 +453,6 @@
         "t": "tile",
         "lead": "share",
         "title": "Graph",
-        "minH": 48
-       },
-       {
-        "t": "tile",
-        "lead": "autorenew",
-        "title": "Processing",
-        "minH": 48
-       },
-       {
-        "t": "tile",
-        "lead": "report_problem",
-        "title": "Problems",
         "minH": 48
        }
       ]

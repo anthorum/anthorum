@@ -70,9 +70,9 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     builder: _ai,
   ),
   SettingsSearchEntry(
-    title: 'Sync and storage',
+    title: 'Devices and backup',
     keywords: 'sync nextcloud vault folder storage',
-    path: 'Sync and storage',
+    path: 'Devices and backup',
     routeName: '$kSettingsRoute/page',
     builder: _sync,
   ),

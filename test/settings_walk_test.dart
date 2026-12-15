@@ -61,7 +61,7 @@ void main() {
       'Task reminders',
     ]);
     await openGroup('Calendars', ['No calendars configured']);
-    await openGroup('Sync and storage', ['Local folder', 'Vaults', 'Sync']);
+    await openGroup('Devices and backup', ['Local folder', 'Vaults', 'Sync']);
     await openGroup('Maintenance', [
       'Problems',
       'Duplicates',
