@@ -18,10 +18,29 @@ It reads source only (no Typst compile), so it starts at once on large vaults.
 The vault root is the nearest folder above the workspace with
 `.tylog/settings.json` or `_system/tylog.typ`.
 
-Typst language features (compile errors, completion of Typst functions,
-preview, export) come next from TyLog's own engine, `tylog-engine`
-(LSP.2 to LSP.7). Until then an editor can keep any Typst server it already
-uses beside `tylog lsp`. Why and what comes next:
+With TyLog's own Typst engine, `tylog-engine`, installed beside `tylog`,
+the same server also does the Typst language:
+
+| Feature | What you get |
+|---|---|
+| Compile errors and warnings | As you type (after a short pause), with Typst's hints, in any `.typ` file |
+| Completion | Functions, parameters, fields, symbols, labels, fonts, packages, file paths, as snippets |
+| Hover | Docs of functions and parameters, values of variables |
+| Go to definition | Into imported files and packages |
+
+The engine is a small Rust program on the official Typst crates (Typst
+0.15); it reads packages from the local cache and downloads `@preview`
+ones on first use. `tylog lsp` finds it through `TYLOG_ENGINE`, then next to
+the `tylog` executable, then on the `PATH`; without it the vault features
+still work. Build it from the repository:
+
+```sh
+cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
+cp packages/tylog_engine/target/release/tylog-engine "$(dirname "$(command -v tylog)")/"
+```
+
+Release downloads will ship it next to `tylog` (LSP.4). Why we build our own
+and what comes next:
 [research/2026-12-15-tinymist-comparison.md](research/2026-12-15-tinymist-comparison.md).
 
 Install the CLI first (download from the release, see [mcp.md](mcp.md)) and

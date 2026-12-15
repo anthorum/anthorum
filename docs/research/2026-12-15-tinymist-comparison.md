@@ -19,11 +19,11 @@ understands the language itself.
 
 | Area | Tinymist | tylog today | Plan |
 |---|---|---|---|
-| Typst completion (functions, params, packages) | yes | no | LSP.3 (typst-ide) |
+| Typst completion (functions, params, packages) | yes | yes (engine, typst-ide) | |
 | Signature help, inlay hints, semantic tokens | yes | no | semantic tokens LSP.8; the rest later |
-| Compile errors as you type | yes | no | LSP.2 (`tylog-engine`) |
+| Compile errors as you type | yes | yes (engine) | |
 | Outline (headings) | yes | yes | |
-| Go to definition / references of Typst symbols | yes | no | LSP.3, rename LSP.9 |
+| Go to definition / references of Typst symbols | yes | definition yes; references, rename LSP.9 | |
 | Formatting (typstyle) | yes | no | LSP.8 |
 | Live preview in browser | yes | no | LSP.5 |
 | Preview in the terminal | no | text, `tylog show` | images LSP.6 |
@@ -73,10 +73,10 @@ Phase 1, vault layer (done in PR 146)
   outline, workspace symbols, document links; docs/editors.md
 
 Phase 2, the engine: Typst inside `tylog lsp`
-- [ ] LSP.2 `tylog-engine` (Rust, typst 0.15 + typst-kit for fonts and
+- [x] LSP.2 `tylog-engine` (Rust, typst 0.15 + typst-kit for fonts and
   packages): compile a file, return errors and warnings; `tylog lsp` shows
   them as you type (debounced) and `tylog export` uses it
-- [ ] LSP.3 completion, hover and go to definition for Typst code via
+- [x] LSP.3 completion, hover and go to definition for Typst code via
   `typst-ide`, merged with the vault answers
 - [ ] LSP.4 CLI downloads ship the engine next to `tylog` (macOS, Linux,
   Windows)

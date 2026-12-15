@@ -5,6 +5,7 @@ import 'dart:io';
 import 'models.dart';
 import 'scanner.dart';
 import 'terminal_render.dart';
+import 'typst_engine.dart';
 import 'values.dart';
 
 /// `tylog lsp`: a Language Server Protocol server for a TyLog vault.
@@ -14,7 +15,11 @@ import 'values.dart';
 /// compile), so it starts in a moment on a vault of thousands of notes.
 /// Typst language features come from TyLog's own engine (LSP.2 onward).
 class TylogLanguageServer {
-  TylogLanguageServer({required this.notify});
+  TylogLanguageServer({
+    required this.notify,
+    Future<TypstEngine?> Function(String root)? startEngine,
+    this.checkDelay = const Duration(milliseconds: 250),
+  }) : _startEngine = startEngine ?? TypstEngineProcess.start;
 
   /// Sends a server-to-client notification (`textDocument/publishDiagnostics`).
   final void Function(String method, Map<String, Object?> params) notify;
@@ -26,10 +31,20 @@ class TylogLanguageServer {
   LinkResolver? _resolver;
   final _links = <String, List<_Link>>{};
 
+  /// TyLog's Typst engine; null when `tylog-engine` is not installed, and the
+  /// server then offers the vault features only.
+  TypstEngine? _engine;
+  final Future<TypstEngine?> Function(String root) _startEngine;
+
+  /// How long typing must pause before the engine compiles.
+  final Duration checkDelay;
+  final _checks = <String, Timer>{};
+  final _typst = <String, List<Map<String, Object?>>>{};
+
   static const capabilities = <String, Object?>{
     'textDocumentSync': {'openClose': true, 'change': 1, 'save': true},
     'completionProvider': {
-      'triggerCharacters': ['"', '['],
+      'triggerCharacters': ['"', '[', '#', '.', '(', ':', '<', '@'],
     },
     'definitionProvider': true,
     'referencesProvider': true,
@@ -55,12 +70,14 @@ class TylogLanguageServer {
         _open.add(path);
         _update(path, doc['text'] as String);
         _publish(path);
+        await _engineOpen(path);
       case 'textDocument/didChange':
         final path = _pathOf((params['textDocument'] as Map)['uri'] as String);
         final changes = params['contentChanges'] as List;
         if (path == null || changes.isEmpty) return null;
         _update(path, (changes.last as Map)['text'] as String);
         _publish(path);
+        await _engineOpen(path);
       case 'textDocument/didSave':
         // A rename or a new note elsewhere can heal links: re-check open notes.
         for (final path in _open) {
@@ -70,6 +87,9 @@ class TylogLanguageServer {
         final path = _pathOf((params['textDocument'] as Map)['uri'] as String);
         if (path == null) return null;
         _open.remove(path);
+        _checks.remove(path)?.cancel();
+        _typst.remove(path);
+        await _engineRequest({'op': 'close', 'path': _absolute(path)});
         final file = File('${_root!.path}/$path');
         if (file.existsSync()) _update(path, file.readAsStringSync());
         notify('textDocument/publishDiagnostics', {
@@ -77,13 +97,14 @@ class TylogLanguageServer {
           'diagnostics': <Object?>[],
         });
       case 'textDocument/completion':
-        return _completion(params);
+        final items = _completion(params);
+        return items.isNotEmpty ? items : await _typstCompletion(params);
       case 'textDocument/definition':
-        return _definition(params);
+        return _definition(params) ?? await _typstDefinition(params);
       case 'textDocument/references':
         return _references(params);
       case 'textDocument/hover':
-        return _hover(params);
+        return _hover(params) ?? await _typstHover(params);
       case 'textDocument/documentSymbol':
         return _documentSymbols(params);
       case 'textDocument/documentLink':
@@ -102,7 +123,12 @@ class TylogLanguageServer {
     final start = uri != null
         ? Directory.fromUri(Uri.parse(uri))
         : Directory(params['rootPath'] as String? ?? Directory.current.path);
-    final found = _vaultRootOf(start).path;
+    var found = _vaultRootOf(start).path;
+    try {
+      found = Directory(found).resolveSymbolicLinksSync();
+    } on FileSystemException {
+      // Keep the path as given.
+    }
     _root = Directory(
       found.length > 1 ? found.replaceFirst(RegExp(r'[\\/]+$'), '') : found,
     );
@@ -119,6 +145,141 @@ class TylogLanguageServer {
         continue;
       }
     }
+    _engine = await _startEngine(_root!.path);
+  }
+
+  /// Stops the engine.
+  Future<void> dispose() async {
+    for (final timer in _checks.values) {
+      timer.cancel();
+    }
+    await _engine?.close();
+    _engine = null;
+  }
+
+  // ---- Typst engine -------------------------------------------------------
+
+  String _absolute(String path) => '${_root!.path}/$path';
+
+  Future<Object?> _engineRequest(Map<String, Object?> request) async {
+    final engine = _engine;
+    if (engine == null) return null;
+    try {
+      return await engine.request(request);
+    } on StateError {
+      return null;
+    }
+  }
+
+  Future<void> _engineOpen(String path) async {
+    if (_engine == null) return;
+    await _engineRequest({
+      'op': 'open',
+      'path': _absolute(path),
+      'text': _sources[path],
+    });
+    _checks.remove(path)?.cancel();
+    _checks[path] = Timer(checkDelay, () => _check(path));
+  }
+
+  Future<void> _check(String path) async {
+    _checks.remove(path);
+    final result = await _engineRequest({
+      'op': 'check',
+      'path': _absolute(path),
+    });
+    if (result is! Map || !_open.contains(path)) return;
+    _typst[path] = [
+      for (final d in (result['diagnostics'] as List? ?? const []).cast<Map>())
+        if (_relative(d['path'] as String) == path)
+          {
+            'range': d['range'],
+            'severity': d['severity'] == 'error' ? 1 : 2,
+            'source': 'typst',
+            'message': [
+              d['message'],
+              for (final hint in (d['hints'] as List? ?? const []))
+                'hint: $hint',
+            ].join('\n'),
+          },
+    ];
+    _publish(path);
+  }
+
+  Future<Object?> _typstCompletion(Map<String, Object?> params) async {
+    final path = _pathOf((params['textDocument'] as Map)['uri'] as String);
+    if (path == null) return const [];
+    final position = params['position'] as Map;
+    final context = params['context'] as Map?;
+    final result = await _engineRequest({
+      'op': 'complete',
+      'path': _absolute(path),
+      'line': position['line'],
+      'character': position['character'],
+      'explicit': context?['triggerKind'] == 1,
+    });
+    if (result is! Map) return const [];
+    final range = {'start': result['from'], 'end': result['to']};
+    return [
+      for (final item in (result['items'] as List).cast<Map>())
+        {
+          'label': item['label'],
+          'kind': _completionKinds[item['kind']] ?? 1,
+          'detail': ?item['detail'],
+          'insertTextFormat': 2, // Snippet
+          'textEdit': {'range': range, 'newText': item['snippet']},
+        },
+    ];
+  }
+
+  static const _completionKinds = {
+    'syntax': 15, // Snippet
+    'function': 3,
+    'type': 7, // Class
+    'param': 5, // Field
+    'constant': 21,
+    'path': 17, // File
+    'package': 9, // Module
+    'label': 18, // Reference
+    'font': 1, // Text
+    'symbol': 1,
+  };
+
+  Future<Object?> _typstHover(Map<String, Object?> params) async {
+    final path = _pathOf((params['textDocument'] as Map)['uri'] as String);
+    if (path == null) return null;
+    final position = params['position'] as Map;
+    final result = await _engineRequest({
+      'op': 'hover',
+      'path': _absolute(path),
+      'line': position['line'],
+      'character': position['character'],
+    });
+    if (result is! Map) return null;
+    final text = result['text'] as String;
+    return {
+      'contents': {
+        'kind': 'markdown',
+        'value': result['code'] == true ? '```typst\n$text\n```' : text,
+      },
+    };
+  }
+
+  Future<Object?> _typstDefinition(Map<String, Object?> params) async {
+    final path = _pathOf((params['textDocument'] as Map)['uri'] as String);
+    if (path == null) return null;
+    final position = params['position'] as Map;
+    final result = await _engineRequest({
+      'op': 'definition',
+      'path': _absolute(path),
+      'line': position['line'],
+      'character': position['character'],
+    });
+    if (result is! Map || result['path'] == null) return null;
+    return {
+      'uri': Uri.file(result['path'] as String).toString(),
+      'range': result['range'],
+    };
   }
 
   void _update(String path, String source) {
@@ -331,7 +492,7 @@ class TylogLanguageServer {
     }
     notify('textDocument/publishDiagnostics', {
       'uri': _uriOf(path),
-      'diagnostics': diagnostics,
+      'diagnostics': [...?_typst[path], ...diagnostics],
     });
   }
 
@@ -526,12 +687,14 @@ Future<void> serveLanguageServer(
       final method = message['method'] as String?;
       final id = message['id'];
       if (method == 'exit') {
+        await server.dispose();
         await output.flush();
         return;
       }
       if (method == null) continue; // a response to us; we send no requests
       if (method == 'shutdown') {
         shutdown = true;
+        await server.dispose();
         send({'jsonrpc': '2.0', 'id': id, 'result': null});
         continue;
       }

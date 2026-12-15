@@ -52,7 +52,10 @@ void main() {
       ),
     );
     sent = [];
-    server = TylogLanguageServer(notify: (m, p) => sent.add((m, p)));
+    server = TylogLanguageServer(
+      notify: (m, p) => sent.add((m, p)),
+      startEngine: (_) async => null,
+    );
     await server.handle('initialize', {'rootUri': root.uri.toString()});
   });
 
@@ -60,7 +63,10 @@ void main() {
 
   test('initialize finds the vault and reports capabilities', () async {
     final sub = Directory('${root.path}/notes');
-    final other = TylogLanguageServer(notify: (_, _) {});
+    final other = TylogLanguageServer(
+      notify: (_, _) {},
+      startEngine: (_) async => null,
+    );
     final result =
         await other.handle('initialize', {'rootUri': sub.uri.toString()})
             as Map;
@@ -214,7 +220,12 @@ void main() {
     final output = StreamController<List<int>>();
     final received = <int>[];
     output.stream.listen(received.addAll);
-    final done = serveLanguageServer(input.stream, IOSink(output.sink));
+    final done = serveLanguageServer(
+      input.stream,
+      IOSink(output.sink),
+      create: (n) =>
+          TylogLanguageServer(notify: n, startEngine: (_) async => null),
+    );
     void send(Map<String, Object?> message) {
       final body = utf8.encode(jsonEncode(message));
       input.add(ascii.encode('Content-Length: ${body.length}\r\n\r\n'));
@@ -235,4 +246,132 @@ void main() {
     expect(text, contains('"serverInfo":{"name":"tylog"'));
     expect(text, contains('"id":2,"result":null'));
   });
+
+  test('Typst errors, completion and hover come from the engine', () async {
+    final engine = _FakeEngine();
+    final typed = <(String, Map<String, Object?>)>[];
+    final withEngine = TylogLanguageServer(
+      notify: (m, p) => typed.add((m, p)),
+      startEngine: (_) async => engine,
+      checkDelay: Duration.zero,
+    );
+    await withEngine.handle('initialize', {'rootUri': root.uri.toString()});
+    final text = await File('${root.path}/notes/today.typ').readAsString();
+    await withEngine.handle('textDocument/didOpen', {
+      'textDocument': {'uri': uri('notes/today.typ'), 'text': text},
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(engine.ops, containsAllInOrder(['open', 'check']));
+    final diagnostics = typed.last.$2['diagnostics'] as List;
+    // The Typst error first, then the vault's dead link.
+    expect(diagnostics.map((d) => (d as Map)['source']), ['typst', 'tylog']);
+    expect((diagnostics.first as Map)['message'], 'unknown variable\nhint: x');
+
+    final completion =
+        await withEngine.handle(
+              'textDocument/completion',
+              at('notes/today.typ', 4, 0),
+            )
+            as List;
+    expect((completion.single as Map)['label'], 'text');
+    expect((completion.single as Map)['insertTextFormat'], 2);
+
+    // A note link still gets the vault hover, not the engine's.
+    final link =
+        await withEngine.handle(
+              'textDocument/hover',
+              at('notes/today.typ', 2, 8),
+            )
+            as Map;
+    expect((link['contents'] as Map)['value'], contains('Ada Lovelace'));
+    final code =
+        await withEngine.handle(
+              'textDocument/hover',
+              at('notes/today.typ', 4, 0),
+            )
+            as Map;
+    expect((code['contents'] as Map)['value'], '```typst\n1 + 1\n```');
+    await withEngine.dispose();
+    expect(engine.closed, isTrue);
+  });
+
+  test('real tylog-engine, when TYLOG_ENGINE points at one', () async {
+    if (Platform.environment['TYLOG_ENGINE'] == null) {
+      markTestSkipped('TYLOG_ENGINE is not set');
+      return;
+    }
+    final typed = <(String, Map<String, Object?>)>[];
+    final real = TylogLanguageServer(
+      notify: (m, p) => typed.add((m, p)),
+      checkDelay: Duration.zero,
+    );
+    await real.handle('initialize', {'rootUri': root.uri.toString()});
+    await real.handle('textDocument/didOpen', {
+      'textDocument': {
+        'uri': uri('notes/plain.typ'),
+        'text': 'Hello #undefined-thing\n#tex',
+      },
+    });
+    for (var i = 0; i < 100 && typed.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    for (var i = 0; i < 100; i++) {
+      final last = typed.last.$2['diagnostics'] as List;
+      if (last.isNotEmpty) break;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    final diagnostics = typed.last.$2['diagnostics'] as List;
+    expect((diagnostics.single as Map)['message'], contains('undefined-thing'));
+    final completion =
+        await real.handle(
+              'textDocument/completion',
+              at('notes/plain.typ', 1, 4),
+            )
+            as List;
+    expect(completion.map((i) => (i as Map)['label']), contains('text'));
+    await real.dispose();
+  });
+}
+
+class _FakeEngine implements TypstEngine {
+  final ops = <String>[];
+  var closed = false;
+
+  @override
+  Future<Object?> request(Map<String, Object?> request) async {
+    ops.add(request['op'] as String);
+    final position = {'line': 4, 'character': 0};
+    return switch (request['op']) {
+      'check' => {
+        'diagnostics': [
+          {
+            'path': request['path'],
+            'severity': 'error',
+            'message': 'unknown variable',
+            'hints': ['x'],
+            'range': {'start': position, 'end': position},
+          },
+          {
+            'path': '/elsewhere/other.typ',
+            'severity': 'error',
+            'message': 'not this file',
+            'hints': <String>[],
+            'range': {'start': position, 'end': position},
+          },
+        ],
+      },
+      'complete' => {
+        'from': position,
+        'to': position,
+        'items': [
+          {'label': 'text', 'kind': 'function', 'snippet': r'text(${1:body})'},
+        ],
+      },
+      'hover' => {'text': '1 + 1', 'code': true},
+      _ => null,
+    };
+  }
+
+  @override
+  Future<void> close() async => closed = true;
 }

@@ -3668,8 +3668,8 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 Andre: "there's only one option Tinymist to use it with console and IDE, maybe we could become good alternative? ... lets build strong competitor." 12:47: "we have agent memory and mcp ... prime typst cli". 13:07: "we should not embed tinymist inside, we should have our own and better". Comparison and phases: [../research/2026-12-15-tinymist-comparison.md](../research/2026-12-15-tinymist-comparison.md). Own engine `tylog-engine` (Rust, official typst + typst-ide crates) behind `tylog lsp`; no Tinymist.
 
 - [x] LSP.1 `tylog lsp` vault layer: go to note, backlinks, hover, dead links, `[[` completion, outline, workspace symbols, document links (`lib/src/language_server.dart`, docs/editors.md)
-- [ ] LSP.2 `tylog-engine`: compile errors as you type; `tylog export` without a separate `typst`
-- [ ] LSP.3 Typst completion, hover, go to definition (`typst-ide`)
+- [x] LSP.2 `tylog-engine`: compile errors as you type; `tylog export` without a separate `typst`
+- [x] LSP.3 Typst completion, hover, go to definition (`typst-ide`)
 - [ ] LSP.4 CLI downloads ship the engine
 - [ ] LSP.5 `tylog preview` in the browser with click-to-source
 - [ ] LSP.6 preview images in the terminal (kitty / sixel)
