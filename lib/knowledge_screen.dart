@@ -507,6 +507,11 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
         ],
       ),
       body: switch (view) {
+        // The failure banner floats at the bottom: at the top it covered the
+        // search field and left the List/Tree toggle alone on a row, and in
+        // the flow it would move the field while the person types.
+        // No second bar here: pending work shows once, as the 2 px bar under
+        // the field (or the "Searching…" row on an empty list).
         KnowledgeView.search => Stack(
           children: [
             Positioned.fill(
@@ -519,9 +524,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
             ),
             if (_searchFailed)
               Positioned(
-                top: 0,
                 left: 0,
                 right: 0,
+                bottom: 0,
                 child: appBanner(
                   backgroundColor: Theme.of(context).colorScheme.errorContainer,
                   content: const Text('Search failed. Try again.'),
@@ -533,8 +538,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                   ],
                 ),
               ),
-            // No second bar here: pending work shows once, as the 2 px bar
-            // under the chips (or the "Searching…" row on an empty list).
           ],
         ),
         KnowledgeView.problems => _problems(),
@@ -732,91 +735,115 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppSearchField(
-                controller: _searchController,
-                autofocus: true,
-                hintText: 'Search notes, tasks, and attachments',
-                onChanged: (value) {
-                  setState(() => query = value);
-                  _runSearch();
-                },
-              ),
-              // One tight row under the field: active tag, Save, tag
-              // suggestions and saved searches scroll; the List/Tree toggle is
-              // pinned at its end. Controls never stack into rows of their own.
-              const SizedBox(height: kSpace8),
-              FilterChipRow(
-                rowKey: const Key('search-controls'),
-                chips: [
-                  if (selectedTag != null)
-                    InputChip(
-                      label: Text('#$selectedTag'),
-                      onDeleted: () {
-                        setState(() => selectedTag = null);
-                        _runSearch(immediate: true);
-                      },
-                    ),
-                  if (widget.onSaveSearch != null &&
-                      !_presetBusy &&
-                      (query.isNotEmpty ||
-                          selectedTag != null ||
-                          selectedStatus != null))
-                    ActionChip(
-                      avatar: const Icon(Icons.add),
-                      label: const Text('Save'),
-                      onPressed: _saveCurrentSearch,
-                    ),
-                  for (final tag in tagSuggestions)
-                    LibraryFilterChip(
-                      label: '#$tag',
-                      selected: false,
-                      onSelected: (_) {
-                        setState(() {
-                          selectedTag = tag;
-                          query = '';
-                          _searchController.clear();
-                        });
-                        _runSearch(immediate: true);
-                      },
-                    ),
-                  for (final preset in _savedSearches)
-                    GestureDetector(
-                      onLongPress: () => _confirmDeletePreset(preset),
-                      child: InputChip(
-                        label: Text(preset.name),
-                        onDeleted: widget.onDeleteSearch == null
-                            ? null
-                            : () => _confirmDeletePreset(preset),
-                        deleteButtonTooltipMessage: 'Delete saved search',
-                        selected: _activePreset == preset.name,
-                        onSelected: (_) {
-                          if (_activePreset == preset.name) {
-                            // Deselect
-                            setState(() => _activePreset = null);
-                          } else {
-                            // Select and apply the preset
-                            setState(() {
-                              _activePreset = preset.name;
-                              query = preset.query;
-                              selectedTag = preset.tag;
-                              selectedStatus = preset.status;
-                              _searchController.text = preset.query;
-                            });
-                            _runSearch(immediate: true);
-                          }
+              Builder(
+                builder: (context) {
+                  final toggle = EntityTreeToggle(
+                    tree: _tree,
+                    onChanged: (value) {
+                      setState(() => _tree = value);
+                      widget.onShelfPrefsChanged?.call({
+                        'knowledge.view': value ? 'tree' : 'list',
+                      });
+                    },
+                  );
+                  final controls = <Widget>[
+                    if (selectedTag != null)
+                      InputChip(
+                        label: Text('#$selectedTag'),
+                        onDeleted: () {
+                          setState(() => selectedTag = null);
+                          _runSearch(immediate: true);
                         },
                       ),
-                    ),
-                ],
-                trailing: EntityTreeToggle(
-                  tree: _tree,
-                  onChanged: (value) {
-                    setState(() => _tree = value);
-                    widget.onShelfPrefsChanged?.call({
-                      'knowledge.view': value ? 'tree' : 'list',
-                    });
-                  },
-                ),
+                    if (widget.onSaveSearch != null &&
+                        !_presetBusy &&
+                        (query.isNotEmpty ||
+                            selectedTag != null ||
+                            selectedStatus != null))
+                      ActionChip(
+                        avatar: const Icon(Icons.add),
+                        label: const Text('Save'),
+                        onPressed: _saveCurrentSearch,
+                      ),
+                    for (final tag in tagSuggestions)
+                      LibraryFilterChip(
+                        label: '#$tag',
+                        selected: false,
+                        onSelected: (_) {
+                          setState(() {
+                            selectedTag = tag;
+                            query = '';
+                            _searchController.clear();
+                          });
+                          _runSearch(immediate: true);
+                        },
+                      ),
+                    for (final preset in _savedSearches)
+                      GestureDetector(
+                        onLongPress: () => _confirmDeletePreset(preset),
+                        child: InputChip(
+                          label: Text(preset.name),
+                          onDeleted: widget.onDeleteSearch == null
+                              ? null
+                              : () => _confirmDeletePreset(preset),
+                          deleteButtonTooltipMessage: 'Delete saved search',
+                          selected: _activePreset == preset.name,
+                          onSelected: (_) {
+                            if (_activePreset == preset.name) {
+                              // Deselect
+                              setState(() => _activePreset = null);
+                            } else {
+                              // Select and apply the preset
+                              setState(() {
+                                _activePreset = preset.name;
+                                query = preset.query;
+                                selectedTag = preset.tag;
+                                selectedStatus = preset.status;
+                                _searchController.text = preset.query;
+                              });
+                              _runSearch(immediate: true);
+                            }
+                          },
+                        ),
+                      ),
+                  ];
+                  // One tight row under the field: active tag, Save, tag
+                  // suggestions and saved searches scroll, the List/Tree
+                  // toggle pinned at its end. With nothing to show there the
+                  // toggle joins the field row: never a row of its own.
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppSearchField(
+                              controller: _searchController,
+                              autofocus: true,
+                              hintText: 'Search notes, tasks, and attachments',
+                              onChanged: (value) {
+                                setState(() => query = value);
+                                _runSearch();
+                              },
+                            ),
+                          ),
+                          if (controls.isEmpty) ...[
+                            const SizedBox(width: kSpace8),
+                            toggle,
+                          ],
+                        ],
+                      ),
+                      if (controls.isNotEmpty) ...[
+                        const SizedBox(height: kSpace8),
+                        FilterChipRow(
+                          rowKey: const Key('search-controls'),
+                          chips: controls,
+                          trailing: toggle,
+                        ),
+                      ],
+                    ],
+                  );
+                },
               ),
               // Old results stay readable while the next answer (or its
               // semantic half) is on its way; a 2 px bar says so.

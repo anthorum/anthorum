@@ -950,4 +950,24 @@ void main() {
       expect(find.text('Plain page'), findsOneWidget);
     },
   );
+
+  testWidgets('with no chips the List/Tree toggle sits on the field row', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          search: (_, _, _) async => const [],
+          problems: const [],
+          onOpenNote: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('search-controls')), findsNothing);
+    final field = tester.getRect(find.byType(TextField));
+    final toggle = tester.getRect(find.byType(EntityTreeToggle));
+    expect(toggle.center.dy, closeTo(field.center.dy, kSpace16));
+  });
 }
