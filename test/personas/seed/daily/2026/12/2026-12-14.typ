@@ -10,4 +10,4 @@
 = 2026-12-14
 
 - 09:10 Walked to the market with Lena
-- [ ] Call Ines about Sunday
+#tylog.task(id: "call-ines", text: "Call Ines about Sunday", due: "2026-12-20")
