@@ -3583,6 +3583,7 @@ Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot:
 - [x] ND.12 (P30) titles read "news-item" and "channel", not "News desk" and "Channels"; the New button makes no sense on records the bot keeps. Done: News items and Channels, no New button
 - [ ] ND.13 (P30) a database opened while the index is rebuilding stays at 0 records after it finishes, until it is reopened
 - [x] ND.14 Edit and Reopen for drafts: outbox `edit` (text, then) and `reopen`, in the peek; bot side in amadora-news-bot PR 3 («Исправить», «Вернуть», name rules, places to leave out, heal of waiting drafts). The bot must run PR 3 before a TyLog release offers Edit: an older bot ignores the event
+- [ ] P2P.F1 `bytes_round_trip_through_the_tunnel` failed once in CI (2026-12-15, PR 153): only 32360 of 3000000 bytes came back, the same commit passed in the other run. Find out whether only the test is unsteady or the tunnel can end a transfer early
 - [x] ND.7 user guide `docs/news-bot-guide.md`
 - [ ] ND.8 bot: act on the Monitor, Archive and Competitor ticks (today only Source and Disabled/Rejected change what it does)
 
