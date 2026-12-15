@@ -3712,7 +3712,8 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [ ] GW.2 carriers: the same bundles over P2P (pairing code per member, any member relays), a shared Nextcloud folder and a GitHub repo
 - [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
 - [ ] RV.2 teaching course (owner, 2026-12-15: may teach a class next term): course project with private `prep/` and paperwork Documents (FUC, PUC, reports), `materials/` published by a share with GitHub delivery (students all have GitHub); guard `share: never` on prep notes and paperwork, shown in the share preview and left out
-- [ ] PG.1 graph Scope (vault / project / space); PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
+- [x] PG.1 graph Scope: Filters → Scope (Whole vault, each Document folder with notes, each mounted space `ext/<id>/`); a scope keeps its notes plus notes one link away either direction (`atlasScopes`, `atlasScopePaths`, `filterIndexForAtlas`), counts as a filter, saved in views (`scope` key); frame `graph_scope`
+- [ ] PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
 
 ## Search recents and board print layouts (2026-12-15)
 

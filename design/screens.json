@@ -1099,12 +1099,22 @@
     "group_sheet": {
       "status": "covered",
       "test": "test/design/group_frames_test.dart"
+    },
+    "graph_scope": {
+      "status": "covered",
+      "test": "test/design/atlas_depth_frames_test.dart",
+      "knownDrift": [
+        "daily"
+      ],
+      "driftReasons": {
+        "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
+      }
     }
   },
   "baseline": {
-    "covered": 97,
+    "covered": 98,
     "manual": 17,
-    "drift": 262,
+    "drift": 263,
     "hashes": {
       "db_add_field": "8d7de8fa80c5c25c99ff21946af87e032954f7636630247f589f833689ea6f3c",
       "db_board": "2894ddb99806fddec7fde0ebb07fe177da947147170e4f323a79de337bda2d9b",
@@ -1202,7 +1212,8 @@
       "extension_detail": "befa1ea0480148ea029ea3bd933c31c1f5bfecf11b29e6e0134c158a706e2816",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
       "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
-      "group_sheet": "e4b49b7bda887be0ca5ee1758a8fdc35788554aff9a0023eb8c90da915725e6b"
+      "group_sheet": "e4b49b7bda887be0ca5ee1758a8fdc35788554aff9a0023eb8c90da915725e6b",
+      "graph_scope": "8e2671b8bbd6fd90e7588bf312685ebd1a6a3d7051cecc36a51f5f98dec442d3"
     }
   }
 }

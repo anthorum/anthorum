@@ -120,6 +120,8 @@ github_sign_in_code_dark.json	missing
 github_sign_in_code_light.json	missing
 graph_local_depth_dark.json	missing
 graph_local_depth_light.json	missing
+graph_scope_dark.json	missing
+graph_scope_light.json	missing
 graph_structure_dark.json	missing
 graph_structure_light.json	missing
 graph_timeline_window_dark.json	missing
