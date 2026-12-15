@@ -14,19 +14,15 @@ const _repo = 'TypstSeq';
 const _macAsset = 'TyLog-macos.zip';
 const _windowsAsset = 'TyLog-windows.exe';
 
-/// Digest of [_macAsset], published beside it by the release workflow.
-const _macDigestAsset = '$_macAsset.sha256';
+/// The Android release APK, installed by `android_updater.dart`.
+const androidAsset = 'tylog-android.apk';
 
 const _latestApi =
     'https://api.github.com/repos/$_owner/$_repo/releases/latest';
-const _stableMacUrl =
-    'https://github.com/$_owner/$_repo/releases/latest/download/$_macAsset';
-const _stableMacDigestUrl =
-    'https://github.com/$_owner/$_repo/releases/latest/download/$_macDigestAsset';
-const _stableWindowsUrl =
-    'https://github.com/$_owner/$_repo/releases/latest/download/$_windowsAsset';
-const _stableWindowsDigestUrl =
-    'https://github.com/$_owner/$_repo/releases/latest/download/$_windowsAsset.sha256';
+
+/// `releases/latest/download/<asset>`: a stable URL for any static asset name.
+const _stableBase =
+    'https://github.com/$_owner/$_repo/releases/latest/download/';
 
 bool windowsSelfUpdatable([Map<String, String>? env, bool? platformIsWindows]) {
   final environment = env ?? Platform.environment;
@@ -137,12 +133,8 @@ UpdateInfo? parseLatestRelease(
 
   final selectedAsset = asset == 'windows' ? _windowsAsset : asset;
   final digestAsset = '$selectedAsset.sha256';
-  final stableUrl = selectedAsset == _windowsAsset
-      ? _stableWindowsUrl
-      : _stableMacUrl;
-  final stableDigestUrl = selectedAsset == _windowsAsset
-      ? _stableWindowsDigestUrl
-      : _stableMacDigestUrl;
+  final stableUrl = '$_stableBase$selectedAsset';
+  final stableDigestUrl = '$_stableBase$digestAsset';
   String? zipUrl;
   String? digestUrl;
   String? digest;
@@ -174,8 +166,9 @@ UpdateInfo? parseLatestRelease(
   );
 }
 
-/// Checks GitHub for a newer desktop release. `info` is the newer release (or null
-/// when already current / off macOS); `failed` is true only when the check
+/// Checks GitHub for a newer release of this platform's build (macOS, the
+/// Windows launcher, or the Android APK). `info` is the newer release (or null
+/// when already current / on another platform); `failed` is true only when the check
 /// itself couldn't complete (network error or non-200) — distinct from "up to
 /// date" so the caller can report accurately. [currentVersion] defaults to
 /// [appVersion].
@@ -184,7 +177,10 @@ Future<({UpdateInfo? info, bool failed})> checkForUpdate({
   String? currentVersion,
 }) async {
   final windows = windowsSelfUpdatable();
-  if (!Platform.isMacOS && !windows) return (info: null, failed: false);
+  final android = Platform.isAndroid;
+  if (!Platform.isMacOS && !windows && !android) {
+    return (info: null, failed: false);
+  }
   final current = currentVersion ?? await appVersion();
   final http = client ?? HttpClient()
     ..connectionTimeout = const Duration(seconds: 15);
@@ -202,7 +198,11 @@ Future<({UpdateInfo? info, bool failed})> checkForUpdate({
       info: parseLatestRelease(
         body,
         currentVersion: current,
-        asset: windows ? _windowsAsset : _macAsset,
+        asset: windows
+            ? _windowsAsset
+            : android
+            ? androidAsset
+            : _macAsset,
       ),
       failed: false,
     );
@@ -422,9 +422,8 @@ Future<void> verifyDownloadedZip(
   UpdateInfo info,
   HttpClient http,
 ) async {
-  final stable =
-      info.digestUrl == _stableMacDigestUrl ||
-      info.digestUrl == _stableWindowsDigestUrl;
+  // No digest file in the release: GitHub's own asset digest is the check.
+  final stable = info.digestUrl.startsWith(_stableBase);
   final expected = stable && info.digest != null
       ? info.digest
       : await _fetchDigest(info.digestUrl, http);
