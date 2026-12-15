@@ -239,6 +239,13 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 50));
     }
+    // The panel starts collapsed; open it to see who cites the paper.
+    expect(find.text('Cited in (1)'), findsNothing);
+    await tester.tap(find.textContaining('Thoughts elsewhere'));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(find.text('Cited in (1)'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

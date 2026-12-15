@@ -31,6 +31,7 @@ class LinkedReferences extends StatefulWidget {
     this.parts = const [],
     this.citedIn = const [],
     this.citeKey,
+    this.initiallyExpanded = false,
   });
 
   final String? title;
@@ -52,6 +53,11 @@ class LinkedReferences extends StatefulWidget {
   final List<String> citedIn;
   final String? citeKey;
 
+  /// The panel starts collapsed (header and count only) so the page's own
+  /// content keeps the screen. A sheet the person opened to read the
+  /// references passes true; its open/closed state stays local to it.
+  final bool initiallyExpanded;
+
   @override
   State<LinkedReferences> createState() => _LinkedReferencesState();
 }
@@ -69,7 +75,17 @@ class _LinkedReferencesState extends State<LinkedReferences> {
   // The panel is rebuilt when the window crosses the rail breakpoint, so the
   // choice lives outside the state (per panel title, for this app session).
   static final _expandedByTitle = <String?, bool>{};
-  bool get _expanded => _expandedByTitle[widget.title] ?? true;
+  bool? _localExpanded;
+  bool get _expanded => widget.initiallyExpanded
+      ? _localExpanded ?? true
+      : _expandedByTitle[widget.title] ?? false;
+  void _toggle() => setState(() {
+    if (widget.initiallyExpanded) {
+      _localExpanded = !_expanded;
+    } else {
+      _expandedByTitle[widget.title] = !_expanded;
+    }
+  });
 
   Future<String> _source(String path) =>
       _sources.putIfAbsent(path, () => widget.readSource(path));
@@ -176,8 +192,7 @@ class _LinkedReferencesState extends State<LinkedReferences> {
             ),
           const Divider(height: 1),
           InkWell(
-            onTap: () =>
-                setState(() => _expandedByTitle[widget.title] = !_expanded),
+            onTap: _toggle,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: kSpace16,
