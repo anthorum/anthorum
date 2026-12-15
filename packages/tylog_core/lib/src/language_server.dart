@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../safe_file_name.dart';
+import 'daily_note.dart';
 import 'heal_detect.dart';
 import 'heal_record.dart';
 import 'models.dart';
@@ -9,6 +11,7 @@ import 'scanner.dart';
 import 'preview_server.dart';
 import 'terminal_render.dart';
 import 'typst_engine.dart';
+import 'vault.dart' show reserveNoteId;
 import 'values.dart';
 
 /// `tylog lsp`: a Language Server Protocol server for a TyLog vault.
@@ -68,7 +71,13 @@ class TylogLanguageServer {
       'codeActionKinds': ['quickfix'],
     },
     'executeCommandProvider': {
-      'commands': ['tylog.preview'],
+      'commands': [
+        'tylog.preview',
+        'tylog.export',
+        'tylog.today',
+        'tylog.newNote',
+        'tylog.heal',
+      ],
     },
   };
 
@@ -235,20 +244,127 @@ class TylogLanguageServer {
     }
   }
 
-  /// `tylog.preview [uri]`: opens a live preview of the file in the browser.
-  /// A click on a page moves the editor to that place in the source.
+  /// The editor commands, named like the app's short commands (LSP.20):
+  /// `tylog.preview [uri]`, `tylog.export [uri]`, `tylog.today`,
+  /// `tylog.newNote [title]`, `tylog.heal [uri]`.
   Future<Object?> _executeCommand(Map<String, Object?> params) async {
-    if (params['command'] != 'tylog.preview') {
-      throw StateError('Unknown command ${params['command']}');
+    final arguments = params['arguments'] as List? ?? const [];
+    final first = arguments.firstOrNull;
+    String? target() => first is String && first.contains(':')
+        ? _pathOf(first)
+        : (_open.isEmpty ? null : _open.last);
+    return switch (params['command']) {
+      'tylog.preview' => _preview(target()),
+      'tylog.export' => _exportPdf(target()),
+      'tylog.today' => _today(DateTime.now()),
+      'tylog.newNote' => _newNote(
+        first is String && first.trim().isNotEmpty ? first.trim() : 'Untitled',
+        DateTime.now(),
+      ),
+      'tylog.heal' => _healFile(target()),
+      final other => throw StateError('Unknown command $other'),
+    };
+  }
+
+  /// `tylog.export`: writes the PDF next to the Typst file.
+  Future<Object?> _exportPdf(String? path) async {
+    if (path == null) throw StateError('Open a Typst file to export');
+    final out = '${_absolute(path).replaceFirst(RegExp(r'\.typ$'), '')}.pdf';
+    final result = await _engineRequest({
+      'op': 'export',
+      'path': _absolute(path),
+      'out': out,
+    });
+    if (_engine == null) {
+      throw StateError('Export needs tylog-engine (docs/editors.md)');
     }
+    if (result is! Map || result['written'] == null) {
+      throw StateError('Fix the errors before export');
+    }
+    notify('window/showMessage', {'type': 3, 'message': 'Exported $out'});
+    return {'path': out};
+  }
+
+  /// `tylog.today`: opens today's daily page, starting it when it is new.
+  Future<Object?> _today(DateTime now) async {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final day = '${now.year}-${two(now.month)}-${two(now.day)}';
+    final path = 'daily/${now.year}/${two(now.month)}/$day.typ';
+    return _openOrStart(path, emptyDailyTemplate(path)!);
+  }
+
+  /// `tylog.newNote [title]`: starts a note in `notes/` and opens it. The id
+  /// is the app's: a time stamp and the title's slug.
+  Future<Object?> _newNote(String title, DateTime now) async {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final stamp =
+        '${now.year}${two(now.month)}${two(now.day)}-'
+        '${two(now.hour)}${two(now.minute)}${two(now.second)}';
+    final slug = title
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-|-$'), '');
+    final id = reserveNoteId(slug.isEmpty ? stamp : '$stamp-$slug', {
+      for (final note in _notes.values) note.id,
+    });
+    final base = safeNoteFileName(title);
+    var path = 'notes/$base.typ';
+    for (var n = 2; File(_absolute(path)).existsSync(); n++) {
+      path = 'notes/$base ($n).typ';
+    }
+    return _openOrStart(path, starterNoteSource(id: id, title: title));
+  }
+
+  /// Opens [path] in the editor; a missing file is created with [starter]
+  /// first. An existing file is never overwritten.
+  Future<Object?> _openOrStart(String path, String starter) async {
+    final file = File(_absolute(path));
+    if (!file.existsSync()) {
+      await file.parent.create(recursive: true);
+      final raf = await file.open(mode: FileMode.writeOnlyAppend);
+      try {
+        if (await raf.length() == 0) await raf.writeString(starter);
+      } finally {
+        await raf.close();
+      }
+      if (!_sources.containsKey(path)) _update(path, await file.readAsString());
+    }
+    final uri = _uriOf(path);
+    requestClient?.call('window/showDocument', {'uri': uri, 'takeFocus': true});
+    return {'uri': uri};
+  }
+
+  /// `tylog.heal [uri]`: applies every sure (tier 1) fix in the file at once,
+  /// through the editor, so the buffer stays the only writer (HEAL.2).
+  Future<Object?> _healFile(String? path) async {
+    final source = path == null ? null : _sources[path];
+    if (path == null || source == null) {
+      throw StateError('Open a note to heal');
+    }
+    final records = [
+      for (final record in await _healRecords(path, 0, source.length))
+        if (record.tier == 1 && record.edits.every((e) => e.path == path))
+          record,
+    ];
+    final edit = await _workspaceEdit([for (final r in records) ...r.edits]);
+    if (records.isEmpty || edit == null) {
+      notify('window/showMessage', {'type': 3, 'message': 'Nothing to heal'});
+      return {'fixed': 0};
+    }
+    requestClient?.call('workspace/applyEdit', {
+      'label': 'TyLog heal',
+      'edit': edit,
+    });
+    return {'fixed': records.length};
+  }
+
+  /// `tylog.preview`: opens a live preview of the file in the browser.
+  /// A click on a page moves the editor to that place in the source.
+  Future<Object?> _preview(String? path) async {
     final engine = _engine;
     if (engine == null) {
       throw StateError('Preview needs tylog-engine (docs/editors.md)');
     }
-    final arguments = params['arguments'] as List? ?? const [];
-    final path = arguments.isNotEmpty && arguments.first is String
-        ? _pathOf(arguments.first as String)
-        : (_open.isEmpty ? null : _open.last);
     if (path == null) throw StateError('Open a Typst file to preview');
     final preview = _previews[path] ??= await PreviewServer.start(
       engine,
@@ -554,6 +670,22 @@ class TylogLanguageServer {
       (range['end'] as Map)['line'] as int,
       (range['end'] as Map)['character'] as int,
     );
+    final actions = <Map<String, Object?>>[];
+    for (final record in await _healRecords(path, from, to)) {
+      final edit = await _workspaceEdit(record.edits);
+      if (edit == null) continue;
+      actions.add({
+        'title': _healTitle(record),
+        'kind': 'quickfix',
+        'isPreferred': record.tier == 1,
+        'edit': edit,
+      });
+    }
+    return actions;
+  }
+
+  /// Heal records for the dead links of [path] between [from] and [to].
+  Future<List<HealRecord>> _healRecords(String path, int from, int to) async {
     final broken = [
       for (final link in _links[path] ?? const <_Link>[])
         if (link.end >= from && link.start <= to)
@@ -594,24 +726,17 @@ class TylogLanguageServer {
       return const [];
     }
     final targets = {for (final (link, _) in broken) link.target};
-    final actions = <Map<String, Object?>>[];
-    for (final record in records) {
-      if (record.subject != path) continue;
-      final here = record.edits.where((e) => e.path == path);
-      final relevant = here.isNotEmpty
-          ? here.any((e) => e.start <= to && e.start + e.before.length >= from)
-          : targets.contains(record.evidence['target']);
-      if (!relevant) continue;
-      final edit = await _workspaceEdit(record.edits);
-      if (edit == null) continue;
-      actions.add({
-        'title': _healTitle(record),
-        'kind': 'quickfix',
-        'isPreferred': record.tier == 1,
-        'edit': edit,
-      });
-    }
-    return actions;
+    return [
+      for (final record in records)
+        if (record.subject == path)
+          if (record.edits.where((e) => e.path == path) case final here
+              when here.isNotEmpty
+                  ? here.any(
+                      (e) => e.start <= to && e.start + e.before.length >= from,
+                    )
+                  : targets.contains(record.evidence['target']))
+            record,
+    ];
   }
 
   Future<String> _read(String path) async =>

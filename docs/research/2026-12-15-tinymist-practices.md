@@ -40,7 +40,7 @@ covers the basics), the debugger (DAP), the Typst test runner, hook scripts.
 - [ ] LSP.17 fixture snapshot tests for the language server and a sample vault (7)
 - [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open) (8, 9, 14)
 - [x] LSP.19 guard test: app and engine on the same Typst version (13)
-- [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal (12)
+- [x] LSP.20 `workspace/executeCommand`: export, new note, today, heal (12)
 - [x] HEAL.1 tag heal detectors by level (`HealLevel` source, vault, compile; `detectHeal(levels:)`); editor quick fixes never wait on a compile. The app keeps auto-applying only on its 15-minute run: applying on every save would rewrite text while the person types (1)
 - [x] HEAL.2 heal writes through the single write path (3): checked, already true. App heal edits go through `mutateNote` (the editor's queue); a created page never overwrites; editor quick fixes are a WorkspaceEdit the editor applies itself
 - [x] HEAL.3 rule: every repaired breakage gets a fixture first (7); `heal_levels_test.dart` fails when a detector has no tier, no level, or no test naming it

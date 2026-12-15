@@ -3759,7 +3759,7 @@ Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and i
 - [ ] LSP.17 fixture snapshot tests for the language server and a sample vault
 - [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open)
 - [x] LSP.19 guard test: app and engine on the same Typst version
-- [ ] LSP.20 `workspace/executeCommand`: export, new note, today, heal
+- [x] LSP.20 `workspace/executeCommand`: export, new note, today, heal
 - [x] HEAL.1 tag heal detectors by level (source, vault, compile); editor quick fixes skip compile level; app auto-apply stays on its 15-min run (on-save apply would rewrite text mid-typing)
 - [x] HEAL.2 heal writes through the single write path (verified: `mutateNote`; create never overwrites; LSP fixes applied by the editor)
 - [x] HEAL.3 rule: every repaired breakage gets a fixture first (guard: `heal_levels_test.dart`)
