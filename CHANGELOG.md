@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## 0.43.1+222
+
+### Fixed
+
+- Computers: the first start of 0.43.0 opened its database in Documents › Anthorum › System before you chose where the Anthorum folder goes. The old database (search index and saved revisions) then stayed behind, the app started with an empty one, and if it was closed before the choice the next start no longer asked. Now nothing is written before the choice. On a computer where 0.43.0 already made that early database, the next start puts it aside as `tylog-early-<time>.db` (never deleted) and moves the old one in, and a `System` folder that holds only that early database (and its screenshot log) still asks where the folder goes.
+
 ## 0.43.0+221
 
 Coming from TyLog or Anthorum 0.42.0? Installed TyLog copies do not update by themselves: follow **Moving from TyLog** under 0.42.0 once. On Android, 0.42.0 said "P2P is not included in this build"; this release fixes that, so pair devices again after installing.

@@ -2700,6 +2700,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _pullScreenshotsHere() async {
+    // Nothing goes into the Anthorum folder before it is chosen.
+    if (AnthorumHome.homeChoicePending) return;
     _logScreenshotsPull('pass');
     final opened = vault;
     final path = _localVaultDirectory?.path;
@@ -2810,6 +2812,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _logScreenshotsPull(String line) {
     // Per machine, in the OS log folder, not in the synced vault.
+    if (AnthorumHome.homeChoicePending) return;
     final logs = AppPaths.resolve()?.logs;
     if (logs == null) return;
     try {

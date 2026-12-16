@@ -430,6 +430,57 @@ void _move(String from, String to) {
   }
 }
 
+/// Whether [support] holds anything a person's use of Anthorum wrote. 0.43.0
+/// opened its database (and logged a screenshot pass) before the first-start
+/// choice, so a `System` folder with only `tylog.db` files and
+/// `logs/screenshots-pull.log` in it was made by the app, not chosen.
+bool homeFolderInUse(String support) {
+  final dir = Directory(support);
+  if (!dir.existsSync()) return false;
+  for (final child in dir.listSync(followLinks: false)) {
+    final name = child.uri.pathSegments.lastWhere((p) => p.isNotEmpty);
+    if (_databaseFile.hasMatch(name)) continue;
+    // 0.43.0 also logged its screenshot pass 20 s after start.
+    if (name == 'logs' && child is Directory) {
+      final logs = child.listSync(followLinks: false);
+      if (logs.every((log) => log.path.endsWith('screenshots-pull.log'))) {
+        continue;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+final _databaseFile = RegExp(r'^tylog\.db(-wal|-shm|-journal)?$');
+
+/// 0.43.0 opened `tylog.db` in [AppPaths.support] before moving the old app
+/// state, so the old database (index, saved revisions) stayed behind while
+/// the app used a new, nearly empty one. When the old folder still holds a
+/// larger `tylog.db`, the new one is renamed aside (never deleted) so the
+/// old one moves in.
+List<String> _setAsideEarlyDatabase(AppPaths paths) {
+  final s = paths.separator;
+  final oldDb = File('${paths.previousSupport}${s}tylog.db');
+  final newDb = File('${paths.support}${s}tylog.db');
+  if (!oldDb.existsSync() || !newDb.existsSync()) return const [];
+  int size(String base) => [
+    for (final suffix in const ['', '-wal'])
+      if (File('$base$suffix').existsSync()) File('$base$suffix').lengthSync(),
+  ].fold(0, (a, b) => a + b);
+  if (size(oldDb.path) <= size(newDb.path)) return const [];
+  final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(':', '-');
+  final report = <String>[];
+  for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+    final file = File('${newDb.path}$suffix');
+    if (!file.existsSync()) continue;
+    final aside = '${paths.support}${s}tylog-early-$stamp.db$suffix';
+    file.renameSync(aside);
+    report.add('set aside ${file.path} as $aside');
+  }
+  return report;
+}
+
 /// Files in the OS app folder that stay there: they must not travel with a
 /// copy of the Anthorum folder, or only developer tooling uses them.
 const machineOnly = {'keys.json', 'workers', 'typst', 'dev'};
@@ -443,6 +494,11 @@ List<String> adoptPreviousSupport(AppPaths paths, {String? documents}) {
   final old = Directory(paths.previousSupport);
   final s = paths.separator;
   if (old.existsSync() && old.path != paths.support) {
+    try {
+      report.addAll(_setAsideEarlyDatabase(paths));
+    } on FileSystemException catch (error) {
+      report.add('kept the early tylog.db: ${error.message}');
+    }
     for (final child in old.listSync(followLinks: false)) {
       final name = child.uri.pathSegments.lastWhere((p) => p.isNotEmpty);
       if (paths.previousSupport == paths.machine &&

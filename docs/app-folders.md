@@ -37,7 +37,11 @@ Code: `AppPaths` in `packages/anthorum_core/lib/src/app_paths.dart` (and
 `tool/app_paths.py` for the Python workers) resolves the folders;
 `lib/anthorum_home.dart` points Flutter's app-support and cache folders into
 `System`, so plugins that store files follow, and holds back app-state writes
-until the first-start choice is made. `ANTHORUM_HOME` overrides the Anthorum
+until the first-start choice is made: every app-support or cache path request,
+the database's included, waits for it. A `System` folder that holds only
+`tylog.db` files does not count as chosen (0.43.0 opened the database early);
+`adoptPreviousSupport` then puts such an early database aside when the old
+folder has a larger one. `ANTHORUM_HOME` overrides the Anthorum
 folder and `ANTHORUM_APP_DIR` the `System` folder (tests, launchd jobs).
 
 Inside a vault, device-local state lives in its hidden `.anthorum/` folder
