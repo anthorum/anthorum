@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:tylog_core/storage.dart';
+import 'package:tylog_core/tylog_core.dart'
+    show dropMaxBytes, encodeDropResults;
 import 'package:tylog_core/sync_paths.dart';
 
 import '../nextcloud_sync.dart' show isSyncInternalPath;
@@ -35,7 +37,15 @@ class VaultDavServer {
     this.readOnly,
     this.shareAccess,
     this.sharePackage,
+    this.onDrop,
+    this.dropResults,
   });
+
+  /// Family AI (decision 0059): a recipient of share `<id>` sends a
+  /// screenshot with `PUT /tylog-drop/<id>/<file>` and fetches its finished
+  /// notes with `GET /tylog-drop/<id>/results` (JSON, file name -> text).
+  /// Only that share's recipients, only when the owner switched it on.
+  static const dropPath = '/tylog-drop/';
 
   /// URL path prefix of live share packages: `GET /tylog-share/<id>` returns
   /// the newest package with its version in [shareVersionHeader]; HEAD only
@@ -78,6 +88,20 @@ class VaultDavServer {
   final Future<({int version, Uint8List bytes})?> Function(String id)?
   sharePackage;
 
+  /// Stores a screenshot [user] sent for [share]; false when the share does
+  /// not take screenshots or the file is refused.
+  final Future<bool> Function(
+    String share,
+    String user,
+    String name,
+    Uint8List bytes,
+  )?
+  onDrop;
+
+  /// The finished notes for [user] of [share].
+  final Future<Map<String, String>> Function(String share, String user)?
+  dropResults;
+
   static const _writeMethods = {'PUT', 'DELETE', 'MKCOL', 'MOVE', 'PROPPATCH'};
 
   HttpServer? _server;
@@ -109,6 +133,10 @@ class VaultDavServer {
       final shares = shareAccess?.call(_user(request) ?? '');
       if (request.uri.path.startsWith(sharePath)) {
         await _share(request, shares);
+        return;
+      }
+      if (request.uri.path.startsWith(dropPath)) {
+        await _drop(request, shares, _user(request) ?? '');
         return;
       }
       if (shares != null) {
@@ -191,6 +219,54 @@ class VaultDavServer {
       ..contentLength = package.bytes.length;
     if (request.method == 'HEAD') return;
     response.add(package.bytes);
+  }
+
+  Future<void> _drop(
+    HttpRequest request,
+    Set<String>? allowed,
+    String user,
+  ) async {
+    final response = request.response;
+    final parts = request.uri.pathSegments;
+    // tylog-drop / <share> / <file | results>
+    final share = parts.length == 3 ? parts[1] : '';
+    if (allowed == null || !allowed.contains(share)) {
+      await request.drain<void>();
+      response.statusCode = HttpStatus.forbidden;
+      return;
+    }
+    if (request.method == 'GET' && parts[2] == 'results') {
+      await request.drain<void>();
+      final results = await dropResults?.call(share, user);
+      if (results == null) {
+        response.statusCode = HttpStatus.notFound;
+        return;
+      }
+      response.headers.contentType = ContentType.json;
+      response.write(encodeDropResults(results));
+      return;
+    }
+    if (request.method != 'PUT' || onDrop == null) {
+      await request.drain<void>();
+      response.statusCode = HttpStatus.methodNotAllowed;
+      return;
+    }
+    final declared = request.contentLength;
+    if (declared > dropMaxBytes) {
+      await request.drain<void>();
+      response.statusCode = HttpStatus.requestEntityTooLarge;
+      return;
+    }
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in request) {
+      builder.add(chunk);
+      if (builder.length > dropMaxBytes) {
+        response.statusCode = HttpStatus.requestEntityTooLarge;
+        return;
+      }
+    }
+    final stored = await onDrop!(share, user, parts[2], builder.takeBytes());
+    response.statusCode = stored ? HttpStatus.created : HttpStatus.forbidden;
   }
 
   /// The Basic auth user name, already checked by [_authorized].

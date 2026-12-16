@@ -148,6 +148,9 @@ extension _SettingsFlow on _HomeScreenState {
                   readWorkers: vault == null
                       ? null
                       : () => readWorkers(vault!.storage),
+                  onShareAiSetup: vault == null
+                      ? null
+                      : () => unawaited(_shareAiSetup(context)),
                   audioPolicyRead: vault == null
                       ? null
                       : () => readAudioPolicy(vault!.storage),
@@ -678,5 +681,75 @@ extension _SettingsFlow on _HomeScreenState {
       _rememberView(knowledge: KnowledgeView.search);
       _rebuild(() {});
     }
+  }
+
+  /// Settings > AI > Share as setup: cuts the chosen servers and tasks into
+  /// an AI setup pack and hands it to the share sheet or a save dialog
+  /// (decision 0059). Keys stay on this device.
+  Future<void> _shareAiSetup(BuildContext sheetContext) async {
+    final v = vault;
+    if (v == null) return;
+    final path = await settingsPathFor(v.storage, aiSettingsPath);
+    Map<String, Object?> all = {};
+    if (await v.storage.exists(path)) {
+      try {
+        final data = jsonDecode(await v.storage.readText(path));
+        if (data is Map) all = data.cast<String, Object?>();
+      } on FormatException {
+        // An unreadable file shares nothing.
+      }
+    }
+    final full = aiSettingsPieceFrom(all);
+    final servers = [
+      for (final c in (full['connections'] as List?) ?? const [])
+        if (c is Map)
+          (
+            c['id'] as String,
+            (c['label'] as String?) ?? '',
+            Uri.tryParse('${c['url']}')?.host ?? '',
+          ),
+    ];
+    final tasks = [
+      for (final task in aiSetupTaskNames.keys)
+        if ((full['tasks'] as Map?)?.containsKey(task) ?? false) task,
+    ];
+    if (!sheetContext.mounted) return;
+    if (servers.isEmpty && tasks.isEmpty) {
+      showSnack(sheetContext, 'Nothing to share yet: add a server first');
+      return;
+    }
+    final choice = await showAppSheet<AiSetupChoice>(
+      sheetContext,
+      isScrollControlled: true,
+      builder: (_) => AiSetupShareSheet(
+        servers: servers,
+        tasks: tasks,
+        initialName: 'AI setup from ${aiDeviceName()}',
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final piece = aiSettingsPieceFrom(
+      all,
+      connections: choice.connections,
+      tasks: choice.tasks,
+    );
+    final id = choice.name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final bytes = buildAiSettingsPack(
+      id: 'ai-${id.isEmpty ? 'setup' : id}'.substring(
+        0,
+        math.min(64, 'ai-${id.isEmpty ? 'setup' : id}'.length),
+      ),
+      name: choice.name,
+      piece: piece,
+    );
+    await _shareFileBytes(
+      choice.name,
+      bytes,
+      extension: 'tylogpack',
+      mimeType: 'application/zip',
+    );
   }
 }
