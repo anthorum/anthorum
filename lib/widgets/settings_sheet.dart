@@ -32,6 +32,7 @@ class SettingsSheet extends StatefulWidget {
     required this.onNextcloud,
     this.onDevices,
     this.onShares,
+    this.folderLock = false,
     required this.vaultCount,
     required this.themeMode,
     required this.onThemeModeChanged,
@@ -114,6 +115,10 @@ class SettingsSheet extends StatefulWidget {
 
   /// Opens the Shares sheet (docs/sharing.md); null hides it.
   final VoidCallback? onShares;
+
+  /// Shows Lock and backup (the Anthorum password and encrypted backups,
+  /// docs/app-folders.md); computers only.
+  final bool folderLock;
   final int vaultCount;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;

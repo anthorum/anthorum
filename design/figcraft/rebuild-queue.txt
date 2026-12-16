@@ -4,6 +4,10 @@ ai_setup_share_sheet_dark.json	missing
 ai_setup_share_sheet_light.json	missing
 anthorum_home_dark.json	missing
 anthorum_home_light.json	missing
+anthorum_password_set_dark.json	missing
+anthorum_password_set_light.json	missing
+anthorum_password_unlock_dark.json	missing
+anthorum_password_unlock_light.json	missing
 db_reverse_list_sheet_dark.json	stale
 db_reverse_list_sheet_light.json	stale
 document_sheet_dark.json	missing
@@ -52,6 +56,8 @@ settings_commands_dark.json	stale
 settings_commands_light.json	stale
 settings_extensions_dark.json	stale
 settings_extensions_light.json	stale
+settings_folder_lock_dark.json	missing
+settings_folder_lock_light.json	missing
 settings_general_dark.json	stale
 settings_general_light.json	stale
 settings_home_dark.json	stale

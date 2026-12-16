@@ -3867,9 +3867,9 @@ Owner: TyLog-prefixed folders all over the PC and Mac drives. Layout and moves: 
 - [x] FD.3 One-time move on app start and `anthorum clean-legacy [--apply]`; `make install-indexer` re-renders the jobs and drops `~/.local/bin/tylog`, `~/.local/share/tylog`
 - [x] FD.4 Vault `.tylog/` becomes `.anthorum/` (one-time rename per device, SAF too) and a new vault's default folder is no longer `TyLogVault`
 - [x] FD.6 One Anthorum folder (owner 2026-12-16 18:39): first-start sheet (frame `anthorum_home`), `System/` + `Vault/`, pointer only for a non-default folder, Flutter app-support redirected, old OS app-support state and `Documents/vaults.json` moved in
-- [ ] FD.7 Saved passwords in `System/`, locked with one Anthorum password (age), unlocked once per computer
-- [ ] FD.8 Backup: one age-encrypted file of the whole Anthorum folder; Restore opens it
-- [ ] FD.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`
+- [x] FD.7 Saved passwords in `System/`, locked with one Anthorum password (age), unlocked once per computer (Settings › Lock and backup, frames `settings_folder_lock`, `anthorum_password_set`, `anthorum_password_unlock`)
+- [x] FD.8 Backup: one age-encrypted file of the whole Anthorum folder; Restore opens it (streamed age, opens with `age -d`)
+- [ ] FD.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`; lock check: set the password, copy the folder to the other computer, unlock once, sync still signs in; backup + restore round trip
 
 ## Website anthorum.org (WEB) (2026-12-16)
 

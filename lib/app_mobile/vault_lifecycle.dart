@@ -17,6 +17,7 @@ extension _VaultLifecycle on _HomeScreenState {
         // Notifications are optional on unsupported/test platforms.
       }
       final firstStart = await _settleAnthorumHome();
+      await _unlockFolderSecrets();
       final registry = await VaultRegistry.load();
       vaultRegistry = registry;
       if (mounted) showLoadWarning(context, registry.loadWarning);
@@ -106,6 +107,24 @@ extension _VaultLifecycle on _HomeScreenState {
   /// First start on a computer: asks where the Anthorum folder goes
   /// (docs/app-folders.md), or which existing vault to open. Nothing to ask
   /// once a folder is chosen, on phones, or in tests.
+  /// A copied Anthorum folder on a new computer: asks the Anthorum password
+  /// once, so saved passwords (sync, AI keys) work here too. Cancel skips it
+  /// for this start; Settings › Lock and backup can change it later.
+  Future<void> _unlockFolderSecrets() async {
+    if (!AnthorumHome.active) return;
+    await FolderSecrets.load();
+    var wrong = false;
+    while (FolderSecrets.needsUnlock) {
+      if (!mounted) return;
+      final password = await showDialog<String>(
+        context: context,
+        builder: (_) => unlockAnthorumDialog(wrong: wrong),
+      );
+      if (password == null) return;
+      wrong = !await FolderSecrets.unlock(password);
+    }
+  }
+
   Future<({bool newVault, String? existingVault})> _settleAnthorumHome() async {
     if (!AnthorumHome.homeChoicePending) {
       return (newVault: false, existingVault: null);

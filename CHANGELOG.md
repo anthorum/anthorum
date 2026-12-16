@@ -20,6 +20,7 @@ Coming from TyLog or Anthorum 0.42.0? Installed TyLog copies do not update by th
 ### Added
 
 - One Anthorum folder on a computer: the first start asks where it goes (Documents › Anthorum by default, another folder, or an existing vault). Settings, the vault list, database, backups and logs live in its `System` folder and the first vault in `Vault`, so copying the folder is a full backup. Nothing goes in AppData, Roaming, Application Support or loose in the home folder any more; the app moves what earlier versions kept there (including old `~/.tylog` files) on its first start, and `anthorum clean-legacy` lists anything left. A vault's hidden `.tylog` folder becomes `.anthorum` the first time each device opens it. Notes are never touched. See [docs/app-folders.md](docs/app-folders.md).
+- Lock and backup (Settings › Devices and backup, computers): an Anthorum password locks saved passwords (sync, GitHub, AI keys) inside the Anthorum folder, so a copied folder brings them along and asks the password once per computer. Make encrypted backup writes one password-locked file of the whole folder (standard age format); Restore unpacks it into a new folder and can switch to it. See [docs/app-folders.md](docs/app-folders.md#passwords-and-encrypted-backup).
 - A line that ends with a deadline in words, such as "Essay on Bauhaus due tomorrow" or "Pay rent by Friday", offers Make task; the task gets that date.
 
 ### Fixed

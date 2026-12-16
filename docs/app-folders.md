@@ -23,9 +23,9 @@ What stays outside the Anthorum folder, and why:
 |---|---|---|
 | The program | wherever it is installed (`%LOCALAPPDATA%\Anthorum\app` with the Windows launcher, `/Applications`) | it is the app, not your data |
 | Pointer to a non-default Anthorum folder | `HKCU\Software\Anthorum\Home` (Windows), `defaults` key `AnthorumHome` of `org.anthorum.app` (macOS), `~/.config/anthorum/home` (Linux) | the app must find the folder before it can read it; absent for the default folder |
-| Worker key mirror `keys.json` | machine folder | plain text: never inside a copy of the Anthorum folder (until the password lock lands, see below) |
+| Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder |
 | Developer tooling: installed Mac workers, CLI Typst copy, launchd job state, benchmark and persona output | machine folder | owner-only tools; launchd jobs cannot read `~/Documents` on macOS |
-| Saved passwords | system password store | until the password lock lands |
+| Saved passwords | system password store | always kept there too; with an Anthorum password also locked inside `System/` (see Passwords) |
 | CLI command | `~/.local/bin/anthorum` (macOS, Linux) | the usual place for user commands |
 
 The machine folder is the OS app folder: `~/Library/Application
@@ -46,13 +46,36 @@ Inside a vault, device-local state lives in its hidden `.anthorum/` folder
 opening the vault renames it once per device. A list the app wrote before
 gains the `.anthorum` line; a hand-written one is left alone.
 
-## Planned: password levels
+## Passwords and encrypted backup
 
-1. Saved passwords move into `System/` as one file encrypted with an
-   Anthorum password (age); each computer remembers the unlock key, so the
-   password is typed once per computer or after a restore.
-2. Backup writes one age-encrypted file of the whole Anthorum folder that only
-   that password opens. Notes stay plain files while you work.
+Settings › Devices and backup › Lock and backup (computers only,
+`lib/widgets/settings/folder_lock_page.dart`, frames `settings_folder_lock`,
+`anthorum_password_set`, `anthorum_password_unlock`):
+
+1. **Anthorum password** (saved passwords in the folder). Setting it makes a
+   folder key and stores three files in `System/`: `lock.recipient` (public
+   age key), `lock.key.age` (the secret key, locked with the password, age
+   scrypt) and `passwords.age` (every saved password, locked to the folder
+   key). Saved passwords still go to the computer's keychain as well; each
+   change is also written to `passwords.age`, so a copy of the folder carries
+   them. The computer keeps the unlocked folder key in its keychain: the
+   password is asked once per computer (a copied or restored folder asks at
+   start; Cancel skips it for that start). The peer-to-peer device key never
+   travels. Forgetting the password loses only the saved passwords, never
+   notes; Remove Anthorum password keeps them in this computer's keychain.
+2. **Encrypted backup**: Make encrypted backup writes one
+   `Anthorum-backup-<date>.age` file of the whole Anthorum folder (a tar
+   inside age, passphrase chosen at backup time; `System/cache` left out).
+   Notes stay plain files while you work; only the backup is encrypted. It
+   opens with the official tool too: `age -d backup.age > backup.tar`.
+   Restore encrypted backup unpacks it into a new `Anthorum restored` folder
+   and can make it the Anthorum folder from the next start. Vaults kept
+   outside the Anthorum folder are not in the backup.
+
+Code: `FolderLock`, `writeEncryptedBackup`, `restoreEncryptedBackup` in
+`packages/anthorum_core/lib/src/folder_lock.dart` (streamed through
+`ageEncryptFile` / `ageDecryptFile`, so a large folder never sits in
+memory); `lib/folder_secrets.dart` ties the lock to the app's secure storage.
 
 ## Moving from earlier versions
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -174,10 +175,87 @@ Future<Uint8List> ageEncrypt(
   int scryptLogN = ageDefaultScryptLogN,
   Random? random,
 }) async {
+  final (header, payloadKey) = await _sealHeader(
+    recipients,
+    passphrase,
+    scryptLogN,
+    random ?? Random.secure(),
+  );
+  final out = BytesBuilder(copy: false)..add(header);
+  var counter = 0;
+  var offset = 0;
+  do {
+    final end = min(offset + _chunk, plain.length);
+    final last = end == plain.length;
+    out.add(
+      await _seal(
+        payloadKey,
+        _chunkNonce(counter++, last),
+        plain.sublist(offset, end),
+      ),
+    );
+    offset = end;
+  } while (offset < plain.length);
+  return out.takeBytes();
+}
+
+/// [ageEncrypt] for a file of any size: reads [input] and writes [output]
+/// one 64 KiB chunk at a time, so a whole-folder backup never sits in
+/// memory. [output] is written next to itself first and renamed when done.
+Future<void> ageEncryptFile(
+  File input,
+  File output, {
+  List<String> recipients = const [],
+  String? passphrase,
+  int scryptLogN = ageDefaultScryptLogN,
+  Random? random,
+}) async {
+  final (header, payloadKey) = await _sealHeader(
+    recipients,
+    passphrase,
+    scryptLogN,
+    random ?? Random.secure(),
+  );
+  final temp = File('${output.path}.part');
+  final reader = await input.open();
+  final writer = await temp.open(mode: FileMode.write);
+  try {
+    await writer.writeFrom(header);
+    final length = await reader.length();
+    var counter = 0;
+    var offset = 0;
+    do {
+      final plain = await reader.read(min(_chunk, length - offset));
+      offset += plain.length;
+      final last = offset >= length;
+      await writer.writeFrom(
+        await _seal(payloadKey, _chunkNonce(counter++, last), plain),
+      );
+      if (plain.isEmpty && !last) {
+        throw FileSystemException('File shrank while reading', input.path);
+      }
+    } while (offset < length);
+  } catch (_) {
+    await writer.close();
+    await reader.close();
+    if (await temp.exists()) await temp.delete();
+    rethrow;
+  }
+  await writer.close();
+  await reader.close();
+  await temp.rename(output.path);
+}
+
+/// The age header plus payload nonce, and the payload key.
+Future<(Uint8List, Uint8List)> _sealHeader(
+  List<String> recipients,
+  String? passphrase,
+  int scryptLogN,
+  Random rng,
+) async {
   if ((passphrase == null) == recipients.isEmpty) {
     throw ArgumentError('Give recipients or a passphrase, not both');
   }
-  final rng = random ?? Random.secure();
   final fileKey = _random(rng, 16);
   final stanzas = <_Stanza>[];
   if (passphrase != null) {
@@ -220,26 +298,11 @@ Future<Uint8List> ageEncrypt(
     utf8.encode(header.toString()),
     secretKey: SecretKey(macKey),
   );
-  final out = BytesBuilder(copy: false)
-    ..add(utf8.encode('$header ${_b64(mac.bytes)}\n'));
   final nonce = _random(rng, 16);
-  out.add(nonce);
-  final payloadKey = await _hkdf(fileKey, nonce, 'payload');
-  var counter = 0;
-  var offset = 0;
-  do {
-    final end = min(offset + _chunk, plain.length);
-    final last = end == plain.length;
-    out.add(
-      await _seal(
-        payloadKey,
-        _chunkNonce(counter++, last),
-        plain.sublist(offset, end),
-      ),
-    );
-    offset = end;
-  } while (offset < plain.length);
-  return out.takeBytes();
+  final out = BytesBuilder(copy: false)
+    ..add(utf8.encode('$header ${_b64(mac.bytes)}\n'))
+    ..add(nonce);
+  return (out.takeBytes(), await _hkdf(fileKey, nonce, 'payload'));
 }
 
 Uint8List _chunkNonce(int counter, bool last) {
@@ -322,6 +385,85 @@ Future<Uint8List> ageDecrypt(
   List<AgeIdentity> identities = const [],
   String? passphrase,
 }) async {
+  final (payloadKey, start) = await _openHeader(bytes, identities, passphrase);
+  final out = BytesBuilder(copy: false);
+  var offset = start;
+  var counter = 0;
+  while (true) {
+    final end = min(offset + _chunk + 16, bytes.length);
+    final last = end == bytes.length;
+    final chunk = bytes.sublist(offset, end);
+    final plain = await _open(payloadKey, _chunkNonce(counter++, last), chunk);
+    if (plain == null) {
+      throw const FormatException('The age payload was changed or cut short');
+    }
+    if (last && plain.isEmpty && counter > 1) {
+      throw const FormatException('Empty final age chunk');
+    }
+    out.add(plain);
+    if (last) break;
+    offset = end;
+  }
+  return out.takeBytes();
+}
+
+/// [ageDecrypt] for a file of any size, one chunk at a time. [output] is
+/// written next to itself first and renamed only when every chunk checked
+/// out, so a wrong password or a damaged file leaves nothing behind.
+Future<void> ageDecryptFile(
+  File input,
+  File output, {
+  List<AgeIdentity> identities = const [],
+  String? passphrase,
+}) async {
+  final reader = await input.open();
+  final temp = File('${output.path}.part');
+  RandomAccessFile? writer;
+  try {
+    final length = await reader.length();
+    // The header is a few hundred bytes; 64 KiB covers any sane one.
+    final head = await reader.read(min(length, _chunk));
+    final (payloadKey, start) = await _openHeader(head, identities, passphrase);
+    writer = await temp.open(mode: FileMode.write);
+    await reader.setPosition(start);
+    var offset = start;
+    var counter = 0;
+    while (true) {
+      final chunk = await reader.read(min(_chunk + 16, length - offset));
+      offset += chunk.length;
+      final last = offset >= length;
+      final plain = await _open(
+        payloadKey,
+        _chunkNonce(counter++, last),
+        chunk,
+      );
+      if (plain == null) {
+        throw const FormatException('The age payload was changed or cut short');
+      }
+      if (last && plain.isEmpty && counter > 1) {
+        throw const FormatException('Empty final age chunk');
+      }
+      await writer.writeFrom(plain);
+      if (last) break;
+    }
+  } catch (_) {
+    await writer?.close();
+    await reader.close();
+    if (await temp.exists()) await temp.delete();
+    rethrow;
+  }
+  await writer.close();
+  await reader.close();
+  await temp.rename(output.path);
+}
+
+/// Checks the header of [bytes] and returns the payload key and where the
+/// first payload chunk starts.
+Future<(Uint8List, int)> _openHeader(
+  List<int> bytes,
+  List<AgeIdentity> identities,
+  String? passphrase,
+) async {
   final (stanzas, headerEnd, macText, macStart) = _parseHeader(bytes);
   final hasScrypt = stanzas.any((s) => s.args.first == 'scrypt');
   if (hasScrypt && stanzas.length != 1) {
@@ -383,26 +525,7 @@ Future<Uint8List> ageDecrypt(
     throw const FormatException('Truncated age payload');
   }
   final nonce = bytes.sublist(headerEnd, headerEnd + 16);
-  final payloadKey = await _hkdf(fileKey, nonce, 'payload');
-  final out = BytesBuilder(copy: false);
-  var offset = headerEnd + 16;
-  var counter = 0;
-  while (true) {
-    final end = min(offset + _chunk + 16, bytes.length);
-    final last = end == bytes.length;
-    final chunk = bytes.sublist(offset, end);
-    final plain = await _open(payloadKey, _chunkNonce(counter++, last), chunk);
-    if (plain == null) {
-      throw const FormatException('The age payload was changed or cut short');
-    }
-    if (last && plain.isEmpty && counter > 1) {
-      throw const FormatException('Empty final age chunk');
-    }
-    out.add(plain);
-    if (last) break;
-    offset = end;
-  }
-  return out.takeBytes();
+  return (await _hkdf(fileKey, nonce, 'payload'), headerEnd + 16);
 }
 
 // Bech32 (BIP 173), as age uses it for keys.

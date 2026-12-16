@@ -1141,10 +1141,22 @@
     "library_search_elsewhere": {
       "status": "covered",
       "test": "test/design/library_search_frames_test.dart"
+    },
+    "settings_folder_lock": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "anthorum_password_unlock": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "anthorum_password_set": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 106,
+    "covered": 109,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1200,7 +1212,7 @@
       "w64_family_tree_board_zoom": "249d7ac227b6aedc537f08cf2da1572863010ae4e6877c9bb8cca9c455c10f01",
       "settings_home": "02102e5d5e2d7ba1711a756fea210ebdcf5c1e93dc976374cead98a35f8645ae",
       "settings_general": "b36e19412e8af147b30063460dcc1a49f251f55fc8c3065f06b47efc512a38ea",
-      "settings_sync_storage": "3501f6da7a8e86481cfe09cd71ecc92b1f2a82167c4e2062202e8644c691e39e",
+      "settings_sync_storage": "15b8285382464e282ca1bc0c61dda7849563298d861083a4e159574b71294e2c",
       "settings_ai": "8377597689c1f4587d17ad91fc8113835f880f92dec1336dc464f74c428d571a",
       "settings_calendars": "08fae0252e58cc9a145f67c2b107ae745da6058b2199a9ccc7209aac68aeca99",
       "settings_about": "70dacdc1f4ac50e770c5fa186bb117448d19d3c06ca9e5dc1315a80231e560c6",
@@ -1253,7 +1265,10 @@
       "sync_overview_page": "1bd63a24d8c71533991a313acc1b2f7f93bfb4dce0d0f82f96ba60005e8b9e31",
       "sync_device_sheet": "8881a89292484eae66d538287061ffc7c6f160651dc082685c982a9e5e0ee7d4",
       "graph_scope": "8e2671b8bbd6fd90e7588bf312685ebd1a6a3d7051cecc36a51f5f98dec442d3",
-      "library_search_elsewhere": "a7034b6aba586396e7b4535e3d5d69391c5a1671a98a38aa10a3fcf894111ae2"
+      "library_search_elsewhere": "a7034b6aba586396e7b4535e3d5d69391c5a1671a98a38aa10a3fcf894111ae2",
+      "settings_folder_lock": "e4adf0142002cac3cad2b5cd56f25ad8254619bc7d4a4292411bd726ef5347c2",
+      "anthorum_password_unlock": "93fceb8cf815660772502bb140c51945854180d7c24105dc9f44b1ca1cb0a61d",
+      "anthorum_password_set": "890540f00038d2ca6c5233affc3263198bab4bed069feb2d201aae4da1211f39"
     }
   }
 }
