@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/storage.dart' show writeFileAtomic;
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 
 import 'app_icons.dart';
 import 'constants.dart';

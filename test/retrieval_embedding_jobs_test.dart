@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/pdf/pdf_extraction.dart';
-import 'package:tylog/retrieval/chunking.dart';
-import 'package:tylog/retrieval/embedding_jobs.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/pdf/pdf_extraction.dart';
+import 'package:anthorum/retrieval/chunking.dart';
+import 'package:anthorum/retrieval/embedding_jobs.dart';
 
 void main() {
   test('bounded embedding batches resume after a failed item', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     await database
         .into(database.sources)
@@ -74,7 +74,7 @@ void main() {
   });
 
   test('embedding batches yield between inline callbacks', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     await database
         .into(database.sources)

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 void main() {
   test('registry icon and label override built-ins', () {

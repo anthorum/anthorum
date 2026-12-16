@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/task_edit_sheet.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/task_edit_sheet.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 const _task = TaskRef(
   id: 't',

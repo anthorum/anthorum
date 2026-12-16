@@ -3,9 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -266,7 +266,7 @@ void main() {
   test(
     'vault registry switches, keeps cloud settings separate, and forgets',
     () async {
-      final base = await Directory.systemTemp.createTemp('tylog_registry_');
+      final base = await Directory.systemTemp.createTemp('anthorum_registry_');
       addTearDown(() => deleteTempDir(base));
       final first = await Directory('${base.path}/first').create();
       final second = await Directory('${base.path}/second').create();
@@ -297,7 +297,7 @@ void main() {
   );
 
   test('delete removes files before removing the vault entry', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_delete_');
+    final base = await Directory.systemTemp.createTemp('anthorum_delete_');
     addTearDown(() async {
       if (await base.exists()) await base.delete(recursive: true);
     });
@@ -313,7 +313,7 @@ void main() {
   });
 
   test('Android tree deletion removes the root before forgetting it', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_tree_delete_');
+    final base = await Directory.systemTemp.createTemp('anthorum_tree_delete_');
     addTearDown(() => deleteTempDir(base));
     const channel = MethodChannel('org.anthorum.app/saf');
     final calls = <String>[];
@@ -344,7 +344,7 @@ void main() {
   });
 
   test('failed Android tree deletion keeps the vault registered', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_tree_failure_');
+    final base = await Directory.systemTemp.createTemp('anthorum_tree_failure_');
     addTearDown(() => deleteTempDir(base));
     const channel = MethodChannel('org.anthorum.app/saf');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -375,7 +375,7 @@ void main() {
   });
 
   test('forgetting an active Android vault only releases its grant', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_tree_forget_');
+    final base = await Directory.systemTemp.createTemp('anthorum_tree_forget_');
     addTearDown(() => deleteTempDir(base));
     const channel = MethodChannel('org.anthorum.app/saf');
     final calls = <String>[];
@@ -422,7 +422,7 @@ void main() {
             return null;
           },
         );
-    final base = await Directory.systemTemp.createTemp('tylog_forget_');
+    final base = await Directory.systemTemp.createTemp('anthorum_forget_');
     addTearDown(() => deleteTempDir(base));
     final first = await Directory('${base.path}/first').create();
     final second = await Directory('${base.path}/second').create();
@@ -440,7 +440,7 @@ void main() {
   test(
     'forgetting the last vault empties the registry and active id',
     () async {
-      final base = await Directory.systemTemp.createTemp('tylog_forget_last_');
+      final base = await Directory.systemTemp.createTemp('anthorum_forget_last_');
       addTearDown(() => deleteTempDir(base));
       final root = await Directory('${base.path}/only').create();
       final file = File('${base.path}/vaults.json');
@@ -460,7 +460,7 @@ void main() {
   );
 
   test('first-run onboarding completion is persisted', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_onboarding_');
+    final base = await Directory.systemTemp.createTemp('anthorum_onboarding_');
     addTearDown(() => deleteTempDir(base));
     final file = File('${base.path}/vaults.json');
     final registry = VaultRegistry(file, [], '', onboardingComplete: false);
@@ -478,7 +478,7 @@ void main() {
     '{"readingNightMode":true,"vaults":[{"id":7}]}',
   ]) {
     test('corrupt registry is quarantined: $contents', () async {
-      final base = await Directory.systemTemp.createTemp('tylog_corrupt_');
+      final base = await Directory.systemTemp.createTemp('anthorum_corrupt_');
       addTearDown(() => deleteTempDir(base));
       const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -510,7 +510,7 @@ void main() {
   }
 
   test('reading preferences use legacy defaults and survive reload', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_reading_prefs_');
+    final base = await Directory.systemTemp.createTemp('anthorum_reading_prefs_');
     addTearDown(() => deleteTempDir(base));
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -555,7 +555,7 @@ void main() {
   });
 
   test('article-shelf prefs persist through save and reload', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_shelf_prefs_');
+    final base = await Directory.systemTemp.createTemp('anthorum_shelf_prefs_');
     addTearDown(() => deleteTempDir(base));
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -591,7 +591,7 @@ void main() {
   });
 
   test('update preferences default on and survive reload', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_update_prefs_');
+    final base = await Directory.systemTemp.createTemp('anthorum_update_prefs_');
     addTearDown(() => deleteTempDir(base));
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -701,7 +701,7 @@ void main() {
   test(
     'deviceId is generated once, persisted, and honored when supplied',
     () async {
-      final base = await Directory.systemTemp.createTemp('tylog_registry_');
+      final base = await Directory.systemTemp.createTemp('anthorum_registry_');
       addTearDown(() => deleteTempDir(base));
       final file = File('${base.path}/vaults.json');
 

@@ -7,11 +7,11 @@ cd "$(dirname "$0")/../.." || exit 1
 [ $# -gt 0 ] || { sed -n 2,5p "$0"; exit 1; }
 HERE=tool/championship
 JOBS="enrich transcribe worker screenshots screenshots.schedule retry"
-restore() { for job in $JOBS; do launchctl bootstrap "gui/$UID" "$HOME/Library/LaunchAgents/org.tylog.$job.plist" 2>/dev/null; done; echo "restored: jobs started"; }
+restore() { for job in $JOBS; do launchctl bootstrap "gui/$UID" "$HOME/Library/LaunchAgents/org.anthorum.$job.plist" 2>/dev/null; done; echo "restored: jobs started"; }
 trap restore EXIT
 for job in $JOBS; do
-  launchctl bootout "gui/$UID/org.tylog.$job" 2>/dev/null
-  while launchctl print "gui/$UID/org.tylog.$job" >/dev/null 2>&1; do sleep 1; done  # bootout returns before the job is gone
+  launchctl bootout "gui/$UID/org.anthorum.$job" 2>/dev/null
+  while launchctl print "gui/$UID/org.anthorum.$job" >/dev/null 2>&1; do sleep 1; done  # bootout returns before the job is gone
 done
 python3 - "$@" <<'PY'  # pi must know a model before the coding round can use it
 import json, os, sys

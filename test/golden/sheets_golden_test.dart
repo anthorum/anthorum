@@ -8,9 +8,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/vaults_sheet.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/vaults_sheet.dart';
 
 final _skip = Platform.environment['GOLDENS'] == '1'
     ? false
@@ -18,7 +18,7 @@ final _skip = Platform.environment['GOLDENS'] == '1'
 
 Widget _frame(Brightness brightness, Widget child) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: tyLogTheme(brightness),
+  theme: anthorumTheme(brightness),
   home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: child)),
 );
 

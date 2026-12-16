@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/graph.dart';
-import 'package:tylog/models.dart';
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/graph.dart';
+import 'package:anthorum/models.dart';
 
 void main() {
   testWidgets('legend hides an edge kind through the atlas, nodes stay', (

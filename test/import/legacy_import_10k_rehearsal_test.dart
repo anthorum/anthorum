@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/import/legacy_import_plan.dart';
-import 'package:tylog/import/legacy_import_runner.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/import/legacy_import_plan.dart';
+import 'package:anthorum/import/legacy_import_runner.dart';
+import 'package:anthorum_core/storage.dart';
 
 class _TenKStorage extends VaultStorage {
   _TenKStorage(this.files);
@@ -73,7 +73,7 @@ void main() {
         manifest.fingerprint,
       );
 
-      final dir = await Directory.systemTemp.createTemp('tylog_p09d4_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_p09d4_');
       final db = await openDatabaseWithFile(File('${dir.path}/db'));
       addTearDown(() async {
         await db.close();
@@ -191,6 +191,6 @@ void main() {
         'aggregate=$aggregate',
       );
     },
-    skip: Platform.environment['TYLOG_RUN_P09D4'] != '1',
+    skip: Platform.environment['ANTHORUM_RUN_P09D4'] != '1',
   );
 }

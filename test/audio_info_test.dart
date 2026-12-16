@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/audio/audio_info.dart';
+import 'package:anthorum/audio/audio_info.dart';
 
 void main() {
   test('mp3 header gives the sample rate and an average bitrate', () {

@@ -4,16 +4,16 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/github/github_auth.dart';
-import 'package:tylog/table/display_sheet.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/nextcloud_connect_dialog.dart';
-import 'package:tylog/widgets/settings/calendars_page.dart';
-import 'package:tylog/widgets/settings/github_sign_in.dart';
-import 'package:tylog/widgets/settings/settings_page.dart';
-import 'package:tylog/widgets/settings/sync_storage_page.dart';
-import 'package:tylog/widgets/settings_sheet.dart';
-import 'package:tylog/widgets/update_available_dialog.dart';
+import 'package:anthorum/github/github_auth.dart';
+import 'package:anthorum/table/display_sheet.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/nextcloud_connect_dialog.dart';
+import 'package:anthorum/widgets/settings/calendars_page.dart';
+import 'package:anthorum/widgets/settings/github_sign_in.dart';
+import 'package:anthorum/widgets/settings/settings_page.dart';
+import 'package:anthorum/widgets/settings/sync_storage_page.dart';
+import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/update_available_dialog.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -104,7 +104,7 @@ Future<void> _pump(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(theme: tyLogTheme(brightness), home: home),
+    MaterialApp(theme: anthorumTheme(brightness), home: home),
   );
   await tester.pumpAndSettle();
 }

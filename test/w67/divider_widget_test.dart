@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 const _plain = 'Above\n\n#line(length: 100%)\n\nBelow\n';
 const _dashed =
@@ -10,7 +10,7 @@ void main() {
   testWidgets('editor draws divider-line, not a chip (W67.C-5)', (tester) async {
     for (final source in [_plain, _dashed]) {
       String? opened;
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: source,
         onSourceChanged: (_) {},
         onError: (error) => fail('$error'),
@@ -20,7 +20,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+            body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
           ),
         ),
       );
@@ -40,7 +40,7 @@ void main() {
   ) async {
     for (final source in [_plain, _dashed]) {
       await tester.pumpWidget(
-        MaterialApp(home: Scaffold(body: TyLogReadView(source: source))),
+        MaterialApp(home: Scaffold(body: AnthorumReadView(source: source))),
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('divider-line')), findsOneWidget);

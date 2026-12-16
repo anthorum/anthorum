@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/cell_editor.dart';
+import 'package:anthorum/table/cell_editor.dart';
 
 const _source = '#strong[Lead] engineer';
 const _field = Key('rich-cell-field');

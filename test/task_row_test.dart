@@ -1,16 +1,16 @@
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/app_icons.dart';
+import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/knowledge_screen.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/saved_searches.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/widgets/calendar_tab.dart';
-import 'package:tylog/widgets/journal_feed.dart';
-import 'package:tylog/widgets/task_row.dart';
-import 'package:tylog/widgets/work_surface.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/saved_searches.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/calendar_tab.dart';
+import 'package:anthorum/widgets/journal_feed.dart';
+import 'package:anthorum/widgets/task_row.dart';
+import 'package:anthorum/widgets/work_surface.dart';
+import 'package:anthorum_core/search_index.dart';
 
 void main() {
   testWidgets('the status box is named after its task for screen readers', (

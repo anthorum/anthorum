@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:tylog_audio/tylog_audio.dart' show formatTimestamp;
-import 'package:tylog_core/values.dart' show escapeMarkup;
-import 'package:tylog_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_audio/anthorum_audio.dart' show formatTimestamp;
+import 'package:anthorum_core/values.dart' show escapeMarkup;
+import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
 import '../models.dart';
 import '../workspace_controller.dart';

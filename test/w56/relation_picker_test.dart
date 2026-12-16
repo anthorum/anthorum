@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/relation_picker.dart';
-import 'package:tylog/table/record_peek.dart' show PickRelation;
-import 'package:tylog/widgets/ds/ds.dart';
-import 'package:tylog/widgets/note_picker_sheet.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/table/relation_picker.dart';
+import 'package:anthorum/table/record_peek.dart' show PickRelation;
+import 'package:anthorum/widgets/ds/ds.dart';
+import 'package:anthorum/widgets/note_picker_sheet.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 final _ontology = Ontology(const [
   {
@@ -241,7 +241,7 @@ void main() {
       var calls = 0;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
+          theme: anthorumTheme(Brightness.light),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
@@ -373,7 +373,7 @@ void main() {
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
+          theme: anthorumTheme(Brightness.light),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
@@ -432,7 +432,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
+          theme: anthorumTheme(Brightness.light),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
@@ -459,7 +459,7 @@ void main() {
     testWidgets('createLabel alone has no second line', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
+          theme: anthorumTheme(Brightness.light),
           home: Scaffold(
             body: NotePickerSheet(notes: const [], createLabel: 'Create note'),
           ),
@@ -500,7 +500,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
+          theme: anthorumTheme(Brightness.light),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(

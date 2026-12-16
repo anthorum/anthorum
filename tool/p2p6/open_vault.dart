@@ -1,4 +1,4 @@
-import 'package:tylog/vault_registry.dart';
+import 'package:anthorum/vault_registry.dart';
 
 Future<void> registerReceivedVault(VaultRegistry registry, String path) async {
   const id = 'p2p6-received';

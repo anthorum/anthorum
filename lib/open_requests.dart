@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// Files the desktop OS asks TyLog to open (docs/sharing.md → Deliveries):
+/// Files the desktop OS asks Anthorum to open (docs/sharing.md → Deliveries):
 /// a double-clicked `.tylogshare`.
 ///
 /// - Start-up: the paths arrive as `main` arguments (Windows, Linux).
@@ -57,7 +57,7 @@ class OpenRequests {
     if (Platform.isWindows) {
       final inbox = windowsOpenInbox();
       if (inbox != null) await _watchInbox(Directory(inbox));
-      final launcher = Platform.environment['TYLOG_LAUNCHER'];
+      final launcher = Platform.environment['ANTHORUM_LAUNCHER'];
       if (launcher != null && launcher.isNotEmpty) {
         unawaited(registerWindowsShareType(launcher));
       }
@@ -81,7 +81,7 @@ class OpenRequests {
       await _readInbox(inbox);
       _inbox = inbox.watch().listen((_) => unawaited(_readInbox(inbox)));
     } on FileSystemException {
-      // No inbox: double-click still works when TyLog is closed.
+      // No inbox: double-click still works when Anthorum is closed.
     }
   }
 
@@ -114,7 +114,7 @@ String? windowsOpenInbox([Map<String, String>? environment]) {
 }
 
 /// The per-user registry file that makes a double-clicked `.tylogshare` open
-/// in TyLog through [launcher] (no admin rights, HKCU only).
+/// in Anthorum through [launcher] (no admin rights, HKCU only).
 String windowsShareTypeRegistry(String launcher) {
   final exe = launcher.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
   return [

@@ -18,7 +18,7 @@ import java.util.concurrent.Executors
 ///
 /// Android never lets a sideloaded app replace itself silently: the session
 /// below ends in the system's own "Install" prompt (and, the first time, its
-/// "allow installs from TyLog" switch). Before that, [check] refuses an APK
+/// "allow installs from Anthorum" switch). Before that, [check] refuses an APK
 /// that is not this package or is signed by another key, so a substituted
 /// download stops here rather than at the system's signature error.
 class AppUpdater(

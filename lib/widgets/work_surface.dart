@@ -1,6 +1,6 @@
 import '../github/github_client.dart';
 import 'dart:async';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show VaultStorage, Board, queryNeedles, containsAnyNeedle;
 import 'whiteboard.dart';
 import 'dart:math' as math;

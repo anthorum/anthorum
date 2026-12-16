@@ -2,16 +2,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
   test(
     '10k note rebuild, warm open, determinism, and search release gate',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_10k_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_10k_');
       addTearDown(() => deleteTempDir(dir));
       final pages = await Directory('${dir.path}/notes').create();
       for (var batch = 0; batch < 100; batch++) {
@@ -76,6 +76,6 @@ void main() {
       expect(await searchFile.readAsBytes(), firstSearchBytes);
       expect(await searchFile.length(), greaterThan(0));
     },
-    skip: Platform.environment['TYLOG_RUN_10K_BENCHMARK'] != '1',
+    skip: Platform.environment['ANTHORUM_RUN_10K_BENCHMARK'] != '1',
   );
 }

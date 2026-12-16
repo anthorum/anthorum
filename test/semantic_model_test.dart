@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/retrieval/semantic_model.dart';
+import 'package:anthorum/retrieval/semantic_model.dart';
 
 void main() {
   late HttpServer server;

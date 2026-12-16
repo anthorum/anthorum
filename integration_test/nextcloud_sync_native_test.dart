@@ -5,8 +5,8 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/vault.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +21,7 @@ void main() {
         serveArchive: true,
       );
       final archiveRoot = await Directory.systemTemp.createTemp(
-        'tylog_native_archive_',
+        'anthorum_native_archive_',
       );
       final archiveVault = Vault(archiveRoot);
       addTearDown(() async {
@@ -73,7 +73,7 @@ void main() {
         individualDelay: const Duration(milliseconds: 80),
       );
       final fallbackRoot = await Directory.systemTemp.createTemp(
-        'tylog_native_fallback_',
+        'anthorum_native_fallback_',
       );
       final fallbackVault = Vault(fallbackRoot);
       addTearDown(() async {

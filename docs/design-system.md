@@ -21,7 +21,7 @@ Decisions behind these rules: `docs/plans/2026-10-14-design-system-and-menus.md`
 
 | Scale | Tokens | Rule |
 |---|---|---|
-| Colour | `tyLogColorScheme(brightness)`, `warningColor(scheme)`, `kOnImage`, `kImageGradientScrim`, `kImageControlScrim`, `kSearchRevealFill` | Use `ColorScheme` roles. No `Colors.*` except `transparent`, `black`, `white` for compositing. Data palettes (graph edges, highlights) stay next to their data. |
+| Colour | `anthorumColorScheme(brightness)`, `warningColor(scheme)`, `kOnImage`, `kImageGradientScrim`, `kImageControlScrim`, `kSearchRevealFill` | Use `ColorScheme` roles. No `Colors.*` except `transparent`, `black`, `white` for compositing. Data palettes (graph edges, highlights) stay next to their data. |
 | Type | Material `textTheme` | No `fontSize:` literals. Body text `bodyLarge`, rows `bodyMedium`, secondary `bodySmall`, pills `labelMedium`, section headers `titleSmall`, sheet titles `titleLarge`. |
 | Spacing | `kSpace4`, `kSpace8`, `kSpace12`, `kSpace16`, `kSpace24`, `kEditorInset` (18) | A padding, gap or `spacing:` equal to a token value must use the token. Other values are allowed only for optical or structural offsets (an indent that lines up with an icon, canvas margins). |
 | Radius | `kRadiusSmall` (6), `kRadiusMedium` (12), `kRadiusLarge` (20), `kRadiusListTile`, `kFieldBorder` | Chips and cells small; rows, cards, buttons, inputs, menus medium; dialogs and sheets large. |

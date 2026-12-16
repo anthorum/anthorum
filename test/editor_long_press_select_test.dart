@@ -6,10 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
-Future<TyLogEditingController> _pump(WidgetTester tester) async {
-  final controller = TyLogEditingController(
+Future<AnthorumEditingController> _pump(WidgetTester tester) async {
+  final controller = AnthorumEditingController(
     source: 'Some words to select on a phone\n\nA second paragraph',
     onSourceChanged: (_) {},
     onError: (_) {},
@@ -19,7 +19,7 @@ Future<TyLogEditingController> _pump(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+        body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
       ),
     ),
   );

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/atlas_views.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/tylog_core.dart' show NoteRef, VaultIndex;
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/atlas_views.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 
 import 'dart:io';
 

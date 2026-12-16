@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/processing_jobs.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/widgets/journal_feed.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/processing_jobs.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/journal_feed.dart';
 
 import 'support/temp_dir.dart';
 

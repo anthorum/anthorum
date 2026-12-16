@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:tylog/retrieval/cosine_search.dart';
+import 'package:anthorum/retrieval/cosine_search.dart';
 
 // Synthetic primitive benchmark, excluding embeddings, SQLite, and UI latency.
 void main(List<String> args) {

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/table/filter_ops.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/filter_ops.dart';
+import 'package:anthorum_core/table.dart';
 
 void main() {
   const data = TableData(

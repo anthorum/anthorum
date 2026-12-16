@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/surfaces.dart';
-import 'package:tylog_core/tylog_core.dart' show optionalBuiltInExtensions;
+import 'package:anthorum/surfaces.dart';
+import 'package:anthorum_core/anthorum_core.dart' show optionalBuiltInExtensions;
 
 /// CX.1: the core's first glance stays inside its budget (decision 0057).
 void main() {

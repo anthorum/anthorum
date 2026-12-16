@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/ai/ai_settings.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/screenshots_pull.dart';
+import 'package:anthorum/ai/ai_settings.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/screenshots_pull.dart';
 
 /// A tiny Nextcloud: serves [files] (path under the user's files root ->
 /// bytes, with an optional modified time) over PROPFIND Depth 1 and GET.
@@ -92,7 +92,7 @@ void main() {
         'InstantUpload/Screenshots/Screenshot_1.png': ([1, 2, 3], fresh),
         'InstantUpload/Screenshots/Screenshot old.jpg': ([4], old),
         'InstantUpload/Screenshots/ollama_ocr.py': ('print(1)'.codeUnits, old),
-        'InstantUpload/Screenshots/org.tylog.screenshots.log': ([9], fresh),
+        'InstantUpload/Screenshots/org.anthorum.screenshots.log': ([9], fresh),
         'InstantUpload/Screenshots/2026/12/Screenshot_2.png': ([5, 6], fresh),
         'TyLogVault/notes/a.typ': ([7], fresh),
       });

@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/workspace_controller.dart';
-import 'package:tylog_core/tylog_core.dart' show CommunityMap;
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/voronoi_view.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/anthorum_core.dart' show CommunityMap;
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/voronoi_view.dart';
 
 // On P30, run with:
 // flutter drive --no-pub --no-dds --profile -PtylogProfileSuffix=.profiletest \

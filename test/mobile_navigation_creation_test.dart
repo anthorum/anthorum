@@ -6,37 +6,37 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/widgets/app_icons.dart';
-import 'package:tylog/widgets/ds/page_header.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/app_icons.dart';
+import 'package:anthorum/widgets/ds/page_header.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/knowledge_screen.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum_core/anthorum_core.dart'
     show extensionSettingsPath, optionalBuiltInExtensions;
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/widgets/idea_hub.dart';
-import 'package:tylog/widgets/linked_references.dart';
-import 'package:tylog/widgets/ds/app_sheet.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/audio_shelf.dart';
-import 'package:tylog/widgets/audio_sheets.dart';
-import 'package:tylog/widgets/audio_note_screen.dart';
-import 'package:tylog/widgets/screenshot_strip.dart';
-import 'package:tylog/widgets/screenshot_view.dart';
-import 'package:tylog/widgets/sync_dashboard.dart';
-import 'package:tylog/widgets/work_surface.dart';
-import 'package:tylog/widgets/journal_feed.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/widgets/idea_hub.dart';
+import 'package:anthorum/widgets/linked_references.dart';
+import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/audio_shelf.dart';
+import 'package:anthorum/widgets/audio_sheets.dart';
+import 'package:anthorum/widgets/audio_note_screen.dart';
+import 'package:anthorum/widgets/screenshot_strip.dart';
+import 'package:anthorum/widgets/screenshot_view.dart';
+import 'package:anthorum/widgets/sync_dashboard.dart';
+import 'package:anthorum/widgets/work_surface.dart';
+import 'package:anthorum/widgets/journal_feed.dart';
 
 Future<void> _emptyStartup() async {}
 
@@ -417,25 +417,25 @@ void main() {
     tester.widget<TodayPage>(find.byType(TodayPage)).onOpenPath(screenshotPath);
     await tester.pumpAndSettle();
     expect(find.byType(ScreenshotView), findsOneWidget);
-    expect(find.byType(TyLogRichEditor), findsNothing);
+    expect(find.byType(AnthorumRichEditor), findsNothing);
 
     await tester.tap(find.byTooltip('Edit'));
     await tester.pumpAndSettle();
-    expect(find.byType(TyLogRichEditor), findsOneWidget);
+    expect(find.byType(AnthorumRichEditor), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     tester.widget<TodayPage>(find.byType(TodayPage)).onOpenPath(regularPath);
     await tester.pumpAndSettle();
     expect(find.byType(ScreenshotView), findsNothing);
-    expect(find.byType(TyLogRichEditor), findsOneWidget);
+    expect(find.byType(AnthorumRichEditor), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     tester.widget<TodayPage>(find.byType(TodayPage)).onOpenPath(screenshotPath);
     await tester.pumpAndSettle();
     expect(find.byType(ScreenshotView), findsOneWidget);
-    expect(find.byType(TyLogRichEditor), findsNothing);
+    expect(find.byType(AnthorumRichEditor), findsNothing);
   });
 
   for (final destination in [1, 2]) {
@@ -768,7 +768,7 @@ void main() {
     // become an untappable Library entry.
     const kept = 'notes/kept.typ';
     const gone = 'notes/lighting.typ';
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
       // A header id that changed (W44 repairs) leaves the old row on the same
       // path: "Lighting and Color" listed twice on the A24.
@@ -1085,7 +1085,7 @@ void main() {
     'daily dock counts incoming and references and hides while typing',
     (tester) async {
       final home = await _mountToday(tester, const Size(360, 800));
-      final editor = find.byType(TyLogRichEditor);
+      final editor = find.byType(AnthorumRichEditor);
       final before = tester.element(editor);
       final beforeBounds = tester.getRect(editor);
       final dayPath = home.workspace.note as String;

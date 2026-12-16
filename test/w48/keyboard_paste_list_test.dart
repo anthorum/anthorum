@@ -1,13 +1,13 @@
 import 'package:flutter/services.dart' show TextEditingValue, TextSelection;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 import 'typst_compile.dart';
 
 void main() {
   testWidgets('keyboard paste of two list items round-trips', (tester) async {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog/widgets/entity_relationships.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum/widgets/entity_relationships.dart';
 
 void main() {
   final ontology = Ontology([

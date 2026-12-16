@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/agenda_timeline.dart';
+import 'package:anthorum/widgets/agenda_timeline.dart';
 
 DateTime _at(int h, [int m = 0]) => DateTime(2026, 10, 21, h, m);
 

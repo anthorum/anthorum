@@ -1,6 +1,6 @@
 part of '../rich_editor.dart';
 
-TyLogBlock _parseBlock(ControlledBlock block, String separator, int index) {
+AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
   final source = block.source;
   final trimmed = source.trimLeft();
   final id = 'block-$index-${source.hashCode}';
@@ -14,17 +14,17 @@ TyLogBlock _parseBlock(ControlledBlock block, String separator, int index) {
         'cancelled' => taskCancelledGlyph,
         _ => taskUncheckedGlyph,
       };
-      return TyLogBlock(
+      return AnthorumBlock(
         id: id,
-        style: TyLogBlockStyle.taskLine,
-        parts: [TyLogInline.text('$glyph $taskText')],
+        style: AnthorumBlockStyle.taskLine,
+        parts: [AnthorumInline.text('$glyph $taskText')],
         originalSource: source,
         separator: separator,
       );
     }
-    return TyLogBlock(
+    return AnthorumBlock(
       id: id,
-      style: TyLogBlockStyle.protected,
+      style: AnthorumBlockStyle.protected,
       parts: const [],
       originalSource: source,
       separator: separator,
@@ -34,9 +34,9 @@ TyLogBlock _parseBlock(ControlledBlock block, String separator, int index) {
   if (block.kind == ControlledBlockKind.table ||
       block.kind == ControlledBlockKind.equation ||
       block.kind == ControlledBlockKind.raw) {
-    return TyLogBlock(
+    return AnthorumBlock(
       id: id,
-      style: TyLogBlockStyle.protected,
+      style: AnthorumBlockStyle.protected,
       parts: const [],
       originalSource: source,
       separator: separator,
@@ -48,13 +48,13 @@ TyLogBlock _parseBlock(ControlledBlock block, String separator, int index) {
     );
   }
 
-  var style = TyLogBlockStyle.paragraph;
+  var style = AnthorumBlockStyle.paragraph;
   // Leading paragraph whitespace is editable indentation and must survive
   // validation just like the indentation before list glyphs.
   var body = source;
   var headingLevel = 1;
   if (block.kind == ControlledBlockKind.heading) {
-    style = TyLogBlockStyle.heading;
+    style = AnthorumBlockStyle.heading;
     final marker = RegExp(r'^=+').firstMatch(trimmed)!.group(0)!;
     headingLevel = marker.length;
     body = trimmed.replaceFirst(RegExp(r'^=+\s*'), '');
@@ -63,8 +63,8 @@ TyLogBlock _parseBlock(ControlledBlock block, String separator, int index) {
     // below, because a Logseq export routinely mixes `-` and `+` inside one
     // block and the first line does not speak for the rest.
     style = RegExp(r'^(?:\d+\. |\+ )').hasMatch(trimmed)
-        ? TyLogBlockStyle.numberedList
-        : TyLogBlockStyle.bulletList;
+        ? AnthorumBlockStyle.numberedList
+        : AnthorumBlockStyle.bulletList;
     var number = 1;
     // Indent is content: it is what makes a Typst list nest. Keep it in front
     // of the glyph so the serializer can put the `- `/`+ ` back where it was —
@@ -92,9 +92,9 @@ TyLogBlock _parseBlock(ControlledBlock block, String separator, int index) {
   }
   final parts = _parseInline(body);
   if (parts == null) {
-    return TyLogBlock(
+    return AnthorumBlock(
       id: id,
-      style: TyLogBlockStyle.protected,
+      style: AnthorumBlockStyle.protected,
       parts: const [],
       originalSource: source,
       separator: separator,
@@ -104,14 +104,14 @@ TyLogBlock _parseBlock(ControlledBlock block, String separator, int index) {
   // A paragraph that is one code fence is drawn as a scrolling code block, so
   // it is protected like a table: its bytes are kept, edits go through the tap
   // dialog (W67.C-14).
-  if (style == TyLogBlockStyle.paragraph &&
+  if (style == AnthorumBlockStyle.paragraph &&
       parts.length == 1 &&
       !parts.first.isAtom &&
       parts.first.style.fence >= 3 &&
       source.trimLeft().startsWith('```')) {
-    return TyLogBlock(
+    return AnthorumBlock(
       id: id,
-      style: TyLogBlockStyle.protected,
+      style: AnthorumBlockStyle.protected,
       parts: const [],
       originalSource: source,
       separator: separator,
@@ -121,14 +121,14 @@ TyLogBlock _parseBlock(ControlledBlock block, String separator, int index) {
   for (var i = 0; i < parts.length; i++) {
     final part = parts[i];
     if (part.isAtom && _imageAtomPath(part.source!) != null) {
-      parts[i] = TyLogInline.atom(
+      parts[i] = AnthorumInline.atom(
         source: part.source,
         label: part.label,
         id: '$id-${part.id}',
       );
     }
   }
-  return TyLogBlock(
+  return AnthorumBlock(
     id: id,
     style: style,
     parts: parts,
@@ -165,16 +165,16 @@ bool _citationBreakBefore(int c) =>
 String mailtoLinkSource(String address) =>
     '#link("mailto:$address")[${address.replaceAll('@', r'\@')}]';
 
-List<TyLogInline>? _parseInline(
+List<AnthorumInline>? _parseInline(
   String source, {
-  TyLogInlineStyle inherited = const TyLogInlineStyle(),
+  AnthorumInlineStyle inherited = const AnthorumInlineStyle(),
 }) {
-  final parts = <TyLogInline>[];
+  final parts = <AnthorumInline>[];
   final plain = StringBuffer();
   var atom = 0;
   void flush() {
     if (plain.isEmpty) return;
-    parts.add(TyLogInline.text(plain.toString(), style: inherited));
+    parts.add(AnthorumInline.text(plain.toString(), style: inherited));
     plain.clear();
   }
 
@@ -184,7 +184,7 @@ List<TyLogInline>? _parseInline(
       i += 2;
       continue;
     }
-    final styled = <(String, TyLogInlineStyle Function(TyLogInlineStyle))>[
+    final styled = <(String, AnthorumInlineStyle Function(AnthorumInlineStyle))>[
       ('#strong[', (s) => s.copyWith(bold: true)),
       ('#emph[', (s) => s.copyWith(italic: true)),
       ('#strike[', (s) => s.copyWith(strike: true)),
@@ -236,7 +236,7 @@ List<TyLogInline>? _parseInline(
       if (close >= i + run) {
         flush();
         parts.add(
-          TyLogInline.text(
+          AnthorumInline.text(
             source.substring(i + run, close),
             style: inherited.copyWith(mono: true, fence: run),
           ),
@@ -264,7 +264,7 @@ List<TyLogInline>? _parseInline(
         final address = email.group(0)!;
         flush();
         parts.add(
-          TyLogInline.atom(
+          AnthorumInline.atom(
             source: mailtoLinkSource(address),
             label: address,
             id: 'atom-${source.hashCode}-${atom++}',
@@ -298,7 +298,7 @@ List<TyLogInline>? _parseInline(
           _citationBreakBefore(source.codeUnitAt(i - 1))) {
         flush();
         parts.add(
-          TyLogInline.atom(
+          AnthorumInline.atom(
             source: raw,
             label: _atomLabel(raw),
             id: 'atom-${source.hashCode}-${atom++}',
@@ -317,7 +317,7 @@ List<TyLogInline>? _parseInline(
       final raw = source.substring(i, end);
       flush();
       parts.add(
-        TyLogInline.atom(
+        AnthorumInline.atom(
           source: raw,
           label: _atomLabel(raw),
           id: 'atom-${source.hashCode}-${atom++}',
@@ -557,10 +557,10 @@ int? _parenEnd(String source, int open) {
 /// to the generic inline-call handling, so a malformed/unsupported
 /// `#highlight(...)` becomes a protected atom instead of destroying the
 /// whole block.
-(int, List<TyLogInline>)? _tryParseHighlight(
+(int, List<AnthorumInline>)? _tryParseHighlight(
   String source,
   int i,
-  TyLogInlineStyle inherited,
+  AnthorumInlineStyle inherited,
 ) {
   const name = '#highlight';
   if (!source.startsWith(name, i)) return null;

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/ds/edge_fade.dart';
-import 'package:tylog/widgets/ds/library_toolbar.dart';
-import 'package:tylog/widgets/entity_tree.dart';
+import 'package:anthorum/widgets/ds/edge_fade.dart';
+import 'package:anthorum/widgets/ds/library_toolbar.dart';
+import 'package:anthorum/widgets/entity_tree.dart';
 
 void main() {
   testWidgets('the edge fades only while more of the row lies past it', (

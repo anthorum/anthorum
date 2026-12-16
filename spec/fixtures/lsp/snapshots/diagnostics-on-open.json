@@ -13,7 +13,7 @@
         }
       },
       "severity": 2,
-      "source": "tylog",
+      "source": "anthorum",
       "code": "broken-link",
       "message": "No note \"STAGE LIGHTING\" in this vault"
     },
@@ -29,7 +29,7 @@
         }
       },
       "severity": 2,
-      "source": "tylog",
+      "source": "anthorum",
       "code": "broken-link",
       "message": "No note \"Nowhere Yet\" in this vault"
     }

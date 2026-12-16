@@ -1,0 +1,14 @@
+name: anthorum_scan
+description: Digitisation extension helpers - page detection, flattening and the B/W view filter for paper scans (pure Dart).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  image: ^4.5.4
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

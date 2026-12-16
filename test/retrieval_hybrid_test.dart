@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/retrieval/cosine_search.dart';
-import 'package:tylog/retrieval/hybrid_search.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum/retrieval/cosine_search.dart';
+import 'package:anthorum/retrieval/hybrid_search.dart';
+import 'package:anthorum_core/search_index.dart';
 
 void main() {
   test('resolves a long locator and title without splitting semicolons', () {

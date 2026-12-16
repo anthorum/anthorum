@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/calendar_feeds.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/widgets/idea_hub.dart';
-import 'package:tylog/widgets/property_select_chip.dart';
+import 'package:anthorum/calendar_feeds.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/widgets/idea_hub.dart';
+import 'package:anthorum/widgets/property_select_chip.dart';
 
 const idea = NoteRef(
   id: 'idea',

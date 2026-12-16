@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/vault_storage.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -10,7 +10,7 @@ void main() {
   testWidgets('Android foreground sync service starts, updates, and stops', (
     tester,
   ) async {
-    const holdSeconds = int.fromEnvironment('TYLOG_FOREGROUND_HOLD_SECONDS');
+    const holdSeconds = int.fromEnvironment('ANTHORUM_FOREGROUND_HOLD_SECONDS');
 
     await AndroidTreeVaultStorage.startSyncForeground(
       detail: '1/2 · notes/first.typ',

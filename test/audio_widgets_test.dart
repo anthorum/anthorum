@@ -2,16 +2,16 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/ai/ai_settings.dart';
-import 'package:tylog/audio/audio_note_doc.dart';
-import 'package:tylog/audio/processing_policy.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/audio_inline_card.dart';
-import 'package:tylog/widgets/audio_note_screen.dart';
-import 'package:tylog/widgets/audio_processing_settings.dart';
-import 'package:tylog/widgets/audio_shelf.dart';
-import 'package:tylog/widgets/ai_connections_settings.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/ai/ai_settings.dart';
+import 'package:anthorum/audio/audio_note_doc.dart';
+import 'package:anthorum/audio/processing_policy.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/audio_inline_card.dart';
+import 'package:anthorum/widgets/audio_note_screen.dart';
+import 'package:anthorum/widgets/audio_processing_settings.dart';
+import 'package:anthorum/widgets/audio_shelf.dart';
+import 'package:anthorum/widgets/ai_connections_settings.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 NoteRef note(String id, String kind, {Map<String, Object?> p = const {}}) =>
     NoteRef(
@@ -83,7 +83,7 @@ void main() {
     tester,
   ) async {
     var taps = 0;
-    final theme = tyLogTheme(Brightness.light);
+    final theme = anthorumTheme(Brightness.light);
     await tester.pumpWidget(
       MaterialApp(
         theme: theme,
@@ -120,7 +120,7 @@ void main() {
     tester,
   ) async {
     var taps = 0;
-    final theme = tyLogTheme(Brightness.dark);
+    final theme = anthorumTheme(Brightness.dark);
     await tester.pumpWidget(
       MaterialApp(
         theme: theme,
@@ -154,7 +154,7 @@ void main() {
       final seeks = <int>[];
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
+          theme: anthorumTheme(Brightness.light),
           home: Scaffold(
             body: SingleChildScrollView(
               child: AudioNoteSections(

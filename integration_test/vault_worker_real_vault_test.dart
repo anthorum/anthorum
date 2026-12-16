@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/vault_worker.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/vault_worker.dart';
 
 /// The measurement every other perf test here is a stand-in for.
 ///

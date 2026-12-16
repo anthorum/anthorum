@@ -79,9 +79,9 @@ $env:ADB = $adb
 $env:ANDROID_HOME = $Sdk
 $env:PYTHONUTF8 = "1"
 if (-not $LlmUrl) { $LlmUrl = "http://127.0.0.1:8888/v1" }
-$env:TYLOG_LLM_URL = $LlmUrl
-if ($LlmModel) { $env:TYLOG_LLM_MODEL = $LlmModel }
-if ($LlmKey) { $env:TYLOG_LLM_KEY = $LlmKey }
+$env:ANTHORUM_LLM_URL = $LlmUrl
+if ($LlmModel) { $env:ANTHORUM_LLM_MODEL = $LlmModel }
+if ($LlmKey) { $env:ANTHORUM_LLM_KEY = $LlmKey }
 $u = [uri]$LlmUrl
 function LlmUp { Test-NetConnection $u.Host -Port $u.Port -InformationLevel Quiet -WarningAction SilentlyContinue }
 

@@ -4,14 +4,14 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/portable_import.dart';
-import 'package:tylog/database/portable_snapshot.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/database/portable_import.dart';
+import 'package:anthorum/database/portable_snapshot.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum_core/storage.dart';
 
 void main() {
   late Directory root;
-  late Future<TyLogDatabase> Function(String name) database;
+  late Future<AnthorumDatabase> Function(String name) database;
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('portable_roundtrip_');
@@ -267,7 +267,7 @@ class _FailingStorage extends LocalVaultStorage {
   }
 }
 
-Future<void> _seed(TyLogDatabase database) async {
+Future<void> _seed(AnthorumDatabase database) async {
   const source = SourceData(
     id: 'source-1',
     kind: 'book',

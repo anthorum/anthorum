@@ -2,10 +2,10 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/namespace_migration.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog_core/namespace_plan.dart';
+import 'package:anthorum/namespace_migration.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/namespace_plan.dart';
 
 void main() {
   test(

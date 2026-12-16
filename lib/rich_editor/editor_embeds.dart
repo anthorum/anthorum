@@ -22,7 +22,7 @@ class _InlineImage extends StatefulWidget {
 
   /// Vault path of the picture; keys its fold state in [FoldStore].
   final String? assetPath;
-  final TyLogEditingController? controller;
+  final AnthorumEditingController? controller;
   final (int, String)? layout;
   final double? contentWidth;
   final bool fullLine;
@@ -166,7 +166,7 @@ class _InlineImageState extends State<_InlineImage> {
     );
     final alone =
         index >= 0 &&
-        blocks[index].style == TyLogBlockStyle.paragraph &&
+        blocks[index].style == AnthorumBlockStyle.paragraph &&
         blocks[index].parts
                 .where((part) => part.text.trim().isNotEmpty)
                 .length ==

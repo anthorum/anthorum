@@ -16,13 +16,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // start brings the running window forward instead.
   ::CreateMutexW(nullptr, TRUE, L"Local\\Anthorum.SingleInstance");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
-    // A login start (--hidden) while TyLog already runs has nothing to do.
+    // A login start (--hidden) while Anthorum already runs has nothing to do.
     std::vector<std::string> start_arguments = GetCommandLineArguments();
     if (std::find(start_arguments.begin(), start_arguments.end(),
                   "--hidden") != start_arguments.end()) {
       return EXIT_SUCCESS;
     }
-    // A double-clicked .tylogshare while TyLog runs: hand the path to the
+    // A double-clicked .tylogshare while Anthorum runs: hand the path to the
     // running app through its open inbox (lib/open_requests.dart).
     std::vector<std::string> arguments = GetCommandLineArguments();
     wchar_t local[MAX_PATH];

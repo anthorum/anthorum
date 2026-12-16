@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/flutter_typst_inspector.dart';
-import 'package:tylog_core/scanner.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/flutter_typst_inspector.dart';
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/storage.dart';
 
 /// A/B measurement for the base-files handoff (plan Phase 1.1).
 ///

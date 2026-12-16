@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:tylog_core/graph.dart' show GraphEdgeKind;
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/tylog_core.dart' show NoteOrigin;
+import 'package:anthorum_core/graph.dart' show GraphEdgeKind;
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/anthorum_core.dart' show NoteOrigin;
 
 import 'atlas.dart';
 

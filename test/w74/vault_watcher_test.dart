@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/vault_watcher.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/vault_watcher.dart';
+import 'package:anthorum/workspace_controller.dart';
 import '../support/temp_dir.dart';
 
 class _Inspector implements TypstInspector {
@@ -115,7 +115,7 @@ void main() {
 
     setUp(() async {
       root = await Directory.systemTemp.createTemp('tylog-external-');
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _Inspector(),

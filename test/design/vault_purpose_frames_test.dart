@@ -5,16 +5,16 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/vault_purpose_sheet.dart';
-import 'package:tylog_core/tylog_core.dart' show vaultPurposes;
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/vault_purpose_sheet.dart';
+import 'package:anthorum_core/anthorum_core.dart' show vaultPurposes;
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
 /// The purpose sheet a new vault opens with (CX.6) against its frame.
 void main() {
-  test('every purpose on the sheet is a tylog_core vault purpose', () {
+  test('every purpose on the sheet is a anthorum_core vault purpose', () {
     expect(
       [for (final (id, _, _, _) in VaultPurposeSheet.purposes) id],
       vaultPurposes.keys.toList(),
@@ -55,7 +55,7 @@ void main() {
       late BuildContext page;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Builder(
             builder: (context) {
               page = context;

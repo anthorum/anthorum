@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
-const runScaleBenchmarks = bool.fromEnvironment('TYLOG_RUN_SCALE_BENCHMARKS');
+const runScaleBenchmarks = bool.fromEnvironment('ANTHORUM_RUN_SCALE_BENCHMARKS');
 
 void main() {
   test('measures bounded traversal at a synthetic high-degree hub', () async {
@@ -13,7 +13,7 @@ void main() {
     const insertBatchSize = 5000;
     const warmupRuns = 5;
     const measuredRuns = 40;
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
     await db.transaction(() async {

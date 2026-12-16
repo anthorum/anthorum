@@ -20,4 +20,4 @@ grep -q 'pytest' .github/workflows/ci.yml && ci=$((ci+1))
 echo "ci_suites              $ci   (target 5)"
 echo "make_git_add_all       $(grep -c 'git add -A' Makefile)   (target 0)"
 echo "tracked_junk           $(git ls-files android/build tool/audio_plan/logs | n)   (target 0)"
-echo "test_declarations      $(grep -rhE '^\s*(test|testWidgets)\(' test packages/tylog_core/test --include='*_test.dart' | n)   (target baseline + 12)"
+echo "test_declarations      $(grep -rhE '^\s*(test|testWidgets)\(' test packages/anthorum_core/test --include='*_test.dart' | n)   (target baseline + 12)"

@@ -3,12 +3,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/graph.dart' show GraphView;
-import 'package:tylog/widgets/atlas_bar.dart';
-import 'package:tylog/widgets/constants.dart' show tyLogTheme;
-import 'package:tylog_core/graph.dart' show NoteOrigin;
-import 'package:tylog_core/tylog_core.dart' show NoteRef, VaultIndex;
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/graph.dart' show GraphView;
+import 'package:anthorum/widgets/atlas_bar.dart';
+import 'package:anthorum/widgets/constants.dart' show anthorumTheme;
+import 'package:anthorum_core/graph.dart' show NoteOrigin;
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -152,7 +152,7 @@ void main() {
       final graph = buildAtlasMap(atlas, index, focusPath: 'lab.typ');
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Scaffold(
             appBar: AppBar(
               title: const Text('Graph'),
@@ -237,7 +237,7 @@ void main() {
       final graph = buildAtlasMap(atlas, index, focusPath: 'lab.typ');
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Scaffold(
             appBar: AppBar(
               title: const Text('Graph'),

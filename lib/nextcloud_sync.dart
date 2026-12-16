@@ -5,10 +5,10 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:tylog_core/image_identity.dart';
-import 'package:tylog_core/safe_file_name.dart';
-import 'package:tylog_core/sync_paths.dart' as sync_paths;
-import 'package:tylog_core/maintenance.dart';
+import 'package:anthorum_core/image_identity.dart';
+import 'package:anthorum_core/safe_file_name.dart';
+import 'package:anthorum_core/sync_paths.dart' as sync_paths;
+import 'package:anthorum_core/maintenance.dart';
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart'
@@ -24,7 +24,7 @@ import 'nextcloud_sync/nfc.dart';
 import 'vault.dart';
 import 'vault_storage.dart';
 
-export 'package:tylog_core/maintenance.dart'
+export 'package:anthorum_core/maintenance.dart'
     show
         isForkedVaultLockPath,
         isOrphanedTempPath,
@@ -882,7 +882,7 @@ class NextcloudSync {
           .where((path) => !path.startsWith('_system/'))
           .length;
       // Mirror of the "refusing to propagate deletions" guard below, for the
-      // other direction: a remote listing that no longer looks like a TyLog
+      // other direction: a remote listing that no longer looks like a Anthorum
       // vault, or that lost most of what our cursors remember, is a server
       // incident (wiped folder, wrong mount) — restore it, never mirror the
       // wipe locally. Individual remote deletions pass this easily.

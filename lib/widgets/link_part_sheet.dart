@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/scanner.dart' show PagePart;
+import 'package:anthorum_core/scanner.dart' show PagePart;
 
 import '../rich_editor.dart' show passageChipLabel;
 import 'constants.dart';

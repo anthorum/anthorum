@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 const _source =
     '#tylog.attachment("/assets/students_fake.csv")[students_fake.csv]';
@@ -9,7 +9,7 @@ Future<void> _mount(
   WidgetTester tester,
   String? Function(String path)? attachmentLabel,
 ) async {
-  final controller = TyLogEditingController(
+  final controller = AnthorumEditingController(
     source: _source,
     onSourceChanged: (_) {},
     onError: (error) => fail('$error'),
@@ -20,7 +20,7 @@ Future<void> _mount(
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+        body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
       ),
     ),
   );

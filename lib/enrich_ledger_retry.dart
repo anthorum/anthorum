@@ -1,4 +1,4 @@
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 class EnrichLedgerRetry {
   final Map<String, List<EnrichFeedback>> _pending = {};

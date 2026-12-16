@@ -1,7 +1,7 @@
-import 'package:tylog/bibliography.dart';
-import 'package:tylog_core/scanner.dart'
+import 'package:anthorum/bibliography.dart';
+import 'package:anthorum_core/scanner.dart'
     show NoteMetadataDraft, serializeNoteHeader;
-import 'package:tylog_core/values.dart' show typstString;
+import 'package:anthorum_core/values.dart' show typstString;
 
 /// The unique PDF named `<surname>-<year>-…`; title words only break ties,
 /// because real file names truncate and abbreviate titles. Null when none or

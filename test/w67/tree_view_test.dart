@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 const _source = '''Intro
 
@@ -19,7 +19,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: TyLogReadView(source: _source))),
+      MaterialApp(home: Scaffold(body: AnthorumReadView(source: _source))),
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('tree-view')), findsOneWidget);
@@ -39,7 +39,7 @@ void main() {
   });
 
   testWidgets('editor: tree view, source unchanged', (tester) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -49,7 +49,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );

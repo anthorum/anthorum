@@ -9,7 +9,7 @@ import 'widgets/app_version.dart';
 const _owner = 'berlogabob';
 const _repo = 'TypstSeq';
 
-/// The macOS release asset (a `ditto` zip of `TyLog.app`) — a static name, so it
+/// The macOS release asset (a `ditto` zip of `Anthorum.app`) — a static name, so it
 /// also has a stable `releases/latest/download/...` URL as a fallback.
 const _macAsset = 'Anthorum-macos.zip';
 const _windowsAsset = 'Anthorum-windows.exe';
@@ -27,7 +27,7 @@ const _stableBase =
 bool windowsSelfUpdatable([Map<String, String>? env, bool? platformIsWindows]) {
   final environment = env ?? Platform.environment;
   return (platformIsWindows ?? Platform.isWindows) &&
-      (environment['TYLOG_LAUNCHER']?.isNotEmpty ?? false);
+      (environment['ANTHORUM_LAUNCHER']?.isNotEmpty ?? false);
 }
 
 /// A newer release than what's running, ready to download + apply.
@@ -186,7 +186,7 @@ Future<({UpdateInfo? info, bool failed})> checkForUpdate({
     ..connectionTimeout = const Duration(seconds: 15);
   try {
     final request = await http.getUrl(Uri.parse(_latestApi));
-    request.headers.set(HttpHeaders.userAgentHeader, 'TyLog-Updater');
+    request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
     request.headers.set(
       HttpHeaders.acceptHeader,
       'application/vnd.github+json',
@@ -229,16 +229,16 @@ Future<void> downloadAndApply(
   if (!Platform.isMacOS && !windows) return;
 
   if (windows) {
-    final launcherPath = Platform.environment['TYLOG_LAUNCHER']!;
+    final launcherPath = Platform.environment['ANTHORUM_LAUNCHER']!;
     // Backslashes only: cmd's `move` rejects "C:\…\Temp/file.exe" with
     // "The system cannot find the path specified".
     final temp = Directory.systemTemp.path;
-    final newPath = windowsPath(temp, 'TyLog-update-${info.version}.exe');
-    final helperPath = windowsPath(temp, 'tylog-update.cmd');
+    final newPath = windowsPath(temp, 'Anthorum-update-${info.version}.exe');
+    final helperPath = windowsPath(temp, 'anthorum-update.cmd');
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
     try {
       final request = await http.getUrl(Uri.parse(info.zipUrl));
-      request.headers.set(HttpHeaders.userAgentHeader, 'TyLog-Updater');
+      request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
       final response = await request.close();
       if (response.statusCode != 200) {
         throw HttpException(
@@ -280,14 +280,14 @@ Future<void> downloadAndApply(
     exit(0);
   }
 
-  // …/TyLog.app/Contents/MacOS/TyLog → walk up 3 to the bundle root.
+  // …/Anthorum.app/Contents/MacOS/Anthorum → walk up 3 to the bundle root.
   final exe = File(Platform.resolvedExecutable);
   final appPath = exe.parent.parent.parent.path;
   if (!appPath.endsWith('.app')) {
     throw UpdateNotWritable(appPath); // running unbundled (e.g. `flutter run`)
   }
   final parent = File(appPath).parent.path;
-  final probe = File('$parent/.tylog_update_probe');
+  final probe = File('$parent/.anthorum_update_probe');
   try {
     probe.writeAsStringSync('x');
     probe.deleteSync();
@@ -298,14 +298,14 @@ Future<void> downloadAndApply(
   // A private 0700 directory rather than a predictable name in world-writable
   // /tmp: the helper script below runs as the user, and anything that can
   // rewrite it between the write and the exec gets to run whatever it likes.
-  final work = Directory.systemTemp.createTempSync('tylog-update-');
+  final work = Directory.systemTemp.createTempSync('anthorum-update-');
   final zipPath = '${work.path}/$_macAsset';
 
   // Stream the zip to a temp file, reporting progress.
   final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
   try {
     final request = await http.getUrl(Uri.parse(info.zipUrl));
-    request.headers.set(HttpHeaders.userAgentHeader, 'TyLog-Updater');
+    request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
     final response = await request.close();
     if (response.statusCode != 200) {
       throw HttpException(
@@ -384,8 +384,8 @@ String windowsPath(String dir, String name) {
 // tasklist writes to a file: through a pipe, `find` could wait forever.
 String windowsUpdateScript() => r'''@echo off
 title Anthorum update
-set LOG=%TEMP%\tylog-update.log
-set TASKS=%TEMP%\tylog-update-%1.txt
+set LOG=%TEMP%\anthorum-update.log
+set TASKS=%TEMP%\anthorum-update-%1.txt
 set SYS=%SystemRoot%\System32
 echo %date% %time% waiting for pid %1 >> "%LOG%"
 set /a n=0
@@ -412,7 +412,7 @@ goto swap
 echo %date% %time% could not replace %~3 >> "%LOG%"
 :done
 echo %date% %time% starting %~3 >> "%LOG%"
-if not defined TYLOG_UPDATE_NO_START start "" "%~3"
+if not defined ANTHORUM_UPDATE_NO_START start "" "%~3"
 del "%~f0"
 ''';
 
@@ -440,7 +440,7 @@ Future<void> verifyDownloadedZip(
 Future<String?> _fetchDigest(String url, HttpClient http) async {
   try {
     final request = await http.getUrl(Uri.parse(url));
-    request.headers.set(HttpHeaders.userAgentHeader, 'TyLog-Updater');
+    request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
     final response = await request.close();
     if (response.statusCode != 200) return null;
     final body = (await response.transform(utf8.decoder).join()).trim();

@@ -1,7 +1,7 @@
 import 'package:typst_flutter/src/rust/api/vault_import.dart' as api;
 import 'package:typst_flutter/src/rust/frb_generated.dart';
 
-/// Converts one Logseq/Obsidian source note into a TyLog Typst note using the
+/// Converts one Logseq/Obsidian source note into a Anthorum Typst note using the
 /// bundled native bridge. Returns null for empty notes (nothing to import).
 Future<api.VaultNoteResult?> convertVaultNote({
   required String dialect,

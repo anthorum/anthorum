@@ -20,7 +20,7 @@ void main() {
         // The importer crate is linked into the same library.
         for (final dir in [
           '$package/rust/src',
-          'packages/tylog_import_core/src',
+          'packages/anthorum_import_core/src',
         ])
           ...Directory(dir).listSync(recursive: true).whereType<File>(),
       ];

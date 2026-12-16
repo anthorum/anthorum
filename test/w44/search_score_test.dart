@@ -1,11 +1,11 @@
-// W44.15: search score on a vault copy. Skipped unless TYLOG_W44_VAULT is set.
+// W44.15: search score on a vault copy. Skipped unless ANTHORUM_W44_VAULT is set.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/retrieval/cosine_search.dart';
-import 'package:tylog/retrieval/hybrid_search.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/retrieval/cosine_search.dart';
+import 'package:anthorum/retrieval/hybrid_search.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum_core/storage.dart';
 
 const _queries = [
   'Алешандрэ',
@@ -19,7 +19,7 @@ const _queries = [
 ];
 
 void main() {
-  final root = Platform.environment['TYLOG_W44_VAULT'];
+  final root = Platform.environment['ANTHORUM_W44_VAULT'];
   test('search rows are unique per page and say why they matched', () async {
     final storage = LocalVaultStorage(Directory(root!));
     final index = await PkmsSearchIndex.loadStorage(
@@ -61,5 +61,5 @@ void main() {
     );
     expect(duplicates, 0);
     expect(explained, rows);
-  }, skip: root == null ? 'set TYLOG_W44_VAULT to a vault copy' : false);
+  }, skip: root == null ? 'set ANTHORUM_W44_VAULT to a vault copy' : false);
 }

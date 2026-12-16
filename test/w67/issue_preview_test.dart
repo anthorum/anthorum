@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/controlled_editor.dart';
+import 'package:anthorum/controlled_editor.dart';
 
 void main() {
   test('an issue line with only references and metadata previews as Issue (W67.A1-6)', () {

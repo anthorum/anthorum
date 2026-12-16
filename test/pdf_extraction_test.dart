@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/pdf/pdf_extraction.dart';
+import 'package:anthorum/pdf/pdf_extraction.dart';
 
 void main() {
   test('versioned extraction preserves page and character offsets', () {

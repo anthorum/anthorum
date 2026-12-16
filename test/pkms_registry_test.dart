@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog_core/validation.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum_core/validation.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -51,7 +51,7 @@ void main() {
   );
 
   test('v5 validator reports missing and unsafe Typst attachments', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_validate_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_validate_');
     addTearDown(() => deleteTempDir(dir));
     final index = VaultIndex(
       notesByPath: {
@@ -79,7 +79,7 @@ void main() {
   });
 
   test('v5 validator preserves and warns about custom Typst files', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_custom_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_custom_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/_system').create(recursive: true);
     const custom = '#let note(..args) = [custom]';

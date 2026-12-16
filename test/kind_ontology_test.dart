@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum_core/table.dart';
 
 void main() {
   const doc = {

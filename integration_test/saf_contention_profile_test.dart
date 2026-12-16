@@ -5,15 +5,15 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
 
 /// Profile-only SAF contention harness for the real Android tree vault.
 ///
 /// Run against the release-signed profile app with
 /// `flutter drive --profile --keep-app-running --driver=test_driver/integration_test.dart`
 /// and this file as the target. The active vault must be the disposable audit
-/// fixture named `TyLogAuditVault`; this test never touches any other subtree.
+/// fixture named `AnthorumAuditVault`; this test never touches any other subtree.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -21,7 +21,7 @@ void main() {
     final registry = await VaultRegistry.load();
     final entry = registry.active;
     expect(entry.storageKind, 'android-tree');
-    expect(entry.name, 'TyLogAuditVault');
+    expect(entry.name, 'AnthorumAuditVault');
     final storage = entry.storage;
     expect(storage, isA<AndroidTreeVaultStorage>());
     final saf = storage as AndroidTreeVaultStorage;
@@ -29,7 +29,7 @@ void main() {
 
     // Coordinator-created marker: do not mutate the tree until the exact
     // disposable audit fixture has been positively identified.
-    const auditMarker = 'TyLogAuditVault\n';
+    const auditMarker = 'AnthorumAuditVault\n';
     expect(
       await storage.readText('README-AUDIT.txt'),
       auditMarker,

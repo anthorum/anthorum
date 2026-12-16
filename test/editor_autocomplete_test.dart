@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/editor_autocomplete.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/scanner.dart' show pageParts;
+import 'package:anthorum/editor_autocomplete.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/scanner.dart' show pageParts;
 
 NoteRef _note(
   String id,

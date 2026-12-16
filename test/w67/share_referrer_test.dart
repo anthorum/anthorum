@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/mobile_share_intake.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/mobile_share_intake.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/temp_dir.dart';
 

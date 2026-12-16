@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:tylog/screenshots_ocr.dart';
+import 'package:anthorum/screenshots_ocr.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'support/temp_dir.dart';
 
@@ -12,14 +12,14 @@ void main() {
         home: '/home/runner',
         vault: '/vault',
         mode: 'watch',
-        label: 'org.tylog.screenshots',
+        label: 'org.anthorum.screenshots',
       );
       expect(
         plist,
         contains(
           '<key>StandardOutPath</key>'
           '<string>/home/runner/Nextcloud/InstantUpload/Screenshots/'
-          'org.tylog.screenshots.log</string>',
+          'org.anthorum.screenshots.log</string>',
         ),
       );
       expect(
@@ -27,7 +27,7 @@ void main() {
         contains(
           '<key>StandardErrorPath</key>'
           '<string>/home/runner/Nextcloud/InstantUpload/Screenshots/'
-          'org.tylog.screenshots.log</string>',
+          'org.anthorum.screenshots.log</string>',
         ),
       );
     },
@@ -57,7 +57,7 @@ void main() {
       addTearDown(() => deleteTempDir(home));
       await writeAgent(
         home,
-        'org.tylog.screenshots.plist',
+        'org.anthorum.screenshots.plist',
         'ollama_ocr.py --watch',
       );
       expect(await installedScreenshotMode(home: home.path), 'watch');
@@ -71,12 +71,12 @@ void main() {
       addTearDown(() => deleteTempDir(home));
       await writeAgent(
         home,
-        'org.tylog.screenshots.plist',
+        'org.anthorum.screenshots.plist',
         'ollama_ocr.py --watch',
       );
       await writeAgent(
         home,
-        'org.tylog.screenshots.schedule.plist',
+        'org.anthorum.screenshots.schedule.plist',
         'backfill.py',
       );
       expect(await installedScreenshotMode(home: home.path), 'both');
@@ -109,7 +109,7 @@ void main() {
       uvPath: '/u/bin/uv',
     );
     expect(plist, contains('<string>/x/Shots</string>'));
-    expect(plist, contains('/x/Shots/org.tylog.screenshots.log'));
+    expect(plist, contains('/x/Shots/org.anthorum.screenshots.log'));
     expect(plist, contains('<string>/u/bin/uv</string>'));
     expect(plist, isNot(contains('Nextcloud')));
   });
@@ -184,8 +184,8 @@ void main() {
         retryDelay: Duration.zero,
       );
       for (final label in [
-        'org.tylog.screenshots',
-        'org.tylog.screenshots.schedule',
+        'org.anthorum.screenshots',
+        'org.anthorum.screenshots.schedule',
       ]) {
         expect(
           File('${home.path}/Library/LaunchAgents/$label.plist').existsSync(),

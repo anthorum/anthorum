@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/document_sheet.dart';
-import 'package:tylog/widgets/ds/app_sheet.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/document_sheet.dart';
+import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum_core/anthorum_core.dart'
     show DocumentChapter, DocumentInboxLine, TypstProject;
 
 import 'support/frame_digest.dart';
@@ -72,7 +72,7 @@ void main() {
       late BuildContext page;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Builder(
             builder: (context) {
               page = context;

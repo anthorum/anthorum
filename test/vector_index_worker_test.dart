@@ -2,8 +2,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/retrieval/vector_index.dart';
-import 'package:tylog/retrieval/vector_index_worker.dart';
+import 'package:anthorum/retrieval/vector_index.dart';
+import 'package:anthorum/retrieval/vector_index_worker.dart';
 
 void main() {
   test(

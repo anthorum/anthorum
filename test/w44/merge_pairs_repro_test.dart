@@ -3,23 +3,23 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 void main() {
-  final root = Platform.environment['TYLOG_W44_VAULT'];
-  final pairsFile = Platform.environment['TYLOG_W44_PAIRS'];
+  final root = Platform.environment['ANTHORUM_W44_VAULT'];
+  final pairsFile = Platform.environment['ANTHORUM_W44_PAIRS'];
 
   test(
     'merge user-approved pairs on a vault copy',
     () async {
       if (root!.contains('/Nextcloud/') &&
-          Platform.environment['TYLOG_W44_REAL'] != '1') {
+          Platform.environment['ANTHORUM_W44_REAL'] != '1') {
         fail('refusing to touch the real vault');
       }
       if (pairsFile == null) {
-        fail('TYLOG_W44_PAIRS must name the pair list file');
+        fail('ANTHORUM_W44_PAIRS must name the pair list file');
       }
       final pairs = await File(pairsFile).readAsLines().then(
         (lines) => lines
@@ -55,7 +55,7 @@ void main() {
       var refused = 0;
       var skippedThesis = 0;
       var applied = 0;
-      final apply = Platform.environment['TYLOG_W44_APPLY'] == '1';
+      final apply = Platform.environment['ANTHORUM_W44_APPLY'] == '1';
       for (final pair in pairs) {
         final kept = pair[0];
         final removed = pair[1];

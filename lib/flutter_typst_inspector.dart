@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum_core/scanner.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
 class FlutterTypstInspector

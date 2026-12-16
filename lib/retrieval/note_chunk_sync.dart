@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
-import '../database/tylog_database.dart';
+import '../database/anthorum_database.dart';
 import 'chunking.dart';
 
 class NoteChunkSyncResult {
@@ -24,19 +24,19 @@ class NoteChunkSyncResult {
 /// removes note sources whose path is not in [allPaths] (default: the keys of
 /// [notes], i.e. a full sync).
 Future<NoteChunkSyncResult> syncNoteChunks(
-  TyLogDatabase db,
+  AnthorumDatabase db,
   Map<String, ({String title, String text})> notes, {
   Set<String>? allPaths,
 }) => _syncTextChunks(db, notes, kind: 'note', allPaths: allPaths);
 
 /// A full sync of bundled docs; cleanup is scoped to doc sources.
 Future<NoteChunkSyncResult> syncDocChunks(
-  TyLogDatabase db,
+  AnthorumDatabase db,
   Map<String, ({String title, String text})> docs,
 ) => _syncTextChunks(db, docs, kind: 'doc');
 
 Future<NoteChunkSyncResult> _syncTextChunks(
-  TyLogDatabase db,
+  AnthorumDatabase db,
   Map<String, ({String title, String text})> notes, {
   required String kind,
   Set<String>? allPaths,
@@ -150,7 +150,7 @@ Future<NoteChunkSyncResult> _syncTextChunks(
 /// Deletes matching source versions and their chunks explicitly, so stale text
 /// cannot be retrieved even on a connection without foreign-key enforcement.
 Future<void> _deleteVersions(
-  TyLogDatabase db,
+  AnthorumDatabase db,
   Expression<bool> Function($SourceVersionsTable row) filter,
 ) async {
   final ids =

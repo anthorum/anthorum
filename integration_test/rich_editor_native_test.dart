@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -80,7 +80,7 @@ void main() {
             '${action.name}\n${harness.source}\n${harness.controller.value}',
       );
       expect(
-        TyLogDocument.parse(harness.source).toSource(),
+        AnthorumDocument.parse(harness.source).toSource(),
         harness.source,
         reason: action.name,
       );
@@ -104,7 +104,7 @@ class _NativeMagicHarness extends StatefulWidget {
 class _NativeMagicHarnessState extends State<_NativeMagicHarness> {
   final errors = <Object>[];
   late String source = _initialSource;
-  late final controller = TyLogEditingController(
+  late final controller = AnthorumEditingController(
     source: source,
     onSourceChanged: (value) => source = value,
     onError: errors.add,
@@ -146,7 +146,7 @@ class _NativeMagicHarnessState extends State<_NativeMagicHarness> {
 
   @override
   Widget build(BuildContext context) =>
-      TyLogRichEditor(controller: controller, onInsert: _showMagicMenu);
+      AnthorumRichEditor(controller: controller, onInsert: _showMagicMenu);
 }
 
 MagicRequest _requestFor(MagicAction action) => switch (action) {
@@ -220,7 +220,7 @@ MagicRequest _requestFor(MagicAction action) => switch (action) {
   ),
 };
 
-void _typeComposing(TyLogEditingController controller, String text) {
+void _typeComposing(AnthorumEditingController controller, String text) {
   final selection = controller.selection;
   final start = selection.isValid ? selection.start : controller.text.length;
   final end = selection.isValid ? selection.end : controller.text.length;

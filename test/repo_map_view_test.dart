@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/github/github_client.dart';
-import 'package:tylog/repo_map_service.dart';
-import 'package:tylog/widgets/repo_map_view.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum/repo_map_service.dart';
+import 'package:anthorum/widgets/repo_map_view.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 const _repo = GitHubRepoRef('me', 'demo');
 

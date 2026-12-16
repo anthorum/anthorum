@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/reading_mode.dart';
+import 'package:anthorum/widgets/reading_mode.dart';
 
 // AU.14: system Back with Reading settings open left the reader, because the
 // menu pushes no route and Back went straight to the reader's PopScope.

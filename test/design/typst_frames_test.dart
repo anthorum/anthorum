@@ -4,12 +4,12 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/table/database_controller.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/table/note_table_source.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/table/database_controller.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/table/note_table_source.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum_core/table.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -75,7 +75,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final editing = TyLogEditingController(
+    final editing = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -97,7 +97,7 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
-        theme: tyLogTheme(brightness),
+        theme: anthorumTheme(brightness),
         home: Scaffold(
           body: SafeArea(
             child: DatabaseScreen(

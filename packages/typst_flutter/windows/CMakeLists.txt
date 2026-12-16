@@ -20,7 +20,7 @@ if(NOT EXISTS "${_prebuilt_dll}")
     "typst_flutter: typst_flutter.dll not found at:\n"
     "  ${_prebuilt_dll}\n\n"
     "Run once from your app root in Git Bash:\n"
-    "  TYLOG_SKIP_ANDROID=1 ./tool/setup_typst_native.sh\n"
+    "  ANTHORUM_SKIP_ANDROID=1 ./tool/setup_typst_native.sh\n"
   )
 endif()
 

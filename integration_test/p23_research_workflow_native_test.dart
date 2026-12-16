@@ -11,17 +11,17 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:typst_flutter/src/rust/frb_generated.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/pdf/pdf_reader_screen.dart';
-import 'package:tylog/report.dart';
-import 'package:tylog/retrieval/semantic_model.dart';
-import 'package:tylog/retrieval/semantic_search_controller.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/saved_searches.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/pdf/pdf_reader_screen.dart';
+import 'package:anthorum/report.dart';
+import 'package:anthorum/retrieval/semantic_model.dart';
+import 'package:anthorum/retrieval/semantic_search_controller.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/saved_searches.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
 
 import 'p21_inputs.dart';
 
@@ -53,7 +53,7 @@ Future<void> main() async {
     final model = await _prepareModel(skip, inputs?.model);
     if (model == null) return;
 
-    final root = await Directory.systemTemp.createTemp('tylog_p23_vault_');
+    final root = await Directory.systemTemp.createTemp('anthorum_p23_vault_');
     addTearDown(() => root.delete(recursive: true));
     final configured = inputs?.vault?.path ?? Platform.environment[_vaultEnv];
     if (configured == null || configured.isEmpty) {
@@ -81,7 +81,7 @@ Future<void> main() async {
     final pdfBefore = await vault.storage.readBytes(pdfPath);
     final pdfChanged = _textPdf('Evidence alpha Evidence beta Evidence gamma');
 
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     for (final path in index.notesByPath.keys) {
       await persistNoteSource(
@@ -373,7 +373,7 @@ Future<void> _copyDirectory(Directory source, Directory target) async {
 
 Future<void> _annotate(
   WidgetTester tester,
-  TyLogDatabase db,
+  AnthorumDatabase db,
   String text, {
   required int occurrence,
 }) async {

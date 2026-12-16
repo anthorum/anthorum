@@ -6,13 +6,13 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/portable_import.dart';
-import 'package:tylog/database/portable_snapshot.dart';
-import 'package:tylog/database/revision_publisher.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/portable_import.dart';
+import 'package:anthorum/database/portable_snapshot.dart';
+import 'package:anthorum/database/revision_publisher.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/vault.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import '../support/temp_dir.dart';
 
@@ -28,7 +28,7 @@ void main() {
   test(
     'P24 real-vault migration, interrupted sync, restore and restart',
     () async {
-      final folder = 'TyLogP24Scratch-${DateTime.now().millisecondsSinceEpoch}';
+      final folder = 'AnthorumP24Scratch-${DateTime.now().millisecondsSinceEpoch}';
       final config = NextcloudConfig(
         serverUrl: _env['NC_URL']!,
         username: _env['NC_USER']!,
@@ -36,7 +36,7 @@ void main() {
         remoteFolder: folder,
       );
       addTearDown(() => _deleteRemote(config, folder));
-      final root = await Directory.systemTemp.createTemp('tylog_p24_');
+      final root = await Directory.systemTemp.createTemp('anthorum_p24_');
       addTearDown(() => deleteTempDir(root));
       final aDir = await Directory('${root.path}/a').create();
       final bDir = await Directory('${root.path}/b').create();
@@ -89,7 +89,7 @@ void main() {
       addTearDown(() => NextcloudSync.connectionRetryDelays = retryDelays);
       Future<SyncResult> pass(
         Vault vault,
-        TyLogDatabase db, {
+        AnthorumDatabase db, {
         InitialSyncMode? mode,
       }) async {
         final publisher = RevisionPublisher(db);

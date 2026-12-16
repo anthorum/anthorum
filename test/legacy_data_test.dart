@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/legacy_data.dart';
+import 'package:anthorum/legacy_data.dart';
 
 void main() {
   late Directory root;

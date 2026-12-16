@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
-import 'tylog_database.dart';
+import 'anthorum_database.dart';
 
 const _portableFormat = 'tylog-portable-snapshot';
 const _portableVersion = 2;
@@ -67,7 +67,7 @@ class PortableSnapshotEntry {
 /// deterministic ZIP. The manifest describes every data entry; it excludes
 /// itself because a file cannot contain its own hash.
 Future<Uint8List> exportPortableSnapshot({
-  required TyLogDatabase database,
+  required AnthorumDatabase database,
   required VaultStorage storage,
 }) async {
   // ponytail: archives are assembled in memory; switch to archive streams when

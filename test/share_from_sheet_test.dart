@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/share_from_sheet.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/share_from_sheet.dart';
 import 'support/temp_dir.dart';
 
 void main() {

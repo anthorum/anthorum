@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/review_queue.dart';
+import 'package:anthorum/review_queue.dart';
 
 void main() {
   const texts = {

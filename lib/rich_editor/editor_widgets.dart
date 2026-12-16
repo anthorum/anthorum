@@ -1,7 +1,7 @@
 part of '../rich_editor.dart';
 
-class TyLogRichEditor extends StatefulWidget {
-  const TyLogRichEditor({
+class AnthorumRichEditor extends StatefulWidget {
+  const AnthorumRichEditor({
     super.key,
     required this.controller,
     this.focusNode,
@@ -40,13 +40,13 @@ class TyLogRichEditor extends StatefulWidget {
   /// Bumped by the host on every search-result open, so opening a second
   /// result with the same query reveals again.
   final int revealGeneration;
-  final TyLogEditingController controller;
+  final AnthorumEditingController controller;
   final FocusNode? focusNode;
   final Future<void> Function() onInsert;
   final void Function(MagicRequest request)? onApplyMagic;
 
   /// Resolves candidates for the inline "@" mention popup. Kept decoupled
-  /// from tylog_core's search index — the parent maps its own search
+  /// from anthorum_core's search index — the parent maps its own search
   /// results into [MentionSuggestion]s.
   final Future<List<MentionSuggestion>> Function(
     String query,
@@ -70,11 +70,11 @@ class TyLogRichEditor extends StatefulWidget {
   final Future<void> Function(MentionSuggestion)? onSelectMention;
 
   @override
-  State<TyLogRichEditor> createState() => _TyLogRichEditorState();
+  State<AnthorumRichEditor> createState() => _AnthorumRichEditorState();
 }
 
-class TyLogReadView extends StatefulWidget {
-  const TyLogReadView({
+class AnthorumReadView extends StatefulWidget {
+  const AnthorumReadView({
     super.key,
     required this.source,
     this.imageResolver,
@@ -103,17 +103,17 @@ class TyLogReadView extends StatefulWidget {
   final void Function(String source)? onAtomTap;
 
   @override
-  State<TyLogReadView> createState() => _TyLogReadViewState();
+  State<AnthorumReadView> createState() => _AnthorumReadViewState();
 }
 
-class _TyLogReadViewState extends State<TyLogReadView> {
+class _AnthorumReadViewState extends State<AnthorumReadView> {
   final _textKey = GlobalKey();
   final _selectionNotifier = SelectionListenerNotifier();
   String _selectedText = '';
 
   /// The visible text this view draws; annotation offsets count in it.
   String get visibleText => controller.document.visibleText;
-  late final TyLogEditingController controller = TyLogEditingController(
+  late final AnthorumEditingController controller = AnthorumEditingController(
     source: widget.source,
     onSourceChanged: (_) {},
     onError: (_) {},
@@ -125,7 +125,7 @@ class _TyLogReadViewState extends State<TyLogReadView> {
   );
 
   @override
-  void didUpdateWidget(TyLogReadView oldWidget) {
+  void didUpdateWidget(AnthorumReadView oldWidget) {
     super.didUpdateWidget(oldWidget);
     controller.foldScope = widget.foldScope;
     if (widget.source != oldWidget.source) controller.loadSource(widget.source);
@@ -247,7 +247,7 @@ const _defaultAutocompleteDebounce = Duration(milliseconds: 150);
 const _autocompleteRowHeight = 48.0;
 const _autocompleteMaxVisible = 6;
 
-class _TyLogRichEditorState extends State<TyLogRichEditor>
+class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     with WidgetsBindingObserver {
   late final FocusNode focusNode;
   final GlobalKey _editorKey = GlobalKey();
@@ -262,7 +262,7 @@ class _TyLogRichEditorState extends State<TyLogRichEditor>
   bool _popupLayoutPending = false;
   final GlobalKey _headingButtonKey = GlobalKey();
   final GlobalKey _highlightButtonKey = GlobalKey();
-  TyLogWindowController? _window;
+  AnthorumWindowController? _window;
   final ScrollController _windowScroll = ScrollController();
   final GlobalKey _windowFieldKey = GlobalKey();
   int _renderedWindowStart = 0;
@@ -690,7 +690,7 @@ class _TyLogRichEditorState extends State<TyLogRichEditor>
   }
 
   @override
-  void didUpdateWidget(TyLogRichEditor oldWidget) {
+  void didUpdateWidget(AnthorumRichEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_window != null &&
         !identical(oldWidget.controller, widget.controller)) {
@@ -705,7 +705,7 @@ class _TyLogRichEditorState extends State<TyLogRichEditor>
   }
 
   void _attachWindow() {
-    final window = TyLogWindowController(widget.controller);
+    final window = AnthorumWindowController(widget.controller);
     _window = window;
     _renderedWindowStart = window.start;
     window.windowRevision.addListener(_windowMoved);
@@ -821,7 +821,7 @@ class _TyLogRichEditorState extends State<TyLogRichEditor>
     if (byUrl.isEmpty) return {};
     final result = <String, ProcessingJob>{};
     for (final block in widget.controller.document.blocks) {
-      if (block.style != TyLogBlockStyle.paragraph ||
+      if (block.style != AnthorumBlockStyle.paragraph ||
           block.parts.any((p) => p.isAtom)) {
         continue;
       }
@@ -899,7 +899,7 @@ class _TyLogRichEditorState extends State<TyLogRichEditor>
               // The windowed field has no decorator: InputDecorator asks for a
               // dry baseline, a second full text layout on every keystroke
               // (P12). Its hint is painted by _windowedField instead.
-              : controller is TyLogWindowController
+              : controller is AnthorumWindowController
               ? null
               : InputDecoration.collapsed(
                   hintText: widget.controller.text.isEmpty
@@ -1320,7 +1320,7 @@ class _TyLogRichEditorState extends State<TyLogRichEditor>
                                         .document
                                         .blocks[range.index]
                                         .style ==
-                                    TyLogBlockStyle.taskLine) ...[
+                                    AnthorumBlockStyle.taskLine) ...[
                                   Semantics(
                                     label: 'Task status',
                                     button: true,

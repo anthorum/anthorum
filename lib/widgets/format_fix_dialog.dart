@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/page_format.dart';
+import 'package:anthorum_core/page_format.dart';
 
 import 'constants.dart';
 

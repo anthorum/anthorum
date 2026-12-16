@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/nextcloud_sync/push_client.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/nextcloud_sync/push_client.dart';
 
 void main() {
   test('push authenticates, notifies, and reconnects after a drop', () async {

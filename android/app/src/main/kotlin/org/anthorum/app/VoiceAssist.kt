@@ -7,15 +7,15 @@ import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
 import android.speech.RecognitionService
 
-/// Makes TyLog selectable as the digital assistant (Settings > Default apps).
+/// Makes Anthorum selectable as the digital assistant (Settings > Default apps).
 /// Invoking it (power long-press, home-corner swipe) opens the audio recorder.
-class TyLogVoiceInteractionService : VoiceInteractionService()
+class AnthorumVoiceInteractionService : VoiceInteractionService()
 
-class TyLogSessionService : VoiceInteractionSessionService() {
-    override fun onNewSession(args: Bundle?): VoiceInteractionSession = TyLogSession(this)
+class AnthorumSessionService : VoiceInteractionSessionService() {
+    override fun onNewSession(args: Bundle?): VoiceInteractionSession = AnthorumSession(this)
 }
 
-class TyLogSession(private val service: TyLogSessionService) : VoiceInteractionSession(service) {
+class AnthorumSession(private val service: AnthorumSessionService) : VoiceInteractionSession(service) {
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
         startAssistantActivity(
@@ -28,7 +28,7 @@ class TyLogSession(private val service: TyLogSessionService) : VoiceInteractionS
 }
 
 /// Some Android versions reject an assistant without a recognition service.
-class TyLogRecognitionService : RecognitionService() {
+class AnthorumRecognitionService : RecognitionService() {
     override fun onStartListening(intent: Intent?, callback: Callback?) {}
     override fun onCancel(callback: Callback?) {}
     override fun onStopListening(callback: Callback?) {}

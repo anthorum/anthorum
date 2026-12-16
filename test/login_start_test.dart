@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/login_start.dart';
+import 'package:anthorum/login_start.dart';
 
 void main() {
   test('the Mac login agent opens the app bundle hidden', () {

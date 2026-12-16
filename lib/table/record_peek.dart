@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart' show NoteRef;
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef;
 
 import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';

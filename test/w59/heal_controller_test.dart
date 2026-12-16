@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/workspace_controller.dart';
-import 'package:tylog/widgets/heal_cards.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum/widgets/heal_cards.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/temp_dir.dart';
 

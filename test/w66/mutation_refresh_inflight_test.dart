@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 import '../support/temp_dir.dart';
 
@@ -47,7 +47,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('a write made while a refresh runs reaches the index (W66.G1 kanban '
       'second drag)', () async {
-    final root = await Directory.systemTemp.createTemp('tylog_inflight_');
+    final root = await Directory.systemTemp.createTemp('anthorum_inflight_');
     addTearDown(() => deleteTempDir(root));
     final inspector = _GatedInspector();
     final controller = WorkspaceController(

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/graph.dart';
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/graph.dart';
 
 void main() {
   test('map ids select their graph layout', () {

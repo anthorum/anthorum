@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_scan/tylog_scan.dart' show detectionSide;
+import 'package:anthorum_scan/anthorum_scan.dart' show detectionSide;
 
 /// A small frame from the camera, upright, for page detection: luma plus,
 /// when the camera gives colour, the chroma planes (Cb, Cr) at the same size.

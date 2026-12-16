@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync/login_flow.dart';
+import 'package:anthorum/nextcloud_sync/login_flow.dart';
 
 void main() {
   test(

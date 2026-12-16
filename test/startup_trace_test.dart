@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/diagnostics/startup_trace.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/diagnostics/startup_trace.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -33,7 +33,7 @@ void main() {
     );
     expect(await trace.exists(), isFalse);
     expect(printed, hasLength(200));
-    expect(printed.first, matches(r'^TYLOG_STARTUP first \d+ms '));
+    expect(printed.first, matches(r'^ANTHORUM_STARTUP first \d+ms '));
     expect(jsonDecode(printed.first.split('ms ').last), {'trigger': 'test'});
 
     await Future.wait([flushStartupTrace(vault), flushStartupTrace(vault)]);

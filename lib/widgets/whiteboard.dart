@@ -10,11 +10,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:tylog_core/safe_file_name.dart' show safeNoteFileName;
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../board_pdf.dart';
-import '../tylog_assets.dart';
+import '../anthorum_assets.dart';
 import '../github/github_client.dart';
 import '../github/github_projects.dart';
 import 'constants.dart';
@@ -1016,7 +1016,7 @@ class _WhiteboardState extends State<Whiteboard> {
         board,
         files:
             await (widget.printFiles ??
-                () async => (await TylogAssets.load()).managedVaultFiles)(),
+                () async => (await AnthorumAssets.load()).managedVaultFiles)(),
         titleOf: (ref) => notes[ref] ?? ref,
         compile: widget.printCompile,
         fit: picked.$1,

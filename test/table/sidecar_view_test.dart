@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog/table/sidecar_view.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum/table/sidecar_view.dart';
 
 void main() {
   test('uses the default All view and mirrors v1 settings', () {

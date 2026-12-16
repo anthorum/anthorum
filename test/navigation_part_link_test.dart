@@ -4,12 +4,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/pdf/pdf_reader_screen.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/tylog_core.dart' show LocalVaultStorage;
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/pdf/pdf_reader_screen.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/anthorum_core.dart' show LocalVaultStorage;
 import 'package:typst_flutter/typst_flutter.dart' show TypstDocumentViewer;
 
 import 'fixtures/typst_project.dart';
@@ -169,7 +169,7 @@ void main() {
   ) async {
     final home = await _mount(tester);
     await _open(tester, home, '#tylog.ref-note("chapter")[chapter]');
-    await tester.tap(find.byType(TyLogRichEditor).first);
+    await tester.tap(find.byType(AnthorumRichEditor).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add to note'));
     await tester.pumpAndSettle();
@@ -261,7 +261,7 @@ void main() {
   ) async {
     final home = await _mount(tester);
     await _open(tester, home, '#tylog.ref-note("chapter")[chapter]');
-    await tester.tap(find.byType(TyLogRichEditor).first);
+    await tester.tap(find.byType(AnthorumRichEditor).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add to note'));
     await tester.pumpAndSettle();
@@ -385,7 +385,7 @@ void main() {
       '#tylog.ref-note("projects/thesis/thesis/chapters/01-intro")[x]',
     );
     final chip = find.descendant(
-      of: find.byType(TyLogRichEditor),
+      of: find.byType(AnthorumRichEditor),
       matching: find.byIcon(Icons.edit_note),
     );
     expect(chip, findsOneWidget);
@@ -416,7 +416,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 50));
     }
-    await tester.tap(find.byType(TyLogRichEditor).first);
+    await tester.tap(find.byType(AnthorumRichEditor).first);
     await tester.pumpAndSettle();
     // The project loads with real IO after the chapter opens; until it has,
     // the menu has no Draft note (W56.T9, same cause as W55.T119).

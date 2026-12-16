@@ -1,8 +1,8 @@
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
 import 'portable_merge.dart';
 import 'portable_snapshot.dart';
-import 'tylog_database.dart';
+import 'anthorum_database.dart';
 
 class PortableImportReport {
   const PortableImportReport(this.plan);
@@ -29,7 +29,7 @@ class PortableImportReport {
 /// Any conflict makes the whole operation a no-op and retains both payloads in
 /// the returned plan.
 Future<PortableImportReport> importPortableSnapshot({
-  required TyLogDatabase database,
+  required AnthorumDatabase database,
   required VaultStorage storage,
   required List<int> bytes,
 }) async {
@@ -145,7 +145,7 @@ void _validateReferences(PortableSnapshot snapshot, List<PortableRow> local) {
 }
 
 Future<void> _insertRows(
-  TyLogDatabase database,
+  AnthorumDatabase database,
   List<PortableMergeDecision> decisions,
   Set<String> localRevisionIds,
 ) async {
@@ -190,7 +190,7 @@ Future<void> _insertRows(
   }
 }
 
-Future<void> _insertRow(TyLogDatabase database, PortableRow row) async {
+Future<void> _insertRow(AnthorumDatabase database, PortableRow row) async {
   final value = (row.value! as Map).cast<String, dynamic>();
   switch (row.table) {
     case 'source_versions':

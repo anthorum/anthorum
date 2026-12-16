@@ -72,9 +72,9 @@ is justified without running the same inputs through these paths.
 
 ```bash
 cargo test --offline --manifest-path tool/p05_ort_bench/Cargo.toml
-TYLOG_TOKENIZER_JSON=TOKENIZER cargo test --offline --manifest-path tool/p05_ort_bench/Cargo.toml matches_reference_tokenizer -- --nocapture
+ANTHORUM_TOKENIZER_JSON=TOKENIZER cargo test --offline --manifest-path tool/p05_ort_bench/Cargo.toml matches_reference_tokenizer -- --nocapture
 ```
 
 The tests cover generated token budgets, percentile reporting, padding/masks,
 and lean/stock parity on a small synthetic Unigram vocabulary. The optional
-real-vocabulary parity test skips when `TYLOG_TOKENIZER_JSON` is unset.
+real-vocabulary parity test skips when `ANTHORUM_TOKENIZER_JSON` is unset.

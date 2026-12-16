@@ -3,10 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/scanner.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 import 'package:typst_flutter/typst_flutter.dart';
 import 'package:yaml/yaml.dart';
 

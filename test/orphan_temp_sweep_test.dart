@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/vault_storage.dart' show tempFileStamp;
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/vault_storage.dart' show tempFileStamp;
 
 /// Interrupted atomic writes leave their temp file behind. Three were sitting
 /// in the live vault on the P30 — `_index/.index.json.tylog-451878162009693.tmp`

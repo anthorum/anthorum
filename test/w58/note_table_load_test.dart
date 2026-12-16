@@ -1,16 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/table/note_table_source.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/table/note_table_source.dart';
+import 'package:anthorum_core/table.dart';
 
-TyLogEditingController _controller(String source) => TyLogEditingController(
+AnthorumEditingController _controller(String source) => AnthorumEditingController(
   source: source,
   onSourceChanged: (_) {},
   onError: (_) {},
   onProtectedTap: (_) {},
 );
 
-String _tableId(TyLogEditingController controller) => controller.document.blocks
+String _tableId(AnthorumEditingController controller) => controller.document.blocks
     .firstWhere(
       (block) => block.isProtected && block.originalSource.contains('#table('),
     )

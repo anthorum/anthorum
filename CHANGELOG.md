@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- Code names follow the new name: packages `anthorum_core`, `anthorum_engine`, `anthorum_audio`, `anthorum_scan` and `anthorum_import_core`, and the MCP server and language server now call themselves `anthorum`. If you set them by hand, rename `TYLOG_*` environment variables to `ANTHORUM_*` (the old names are not read) and the editor commands `tylog.today`, `tylog.newNote`, `tylog.heal`, `tylog.export` and `tylog.preview` to `anthorum.*`. Notes keep `tylog.*`, and the vault format does not change.
 - Plainer words: the capture button is "Add a line with the time", the editor mode menu "Read or edit", a vault with no backup "Only on this device", the More group "This page", and on boards "Add a frame" and "Draw a line between cards".
 - Phones: on a family tree or whiteboard only Add and More stay in the top bar (Add a frame, Draw a line between cards and Print are in More), so the title shows. On a person's page "+ add" is More > Add parent.
 - Task rows show only the fields that have a value; one "more" button sets due date, scheduled, priority or repeat. Library > Tasks puts the project filter at the end of the filter row instead of on a row of its own.

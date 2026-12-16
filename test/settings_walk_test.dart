@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/audio_processing_settings.dart';
-import 'package:tylog/ai/ai_settings.dart';
-import 'package:tylog/audio/processing_policy.dart';
-import 'package:tylog/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/audio_processing_settings.dart';
+import 'package:anthorum/ai/ai_settings.dart';
+import 'package:anthorum/audio/processing_policy.dart';
+import 'package:anthorum/widgets/settings_sheet.dart';
 
 void main() {
   testWidgets('settings pages keep every setting reachable with Back', (

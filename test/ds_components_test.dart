@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog/widgets/ds/ds.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
 
 Widget _app(Widget body) => MaterialApp(
-  theme: tyLogTheme(Brightness.light),
+  theme: anthorumTheme(Brightness.light),
   home: Scaffold(body: body),
 );
 
@@ -36,7 +36,7 @@ void main() {
     Future<void> pumpHeader(WidgetTester tester, PageHeader header) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
+          theme: anthorumTheme(Brightness.light),
           home: Scaffold(appBar: header),
         ),
       );
@@ -202,18 +202,18 @@ void main() {
       for (final entry in <(PropertyPillTone, Color, Color)>[
         (
           PropertyPillTone.neutral,
-          tyLogTheme(Brightness.light).colorScheme.surfaceContainerHighest,
-          tyLogTheme(Brightness.light).colorScheme.onSurface,
+          anthorumTheme(Brightness.light).colorScheme.surfaceContainerHighest,
+          anthorumTheme(Brightness.light).colorScheme.onSurface,
         ),
         (
           PropertyPillTone.primary,
-          tyLogTheme(Brightness.light).colorScheme.primaryContainer,
-          tyLogTheme(Brightness.light).colorScheme.onPrimaryContainer,
+          anthorumTheme(Brightness.light).colorScheme.primaryContainer,
+          anthorumTheme(Brightness.light).colorScheme.onPrimaryContainer,
         ),
         (
           PropertyPillTone.tertiary,
-          tyLogTheme(Brightness.light).colorScheme.tertiaryContainer,
-          tyLogTheme(Brightness.light).colorScheme.onTertiaryContainer,
+          anthorumTheme(Brightness.light).colorScheme.tertiaryContainer,
+          anthorumTheme(Brightness.light).colorScheme.onTertiaryContainer,
         ),
       ]) {
         await tester.pumpWidget(
@@ -275,7 +275,7 @@ void main() {
     testWidgets('uses labelMedium and adapts neutral fill to dark theme', (
       tester,
     ) async {
-      final light = tyLogTheme(Brightness.light);
+      final light = anthorumTheme(Brightness.light);
       await tester.pumpWidget(_app(const PropertyPill('Light')));
       final text = tester.widget<Text>(find.text('Light'));
       // Compare with the themed style: the raw theme has no sizes until
@@ -292,7 +292,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.dark),
+          theme: anthorumTheme(Brightness.dark),
           home: const Scaffold(body: PropertyPill('Dark')),
         ),
       );
@@ -1083,7 +1083,7 @@ void main() {
         final button = tester.widget<FilledButton>(
           find.byKey(const ValueKey('confirm')),
         );
-        final scheme = tyLogColorScheme(Brightness.light);
+        final scheme = anthorumColorScheme(Brightness.light);
         expect(button.style?.backgroundColor?.resolve({}), scheme.error);
         expect(button.style?.foregroundColor?.resolve({}), scheme.onError);
       }
@@ -1480,7 +1480,7 @@ void main() {
     );
     expect(find.text('Storage is unavailable'), findsOneWidget);
     final icon = tester.widget<Icon>(find.byIcon(AppIcons.warning));
-    expect(icon.color, tyLogColorScheme(Brightness.light).error);
+    expect(icon.color, anthorumColorScheme(Brightness.light).error);
     await tester.tap(find.text('Retry'));
     expect(retries, 1);
     final handle = tester.ensureSemantics();

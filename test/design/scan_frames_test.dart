@@ -5,12 +5,12 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/scan/scan_camera.dart';
-import 'package:tylog/scan/scan_screens.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/picture_split.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog_scan/tylog_scan.dart';
+import 'package:anthorum/scan/scan_camera.dart';
+import 'package:anthorum/scan/scan_screens.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/picture_split.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_scan/anthorum_scan.dart';
 
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
@@ -143,7 +143,7 @@ void main() {
       (archive, forms, read) = await _vault(root);
     });
     await tester.pumpWidget(
-      MaterialApp(theme: tyLogTheme(brightness), home: home),
+      MaterialApp(theme: anthorumTheme(brightness), home: home),
     );
   }
 
@@ -157,7 +157,7 @@ void main() {
       await pump(tester, brightness, const SizedBox());
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: DigitisationScreen(storage: archive.storage),
         ),
       );
@@ -170,7 +170,7 @@ void main() {
       await pump(tester, brightness, const SizedBox());
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: DigitisationScreen(storage: archive.storage),
         ),
       );
@@ -189,7 +189,7 @@ void main() {
       await pump(tester, brightness, const SizedBox());
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: CollectionScreen(
             archive: archive,
             collection: forms,
@@ -212,7 +212,7 @@ void main() {
       final saved = <PendingScan>[];
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: CaptureScreen(
             camera: _FakeCamera(),
             onSave: (r) async => saved.add(r),
@@ -229,7 +229,7 @@ void main() {
       await pump(tester, brightness, const SizedBox());
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: PageCheckScreen(photo: _photo()),
         ),
       );
@@ -246,7 +246,7 @@ void main() {
       await pump(tester, brightness, const SizedBox());
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: ScanReviewScreen(
             archive: archive,
             collection: forms,
@@ -267,7 +267,7 @@ void main() {
       tester.view.physicalSize = const Size(1280, 800);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: ScanReviewScreen(
             archive: archive,
             collection: forms,
@@ -304,7 +304,7 @@ void main() {
       final scans = (await tester.runAsync(() => archive.scans(forms.id)))!;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: ScanReviewScreen(
             archive: archive,
             collection: forms,

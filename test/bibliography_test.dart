@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/bibliography.dart';
+import 'package:anthorum/bibliography.dart';
 
 void main() {
   test('Hayagriva YAML entries are validated and sorted', () {

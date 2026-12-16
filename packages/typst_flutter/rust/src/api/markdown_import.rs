@@ -16,7 +16,7 @@ pub fn convert_markdown(
     title: String,
     base_url: Option<String>,
 ) -> MarkdownTypstResult {
-    let converted = tylog_import_core::convert_markdown(
+    let converted = anthorum_import_core::convert_markdown(
         &markdown,
         &title,
         base_url.as_deref(),

@@ -1,4 +1,4 @@
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum_core/scanner.dart';
 
 import 'pdf_extraction.dart';
 

@@ -3,14 +3,14 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/article_jobs.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/article_jobs.dart';
+import 'package:anthorum/vault_storage.dart';
 
 void main() {
   late Directory root;
   late LocalVaultStorage storage;
   setUp(() async {
-    root = await Directory.systemTemp.createTemp('tylog_article_jobs_');
+    root = await Directory.systemTemp.createTemp('anthorum_article_jobs_');
     storage = LocalVaultStorage(root);
   });
   tearDown(() => root.delete(recursive: true));

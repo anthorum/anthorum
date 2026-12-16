@@ -1,4 +1,4 @@
-/// The TyLog design system in one import: tokens, icons and shared components.
+/// The Anthorum design system in one import: tokens, icons and shared components.
 ///
 /// Reference: `docs/design-system.md`. Guards: `test/design_tokens_test.dart`.
 library;
@@ -31,8 +31,8 @@ export '../constants.dart'
         kSpace12,
         kSpace16,
         kSpace24,
-        tyLogColorScheme,
-        tyLogTheme,
+        anthorumColorScheme,
+        anthorumTheme,
         warningColor;
 export '../dialogs.dart';
 export '../loading.dart';

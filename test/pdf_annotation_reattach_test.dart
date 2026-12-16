@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/pdf/annotation_reattach.dart';
-import 'package:tylog/pdf/pdf_extraction.dart';
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum/pdf/annotation_reattach.dart';
+import 'package:anthorum/pdf/pdf_extraction.dart';
+import 'package:anthorum_core/scanner.dart';
 
 void main() {
   group('anchorPassage', () {

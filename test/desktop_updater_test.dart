@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/desktop_updater.dart';
+import 'package:anthorum/desktop_updater.dart';
 
 String _release({
   required String tag,
@@ -158,7 +158,7 @@ void main() {
     test('is enabled only for a Windows launcher build', () {
       expect(windowsSelfUpdatable({}, true), isFalse);
       expect(
-        windowsSelfUpdatable({'TYLOG_LAUNCHER': r'C:\Anthorum.exe'}, true),
+        windowsSelfUpdatable({'ANTHORUM_LAUNCHER': r'C:\Anthorum.exe'}, true),
         isTrue,
       );
     });
@@ -177,7 +177,7 @@ void main() {
         expect(script, isNot(contains('timeout')));
         expect(script, contains('start "" "%~3"'));
         expect(script, contains('del "%~f0"'));
-        expect(script, contains('tylog-update.log'));
+        expect(script, contains('anthorum-update.log'));
       },
     );
 
@@ -213,7 +213,7 @@ void main() {
           environment: {
             'TEMP': dir.path,
             'TMP': dir.path,
-            'TYLOG_UPDATE_NO_START': '1',
+            'ANTHORUM_UPDATE_NO_START': '1',
           },
         );
         helperRun.stdout.drain<void>();
@@ -222,7 +222,7 @@ void main() {
         expect(File(target).readAsStringSync(), 'old'); // still waiting
         running.kill();
         await helperRun.exitCode.timeout(const Duration(seconds: 40));
-        final log = File(windowsPath(dir.path, 'tylog-update.log'));
+        final log = File(windowsPath(dir.path, 'anthorum-update.log'));
         expect(File(target).readAsStringSync(), 'new');
         expect(log.readAsStringSync(), isNot(contains('could not replace')));
       },

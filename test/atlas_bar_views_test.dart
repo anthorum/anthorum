@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/atlas_views.dart';
-import 'package:tylog/widgets/atlas_bar.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/atlas_views.dart';
+import 'package:anthorum/widgets/atlas_bar.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 void main() {
   late AtlasView work;

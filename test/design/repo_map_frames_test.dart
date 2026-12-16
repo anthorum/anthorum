@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/repo_map_view.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/repo_map_view.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -91,7 +91,7 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
-      theme: tyLogTheme(brightness),
+      theme: anthorumTheme(brightness),
       home: Scaffold(
         appBar: AppBar(title: Text(_repo.slug)),
         body: RepoMapView(
@@ -142,7 +142,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Scaffold(
             appBar: AppBar(title: Text(_repo.slug)),
             body: RepoMapView(

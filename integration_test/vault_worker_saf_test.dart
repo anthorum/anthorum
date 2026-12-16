@@ -4,7 +4,7 @@ import 'dart:isolate';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/vault_storage.dart';
 
 /// The one Phase-1 assumption with no desktop equivalent.
 ///

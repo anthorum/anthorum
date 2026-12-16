@@ -59,7 +59,7 @@ class MainActivity : FlutterActivity() {
         if (intent == null || (intent.action != Intent.ACTION_SEND &&
                 intent.action != Intent.ACTION_SEND_MULTIPLE &&
                 intent.action != Intent.ACTION_VIEW)) return
-        // ACTION_VIEW: "Open with TyLog" on a file, such as a .tylogshare a
+        // ACTION_VIEW: "Open with Anthorum" on a file, such as a .tylogshare a
         // messenger received; the Dart side opens shares and offers the rest.
         val streams = if (intent.action == Intent.ACTION_VIEW) {
             listOfNotNull(intent.data)
@@ -109,12 +109,12 @@ class MainActivity : FlutterActivity() {
                     val from = referrerPackage?.takeUnless {
                         it == "android" || it.startsWith("com.huawei.android.internal")
                     } ?: uri.authority
-                    Log.i("TyLog", "share referrer=$referrerPackage authority=${uri.authority}")
+                    Log.i("Anthorum", "share referrer=$referrerPackage authority=${uri.authority}")
                     from?.let { payload["referrer"] = it }
                     runOnUiThread { enqueueShare(payload) }
                 } catch (error: Exception) {
                     directory.deleteRecursively()
-                    Log.w("TyLog", "Could not copy shared file", error)
+                    Log.w("Anthorum", "Could not copy shared file", error)
                 }
             }
         }

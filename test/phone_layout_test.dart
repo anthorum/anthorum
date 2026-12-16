@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/app_icons.dart';
+import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/date_format.dart';
-import 'package:tylog/widgets/work_surface.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum/widgets/work_surface.dart';
 
 void main() {
   test('compact dates use locale names and include only past/future years', () {

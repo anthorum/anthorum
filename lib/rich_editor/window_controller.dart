@@ -1,6 +1,6 @@
 part of '../rich_editor.dart';
 
-/// Edit through [TyLogWindowController] (P12k). Off until the rich-editor
+/// Edit through [AnthorumWindowController] (P12k). Off until the rich-editor
 /// parity suite passes against it; tests flip it to run that suite windowed.
 bool debugEnableEditorWindow = false;
 
@@ -16,7 +16,7 @@ const int kWindowUnitChars = 100;
 /// Upper bound on the editing window's text length.
 const int kWindowMaxChars = 400;
 
-/// Bounded editing window over a [TyLogEditingController] (P12k).
+/// Bounded editing window over a [AnthorumEditingController] (P12k).
 ///
 /// The `TextField` edits only the units around the selection; the main
 /// controller keeps the whole document and every editing rule. The window is
@@ -29,14 +29,14 @@ const int kWindowMaxChars = 400;
 /// composition and undo/redo run on global offsets exactly as before.
 /// Text outside the window never changes through the field, so `_before` and
 /// `_after` fingerprints ([_fingerprint]) stay valid: `end = main.text.length - _tail`.
-class TyLogWindowController extends TextEditingController {
-  TyLogWindowController(this.main, {this.margin = 6}) {
+class AnthorumWindowController extends TextEditingController {
+  AnthorumWindowController(this.main, {this.margin = 6}) {
     _recenter(force: true);
     _pushWindowValue();
     main.addListener(_mainChanged);
   }
 
-  final TyLogEditingController main;
+  final AnthorumEditingController main;
 
   /// Lines kept on each side of the selection when the window recenters.
   final int margin;

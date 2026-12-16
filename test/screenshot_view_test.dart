@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show SystemChannels;
-import 'package:tylog/widgets/text_note_widgets.dart';
+import 'package:anthorum/widgets/text_note_widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/screenshot_view.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/screenshot_view.dart';
 
 const source =
     '#show: tylog.note.with(id: "shot-a", title: "Cervejaria", kind: "screenshot")\n\n'
