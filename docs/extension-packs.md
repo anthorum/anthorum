@@ -74,8 +74,8 @@ as `todo`, `done` or `due`), `help` (one line, up to 120 characters), `writes`
 (one line, the text written in place of `/name`), and optional `example`. A
 malformed entry rejects the pack. Commands only write text, which Anthorum then
 reads like anything typed; nothing executes. A name already taken by a
-built-in command or an earlier pack is ignored. The slash menu, Settings >
-Extensions > Short commands and the MCP server list them.
+built-in command or an earlier pack is ignored. The slash menu, the pack's page
+in Settings > Extensions and the MCP server list them.
 
 ```text
 "commands": [

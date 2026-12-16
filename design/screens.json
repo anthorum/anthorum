@@ -932,6 +932,10 @@
       "status": "covered",
       "test": "test/design/extensions_frames_test.dart"
     },
+    "extension_settings": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
     "scan_collections": {
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
@@ -1136,7 +1140,7 @@
     }
   },
   "baseline": {
-    "covered": 104,
+    "covered": 105,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1204,7 +1208,8 @@
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "7b297c649ef1d4e1962c18e4f0c7c3bd4a6b5b9d298cd44afeb3864ff0917029",
       "github_sign_in_code": "b62695d7e3370ae79be9a44cde9878f6fc8d746ae773b9a42f7a983ce794d918",
-      "settings_extensions": "53c43634d03cd9deb4f5d96d95b06adba11e7e2d57f6f92d06ac200fe404e7df",
+      "settings_extensions": "eddc1ebbe53eb2869b020249aeaf066777971203aa93cadbc15f637b73ac043a",
+      "extension_settings": "fe64197a40d7759c91997b5ef24dbb75a28e3fffa42198975e84a591a2554de1",
       "scan_collections": "6d226c5e23128689b336a772257db6b2ad001d388d3a9efbe201136cfe84da64",
       "scan_collection": "f7ab4de5d03dc14f6b1b989c0e36e07fd382daf9b7cc0542f6f55bb4de2250e5",
       "scan_capture": "9a5cc3153b02e29fafbe2278f3a63ec1dfb44b35d36bdb32f53f6102b6b21349",

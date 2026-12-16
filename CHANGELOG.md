@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Changed
+
+- Settings > Extensions lists the extensions and packs only. Each row opens that extension's own page with its switch, its settings and its short commands: OpenLabTwin's sign-in, News desk's **Publish posts at once** and bot vaults, Developer's GitHub sign-in, repos and folders. Nothing of one extension sits at the bottom of the shared list any more, and Settings search finds OpenLabTwin, News desk and Developer only while they are on.
+
 ## 0.42.1+220
 
 ### Fixed

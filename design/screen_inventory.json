@@ -61,7 +61,8 @@
       "extensions_browse"
     ],
     "ExtensionsPage": [
-      "settings_extensions"
+      "settings_extensions",
+      "extension_settings"
     ],
     "FamilyFilterSheet": [
       "w64_family_filters"
