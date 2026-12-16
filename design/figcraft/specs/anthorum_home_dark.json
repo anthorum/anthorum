@@ -1,0 +1,75 @@
+{
+ "name": "First-start folder \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/anthorum_home_sheet.dart",
+ "slot": 87,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Where should Anthorum keep everything?",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "folder_outlined",
+          "title": "Documents \u203a Anthorum",
+          "sub": "Settings, backups and your first vault in one folder"
+         },
+         {
+          "t": "tile",
+          "lead": "drive_folder_upload_outlined",
+          "title": "Choose another folder",
+          "sub": "Anthorum makes its folder there"
+         },
+         {
+          "t": "tile",
+          "lead": "folder_open_outlined",
+          "title": "Open an existing vault",
+          "sub": "Settings still go in Documents \u203a Anthorum"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

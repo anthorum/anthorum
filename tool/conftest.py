@@ -10,5 +10,5 @@ def _skip_running_app_check(monkeypatch):
 @pytest.fixture(autouse=True)
 def _app_folder_under_home(monkeypatch):
     # tool/app_paths.py follows Path.home(), which tests point at tmp_path.
-    for name in ("ANTHORUM_APP_DIR", "XDG_DATA_HOME", "XDG_STATE_HOME"):
+    for name in ("ANTHORUM_APP_DIR", "ANTHORUM_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME"):
         monkeypatch.delenv(name, raising=False)

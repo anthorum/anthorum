@@ -24,16 +24,17 @@ Future<void> writeApiKey(String connectionId, String? key) async {
   }
 }
 
-/// Keeps `keys.json` in the app-support folder ([AppPaths.keys];
-/// {connection id: key}, owner-only, never synced) in step with the keys saved in the app. A null or empty key
-/// removes the entry.
+/// Keeps `keys.json` ({connection id: key}, owner-only, never synced) in
+/// step with the keys saved in the app, for the workers. It lives in the
+/// machine folder ([AppPaths.keys]), never in the Anthorum folder, so a copy
+/// of that folder carries no plain key. A null or empty key removes the entry.
 Future<void> mirrorWorkerKey(
   String connectionId,
   String? key, {
   String? supportDir,
   Future<ProcessResult> Function(String, List<String>) runProcess = Process.run,
 }) async {
-  final dir = supportDir ?? AppPaths.resolve()?.support;
+  final dir = supportDir ?? AppPaths.resolve()?.machine;
   if (dir == null) return;
   final file = File('$dir/keys.json');
   var keys = <String, Object?>{};

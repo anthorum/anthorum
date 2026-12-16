@@ -11,6 +11,9 @@
     "AiSetupShareSheet": [
       "ai_setup_share_sheet"
     ],
+    "AnthorumHomeSheet": [
+      "anthorum_home"
+    ],
     "AtlasBar": [
       "graph_structure",
       "graph_timeline_window",

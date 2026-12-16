@@ -199,6 +199,8 @@ import 'vault.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'widgets/vault_purpose_sheet.dart';
+import 'widgets/anthorum_home_sheet.dart';
+import 'anthorum_home.dart';
 import 'package:anthorum_core/anthorum_core.dart' show applyVaultPurpose;
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';

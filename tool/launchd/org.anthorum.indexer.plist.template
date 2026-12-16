@@ -14,6 +14,9 @@
 		<string>/opt/homebrew/bin:/usr/bin:/bin</string>
 		<key>ANTHORUM_REPOSITORY_ROOT</key>
 		<string>@APP@</string>
+		<!-- jobs keep their state out of ~/Documents (macOS blocks launchd there) -->
+		<key>ANTHORUM_APP_DIR</key>
+		<string>@APP@/jobs</string>
 	</dict>
 	<key>ProgramArguments</key>
 	<array>

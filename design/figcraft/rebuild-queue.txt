@@ -2,6 +2,8 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 ai_setup_share_sheet_dark.json	missing
 ai_setup_share_sheet_light.json	missing
+anthorum_home_dark.json	missing
+anthorum_home_light.json	missing
 db_reverse_list_sheet_dark.json	stale
 db_reverse_list_sheet_light.json	stale
 document_sheet_dark.json	missing

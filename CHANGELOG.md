@@ -19,7 +19,7 @@ Coming from TyLog or Anthorum 0.42.0? Installed TyLog copies do not update by th
 
 ### Added
 
-- One place for app files: everything Anthorum keeps outside the vault now lives in the system's app folder (`~/Library/Application Support/org.anthorum.app` on a Mac, `%APPDATA%\org.anthorum\Anthorum` on Windows, `~/.local/share/org.anthorum.app` on Linux), and logs in the system log folder. On its first start the app moves the old `~/.tylog` files and loose `~/.tylog-*` files there; `anthorum clean-legacy` lists what is left and `--apply` moves it. Notes are never touched. The vault's hidden `.tylog` folder is renamed `.anthorum` the first time each device opens the vault, and a new vault's default folder is `Anthorum` instead of `TyLogVault` (an existing `TyLogVault` keeps its name). See [docs/app-folders.md](docs/app-folders.md).
+- One Anthorum folder on a computer: the first start asks where it goes (Documents › Anthorum by default, another folder, or an existing vault). Settings, the vault list, database, backups and logs live in its `System` folder and the first vault in `Vault`, so copying the folder is a full backup. Nothing goes in AppData, Roaming, Application Support or loose in the home folder any more; the app moves what earlier versions kept there (including old `~/.tylog` files) on its first start, and `anthorum clean-legacy` lists anything left. A vault's hidden `.tylog` folder becomes `.anthorum` the first time each device opens it. Notes are never touched. See [docs/app-folders.md](docs/app-folders.md).
 - A line that ends with a deadline in words, such as "Essay on Bauhaus due tomorrow" or "Pay rent by Friday", offers Make task; the task gets that date.
 
 ### Fixed

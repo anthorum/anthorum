@@ -16,6 +16,7 @@ extension _VaultLifecycle on _HomeScreenState {
       } catch (_) {
         // Notifications are optional on unsupported/test platforms.
       }
+      final firstStart = await _settleAnthorumHome();
       final registry = await VaultRegistry.load();
       vaultRegistry = registry;
       if (mounted) showLoadWarning(context, registry.loadWarning);
@@ -84,11 +85,51 @@ extension _VaultLifecycle on _HomeScreenState {
         active = await registry.add(path);
         await registry.select(active);
       }
+      if (firstStart.existingVault case final existing?) {
+        // The default first vault was never made: open theirs instead.
+        final unused = active;
+        active = await registry.add(existing);
+        await registry.select(active);
+        if (unused.id != active.id && !await Directory(unused.path).exists()) {
+          await registry.forget(unused);
+        }
+        await Vault.withStorage(active.storage).ensureCreated();
+      }
       await _openVault(active, trigger: 'startup');
+      if (firstStart.newVault) await _askVaultPurpose();
       if (!registry.onboardingComplete) await registry.completeOnboarding();
     } catch (e) {
       _closeVault('Open failed: $e', nextCloud: _activeRegistryEntry?.cloud);
     }
+  }
+
+  /// First start on a computer: asks where the Anthorum folder goes
+  /// (docs/app-folders.md), or which existing vault to open. Nothing to ask
+  /// once a folder is chosen, on phones, or in tests.
+  Future<({bool newVault, String? existingVault})> _settleAnthorumHome() async {
+    if (!AnthorumHome.homeChoicePending) {
+      return (newVault: false, existingVault: null);
+    }
+    final choice = mounted ? await askAnthorumHome(context) : null;
+    String? folder;
+    String? existing;
+    if (choice == 'choose') {
+      final picked = await FilePicker.getDirectoryPath(
+        dialogTitle: 'Choose where the Anthorum folder goes',
+      );
+      if (picked != null) {
+        final name = picked.split(RegExp(r'[\\/]')).last;
+        folder = name == 'Anthorum'
+            ? picked
+            : '$picked${Platform.pathSeparator}Anthorum';
+      }
+    } else if (choice == 'existing') {
+      existing = await FilePicker.getDirectoryPath(
+        dialogTitle: 'Choose vault folder',
+      );
+    }
+    await settleAnthorumHome(folder);
+    return (newVault: existing == null, existingVault: existing);
   }
 
   Future<void> _openVault(VaultEntry entry, {String? trigger}) async {

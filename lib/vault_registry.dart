@@ -6,8 +6,10 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
 import 'package:path_provider/path_provider.dart';
 
+import 'anthorum_home.dart';
 import 'nextcloud_sync.dart';
 import 'vault_lock.dart';
 import 'vault.dart';
@@ -284,7 +286,8 @@ class VaultRegistry {
 
   static Future<VaultRegistry> load() async {
     final documents = await getApplicationDocumentsDirectory();
-    final file = File('${documents.path}/vaults.json');
+    // A computer keeps vaults.json in the Anthorum folder (docs/app-folders.md).
+    final file = File('${(await registryDirectory()).path}/vaults.json');
     try {
       return await _load(file, documents);
     } catch (error) {
@@ -433,7 +436,11 @@ class VaultRegistry {
       return registry;
     }
 
-    final root = defaultVaultDirectory(documents).absolute.path;
+    final firstVault = Platform.environment['ANTHORUM_VAULT_DIR']?.trim();
+    final root =
+        AnthorumHome.active && (firstVault == null || firstVault.isEmpty)
+        ? AppPaths.current().firstVault
+        : defaultVaultDirectory(documents).absolute.path;
     final legacyCloud = await NextcloudConfig.load();
     final entry = VaultEntry(
       id: _id(root),

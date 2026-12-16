@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'app_mobile.dart';
 import 'diagnostics/app_log.dart';
@@ -17,6 +16,7 @@ import 'diagnostics/view_metrics_trace.dart';
 // ignore: unused_import
 import 'vault_service.dart';
 import 'open_requests.dart';
+import 'anthorum_home.dart';
 import 'legacy_data.dart';
 import 'rich_editor.dart' show debugEnableEditorWindow;
 import 'widgets/fold_store.dart';
@@ -28,7 +28,8 @@ void main([List<String> arguments = const []]) {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) {
     adoptLegacyData();
-    unawaited(moveLegacyFiles());
+    prepareAnthorumHome();
+    unawaited(appSupportDirectory().then((_) => moveLegacyFiles()));
   }
   // A double-clicked .tylogshare (docs/sharing.md); opened once a vault is.
   unawaited(OpenRequests.instance.start(arguments));
@@ -50,7 +51,7 @@ void main([List<String> arguments = const []]) {
   startViewMetricsTrace();
   // Errors before the folder resolves keep only the default reporting.
   unawaited(
-    getApplicationSupportDirectory().then(
+    appSupportDirectory().then(
       (dir) => installAppLog(File('${dir.path}/app_log.jsonl')),
       onError: (_) {},
     ),
@@ -63,12 +64,12 @@ void main([List<String> arguments = const []]) {
   // ponytail: loaded off the startup path; a picture built before it lands
   // shows unfolded until its note is opened again.
   unawaited(
-    getApplicationSupportDirectory()
+    appSupportDirectory()
         .then((dir) => FoldStore.open(File('${dir.path}/fold_state.json')))
         .then((store) => FoldStore.instance = store, onError: (_) => null),
   );
   unawaited(
-    getApplicationSupportDirectory().then(
+    appSupportDirectory().then(
       (dir) => PictureSplitLayout.load(File('${dir.path}/picture_split.json')),
       onError: (_) {},
     ),

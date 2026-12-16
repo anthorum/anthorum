@@ -110,7 +110,7 @@ void main() {
     expect(makefile, contains('launchctl bootstrap gui/'));
     expect(
       makefile,
-      contains('rsync -a --delete typst/ "\$(ANTHORUM_APP_DIR)/typst/"'),
+      contains('rsync -a --delete typst/ "\$(ANTHORUM_MACHINE_DIR)/typst/"'),
     );
     expect(
       makefile,

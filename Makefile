@@ -132,14 +132,14 @@ build-android:
 	@flutter build apk --release --target-platform android-arm64
 	@echo "APK: build/app/outputs/flutter-apk/app-release.apk"
 
-# App folder (docs/app-folders.md): macOS Application Support, else XDG data.
-ANTHORUM_APP_DIR ?= $(if $(filter Darwin,$(shell uname -s)),$(HOME)/Library/Application Support/org.anthorum.app,$(or $(XDG_DATA_HOME),$(HOME)/.local/share)/org.anthorum.app)
+# Machine folder for the CLI typst copy (docs/app-folders.md): macOS Application Support, else XDG data.
+ANTHORUM_MACHINE_DIR ?= $(if $(filter Darwin,$(shell uname -s)),$(HOME)/Library/Application Support/org.anthorum.app,$(or $(XDG_DATA_HOME),$(HOME)/.local/share)/org.anthorum.app)
 
 install-indexer:
-	@mkdir -p "$(HOME)/.local/bin" "$(ANTHORUM_APP_DIR)/typst"
+	@mkdir -p "$(HOME)/.local/bin" "$(ANTHORUM_MACHINE_DIR)/typst"
 	@cd packages/anthorum_core && dart compile exe bin/anthorum.dart -o "$(HOME)/.local/bin/anthorum.new"
 	@mv -f "$(HOME)/.local/bin/anthorum.new" "$(HOME)/.local/bin/anthorum"
-	@rsync -a --delete typst/ "$(ANTHORUM_APP_DIR)/typst/"
+	@rsync -a --delete typst/ "$(ANTHORUM_MACHINE_DIR)/typst/"
 	@# Installed jobs move to the new paths (docs/app-folders.md);
 	@# anthorum clean-legacy lists anything left.
 	@if [ "$$(uname -s)" = Darwin ]; then \
