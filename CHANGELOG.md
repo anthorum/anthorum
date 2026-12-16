@@ -3,6 +3,14 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Phones: a long press in Edit mode selects text without opening the keyboard, so the page no longer jumps away from the selection. A tap in the text opens the keyboard to type.
+- Today: every long note link in a timeline stays on its time's line and wraps there; before, only the first one did and the others dropped below the time.
+- Android: web links in notes open in the browser again instead of "Couldn't open https://…" (Android 11 package visibility).
+
 ## 0.41.0+218
 
 ### Added
