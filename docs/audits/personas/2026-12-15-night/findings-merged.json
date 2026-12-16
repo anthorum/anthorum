@@ -1,0 +1,314 @@
+{
+ "summary": {
+  "passes": 72,
+  "persona_walks": 215,
+  "persona_walks_planned": 216,
+  "reviews_complete": 1473,
+  "reviews_started": 1505,
+  "raw_findings": 26737,
+  "merged_issues": 17,
+  "new_issues": 8,
+  "journeys_passed": 418,
+  "journeys_run": 575,
+  "journeys": {
+   "mama_01_write_today": {
+    "passed": 72,
+    "run": 72
+   },
+   "mama_02_find_again": {
+    "passed": 72,
+    "run": 72
+   },
+   "mama_03_read_article": {
+    "passed": 0,
+    "run": 72
+   },
+   "mama_04_family_relative": {
+    "passed": 69,
+    "run": 72
+   },
+   "student_light_01_class_note": {
+    "passed": 64,
+    "run": 72
+   },
+   "student_light_02_deadline": {
+    "passed": 0,
+    "run": 72
+   },
+   "student_light_03_last_week": {
+    "passed": 70,
+    "run": 72
+   },
+   "student_full_01_export": {
+    "passed": 71,
+    "run": 71
+   }
+  },
+  "left_out": {
+   "android_share_sheet": 1972,
+   "failed_journey_screens": 347,
+   "creenshots_typo": 235,
+   "missing_dark_or_frames": 547,
+   "no_issue_matched": 11660
+  }
+ },
+ "issues": [
+  {
+   "id": "N-001",
+   "severity": 3,
+   "known_as": [
+    "F-003"
+   ],
+   "title": "The Articles filter in Library is covered by the List/Tree switch",
+   "detail": "At normal size 43 dp of it is left, at 1.5x only 5 dp, so it cannot be read or tapped.",
+   "basis": "measured",
+   "seen": 70,
+   "out_of": 70,
+   "raw_findings_matched": 649,
+   "passes_with_a_match": 70,
+   "main_status": "open",
+   "recommendation": "Keep the switch out of the filter row, or let the filters scroll clear of it"
+  },
+  {
+   "id": "N-002",
+   "severity": 3,
+   "known_as": [
+    "J-003"
+   ],
+   "title": "Mama has no Articles tab in Library",
+   "detail": "With only Family tree switched on the tab is missing, and the covered filter is the only sign of her saved article.",
+   "basis": "journey + measured",
+   "seen": 70,
+   "out_of": 70,
+   "raw_findings_matched": null,
+   "passes_with_a_match": null,
+   "main_status": "changed on main after this build (PR 189: articles are listed under Notes); not tested again",
+   "recommendation": "Run the journey again on a build with PR 189; its step still looks for an Articles tab, so change that too"
+  },
+  {
+   "id": "N-003",
+   "severity": 3,
+   "known_as": [
+    "J-001"
+   ],
+   "title": "\"Essay on Bauhaus due tomorrow\" stays plain text",
+   "detail": "It never shows up under Tasks, and nothing offers to turn it into a task. The other 2 runs stopped before this step.",
+   "basis": "journey",
+   "seen": 70,
+   "out_of": 72,
+   "raw_findings_matched": null,
+   "passes_with_a_match": null,
+   "main_status": "open",
+   "recommendation": "Offer to make a task when a line has a due date"
+  },
+  {
+   "id": "N-004",
+   "severity": 3,
+   "known_as": null,
+   "title": "Task checkboxes have no name for a screen reader",
+   "detail": "In Library > Tasks and in Journal the checkbox is a button with an empty label.",
+   "basis": "measured",
+   "seen": 70,
+   "out_of": 70,
+   "raw_findings_matched": 423,
+   "passes_with_a_match": 72,
+   "main_status": "open",
+   "recommendation": "Name it after the task, with its checked state"
+  },
+  {
+   "id": "N-005",
+   "severity": 2,
+   "known_as": [
+    "D-002"
+   ],
+   "title": "The family tree title is cut to \"I…\"",
+   "detail": "Five buttons leave it 32 dp, so nothing in the title says whose tree it is.",
+   "basis": "measured",
+   "seen": 69,
+   "out_of": 69,
+   "raw_findings_matched": 271,
+   "passes_with_a_match": 69,
+   "main_status": "open",
+   "recommendation": "Move actions into the menu, keep the name"
+  },
+  {
+   "id": "N-006",
+   "severity": 2,
+   "known_as": [
+    "F-007"
+   ],
+   "title": "The header on a person's page is cut",
+   "detail": "\"+ add\" reads \"+ ad\"; at 1.5x it is gone and \"Part of\" is cut too.",
+   "basis": "measured",
+   "seen": 70,
+   "out_of": 70,
+   "raw_findings_matched": 823,
+   "passes_with_a_match": 70,
+   "main_status": "open",
+   "recommendation": "Move extra actions into More on narrow screens"
+  },
+  {
+   "id": "N-007",
+   "severity": 2,
+   "known_as": null,
+   "title": "Library tabs run off the edge",
+   "detail": "At 1.5x, 1 dp of Calendar shows for mama and 3 dp of Audio for the student. The row scrolls, but nothing says so. Counted at 1.5x only.",
+   "basis": "measured",
+   "seen": 35,
+   "out_of": 35,
+   "raw_findings_matched": 628,
+   "passes_with_a_match": 72,
+   "main_status": "open",
+   "recommendation": "Show a cut-off tab or a fade at the edge"
+  },
+  {
+   "id": "N-008",
+   "severity": 2,
+   "known_as": [
+    "D-004"
+   ],
+   "title": "A task in Journal is much larger than the text around it at 1.5x",
+   "detail": "Seen in the screenshots I opened. Its checkbox grows from 40 to 60 dp.",
+   "basis": "screenshots",
+   "seen": null,
+   "out_of": null,
+   "raw_findings_matched": null,
+   "passes_with_a_match": null,
+   "main_status": "open",
+   "recommendation": "Scale the text once (see F-008)"
+  },
+  {
+   "id": "N-009",
+   "severity": 2,
+   "known_as": null,
+   "title": "Button names use words mama does not know",
+   "detail": "\"Timestamped capture\", \"Backup not set up\", \"View mode\", and \"Frame\" and \"Connect\" in the family tree. The screen shows only icons, so the names matter for screen readers and long presses.",
+   "basis": "measured",
+   "seen": 72,
+   "out_of": 72,
+   "raw_findings_matched": 5087,
+   "passes_with_a_match": 72,
+   "main_status": "open",
+   "recommendation": "Plain names, such as \"Add a line with the time\""
+  },
+  {
+   "id": "N-010",
+   "severity": 2,
+   "known_as": null,
+   "title": "Parts of the family tree have poor names for a screen reader",
+   "detail": "Lines are read out with internal ids (\"Edge from u:paul-moreau…\") and two buttons are just \"3\" and \"2\", 20 dp high at normal size.",
+   "basis": "measured",
+   "seen": 69,
+   "out_of": 69,
+   "raw_findings_matched": 650,
+   "passes_with_a_match": 69,
+   "main_status": "open",
+   "recommendation": "Name people and relations; hide helper lines from the screen reader"
+  },
+  {
+   "id": "N-011",
+   "severity": 2,
+   "known_as": null,
+   "title": "The capture button sometimes does nothing right after the app starts",
+   "detail": "The page stayed empty with no cursor, so the typed line went nowhere. There was no message. Likely cause from the code, not confirmed: the tap lands while Today is still opening, and the app drops it silently.",
+   "basis": "journey",
+   "seen": 6,
+   "out_of": 72,
+   "raw_findings_matched": null,
+   "passes_with_a_match": null,
+   "main_status": "open",
+   "recommendation": "Check on a real phone; wait for Today to open instead of dropping the tap"
+  },
+  {
+   "id": "N-012",
+   "severity": 1,
+   "known_as": [
+    "F-015"
+   ],
+   "title": "Task rows show flag, clock and repeat icons with no value",
+   "detail": "The icons take a row of their own under every task.",
+   "basis": "measured",
+   "seen": 70,
+   "out_of": 70,
+   "raw_findings_matched": 639,
+   "passes_with_a_match": 70,
+   "main_status": "open",
+   "recommendation": "Show an icon only when it has a value"
+  },
+  {
+   "id": "N-013",
+   "severity": 1,
+   "known_as": [
+    "J-006"
+   ],
+   "title": "Search results say \"text, 1 hit\"",
+   "detail": "The line that was found is not shown.",
+   "basis": "measured",
+   "seen": 72,
+   "out_of": 72,
+   "raw_findings_matched": 378,
+   "passes_with_a_match": 72,
+   "main_status": "open",
+   "recommendation": "Show the matching line"
+  },
+  {
+   "id": "N-014",
+   "severity": 1,
+   "known_as": [
+    "F-012",
+    "D-005"
+   ],
+   "title": "Controls stack in rows",
+   "detail": "This happens under the search field and above the task list.",
+   "basis": "screenshots + findings",
+   "seen": 72,
+   "out_of": 72,
+   "raw_findings_matched": 1054,
+   "passes_with_a_match": 72,
+   "main_status": "open",
+   "recommendation": "One toolbar"
+  },
+  {
+   "id": "N-015",
+   "severity": 1,
+   "known_as": null,
+   "title": "The arrow next to H1 is 32 dp wide",
+   "detail": "The target is 48 dp.",
+   "basis": "measured",
+   "seen": 72,
+   "out_of": 72,
+   "raw_findings_matched": 1041,
+   "passes_with_a_match": 72,
+   "main_status": "open",
+   "recommendation": "Widen it to 48 dp"
+  },
+  {
+   "id": "N-016",
+   "severity": 1,
+   "known_as": null,
+   "title": "Dates are written in two ways",
+   "detail": "Tasks and Search show \"2026-12-20\", Journal shows \"Mon, December 14\".",
+   "basis": "measured",
+   "seen": 72,
+   "out_of": 72,
+   "raw_findings_matched": 154,
+   "passes_with_a_match": 72,
+   "main_status": "open",
+   "recommendation": "Use the Journal format everywhere"
+  },
+  {
+   "id": "N-017",
+   "severity": 1,
+   "known_as": null,
+   "title": "The More menu mixes \"page\" and \"note\"",
+   "detail": "\"New page\" and \"Delete page…\" sit around a group called \"This note\".",
+   "basis": "measured",
+   "seen": 71,
+   "out_of": 71,
+   "raw_findings_matched": 179,
+   "passes_with_a_match": 68,
+   "main_status": "open",
+   "recommendation": "Pick one word"
+  }
+ ]
+}
