@@ -5,7 +5,7 @@ leaves the machines.
 
   uv run --no-project --with pyyaml python tool/persona_audit/night.py <adb-serial> <out-dir> \
       [--until HH:MM] [--fonts 1.0,1.5] [--personas mama,student_light,student_full] \
-      [--vault /sdcard/Documents/TyLogPersonaVault] [--avd <name> [--gpu host]]
+      [--vault /sdcard/Documents/TyLogPersonaVault] [--avd <name> [--gpu host]] [--team]
 
 Each round = every font x every persona; rounds repeat until --until (local time; default one
 round). The phone's font scale is restored at the end, also after Ctrl-C. Only the .profiletest
@@ -22,7 +22,7 @@ skipped, a half-done review resumes at the next screen); night_task.ps1 does tha
 Output: <out-dir>/r<round>-f<font>/<persona>/ with shots/, hierarchy/, flows-results.json,
 findings-*.json; <out-dir>/night.md sums up journey results and finding counts per round.
 """
-import datetime as dt, json, os, shutil, subprocess, sys, tempfile, time
+import datetime as dt, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 import yaml
@@ -43,6 +43,16 @@ vault = opt("--vault", None)
 if vault and not (vault.startswith("/sdcard/") and vault.endswith("/TyLogPersonaVault")):
     sys.exit("--vault must be a /sdcard/... folder named TyLogPersonaVault: it is emptied before each persona")
 avd, gpu = opt("--avd", None), opt("--gpu", "host")
+PKG = "org.anthorum.app.profiletest"
+# --team: the team roles (test/personas/team/*.yaml) join the night: lens roles review the
+# personas' screens, the chaos monkey and the performance engineer run once per round, and the
+# product owner writes triage.md at the end
+team = []
+if "--team" in sys.argv:
+    team = [yaml.safe_load(f.read_text(encoding="utf-8"))
+            for f in sorted((ROOT / "test/personas/team").glob("*.yaml"))]
+    if any(r["run"] == "monkey" for r in team) and not vault:
+        sys.exit("--team needs --vault: the chaos monkey types into the vault, which is reset afterwards")
 adb = [os.environ.get("ADB", "adb"), "-s", serial]
 py = [sys.executable]
 
@@ -57,7 +67,7 @@ EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # exten
 
 
 def reset_vault(persona):
-    run(adb + ["shell", "am", "force-stop", "org.anthorum.app.profiletest"], check=True)
+    run(adb + ["shell", "am", "force-stop", PKG], check=True)
     run(adb + ["shell", f"find {vault} -mindepth 1 -delete"], check=True, stdout=subprocess.DEVNULL)
     run(adb + ["push", str(ROOT / "test/personas/seed") + "/.", vault + "/"], check=True)
     on = yaml.safe_load((ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8"))["extensions"]
@@ -154,6 +164,57 @@ def play(persona, d):
     return False
 
 
+def steps_for(p):
+    """(done-marker, local_review args) for one persona run."""
+    return ([(lens, [lens]) for lens in LENSES] + [("persona", ["persona", p])] +
+            [(f"team-{r['id']}", [f"team/{r['id']}", p]) for r in team
+             if r["run"] == "lens" and p in r.get("personas", [])])
+
+
+def adb_out(*args, timeout=120):
+    try:
+        return subprocess.run(adb + list(args), capture_output=True, text=True, timeout=timeout).stdout
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def coldstart(rnd):
+    """Performance engineer: three cold starts, am start -W TotalTime in ms."""
+    component = adb_out("shell", "cmd", "package", "resolve-activity", "--brief", PKG).strip().splitlines()
+    if not component or "/" not in component[-1]:
+        return {"summary": "launcher activity not found", "ms": []}
+    times = []
+    for _ in range(3):
+        adb_out("shell", "am", "force-stop", PKG)
+        time.sleep(5)
+        m = re.search(r"TotalTime:\s*(\d+)", adb_out("shell", "am", "start", "-W", "-n", component[-1]))
+        if m:
+            times.append(int(m.group(1)))
+    times.sort()
+    median = times[len(times) // 2] if times else None
+    before = [json.loads(f.read_text())["median_ms"] for f in sorted(out.glob("r*-perf.json"))
+              if f.name != f"r{rnd}-perf.json" and json.loads(f.read_text()).get("median_ms")]
+    slow = median is not None and (median > 2500 or (before and median > 1.2 * min(before)))
+    return {"ms": times, "median_ms": median, "slow": bool(slow),
+            "summary": f"cold start median {median} ms{' (P-COLD/P-DRIFT)' if slow else ''}"}
+
+
+def monkey(rnd):
+    """Chaos monkey: random input on the app only, fixed seed per round, then read the log."""
+    adb_out("logcat", "-c")
+    adb_out("shell", "am", "force-stop", PKG)
+    seed = 1000 + rnd
+    text = adb_out("shell", "monkey", "-p", PKG, "-s", str(seed), "--throttle", "250",
+                   "--pct-syskeys", "0", "--pct-appswitch", "0", "-v", "1500", timeout=900)
+    log = adb_out("logcat", "-d", "-b", "crash,main", "*:E", timeout=60)
+    crashes = [l for l in log.splitlines() if "FATAL EXCEPTION" in l or f"ANR in {PKG}" in l]
+    alive = PKG in adb_out("shell", "dumpsys", "activity", "activities")
+    adb_out("shell", "am", "force-stop", PKG)
+    return {"seed": seed, "crashes": crashes[:20], "alive": alive,
+            "monkey_aborted": "Monkey aborted" in text or "** System appears to have crashed" in text,
+            "summary": f"seed {seed}: {len(crashes)} crash lines, app {'alive' if alive else 'gone'}"}
+
+
 def deadline():
     if not until:
         return None
@@ -175,10 +236,11 @@ def mark(d: Path, step: str):
 def row(rnd, font, p, d):
     flows = json.loads((d / "flows-results.json").read_text()) if (d / "flows-results.json").exists() else []
     n = sum(len(json.loads(f.read_text(encoding="utf-8"))) for f in d.glob("findings-*.json"))
-    reviewed = sum(done(d, s) for s in [*LENSES, "persona"])
+    steps = [step for step, _ in steps_for(p)]
+    reviewed = sum(done(d, s) for s in steps)
     return (f"| {rnd} | {font} | {p} | {sum(r['result'] == 'pass' for r in flows)}/{len(flows)}"
             f"{' (disturbed)' if done(d, 'disturbed') else ''} | {n} | "
-            f"{reviewed}/{len(LENSES) + 1} |")
+            f"{reviewed}/{len(steps)} |")
 
 
 def write_summary():
@@ -221,7 +283,7 @@ try:
         for font in fonts:
             for p in personas:
                 d = out / f"r{rnd}-f{font}" / p
-                if all(done(d, s) for s in ["journeys", *LENSES, "persona"]):
+                if all(done(d, s) for s in ["journeys", *[step for step, _ in steps_for(p)]]):
                     continue
                 if rnd > 1 and late():  # round 1 always finishes; later ones stop at the end time
                     break
@@ -247,13 +309,19 @@ try:
                                                      encoding="utf-8")
                     mark(d, "journeys")
                 review = py + [str(ROOT / "tool/persona_audit/local_review.py"), str(d)]
-                for step, a in [(lens, [lens]) for lens in LENSES] + [("persona", ["persona", p])]:
+                for step, a in steps_for(p):
                     if not done(d, step):
                         if run(review + a).returncode == 0:
                             mark(d, step)
                         else:
                             failures += 1
                 write_summary()
+        extra = out / f"r{rnd}-extra"
+        for role, check in [("performance", coldstart), ("chaos_monkey", monkey)]:
+            if any(r["id"] == role for r in team) and not done(extra, role) and not (rnd > 1 and late()):
+                name = "perf" if role == "performance" else "monkey"
+                (out / f"r{rnd}-{name}.json").write_text(json.dumps(check(rnd), indent=1), encoding="utf-8")
+                mark(extra, role)
         if late() or end is None:
             break
         rnd += 1
@@ -261,5 +329,7 @@ finally:
     subprocess.run(adb + ["shell", "settings", "put", "system", "font_scale", state["font0"]])
     print(f"font scale restored to {state['font0']}")
     write_summary()
+    if any(r["run"] == "triage" for r in team):
+        run(py + [str(ROOT / "tool/persona_audit/triage.py"), str(out)])
 # non-zero tells night_task.ps1 to start again; the steps that failed are retried, the rest skipped
 sys.exit(1 if failures and not late() else 0)

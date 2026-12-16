@@ -5,6 +5,9 @@ machines, and there is no Codex quota, so it can run all night.
 
   uv run --no-project python tool/persona_audit/local_review.py <run-dir> <lens> [persona-id]
 
+<lens> is a file in lenses/ or team/<role-id> for a team role (test/personas/team/, needs
+pyyaml); with a persona id the persona file goes along as context.
+
 <run-dir> as for dispatch.sh: audit_set.txt (screens/<name>.png per line) and
 hierarchy/<name>.json from tool/app_audit/crawl.py. Each screen goes in as text: every
 labelled or tappable element with its size and place in dp, plus the screenshot. The
@@ -73,6 +76,16 @@ def screen_text(hierarchy: Path, scale: float) -> str:
     return "\n".join(r for _, _, r in sorted(rows))
 
 
+def team_guide(lens: str, persona: str | None) -> str:
+    """A team role (test/personas/team/<id>.yaml) as a lens: who they are and their checks."""
+    import yaml  # night.py runs with pyyaml; plain lenses need no dependency
+    role = yaml.safe_load((ROOT / f"test/personas/{lens}.yaml").read_text(encoding="utf-8"))
+    rows = "\n".join(f"| {c['id']} | {c['check']} |" for c in role["checks"])
+    seen = f" You are looking at the screens of the persona `{persona}`." if persona else ""
+    return (f"# Lens: {role['title']}\n\nYou are {role['who'].strip()}{seen}\n\n"
+            f"| ID | Check |\n|---|---|\n{rows}\n")
+
+
 def json_array(text: str):
     """The findings array; ValueError when the reply holds none, so it never counts as "no findings"."""
     text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
@@ -92,14 +105,15 @@ def main():
         # the tested 1-bit quant fits the 16 GB GPU; the bare name loads whichever quant is the default
         model = next((m for m in qwen4 if m.endswith("UD-IQ1_S")), (qwen4 or listed)[0])
     scale = float(os.environ.get("DP_SCALE", "3"))
-    guide = (LENSES / f"{lens}.md").read_text(encoding="utf-8")
+    guide = team_guide(lens, persona) if lens.startswith("team/") else \
+        (LENSES / f"{lens}.md").read_text(encoding="utf-8")
     scale_text = (LENSES / "heuristics.md").read_text(encoding="utf-8").split("|")[0]
     who = ""
-    if lens == "persona":
+    if lens == "persona" or (lens.startswith("team/") and persona):
         who = "\nThe persona file:\n" + (ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8")
     screens = [l.strip() for l in (run / "audit_set.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
     # checkpoint: one line per reviewed screen, so a crash or reboot resumes where it stopped
-    part = run / f".partial-{persona or lens}.jsonl"
+    part = run / f".partial-{lens.replace('/', '-') if lens.startswith('team/') else persona or lens}.jsonl"
     done = {}
     if part.is_file():
         for line in part.read_text(encoding="utf-8").splitlines():
@@ -151,7 +165,8 @@ def main():
             cp.flush()
             os.fsync(cp.fileno())
         print(f"{lens}{'/' + persona if persona else ''} {name}: {len(findings)} so far", flush=True)
-    out = run / f"findings-{persona or lens}.json"
+    name = lens.replace("/", "-") if lens.startswith("team/") else persona or lens
+    out = run / f"findings-{name}.json"
     out.write_text(json.dumps(findings, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {out} ({len(findings)} findings, {model}, {time.time() - started:.0f} s)")
     if not failed:

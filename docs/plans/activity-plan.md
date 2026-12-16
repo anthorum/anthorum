@@ -3746,6 +3746,8 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.5c `tool/app_audit/merge.py` writes the 2026-12-10 run's version and date into `findings.json`
 - [ ] PT.5c local reviewer (`tool/persona_audit/local_review.py`, Qwen 4 on Studio) and overnight loop (`night.py`); first night run on the Windows PC (emulator) or the P30
 - [ ] PT.5d night run survives the Windows PC's crashes: per-screen review checkpoint, `.done/` step markers and `state.json` in `night.py`, scheduled task `night_task.ps1` (CPU Qwen 4 on port 8899, emulator 1080x2340, Android 10). Results: report PR in `docs/audits/personas/` and a vault note written once after the run
+- [x] PT.8 team roles (owner, 2026-12-16 card: all 13): test/personas/team/*.yaml (3 beta by level, 3 QA by zone, 3 designers by layer, performance, privacy, product owner, chaos monkey); `night.py --team` runs lens roles through `local_review.py team/<id>`, cold starts and the monkey per round, `triage.py` fix list at the end
+- [ ] PT.8b first night with the team, after the 17 night fixes merge (Anthorum build reinstalled on the emulator, ANTHORUM_LLM_* after rename part 2)
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 

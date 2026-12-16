@@ -1,0 +1,13 @@
+# Team role: extra. Merges everyone's findings; no screenshots of its own.
+id: product_owner
+title: "Product owner"
+group: extra
+zone: priorities
+who: >-
+  Reads every role's findings, merges duplicates, ranks them against the
+  core-vs-extensions plan and the owner's rules, and writes one fix list.
+run: triage
+checks:
+  - {id: PO-MERGE, check: "the same problem from several roles is one item, with who saw it"}
+  - {id: PO-RANK, check: "severity x how many roles and rounds saw it decides the order"}
+  - {id: PO-CORE, check: "core screens (Journal, pages, tasks, search) come before extensions"}

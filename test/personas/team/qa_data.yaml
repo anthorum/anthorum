@@ -1,0 +1,15 @@
+# Team role: QA, zone 2.
+id: qa_data
+title: "QA 2: data"
+group: qa
+zone: sync and safety
+who: >-
+  QA engineer for data: offline edits, conflicts, a crash mid-save, pairing.
+  Thinks about what can be lost.
+run: lens
+personas: [student_light, student_full]
+checks:
+  - {id: Q2-SAVED, check: "the screen shows whether the current text is saved"}
+  - {id: Q2-OFFLINE, check: "no action silently needs the network; offline is stated"}
+  - {id: Q2-CONFLICT, check: "a sync conflict is shown with both versions, never dropped"}
+  - {id: Q2-STATE, check: "sync and backup status is visible and in plain words"}

@@ -17,6 +17,7 @@
 #   $AfterNight  = { }                          # and bring them back (also runs at the end time)
 #   $Sdk     = "$HOME\Android\Sdk"
 #   $Vault   = "/sdcard/Documents/TyLogPersonaVault"   # seed vault on the emulator, reset before each persona
+#   $Team    = $true                            # team roles too (test/personas/team): needs $Vault
 #
 # The task: keeps the PC awake while it runs (this process only, no power settings changed), starts
 # the model server (if one is configured), pauses jobs that would swap the Studio model
@@ -96,6 +97,7 @@ if ($BeforeNight) { Say "pausing other model jobs"; & $BeforeNight }
 $nightArgs = @($Serial, $Out, "--until", $Until)
 if ($Avd) { $nightArgs += @("--avd", $Avd) }
 if ($Vault) { $nightArgs += @("--vault", $Vault) }
+if ($Team) { $nightArgs += @("--team") }
 for ($try = 1; $try -le 20; $try++) {
     Say "night.py try $try"
     & uv run --no-project --with pyyaml python tool/persona_audit/night.py @nightArgs *>> $Log
