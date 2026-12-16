@@ -270,6 +270,7 @@ extension _SettingsFlow on _HomeScreenState {
                     _closeSettings(context);
                     unawaited(_showShares());
                   },
+                  folderLock: AnthorumHome.active,
                   onEnableReminders: () async {
                     await taskScheduler.requestPermission();
                     await taskScheduler.reconcile(index?.tasks ?? const []);

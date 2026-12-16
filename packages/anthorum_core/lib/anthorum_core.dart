@@ -65,6 +65,7 @@ export 'src/module_pack.dart';
 export 'src/ai_pack.dart';
 export 'src/family_drops.dart';
 export 'src/age.dart';
+export 'src/folder_lock.dart';
 export 'src/share.dart';
 export 'src/annotations.dart';
 export 'src/review_package.dart';

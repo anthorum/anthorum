@@ -202,6 +202,13 @@
     ],
     "SyncDeviceSheet": [
       "sync_device_sheet"
+    ],
+    "AnthorumPasswordDialog": [
+      "anthorum_password_set",
+      "anthorum_password_unlock"
+    ],
+    "FolderLockPage": [
+      "settings_folder_lock"
     ]
   },
   "parts": {

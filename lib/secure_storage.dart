@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'folder_secrets.dart';
+
 /// [FlutterSecureStorage] that never throws.
 ///
 /// On Linux the keyring can be locked, missing (no default keyring, as on a
@@ -8,6 +10,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// fails every call. A failed read returns null and a failed write or delete
 /// is logged, so the app runs without saved logins instead of aborting at
 /// start-up.
+///
+/// With the Anthorum password on ([FolderSecrets]), every write and delete
+/// also reaches the folder's locked copy, and a read the keychain cannot
+/// answer (a copied folder on a new computer) comes from it.
 class SafeSecureStorage extends FlutterSecureStorage {
   const SafeSecureStorage();
 
@@ -24,8 +30,9 @@ class SafeSecureStorage extends FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
+    String? value;
     try {
-      return await super.read(
+      value = await super.read(
         key: key,
         iOptions: iOptions,
         aOptions: aOptions,
@@ -36,8 +43,8 @@ class SafeSecureStorage extends FlutterSecureStorage {
       );
     } catch (error) {
       _log('read', key, error);
-      return null;
     }
+    return value ?? FolderSecrets.saved(key);
   }
 
   @override
@@ -65,6 +72,7 @@ class SafeSecureStorage extends FlutterSecureStorage {
     } catch (error) {
       _log('write', key, error);
     }
+    await FolderSecrets.put(key, value);
   }
 
   @override
@@ -90,5 +98,6 @@ class SafeSecureStorage extends FlutterSecureStorage {
     } catch (error) {
       _log('delete', key, error);
     }
+    await FolderSecrets.put(key, null);
   }
 }
