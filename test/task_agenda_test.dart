@@ -144,6 +144,8 @@ void main() {
         containsAll(['due', 'daily', 'scheduled']),
       );
       expect(groups[5].title, 'Alpha');
+      // upcoming days read like the Journal's dates (persona night N-016)
+      expect(groups[2].title, startsWith('Tue, October 6'));
       expect(groups.firstWhere((g) => g.key == 'done').tasks.single.id, 'done');
       expect(
         filterTaskAgenda(
