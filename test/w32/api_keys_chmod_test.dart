@@ -18,7 +18,7 @@ void main() {
       throwsA(isA<ProcessException>()),
     );
     expect(File('${home.path}/keys.json').existsSync(), isFalse);
-    final tylog = Directory('${home.path}/.tylog');
+    final tylog = Directory('${home.path}/.anthorum');
     if (await tylog.exists()) {
       for (final entity in tylog.listSync(recursive: true)) {
         if (entity is File) {

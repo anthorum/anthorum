@@ -1515,7 +1515,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<bool> probeStorage() async {
     final storage = vault?.storage;
     if (storage == null) return false;
-    const path = '.tylog/.storage-health';
+    const path = '.anthorum/.storage-health';
     try {
       await storage.writeText(path, 'ok');
       final valid = await storage.readText(path) == 'ok';

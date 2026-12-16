@@ -92,7 +92,7 @@ void main() {
     expect(entry.name, '../My vault');
     expect(entry.storageKind, 'app-local');
     expect(entry.path, startsWith('${base.path}/vaults/___My_vault-'));
-    expect(await entry.storage.exists('.tylog/settings.json'), isTrue);
+    expect(await entry.storage.exists('.anthorum/settings.json'), isTrue);
   });
 
   test(
@@ -107,10 +107,10 @@ void main() {
       final modified = DateTime.fromMillisecondsSinceEpoch(1700000000000);
       final paths = [
         'notes/a.typ',
-        '.tylog/sync_state.json',
+        '.anthorum/sync_state.json',
         '.other/nested/data',
       ];
-      for (final path in [...paths, '_index/cache', '.tylog/vault.lock']) {
+      for (final path in [...paths, '_index/cache', '.anthorum/vault.lock']) {
         await source.writeText(path, 'original $path');
         await File('${base.path}/source/$path').setLastModified(modified);
       }
@@ -126,7 +126,7 @@ void main() {
             (item) =>
                 !item.isDirectory &&
                 !item.path.startsWith('_index/') &&
-                item.path != '.tylog/vault.lock',
+                item.path != '.anthorum/vault.lock',
           )
           .map((item) => item.path)
           .toSet();
@@ -151,7 +151,7 @@ void main() {
       }
       await verifyMatchingVaultStorage(source, destination);
       expect(await destination.exists('_index/cache'), isFalse);
-      expect(await destination.exists('.tylog/vault.lock'), isFalse);
+      expect(await destination.exists('.anthorum/vault.lock'), isFalse);
     },
   );
 
@@ -161,7 +161,7 @@ void main() {
       addTearDown(() => deleteTempDir(base));
       final source = LocalVaultStorage(Directory('${base.path}/source'));
       await source.writeText('notes/a.typ', 'original');
-      await source.writeText('.tylog/sync_state.json', 'cursor');
+      await source.writeText('.anthorum/sync_state.json', 'cursor');
       final before = await source.hash('notes/a.typ');
       const channel = MethodChannel('org.anthorum.app/saf');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -258,8 +258,8 @@ void main() {
         );
       }
       expect(await source.hash('notes/a.typ'), before);
-      expect(await source.readText('.tylog/sync_state.json'), 'cursor');
-      expect(await source.exists('.tylog/vault.lock'), isFalse);
+      expect(await source.readText('.anthorum/sync_state.json'), 'cursor');
+      expect(await source.exists('.anthorum/vault.lock'), isFalse);
     });
   }
 

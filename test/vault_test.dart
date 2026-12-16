@@ -44,7 +44,7 @@ void main() {
       }
       expect(
         (await reopened.storage.list(
-          path: '.tylog/local-history',
+          path: '.anthorum/local-history',
           recursive: true,
         )).where((e) => !e.isDirectory),
         hasLength(32),
@@ -60,7 +60,7 @@ void main() {
     await vault.storage.writeText(path, 'local');
     await vault.rememberLocalRevision(path, 'f' * 64);
     final marker = (await vault.storage.list(
-      path: '.tylog/local-history',
+      path: '.anthorum/local-history',
       recursive: true,
     )).singleWhere((e) => !e.isDirectory);
     final directory = marker.path.substring(0, marker.path.lastIndexOf('/'));
@@ -88,7 +88,7 @@ void main() {
     const path = 'notes/receipt.typ';
     await vault.rememberLocalRevision(path, '0' * 64);
     final marker = (await vault.storage.list(
-      path: '.tylog/local-history',
+      path: '.anthorum/local-history',
       recursive: true,
     )).singleWhere((e) => !e.isDirectory);
     final directory = marker.path.substring(0, marker.path.lastIndexOf('/'));
@@ -137,6 +137,16 @@ void main() {
         environment: {'HOME': dir.path},
         desktop: true,
       ).path,
+      '${dir.path}/Nextcloud/Anthorum',
+    );
+    // A vault made before the rename keeps its folder.
+    await Directory('${dir.path}/Nextcloud/TyLogVault').create();
+    expect(
+      defaultVaultDirectory(
+        Directory('${dir.path}/app_docs'),
+        environment: {'HOME': dir.path},
+        desktop: true,
+      ).path,
       '${dir.path}/Nextcloud/TyLogVault',
     );
   });
@@ -177,7 +187,7 @@ void main() {
       'outputs',
       '_system',
       '_index',
-      '.tylog',
+      '.anthorum',
     ]) {
       expect(await Directory('${dir.path}/$path').exists(), isTrue);
     }
@@ -197,11 +207,11 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('anthorum_upgrade_');
     addTearDown(() => deleteTempDir(dir));
     final assets = await AnthorumAssets.load();
-    await Directory('${dir.path}/.tylog').create(recursive: true);
+    await Directory('${dir.path}/.anthorum').create(recursive: true);
     await Directory('${dir.path}/_system').create(recursive: true);
     await Directory('${dir.path}/notes').create(recursive: true);
     await File(
-      '${dir.path}/.tylog/settings.json',
+      '${dir.path}/.anthorum/settings.json',
     ).writeAsString(jsonEncode({'name': 'TyLogVault', 'version': 5}));
     await File(
       '${dir.path}/_system/tylog.typ',
@@ -250,7 +260,7 @@ void main() {
     );
 
     expect(await Directory('${dir.path}/daily').exists(), isFalse);
-    expect(await File('${dir.path}/.tylog/settings.json').exists(), isFalse);
+    expect(await File('${dir.path}/.anthorum/settings.json').exists(), isFalse);
   });
 
   test('old vault is rejected without mutation', () async {
@@ -432,7 +442,7 @@ void main() {
         b,
       ], now: DateTime.utc(2026, 8, 7, 9, 30));
 
-      expect(undo, '.tylog/undo/2026-08-07T09-30-00.000Z');
+      expect(undo, '.anthorum/undo/2026-08-07T09-30-00.000Z');
       expect(await vault.readText('$undo/$a'), 'original alpha');
       expect(await vault.readText('$undo/$b'), 'original beta');
 
@@ -472,7 +482,7 @@ void main() {
       final excludes = await vault.readText('.sync-exclude.lst');
 
       expect(excludes, contains('_index'));
-      expect(excludes, contains('.tylog'));
+      expect(excludes, contains('.anthorum'));
 
       // A user's own edits to the file survive re-opening the vault.
       await vault.storage.writeText(

@@ -54,7 +54,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('anthorum_lock_deadline_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
-    await storage.createDirectory('.tylog');
+    await storage.createDirectory('.anthorum');
 
     expect(
       await VaultLock.acquire(
@@ -77,7 +77,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('anthorum_lock_holds_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
-    await storage.createDirectory('.tylog');
+    await storage.createDirectory('.anthorum');
 
     await VaultLock.acquire(
       storage,

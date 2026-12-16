@@ -40,7 +40,7 @@ Future<void> _write(Directory root, String path, String content) async {
 
 Future<(LocalVaultStorage, VaultIndex)> _vault() async {
   final root = await _dir('share-app-src-');
-  await _write(root, '.tylog/settings.json', '{"version": 1}');
+  await _write(root, '.anthorum/settings.json', '{"version": 1}');
   await _write(
     root,
     'notes/records/person/family-a.typ',

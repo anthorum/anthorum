@@ -880,13 +880,13 @@ void main() {
       final vault = Vault.withStorage(source);
       await vault.ensureCreated();
       await source.writeText('notes/a.typ', 'keep me');
-      await source.writeText('.tylog/sync_state.json', '{"cursors":{}}');
+      await source.writeText('.anthorum/sync_state.json', '{"cursors":{}}');
       await source.writeText('_index/index.json', 'cache');
 
       await copyVaultStorage(source, destination);
 
       expect(await destination.readText('notes/a.typ'), 'keep me');
-      expect(await destination.exists('.tylog/sync_state.json'), isTrue);
+      expect(await destination.exists('.anthorum/sync_state.json'), isTrue);
       expect(await destination.exists('_index/index.json'), isFalse);
       expect(await source.readText('notes/a.typ'), 'keep me');
     },

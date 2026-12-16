@@ -1,7 +1,7 @@
 // Real-data check of the Part of cell (W55.T121). Skipped unless PART_OF_VAULT
 // names a vault copy with `_index/index.json`. Read only: nothing is written.
 //
-//   PART_OF_VAULT=~/.tylog/backups/w55-mac-check/vault \
+//   PART_OF_VAULT=<app folder>/backups/w55-mac-check/vault \
 //     flutter test test/w55/part_of_titles_vault_copy_test.dart
 //
 // For every kind that has notes with a parent it loads the kind's table and

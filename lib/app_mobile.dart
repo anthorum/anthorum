@@ -2317,7 +2317,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       message:
           'This rewrites $count and cannot be undone from inside Anthorum.\n\n'
           'A copy of each note as it is now will be written to '
-          '.tylog/undo/ first.',
+          '.anthorum/undo/ first.',
       confirmLabel: confirmLabel,
       destructive: true,
     );

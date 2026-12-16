@@ -88,7 +88,7 @@ void main() {
     await VaultMaintenance(storage, publishDonor: false).buildIndex();
     expect(
       (await storage.list(
-        path: '.tylog/index_dirty',
+        path: '.anthorum/index_dirty',
       )).where((e) => !e.isDirectory),
       isNotEmpty,
     );
@@ -130,7 +130,7 @@ void main() {
       ),
     ];
     await receipts.writeText(
-      '.tylog/sync_state.json',
+      '.anthorum/sync_state.json',
       jsonEncode({
         'schema': 2,
         'cursors': {
@@ -183,7 +183,7 @@ void main() {
       );
       await IndexDonorStore(receipts).publish('cli-mac', donorIndex);
       await receipts.writeText(
-        '.tylog/sync_state.json',
+        '.anthorum/sync_state.json',
         jsonEncode({
           'schema': 2,
           'cursors': {
@@ -220,7 +220,7 @@ void main() {
       await run(VaultMaintenance(receipts, publishDonor: true), 'cli-mac');
       final entry = (await receipts.stat('notes/a.typ'))!;
       await receipts.writeText(
-        '.tylog/sync_state.json',
+        '.anthorum/sync_state.json',
         jsonEncode({
           'schema': 2,
           'cursors': {
@@ -255,7 +255,7 @@ void main() {
       for (final recent in [true, false]) {
         final stamp = recent ? DateTime.now() : DateTime(2020);
         await receipts.writeText(
-          '.tylog/sync_state.json',
+          '.anthorum/sync_state.json',
           jsonEncode({
             'schema': 2,
             'cursors': {

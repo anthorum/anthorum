@@ -32,7 +32,7 @@ void main() {
       reason: 'missing exact coordinator marker; refusing trace mutation',
     );
 
-    const tracePath = '.tylog/sync_trace.jsonl';
+    const tracePath = '.anthorum/sync_trace.jsonl';
     final hadTrace = await storage.exists(tracePath);
     final original = hadTrace ? await storage.readBytes(tracePath) : null;
     final trace = StringBuffer();

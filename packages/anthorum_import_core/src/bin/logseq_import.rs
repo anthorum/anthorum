@@ -67,7 +67,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if !source_root.is_dir() {
         return Err(format!("source vault does not exist: {}", source_root.display()).into());
     }
-    if !dry_run && !target_root.join(".tylog/settings.json").exists() {
+    if !dry_run
+        && !target_root.join(".anthorum/settings.json").exists()
+        && !target_root.join(".tylog/settings.json").exists()
+    {
         return Err(format!("target is not an Anthorum vault: {}", target_root.display()).into());
     }
 

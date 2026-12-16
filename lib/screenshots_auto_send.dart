@@ -9,9 +9,9 @@ import 'package:anthorum_core/storage.dart';
 /// each time the space checks for updates (on opening it, and by hand).
 ///
 /// The choice and the last screenshot sent live in the space's own
-/// `.tylog/screenshots-send.json` (device-local, never synced): turning it
+/// `.anthorum/screenshots-send.json` (device-local, never synced): turning it
 /// on starts from that moment, so older screenshots never leave.
-const screenshotsSendPath = '.tylog/screenshots-send.json';
+const screenshotsSendPath = '.anthorum/screenshots-send.json';
 
 class ScreenshotsSend {
   const ScreenshotsSend({this.on = false, this.since = 0});
@@ -49,7 +49,7 @@ Future<void> writeScreenshotsSend(
   VaultStorage space,
   ScreenshotsSend value,
 ) async {
-  await space.createDirectory('.tylog');
+  await space.createDirectory('.anthorum');
   await space.writeText(screenshotsSendPath, jsonEncode(value.toJson()));
 }
 

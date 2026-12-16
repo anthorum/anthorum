@@ -29,8 +29,12 @@ Inside the app folder:
 | `dev/` | developer tool output: `gold/`, `asr-bakeoff/`, `heal-parity/`, `persona-night/` (Windows default), `status/` |
 | database, `app_log.jsonl`, `fold_state.json`, `mounts/`, `github-outbox/` | app state (unchanged) |
 
-Inside the vault, device-local state stays in the hidden `.tylog/` folder (not
-synced; `.sync-exclude.lst` keeps it out of the Nextcloud client).
+Inside the vault, device-local state lives in the hidden `.anthorum/` folder
+(settings, sync state, conflicts, undo, local history, locks; not synced,
+`.sync-exclude.lst` keeps it out of the Nextcloud client). It was `.tylog/`:
+opening the vault renames it once per device (`adoptLegacyVaultState`), and
+an old exclude file gains the `.anthorum` line. A new vault's default folder is
+`Anthorum` (an existing `TyLogVault` is kept).
 
 ## Old TyLog paths
 
@@ -47,6 +51,7 @@ synced; `.sync-exclude.lst` keeps it out of the Nextcloud client).
 | `~/Library/Logs/tylog-*.log` | `~/Library/Logs/Anthorum/*.log` |
 | `~/.local/bin/tylog`, `~/.local/share/tylog` | removed by `make install-indexer` (it re-renders the cluster and indexer jobs first) |
 | `org.tylog.tylog` / `%APPDATA%\org.tylog\TyLog` app data | renamed on first start (`lib/legacy_data.dart`) |
+| `<vault>/.tylog/` | `<vault>/.anthorum/` (on vault open) |
 | scheduled task "TyLog persona night" | "Anthorum persona night" (`night_task.ps1 -Install` removes the old one) |
 
 How the move happens:

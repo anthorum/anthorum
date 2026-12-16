@@ -98,16 +98,16 @@ void main() {
   });
   test('migrates an unambiguous legacy recovery key', () async {
     final hash = sha256.convert(utf8.encode(issue.text));
-    await vault.storage.createDirectory('.tylog');
+    await vault.storage.createDirectory('.anthorum');
     await vault.storage.writeText(
-      '.tylog/github-issues.json',
+      '.anthorum/github-issues.json',
       jsonEncode({'a/b|tylog-issue: log.typ#$hash': 42}),
     );
     await send();
     expect(client.creates, 0);
     expect(source, contains('tylog-issue-gh": 42'));
     final data =
-        jsonDecode(await vault.storage.readText('.tylog/github-issues.json'))
+        jsonDecode(await vault.storage.readText('.anthorum/github-issues.json'))
             as Map;
     expect(data.keys.single, contains(':1:1'));
   });

@@ -30,6 +30,7 @@ Future<({int created, int skipped})> importContacts(
     if (entry.isDirectory ||
         !entry.path.endsWith('.typ') ||
         entry.path.startsWith('_system/') ||
+        entry.path.startsWith('.anthorum/') ||
         entry.path.startsWith('.tylog/')) {
       continue;
     }

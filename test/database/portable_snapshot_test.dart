@@ -76,9 +76,9 @@ void main() {
     await storage.writeText('notes/portable-export-guide.typ', 'user content');
     await storage.writeBytes('assets/blob.bin', [0, 1, 2, 255]);
     await storage.writeText('_index/index.json', 'derived');
-    await storage.writeText('.tylog/vault.lock', 'locked');
-    await storage.writeText('.tylog/sync_state.json', 'device-local');
-    await storage.writeText('.tylog/portable-export-1.zip', 'temporary');
+    await storage.writeText('.anthorum/vault.lock', 'locked');
+    await storage.writeText('.anthorum/sync_state.json', 'device-local');
+    await storage.writeText('.anthorum/portable-export-1.zip', 'temporary');
   });
 
   tearDown(() async {
@@ -132,8 +132,8 @@ void main() {
       ]),
     );
     expect(snapshot.vaultFiles.keys, isNot(contains('_index/index.json')));
-    expect(snapshot.vaultFiles.keys, isNot(contains('.tylog/vault.lock')));
-    expect(snapshot.vaultFiles.keys, isNot(contains('.tylog/sync_state.json')));
+    expect(snapshot.vaultFiles.keys, isNot(contains('.anthorum/vault.lock')));
+    expect(snapshot.vaultFiles.keys, isNot(contains('.anthorum/sync_state.json')));
     expect(snapshot.entries.keys, contains('records/nodes.jsonl'));
   });
 

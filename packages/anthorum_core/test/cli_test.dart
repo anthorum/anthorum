@@ -27,7 +27,7 @@ void main() {
     // did not.
     expect(
       await File('${root.path}/.sync-exclude.lst').readAsString(),
-      allOf(contains('_index'), contains('.tylog')),
+      allOf(contains('_index'), contains('.anthorum')),
     );
     const notePath = 'notes/CLI.typ';
     await File('${root.path}/$notePath').writeAsString(

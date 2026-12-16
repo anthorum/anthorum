@@ -3,7 +3,7 @@
 
 usage: python3 tool/p03_conflict_report.py VAULT_DIR [BACKUP_DIR]
 
-For each record in VAULT_DIR/.tylog/conflicts/*.json a single tab-separated
+For each record in VAULT_DIR/.anthorum/conflicts/*.json a single tab-separated
 line is printed, followed by a SUMMARY line. Records are sorted by path.
 """
 import difflib
@@ -13,7 +13,7 @@ import os
 import sys
 
 
-CONFLICTS_DIR = os.path.join('.tylog', 'conflicts')
+CONFLICTS_DIR = os.path.join('.anthorum', 'conflicts')
 
 
 def sha256(path):

@@ -200,7 +200,7 @@ Future<bool> backgroundSyncRecentlyCompleted(
   try {
     final lines = (await (await deviceLocalStorage(
       storage,
-    )).readText('.tylog/sync_trace.jsonl')).split('\n');
+    )).readText('.anthorum/sync_trace.jsonl')).split('\n');
     for (final line in lines.reversed) {
       if (line.isEmpty) continue;
       try {

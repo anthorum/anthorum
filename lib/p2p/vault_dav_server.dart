@@ -17,7 +17,7 @@ import '../nextcloud_sync.dart' show isSyncInternalPath;
 /// server (`NextcloudConfig(kind: 'peer')`). Reconciliation, conflicts and
 /// deletion guards therefore stay in the engine, on the syncing side.
 ///
-/// Only syncable vault paths are visible or writable; `.tylog/`, `_index/` and
+/// Only syncable vault paths are visible or writable; `.anthorum/`, `_index/` and
 /// everything else outside `isSyncableVaultPath` returns 404/403. Every
 /// request needs Basic auth with [password] (any user name): other apps on the
 /// device can reach a loopback port too.

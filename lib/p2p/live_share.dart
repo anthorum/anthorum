@@ -15,8 +15,8 @@ import 'vault_dav_server.dart';
 /// space then updates exactly as when a file is opened: edited files and the
 /// recipient's own notes under `mine/` stay.
 
-/// Device-local folder of built packages, outside sync (`.tylog/`).
-const liveShareOutDir = '.tylog/shares-out';
+/// Device-local folder of built packages, outside sync (`.anthorum/`).
+const liveShareOutDir = '.anthorum/shares-out';
 
 /// What a package carries apart from its version and build time: two builds
 /// with the same digest need no new version.

@@ -44,7 +44,7 @@ Future<void> _write(Directory root, String path, String content) async {
 
 Future<(LocalVaultStorage, VaultIndex)> _vault() async {
   final root = await _dir('share-src-');
-  await _write(root, '.tylog/settings.json', '{"version": 1}');
+  await _write(root, '.anthorum/settings.json', '{"version": 1}');
   await _write(
     root,
     'notes/records/person/family-grandma.typ',
@@ -312,7 +312,7 @@ void main() {
       for (final bad in [
         '../evil.typ',
         '_system/settings/ai.json',
-        '.tylog/settings.json',
+        '.anthorum/settings.json',
         'mine/x.typ',
       ]) {
         final files = {bad: utf8.encode('x')};

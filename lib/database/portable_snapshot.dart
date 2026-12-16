@@ -375,6 +375,8 @@ void _validateEntryPath(String path) {
 bool _excludeVaultPath(String path) {
   return path == '_index' ||
       path.startsWith('_index/') ||
+      path == '.anthorum' ||
+      path.startsWith('.anthorum/') ||
       path == '.tylog' ||
       path.startsWith('.tylog/') ||
       path.endsWith('.tmp') ||

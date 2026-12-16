@@ -11,7 +11,7 @@ void main() {
     () async {
       final root = await Directory.systemTemp.createTemp('anthorum_dedupe_');
       addTearDown(() => root.delete(recursive: true));
-      await _write(root, '.tylog/settings.json', '{"version":5}');
+      await _write(root, '.anthorum/settings.json', '{"version":5}');
       await _write(
         root,
         'articles/Home.typ',

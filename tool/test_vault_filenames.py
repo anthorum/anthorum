@@ -131,7 +131,7 @@ def test_reference_updates_skip_check_and_revert(tmp_path, monkeypatch, capsys):
     put(v, "_system/enrich/feedback.jsonl", '{"note":"notes/Ref😀.typ","x":1}\n'.encode())
     side = "_system/enrich/mentions/notes/Ref😀.json"
     put(v, side, '{"note":"notes/Ref😀.typ"}'.encode())
-    history = v / ".tylog/local-history" / __import__("hashlib").sha256(old.encode()).hexdigest()
+    history = v / ".anthorum/local-history" / __import__("hashlib").sha256(old.encode()).hexdigest()
     put(v, history.relative_to(v).as_posix(), b"history")
     put(v, "outputs/x.typ", '#include "/notes/Ref😀.typ"\r\n#include "notes/Ref😀.typ"\r\n'.encode())
     put(v, "custom/random.json", '{"path":"notes/Other😀.typ"}'.encode())
@@ -149,7 +149,7 @@ def test_reference_updates_skip_check_and_revert(tmp_path, monkeypatch, capsys):
     assert (v / "_system/jobs/articles/job.json").read_bytes() == f'{{ "note_path" : "{new}", "keep":"\\u0061" }}\n'.encode()
     assert (v / "outputs/x.typ").read_bytes() == f'#include "/{new}"\r\n#include "{new}"\r\n'.encode()
     assert (v / "_system/enrich/mentions" / (new[:-4] + ".json")).exists()
-    assert (v / ".tylog/local-history" / __import__("hashlib").sha256(new.encode()).hexdigest()).read_bytes() == b"history"
+    assert (v / ".anthorum/local-history" / __import__("hashlib").sha256(new.encode()).hexdigest()).read_bytes() == b"history"
     assert doc["ref_moves"]
     assert vf.main(["--check", str(manifest), str(v)]) == 0
     assert '"remaining": {}' in capsys.readouterr().out

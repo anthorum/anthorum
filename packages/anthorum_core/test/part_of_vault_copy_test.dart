@@ -1,9 +1,9 @@
 // Real-vault check of the one link form for Part of (Wave 61, W61.13). Opt-in:
-// set W61_VAULT to a vault COPY under ~/.tylog/backups/. The copy is only read;
+// set W61_VAULT to a vault COPY under <app folder>/backups/. The copy is only read;
 // the switch-on rewrite happens in memory. The vault holds private notes: this
 // test prints counts only, never titles, paths or note text.
 //
-//   W61_VAULT=~/.tylog/backups/w55-mac-check/vault \
+//   W61_VAULT=<app folder>/backups/w55-mac-check/vault \
 //     bash tool/w61_gate.sh core test/part_of_vault_copy_test.dart
 import 'dart:io';
 

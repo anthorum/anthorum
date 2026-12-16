@@ -109,12 +109,12 @@ void main() {
     SyncConflict deletedRemote() => SyncConflict(
       id: 'c',
       path: 'notes/a.typ',
-      recordPath: '.tylog/conflicts/c.json',
+      recordPath: '.anthorum/conflicts/c.json',
       createdAt: DateTime.utc(2026),
       localExists: true,
       remoteExists: false,
-      localSnapshot: '.tylog/conflicts/c.local',
-      remoteSnapshot: '.tylog/conflicts/c.remote',
+      localSnapshot: '.anthorum/conflicts/c.local',
+      remoteSnapshot: '.anthorum/conflicts/c.remote',
     );
 
     test('its snapshot bytes are withheld from the dialog', () {
@@ -128,11 +128,11 @@ void main() {
       final live = SyncConflict(
         id: 'c',
         path: 'notes/a.typ',
-        recordPath: '.tylog/conflicts/c.json',
+        recordPath: '.anthorum/conflicts/c.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: true,
-        remoteSnapshot: '.tylog/conflicts/c.remote',
+        remoteSnapshot: '.anthorum/conflicts/c.remote',
       );
       expect(conflictRemoteBytesToShow(live, utf8.encode(extended)), isNotNull);
     });

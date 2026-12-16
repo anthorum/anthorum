@@ -6,7 +6,7 @@ void main() {
   test('migrates marked notes outside daily folders', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mentions_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     const source =
@@ -55,7 +55,7 @@ Alice met #tylog.ref-note("bob")[Bob].
   test('previews and backs up a migrated daily note', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mentions_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     const path = 'daily/2026/11/2026-11-04.typ';
@@ -120,7 +120,7 @@ Alice met #tylog.ref-note("bob")[Bob].
   test('retains unplaceable links and computed tags', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mentions_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     final note = File('${vault.path}/daily/day.typ');

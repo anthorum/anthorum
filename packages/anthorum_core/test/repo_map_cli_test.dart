@@ -49,7 +49,7 @@ void main() {
 
   test('MCP repo_map lists maps and answers by repo and area', () async {
     final vault = Directory('${temp.path}/vault');
-    await write('vault/.tylog/settings.json', '{"version":5}');
+    await write('vault/.anthorum/settings.json', '{"version":5}');
     await Directory('${vault.path}/notes').create(recursive: true);
     final map = buildRepoMap(
       {

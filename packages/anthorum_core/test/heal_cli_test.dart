@@ -13,7 +13,7 @@ void main() {
   setUp(() async {
     vault = await Directory.systemTemp.createTemp('anthorum_heal_');
     home = await Directory.systemTemp.createTemp('anthorum_heal_home_');
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
   });

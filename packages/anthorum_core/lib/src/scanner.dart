@@ -1094,6 +1094,7 @@ Future<Map<String, Uint8List>> _inspectionFiles(
         // a content hash). 352 of the 390 files read here on the real vault,
         // 6-8 s of every changed pass on an A24.
         entry.path.startsWith('_system/revisions/') ||
+        entry.path.startsWith('.anthorum/') ||
         entry.path.startsWith('.tylog/')) {
       continue;
     }

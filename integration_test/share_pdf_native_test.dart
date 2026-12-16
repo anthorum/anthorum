@@ -175,7 +175,7 @@ Report body that must end up in the PDF.
               !entry.path.endsWith('.tmp') &&
               !entry.path.startsWith('_index/') &&
               !entry.path.startsWith('_system/index/') &&
-              !entry.path.startsWith('.tylog/'),
+              !entry.path.startsWith('.anthorum/'),
         )
         .fold<int>(0, (sum, entry) => sum + (entry.size ?? 0));
     storage.reads.clear();

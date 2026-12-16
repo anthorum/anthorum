@@ -7,7 +7,7 @@ void main() {
   test('reports suspicious notes and markers without changing notes', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_health_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     final notes = Directory('${vault.path}/notes');
@@ -60,7 +60,7 @@ void main() {
   test('flags plaintext credentials without including their text', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_health_secret_');
     addTearDown(() => vault.delete(recursive: true));
-    File('${vault.path}/.tylog/settings.json')
+    File('${vault.path}/.anthorum/settings.json')
       ..parent.createSync(recursive: true)
       ..writeAsStringSync('{"version":5}');
     final notes = Directory('${vault.path}/notes')..createSync();
@@ -104,7 +104,7 @@ void main() {
   test('reports auto-entities only on standalone non-list lines', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_health_marker_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     final notes = Directory('${vault.path}/screenshots');
@@ -167,7 +167,7 @@ Screenshot text: // tylog:auto-entities
   test('compiles a bounded batch and resumes at the next note', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_health_batch_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     final notes = Directory('${vault.path}/notes');
@@ -241,7 +241,7 @@ exit 0
   test('reports daily formatting mistakes with a fix', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_health_fmt_');
     addTearDown(() => vault.delete(recursive: true));
-    File('${vault.path}/.tylog/settings.json')
+    File('${vault.path}/.anthorum/settings.json')
       ..parent.createSync(recursive: true)
       ..writeAsStringSync('{"version":5}');
     final day = File('${vault.path}/daily/2026/11/2026-11-28.typ')

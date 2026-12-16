@@ -43,6 +43,7 @@ void guardNoteWrite(String path, List<int> bytes) {
   if (!path.endsWith('.typ') ||
       path.startsWith('_system/') ||
       path.startsWith('_index/') ||
+      path.startsWith('.anthorum/') ||
       path.startsWith('.tylog/')) {
     return;
   }
@@ -100,7 +101,7 @@ class VaultStorageEntry {
   final DateTime? modified;
 }
 
-const indexDirtyPath = '.tylog/index_dirty';
+const indexDirtyPath = '.anthorum/index_dirty';
 final _writeMarkerRandom = Random.secure();
 
 /// Vault-relative file access (list, read, write, delete, hash). Paths use `/`;
@@ -112,6 +113,7 @@ abstract class VaultStorage {
   /// only removes writes committed before its scan started.
   Future<String?> markIndexDirty(String path) async {
     if (!path.endsWith('.typ') ||
+        path.startsWith('.anthorum/') ||
         path.startsWith('.tylog/') ||
         path.startsWith('_index/') ||
         path.startsWith('_system/')) {
@@ -324,6 +326,17 @@ class LocalVaultStorage extends VaultStorage {
       await Directory(target).delete(recursive: true);
     } else if (type != FileSystemEntityType.notFound) {
       await File(target).delete();
+    }
+  }
+
+  /// Renames a folder in place; false when the OS refuses (then the caller
+  /// copies file by file).
+  Future<bool> renameDirectory(String from, String to) async {
+    try {
+      await Directory(_path(from)).rename(_path(to));
+      return true;
+    } on FileSystemException {
+      return false;
     }
   }
 

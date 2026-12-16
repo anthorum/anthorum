@@ -48,7 +48,7 @@ void main() {
         r'\- 08:06 '
         '\n';
     await storage.writeText(stray, original);
-    await storage.writeText('.tylog/undo', 'blocks the snapshot directory');
+    await storage.writeText('.anthorum/undo', 'blocks the snapshot directory');
     await expectLater(
       vault.saveNote(stray, '${emptyDailyTemplate(stray)}$original'),
       throwsA(isA<FileSystemException>()),

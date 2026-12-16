@@ -32,7 +32,7 @@ abstract final class AnthorumVaultPaths {
   static const export = '_system/export.typ';
   static const bibliography = '_system/bibliography.yml';
   static const zoteroBib = '_system/zotero.bib';
-  static const settings = '.tylog/settings.json';
+  static const settings = '$vaultStateDir/settings.json';
 
   /// Per-device index donors: `<indexDonors>/<deviceId>.json`.
   ///
@@ -59,8 +59,8 @@ abstract final class AnthorumVaultPaths {
     'outputs',
     '_system',
     '_index',
-    '.tylog',
-    '.tylog/conflicts',
+    vaultStateDir,
+    '$vaultStateDir/conflicts',
     '_system/templates',
   ];
 }
@@ -74,7 +74,49 @@ class VaultStorageInspection {
   final int entryCount;
 }
 
+/// The vault's hidden, device-local state folder: settings, sync state,
+/// conflicts, undo, local history, locks. Never synced (`.sync-exclude.lst`).
+const vaultStateDir = '.anthorum';
+
+/// Its name before the rename; [adoptLegacyVaultState] moves it once.
+const legacyVaultStateDir = '.tylog';
+
+/// Moves `.tylog/` to `.anthorum/` once per device (docs/app-folders.md).
+/// Files already in `.anthorum/` win; the old folder goes when empty.
+/// Returns whether anything moved. A read-only or failing storage leaves
+/// the old folder as it is, and the next start tries again.
+Future<bool> adoptLegacyVaultState(VaultStorage storage) async {
+  try {
+    if (!await storage.exists(legacyVaultStateDir)) return false;
+    if (storage is LocalVaultStorage &&
+        !await storage.exists(vaultStateDir) &&
+        await storage.renameDirectory(legacyVaultStateDir, vaultStateDir)) {
+      return true;
+    }
+    var moved = false;
+    final entries = await storage.list(
+      path: legacyVaultStateDir,
+      recursive: true,
+    );
+    for (final entry in entries) {
+      if (entry.isDirectory) continue;
+      final target =
+          '$vaultStateDir${entry.path.substring(legacyVaultStateDir.length)}';
+      if (!await storage.exists(target)) {
+        await storage.writeBytes(target, await storage.readBytes(entry.path));
+        moved = true;
+      }
+      await storage.delete(entry.path);
+    }
+    await storage.delete(legacyVaultStateDir);
+    return moved;
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<VaultStorageInspection> inspectVaultStorage(VaultStorage storage) async {
+  await adoptLegacyVaultState(storage);
   final entries = (await storage.list())
       .where((entry) => entry.path.split('/').last != '.DS_Store')
       .toList();
@@ -179,7 +221,7 @@ Future<void> initializeVaultStorage(
     }
     await storage.writeText(
       AnthorumVaultPaths.settings,
-      jsonEncode({'name': 'TyLogVault', 'version': 5}),
+      jsonEncode({'name': 'Anthorum', 'version': 5}),
     );
   }
 
@@ -194,7 +236,8 @@ Future<void> initializeVaultStorage(
       current: currentHelper,
       legacy: legacyHelper,
     );
-    if (kind == AnthorumHelperKind.legacy || kind == AnthorumHelperKind.outdated) {
+    if (kind == AnthorumHelperKind.legacy ||
+        kind == AnthorumHelperKind.outdated) {
       await storage.writeBytes(
         AnthorumVaultPaths.helper,
         managedFiles[AnthorumVaultPaths.helper]!,
@@ -256,10 +299,19 @@ Future<void> writeSyncExcludes(VaultStorage storage) async {
 # The search index contains note text, so this also keeps note contents out of
 # a desktop client's upload.
 _index
+.anthorum
 .tylog
 ''';
   try {
-    if (await storage.exists(path)) return;
+    if (await storage.exists(path)) {
+      // Files written before the rename list only `.tylog`.
+      final existing = await storage.readText(path);
+      if (!existing.split(RegExp(r'\r?\n')).contains(vaultStateDir)) {
+        final end = existing.endsWith('\n') ? '' : '\n';
+        await storage.writeText(path, '$existing$end$vaultStateDir\n');
+      }
+      return;
+    }
     await storage.writeText(path, contents);
   } catch (_) {
     // A read-only or restricted vault still opens; this is a hardening step,

@@ -13,7 +13,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('tylog-startup-');
     addTearDown(() => deleteTempDir(root));
     final vault = Vault.withStorage(LocalVaultStorage(root));
-    final trace = File('${root.path}/.tylog/sync_trace.jsonl');
+    final trace = File('${root.path}/.anthorum/sync_trace.jsonl');
     await flushStartupTrace(vault);
     expect(await trace.exists(), isFalse);
 

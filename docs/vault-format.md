@@ -13,7 +13,7 @@ compatibility authority; this document does not promise that every app build
 supports every optional field described here.
 
 Contract version 1 describes the current format. It is not the vault marker
-version stored in `.tylog/settings.json`, nor the private cache/index schema
+version stored in `.anthorum/settings.json`, nor the private cache/index schema
 version. A producer should preserve fields it does not understand and must not
 infer that an absent optional field means an empty value.
 
@@ -34,7 +34,11 @@ infer that an absent optional field means an empty value.
 
 ## Vault paths
 
-The root contains `.tylog/settings.json`, the marker that identifies an Anthorum
+Before the rename this folder was `.tylog/`; the app and the CLI rename it to
+`.anthorum/` once per device when they open the vault (files already in
+`.anthorum/` win), and still skip `.tylog/` wherever they skip `.anthorum/`.
+
+The root contains `.anthorum/settings.json`, the marker that identifies an Anthorum
 vault. Its `version` is an app compatibility gate, not this document's
 contract version. Do not create or change this marker to advertise a format
 revision.
@@ -52,8 +56,8 @@ Common user data paths:
 
 Paths and filenames are not identities. A note's `id` is its stable identity;
 renaming or moving a note should preserve that id and update references as
-needed. The app may also keep dot-prefixed local state such as `.tylog/undo/`
-and `.tylog/revision_prune.stamp`; those are not portable note data.
+needed. The app may also keep dot-prefixed local state such as `.anthorum/undo/`
+and `.anthorum/revision_prune.stamp`; those are not portable note data.
 
 ## Note source and header
 
@@ -254,12 +258,12 @@ There may be additional app- or feature-specific files under `_system/`.
 Unknown files must be preserved. Do not copy a cache or private settings file
 from another vault as if it were canonical content.
 
-## `.tylog/vault.lock`
+## `.anthorum/vault.lock`
 
 A device-local lock that lets one process at a time run a sync and reindex pass
 on a vault. It is JSON with `owner`, `millis` (when it was taken) and
 `expiresAt` (when the holder says it will be done). The app takes it as `ui`,
-`ui-resolve` or `service` (the background sync worker). It lives in `.tylog/`,
+`ui-resolve` or `service` (the background sync worker). It lives in `.anthorum/`,
 which never syncs.
 
 There is no heartbeat. A lock whose `expiresAt` has passed is treated as free
@@ -298,10 +302,10 @@ notes, Import vault, Modules, Semantic search (plus a Latest health report tile
 when a report exists). Some of them can rewrite many notes in one pass.
 
 Migrate entity types and Clean up imported notes show how many notes will
-change, then copy each of those notes to `.tylog/undo/<stamp>/` first; if the
+change, then copy each of those notes to `.anthorum/undo/<stamp>/` first; if the
 copy fails, nothing is rewritten. Migrate namespace titles also copies the
 affected notes before applying. The app has no one-tap undo: restoring means
-copying files back from `.tylog/undo/` by hand (see
+copying files back from `.anthorum/undo/` by hand (see
 [USER_MANUAL.md](../USER_MANUAL.md#backup-and-troubleshooting)). Back up the
 whole vault before running any of them, especially Relink vault and Import
 vault.
@@ -449,7 +453,7 @@ the individual source notes.
 | Decision JSONL | Yes, append-only | Append one valid row per decision. |
 | Enrichment sidecars and health reports | Derived snapshots | Read as hints/evidence; preserve unknown data; do not use as note authority. |
 | `_index/` caches | No | Ignore or rebuild; never author them. |
-| `.tylog/` local operational state | Usually device-local | Leave untouched unless implementing the owning app feature. |
+| `.anthorum/` local operational state | Usually device-local | Leave untouched unless implementing the owning app feature. |
 
 The article pipeline and bots should pin to this document's contract version
 and preserve unknown fields. They should write only files they own, validate

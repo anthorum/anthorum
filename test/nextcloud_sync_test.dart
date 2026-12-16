@@ -45,7 +45,7 @@ void main() {
         await verifyMatchingVaultStorage(original.storage, moved.storage);
         if (changeMtime) {
           for (final item in await moved.storage.list(recursive: true)) {
-            if (!item.isDirectory && !item.path.startsWith('.tylog/')) {
+            if (!item.isDirectory && !item.path.startsWith('.anthorum/')) {
               await File(
                 '${base.path}/moved/${item.path}',
               ).setLastModified(DateTime.now().add(const Duration(minutes: 5)));
@@ -158,7 +158,7 @@ void main() {
           await RevisionPublisher(
             db,
           ).materialize(write: vault.storage.writeBytes);
-          await vault.storage.delete('.tylog/local-history');
+          await vault.storage.delete('.anthorum/local-history');
         }
         remote[path] = earlier;
         final result = await NextcloudSync(_config(server)).sync(Vault(root));
@@ -298,7 +298,7 @@ void main() {
     await vault.ensureCreated();
     await vault.storage.writeText(path, 'uploaded text');
     await NextcloudSync(_config(server)).sync(vault, pushOnly: true);
-    await vault.storage.delete('.tylog/sync_state.json');
+    await vault.storage.delete('.anthorum/sync_state.json');
     await vault.storage.writeText(path, 'continued typing');
     final result = await NextcloudSync(_config(server)).sync(Vault(root));
     expect(result.conflicts, 0);
@@ -338,10 +338,10 @@ void main() {
     await NextcloudSync(_config(server)).sync(vault);
     final uploaded = remote[path]!;
     final state =
-        jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+        jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
             as Map;
     (state['cursors'][path] as Map).remove('uploadedSha256');
-    await vault.storage.writeText('.tylog/sync_state.json', jsonEncode(state));
+    await vault.storage.writeText('.anthorum/sync_state.json', jsonEncode(state));
     for (var i = 0; i < 34; i++) {
       await vault.saveNote(path, 'local version $i');
     }
@@ -650,7 +650,7 @@ void main() {
       await NextcloudSync(_config(server)).sync(vault);
       expect(await loadSyncConflicts(vault), isEmpty);
       expect(await vault.storage.exists(path), isFalse);
-      expect(await vault.storage.list(path: '.tylog/conflicts'), isEmpty);
+      expect(await vault.storage.list(path: '.anthorum/conflicts'), isEmpty);
     },
   );
 
@@ -680,7 +680,7 @@ void main() {
       await vault.storage.readText(conflicts.single.localSnapshot!),
       'second',
     );
-    expect(await vault.storage.list(path: '.tylog/conflicts'), hasLength(3));
+    expect(await vault.storage.list(path: '.anthorum/conflicts'), hasLength(3));
   });
 
   test(
@@ -800,7 +800,7 @@ void main() {
         });
         expect(chunks.last['ifNoneMatch'], '*');
         final state =
-            jsonDecode(await storage.readText('.tylog/sync_state.json')) as Map;
+            jsonDecode(await storage.readText('.anthorum/sync_state.json')) as Map;
         expect(
           state['cursors'][path]['remoteEtag'],
           remote[path]!.etag.replaceAll('"', ''),
@@ -863,7 +863,7 @@ void main() {
       storage.changeSnapshot = true;
       await NextcloudSync(_config(server)).sync(vault);
       var state =
-          jsonDecode(await storage.readText('.tylog/sync_state.json')) as Map;
+          jsonDecode(await storage.readText('.anthorum/sync_state.json')) as Map;
       expect(
         state['cursors']['notes/receipt.typ']['recordedAt'],
         lessThanOrEqualTo(storage.readStarted!),
@@ -873,7 +873,7 @@ void main() {
         _config(server),
       ).sync(Vault.withStorage(storage), remoteChanged: true);
       state =
-          jsonDecode(await storage.readText('.tylog/sync_state.json')) as Map;
+          jsonDecode(await storage.readText('.anthorum/sync_state.json')) as Map;
       expect(
         state['cursors']['notes/receipt.typ']['recordedAt'],
         lessThanOrEqualTo(storage.hashStarted!),
@@ -914,7 +914,7 @@ void main() {
         _config(server),
       ).resolveConflict(vault, conflict, SyncConflictResolution.keepLocal);
       final state =
-          jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+          jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
               as Map;
       final cursor = state['cursors'][path] as Map;
       expect(cursor['recordedAt'], isNull);
@@ -1128,7 +1128,7 @@ void main() {
         expect(utf8.decode(remote[path]!.bytes), r2);
         expect(await vault.readText(path), r2);
         expect(await loadSyncConflicts(vault), isEmpty);
-        expect(await vault.storage.list(path: '.tylog/conflicts'), isEmpty);
+        expect(await vault.storage.list(path: '.anthorum/conflicts'), isEmpty);
         expect(
           ((await _traceEvents(vault)).last['decisions'] as List)
               .cast<Map>()
@@ -1340,7 +1340,7 @@ void main() {
         localBytes: utf8.encode('retained local envelope'),
         remoteBytes: utf8.encode('retained remote envelope'),
       );
-      final records = await vault.storage.list(path: '.tylog/conflicts');
+      final records = await vault.storage.list(path: '.anthorum/conflicts');
       final before = {
         for (final entry in records)
           entry.path: await vault.storage.readText(entry.path),
@@ -1671,7 +1671,7 @@ void main() {
       expect(deleted.deletedLocal, 1);
       final snapshots = [
         for (final entry in await vault.storage.list(
-          path: '.tylog/undo',
+          path: '.anthorum/undo',
           recursive: true,
         ))
           if (!entry.isDirectory && entry.path.endsWith('/$path'))
@@ -1695,18 +1695,18 @@ void main() {
         'sync-${now.subtract(const Duration(days: 31)).microsecondsSinceEpoch}';
     final recent = 'sync-${now.microsecondsSinceEpoch}';
     for (final name in [old, recent, 'manual', 'sync-invalid']) {
-      await vault.storage.writeText('.tylog/undo/$name/notes/a.typ', 'backup');
+      await vault.storage.writeText('.anthorum/undo/$name/notes/a.typ', 'backup');
     }
     await NextcloudSync(_config(server)).sync(vault);
-    expect(await vault.storage.exists('.tylog/undo/$old'), isFalse);
+    expect(await vault.storage.exists('.anthorum/undo/$old'), isFalse);
     for (final name in [recent, 'manual', 'sync-invalid']) {
       expect(
-        await vault.storage.exists('.tylog/undo/$name/notes/a.typ'),
+        await vault.storage.exists('.anthorum/undo/$name/notes/a.typ'),
         isTrue,
       );
     }
-    expect(isSyncableVaultPath('.tylog/undo/$recent/notes/a.typ'), isFalse);
-    expect(remote.keys.any((path) => path.startsWith('.tylog/undo/')), isFalse);
+    expect(isSyncableVaultPath('.anthorum/undo/$recent/notes/a.typ'), isFalse);
+    expect(remote.keys.any((path) => path.startsWith('.anthorum/undo/')), isFalse);
   });
 
   group('seamless sync', () {
@@ -1785,7 +1785,7 @@ void main() {
       expect(upload.uploaded, 2);
       expect(s.metrics.individualGets, 0);
       final state =
-          jsonDecode(await s.vault.storage.readText('.tylog/sync_state.json'))
+          jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
               as Map;
       expect(state['cursors'][note]['remoteConfirmed'], isNull);
       expect(state['cursors'][revision]['remoteConfirmed'], isNull);
@@ -1794,7 +1794,7 @@ void main() {
         state['cursors'][path]['remoteConfirmed'] = false;
       }
       await s.vault.storage.writeText(
-        '.tylog/sync_state.json',
+        '.anthorum/sync_state.json',
         jsonEncode(state),
       );
       s.metrics.propfinds = 0;
@@ -1805,7 +1805,7 @@ void main() {
       expect(result.conflicts, 0);
       expect(s.metrics.individualGets, 0);
       expect(
-        await s.vault.storage.readText('.tylog/sync_state.json'),
+        await s.vault.storage.readText('.anthorum/sync_state.json'),
         isNot(contains('"remoteConfirmed":false')),
       );
     });
@@ -1821,7 +1821,7 @@ void main() {
         s.remote.remove(path);
         final deletion = await NextcloudSync(_config(s.server)).sync(s.vault);
         expect(deletion.deletedLocal, 1);
-        expect(await s.vault.storage.exists('.tylog/undo'), isFalse);
+        expect(await s.vault.storage.exists('.anthorum/undo'), isFalse);
       },
     );
 
@@ -1831,18 +1831,18 @@ void main() {
         final s = await synced();
         const path = 'notes/other.typ';
         final state =
-            jsonDecode(await s.vault.storage.readText('.tylog/sync_state.json'))
+            jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
                 as Map;
         state['cursors'][path]['remoteConfirmed'] = false;
         await s.vault.storage.writeText(
-          '.tylog/sync_state.json',
+          '.anthorum/sync_state.json',
           jsonEncode(state),
         );
         s.remote[path] = _remoteText('base other\npeer appended\n');
         final result = await NextcloudSync(_config(s.server)).sync(s.vault);
         expect(result.downloaded, 1);
         final copies = await s.vault.storage.list(
-          path: '.tylog/undo',
+          path: '.anthorum/undo',
           recursive: true,
         );
         final copy = copies.singleWhere(
@@ -1873,7 +1873,7 @@ void main() {
       expect(deletion.deletedLocal, 1);
       expect(await s.vault.storage.exists(path), isFalse);
       final copies = await s.vault.storage.list(
-        path: '.tylog/undo',
+        path: '.anthorum/undo',
         recursive: true,
       );
       final copy = copies.singleWhere(
@@ -1941,7 +1941,7 @@ void main() {
         final conflict = (await loadSyncConflicts(s.vault)).single;
         expect(conflict.path, path);
         final state =
-            jsonDecode(await s.vault.storage.readText('.tylog/sync_state.json'))
+            jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
                 as Map;
         expect((state['cursors'] as Map).containsKey(path), isFalse);
         s.remote.remove(path);
@@ -2036,7 +2036,7 @@ void main() {
         final storage = s.vault.storage as _ListCountingStorage;
         storage.recursiveLists = 0;
         for (final path in [
-          '.tylog/internal.json',
+          '.anthorum/internal.json',
           '_index/internal.json',
           '_system/index/own.json',
         ]) {
@@ -2214,7 +2214,7 @@ void main() {
           'local daily',
         );
         final state =
-            jsonDecode(await s.vault.storage.readText('.tylog/sync_state.json'))
+            jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
                 as Map;
         expect(
           state['cursors']['daily/2026/10/day.typ']['remoteEtag'],
@@ -2244,7 +2244,7 @@ void main() {
         await s.vault.saveNote(path, 'local upload');
         await NextcloudSync(_config(s.server)).sync(s.vault, pushOnly: true);
         final state =
-            jsonDecode(await s.vault.storage.readText('.tylog/sync_state.json'))
+            jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
                 as Map;
         expect(state['cursors'][path]['remoteEtag'], isNull);
         expect(s.metrics.listedFolders, isNotEmpty);
@@ -2372,7 +2372,7 @@ void main() {
 
     test('missing folder state falls back to the complete listing', () async {
       final s = await synced();
-      const path = '.tylog/sync_state.json';
+      const path = '.anthorum/sync_state.json';
       final state = jsonDecode(await s.vault.storage.readText(path)) as Map;
       state.remove('folders');
       await s.vault.storage.writeText(path, jsonEncode(state));
@@ -2482,7 +2482,7 @@ void main() {
           expect(result.deletedRemote, 0);
           expect(await s.vault.readText(path), '{"revision":"new"}');
           expect(await loadSyncConflicts(s.vault), isEmpty);
-          expect(await s.vault.storage.list(path: '.tylog/conflicts'), isEmpty);
+          expect(await s.vault.storage.list(path: '.anthorum/conflicts'), isEmpty);
         },
       );
     }
@@ -2623,7 +2623,7 @@ void main() {
     test('absence in an unchanged folder never proves deletion', () async {
       final s = await synced();
       final state =
-          jsonDecode(await s.vault.storage.readText('.tylog/sync_state.json'))
+          jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
               as Map;
       s.folderEtags['notes/'] = state['folders']['notes/'] as String;
       s.remote.remove('notes/other.typ');
@@ -3055,7 +3055,7 @@ void main() {
     );
     // Durability is unaffected: the run still persists every cursor at the end.
     final saved =
-        jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+        jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
             as Map<String, Object?>;
     expect((saved['cursors'] as Map).length, greaterThanOrEqualTo(30));
   });
@@ -3101,7 +3101,7 @@ void main() {
       expect(changed, contains('notes/10.typ'));
 
       final checkpoint =
-          jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+          jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
               as Map<String, Object?>;
       expect(checkpoint['schema'], 2);
       expect(
@@ -3368,7 +3368,7 @@ void main() {
       // Force full passes: a root shortcut would conceal the cursor mismatch.
       for (var i = 0; i < 2; i++) {
         final state =
-            jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+            jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
                 as Map;
         state.remove('rootEtag');
         if (i == 1) {
@@ -3379,7 +3379,7 @@ void main() {
           cursor['remoteEtag'] = '${cursor['remoteEtag']}-gzip';
         }
         await vault.storage.writeText(
-          '.tylog/sync_state.json',
+          '.anthorum/sync_state.json',
           jsonEncode(state),
         );
         final next = await NextcloudSync(_config(server)).sync(vault);
@@ -3626,13 +3626,13 @@ void main() {
 
     await NextcloudSync(_config(server)).sync(vault);
     final upgraded =
-        jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+        jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
             as Map<String, Object?>;
     expect(upgraded['schema'], 2);
     expect(upgraded['remoteKey'], isA<String>());
 
     await vault.storage.writeText(
-      '.tylog/sync_state.json',
+      '.anthorum/sync_state.json',
       jsonEncode({...upgraded, 'remoteKey': 'different-remote'}),
     );
     final result = await NextcloudSync(_config(server)).sync(vault);
@@ -3659,14 +3659,14 @@ void main() {
       await note.writeAsString('local note');
       await _seedCursor(vault, 'daily/2026/07/note.typ', note, '"remote-1"');
       final seeded =
-          jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+          jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
               as Map<String, Object?>;
       expect(seeded['remoteKey'], isNull, reason: 'the legacy shape');
 
       await NextcloudSync(_config(server)).sync(vault, trigger: 'poll');
 
       final bound =
-          jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+          jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
               as Map<String, Object?>;
       expect(bound['schema'], 2);
       expect(
@@ -3713,8 +3713,8 @@ void main() {
     }
     expect(isSyncInternalPath('_index/index.json'), isTrue);
     expect(isSyncInternalPath('_index/search-index.json.gz'), isTrue);
-    expect(isSyncInternalPath('.tylog/settings.json'), isTrue);
-    expect(isSyncInternalPath('.tylog/backups/123/notes/a.typ'), isTrue);
+    expect(isSyncInternalPath('.anthorum/settings.json'), isTrue);
+    expect(isSyncInternalPath('.anthorum/backups/123/notes/a.typ'), isTrue);
     expect(isSyncableVaultPath('_system/tylog.typ'), isTrue);
     expect(isSyncableVaultPath('_system/jobs/articles/abc.json'), isTrue);
     expect(isSyncableVaultPath('_system/jobs/other/nested/abc.json'), isTrue);
@@ -3897,11 +3897,11 @@ void main() {
   // neither read nor release it. Swept, but matched exactly: a rule like
   // "anything with (n)" would delete real notes.
   test('a forked vault lock is swept, ordinary notes are not', () {
-    expect(isForkedVaultLockPath('.tylog/vault (1).lock'), isTrue);
-    expect(isForkedVaultLockPath('.tylog/vault (12).lock'), isTrue);
+    expect(isForkedVaultLockPath('.anthorum/vault (1).lock'), isTrue);
+    expect(isForkedVaultLockPath('.anthorum/vault (12).lock'), isTrue);
 
     expect(
-      isForkedVaultLockPath('.tylog/vault.lock'),
+      isForkedVaultLockPath('.anthorum/vault.lock'),
       isFalse,
       reason: 'the real lock must never be swept',
     );
@@ -3914,9 +3914,9 @@ void main() {
     expect(
       isForkedVaultLockPath('notes/vault (1).lock'),
       isFalse,
-      reason: 'only inside .tylog/',
+      reason: 'only inside .anthorum/',
     );
-    expect(isForkedVaultLockPath('.tylog/vault ().lock'), isFalse);
+    expect(isForkedVaultLockPath('.anthorum/vault ().lock'), isFalse);
   });
 
   test('legacy identical and empty conflict copies are cleaned', () async {
@@ -4008,7 +4008,7 @@ void main() {
       final note = File('${dir.path}/daily/2026/07/note.typ');
       await note.parent.create(recursive: true);
       await note.writeAsString('local note');
-      await vault.storage.writeText('.tylog/sync_state.json', '{');
+      await vault.storage.writeText('.anthorum/sync_state.json', '{');
 
       final result = await NextcloudSync(_config(server)).sync(vault);
 
@@ -4021,15 +4021,15 @@ void main() {
       );
       expect(
         (await vault.storage.list(
-          path: '.tylog',
+          path: '.anthorum',
         )).where((file) => file.path.contains('sync_state.corrupt-')).length,
         1,
       );
       expect(
-        jsonDecode(await vault.storage.readText('.tylog/sync_state.json')),
+        jsonDecode(await vault.storage.readText('.anthorum/sync_state.json')),
         isA<Map>(),
       );
-      expect(await vault.storage.exists('.tylog/sync_state.json.tmp'), isFalse);
+      expect(await vault.storage.exists('.anthorum/sync_state.json.tmp'), isFalse);
     },
   );
 
@@ -4047,7 +4047,7 @@ void main() {
       final note = File('${dir.path}/daily/2026/07/note.typ');
       await note.parent.create(recursive: true);
       await note.writeAsString('same note');
-      await vault.storage.writeText('.tylog/sync_state.json', '{');
+      await vault.storage.writeText('.anthorum/sync_state.json', '{');
 
       final result = await NextcloudSync(_config(server)).sync(vault);
 
@@ -4078,13 +4078,13 @@ void main() {
       });
       final vault = Vault(dir);
       await vault.ensureCreated();
-      await vault.storage.writeText('.tylog/sync_state.json', state.value);
+      await vault.storage.writeText('.anthorum/sync_state.json', state.value);
 
       await NextcloudSync(_config(server)).sync(vault);
 
       expect(
         (await vault.storage.list(
-          path: '.tylog',
+          path: '.anthorum',
         )).where((file) => file.path.contains('sync_state.corrupt-')).length,
         1,
       );
@@ -4117,20 +4117,20 @@ void main() {
       final note = File('${dir.path}/daily/2026/07/note.typ');
       await note.parent.create(recursive: true);
       await note.writeAsString('local note');
-      await vault.storage.writeText('.tylog/sync_state.json', '{');
+      await vault.storage.writeText('.anthorum/sync_state.json', '{');
 
       await expectLater(
         NextcloudSync(_config(broken)).sync(vault),
         throwsA(anything),
       );
       final checkpoint =
-          jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+          jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
               as Map<String, Object?>;
       expect(checkpoint['schema'], 2);
       expect(checkpoint['cursors'], isNotEmpty);
       expect(
         (await vault.storage.list(
-          path: '.tylog',
+          path: '.anthorum',
         )).where((file) => file.path.contains('sync_state.corrupt-')).length,
         1,
       );
@@ -4163,7 +4163,7 @@ void main() {
     final local = File('${dir.path}/notes/local.typ');
     await local.parent.create(recursive: true);
     await local.writeAsString('local only');
-    await vault.storage.writeText('.tylog/sync_state.json', '{');
+    await vault.storage.writeText('.anthorum/sync_state.json', '{');
 
     final result = await NextcloudSync(_config(server)).sync(vault);
 
@@ -4351,7 +4351,7 @@ void main() {
     await NextcloudSync(
       _config(server),
     ).sync(vault, initialMode: InitialSyncMode.downloadRemote);
-    await vault.storage.delete('.tylog/sync_trace.jsonl');
+    await vault.storage.delete('.anthorum/sync_trace.jsonl');
 
     // Second run changes nothing, so it should decide "skip / no-change"
     // everywhere and record none of it.
@@ -4479,25 +4479,25 @@ void main() {
     await vault.ensureCreated();
     final oldLine = '${jsonEncode({'old': List.filled(1024, 'x').join()})}\n';
     await vault.storage.writeText(
-      '.tylog/sync_trace.jsonl',
+      '.anthorum/sync_trace.jsonl',
       List.filled(600, oldLine).join(),
     );
 
     await NextcloudSync(_config(server)).sync(vault);
 
     expect(
-      (await vault.storage.stat('.tylog/sync_trace.jsonl'))!.size,
+      (await vault.storage.stat('.anthorum/sync_trace.jsonl'))!.size,
       lessThan(512 * 1024),
     );
     for (final line in (await vault.storage.readText(
-      '.tylog/sync_trace.jsonl',
+      '.anthorum/sync_trace.jsonl',
     )).split('\n')) {
       if (line.isEmpty) continue;
       expect(jsonDecode(line), isA<Map>());
     }
 
-    await vault.storage.delete('.tylog/sync_trace.jsonl');
-    await vault.storage.createDirectory('.tylog/sync_trace.jsonl');
+    await vault.storage.delete('.anthorum/sync_trace.jsonl');
+    await vault.storage.createDirectory('.anthorum/sync_trace.jsonl');
     final retry = await NextcloudSync(_config(server)).sync(vault);
     expect(retry.remoteCount, 1);
   });
@@ -5818,7 +5818,7 @@ void main() {
       );
     }
     final records = (await vault.storage.list(
-      path: '.tylog/conflicts',
+      path: '.anthorum/conflicts',
     )).where((entry) => entry.path.endsWith('.json')).toList();
     expect(records, hasLength(excluded.length + 1));
 
@@ -5869,7 +5869,7 @@ void main() {
       // loadSyncConflicts is the function under test, so capture the
       // spurious record's file paths by reading the raw .json before it
       // self-heals (rather than duplicating its resolution logic here).
-      final rawEntries = await vault.storage.list(path: '.tylog/conflicts');
+      final rawEntries = await vault.storage.list(path: '.anthorum/conflicts');
       final spuriousJson = <String>[];
       for (final entry in rawEntries) {
         if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
@@ -5893,7 +5893,7 @@ void main() {
       expect(await vault.storage.exists('$spuriousBase.local'), isFalse);
       expect(await vault.storage.exists('$spuriousBase.remote'), isFalse);
       final remaining = (await vault.storage.list(
-        path: '.tylog/conflicts',
+        path: '.anthorum/conflicts',
         recursive: true,
       )).where((entry) => !entry.isDirectory).toList();
       expect(remaining, hasLength(3)); // real.typ's .json + .local + .remote
@@ -6024,12 +6024,12 @@ void main() {
       final uploaded = remote.remove(nfd) ?? remote.remove(nfc)!;
       remote[nfc] = uploaded;
       final state =
-          jsonDecode(await storage.readText('.tylog/sync_state.json'))
+          jsonDecode(await storage.readText('.anthorum/sync_state.json'))
               as Map<String, dynamic>;
       final cursors = state['cursors'] as Map<String, dynamic>;
       cursors[nfd] = cursors.remove(nfc) ?? cursors[nfd];
       if (nfd != nfc) cursors.remove(nfc);
-      await storage.writeText('.tylog/sync_state.json', jsonEncode(state));
+      await storage.writeText('.anthorum/sync_state.json', jsonEncode(state));
       storage.deleted.clear();
       final puts = metrics.puts;
       final gets = metrics.individualGets;
@@ -6045,7 +6045,7 @@ void main() {
       expect(await storage.readText(nfd), 'same note');
       expect(storage.files.keys.where((p) => unorm.nfc(p) == nfc), [nfd]);
       final saved =
-          jsonDecode(await storage.readText('.tylog/sync_state.json'))
+          jsonDecode(await storage.readText('.anthorum/sync_state.json'))
               as Map<String, dynamic>;
       expect(saved['cursors'], contains(nfc));
       expect(saved['cursors'], isNot(contains(nfd)));
@@ -6096,7 +6096,7 @@ void main() {
     expect(await vault.storage.exists('notes/old.typ'), isFalse);
     expect(await vault.storage.readText('notes/new.typ'), 'same note');
     final state =
-        jsonDecode(await vault.storage.readText('.tylog/sync_state.json'))
+        jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
             as Map<String, Object?>;
     final cursors = state['cursors']! as Map<String, dynamic>;
     expect(cursors, contains('notes/new.typ'));
@@ -7016,13 +7016,13 @@ class _CheckpointCountingStorage extends LocalVaultStorage {
 
   @override
   Future<void> writeBytes(String path, List<int> bytes) {
-    if (path == '.tylog/sync_state.json') checkpointWrites++;
+    if (path == '.anthorum/sync_state.json') checkpointWrites++;
     return super.writeBytes(path, bytes);
   }
 }
 
 Future<List<Map<String, Object?>>> _traceEvents(Vault vault) async =>
-    (await vault.storage.readText('.tylog/sync_trace.jsonl'))
+    (await vault.storage.readText('.anthorum/sync_trace.jsonl'))
         .split('\n')
         .where((line) => line.isNotEmpty)
         .map((line) => (jsonDecode(line) as Map).cast<String, Object?>())
@@ -7036,7 +7036,7 @@ Future<void> _seedCursor(
 ) async {
   final hash = sha256.convert(await note.readAsBytes()).toString();
   await vault.storage.writeText(
-    '.tylog/sync_state.json',
+    '.anthorum/sync_state.json',
     jsonEncode({
       'cursors': {
         notePath: {
