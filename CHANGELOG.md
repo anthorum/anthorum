@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## 0.42.1+220
+
+### Fixed
+
+- Android: peer-to-peer sync works again. In 0.42.0 Settings > Devices said "P2P is not included in this build", because the native library still exported its start-up hook under TyLog's old app ID, so Anthorum could not find it after the rename. A test now checks that every native hook matches the Android class that calls it.
+
 ## 0.42.0+219
 
 ### Moving from TyLog

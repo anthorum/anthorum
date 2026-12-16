@@ -22,7 +22,7 @@ mod p2p_harness_tests;
 
 #[cfg(all(target_os = "android", feature = "p2p"))]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_org_tylog_tylog_MainActivity_initP2p(
+pub extern "system" fn Java_org_anthorum_app_MainActivity_initP2p(
     env: jni::JNIEnv<'_>,
     _activity: jni::objects::JObject<'_>,
     context: jni::objects::JObject<'_>,
