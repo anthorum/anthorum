@@ -3,11 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/p2p/peer_entry.dart';
-import 'package:tylog/p2p/vault_dav_server.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/p2p/vault_dav_server.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault.dart';
 import 'support/temp_dir.dart';
 
 /// A paired peer is synced by the ordinary engine against the peer's vault

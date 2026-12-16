@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Offers a newer TyLog release: its notes, Later, and [action] ("Install"
+/// Offers a newer Anthorum release: its notes, Later, and [action] ("Install"
 /// on Android, "Update & restart" on desktop). Pops true for [action].
 class UpdateAvailableDialog extends StatelessWidget {
   const UpdateAvailableDialog({

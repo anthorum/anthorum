@@ -2,8 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/screenshots_auto_send.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/screenshots_auto_send.dart';
+import 'package:anthorum_core/storage.dart';
 
 class _Phone extends ScreenshotsSource {
   _Phone(this.shots, {this.wifi = true});

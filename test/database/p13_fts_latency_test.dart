@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 int _p95(List<int> values) {
   final sorted = [...values]..sort();
@@ -11,7 +11,7 @@ int _p95(List<int> values) {
 
 void main() {
   test('10k multilingual FTS queries stay under the keyword gate', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final now = DateTime.now().millisecondsSinceEpoch;
     await database.batch((batch) {

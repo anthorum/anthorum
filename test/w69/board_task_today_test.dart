@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/reading_log.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/widgets/entity_board.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/reading_log.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/entity_board.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import '../support/temp_dir.dart';
 import '../w48/typst_compile.dart';
 

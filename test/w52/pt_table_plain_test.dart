@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/table/note_table_source.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/table/note_table_source.dart';
 
 const _ptSource = '''#table(columns: 2,
   table.header([Навык], [Проверка]),
@@ -11,14 +11,14 @@ const _ptSource = '''#table(columns: 2,
 const _plainSource =
     'intro\n\n#table(columns: 2, [*Name*], [*Qty*], [apples], [3], [pears], [5])\n\nend';
 
-TyLogEditingController _controller(String source) => TyLogEditingController(
+AnthorumEditingController _controller(String source) => AnthorumEditingController(
   source: source,
   onSourceChanged: (_) {},
   onError: (_) {},
   onProtectedTap: (_) {},
 );
 
-String _tableId(TyLogEditingController controller) => controller.document.blocks
+String _tableId(AnthorumEditingController controller) => controller.document.blocks
     .firstWhere(
       (block) =>
           block.isProtected &&

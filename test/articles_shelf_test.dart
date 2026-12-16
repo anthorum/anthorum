@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/app_icons.dart';
+import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/article_jobs.dart';
-import 'package:tylog/widgets/property_select_chip.dart';
-import 'package:tylog/widgets/ds/app_tile.dart';
-import 'package:tylog/widgets/ds/app_section.dart';
-import 'package:tylog/widgets/work_surface.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/article_jobs.dart';
+import 'package:anthorum/widgets/property_select_chip.dart';
+import 'package:anthorum/widgets/ds/app_tile.dart';
+import 'package:anthorum/widgets/ds/app_section.dart';
+import 'package:anthorum/widgets/work_surface.dart';
 
 void main() {
   group('articleStatusStage', () {

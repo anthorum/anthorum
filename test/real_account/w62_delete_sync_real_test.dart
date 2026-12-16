@@ -8,8 +8,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/vault.dart';
 import '../support/temp_dir.dart';
 
 final _env = Platform.environment;
@@ -25,7 +25,7 @@ void main() {
   late NextcloudConfig config;
 
   setUp(() {
-    final folder = 'TyLogW62Scratch-${DateTime.now().millisecondsSinceEpoch}';
+    final folder = 'AnthorumW62Scratch-${DateTime.now().millisecondsSinceEpoch}';
     config = NextcloudConfig(
       serverUrl: _env['NC_URL'] ?? '',
       username: _env['NC_USER'] ?? '',
@@ -36,7 +36,7 @@ void main() {
   });
 
   Future<Vault> device() async {
-    final dir = await Directory.systemTemp.createTemp('tylog_w62_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_w62_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();

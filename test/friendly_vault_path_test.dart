@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/vaults_sheet.dart';
+import 'package:anthorum/widgets/vaults_sheet.dart';
 
 void main() {
   test('friendlyVaultPath', () {
@@ -11,9 +11,9 @@ void main() {
     );
     expect(
       friendlyVaultPath(
-        'content://com.android.providers.downloads.documents/tree/raw%3A%2Fstorage%2Femulated%2F0%2FDownload%2FTyLogModTest',
+        'content://com.android.providers.downloads.documents/tree/raw%3A%2Fstorage%2Femulated%2F0%2FDownload%2FAnthorumModTest',
       ),
-      'Internal storage/Download/TyLogModTest',
+      'Internal storage/Download/AnthorumModTest',
     );
     expect(friendlyVaultPath('/Users/a/vault'), '/Users/a/vault');
   });

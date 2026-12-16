@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/ds/app_empty_state.dart';
-import 'package:tylog/widgets/ds/library_toolbar.dart';
+import 'package:anthorum/widgets/ds/app_empty_state.dart';
+import 'package:anthorum/widgets/ds/library_toolbar.dart';
 
 void main() {
   testWidgets('toolbar typing filters and clear restores results', (

@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
-import '../database/tylog_database.dart';
+import '../database/anthorum_database.dart';
 import 'embedding_jobs.dart';
 import 'semantic_model.dart';
 
@@ -13,7 +13,7 @@ class SemanticIndexer {
     this.batch = 16,
   });
 
-  final TyLogDatabase db;
+  final AnthorumDatabase db;
   final ChunkEmbedder embed;
   final String model;
   final int batch;

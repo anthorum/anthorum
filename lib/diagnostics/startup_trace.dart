@@ -16,7 +16,7 @@ void startupMark(String event, [Map<String, Object?> extra = const {}]) {
   _entries.add({'event': 'startup', 'mark': event, 'ms': ms, ...extra});
   // print is intentional: startup diagnostics must reach release logcat.
   // ignore: avoid_print
-  print('TYLOG_STARTUP $event ${ms}ms ${jsonEncode(extra)}');
+  print('ANTHORUM_STARTUP $event ${ms}ms ${jsonEncode(extra)}');
 }
 
 /// Called after opening a vault and after either completion mark is recorded.

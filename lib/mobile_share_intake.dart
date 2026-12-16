@@ -1,5 +1,5 @@
 // lib/mobile_share_intake.dart
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'widgets/audio_sheets.dart' show isAudioPath;
 

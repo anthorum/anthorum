@@ -3,16 +3,16 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/github/mount_fetcher.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/ds/app_tile.dart';
-import 'package:tylog/widgets/settings/extensions_browse_page.dart';
-import 'package:tylog/widgets/settings/extensions_page.dart';
-import 'package:tylog/workspace_controller.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum/github/mount_fetcher.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/ds/app_tile.dart';
+import 'package:anthorum/widgets/settings/extensions_browse_page.dart';
+import 'package:anthorum/widgets/settings/extensions_page.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/anthorum_core.dart'
     show Mount, MountSource, parseExtensionRegistry, withAllBuiltins;
 
 import '../support/temp_dir.dart';
@@ -89,7 +89,7 @@ void main() {
         );
         await tester.pumpWidget(
           MaterialApp(
-            theme: tyLogTheme(brightness),
+            theme: anthorumTheme(brightness),
             home: ExtensionsPage(
               workspace: workspace,
               githubSignIn: (_) => const AppTile(
@@ -171,7 +171,7 @@ void main() {
       final (root, workspace) = await openWorkspace(tester);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: ExtensionsBrowsePage(
             workspace: workspace,
             registry: Stream.value(registry),
@@ -195,7 +195,7 @@ void main() {
       final (root, workspace) = await openWorkspace(tester);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: ExtensionDetailPage(
             entry: registry.firstWhere((e) => e.id == 'family'),
             workspace: workspace,

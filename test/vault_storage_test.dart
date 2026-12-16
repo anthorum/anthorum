@@ -4,17 +4,17 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/platform_file_actions.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/platform_file_actions.dart';
 import 'support/temp_dir.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('SAF note imports validate the exact bytes sent to storage', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_import_guard_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_import_guard_');
     addTearDown(() => deleteTempDir(dir));
     final source = File('${dir.path}/source.typ');
     final calls = <MethodCall>[];
@@ -62,7 +62,7 @@ void main() {
   test(
     'revision JSON cannot replace a daily note through local or SAF storage',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_guard_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_guard_');
       addTearDown(() => deleteTempDir(dir));
       final local = LocalVaultStorage(dir);
       const path = 'daily/2026/11/2026-11-02.typ';
@@ -101,7 +101,7 @@ void main() {
   test(
     'partial node revisions with a generated id cannot replace notes',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_partial_id_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_partial_id_');
       addTearDown(() => deleteTempDir(dir));
       final local = LocalVaultStorage(dir);
       const path = 'notes/a.typ';
@@ -148,7 +148,7 @@ void main() {
 
   test('incomplete revision records cannot replace notes', () async {
     final dir = await Directory.systemTemp.createTemp(
-      'tylog_partial_revision_',
+      'anthorum_partial_revision_',
     );
     addTearDown(() => deleteTempDir(dir));
     final storage = LocalVaultStorage(dir);
@@ -168,7 +168,7 @@ void main() {
   });
 
   test('revision records missing an id cannot replace notes', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_revision_no_id_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_revision_no_id_');
     addTearDown(() => deleteTempDir(dir));
     final local = LocalVaultStorage(dir);
     const path = 'notes/a.typ';
@@ -221,7 +221,7 @@ void main() {
     'revision metadata and history cannot replace notes without id or node',
     () async {
       final dir = await Directory.systemTemp.createTemp(
-        'tylog_revision_history_',
+        'anthorum_revision_history_',
       );
       addTearDown(() => deleteTempDir(dir));
       final local = LocalVaultStorage(dir);
@@ -263,7 +263,7 @@ void main() {
 
   test('note revision metadata without node cannot replace notes', () async {
     final dir = await Directory.systemTemp.createTemp(
-      'tylog_revision_metadata_',
+      'anthorum_revision_metadata_',
     );
     addTearDown(() => deleteTempDir(dir));
     final local = LocalVaultStorage(dir);
@@ -304,7 +304,7 @@ void main() {
   test(
     'note writes and appends reject invalid UTF-8 and preserve legacy text',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_guard_extra_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_guard_extra_');
       addTearDown(() => deleteTempDir(dir));
       final storage = LocalVaultStorage(dir);
       const path = 'notes/legacy.typ';
@@ -332,7 +332,7 @@ void main() {
   test(
     'JSON-shaped legacy notes are writable through local and SAF storage',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_legacy_json_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_legacy_json_');
       addTearDown(() => deleteTempDir(dir));
       const text = '{"revision":{},"node":{}}';
       final local = LocalVaultStorage(dir);
@@ -751,7 +751,7 @@ void main() {
     () async {
       for (final simulatedSaf in [false, true]) {
         final directory = await Directory.systemTemp.createTemp(
-          'tylog_storage_',
+          'anthorum_storage_',
         );
         addTearDown(() => deleteTempDir(directory));
         final storage = simulatedSaf
@@ -780,7 +780,7 @@ void main() {
   );
 
   test('concurrent local appends preserve both complete lines', () async {
-    final directory = await Directory.systemTemp.createTemp('tylog_append_');
+    final directory = await Directory.systemTemp.createTemp('anthorum_append_');
     addTearDown(() => deleteTempDir(directory));
     final storage = LocalVaultStorage(directory);
     await Future.wait([
@@ -796,8 +796,8 @@ void main() {
   test(
     'composite append routes writes and respects mount permissions',
     () async {
-      final main = await Directory.systemTemp.createTemp('tylog_main_');
-      final mount = await Directory.systemTemp.createTemp('tylog_mount_');
+      final main = await Directory.systemTemp.createTemp('anthorum_main_');
+      final mount = await Directory.systemTemp.createTemp('anthorum_mount_');
       addTearDown(() async {
         await main.delete(recursive: true);
         await mount.delete(recursive: true);
@@ -846,7 +846,7 @@ void main() {
   });
 
   test('concurrent overwrites are atomic and leave no temp files', () async {
-    final directory = await Directory.systemTemp.createTemp('tylog_atomic_');
+    final directory = await Directory.systemTemp.createTemp('anthorum_atomic_');
     addTearDown(() => deleteTempDir(directory));
     final storage = LocalVaultStorage(directory);
 
@@ -869,9 +869,9 @@ void main() {
   test(
     'vault migration copies durable state, verifies hashes, and keeps source',
     () async {
-      final sourceDir = await Directory.systemTemp.createTemp('tylog_source_');
+      final sourceDir = await Directory.systemTemp.createTemp('anthorum_source_');
       final destinationDir = await Directory.systemTemp.createTemp(
-        'tylog_destination_',
+        'anthorum_destination_',
       );
       addTearDown(() => deleteTempDir(sourceDir));
       addTearDown(() => deleteTempDir(destinationDir));
@@ -893,9 +893,9 @@ void main() {
   );
 
   test('failed migration does not modify the source vault', () async {
-    final sourceDir = await Directory.systemTemp.createTemp('tylog_source_');
+    final sourceDir = await Directory.systemTemp.createTemp('anthorum_source_');
     final destinationDir = await Directory.systemTemp.createTemp(
-      'tylog_destination_',
+      'anthorum_destination_',
     );
     addTearDown(() => deleteTempDir(sourceDir));
     addTearDown(() => deleteTempDir(destinationDir));
@@ -912,7 +912,7 @@ void main() {
   });
 
   test('simulated SAF storage surfaces permission loss', () async {
-    final directory = await Directory.systemTemp.createTemp('tylog_revoked_');
+    final directory = await Directory.systemTemp.createTemp('anthorum_revoked_');
     addTearDown(() => deleteTempDir(directory));
     final storage = _RevocableSafStorage(directory);
     await storage.writeText('notes/a.typ', 'available');

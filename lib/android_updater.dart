@@ -78,11 +78,11 @@ Future<void> downloadAndInstallApk(
   required Directory directory,
   void Function(double progress)? onProgress,
 }) async {
-  final apk = File('${directory.path}/tylog-update.apk');
+  final apk = File('${directory.path}/anthorum-update.apk');
   final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
   try {
     final request = await http.getUrl(Uri.parse(info.zipUrl));
-    request.headers.set(HttpHeaders.userAgentHeader, 'TyLog-Updater');
+    request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
     final response = await request.close();
     if (response.statusCode != 200) {
       throw HttpException(

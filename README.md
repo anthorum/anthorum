@@ -5,13 +5,13 @@ Anthorum is a local-first, Typst-first journal and research workspace for Androi
 Anthorum was called TyLog until version 0.41. It has a new app ID, so install it by hand once: on desktop it takes over TyLog's local data on first start (quit TyLog first); on phones it installs beside TyLog, so sync TyLog, then open the same vault folder in Anthorum and sign in to Nextcloud again. Vaults and notes are unchanged, and notes still use the `tylog` Typst package.
 
 Anthorum is also a small ecosystem: a versioned Typst package defines semantics,
-`tylog_core` provides Flutter-independent indexing and validation, the
+`anthorum_core` provides Flutter-independent indexing and validation, the
 repository CLI supports headless vault work, and the Flutter app supplies the
 interactive workspace. The shared metadata contract is
 [Anthorum Format v1](spec/tylog-format-v1.md); the complete boundary and
 compatibility guide is [Anthorum ecosystem](docs/tylog-ecosystem.md).
 
-Mac index donor: `tool/launchd/org.tylog.indexer.plist.template (render with tool/launchd/install.sh)` runs the existing CLI on `~/Nextcloud/TyLogVault`, watches daily/notes/articles/screenshots, and checks every 15 minutes (120-second throttle).
+Mac index donor: `tool/launchd/org.anthorum.indexer.plist.template (render with tool/launchd/install.sh)` runs the existing CLI on `~/Nextcloud/TyLogVault`, watches daily/notes/articles/screenshots, and checks every 15 minutes (120-second throttle).
 
 ## Install
 

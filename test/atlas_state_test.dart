@@ -1,11 +1,11 @@
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/graph.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/atlas_bar.dart';
-import 'package:tylog_core/graph.dart' show NoteOrigin;
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/graph.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/atlas_bar.dart';
+import 'package:anthorum_core/graph.dart' show NoteOrigin;
 
 NoteRef _note(
   String path,

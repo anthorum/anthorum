@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/report.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/report.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {

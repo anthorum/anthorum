@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/ai/connection_probe.dart';
+import 'package:anthorum/ai/connection_probe.dart';
 
 void main() {
   late HttpServer server;

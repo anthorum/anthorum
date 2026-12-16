@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show findDuplicates, NoteRef, VaultIndex, VaultStorage;
 import '../../workspace_controller.dart';
 import '../../surfaces.dart';

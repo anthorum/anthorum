@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'widgets/constants.dart';
 import 'package:flutter/semantics.dart';
-import 'package:tylog_core/graph.dart';
-import 'package:tylog_core/tylog_core.dart' show KnowledgeStatus, layoutTreeIds;
+import 'package:anthorum_core/graph.dart';
+import 'package:anthorum_core/anthorum_core.dart' show KnowledgeStatus, layoutTreeIds;
 
 import 'atlas.dart';
 import 'widgets/graph_label.dart';
@@ -17,7 +17,7 @@ import 'widgets/loading.dart';
 export 'widgets/proposed_entities.dart'
     show ProposedEntityCard, ProposedEntitySheet;
 
-export 'package:tylog_core/graph.dart'
+export 'package:anthorum_core/graph.dart'
     show
         GraphEdge,
         GraphEdgeKind,
@@ -36,7 +36,7 @@ export 'package:tylog_core/graph.dart'
         kConceptMapMinNotes,
         kConceptMinNotes;
 
-export 'package:tylog_core/tylog_core.dart' show KnowledgeStatus;
+export 'package:anthorum_core/anthorum_core.dart' show KnowledgeStatus;
 
 /// Above this many nodes, a whole-vault graph reliably turns into an
 /// unreadable "hairball" (community consensus from PKM tools like Obsidian).

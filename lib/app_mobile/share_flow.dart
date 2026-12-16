@@ -254,7 +254,7 @@ extension _ShareFlow on _HomeScreenState {
     NoteGraph graph,
     Map<String, Offset> positions,
   ) async {
-    final scheme = tyLogColorScheme(Brightness.light);
+    final scheme = anthorumColorScheme(Brightness.light);
     String hex(Color c) =>
         '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
     final svg = graphToSvg(
@@ -297,10 +297,10 @@ extension _ShareFlow on _HomeScreenState {
           XFile.fromData(
             Uint8List.fromList(utf8.encode(svg)),
             mimeType: 'image/svg+xml',
-            name: 'tylog-graph.svg',
+            name: 'anthorum-graph.svg',
           ),
         ],
-        fileNameOverrides: const ['tylog-graph.svg'],
+        fileNameOverrides: const ['anthorum-graph.svg'],
         subject: 'Anthorum graph',
         sharePositionOrigin: box == null
             ? null

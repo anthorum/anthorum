@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:tylog_core/tylog_core.dart' show Annotation;
+import 'package:anthorum_core/anthorum_core.dart' show Annotation;
 
 import '../rich_editor.dart';
 import 'constants.dart';
@@ -109,7 +109,7 @@ class _ReadingModeState extends State<ReadingMode> {
     _revealRange = null;
     final query = widget.revealQuery;
     if (query == null) return;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: widget.source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -328,7 +328,7 @@ class _ReadingModeState extends State<ReadingMode> {
             // Night mode reuses the app's own dark scheme rather than
             // re-seeding one, so a brand change can't leave this surface
             // behind (see constants.dart).
-            colorScheme: tyLogColorScheme(Brightness.dark),
+            colorScheme: anthorumColorScheme(Brightness.dark),
           )
         : Theme.of(context);
     final iconBrightness = nightMode ? Brightness.light : Brightness.dark;
@@ -401,7 +401,7 @@ class _ReadingModeState extends State<ReadingMode> {
                                 fontScale,
                               ),
                             ),
-                            child: TyLogReadView(
+                            child: AnthorumReadView(
                               key: const Key('reading-document'),
                               source: widget.source,
                               foldScope: widget.path,

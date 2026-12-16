@@ -4,12 +4,12 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/app_icons.dart';
+import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 import 'support/read_link.dart';
 import 'support/temp_dir.dart';
@@ -40,11 +40,11 @@ void main() {
   test('typed loan commands round trip as plain text', () {
     const source =
         '/loan out Quest 3 unit 1 to Ana Silva due friday\n/loan return Quest 3 unit 1';
-    expect(TyLogDocument.parse(source).toSource(), source);
+    expect(AnthorumDocument.parse(source).toSource(), source);
   });
 
   test('exposes malformed source line for a persistent editor warning', () {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '= Day\n#emph[unfinished',
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -59,7 +59,7 @@ void main() {
     const source = '= Day\n\nSome text\n#strong[unfinished';
     final errors = <Object>[];
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: errors.add,
@@ -80,7 +80,7 @@ void main() {
       const source = '= Day\n\n#custom(\n  value: [1, 2]';
       final errors = <Object>[];
       final saved = <String>[];
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: source,
         onSourceChanged: saved.add,
         onError: errors.add,
@@ -101,7 +101,7 @@ void main() {
         '// #emph[example\n\nText';
     final errors = <Object>[];
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: errors.add,
@@ -122,7 +122,7 @@ void main() {
         '= Day\n\n#table(\n  columns: 2,\n  [one], [two]';
     final errors = <Object>[];
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: errors.add,
@@ -144,7 +144,7 @@ void main() {
         '  status: "todo",\n)\n\nOther text';
     final errors = <Object>[];
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: errors.add,
@@ -165,7 +165,7 @@ void main() {
         '= Day\n\n#tylog.task(\n  id: "1",\n  text: "Call"';
     final errors = <Object>[];
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: errors.add,
@@ -184,7 +184,7 @@ void main() {
     const source =
         '#tylog.task(id: "t1", text: "First", status: "todo")\n\n'
         '#tylog.task(\n id: "t2",\n\n text: "Second", status: "doing"\n)';
-    final document = TyLogDocument.parse(source);
+    final document = AnthorumDocument.parse(source);
     expect(document.visibleText, contains('Second'));
     expect(document.toSource(), source);
     document.replace(
@@ -200,7 +200,7 @@ void main() {
     const source =
         '- bug #metadata(("tylog-issue-status": "done")) #metadata(("tylog-issue-gh": 123))';
     var saved = '';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (s) => saved = s,
       onError: (_) {},
@@ -210,7 +210,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -230,7 +230,7 @@ void main() {
     const task =
         '#tylog.task(id: "t", text: "Keep task", properties: (owner: "Ada",))';
     final errors = <Object>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '*Bold* before\n\n$task\n\nafter',
       onSourceChanged: (_) {},
       onError: errors.add,
@@ -254,7 +254,7 @@ void main() {
   test('indenting a list item persists as a nested Typst list', () async {
     final errors = <Object>[];
     final sources = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '- a\n- b',
       onSourceChanged: sources.add,
       onError: errors.add,
@@ -286,7 +286,7 @@ void main() {
     const import = '#import "/_system/tylog.typ" as tylog';
     for (final gap in ['', '\n', '\n\n', '\r\n \t\r\n']) {
       final source = '$import$gap${gap.isEmpty ? '' : 'Daily text'}';
-      final document = TyLogDocument.parse(source);
+      final document = AnthorumDocument.parse(source);
       expect(document.visibleText, gap.isEmpty ? '' : 'Daily text');
       expect(document.blocks.any((block) => block.isProtected), isFalse);
       expect(document.toSource(), source);
@@ -301,7 +301,7 @@ void main() {
     const source =
         '#import "/_system/tylog.typ" as tylog\n\n'
         '#let custom = 1\n\nDaily text';
-    final document = TyLogDocument.parse(source);
+    final document = AnthorumDocument.parse(source);
     expect(document.blocks.first.protectedLabel, 'Custom Typst');
     expect(document.visibleText, contains('\uFFFC'));
     expect(document.toSource(), source);
@@ -317,7 +317,7 @@ void main() {
     );
     expect(edit.text, 'a09:07b');
     expect(edit.selection.baseOffset, 6);
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'ab',
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -341,7 +341,7 @@ void main() {
     'timestamp capture keeps unsaved rich content and ends at the new line',
     () {
       final changes = <String>[];
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '#show: tylog.note.with(id: "today", kind: "daily")\nOriginal',
         onSourceChanged: changes.add,
         onError: (error) => fail('$error'),
@@ -368,7 +368,7 @@ void main() {
 
   group('timestamp', () {
     test('places caret in the timestamp before Reading', () {
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: 'Text\n\n== Reading\n\nBook',
         onSourceChanged: (_) {},
         onError: (error) => fail('$error'),
@@ -382,7 +382,7 @@ void main() {
       );
     });
     String stamp(String body) {
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '${_source.trimRight()}\n\n$body',
         onSourceChanged: (_) {},
         onError: (error) => fail('$error'),
@@ -442,7 +442,7 @@ void main() {
   test(
     'rich document hides generated title and preserves unchanged source',
     () {
-      final document = TyLogDocument.parse(_source);
+      final document = AnthorumDocument.parse(_source);
 
       expect(document.visibleText, startsWith('привет, как дела?'));
       expect(document.visibleText, isNot(contains('= 2026-07-07')));
@@ -458,7 +458,7 @@ void main() {
       (i) => 'Plain paragraph $i. ${'x' * 200}',
     ).join('\n');
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '$header$body',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -472,7 +472,7 @@ void main() {
     expect(
       controller.document.blocks.every(
         (block) =>
-            block.style == TyLogBlockStyle.paragraph &&
+            block.style == AnthorumBlockStyle.paragraph &&
             block.parts.length == 1 &&
             !block.parts.single.isAtom,
       ),
@@ -485,11 +485,11 @@ void main() {
     );
 
     expect(saved.single, startsWith(header));
-    expect(TyLogDocument.parse(saved.single).visibleText, edited);
+    expect(AnthorumDocument.parse(saved.single).visibleText, edited);
   });
 
   test('editing one rich block preserves protected source byte-for-byte', () {
-    final document = TyLogDocument.parse(_source);
+    final document = AnthorumDocument.parse(_source);
     final end = document.visibleText.indexOf('?') + 1;
 
     document.replace(end, end, ' Хорошо.');
@@ -497,7 +497,7 @@ void main() {
 
     expect(saved, contains('привет, как дела? Хорошо.'));
     expect(saved, contains('#custom()[Keep exactly]'));
-    expect(TyLogDocument.parse(saved).visibleText, document.visibleText);
+    expect(AnthorumDocument.parse(saved).visibleText, document.visibleText);
   });
 
   test('typing before a chip that sits right under another block opens its '
@@ -511,7 +511,7 @@ void main() {
     for (final enter in [false, true]) {
       final saved = <String>[];
       final errors = <Object>[];
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '#block[\n#set text(size: 10pt)\n#table(columns: 1, [a])\n]',
         onSourceChanged: saved.add,
         onError: errors.add,
@@ -545,7 +545,7 @@ void main() {
   test('controller applies live bold and supports undo and redo', () {
     final saved = <String>[];
     final errors = <Object>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: saved.add,
       onError: errors.add,
@@ -570,7 +570,7 @@ void main() {
 
   test('constructor redirect still parses the source exactly once effectively '
       '(document and displayed text agree)', () {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -578,7 +578,7 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    final expected = TyLogDocument.parse(_source).visibleText;
+    final expected = AnthorumDocument.parse(_source).visibleText;
     expect(controller.text, expected);
     expect(controller.document.visibleText, expected);
     expect(controller.document.visibleText, controller.text);
@@ -586,8 +586,8 @@ void main() {
   });
 
   test('heading, list, and task actions work on an empty document', () {
-    TyLogEditingController controller(List<String> saved) =>
-        TyLogEditingController(
+    AnthorumEditingController controller(List<String> saved) =>
+        AnthorumEditingController(
           source: '',
           onSourceChanged: saved.add,
           onError: (error) => fail('$error'),
@@ -624,7 +624,7 @@ void main() {
     'IME composition renders immediately and commits once with one undo',
     () {
       final saved = <String>[];
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: _source,
         onSourceChanged: saved.add,
         onError: (error) => fail('$error'),
@@ -666,7 +666,7 @@ void main() {
 
   test('Gboard suggestion replacement does not leave ghost characters', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'список ',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -697,7 +697,7 @@ void main() {
 
   test('rapid trailing Enters are visible and serialize immediately', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'строка',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -731,7 +731,7 @@ void main() {
 
   test('heading formats only the current physical line and exits on Enter', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'first\nsecond\nthird',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -752,11 +752,11 @@ void main() {
       selection: TextSelection.collapsed(offset: 14),
     );
     expect(controller.text, 'first\n\nsecond\n\n\n\nthird');
-    expect(controller.document.blocks[2].style, TyLogBlockStyle.paragraph);
+    expect(controller.document.blocks[2].style, AnthorumBlockStyle.paragraph);
   });
 
   test('a bare email parses as a mailto link atom and round-trips', () {
-    final document = TyLogDocument.parse('Email: andre.berloga@gmail.com now');
+    final document = AnthorumDocument.parse('Email: andre.berloga@gmail.com now');
     final atoms = document.blocks
         .expand((block) => block.parts)
         .where((part) => part.isAtom)
@@ -770,14 +770,14 @@ void main() {
     // Untouched, the bare source is preserved verbatim (no bulk rewrite)...
     expect(document.toSource(), 'Email: andre.berloga@gmail.com now');
     expect(
-      TyLogDocument.parse(document.toSource()).visibleText,
+      AnthorumDocument.parse(document.toSource()).visibleText,
       document.visibleText,
     );
   });
 
   test('editing an email note migrates the bare address to #link on save', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'Reach me: a@b.com',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -793,7 +793,7 @@ void main() {
   });
 
   test('a citation @key stays a citation; an email @domain does not', () {
-    final document = TyLogDocument.parse('write user@host.com see @knuth1984');
+    final document = AnthorumDocument.parse('write user@host.com see @knuth1984');
     final sources = document.blocks
         .expand((block) => block.parts)
         .where((part) => part.isAtom)
@@ -807,7 +807,7 @@ void main() {
 
   test('typing an email then space converts it to a mailto link chip', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'Contact ',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -836,7 +836,7 @@ void main() {
     // Pasting "- item" lands as a paragraph; without escaping it re-parses as a
     // list, fails toSource validation, and the edit reverts.
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'note',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -860,7 +860,7 @@ void main() {
 
   test('Enter in the middle of a numbered list renumbers, not reverts', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '+ a\n+ b',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -884,7 +884,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source: 'See #image("/assets/x.png") end',
             imageResolver: (path) async =>
                 path == '/assets/x.png' ? _tinyPng : null,
@@ -904,7 +904,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source: 'See #image("/assets/x.png") end',
             imageResolver: (path) async => null,
           ),
@@ -921,7 +921,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source:
                 'a #link("mailto:me@x.com")[me\\@x.com] '
                 'b #link("https://x.com")[site] '
@@ -947,7 +947,7 @@ void main() {
       var indexed = false;
       const title =
           'A long calendar class title repeated over several wrapped lines with plenty of words';
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '',
         onSourceChanged: (_) {},
         onError: (e) => fail('$e'),
@@ -958,7 +958,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
               onMentionQuery: (_, _) async => const [
@@ -995,7 +995,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source:
                 '#tylog.ref-note("ghost")[Ghost] '
                 '#tylog.ref-note("real")[Real]',
@@ -1017,7 +1017,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source: '#tylog.ref-note("p")[Ann]',
             onAtomTap: (source) => tapped = source,
           ),
@@ -1036,7 +1036,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(source: '#tylog.ref-note("p")[Ann]'),
+          body: AnthorumReadView(source: '#tylog.ref-note("p")[Ann]'),
         ),
       ),
     );
@@ -1053,7 +1053,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const title = 'Automatic work logging for TyLog agents';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '- 01:44 #tylog.ref-note("log")[$title]',
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -1063,7 +1063,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -1099,7 +1099,7 @@ void main() {
     addTearDown(tester.view.reset);
     const first = 'Linked references start collapsed';
     const second = 'Android updates itself from GitHub releases';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source:
           '- 00:25 #tylog.ref-note("a")[$first]\n'
           '- 00:30 #tylog.ref-note("b")[$second]',
@@ -1111,7 +1111,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -1143,7 +1143,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(source: '- 01:44 #tylog.ref-note("log")[$title]'),
+          body: AnthorumReadView(source: '- 01:44 #tylog.ref-note("log")[$title]'),
         ),
       ),
     );
@@ -1171,7 +1171,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source: r'a #link("https://x.com")[GitHub\-репозиторий] b',
           ),
         ),
@@ -1195,7 +1195,7 @@ void main() {
             child: child!,
           ),
           home: Scaffold(
-            body: TyLogReadView(
+            body: AnthorumReadView(
               source:
                   'aaa bbb #link("https://x.com")[link label] ccc ddd\n\n'
                   'next paragraph line',
@@ -1245,7 +1245,7 @@ void main() {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       return data!.buffer.asUint8List();
     });
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'intro line\n\n#image("/assets/tall.png")\n\nnext paragraph line',
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -1256,7 +1256,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -1265,7 +1265,7 @@ void main() {
     await tester.runAsync(
       () => precacheImage(
         MemoryImage(tallPng!),
-        tester.element(find.byType(TyLogRichEditor)),
+        tester.element(find.byType(AnthorumRichEditor)),
       ),
     );
     await tester.pump(); // decoded image relayouts to full height
@@ -1299,7 +1299,7 @@ void main() {
 
   test('list toggles one line, continues, and empty Enter exits', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'item',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -1334,7 +1334,7 @@ void main() {
 
   test('programmatic actions finish composition and accept more IME text', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'a',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -1362,7 +1362,7 @@ void main() {
 
   test('task magic places the caret at the end of the task text', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'seed\n',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -1404,7 +1404,7 @@ void main() {
   // table (still a protected block) stands in as the chip.
   test('Enter at a protected block trailing boundary opens a paragraph', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'seed\n',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -1436,7 +1436,7 @@ void main() {
 
   test('typing at a protected block trailing boundary starts a paragraph', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'seed\n',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -1462,7 +1462,7 @@ void main() {
 
   test('typing at a protected block leading boundary lands above it', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'seed\n',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -1489,7 +1489,7 @@ void main() {
 
   test('Enter at a protected block leading boundary opens a line above', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'seed\n',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -1518,7 +1518,7 @@ void main() {
     'typing after loadSource ending in a protected block appends a paragraph',
     () {
       final saved = <String>[];
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: 'seed\n',
         onSourceChanged: saved.add,
         onError: (error) => fail('$error'),
@@ -1550,7 +1550,7 @@ void main() {
 
   test('collapsed Bold styles subsequently typed text', () {
     String? saved;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -1569,7 +1569,7 @@ void main() {
   });
 
   test('Typst shorthand and lists render richly and serialize safely', () {
-    final document = TyLogDocument.parse('*bold* and _italic_\n\n- one\n- two');
+    final document = AnthorumDocument.parse('*bold* and _italic_\n\n- one\n- two');
     expect(document.visibleText, 'bold and italic\n\n• one\n• two');
 
     final one = document.visibleText.indexOf('one');
@@ -1579,7 +1579,7 @@ void main() {
   });
 
   test('deleting a protected card removes the complete source node', () {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -1597,11 +1597,11 @@ void main() {
   });
 
   test('failed source validation refuses to emit destructive output', () {
-    final document = TyLogDocument.parse(_source);
+    final document = AnthorumDocument.parse(_source);
     final block = document.blocks.first;
     block
       ..parts.add(
-        TyLogInline.atom(source: '#broken[', label: 'Broken', id: 'broken'),
+        AnthorumInline.atom(source: '#broken[', label: 'Broken', id: 'broken'),
       )
       ..dirty = true;
 
@@ -1625,7 +1625,7 @@ void main() {
             : null,
       );
       var saved = '';
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: source,
         onSourceChanged: (value) => saved = value,
         onError: (error) => fail('$error'),
@@ -1649,7 +1649,7 @@ void main() {
       ),
     );
     expect(saved, isNot(contains('\\-')));
-    expect(TyLogDocument.parse(saved).toSource(), saved);
+    expect(AnthorumDocument.parse(saved).toSource(), saved);
     expect(await paste('note', '1. one\n2. two'), contains('+ one\n+ two'));
     const plusBullets =
         '+ First item\n'
@@ -1728,7 +1728,7 @@ void main() {
           : null,
     );
     var saved = '';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'note',
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -1740,12 +1740,12 @@ void main() {
     );
     await controller.paste();
     expect(saved, contains(typstTable));
-    expect(TyLogDocument.parse(saved).toSource(), saved);
+    expect(AnthorumDocument.parse(saved).toSource(), saved);
   });
 
   test('a selected Markdown table converts to a table', () {
     var saved = '';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'Before\n\n${markdownTable.trim()}\n\nAfter',
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -1769,7 +1769,7 @@ void main() {
 
   test('copy and paste inside TyLog retains rich formatting', () async {
     String? saved;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -1792,7 +1792,7 @@ void main() {
 
   testWidgets('rich field renders protected source as a card', (tester) async {
     String? opened;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -1803,7 +1803,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -1819,7 +1819,7 @@ void main() {
     tester,
   ) async {
     const source = 'Before #footnote[note text] after and #link("https://x")\n';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -1842,7 +1842,7 @@ void main() {
     tester,
   ) async {
     String? saved;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -1853,7 +1853,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -1872,7 +1872,7 @@ void main() {
   testWidgets('insert callback restores editor focus when it completes', (
     tester,
   ) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'text',
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -1882,7 +1882,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             onInsert: () async {
               FocusManager.instance.primaryFocus?.unfocus();
@@ -1916,7 +1916,7 @@ void main() {
           '  recurrence: "weekly",\n'
           '  properties: (owner: "alex"),\n'
           ')';
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: todoSource,
         onSourceChanged: (_) {},
         onError: (error) => fail('$error'),
@@ -1926,7 +1926,7 @@ void main() {
 
       expect(controller.text, '☐ Ship it');
       expect(controller.text, isNot(contains('￼')));
-      expect(TyLogDocument.parse(todoSource).toSource(), todoSource);
+      expect(AnthorumDocument.parse(todoSource).toSource(), todoSource);
 
       const doneSource =
           '#tylog.task(\n'
@@ -1939,7 +1939,7 @@ void main() {
           '  recurrence: "weekly",\n'
           '  properties: (owner: "alex"),\n'
           ')';
-      expect(TyLogDocument.parse(doneSource).visibleText, '☑ Ship it');
+      expect(AnthorumDocument.parse(doneSource).visibleText, '☑ Ship it');
     },
   );
 
@@ -1952,7 +1952,7 @@ void main() {
         '  project: "Launch",\n'
         ')';
     String? saved;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -1975,7 +1975,7 @@ void main() {
     const source =
         '#tylog.task(id: "t1", text: "Ship it", due: none, project: none)';
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2008,7 +2008,7 @@ void main() {
     const source =
         '#tylog.task(id: "t1", text: "Ship it", due: none, project: none)';
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2030,7 +2030,7 @@ void main() {
 
   test('Enter on an empty task line converts it to a paragraph', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2061,7 +2061,7 @@ void main() {
         '  project: "Launch",\n'
         ')';
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2108,7 +2108,7 @@ void main() {
     const source =
         '#tylog.task(id: "t1", text: "Ship it", due: none, project: none)';
     final errors = <Object>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: errors.add,
@@ -2133,7 +2133,7 @@ void main() {
         'Middle\n\n'
         '#tylog.task(id: "t2", text: "Second", due: none, project: none)\n';
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2158,7 +2158,7 @@ void main() {
       const source =
           '#tylog.task(id: "t1", text: "Plain", due: none, project: none)';
       String? saved;
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: source,
         onSourceChanged: (value) => saved = value,
         onError: (error) => fail('$error'),
@@ -2173,7 +2173,7 @@ void main() {
       );
 
       expect(saved, isNotNull);
-      final reloaded = TyLogEditingController(
+      final reloaded = AnthorumEditingController(
         source: saved!,
         onSourceChanged: (_) {},
         onError: (error) => fail('$error'),
@@ -2190,7 +2190,7 @@ void main() {
     // left the document mangled. With replaceSelection the whole swap is a
     // single applyMagic call: one edit, one validation, one undo step.
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'seed [[Ho\n',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2223,7 +2223,7 @@ void main() {
 
   test('applyMagic(task) places the caret at the end of the task text', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2254,7 +2254,7 @@ void main() {
 
   test('a structurally malformed task stays a protected chip', () {
     const source = '#tylog.task(id: someVar, text: myText)';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -2263,7 +2263,7 @@ void main() {
     addTearDown(controller.dispose);
 
     expect(controller.text, '￼');
-    expect(TyLogDocument.parse(source).toSource(), source);
+    expect(AnthorumDocument.parse(source).toSource(), source);
   });
 
   const fullFatTaskAndNote =
@@ -2281,7 +2281,7 @@ void main() {
   test('pasting text with a blank line into a task line is refused and the '
       'task is preserved', () {
     final errors = <Object>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: fullFatTaskAndNote,
       onSourceChanged: (_) {},
       onError: errors.add,
@@ -2308,7 +2308,7 @@ void main() {
   test('a selection spanning from mid-task-text into the next paragraph is '
       'refused', () {
     final errors = <Object>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: fullFatTaskAndNote,
       onSourceChanged: (_) {},
       onError: errors.add,
@@ -2335,7 +2335,7 @@ void main() {
       'and the task is preserved', () {
     final errors = <Object>[];
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: fullFatTaskAndNote,
       onSourceChanged: saved.add,
       onError: errors.add,
@@ -2368,7 +2368,7 @@ void main() {
   test('deleting a whole task line (through into the next paragraph) is '
       'allowed and drops the task from the source', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: fullFatTaskAndNote,
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2399,7 +2399,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: 'Above\n\n#tylog.task(id: "t1", text: "Ship it")\n',
         onSourceChanged: (_) {},
         onError: (error) => fail('$error'),
@@ -2414,7 +2414,7 @@ void main() {
               children: [
                 const SizedBox(key: Key('header'), height: 56),
                 Expanded(
-                  child: TyLogRichEditor(
+                  child: AnthorumRichEditor(
                     controller: controller,
                     onInsert: () async {},
                   ),
@@ -2448,7 +2448,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('todo'), findsNothing);
-      expect(find.byType(TyLogRichEditor), findsOneWidget);
+      expect(find.byType(AnthorumRichEditor), findsOneWidget);
       await tester.longPressAt(point);
       await tester.pumpAndSettle();
       await tester.tap(find.text('doing'));
@@ -2466,7 +2466,7 @@ void main() {
     const source =
         '#tylog.task(id: "t1", text: "Ship it", due: none, project: none)\n';
     String? saved;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -2477,7 +2477,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -2504,7 +2504,7 @@ void main() {
     'typing @Fer and tapping a suggestion inserts a byte-identical mention',
     (tester) async {
       String? saved;
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '',
         onSourceChanged: (value) => saved = value,
         onError: (error) => fail('$error'),
@@ -2516,7 +2516,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
               onMentionQuery: (query, kind) async {
@@ -2572,7 +2572,7 @@ void main() {
     'typing [[ completes a note into a plain ref-note (no @ prefix)',
     (tester) async {
       String? saved;
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '',
         onSourceChanged: (value) => saved = value,
         onError: (error) => fail('$error'),
@@ -2584,7 +2584,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
               onMentionQuery: (query, kind) async {
@@ -2627,7 +2627,7 @@ void main() {
 
   testWidgets('typing [[Page#part links to that section', (tester) async {
     String? saved;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -2637,7 +2637,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             onInsert: () async {},
             onMentionQuery: (query, kind) async => const [
@@ -2676,7 +2676,7 @@ void main() {
     tester,
   ) async {
     String? saved;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -2687,7 +2687,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             onInsert: () async {},
             onMentionQuery: (query, kind) async => const [
@@ -2720,11 +2720,11 @@ void main() {
 
   test('collapsed strike/underline/mono style subsequently typed text', () {
     void checkPrefix(
-      void Function(TyLogEditingController) toggle,
+      void Function(AnthorumEditingController) toggle,
       String open,
     ) {
       String? saved;
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: _source,
         onSourceChanged: (value) => saved = value,
         onError: (error) => fail('$error'),
@@ -2756,8 +2756,8 @@ void main() {
   });
 
   test('range toggle emits strike, underline, and mono wrappers', () {
-    TyLogEditingController controller(List<String> saved) =>
-        TyLogEditingController(
+    AnthorumEditingController controller(List<String> saved) =>
+        AnthorumEditingController(
           source: _source,
           onSourceChanged: saved.add,
           onError: (error) => fail('$error'),
@@ -2799,7 +2799,7 @@ void main() {
   test('highlight toggle applies default fill, palette sets an explicit fill, '
       'and an unknown fill round-trips verbatim', () {
     String? saved;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -2823,12 +2823,12 @@ void main() {
     expect(saved, isNot(contains('#highlight')));
 
     const customFillSource = '#highlight(fill: gradient.linear(red, blue))[x]';
-    expect(TyLogDocument.parse(customFillSource).toSource(), customFillSource);
+    expect(AnthorumDocument.parse(customFillSource).toSource(), customFillSource);
   });
 
   test('bold, strike, and highlight combine and round-trip mono-innermost, '
       'highlight-outermost', () {
-    final document = TyLogDocument.parse('combo');
+    final document = AnthorumDocument.parse('combo');
     const selection = TextSelection(baseOffset: 0, extentOffset: 5);
     document.toggle(selection, bold: true);
     document.toggle(selection, strike: true);
@@ -2840,7 +2840,7 @@ void main() {
       '#highlight(fill: $kHighlightYellow)[#strike[#strong[combo]]]',
     );
 
-    final reparsed = TyLogDocument.parse(source);
+    final reparsed = AnthorumDocument.parse(source);
     expect(reparsed.visibleText, document.visibleText);
     expect(reparsed.toSource(), source);
   });
@@ -2849,12 +2849,12 @@ void main() {
     '== level headings round-trip verbatim and setHeading applies a chosen level',
     () {
       const source = '== Section\n\nBody text';
-      final document = TyLogDocument.parse(source);
+      final document = AnthorumDocument.parse(source);
       expect(document.toSource(), source);
       expect(document.blocks.first.headingLevel, 2);
 
       final saved = <String>[];
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: 'plain text',
         onSourceChanged: saved.add,
         onError: (error) => fail('$error'),
@@ -2870,7 +2870,7 @@ void main() {
 
   test('setNumberedList emits a + prefixed line', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'item',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2886,7 +2886,7 @@ void main() {
 
   test('clearFormatting over a bold+italic selection produces plain text', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '#strong[#emph[x]]',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -2904,7 +2904,7 @@ void main() {
     tester,
   ) async {
     String? saved;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -2915,7 +2915,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -2949,7 +2949,7 @@ void main() {
         '\\- Both are committed in the v0.1.0+71 release.';
     final saved = <String>[];
     final errors = <Object>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: errors.add,
@@ -2977,10 +2977,10 @@ void main() {
     expect(controller.document.visibleText, contains('tqwe\nz'));
   });
 
-  TyLogEditingController backspaceController(
+  AnthorumEditingController backspaceController(
     String source,
     List<Object> errors,
-  ) => TyLogEditingController(
+  ) => AnthorumEditingController(
     source: source,
     onSourceChanged: (_) {},
     onError: errors.add,
@@ -3074,7 +3074,7 @@ void main() {
     expect(c.document.visibleText, contains('x')); // char preserved
     // Still a well-formed document that round-trips.
     expect(
-      TyLogDocument.parse(c.document.toSource(validate: false)).visibleText,
+      AnthorumDocument.parse(c.document.toSource(validate: false)).visibleText,
       c.document.visibleText,
     );
   });
@@ -3085,7 +3085,7 @@ void main() {
   // the protected-altering edits.
   test('typing next to a link chip preserves the chip source', () {
     final errors = <Object>[];
-    final c = TyLogEditingController(
+    final c = AnthorumEditingController(
       source: 'see #link("https://x.com")[x] end',
       onSourceChanged: (_) {},
       onError: errors.add,
@@ -3115,7 +3115,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -3126,7 +3126,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -3168,7 +3168,7 @@ void main() {
 
   test('multiline selection converts every line to a bullet list', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'a\nb\nc',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -3190,7 +3190,7 @@ void main() {
     'multiline selection across blocks converts each block to its own list',
     () {
       final saved = <String>[];
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: 'a\nb\n\nc',
         onSourceChanged: saved.add,
         onError: (error) => fail('$error'),
@@ -3211,7 +3211,7 @@ void main() {
 
   test('multiline numbered conversion numbers lines sequentially', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'a\nb\nc',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -3231,7 +3231,7 @@ void main() {
 
   test('partial multiline selection converts only touched lines', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'a\nb\nc\nd',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -3262,7 +3262,7 @@ void main() {
 
   test('collapsed caret still converts a single line', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'a\nb\nc',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -3285,7 +3285,7 @@ void main() {
 
   test('insertTasks creates one checkbox line per entry and round-trips', () {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'start\n\n',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -3311,7 +3311,7 @@ void main() {
 
     // Reconstruct from saved source and verify text is identical (modulo the
     // synthetic trailing empty paragraph, which is not serialized).
-    final reloaded = TyLogEditingController(
+    final reloaded = AnthorumEditingController(
       source: saved.last,
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -3335,7 +3335,7 @@ void main() {
           '  project: none,\n'
           ')\n\n'
           'Some notes here';
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: taskSource,
         onSourceChanged: (_) {},
         onError: errors.add,
@@ -3365,9 +3365,9 @@ void main() {
   // like `uW!w9AfvTQU3SS#77` collapsed the whole note into one "Custom Typst"
   // box, hiding an entire day's journal.
   test('a # inside backticks keeps the block editable', () {
-    final document = TyLogDocument.parse(r'pswrd `uW!w9AfvTQU3SS#77` end');
+    final document = AnthorumDocument.parse(r'pswrd `uW!w9AfvTQU3SS#77` end');
 
-    expect(document.blocks.single.style, TyLogBlockStyle.paragraph);
+    expect(document.blocks.single.style, AnthorumBlockStyle.paragraph);
     expect(document.visibleText, 'pswrd uW!w9AfvTQU3SS#77 end');
     expect(document.toSource(), r'pswrd `uW!w9AfvTQU3SS#77` end');
   });
@@ -3375,8 +3375,8 @@ void main() {
   test('an unclosed backtick still guards the # as before', () {
     // No closing backtick means no raw span, so the bare `#` must still make
     // the block protected rather than silently parsing as a call.
-    final document = TyLogDocument.parse('a `b #c');
-    expect(document.blocks.single.style, TyLogBlockStyle.protected);
+    final document = AnthorumDocument.parse('a `b #c');
+    expect(document.blocks.single.style, AnthorumBlockStyle.protected);
   });
 
   test('a link chip labelled with its own URL is shortened for display', () {
@@ -3385,7 +3385,7 @@ void main() {
         '-outdoor-backpack-45l?utm_medium=paid")'
         '[https://www.ispo.com/en/promotion/ispo-award-winner-peak-design'
         '-outdoor-backpack-45l?utm_medium=paid]';
-    final document = TyLogDocument.parse(source);
+    final document = AnthorumDocument.parse(source);
     final atom = document.blocks.single.parts.firstWhere((p) => p.isAtom);
 
     expect(atom.label, 'ispo.com/ispo-award-winner-peak-design-o…');
@@ -3395,13 +3395,13 @@ void main() {
   });
 
   test('a short or authored link label is left alone', () {
-    final short = TyLogDocument.parse('#link("https://ex.com/a")[click here]');
+    final short = AnthorumDocument.parse('#link("https://ex.com/a")[click here]');
     expect(
       short.blocks.single.parts.firstWhere((p) => p.isAtom).label,
       'click here',
     );
     // Long, but not a link: an authored body stays fully readable.
-    final step = TyLogDocument.parse(
+    final step = AnthorumDocument.parse(
       '#step[${'a really long authored body ' * 3}]',
     );
     expect(
@@ -3419,7 +3419,7 @@ void main() {
     const source =
         r'#tylog.ref-note("md-82c2")[Know in 90 Minutes \[2026 Edition\]]';
 
-    final document = TyLogDocument.parse(source);
+    final document = AnthorumDocument.parse(source);
     final parts = document.blocks.single.parts;
 
     expect(
@@ -3436,7 +3436,7 @@ void main() {
     const source =
         '#tylog.passage(id: "baddeley2000-p4-a3f", page: 4, quote: "the episodic \\"buffer\\"", prefix: "", suffix: "", comment: none)';
 
-    final document = TyLogDocument.parse(source);
+    final document = AnthorumDocument.parse(source);
     final parts = document.blocks.single.parts;
 
     expect(parts.where((part) => part.isAtom), hasLength(1));
@@ -3450,7 +3450,7 @@ void main() {
     const source =
         r'#link("https://a.example/x")[#link("https://b.example/y")[Image: 1]]';
 
-    final document = TyLogDocument.parse(source);
+    final document = AnthorumDocument.parse(source);
 
     expect(document.visibleText, '\uFFFC');
     expect(document.blocks.single.parts, hasLength(1));

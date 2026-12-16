@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_worker.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_worker.dart';
 
 /// Covers the worker isolate against real native Typst.
 ///
@@ -21,7 +21,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   Future<({Directory root, VaultEntry entry})> seed(int notes) async {
-    final root = await Directory.systemTemp.createTemp('tylog_worker_');
+    final root = await Directory.systemTemp.createTemp('anthorum_worker_');
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
     await vault.ensureCreated();

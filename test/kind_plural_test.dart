@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 void main() {
   test('built-in kinds have plural labels', () {

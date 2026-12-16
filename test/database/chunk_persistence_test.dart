@@ -1,13 +1,13 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/pdf/pdf_extraction.dart';
-import 'package:tylog/retrieval/chunking.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/pdf/pdf_extraction.dart';
+import 'package:anthorum/retrieval/chunking.dart';
 
 void main() {
   test('chunks resume pending work and store embedding bytes', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     await database
         .into(database.sources)
@@ -47,7 +47,7 @@ void main() {
   });
 
   test('retrieved chunk batch resolves in caller order', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     await database
         .into(database.sources)

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 List<String> _atomLabels(String source) => [
-  for (final block in TyLogDocument.parse(source).blocks)
+  for (final block in AnthorumDocument.parse(source).blocks)
     for (final part in block.parts)
       if (part.isAtom) part.label!,
 ];
@@ -27,6 +27,6 @@ void main() {
 
   test('source is untouched by labelling', () {
     const source = 'a #pagebreak() b #line(length: 100%)\n';
-    expect(TyLogDocument.parse(source).toSource(), source);
+    expect(AnthorumDocument.parse(source).toSource(), source);
   });
 }

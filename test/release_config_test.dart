@@ -97,7 +97,7 @@ void main() {
     expect(
       makefile,
       contains(
-        'cd packages/tylog_core && dart compile exe bin/tylog.dart -o "\$(HOME)/.local/bin/anthorum.new"',
+        'cd packages/anthorum_core && dart compile exe bin/anthorum.dart -o "\$(HOME)/.local/bin/anthorum.new"',
       ),
     );
     expect(
@@ -114,7 +114,7 @@ void main() {
     );
     expect(
       makefile,
-      contains('launchctl kickstart gui/\$\$(id -u)/org.tylog.indexer || true'),
+      contains('launchctl kickstart gui/\$\$(id -u)/org.anthorum.indexer || true'),
     );
     expect(
       makefile,
@@ -125,7 +125,7 @@ void main() {
     final assertion = File('tool/assert_source_built.sh').readAsStringSync();
     expect(assertion, contains('grep -qx "\$platform" "\$stamp"'));
     expect(assertion, isNot(contains('armeabi-v7a')));
-    expect(assertion, contains('TYLOG_P2P_HARNESS_BUILD_MARKER'));
+    expect(assertion, contains('ANTHORUM_P2P_HARNESS_BUILD_MARKER'));
     expect(assertion, contains('libtypst_flutter.so'));
     expect(assertion, contains('unexpected Android .so'));
   });

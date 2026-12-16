@@ -3,14 +3,14 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 void main() {
   testWidgets('design tokens match the app theme', (tester) async {
     late TextTheme captured;
     await tester.pumpWidget(
       MaterialApp(
-        theme: tyLogTheme(Brightness.light),
+        theme: anthorumTheme(Brightness.light),
         home: Builder(
           builder: (context) {
             captured = Theme.of(context).textTheme;
@@ -56,8 +56,8 @@ void main() {
 }
 
 Map<String, Object> _palette() {
-  final light = tyLogTheme(Brightness.light).colorScheme;
-  final dark = tyLogTheme(Brightness.dark).colorScheme;
+  final light = anthorumTheme(Brightness.light).colorScheme;
+  final dark = anthorumTheme(Brightness.dark).colorScheme;
   final roles = <String, Color Function(ColorScheme)>{
     'primary': (scheme) => scheme.primary,
     'onPrimary': (scheme) => scheme.onPrimary,

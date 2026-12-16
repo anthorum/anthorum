@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/thesis/project_build.dart';
-import 'package:tylog_core/tylog_core.dart' show LocalVaultStorage, TypstProject;
+import 'package:anthorum/thesis/project_build.dart';
+import 'package:anthorum_core/anthorum_core.dart' show LocalVaultStorage, TypstProject;
 
 import 'fixtures/typst_project.dart';
 

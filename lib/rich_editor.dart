@@ -6,10 +6,10 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderEditable, RenderParagraph;
 import 'package:flutter/services.dart';
-import 'package:tylog_core/scanner.dart';
-import 'package:tylog_core/table.dart'
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/table.dart'
     show TypstGroup, loadTypstTable, typstCellText;
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show
         Annotation,
         AnnotationKind,
@@ -25,7 +25,7 @@ import 'package:tylog_core/tylog_core.dart'
         parseAsciiTree,
         parseMermaid,
         writeBoard;
-import 'package:tylog_core/values.dart';
+import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart';
 import 'table/to_table_sheet.dart';
@@ -67,13 +67,13 @@ part 'rich_editor/editor_serialize.dart';
 part 'rich_editor/editor_spans.dart';
 part 'rich_editor/window_controller.dart';
 
-bool shouldUseVirtualPlainEditor(TyLogEditingController controller) {
+bool shouldUseVirtualPlainEditor(AnthorumEditingController controller) {
   final document = controller.document;
   return (controller.text.length >= 32 * 1024 ||
           document.blocks.length >= 200) &&
       document.blocks.every(
         (block) =>
-            block.style == TyLogBlockStyle.paragraph &&
+            block.style == AnthorumBlockStyle.paragraph &&
             block.parts.length == 1 &&
             !block.parts.single.isAtom,
       );

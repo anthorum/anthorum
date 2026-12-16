@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/app_mobile.dart';
+import 'package:anthorum/app_mobile.dart';
 
 void main() {
   test('typing prose does not change the referenced-asset key', () {

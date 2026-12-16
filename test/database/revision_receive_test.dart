@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 void main() {
   test(
     'receive applies, deduplicates, and rejects divergent revisions',
     () async {
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       final first = await persistNoteSource(
         database: database,
@@ -70,7 +70,7 @@ void main() {
   test(
     'a child read before its parent applies once the parent is in (AU.9)',
     () async {
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       final first = await persistNoteSource(
         database: database,
@@ -127,7 +127,7 @@ void main() {
   test(
     'a fork mark from out-of-order reading heals when the parent is the head',
     () async {
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       final first = await persistNoteSource(
         database: database,

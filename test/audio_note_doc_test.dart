@@ -3,9 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/audio/audio_note_doc.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/audio/audio_note_doc.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -26,7 +26,7 @@ void main() {
   );
 
   test('peaks backfill writes a sidecar and preserves note bytes', () async {
-    final root = await Directory.systemTemp.createTemp('tylog_peaks_');
+    final root = await Directory.systemTemp.createTemp('anthorum_peaks_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     const note = '#show: tylog.note.with(id: "audio", title: "Audio")\n';

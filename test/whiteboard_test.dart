@@ -6,11 +6,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/entity_header.dart';
-import 'package:tylog/widgets/whiteboard.dart';
-import 'package:tylog/widgets/entity_board.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/entity_board.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/temp_dir.dart';
 

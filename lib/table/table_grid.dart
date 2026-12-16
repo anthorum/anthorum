@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/table.dart';
 
 import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';

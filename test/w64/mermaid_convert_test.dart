@@ -4,8 +4,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/temp_dir.dart';
 
@@ -18,12 +18,12 @@ void main() {
   });
   tearDown(() => deleteTempDir(dir));
 
-  Future<({TyLogEditingController controller, List<String> saved})> pump(
+  Future<({AnthorumEditingController controller, List<String> saved})> pump(
     WidgetTester tester,
     String source,
   ) async {
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: saved.add,
       onError: (e) => fail('$e'),
@@ -33,7 +33,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             onInsert: () async {},
             boardStorage: storage,

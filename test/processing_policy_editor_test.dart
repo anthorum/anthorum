@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/app_icons.dart';
+import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/processing_policy_editor.dart';
+import 'package:anthorum/widgets/processing_policy_editor.dart';
 
 void main() {
   testWidgets('radio choices emit exclusive flags and preserve the time', (

@@ -2,14 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/vault_lock.dart';
-import 'package:tylog/vault_service.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/vault_lock.dart';
+import 'package:anthorum/vault_service.dart';
+import 'package:anthorum_core/storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
   test('an absolute deadline is not extended by delayed acquisition', () async {
-    final root = await Directory.systemTemp.createTemp('tylog_lock_absolute_');
+    final root = await Directory.systemTemp.createTemp('anthorum_lock_absolute_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     final deadline = DateTime.now().subtract(const Duration(seconds: 1));
@@ -51,7 +51,7 @@ void main() {
   });
 
   test('a declared deadline expires without waiting for staleAfter', () async {
-    final root = await Directory.systemTemp.createTemp('tylog_lock_deadline_');
+    final root = await Directory.systemTemp.createTemp('anthorum_lock_deadline_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     await storage.createDirectory('.tylog');
@@ -74,7 +74,7 @@ void main() {
   });
 
   test('a declared deadline still blocks before it elapses', () async {
-    final root = await Directory.systemTemp.createTemp('tylog_lock_holds_');
+    final root = await Directory.systemTemp.createTemp('anthorum_lock_holds_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     await storage.createDirectory('.tylog');
@@ -93,7 +93,7 @@ void main() {
   late LocalVaultStorage storage;
 
   setUp(() async {
-    dir = await Directory.systemTemp.createTemp('tylog_vault_lock_');
+    dir = await Directory.systemTemp.createTemp('anthorum_vault_lock_');
     storage = LocalVaultStorage(dir);
   });
 

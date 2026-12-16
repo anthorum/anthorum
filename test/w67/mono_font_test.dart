@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 void main() {
   testWidgets('inline code and fences use a monospace fallback list (W67.C-11)', (
     tester,
   ) async {
-    final c = TyLogEditingController(
+    final c = AnthorumEditingController(
       source: 'Use `mono` here\n\n```\nfence line\n```\n',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),

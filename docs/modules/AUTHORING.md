@@ -3,7 +3,7 @@
 A practical guide for building a `.tylogpack` (a data-only zip; nothing in a
 pack executes). Based on `PACK-SPEC.md`, `manifest.schema.json`, the example
 pack [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt), and
-`packages/tylog_core/lib/src/module_pack.dart`. Which kind of extension to
+`packages/anthorum_core/lib/src/module_pack.dart`. Which kind of extension to
 write (data pack, pack + built-in, pack + worker): [README.md](README.md).
 
 ## What a pack is
@@ -93,7 +93,7 @@ Run it, then validate:
 
 ```bash
 python3 build.py
-dart run packages/tylog_core/bin/tylog.dart pack-validate dist/demo-0001.tylogpack
+dart run packages/anthorum_core/bin/anthorum.dart pack-validate dist/demo-0001.tylogpack
 ```
 
 Install it in Anthorum: Settings > Modules > Install from file.
@@ -240,7 +240,7 @@ imported Obsidian class folder. Write a spec file with `id`, `name`, `unit`,
 `import_source_path` contains one of the markers.
 
 ```bash
-dart run packages/tylog_core/bin/tylog.dart pack-build --vault V --spec S --out P [--dry-run]
+dart run packages/anthorum_core/bin/anthorum.dart pack-build --vault V --spec S --out P [--dry-run]
 ```
 
 `--dry-run` prints the counts, the note paths and the external links and writes
@@ -253,7 +253,7 @@ backup. Then run `pack-validate` on the result.
 ## Validating
 
 ```bash
-dart run packages/tylog_core/bin/tylog.dart pack-validate x.tylogpack
+dart run packages/anthorum_core/bin/anthorum.dart pack-validate x.tylogpack
 ```
 
 ## Install, upgrade, uninstall, reschedule

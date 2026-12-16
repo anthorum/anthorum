@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 /// Node ids in a repo map graph: an area, a group of collapsed areas, a file.
 const repoGraphArea = 'area:';

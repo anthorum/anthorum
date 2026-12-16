@@ -17,7 +17,7 @@ tasks=("$@"); [ ${#tasks[@]} -eq 0 ] && tasks=($(ls "$PLAN/tasks"))
 
 if [ ! -d "$WT" ]; then
   git -C "$REPO" worktree add -b "$BRANCH" "$WT" HEAD || exit 1
-  (cd "$WT" && flutter pub get >/dev/null && cd packages/tylog_core && dart pub get >/dev/null)
+  (cd "$WT" && flutter pub get >/dev/null && cd packages/anthorum_core && dart pub get >/dev/null)
 fi
 
 studio_ok=false

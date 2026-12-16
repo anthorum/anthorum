@@ -291,12 +291,12 @@ mod tests {
     use tokenizers::tokenizer::{Tokenizer, TruncationParams};
 
     /// Token-ID parity with `tokenizers::Tokenizer` on the real vocabulary.
-    /// Set TYLOG_TOKENIZER_JSON (and optionally TYLOG_TOKENIZER_CASES, a JSON
+    /// Set ANTHORUM_TOKENIZER_JSON (and optionally ANTHORUM_TOKENIZER_CASES, a JSON
     /// array of strings); skipped otherwise because the file is not in Git.
     #[test]
     fn matches_reference_tokenizer() {
-        let Ok(path) = std::env::var("TYLOG_TOKENIZER_JSON") else {
-            eprintln!("skipped: TYLOG_TOKENIZER_JSON not set");
+        let Ok(path) = std::env::var("ANTHORUM_TOKENIZER_JSON") else {
+            eprintln!("skipped: ANTHORUM_TOKENIZER_JSON not set");
             return;
         };
         let mut reference = Tokenizer::from_file(&path).unwrap();
@@ -321,7 +321,7 @@ mod tests {
             "Palavras portuguesas: ação, coração, pão ".repeat(60),
             "#strong[bold] = Heading\n- [ ] task @2026-09-27 #tag".into(),
         ];
-        if let Ok(extra) = std::env::var("TYLOG_TOKENIZER_CASES") {
+        if let Ok(extra) = std::env::var("ANTHORUM_TOKENIZER_CASES") {
             let text = std::fs::read_to_string(extra).unwrap();
             cases.extend(serde_json::from_str::<Vec<String>>(&text).unwrap());
         }

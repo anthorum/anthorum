@@ -7,7 +7,7 @@ core builds deterministic indexes in the mobile app and repository CLI.
 ```mermaid
 flowchart TD
   V["TyLog v5 vault (.typ files)"] --> P["TyLog Typst package 0.1.0"]
-  V --> C["tylog_core"]
+  V --> C["anthorum_core"]
   P --> M["Format v1 metadata"]
   M --> I["TypstInspector"]
   I --> F["FlutterTypstInspector"]
@@ -58,7 +58,7 @@ depend on `@preview` or network access.
 
 ### Flutter-independent core
 
-[`packages/tylog_core`](../packages/tylog_core) contains models, storage,
+[`packages/anthorum_core`](../packages/anthorum_core) contains models, storage,
 metadata decoding, fallback source parsing, link resolution, deterministic
 index and search construction, validation, reports, and pure graph and
 Voronoi-treemap layout building. It imports neither Flutter nor `typst_flutter`.
@@ -67,7 +67,7 @@ Voronoi-treemap layout building. It imports neither Flutter nor `typst_flutter`.
 delete, directory creation, and hash operations. Platform file picking,
 materialization, and external opening stay in the Flutter app; import
 *conversion* (Markdown, Logseq, Obsidian → Typst) lives in the Rust crate
-`tylog_import_core`, bridged into the app through `typst_flutter`
+`anthorum_import_core`, bridged into the app through `typst_flutter`
 (`convertMarkdown`, `convertVaultNote`), while the app drives the walking,
 writing, and asset copying through `VaultStorage`.
 
@@ -95,30 +95,30 @@ layer is involved.
 The first CLI is intentionally repository-local. Run it from the core package:
 
 ```sh
-cd packages/tylog_core
-dart run bin/tylog.dart mcp <vault>
-dart run bin/tylog.dart init [vault=.]
-dart run bin/tylog.dart import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]
-dart run bin/tylog.dart index [vault=.] [--force]
-dart run bin/tylog.dart cluster <vault>
-dart run bin/tylog.dart doctor [vault=.]
-dart run bin/tylog.dart vault-health <vault>
-dart run bin/tylog.dart dedupe <vault> [--apply]
-dart run bin/tylog.dart migrate-mentions <vault> [--apply]
-dart run bin/tylog.dart repair-merges <vault> [--apply] [--only PATH]
-dart run bin/tylog.dart export <file.typ> [output.pdf]
-dart run bin/tylog.dart show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
-dart run bin/tylog.dart lsp [--stdio] [--syntax-only]
-dart run bin/tylog.dart preview <file.typ> [--port N] [--no-open]
-dart run bin/tylog.dart pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
-dart run bin/tylog.dart pack-validate <file.tylogpack>
-dart run bin/tylog.dart eval-links --vault <dir> --gold <file.jsonl> [--ontology]
-dart run bin/tylog.dart eval-links --vault <dir> --sample N --out <file.jsonl>
-dart run bin/tylog.dart export-domain --vault <dir> --id <domain|core> --out <dir> [--class <kind>]
-dart run bin/tylog.dart slm-readiness --vault <dir>
+cd packages/anthorum_core
+dart run bin/anthorum.dart mcp <vault>
+dart run bin/anthorum.dart init [vault=.]
+dart run bin/anthorum.dart import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]
+dart run bin/anthorum.dart index [vault=.] [--force]
+dart run bin/anthorum.dart cluster <vault>
+dart run bin/anthorum.dart doctor [vault=.]
+dart run bin/anthorum.dart vault-health <vault>
+dart run bin/anthorum.dart dedupe <vault> [--apply]
+dart run bin/anthorum.dart migrate-mentions <vault> [--apply]
+dart run bin/anthorum.dart repair-merges <vault> [--apply] [--only PATH]
+dart run bin/anthorum.dart export <file.typ> [output.pdf]
+dart run bin/anthorum.dart show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
+dart run bin/anthorum.dart lsp [--stdio] [--syntax-only]
+dart run bin/anthorum.dart preview <file.typ> [--port N] [--no-open]
+dart run bin/anthorum.dart pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
+dart run bin/anthorum.dart pack-validate <file.tylogpack>
+dart run bin/anthorum.dart eval-links --vault <dir> --gold <file.jsonl> [--ontology]
+dart run bin/anthorum.dart eval-links --vault <dir> --sample N --out <file.jsonl>
+dart run bin/anthorum.dart export-domain --vault <dir> --id <domain|core> --out <dir> [--class <kind>]
+dart run bin/anthorum.dart slm-readiness --vault <dir>
 ```
 
-`bin/tylog.dart --help` prints the authoritative list (`_usage`). It and
+`bin/anthorum.dart --help` prints the authoritative list (`_usage`). It and
 `init` also point to the [tylog Typst package](https://typst.app/universe/package/tylog):
 vault notes keep importing the vendored facade (offline compile, vault
 theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
@@ -140,7 +140,7 @@ theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
   piped or with `NO_COLOR`; page with `... --color | less -R`.
 - `lsp` is a language server for editors (stdio): go to the linked note,
   backlinks, hover, broken-link warnings, `[[` completion, outline. With
-  `anthorum-engine` (packages/tylog_engine) installed beside it, also Typst
+  `anthorum-engine` (packages/anthorum_engine) installed beside it, also Typst
   compile errors, completion, hover and definitions; setup per editor in [editors.md](editors.md).
 - `preview` shows a Typst file live in the browser (needs `anthorum-engine`);
   a click on a page prints `path:line:column` ([editors.md](editors.md)).
@@ -161,7 +161,7 @@ make test-core
 make test-typst
 flutter analyze
 flutter test
-cargo test --manifest-path packages/tylog_import_core/Cargo.toml
+cargo test --manifest-path packages/anthorum_import_core/Cargo.toml
 flutter test integration_test/pkms_native_test.dart -d macos
 flutter build apk --release
 flutter build macos --release
@@ -177,5 +177,5 @@ Private SQLite projections, annotations, and durable revision envelopes already 
 Package registry support in the embedded runtime, app relocation,
 filesystem watchers, servers, plugins, and other P2 platform work are
 deliberately deferred. (A scoped Rust core does ship today:
-`tylog_import_core` handles import conversion behind the `typst_flutter`
-bridge; indexing and validation remain Dart in `tylog_core`.)
+`anthorum_import_core` handles import conversion behind the `typst_flutter`
+bridge; indexing and validation remain Dart in `anthorum_core`.)

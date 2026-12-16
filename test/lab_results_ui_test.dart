@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/lab_results.dart';
-import 'package:tylog/widgets/task_chip_strip.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/lab_results.dart';
+import 'package:anthorum/widgets/task_chip_strip.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
   const task = TaskRef(

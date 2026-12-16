@@ -7,12 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/whiteboard.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/temp_dir.dart';
-import '../../packages/tylog_core/test/diagram_samples.dart';
+import '../../packages/anthorum_core/test/diagram_samples.dart';
 
 final _out = Platform.environment['AUDIT_OUT'];
 
@@ -45,7 +45,7 @@ void main() {
           key: key,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: tyLogTheme(Brightness.light),
+            theme: anthorumTheme(Brightness.light),
             home: Whiteboard(
               board: board,
               storage: LocalVaultStorage(dir),

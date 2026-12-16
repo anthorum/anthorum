@@ -133,7 +133,7 @@ class _GeneralPageState extends State<GeneralPage> {
         ),
       ),
       // Desktops only: start hidden in the tray / menu bar at login, so
-      // sync and AI processing run without opening TyLog.
+      // sync and AI processing run without opening Anthorum.
       if (_loginStart != null)
         SwitchListTile(
           key: const ValueKey('general-start-at-login'),

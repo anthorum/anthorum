@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/audio/processing_policy.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/audio/processing_policy.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -12,7 +12,7 @@ void main() {
   late LocalVaultStorage storage;
 
   setUp(() async {
-    dir = await Directory.systemTemp.createTemp('tylog_policy_');
+    dir = await Directory.systemTemp.createTemp('anthorum_policy_');
     storage = LocalVaultStorage(dir);
     addTearDown(() => deleteTempDir(dir));
   });

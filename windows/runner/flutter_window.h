@@ -33,7 +33,7 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
-  // Notification-area (tray) icon: closing the window hides it and TyLog
+  // Notification-area (tray) icon: closing the window hides it and Anthorum
   // keeps syncing and processing in the background, as on macOS.
   bool AddTrayIcon();
   void RemoveTrayIcon();

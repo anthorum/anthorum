@@ -1,0 +1,18 @@
+name: anthorum_core
+description: Flutter-independent TyLog format, vault, indexing, and CLI core.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  archive: ^4.0.9
+  crypto: ^3.0.7
+  cryptography: ^2.9.0
+  pointycastle: ^4.0.0
+  unorm_dart: ^0.3.2
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

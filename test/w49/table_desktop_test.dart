@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/table/table_entry.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/table/table_entry.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_core/table.dart';
 
 Future<void> _open(
   WidgetTester tester,
@@ -65,7 +65,7 @@ void main() {
     testWidgets('note table opens in the expected layout ($desktop)', (
       tester,
     ) async {
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '#table(columns: 2, [*Name*], [*Qty*], [apples], [3])',
         onSourceChanged: (_) {},
         onError: (_) {},

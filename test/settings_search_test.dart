@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/settings/ai_page.dart';
-import 'package:tylog/widgets/settings/extensions_page.dart';
-import 'package:tylog/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/settings/ai_page.dart';
+import 'package:anthorum/widgets/settings/extensions_page.dart';
+import 'package:anthorum/widgets/settings_sheet.dart';
 
 SettingsSheet settings() => SettingsSheet(
   vaultPath: '/vault',

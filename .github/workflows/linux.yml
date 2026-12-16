@@ -3,7 +3,7 @@ name: Linux
 # The Linux AppImage, reused by release.yml. Also runs on its own for a change
 # under linux/ (or by hand), so a test build reaches the lab node as a workflow
 # artifact without a release. That run also builds a stock `flutter create`
-# app on the same Flutter, to tell a Flutter bug from a TyLog one.
+# app on the same Flutter, to tell a Flutter bug from a Anthorum one.
 on:
   push:
     branches: ['**']
@@ -55,7 +55,7 @@ jobs:
           restore-keys: native-linux-jammy-
       # Android is not needed for a Linux bundle, and cargo-ndk plus four ABIs is
       # the slowest part of the script.
-      - run: TYLOG_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
+      - run: ANTHORUM_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
       - run: ./tool/assert_source_built.sh linux
       - run: flutter build linux --release
       - name: Check the bundle runs on glibc 2.35
@@ -75,8 +75,8 @@ jobs:
           # AppImage (AppImageLauncher, appimaged) register this type.
           mkdir -p AppDir/usr/share/mime/packages
           printf '<?xml version="1.0"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n  <mime-type type="application/x-tylogshare">\n    <comment>Anthorum share</comment>\n    <glob pattern="*.tylogshare"/>\n  </mime-type>\n</mime-info>\n' > AppDir/usr/share/mime/packages/org.anthorum.app.xml
-          cp linux/runner/resources/tylog.png AppDir/org.anthorum.app.png
-          cp linux/runner/resources/tylog.png AppDir/usr/share/icons/hicolor/256x256/apps/org.anthorum.app.png
+          cp linux/runner/resources/anthorum.png AppDir/org.anthorum.app.png
+          cp linux/runner/resources/anthorum.png AppDir/usr/share/icons/hicolor/256x256/apps/org.anthorum.app.png
           ln -s org.anthorum.app.png AppDir/.DirIcon
           curl -fL --retry 5 --retry-all-errors -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
@@ -85,19 +85,19 @@ jobs:
       # The command-line tool (MCP server, `anthorum show`, maintenance), as on macOS.
       - name: Build and package Linux x64 CLI
         run: |
-          mkdir -p tylog-cli
-          (cd packages/tylog_core && dart pub get && dart compile exe bin/tylog.dart -o ../../tylog-cli/anthorum)
-          # TyLog's own Typst engine for `anthorum lsp` (docs/editors.md).
-          cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
-          ./tool/assert_glibc.sh packages/tylog_engine/target/release/anthorum-engine 2.35
-          cp packages/tylog_engine/target/release/anthorum-engine tylog-cli/
-          cp -R typst tylog-cli/typst
-          cp -R skills tylog-cli/skills
-          tar czf anthorum-cli-linux-x64.tar.gz -C tylog-cli .
+          mkdir -p anthorum-cli
+          (cd packages/anthorum_core && dart pub get && dart compile exe bin/anthorum.dart -o ../../anthorum-cli/anthorum)
+          # Anthorum's own Typst engine for `anthorum lsp` (docs/editors.md).
+          cargo build --release --manifest-path packages/anthorum_engine/Cargo.toml
+          ./tool/assert_glibc.sh packages/anthorum_engine/target/release/anthorum-engine 2.35
+          cp packages/anthorum_engine/target/release/anthorum-engine anthorum-cli/
+          cp -R typst anthorum-cli/typst
+          cp -R skills anthorum-cli/skills
+          tar czf anthorum-cli-linux-x64.tar.gz -C anthorum-cli .
           sha256sum anthorum-cli-linux-x64.tar.gz > anthorum-cli-linux-x64.tar.gz.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: tylog-linux
+          name: anthorum-linux
           path: |
             Anthorum-x86_64.AppImage
             Anthorum-linux-x64.tar.gz

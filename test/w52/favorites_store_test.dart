@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/favorites.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/favorites.dart';
+import 'package:anthorum/vault_storage.dart';
 import '../support/temp_dir.dart';
 
 void main() {
   test('load on a vault without favorites file returns empty list', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_favorites_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_favorites_');
     addTearDown(() => deleteTempDir(dir));
 
     final store = FavoritesStore(LocalVaultStorage(dir));
@@ -17,7 +17,7 @@ void main() {
   });
 
   test('save deduplicates ids and load returns saved ids', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_favorites_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_favorites_');
     addTearDown(() => deleteTempDir(dir));
 
     final store = FavoritesStore(LocalVaultStorage(dir));
@@ -32,7 +32,7 @@ void main() {
   });
 
   test('corrupt favorites JSON throws', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_favorites_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_favorites_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/_system').create();
     await File('${dir.path}/_system/favorites.json').writeAsString('{ invalid');
@@ -44,7 +44,7 @@ void main() {
   });
 
   test('unsupported favorites schema throws', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_favorites_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_favorites_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/_system').create();
     await File('${dir.path}/_system/favorites.json').writeAsString(
@@ -69,7 +69,7 @@ void main() {
   });
 
   test('stored toggle adds newest id and persists it', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_favorites_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_favorites_');
     addTearDown(() => deleteTempDir(dir));
     final store = FavoritesStore(LocalVaultStorage(dir));
     await store.save(['a', 'b']);
@@ -87,7 +87,7 @@ void main() {
   });
 
   test('stored toggle removes an existing id', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_favorites_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_favorites_');
     addTearDown(() => deleteTempDir(dir));
     final store = FavoritesStore(LocalVaultStorage(dir));
     await store.save(['a', 'b']);
@@ -97,7 +97,7 @@ void main() {
   });
 
   test('stored toggle leaves corrupt file bytes unchanged', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_favorites_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_favorites_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/_system').create();
     final file = File('${dir.path}/_system/favorites.json');

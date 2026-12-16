@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/ds/library_toolbar.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/ds/library_toolbar.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -13,7 +13,7 @@ void main() {
     Brightness brightness = Brightness.light,
   }) async {
     await tester.pumpWidget(MaterialApp(
-      theme: tyLogTheme(brightness),
+      theme: anthorumTheme(brightness),
       home: Scaffold(body: Column(children: children)),
     ));
     await tester.pumpAndSettle();
@@ -58,7 +58,7 @@ void main() {
 
   testWidgets('matches a top-positioned modal sheet as overlay text', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      theme: tyLogTheme(Brightness.light),
+      theme: anthorumTheme(Brightness.light),
       home: Scaffold(
         body: Builder(builder: (context) => Column(
           children: [
@@ -90,7 +90,7 @@ void main() {
 
   testWidgets('finds SnackBar and dialog text as overlay text', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      theme: tyLogTheme(Brightness.light),
+      theme: anthorumTheme(Brightness.light),
       home: Builder(builder: (context) => Scaffold(
         body: const Text('Page'),
         floatingActionButton: FloatingActionButton(
@@ -110,7 +110,7 @@ void main() {
     );
 
     await tester.pumpWidget(MaterialApp(
-      theme: tyLogTheme(Brightness.light),
+      theme: anthorumTheme(Brightness.light),
       home: Builder(builder: (context) => Scaffold(
         body: TextButton(
           onPressed: () => showDialog<void>(
@@ -132,7 +132,7 @@ void main() {
 
   testWidgets('a record side panel text is overlay text, not body text', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      theme: tyLogTheme(Brightness.light),
+      theme: anthorumTheme(Brightness.light),
       home: Scaffold(
         body: Column(children: const [
           Text('Shared'),
@@ -256,7 +256,7 @@ void main() {
     );
 
     await pumpTexts(tester, [
-      Builder(builder: (context) => Text('Header', style: TextStyle(color: tyLogColorScheme(Brightness.dark).onSurfaceVariant))),
+      Builder(builder: (context) => Text('Header', style: TextStyle(color: anthorumColorScheme(Brightness.dark).onSurfaceVariant))),
     ], brightness: Brightness.dark);
     expect(
       compareScreen(tester, digest(const [FrameText('Header', color: 'onSurfaceVariant')]), brightness: Brightness.dark).ok,

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog_core/values.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/values.dart';
 
 enum ReviewQueueType {
   mentions('Enrich mentions'),

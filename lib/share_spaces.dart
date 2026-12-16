@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'p2p/live_share.dart';
 import 'vault_registry.dart';
@@ -19,7 +19,7 @@ bool mightBeShareFile(String name, String? mime) =>
       'application/x-zip-compressed',
     }.contains(mime);
 
-/// Whether a file handed to TyLog (shared to it or opened with it) is a
+/// Whether a file handed to Anthorum (shared to it or opened with it) is a
 /// share package: by its name, as an age file, or by its manifest, since
 /// messengers rename files.
 bool looksLikeShareFile(String name, Uint8List bytes) {

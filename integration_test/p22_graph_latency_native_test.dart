@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/graph.dart';
+import 'package:anthorum/graph.dart';
 
 int _p95(List<int> values) {
   final sorted = [...values]..sort();

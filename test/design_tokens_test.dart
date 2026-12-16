@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/task_clock.dart';
-import 'package:tylog/models.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/task_clock.dart';
+import 'package:anthorum/models.dart';
 
 /// Guards the design-token layer introduced in `lib/widgets/constants.dart`.
 ///
@@ -156,8 +156,8 @@ void main() {
       late ThemeData theme;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
-          darkTheme: tyLogTheme(Brightness.dark),
+          theme: anthorumTheme(Brightness.light),
+          darkTheme: anthorumTheme(Brightness.dark),
           themeMode: brightness == Brightness.light
               ? ThemeMode.light
               : ThemeMode.dark,
@@ -206,7 +206,7 @@ void main() {
       ),
       isEmpty,
       reason:
-          'use tyLogColorScheme(brightness) instead of re-seeding a scheme; '
+          'use anthorumColorScheme(brightness) instead of re-seeding a scheme; '
           'the seed belongs to lib/widgets/constants.dart alone',
     );
   });

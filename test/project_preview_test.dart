@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/thesis/project_preview.dart';
+import 'package:anthorum/thesis/project_preview.dart';
 
 import 'fixtures/typst_project.dart';
 

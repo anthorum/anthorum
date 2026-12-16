@@ -1,13 +1,13 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 void main() {
   test(
     'annotations remain attached to a source version and sort by offset',
     () async {
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       await database
           .into(database.sources)

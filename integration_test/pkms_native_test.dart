@@ -3,18 +3,18 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog_core/cli_typst_inspector.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/report.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/tylog_assets.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum_core/cli_typst_inspector.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/report.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/anthorum_assets.dart';
+import 'package:anthorum/vault.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('native v5 metadata query and report PDF export', (_) async {
-    final root = await Directory.systemTemp.createTemp('tylog_export_');
+    final root = await Directory.systemTemp.createTemp('anthorum_export_');
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
     await vault.ensureCreated();
@@ -35,7 +35,7 @@ void main() {
       final input = TypstDocumentInput(
         path: 'projects/Root.typ',
         source: source,
-        files: (await TylogAssets.load()).compilerFiles,
+        files: (await AnthorumAssets.load()).compilerFiles,
       );
       final embeddedRecords = await inspector.inspect(input);
       final cliRecords = await CliTypstInspector(root).inspect(input);
@@ -44,7 +44,7 @@ void main() {
         _normalizedMetadata(cliRecords),
       );
 
-      final metadata = decodeTylogMetadataRecords(embeddedRecords);
+      final metadata = decodeAnthorumMetadataRecords(embeddedRecords);
       expect(metadata.note?['id'], 'root');
       expect(metadata.note?['kind'], 'project');
       expect(metadata.links, ['child']);

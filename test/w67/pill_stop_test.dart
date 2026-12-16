@@ -8,9 +8,9 @@ import 'package:flutter_local_notifications_platform_interface/flutter_local_not
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 Future<void> _emptyStartup() async {}
 

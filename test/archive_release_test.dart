@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
+import 'package:anthorum/nextcloud_sync.dart';
 import 'support/temp_dir.dart';
 
 void main() {

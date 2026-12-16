@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/vault.dart';
 
 void main() {
   test('failed remote conflict download removes its system temp file', () async {

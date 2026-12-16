@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/relation_picker.dart';
-import 'package:tylog/widgets/ds/ds.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/table/relation_picker.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 NoteRef _note(
   String id,
@@ -58,7 +58,7 @@ Future<void> _openPicker(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     MaterialApp(
-      theme: tyLogTheme(Brightness.light),
+      theme: anthorumTheme(Brightness.light),
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(

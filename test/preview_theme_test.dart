@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/settings_sheet.dart';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/report.dart' show withPaper;
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog_core/src/vault.dart'
+import 'package:anthorum/report.dart' show withPaper;
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum_core/src/vault.dart'
     show legacyManagedTheme, legacyManagedThemeV2, legacyManagedThemeV2a;
 import 'support/temp_dir.dart';
 

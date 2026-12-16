@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/table/table_entry.dart';
-import 'package:tylog/table/database_screen.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/table/table_entry.dart';
+import 'package:anthorum/table/database_screen.dart';
 
 const _source =
     '#table(columns: 2, [*Name*], [*Qty*], [apples], [3])\n\n'
     'see #tylog.ref-note("x")[X] here';
 
-TyLogEditingController _controller([String source = _source]) =>
-    TyLogEditingController(
+AnthorumEditingController _controller([String source = _source]) =>
+    AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -18,7 +18,7 @@ TyLogEditingController _controller([String source = _source]) =>
 
 Future<bool?> _tap(
   WidgetTester tester,
-  TyLogEditingController controller,
+  AnthorumEditingController controller,
   String id,
 ) async {
   bool? opened;

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/atlas_views.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/atlas_views.dart';
+import 'package:anthorum_core/storage.dart';
 
 class _MemStorage extends Fake implements VaultStorage {
   final files = <String, String>{};

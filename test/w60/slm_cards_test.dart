@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/review_queue.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/review_queue.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 class _MemoryStorage extends VaultStorage {
   final Map<String, Uint8List> _files = {};

@@ -5,14 +5,14 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/database/revision_publisher.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/database/revision_publisher.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/workspace_controller.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -32,7 +32,7 @@ void main() {
         );
         addTearDown(() => deleteTempDir(directory));
         final storage = _CountingStorage(directory, omitListMetadata);
-        final database = TyLogDatabase(NativeDatabase.memory());
+        final database = AnthorumDatabase(NativeDatabase.memory());
         addTearDown(database.close);
         final controller = WorkspaceController(
           taskScheduler: TaskScheduler(),
@@ -214,7 +214,7 @@ void main() {
     final directory = await Directory.systemTemp.createTemp('desktop-rev-');
     addTearDown(() => deleteTempDir(directory));
     final storage = _CountingStorage(directory, false);
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),

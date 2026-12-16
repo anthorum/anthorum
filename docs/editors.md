@@ -31,14 +31,14 @@ the same server also does the Typst language:
 
 The engine is a small Rust program on the official Typst crates (Typst
 0.15); it reads packages from the local cache and downloads `@preview`
-ones on first use. `anthorum lsp` finds it through `TYLOG_ENGINE`, then next to
+ones on first use. `anthorum lsp` finds it through `ANTHORUM_ENGINE`, then next to
 the `anthorum` executable, then on the `PATH`; without it the vault features
 still work. The CLI downloads (macOS arm64, Linux x64, Windows x64) ship
 it next to `anthorum`; keep the two files together. To build it yourself:
 
 ```sh
-cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
-cp packages/tylog_engine/target/release/anthorum-engine "$(dirname "$(command -v anthorum)")/"
+cargo build --release --manifest-path packages/anthorum_engine/Cargo.toml
+cp packages/anthorum_engine/target/release/anthorum-engine "$(dirname "$(command -v anthorum)")/"
 ```
 
 Why we build our own and what comes next:
@@ -55,29 +55,29 @@ and shows the error on top. Click a word on a page and the terminal prints
 its place in the source (`path:line:column`). `--port N` picks the port,
 `--no-open` only prints the address.
 
-From the editor, run the `tylog.preview` command: the preview follows what
+From the editor, run the `anthorum.preview` command: the preview follows what
 you type (no save needed) and a click on a page moves the editor's cursor to
 that place in the source.
 
 - Helix: `:lsp-workspace-command tylog.preview`
-- Neovim: `:lua vim.lsp.buf.execute_command({ command = 'tylog.preview', arguments = { vim.uri_from_bufnr(0) } })`
-- Emacs (lsp-mode): `M-x lsp-execute-command` and pick `tylog.preview`
+- Neovim: `:lua vim.lsp.buf.execute_command({ command = 'anthorum.preview', arguments = { vim.uri_from_bufnr(0) } })`
+- Emacs (lsp-mode): `M-x lsp-execute-command` and pick `anthorum.preview`
 
 Both need `anthorum-engine`.
 
 ## Commands
 
-Run them the same way as `tylog.preview` (Helix `:lsp-workspace-command`,
+Run them the same way as `anthorum.preview` (Helix `:lsp-workspace-command`,
 Neovim `vim.lsp.buf.execute_command`, Emacs `lsp-execute-command`). They have
 the same names as the app's short commands.
 
 | Command | Arguments | What it does |
 |---|---|---|
-| `tylog.today` | none | Opens today's daily page (`daily/YYYY/MM/YYYY-MM-DD.typ`), starting it when it is new. |
-| `tylog.newNote` | title (optional) | Starts a note in `notes/` with a new id and opens it. |
-| `tylog.heal` | file URI (optional) | Applies every sure fix for the file's dead links at once; the editor makes the change, so you can undo it. |
-| `tylog.export` | file URI (optional) | Writes the PDF next to the file (needs `anthorum-engine`). |
-| `tylog.preview` | file URI (optional) | Live preview in the browser (above). |
+| `anthorum.today` | none | Opens today's daily page (`daily/YYYY/MM/YYYY-MM-DD.typ`), starting it when it is new. |
+| `anthorum.newNote` | title (optional) | Starts a note in `notes/` with a new id and opens it. |
+| `anthorum.heal` | file URI (optional) | Applies every sure fix for the file's dead links at once; the editor makes the change, so you can undo it. |
+| `anthorum.export` | file URI (optional) | Writes the PDF next to the file (needs `anthorum-engine`). |
+| `anthorum.preview` | file URI (optional) | Live preview in the browser (above). |
 
 Without a file argument a command uses the file you opened last. An existing
 page is never overwritten.

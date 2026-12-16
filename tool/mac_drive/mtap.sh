@@ -1,5 +1,5 @@
 #!/bin/bash
-# Drive an isolated TyLog Mac window: activate it, then a guarded HID click.
+# Drive an isolated Anthorum Mac window: activate it, then a guarded HID click.
 # usage: tool/mac_drive/mtap.sh <pid> <x> <y> [shot.png] [wait-seconds] [holdMs|r]
 # x y are window points (= pixels/2 of a `screencapture -o -l<wid>` shot).
 # hclick refuses when the window is off screen or another window covers the

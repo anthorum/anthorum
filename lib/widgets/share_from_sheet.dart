@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show queryNeedles, containsAnyNeedle;
-import 'package:tylog_core/values.dart';
+import 'package:anthorum_core/values.dart';
 
 import '../models.dart';
 import 'constants.dart';

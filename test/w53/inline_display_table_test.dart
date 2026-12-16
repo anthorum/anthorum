@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 const _ptSource = '''intro
 
@@ -13,17 +13,17 @@ end''';
 
 const _plainSource = '#table(columns: 2, [*Name*], [*Qty*], [apples], [3])';
 
-TyLogEditingController _controller(
+AnthorumEditingController _controller(
   String source, {
   void Function(String)? onProtectedTap,
-}) => TyLogEditingController(
+}) => AnthorumEditingController(
   source: source,
   onSourceChanged: (_) {},
   onError: (_) {},
   onProtectedTap: onProtectedTap ?? (_) {},
 );
 
-String _tableId(TyLogEditingController controller) => controller.document.blocks
+String _tableId(AnthorumEditingController controller) => controller.document.blocks
     .firstWhere(
       (block) =>
           block.isProtected &&
@@ -33,11 +33,11 @@ String _tableId(TyLogEditingController controller) => controller.document.blocks
 
 Future<void> _pumpEditor(
   WidgetTester tester,
-  TyLogEditingController controller,
+  AnthorumEditingController controller,
 ) => tester.pumpWidget(
   MaterialApp(
     home: Scaffold(
-      body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+      body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
     ),
   ),
 );

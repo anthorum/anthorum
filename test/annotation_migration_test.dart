@@ -1,9 +1,9 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/pdf/annotation_migration.dart';
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/pdf/annotation_migration.dart';
+import 'package:anthorum_core/scanner.dart';
 
 void main() {
   AnnotationData annotation({

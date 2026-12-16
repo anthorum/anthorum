@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/retrieval/graph_svg.dart';
+import 'package:anthorum/retrieval/graph_svg.dart';
 
 void main() {
   test('SVG graph export is deterministic and escapes labels', () {

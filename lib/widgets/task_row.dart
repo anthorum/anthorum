@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart' show isOpenLoan;
+import 'package:anthorum_core/anthorum_core.dart' show isOpenLoan;
 import '../models.dart';
 import 'task_chip_strip.dart';
 import 'task_fields.dart';

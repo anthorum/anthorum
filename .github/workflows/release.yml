@@ -72,8 +72,8 @@ jobs:
           for v in KEYSTORE_BASE64 KEY_ALIAS KEY_PASSWORD STORE_PASSWORD; do
             if [ -z "${!v}" ]; then echo "::error::Missing signing secret $v"; exit 1; fi
           done
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/tylog-release.jks
-          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=tylog-release.jks\n' \
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/anthorum-release.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=anthorum-release.jks\n' \
             "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
       - run: ./tool/prefetch_pdfium.sh android arm64
       - run: flutter build apk --release --target-platform android-arm64
@@ -85,7 +85,7 @@ jobs:
       - run: sha256sum anthorum-android.apk | awk '{print $1}' > anthorum-android.apk.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: tylog-android
+          name: anthorum-android
           path: |
             anthorum-android.apk
             anthorum-android.apk.sha256
@@ -133,7 +133,7 @@ jobs:
           targets: x86_64-pc-windows-msvc
       - name: Build Windows native library
         shell: bash
-        run: TYLOG_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
+        run: ANTHORUM_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
       - name: Refuse to ship a downloaded native library
         shell: bash
         run: ./tool/assert_source_built.sh windows
@@ -151,23 +151,23 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath dist/payload.zip
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*(\S+)').Matches[0].Groups[1].Value
-          python tool/windows_launcher/pack.py tool/windows_launcher/target/release/tylog-windows-launcher.exe dist/payload.zip $version dist/Anthorum-windows.exe
+          python tool/windows_launcher/pack.py tool/windows_launcher/target/release/anthorum-windows-launcher.exe dist/payload.zip $version dist/Anthorum-windows.exe
       # The command-line tool (MCP server, `anthorum show`, maintenance), as on macOS.
       - name: Build and package Windows x64 CLI
         shell: bash
         run: |
-          mkdir -p tylog-cli
-          (cd packages/tylog_core && dart pub get && dart compile exe bin/tylog.dart -o ../../tylog-cli/anthorum.exe)
-          # TyLog's own Typst engine for `anthorum lsp` (docs/editors.md).
-          cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
-          cp packages/tylog_engine/target/release/anthorum-engine.exe tylog-cli/
-          cp -R typst tylog-cli/typst
-          cp -R skills tylog-cli/skills
-          (cd tylog-cli && 7z a -tzip ../dist/anthorum-cli-windows-x64.zip . > /dev/null)
+          mkdir -p anthorum-cli
+          (cd packages/anthorum_core && dart pub get && dart compile exe bin/anthorum.dart -o ../../anthorum-cli/anthorum.exe)
+          # Anthorum's own Typst engine for `anthorum lsp` (docs/editors.md).
+          cargo build --release --manifest-path packages/anthorum_engine/Cargo.toml
+          cp packages/anthorum_engine/target/release/anthorum-engine.exe anthorum-cli/
+          cp -R typst anthorum-cli/typst
+          cp -R skills anthorum-cli/skills
+          (cd anthorum-cli && 7z a -tzip ../dist/anthorum-cli-windows-x64.zip . > /dev/null)
           (cd dist && sha256sum anthorum-cli-windows-x64.zip > anthorum-cli-windows-x64.zip.sha256)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: tylog-windows
+          name: anthorum-windows
           path: |
             dist/Anthorum-windows.exe
             dist/Anthorum-windows.exe.sha256
@@ -202,7 +202,7 @@ jobs:
           path: packages/typst_flutter/.typst_flutter_prebuilt
           key: prebuilt-macos-${{ hashFiles('packages/typst_flutter/pubspec.yaml', 'packages/typst_flutter/rust/**') }}
       # Android is built by the android job on its own runner, so skip it here.
-      - run: TYLOG_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
+      - run: ANTHORUM_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
       - run: ./tool/assert_source_built.sh macos ios
       # typst_flutter's Package.swift links the .a via a relative -Xlinker
       # path that xcodebuild resolves against the repo parent on CI runners
@@ -233,16 +233,16 @@ jobs:
       - run: shasum -a 256 Anthorum-macos.zip | awk '{print $1}' > Anthorum-macos.zip.sha256
       - name: Build and package macOS arm64 CLI
         run: |
-          mkdir -p tylog-cli
-          cd packages/tylog_core
-          dart compile exe bin/tylog.dart -o ../../tylog-cli/anthorum
+          mkdir -p anthorum-cli
+          cd packages/anthorum_core
+          dart compile exe bin/anthorum.dart -o ../../anthorum-cli/anthorum
           cd ../..
-          # TyLog's own Typst engine for `anthorum lsp` (docs/editors.md).
-          cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
-          cp packages/tylog_engine/target/release/anthorum-engine tylog-cli/
-          cp -R typst tylog-cli/typst
-          cp -R skills tylog-cli/skills
-          tar czf anthorum-cli-macos-arm64.tar.gz -C tylog-cli .
+          # Anthorum's own Typst engine for `anthorum lsp` (docs/editors.md).
+          cargo build --release --manifest-path packages/anthorum_engine/Cargo.toml
+          cp packages/anthorum_engine/target/release/anthorum-engine anthorum-cli/
+          cp -R typst anthorum-cli/typst
+          cp -R skills anthorum-cli/skills
+          tar czf anthorum-cli-macos-arm64.tar.gz -C anthorum-cli .
           shasum -a 256 anthorum-cli-macos-arm64.tar.gz > anthorum-cli-macos-arm64.tar.gz.sha256
       # Xcode 16.4 on purpose: Xcode 27 cannot deploy to iOS 15, and the owner's
       # iPad mini 4 stops at iPadOS 15.8.8 (docs/ios-legacy.md). The packaging
@@ -254,7 +254,7 @@ jobs:
       - run: python3 tool/package_ios_legacy.py build/ios/iphoneos/Runner.app Anthorum-ios15-unsigned.ipa
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: tylog-apple
+          name: anthorum-apple
           path: |
             Anthorum-macos.zip
             Anthorum-macos.zip.sha256

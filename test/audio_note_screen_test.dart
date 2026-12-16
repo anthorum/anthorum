@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/audio/audio_note_actions.dart';
-import 'package:tylog/widgets/audio_note_screen.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/audio/audio_note_actions.dart';
+import 'package:anthorum/widgets/audio_note_screen.dart';
 
 const _attachment =
     '#tylog.attachment("/assets/theatre.m4a", kind: "audio")[Theatre]\n';

@@ -1,21 +1,21 @@
 // ignore_for_file: avoid_print
-// W44.23: namespace migration on a vault copy; skipped unless TYLOG_W44_VAULT is set.
+// W44.23: namespace migration on a vault copy; skipped unless ANTHORUM_W44_VAULT is set.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/namespace_migration.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/namespace_migration.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 void main() {
-  final root = Platform.environment['TYLOG_W44_VAULT'];
+  final root = Platform.environment['ANTHORUM_W44_VAULT'];
 
   test(
     'namespace migration on a vault copy',
     () async {
       if (root!.contains('/Nextcloud/') &&
-          Platform.environment['TYLOG_W44_REAL'] != '1') {
+          Platform.environment['ANTHORUM_W44_REAL'] != '1') {
         fail('refusing to touch the real vault');
       }
 
@@ -62,14 +62,14 @@ void main() {
       print(
         'W44NS before underscore=$underscoreTitles updates=$updates creates=$creates skipped=${plan.skipped.length} thesisSkipped=$thesisSkipped',
       );
-      final show = int.parse(Platform.environment['TYLOG_W44_SHOW'] ?? '30');
+      final show = int.parse(Platform.environment['ANTHORUM_W44_SHOW'] ?? '30');
       for (final change in changes.take(show)) {
         print(
           'W44NS change ${change.existingId == null ? 'Create' : 'Update'} ${change.fullPath} -> ${change.newTitle} parent=${change.parentPath}',
         );
       }
 
-      if (Platform.environment['TYLOG_W44_APPLY'] == '1') {
+      if (Platform.environment['ANTHORUM_W44_APPLY'] == '1') {
         final affectedPaths = <String>{};
         for (final change in changes) {
           final existingId = change.existingId;

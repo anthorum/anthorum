@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:typst_flutter/typst_flutter.dart' as p2p;
-import 'package:tylog/widgets/settings/p2p_snapshot.dart';
+import 'package:anthorum/widgets/settings/p2p_snapshot.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

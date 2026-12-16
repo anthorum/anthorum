@@ -2,9 +2,9 @@
 // Found on the A24: `[Two boxes, *urgent*]` became `[Two boxes, \*urgent\*]`
 // after an edit in another row.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/table/note_table_source.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/table/note_table_source.dart';
+import 'package:anthorum_core/table.dart';
 
 import '../w48/typst_compile.dart';
 
@@ -17,10 +17,10 @@ const _table = r'''#table(
   [Price], [Otto], [costs 5 \* 2, see #link("https://example.org")[site]],
 )''';
 
-Future<(TyLogEditingController, NoteTableSource, String)> _load(
+Future<(AnthorumEditingController, NoteTableSource, String)> _load(
   String text,
 ) async {
-  final controller = TyLogEditingController(
+  final controller = AnthorumEditingController(
     source: text,
     onSourceChanged: (_) {},
     onError: (_) {},

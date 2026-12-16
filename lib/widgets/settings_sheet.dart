@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/tylog_core.dart' show InstalledModule;
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/anthorum_core.dart' show InstalledModule;
 
 import 'package:material_ui/material_ui.dart';
 import '../battery_mode.dart';
@@ -144,7 +144,7 @@ class SettingsSheet extends StatefulWidget {
   /// the Android release build). Null hides the tile.
   final VoidCallback? onCheckForUpdates;
 
-  /// Android: whether TyLog checks for a new release about once a day.
+  /// Android: whether Anthorum checks for a new release about once a day.
   final bool autoUpdate;
 
   /// Turns the daily check on or off; null hides the switch.

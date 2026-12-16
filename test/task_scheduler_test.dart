@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/controlled_editor.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/controlled_editor.dart';
 
 void main() {
   test('task reminders handle one-off and recurring tasks', () {

@@ -6,21 +6,21 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/portable_snapshot.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/portable_snapshot.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum_core/storage.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory directory;
-  late TyLogDatabase database;
+  late AnthorumDatabase database;
   late LocalVaultStorage storage;
 
   setUp(() async {
-    directory = await Directory.systemTemp.createTemp('tylog_snapshot_');
-    database = TyLogDatabase(NativeDatabase.memory());
+    directory = await Directory.systemTemp.createTemp('anthorum_snapshot_');
+    database = AnthorumDatabase(NativeDatabase.memory());
     storage = LocalVaultStorage(directory);
     await database
         .into(database.sources)

@@ -1,4 +1,4 @@
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/table.dart';
 
 /// The look of a file table as its version 1 sidecar stores it.
 DatabaseView viewFromSettings(TableSettings settings) =>

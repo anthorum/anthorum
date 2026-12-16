@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/desktop_updater.dart';
+import 'package:anthorum/desktop_updater.dart';
 
 void main() {
   const stableDigestUrl =

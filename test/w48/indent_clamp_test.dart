@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 import 'typst_compile.dart';
 
@@ -11,7 +11,7 @@ void main() {
   ) async {
     const expected = '- a\n  - b';
     final sources = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '- a\n- b',
       onSourceChanged: sources.add,
       onError: (error) => fail('$error'),
@@ -21,7 +21,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -62,7 +62,7 @@ void main() {
       ]) {
     testWidgets(scenario.name, (tester) async {
       final sources = <String>[];
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: scenario.source,
         onSourceChanged: sources.add,
         onError: (error) => fail('$error'),
@@ -72,7 +72,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
             ),

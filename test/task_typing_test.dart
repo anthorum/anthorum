@@ -4,31 +4,31 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/workspace_controller.dart';
-import 'package:tylog/task_scheduler.dart' show TaskScheduler;
-import 'package:tylog/task_scheduler.dart' show validateTaskRecurrences;
-import 'package:tylog/widgets/date_format.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum/task_scheduler.dart' show TaskScheduler;
+import 'package:anthorum/task_scheduler.dart' show validateTaskRecurrences;
+import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
   var serial = 0;
-  TyLogEditingController editor([String source = '']) => TyLogEditingController(
+  AnthorumEditingController editor([String source = '']) => AnthorumEditingController(
     source: source,
     onSourceChanged: (_) {},
     onError: (e) => fail('$e'),
     onProtectedTap: (_) {},
     nextTaskId: (_) async => 'new-${serial++}',
   );
-  void type(TyLogEditingController c, String text) {
+  void type(AnthorumEditingController c, String text) {
     c.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
   }
 
-  void check(TyLogEditingController c) {
+  void check(AnthorumEditingController c) {
     final source = c.document.toSource();
     expect(
       validateTaskRecurrences([
@@ -46,7 +46,7 @@ void main() {
       isEmpty,
     );
     expect(
-      TyLogDocument.parse(source).visibleText.trimRight(),
+      AnthorumDocument.parse(source).visibleText.trimRight(),
       c.text.trimRight(),
     );
     final dir = Directory('.dart_tool/task_typing_test')
@@ -79,7 +79,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(controller: c, onInsert: () async {}),
+            body: AnthorumRichEditor(controller: c, onInsert: () async {}),
           ),
         ),
       );
@@ -119,7 +119,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(controller: c, onInsert: () async {}),
+            body: AnthorumRichEditor(controller: c, onInsert: () async {}),
           ),
         ),
       );
@@ -163,7 +163,7 @@ void main() {
           () => workspace.vault!.storage.writeText('probe.typ', source),
         );
         workspace.replaceNote('probe.typ', source);
-        final c = TyLogEditingController(
+        final c = AnthorumEditingController(
           source: source,
           onSourceChanged: workspace.edit,
           onError: (e) => fail('$e'),
@@ -178,7 +178,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: TyLogRichEditor(controller: c, onInsert: () async {}),
+              body: AnthorumRichEditor(controller: c, onInsert: () async {}),
             ),
           ),
         );
@@ -235,7 +235,7 @@ void main() {
           await tester.pumpWidget(
             MaterialApp(
               home: Scaffold(
-                body: TyLogRichEditor(controller: c, onInsert: () async {}),
+                body: AnthorumRichEditor(controller: c, onInsert: () async {}),
               ),
             ),
           );
@@ -322,7 +322,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -420,7 +420,7 @@ void main() {
         MaterialApp(
           theme: ThemeData(fontFamily: 'A24Real'),
           home: Scaffold(
-            body: TyLogRichEditor(controller: c, onInsert: () async {}),
+            body: AnthorumRichEditor(controller: c, onInsert: () async {}),
           ),
         ),
       );
@@ -478,7 +478,7 @@ void main() {
         home: Scaffold(
           body: Padding(
             padding: const EdgeInsets.only(top: 200),
-            child: TyLogRichEditor(controller: c, onInsert: () async {}),
+            child: AnthorumRichEditor(controller: c, onInsert: () async {}),
           ),
         ),
       ),
@@ -535,7 +535,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -566,7 +566,7 @@ void main() {
               const SizedBox(height: 100),
               const Divider(),
               Expanded(
-                child: TyLogRichEditor(controller: c, onInsert: () async {}),
+                child: AnthorumRichEditor(controller: c, onInsert: () async {}),
               ),
             ],
           ),
@@ -635,7 +635,7 @@ void main() {
     nav.currentState!.push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -646,7 +646,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('autocomplete-popup')), findsNothing);
-    expect(find.byType(TyLogRichEditor), findsOneWidget);
+    expect(find.byType(AnthorumRichEditor), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Home'), findsOneWidget);
@@ -666,7 +666,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -751,7 +751,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -869,7 +869,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(controller: c, onInsert: () async {}),
+            body: AnthorumRichEditor(controller: c, onInsert: () async {}),
           ),
         ),
       );
@@ -929,7 +929,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(controller: c, onInsert: () async {}),
+            body: AnthorumRichEditor(controller: c, onInsert: () async {}),
           ),
         ),
       );
@@ -958,7 +958,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(controller: c, onInsert: () async {}),
+            body: AnthorumRichEditor(controller: c, onInsert: () async {}),
           ),
         ),
       );
@@ -985,7 +985,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -1012,7 +1012,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -1037,7 +1037,7 @@ void main() {
     'conversion waits for composition and keeps edits during ID allocation',
     () async {
       final id = Completer<String>();
-      final c = TyLogEditingController(
+      final c = AnthorumEditingController(
         source: '',
         onSourceChanged: (_) {},
         onError: (e) => fail('$e'),
@@ -1050,7 +1050,7 @@ void main() {
         selection: TextSelection.collapsed(offset: 9),
         composing: TextRange(start: 5, end: 9),
       );
-      expect(c.document.blocks.single.style, TyLogBlockStyle.paragraph);
+      expect(c.document.blocks.single.style, AnthorumBlockStyle.paragraph);
       c.value = c.value.copyWith(composing: TextRange.empty);
       type(c, 'TODO Call bank');
       id.complete('allocated');
@@ -1067,7 +1067,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -1093,7 +1093,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(controller: c, onInsert: () async {}),
+            body: AnthorumRichEditor(controller: c, onInsert: () async {}),
           ),
         ),
       );

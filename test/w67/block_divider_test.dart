@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart' show TextSelection;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show SizedBox;
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/rich_editor/block_palette.dart';
-import 'package:tylog/rich_editor/divider_spec.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/rich_editor/block_palette.dart';
+import 'package:anthorum/rich_editor/divider_spec.dart';
 
 import '../w48/typst_compile.dart';
 import 'block_flow_harness.dart';
@@ -13,7 +13,7 @@ const _line = '#line(length: 100%)';
 
 String _insert() {
   final errors = <Object>[];
-  final c = TyLogEditingController(
+  final c = AnthorumEditingController(
     source: 'Above',
     onSourceChanged: (_) {},
     onError: errors.add,
@@ -37,7 +37,7 @@ void main() {
   test('inserted divider round-trips the editor', () {
     final source = _insert();
     expect(source, contains('Above\n\n$_line'));
-    expect(TyLogDocument.parse(source).toSource(), source);
+    expect(AnthorumDocument.parse(source).toSource(), source);
   });
 
   testWidgets('inserted divider compiles', (tester) async {

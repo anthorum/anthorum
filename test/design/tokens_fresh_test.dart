@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 import '../../tool/design_tokens_gen.dart';
 
@@ -68,7 +68,7 @@ void main() {
 
     for (final brightness in [Brightness.light, Brightness.dark]) {
       final name = brightness == Brightness.light ? 'light' : 'dark';
-      final scheme = tyLogColorScheme(brightness);
+      final scheme = anthorumColorScheme(brightness);
       for (final role in roles.entries) {
         if (role.key == 'warning') continue;
         final value = (palette[role.key] as Map)[name] as String;

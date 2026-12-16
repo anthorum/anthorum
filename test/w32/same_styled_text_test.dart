@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 // The per-character list comparison sameStyledText replaced.
-bool _reference(TyLogDocument a, TyLogDocument b) {
-  List<Object> chars(TyLogDocument d) => d.blocks
+bool _reference(AnthorumDocument a, AnthorumDocument b) {
+  List<Object> chars(AnthorumDocument d) => d.blocks
       .expand((block) => block.parts)
       .expand(
         (p) => p.text
@@ -34,7 +34,7 @@ void main() {
       '${header}see #link("https://b.io")[a] here\n',
       header,
     ];
-    final docs = [for (final s in sources) TyLogDocument.parse(s)];
+    final docs = [for (final s in sources) AnthorumDocument.parse(s)];
     for (final a in docs) {
       for (final b in docs) {
         expect(sameStyledText(a, b), _reference(a, b));
@@ -48,8 +48,8 @@ void main() {
       'Some *styled* words and a plain tail here.',
     ).join('\n');
     expect(body.length, greaterThan(160000));
-    final a = TyLogDocument.parse('$header$body\n');
-    final b = TyLogDocument.parse('$header$body\n\n');
+    final a = AnthorumDocument.parse('$header$body\n');
+    final b = AnthorumDocument.parse('$header$body\n\n');
     final watch = Stopwatch()..start();
     expect(sameStyledText(a, b), isTrue);
     final fast = watch.elapsedMicroseconds;

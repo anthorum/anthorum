@@ -1,4 +1,4 @@
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/table.dart';
 
 import '../rich_editor.dart';
 
@@ -9,7 +9,7 @@ class NoteTableSource implements TableSource, RefusingTableSource {
     required this.notePath,
   });
 
-  final TyLogEditingController controller;
+  final AnthorumEditingController controller;
   final String blockId;
   final String notePath;
   String? _loadedSource;

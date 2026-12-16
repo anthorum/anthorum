@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/vault_storage.dart';
 
 void main() {
   test('uses USERPROFILE when HOME is unavailable', () {

@@ -2,16 +2,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/kind_registry.dart';
-import 'package:tylog/settings_path.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/kind_registry.dart';
+import 'package:anthorum/settings_path.dart';
+import 'package:anthorum_core/storage.dart';
 
 void main() {
   late Directory directory;
   late LocalVaultStorage storage;
 
   setUp(() async {
-    directory = await Directory.systemTemp.createTemp('tylog_kinds_');
+    directory = await Directory.systemTemp.createTemp('anthorum_kinds_');
     storage = LocalVaultStorage(directory);
   });
   tearDown(() => directory.delete(recursive: true));

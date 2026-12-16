@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/vault_registry.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/vault_registry.dart';
 import 'package:vm_service/vm_service.dart' show VmService;
 import 'package:vm_service/vm_service_io.dart';
 
@@ -54,7 +54,7 @@ void main() {
     SchedulerBinding.instance.addTimingsCallback(collect);
     addTearDown(() => SchedulerBinding.instance.removeTimingsCallback(collect));
 
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     final openDock = find.byKey(const ValueKey('today-dock-incoming'));
     final deadline = DateTime.now().add(const Duration(minutes: 2));
     while (openDock.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {

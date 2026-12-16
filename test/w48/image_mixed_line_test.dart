@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 // 120x60 grey PNG (valid: the precache below decodes it).
 final _png = base64Decode(
@@ -17,7 +17,7 @@ void main() {
   ) async {
     const source =
         '- 10:49 #tylog.attachment("/assets/s.png", kind: "image")[#align(center, image("/assets/s.png", width: 60%))]error on windows';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: (error) => fail('$error'),
@@ -31,7 +31,7 @@ void main() {
         home: Scaffold(
           body: SizedBox(
             width: 400,
-            child: TyLogRichEditor(
+            child: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
             ),

@@ -13,7 +13,7 @@ import android.os.PowerManager
 
 class SyncForegroundService : Service() {
     companion object {
-        private const val CHANNEL_ID = "tylog_sync"
+        private const val CHANNEL_ID = "anthorum_sync"
         private const val NOTIFICATION_ID = 4816
         private const val EXTRA_DETAIL = "detail"
         private const val MAX_WAKE_MILLIS = 6 * 60 * 60 * 1000L

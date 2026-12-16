@@ -1,4 +1,4 @@
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/table.dart';
 
 List<FilterOp> filterOpsFor(ColumnType type) => switch (type) {
   ColumnType.number => [

@@ -5,9 +5,9 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:tylog_audio/tylog_audio.dart';
+import 'package:anthorum_audio/anthorum_audio.dart';
 
-import 'package:tylog_core/scanner.dart'
+import 'package:anthorum_core/scanner.dart'
     show NoteMetadataDraft, replaceNoteHeader, scanNote;
 
 import 'app_icons.dart';

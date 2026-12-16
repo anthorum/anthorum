@@ -77,11 +77,11 @@ import UIKit
       task.setTaskCompleted(success: false)
       return
     }
-    let engine = FlutterEngine(name: "tylog-vault-sync", project: nil, allowHeadlessExecution: true)
+    let engine = FlutterEngine(name: "anthorum-vault-sync", project: nil, allowHeadlessExecution: true)
     guard
       engine.run(
         withEntrypoint: "vaultServiceMain",
-        libraryURI: "package:tylog/vault_service.dart"
+        libraryURI: "package:anthorum/vault_service.dart"
       )
     else {
       task.setTaskCompleted(success: false)

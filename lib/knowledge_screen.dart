@@ -11,7 +11,7 @@ import 'saved_searches.dart';
 import 'retrieval/cosine_search.dart';
 import 'retrieval/hybrid_search.dart';
 import 'scanner.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum_core/search_index.dart';
 import 'widgets/constants.dart';
 import 'widgets/ds/app_search_field.dart';
 import 'widgets/ds/app_tile.dart';

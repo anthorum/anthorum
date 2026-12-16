@@ -1,11 +1,11 @@
 part of '../rich_editor.dart';
 
 void _replaceInBlock(
-  TyLogBlock block,
+  AnthorumBlock block,
   int start,
   int end,
   String replacement, {
-  TyLogInlineStyle? insertionStyle,
+  AnthorumInlineStyle? insertionStyle,
 }) {
   // Convert only the parts the edit touches (plus the one before it, for the
   // inherited style): exploding a long paragraph into per-character units on
@@ -36,7 +36,7 @@ void _replaceInBlock(
     block
       ..parts = _normalize([
         ...parts.sublist(0, lo),
-        TyLogInline.text(
+        AnthorumInline.text(
           part.text.replaceRange(start - base, end - base, replacement),
           style: part.style,
         ),
@@ -53,7 +53,7 @@ void _replaceInBlock(
           ? units[from - 1].style
           : from < units.length
           ? units[from].style
-          : const TyLogInlineStyle());
+          : const AnthorumInlineStyle());
   units.replaceRange(
     from,
     end - base,
@@ -72,7 +72,7 @@ void _replaceInBlock(
 }
 
 void _styleBlock(
-  TyLogBlock block,
+  AnthorumBlock block,
   int start,
   int end, {
   bool? bold,
@@ -87,7 +87,7 @@ void _styleBlock(
   for (var i = start; i < end && i < units.length; i++) {
     if (units[i].atom != null) continue;
     final style = reset
-        ? const TyLogInlineStyle()
+        ? const AnthorumInlineStyle()
         : units[i].style.copyWith(
             bold: bold,
             italic: italic,
@@ -103,7 +103,7 @@ void _styleBlock(
     ..dirty = true;
 }
 
-List<_Unit> _units(Iterable<TyLogInline> parts) => [
+List<_Unit> _units(Iterable<AnthorumInline> parts) => [
   for (final part in parts)
     if (part.isAtom)
       _Unit(0xFFFC, part.style, part)
@@ -111,15 +111,15 @@ List<_Unit> _units(Iterable<TyLogInline> parts) => [
       for (final code in part.text.codeUnits) _Unit(code, part.style, null),
 ];
 
-List<TyLogInline> _parts(List<_Unit> units) {
-  final result = <TyLogInline>[];
+List<AnthorumInline> _parts(List<_Unit> units) {
+  final result = <AnthorumInline>[];
   final codes = <int>[];
-  TyLogInlineStyle? style;
+  AnthorumInlineStyle? style;
   void flush() {
     if (codes.isEmpty) {
       return;
     }
-    result.add(TyLogInline.text(String.fromCharCodes(codes), style: style!));
+    result.add(AnthorumInline.text(String.fromCharCodes(codes), style: style!));
     codes.clear();
   }
 
@@ -138,8 +138,8 @@ List<TyLogInline> _parts(List<_Unit> units) {
   return _normalize(result);
 }
 
-List<TyLogInline> _normalize(List<TyLogInline> parts) {
-  final result = <TyLogInline>[];
+List<AnthorumInline> _normalize(List<AnthorumInline> parts) {
+  final result = <AnthorumInline>[];
   for (final part in parts) {
     if (!part.isAtom && part.text.isEmpty) continue;
     if (!part.isAtom &&
@@ -154,22 +154,22 @@ List<TyLogInline> _normalize(List<TyLogInline> parts) {
   return result;
 }
 
-TyLogBlock _newParagraph(String text, int id, {required String separator}) =>
-    TyLogBlock(
+AnthorumBlock _newParagraph(String text, int id, {required String separator}) =>
+    AnthorumBlock(
       id: 'new-$id',
-      style: TyLogBlockStyle.paragraph,
-      parts: [TyLogInline.text(text)],
+      style: AnthorumBlockStyle.paragraph,
+      parts: [AnthorumInline.text(text)],
       originalSource: '',
       separator: separator,
       dirty: true,
     );
 
-TyLogBlock _blockFrom(
-  TyLogBlock original,
+AnthorumBlock _blockFrom(
+  AnthorumBlock original,
   List<_Unit> units, {
-  TyLogBlockStyle? style,
+  AnthorumBlockStyle? style,
   int? headingLevel,
-}) => TyLogBlock(
+}) => AnthorumBlock(
   id: 'split-${DateTime.now().microsecondsSinceEpoch}-${units.hashCode}',
   style: style ?? original.style,
   parts: _parts(units),
@@ -220,19 +220,19 @@ String _escapeParagraphMarkers(String content) => content
     })
     .join('\n');
 
-String _serializeBlock(TyLogBlock block) {
+String _serializeBlock(AnthorumBlock block) {
   if (block.isProtected) return block.originalSource;
   final content = block.parts.map(_serializePart).join();
   return switch (block.style) {
-    TyLogBlockStyle.heading => '${'=' * block.headingLevel} $content',
+    AnthorumBlockStyle.heading => '${'=' * block.headingLevel} $content',
     // One mapper for both list styles: the *glyph* decides the marker, not the
     // block's style, so a `+` item inside a mostly-`-` block survives instead
     // of being rewritten as a bullet.
-    TyLogBlockStyle.bulletList || TyLogBlockStyle.numberedList =>
+    AnthorumBlockStyle.bulletList || AnthorumBlockStyle.numberedList =>
       content.split('\n').map(_serializeListLine).join('\n'),
-    TyLogBlockStyle.paragraph => _escapeParagraphMarkers(content),
-    TyLogBlockStyle.protected => block.originalSource,
-    TyLogBlockStyle.taskLine => replaceTaskText(
+    AnthorumBlockStyle.paragraph => _escapeParagraphMarkers(content),
+    AnthorumBlockStyle.protected => block.originalSource,
+    AnthorumBlockStyle.taskLine => replaceTaskText(
       block.originalSource,
       taskField(block.originalSource, 'id')!,
       block.visibleText.replaceFirst(
@@ -253,7 +253,7 @@ String _serializeBlock(TyLogBlock block) {
 /// Known limitation: mono text containing a literal backtick cannot
 /// round-trip (there is no escape for it in single-backtick raw); `toSource`
 /// validation reverts the edit rather than emit broken Typst.
-String _serializePart(TyLogInline part) {
+String _serializePart(AnthorumInline part) {
   if (part.isAtom) return part.source!;
   final fence = '`' * part.style.fence;
   // Typst reads the first word after ``` as the language: code whose first
@@ -295,7 +295,7 @@ const _validateFailMessage = 'Rich editor could not validate Typst output.';
 String _canonicalNewlines(String s) =>
     s.replaceAll(RegExp(r'\n{3,}'), '\n\n').replaceFirst(RegExp(r'\n+$'), '');
 
-bool _sameProtectedSources(TyLogDocument a, TyLogDocument b) {
+bool _sameProtectedSources(AnthorumDocument a, AnthorumDocument b) {
   final aSources = [
     for (final block in a.blocks)
       if (block.isProtected) block.originalSource,

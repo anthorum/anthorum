@@ -4,12 +4,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/p2p/peer_entry.dart';
-import 'package:tylog/p2p/sync_overview.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/ds/app_sheet.dart';
-import 'package:tylog/widgets/settings/sync_overview_page.dart';
+import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/p2p/sync_overview.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -133,7 +133,7 @@ void main() {
       await _phone(tester);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: SyncOverviewPage(
             load: () async => overview(),
             onSetTags: (_, _) async {},
@@ -162,7 +162,7 @@ void main() {
       late BuildContext page;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Builder(
             builder: (context) {
               page = context;

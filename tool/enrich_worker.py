@@ -428,7 +428,7 @@ def make_chat(task, connections):
     chosen = [next(c for c in connections if c["id"] == identifier)
               for identifier in order if identifier and any(c["id"] == identifier for c in connections)]
     if not chosen and not task.get("connection") and not task.get("priority"):
-        chosen = [None]  # legacy default: TYLOG_LLM_URL or the pi "studio" provider
+        chosen = [None]  # legacy default: ANTHORUM_LLM_URL or the pi "studio" provider
     if not chosen:
         raise ValueError(f"Unknown enrich connection: {task.get('connection')}")
 
@@ -449,7 +449,7 @@ def make_chat(task, connections):
             if key:
                 headers["Authorization"] = f"Bearer {key}"
             try:
-                model = os.environ.get("TYLOG_LLM_MODEL") or (
+                model = os.environ.get("ANTHORUM_LLM_MODEL") or (
                     task.get("model") if connection is chosen[0] else task.get("fallback_model"))
                 loaded = tw.probe_connection(base, key)["loaded"]
                 if not model:
@@ -650,7 +650,7 @@ LINK_DAYS = 7  # the automatic link collector looks this far back
 
 
 def _unescape(text):
-    """Same as unescapeMarkup in tylog_core: job ids must agree with the app's."""
+    """Same as unescapeMarkup in anthorum_core: job ids must agree with the app's."""
     return re.sub(r"\\([\\#$*_`<>@\[\]~=\-+/])", r"\1", text)
 
 

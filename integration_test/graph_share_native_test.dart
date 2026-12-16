@@ -17,10 +17,10 @@ void main() {
                   .codeUnits,
             ),
             mimeType: 'image/svg+xml',
-            name: 'tylog-graph.svg',
+            name: 'anthorum-graph.svg',
           ),
         ],
-        fileNameOverrides: const ['tylog-graph.svg'],
+        fileNameOverrides: const ['anthorum-graph.svg'],
         subject: 'TyLog graph',
       ),
     );

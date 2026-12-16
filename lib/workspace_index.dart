@@ -469,7 +469,7 @@ extension _WorkspaceIndex on WorkspaceController {
       isCancelled: isCancelled,
     );
     // Surface unparseable task recurrence rules (rrule lives in the app layer,
-    // not tylog_core) into the same Problems report the UI already shows.
+    // not anthorum_core) into the same Problems report the UI already shows.
     report.problems.addAll(validateTaskRecurrences(built.tasks));
     opened.maintenance.stageMillis['validate'] = timer.elapsedMilliseconds;
     final search = await opened.maintenance.buildSearch(

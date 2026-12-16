@@ -4,14 +4,14 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/revision_publisher.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/revision_publisher.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 import '../support/temp_dir.dart';
 
 void main() {
-  late TyLogDatabase database;
-  setUp(() => database = TyLogDatabase(NativeDatabase.memory()));
+  late AnthorumDatabase database;
+  setUp(() => database = AnthorumDatabase(NativeDatabase.memory()));
   tearDown(() => database.close());
 
   Future<NotePersistenceResult> save(int second, {String? body}) =>
@@ -99,19 +99,19 @@ void main() {
       addTearDown(() => deleteTempDir(directory));
       await database.close();
       final file = File('${directory.path}/vault.db');
-      database = TyLogDatabase(NativeDatabase(file));
+      database = AnthorumDatabase(NativeDatabase(file));
       await save(0);
       await database.customStatement('DROP TRIGGER revisions_no_delete');
       await database.customStatement(
         "CREATE TRIGGER revisions_no_delete BEFORE DELETE ON revisions BEGIN SELECT RAISE(ABORT, 'revisions are immutable'); END",
       );
       await database.close();
-      database = TyLogDatabase(NativeDatabase(file));
+      database = AnthorumDatabase(NativeDatabase(file));
       await save(1);
       expect(await database.select(database.revisions).get(), hasLength(1));
       await RevisionPublisher(database).publish(upload: (_, _) async {});
       await database.close();
-      database = TyLogDatabase(NativeDatabase(file));
+      database = AnthorumDatabase(NativeDatabase(file));
       await save(2);
       expect(await database.select(database.revisions).get(), hasLength(2));
     },
@@ -133,7 +133,7 @@ void main() {
   });
 
   test('received head is never replaced', () async {
-    final donor = TyLogDatabase(NativeDatabase.memory());
+    final donor = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(donor.close);
     final remote = await persistNoteSource(
       database: donor,
@@ -184,7 +184,7 @@ void main() {
       for (var i = 0; i < 120; i++) {
         await save(i);
       }
-      final receiver = TyLogDatabase(NativeDatabase.memory());
+      final receiver = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(receiver.close);
       await RevisionPublisher(database).publish(
         upload: (_, bytes) async {

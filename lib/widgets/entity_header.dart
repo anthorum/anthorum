@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import '../table/record_peek.dart' show lockReasonText;
 import '../table/record_peek.dart' show PickRelation;
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart'
     show
         Board,
         familyFields,

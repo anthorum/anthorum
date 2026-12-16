@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/table/table_entry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/table/table_entry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_core/table.dart';
 
 void main() {
   late Directory root;

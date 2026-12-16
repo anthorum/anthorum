@@ -150,7 +150,7 @@ extension _HomePanes on _HomeScreenState {
     Vault? v,
     String? current,
     DateTime? currentDaily,
-  ) => TyLogRichEditor(
+  ) => AnthorumRichEditor(
     processingJobs: _processingJobs,
     notePath: current,
     boardStorage: v?.storage,

@@ -4,7 +4,7 @@ import FlutterMacOS
 @main
 class AppDelegate: FlutterAppDelegate {
   private var statusItem: NSStatusItem?
-  /// Files Finder asked TyLog to open (a double-clicked .tylogshare), kept
+  /// Files Finder asked Anthorum to open (a double-clicked .tylogshare), kept
   /// until Dart drains them over `org.anthorum.app/open` (lib/open_requests.dart).
   private var pendingOpenFiles: [String] = []
   private var openChannel: FlutterMethodChannel?

@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/knowledge_screen.dart';
-import 'package:tylog/retrieval/hybrid_search.dart';
-import 'package:tylog/retrieval/cosine_search.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog/widgets/date_format.dart';
-import 'package:tylog/saved_searches.dart';
-import 'package:tylog/widgets/entity_tree.dart';
-import 'package:tylog/widgets/ds/ds.dart';
-import 'package:tylog/widgets/task_row.dart';
+import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/retrieval/hybrid_search.dart';
+import 'package:anthorum/retrieval/cosine_search.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum/saved_searches.dart';
+import 'package:anthorum/widgets/entity_tree.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
+import 'package:anthorum/widgets/task_row.dart';
 
 PkmsProblem _broken(String subject, String target) => PkmsProblem(
   code: 'broken-link',

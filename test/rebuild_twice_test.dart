@@ -2,8 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/storage.dart';
 
 /// Counts the I/O a rebuild performs, so a second rebuild over an unchanged
 /// vault can be held to what it actually needs.

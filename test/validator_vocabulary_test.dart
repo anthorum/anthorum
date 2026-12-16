@@ -1,14 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/validation.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/validation.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
   test('validator reports invalid task status as error', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_validate_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_validate_');
     addTearDown(() => deleteTempDir(dir));
 
     final index = VaultIndex(
@@ -32,7 +32,7 @@ void main() {
   });
 
   test('validator reports invalid task priority as error', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_validate_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_validate_');
     addTearDown(() => deleteTempDir(dir));
 
     final index = VaultIndex(
@@ -56,7 +56,7 @@ void main() {
   });
 
   test('validator reports unknown extension kind as warning', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_validate_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_validate_');
     addTearDown(() => deleteTempDir(dir));
 
     final index = VaultIndex(

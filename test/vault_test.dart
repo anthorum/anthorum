@@ -2,19 +2,19 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/tylog_assets.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/scanner.dart';
-import 'package:tylog_core/values.dart';
-import 'package:tylog_core/vault.dart' show decodeVaultIndexBytes, writeNoMedia;
+import 'package:anthorum/anthorum_assets.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/values.dart';
+import 'package:anthorum_core/vault.dart' show decodeVaultIndexBytes, writeNoMedia;
 import 'support/temp_dir.dart';
 
 void main() {
   test(
     'local receipts retain only the newest 32 hashes across reopen',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_receipts_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_receipts_');
       addTearDown(() => deleteTempDir(dir));
       final vault = Vault(dir);
       const path = 'notes/receipt.typ';
@@ -53,7 +53,7 @@ void main() {
   );
 
   test('legacy receipts use write order and never expire by age', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_legacy_receipts_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_legacy_receipts_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     const path = 'notes/receipt.typ';
@@ -82,7 +82,7 @@ void main() {
   });
 
   test('receipt order survives a clock moving backwards', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_receipt_clock_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_receipt_clock_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     const path = 'notes/receipt.typ';
@@ -110,7 +110,7 @@ void main() {
   test(
     'user index files retain pending-write protection and dirtiness',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_pending_index_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_pending_index_');
       addTearDown(() => deleteTempDir(dir));
       final vault = Vault(dir);
       for (final path in [
@@ -128,7 +128,7 @@ void main() {
   );
 
   test('default vault prefers Nextcloud on desktop', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_nextcloud_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_nextcloud_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/Nextcloud').create();
     expect(
@@ -141,11 +141,11 @@ void main() {
     );
   });
 
-  test('TYLOG_VAULT_DIR overrides default vault', () {
+  test('ANTHORUM_VAULT_DIR overrides default vault', () {
     expect(
       defaultVaultDirectory(
         Directory('/app/docs'),
-        environment: {'TYLOG_VAULT_DIR': '/sync/TyLogVault'},
+        environment: {'ANTHORUM_VAULT_DIR': '/sync/TyLogVault'},
         desktop: false,
       ).path,
       '/sync/TyLogVault',
@@ -153,7 +153,7 @@ void main() {
   });
 
   test('writeNoMedia leaves one empty .nomedia at the vault root', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_nomedia_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_nomedia_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -163,7 +163,7 @@ void main() {
   });
 
   test('empty folder becomes a complete v5 vault', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_v5_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_v5_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -183,7 +183,7 @@ void main() {
     }
     expect(
       await vault.storage.readText(Vault.helperPath),
-      (await TylogAssets.load()).text('typst/vault/tylog.typ'),
+      (await AnthorumAssets.load()).text('typst/vault/tylog.typ'),
     );
     expect(await vault.storage.exists(Vault.themePath), isTrue);
     expect(await vault.storage.exists(Vault.exportPath), isTrue);
@@ -194,9 +194,9 @@ void main() {
   });
 
   test('exact legacy helper upgrades without rewriting notes', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_upgrade_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_upgrade_');
     addTearDown(() => deleteTempDir(dir));
-    final assets = await TylogAssets.load();
+    final assets = await AnthorumAssets.load();
     await Directory('${dir.path}/.tylog').create(recursive: true);
     await Directory('${dir.path}/_system').create(recursive: true);
     await Directory('${dir.path}/notes').create(recursive: true);
@@ -219,7 +219,7 @@ void main() {
   });
 
   test('custom helper and theme are preserved; package is repaired', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_custom_package_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_custom_package_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -236,12 +236,12 @@ void main() {
     expect(await vault.storage.readText(Vault.themePath), customTheme);
     expect(
       await vault.storage.readText(packagePath),
-      (await TylogAssets.load()).text('typst/tylog/lib.typ'),
+      (await AnthorumAssets.load()).text('typst/tylog/lib.typ'),
     );
   });
 
   test('missing vault marker is rejected without mutation', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_missing_marker_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_missing_marker_');
     addTearDown(() => deleteTempDir(dir));
 
     await expectLater(
@@ -254,7 +254,7 @@ void main() {
   });
 
   test('old vault is rejected without mutation', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_old_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_old_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/journal').create();
     await File('${dir.path}/journal/old.typ').writeAsString('old');
@@ -265,7 +265,7 @@ void main() {
   });
 
   test('vault creates nested daily note and named content kinds', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_notes_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_notes_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -291,7 +291,7 @@ void main() {
   // millisecond ago) every one of them would be minted identical, and the
   // triage would manufacture duplicate-note-id errors instead of fixing links.
   test('a batch of Cyrillic pages shares one id namespace', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_triage_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_triage_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -318,7 +318,7 @@ void main() {
   });
 
   test('todayNote stays in memory until its first edit', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_daily_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_daily_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -343,7 +343,7 @@ void main() {
   test(
     'page creates once and atomic save preserves existing content',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_page_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_page_');
       addTearDown(() => deleteTempDir(dir));
       final vault = Vault(dir);
       await vault.ensureCreated();
@@ -362,7 +362,7 @@ void main() {
   // note, so the note simply never regained real metadata.
   test('a page title with Typst syntax in it produces valid source', () async {
     final hasTypst = Process.runSync('which', ['typst']).exitCode == 0;
-    final dir = await Directory.systemTemp.createTemp('tylog_title_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_title_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -418,7 +418,7 @@ void main() {
   test(
     'snapshotNotes copies notes as they are, under a stamped folder',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_snapshot_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_snapshot_');
       addTearDown(() => deleteTempDir(dir));
       final vault = Vault(dir);
       await vault.ensureCreated();
@@ -444,7 +444,7 @@ void main() {
   );
 
   test('snapshotNotes throws rather than half-copying', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_snapshot_fail_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_snapshot_fail_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -457,14 +457,14 @@ void main() {
     );
   });
 
-  // `_index/` is device-local derived data that TyLog never syncs — but the
+  // `_index/` is device-local derived data that Anthorum never syncs — but the
   // vault usually sits inside ~/Nextcloud, and the desktop client uploads what
   // it finds. The search index tokenises whole note bodies, so that upload
   // carries note text.
   test(
     'ensureCreated keeps device-local caches out of a desktop sync',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_exclude_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_exclude_');
       addTearDown(() => deleteTempDir(dir));
       final vault = Vault(dir);
 
@@ -488,7 +488,7 @@ void main() {
   );
 
   test('vault refuses to replace a Typst note with empty content', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_empty_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_empty_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -507,7 +507,7 @@ void main() {
 
   test('nextTaskId avoids collisions with existing task ids so two inserted '
       'tasks never share an id', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_task_id_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_task_id_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -530,7 +530,7 @@ void main() {
   });
 
   test('index is deterministic and rebuilds v5 backlinks', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_index_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_index_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -577,7 +577,7 @@ void main() {
     }
 
     test('a rebuild publishes this device, and only this device', () async {
-      final vault = await newVault('tylog_donor_write_');
+      final vault = await newVault('anthorum_donor_write_');
       await vault.storage.writeText('notes/Root.typ', source);
 
       final index = await vault.rebuildIndex(deviceId: 'laptop');
@@ -612,14 +612,14 @@ void main() {
       );
 
       // No deviceId (CLI, tests, pre-registry startup) publishes nothing.
-      final anonymous = await newVault('tylog_donor_none_');
+      final anonymous = await newVault('anthorum_donor_none_');
       await anonymous.storage.writeText('notes/Root.typ', source);
       await anonymous.rebuildIndex();
       expect(await anonymous.storage.exists('_system/index'), isFalse);
     });
 
     test("a peer's donor is reused rather than re-parsed", () async {
-      final laptop = await newVault('tylog_donor_laptop_');
+      final laptop = await newVault('anthorum_donor_laptop_');
       await laptop.storage.writeText('notes/Root.typ', source);
       await laptop.rebuildIndex(deviceId: 'laptop');
 
@@ -635,7 +635,7 @@ void main() {
 
       // The phone receives the same bytes through sync — storage writes, not
       // saveNote, so nothing is marked stale — plus the laptop's donor.
-      final phone = await newVault('tylog_donor_phone_');
+      final phone = await newVault('anthorum_donor_phone_');
       await phone.storage.writeText('notes/Root.typ', source);
       await phone.storage.writeText(
         '_system/index/laptop.json',
@@ -666,7 +666,7 @@ void main() {
 = Root
 #tylog.task(id: "t1", text: "Ship it", status: "todo")
 ''';
-      final laptop = await newVault('tylog_donor_tasks_');
+      final laptop = await newVault('anthorum_donor_tasks_');
       await laptop.storage.writeText('notes/Root.typ', withTask);
       final laptopIndex = await laptop.rebuildIndex(deviceId: 'laptop');
       expect(
@@ -675,7 +675,7 @@ void main() {
         reason: 'precondition: the laptop found the task by scanning',
       );
 
-      final phone = await newVault('tylog_donor_tasks_phone_');
+      final phone = await newVault('anthorum_donor_tasks_phone_');
       await phone.storage.writeText('notes/Root.typ', withTask);
       await phone.storage.writeText(
         '_system/index/laptop.json',
@@ -706,7 +706,7 @@ void main() {
 = Creds
 #tylog.task(id: "t9", text: "Rotate it", status: "todo")
 ''';
-      final vault = await newVault('tylog_donor_secret_');
+      final vault = await newVault('anthorum_donor_secret_');
       await vault.storage.writeText('notes/Root.typ', source);
       await vault.storage.writeText('notes/Creds.typ', withSecret);
 
@@ -737,12 +737,12 @@ void main() {
 
 = Creds
 ''';
-      final laptop = await newVault('tylog_donor_holdback_');
+      final laptop = await newVault('anthorum_donor_holdback_');
       await laptop.storage.writeText('notes/Root.typ', source);
       await laptop.storage.writeText('notes/Creds.typ', withSecret);
       await laptop.rebuildIndex(deviceId: 'laptop');
 
-      final phone = await newVault('tylog_donor_holdback_phone_');
+      final phone = await newVault('anthorum_donor_holdback_phone_');
       await phone.storage.writeText('notes/Root.typ', source);
       await phone.storage.writeText('notes/Creds.typ', withSecret);
       await phone.storage.writeText(
@@ -761,7 +761,7 @@ void main() {
     });
 
     test('a schema-1 donor is skipped rather than trusted', () async {
-      final laptop = await newVault('tylog_donor_v1_');
+      final laptop = await newVault('anthorum_donor_v1_');
       await laptop.storage.writeText('notes/Root.typ', source);
       await laptop.rebuildIndex(deviceId: 'laptop');
       final donor =
@@ -774,7 +774,7 @@ void main() {
         note['title'] = 'FROM DONOR';
       }
 
-      final phone = await newVault('tylog_donor_v1_phone_');
+      final phone = await newVault('anthorum_donor_v1_phone_');
       await phone.storage.writeText('notes/Root.typ', source);
       await phone.storage.writeText(
         '_system/index/laptop.json',
@@ -791,7 +791,7 @@ void main() {
     });
 
     test('a donor is ignored when it no longer matches the bytes', () async {
-      final laptop = await newVault('tylog_donor_stale_');
+      final laptop = await newVault('anthorum_donor_stale_');
       await laptop.storage.writeText('notes/Root.typ', source);
       await laptop.rebuildIndex(deviceId: 'laptop');
       final donor =
@@ -801,7 +801,7 @@ void main() {
         note['title'] = 'FROM DONOR';
       }
 
-      final phone = await newVault('tylog_donor_stale_phone_');
+      final phone = await newVault('anthorum_donor_stale_phone_');
       // Same path, different content from the one the donor describes.
       await phone.storage.writeText(
         'notes/Root.typ',
@@ -821,7 +821,7 @@ void main() {
       // The donor carries *derived* tags. If the map changed, its NoteRefs are
       // as stale as an old-schema entry — and because the content hashes still
       // match, the change would otherwise be silently invisible.
-      final laptop = await newVault('tylog_donor_syn_');
+      final laptop = await newVault('anthorum_donor_syn_');
       await laptop.storage.writeText('notes/Root.typ', source);
       await laptop.storage.writeText(
         '_system/tag-synonyms.json',
@@ -830,7 +830,7 @@ void main() {
       await laptop.rebuildIndex(deviceId: 'laptop');
       final donor = await laptop.storage.readText('_system/index/laptop.json');
 
-      final phone = await newVault('tylog_donor_syn_phone_');
+      final phone = await newVault('anthorum_donor_syn_phone_');
       await phone.storage.writeText('notes/Root.typ', source);
       await phone.storage.writeText('_system/index/laptop.json', donor);
       // A different map: this device folds tags by other rules.
@@ -854,7 +854,7 @@ void main() {
     });
 
     test('a corrupt or wrong-version donor never fails the rebuild', () async {
-      final phone = await newVault('tylog_donor_corrupt_');
+      final phone = await newVault('anthorum_donor_corrupt_');
       await phone.storage.writeText('notes/Root.typ', source);
       await phone.storage.writeText('_system/index/bad.json', 'not json {');
       await phone.storage.writeText(
@@ -869,7 +869,7 @@ void main() {
   });
 
   test('nextTaskId uses known IDs without reading the startup index', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_known_id_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_known_id_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     final id = await vault.nextTaskId(
@@ -882,7 +882,7 @@ void main() {
   });
 
   test('nextTaskId avoids reserved ids', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_reserved_id_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_reserved_id_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();

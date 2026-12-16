@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/saved_searches.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/saved_searches.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -49,7 +49,7 @@ void main() {
   });
 
   test('SavedSearchStore load missing file returns empty list', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_saved_searches_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_saved_searches_');
     addTearDown(() => deleteTempDir(dir));
 
     final store = SavedSearchStore(LocalVaultStorage(dir));
@@ -59,7 +59,7 @@ void main() {
   });
 
   test('SavedSearchStore save and load round-trip', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_saved_searches_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_saved_searches_');
     addTearDown(() => deleteTempDir(dir));
 
     final searches = [
@@ -80,7 +80,7 @@ void main() {
   });
 
   test('SavedSearchStore corrupt file returns empty list', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_saved_searches_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_saved_searches_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/_system').create();
 

@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:tylog_core/models.dart';
+import 'package:anthorum_core/models.dart';
 
-import 'tylog_database.dart';
+import 'anthorum_database.dart';
 
 void addLivePagedNote(
   Map<String, NoteRef> notes,

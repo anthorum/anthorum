@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/diagnostics/app_log.dart';
+import 'package:anthorum/diagnostics/app_log.dart';
 
 import '../support/temp_dir.dart';
 

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/work_surface.dart';
-import 'package:tylog_core/models.dart';
+import 'package:anthorum/widgets/work_surface.dart';
+import 'package:anthorum_core/models.dart';
 
 NoteRef _shot(String id, String title) => NoteRef(
   id: id,

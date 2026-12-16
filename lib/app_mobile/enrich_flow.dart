@@ -330,7 +330,7 @@ extension _EnrichFlow on _HomeScreenState {
   /// only way to see what enrichment decided on a phone.
   void _enrichTrace(String message) {
     // ignore: avoid_print
-    print('TYLOG_ENRICH $message');
+    print('ANTHORUM_ENRICH $message');
   }
 
   Future<EnrichMemory> _enrichMemory(Vault v, VaultIndex currentIndex) async {

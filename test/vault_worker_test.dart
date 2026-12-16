@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/graph.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_worker.dart';
+import 'package:anthorum_core/graph.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_worker.dart';
 import 'support/temp_dir.dart';
 
 /// The worker's only automated coverage that CI actually runs.
@@ -23,7 +23,7 @@ import 'support/temp_dir.dart';
 /// box. The native path stays covered by the integration tests.
 void main() {
   Future<({Directory root, VaultEntry entry})> seed(int notes) async {
-    final root = await Directory.systemTemp.createTemp('tylog_worker_unit_');
+    final root = await Directory.systemTemp.createTemp('anthorum_worker_unit_');
     addTearDown(() => deleteTempDir(root));
     final vault = Vault(root);
     await vault.ensureCreated();
@@ -316,7 +316,7 @@ void main() {
 
   test('searches Cyrillic ref-note labels in entity and daily notes', () async {
     final root = await Directory.systemTemp.createTemp(
-      'tylog_worker_cyrillic_',
+      'anthorum_worker_cyrillic_',
     );
     addTearDown(() => deleteTempDir(root));
     final vault = Vault(root);

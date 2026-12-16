@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/table.dart';
 
 enum ViewSaveResult { saved, unchanged, blocked, changedOnDisk, failed }
 

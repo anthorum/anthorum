@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/review/review_store.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/review/review_store.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/temp_dir.dart';
 
@@ -70,7 +70,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source: 'The archive keeps everything.',
             annotations: [
               Annotation(
@@ -106,7 +106,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source: 'The archive keeps everything.',
             selectionActions: [
               ReadSelectionAction('Highlight', (s) => picked = s),

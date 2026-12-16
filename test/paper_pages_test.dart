@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/bibliography.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/thesis/paper_pages.dart';
+import 'package:anthorum/bibliography.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/thesis/paper_pages.dart';
 
 void main() {
   final entry = HayagrivaEntry(

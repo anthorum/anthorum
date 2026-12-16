@@ -3,8 +3,8 @@
 // another field already has the focus).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/ds/record_properties.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/widgets/ds/record_properties.dart';
+import 'package:anthorum_core/table.dart';
 
 void main() {
   testWidgets('a second "+ add" takes the focus and keeps the first value', (

@@ -30,9 +30,9 @@ def isolated_state(tmp_path, monkeypatch):
     monkeypatch.setattr(worker.Path, "home", lambda: tmp_path)
     monkeypatch.setattr(worker, "KEYS_PATH", tmp_path / ".tylog/keys.json")
     for name in worker.os.environ:
-        if name.startswith("TYLOG_KEY_"):
+        if name.startswith("ANTHORUM_KEY_"):
             monkeypatch.delenv(name, raising=False)
-    for name in ("TYLOG_LLM_URL", "TYLOG_LLM_KEY", "TYLOG_LLM_MODEL", "TYLOG_LLM_PREFER"):
+    for name in ("ANTHORUM_LLM_URL", "ANTHORUM_LLM_KEY", "ANTHORUM_LLM_MODEL", "ANTHORUM_LLM_PREFER"):
         monkeypatch.delenv(name, raising=False)
     # Local transcription checks memory and renices: tests get a roomy Mac and no-op nice
     # unless they say otherwise, so results do not depend on the machine running them.
@@ -391,7 +391,7 @@ def test_studio_job_uses_selected_connection(tmp_path, monkeypatch, selected):
     write_ai(tmp_path, connections=[{"id": name, "url": f"https://{name}/v1"}
                                     for name in ("studio", "other")],
              tasks={"transcribe": {"connection": selected, "model": "small"}})
-    monkeypatch.setenv("TYLOG_KEY_" + (selected or "studio").upper(), "secret")
+    monkeypatch.setenv("ANTHORUM_KEY_" + (selected or "studio").upper(), "secret")
     path = write_job(tmp_path, "transcripts", "audio", status="queued", audio="audio.wav",
                      note="note.typ", lang="pt", diarize=True, studio_error="old failure", engine="v1")
     note = tmp_path / "note.typ"
@@ -417,7 +417,7 @@ def test_studio_job_uses_selected_connection(tmp_path, monkeypatch, selected):
 def test_studio_failure_falls_back_to_local(tmp_path, monkeypatch, error):
     write_ai(tmp_path, connections=[{"id": "studio", "url": "https://studio/v1"}],
              tasks={"transcribe": {"quality": "fast"}})
-    monkeypatch.setenv("TYLOG_KEY_STUDIO", "secret")
+    monkeypatch.setenv("ANTHORUM_KEY_STUDIO", "secret")
     path = write_job(tmp_path, "transcripts", "audio", status="queued", audio="audio.wav",
                      note="note.typ", lang="pt", diarize=True, engine="v1")
     note = tmp_path / "note.typ"
@@ -548,9 +548,9 @@ def test_translation_backend_failure_keeps_note(tmp_path):
 @pytest.mark.parametrize("fenced", [False, True])
 @pytest.mark.parametrize("source_langs", [None, ["en", "pt", "ru"]])
 def test_translation_backend_batches(tmp_path, monkeypatch, fenced, source_langs):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1/")
-    monkeypatch.setenv("TYLOG_LLM_KEY", "test-key")
-    monkeypatch.delenv("TYLOG_LLM_MODEL", raising=False)
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1/")
+    monkeypatch.setenv("ANTHORUM_LLM_KEY", "test-key")
+    monkeypatch.delenv("ANTHORUM_LLM_MODEL", raising=False)
     batches = []
 
     def fake(request, timeout):
@@ -587,9 +587,9 @@ def test_translation_backend_batches(tmp_path, monkeypatch, fenced, source_langs
 
 @pytest.mark.parametrize("reply", ['[]', '{}', '[1]', 'not JSON'])
 def test_translation_backend_invalid_reply(monkeypatch, reply):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_KEY", "test-key")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "translator")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_KEY", "test-key")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "translator")
     monkeypatch.setattr(worker, "urlopen", lambda *args, **kwargs: BytesIO(json.dumps(
         {"choices": [{"message": {"content": reply}}]}
     ).encode()))
@@ -598,7 +598,7 @@ def test_translation_backend_invalid_reply(monkeypatch, reply):
 
 
 def test_translation_backend_studio_fallback(tmp_path, monkeypatch):
-    for name in ("TYLOG_LLM_URL", "TYLOG_LLM_KEY", "TYLOG_LLM_MODEL"):
+    for name in ("ANTHORUM_LLM_URL", "ANTHORUM_LLM_KEY", "ANTHORUM_LLM_MODEL"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(worker.Path, "home", lambda: tmp_path)
     config = tmp_path / ".pi/agent/models.json"
@@ -632,9 +632,9 @@ def test_ensure_model_loaded_preference(prefer, loaded, expected):
 
 
 def test_translation_loads_preferred_model(monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1/")
-    monkeypatch.setenv("TYLOG_LLM_KEY", "test-key")
-    monkeypatch.setenv("TYLOG_LLM_PREFER", "custom-translator")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1/")
+    monkeypatch.setenv("ANTHORUM_LLM_KEY", "test-key")
+    monkeypatch.setenv("ANTHORUM_LLM_PREFER", "custom-translator")
     calls = []
     polls = 0
     sleeps = []
@@ -737,8 +737,8 @@ def studio_stub(replies, calls):
 
 
 def test_empty_reply_reloads_at_64k_and_retries_once(monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "ollama/ornith-1.5:35b")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
     monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
     calls = []
     monkeypatch.setattr(worker, "urlopen", studio_stub(iter(["", '["Привет"]']), calls))
@@ -759,8 +759,8 @@ def test_empty_reply_reloads_at_64k_and_retries_once(monkeypatch):
 
 
 def test_second_empty_reply_raises(monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "ollama/ornith-1.5:35b")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
     monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
     calls = []
     monkeypatch.setattr(worker, "urlopen", studio_stub(iter(["", ""]), calls))
@@ -774,8 +774,8 @@ def test_second_empty_reply_raises(monkeypatch):
 
 
 def test_empty_llm_reply_raises_clear_error(monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "ollama/ornith-1.5:35b")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
     monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(worker, "urlopen", studio_stub(iter(["", ""]), []))
 
@@ -812,8 +812,8 @@ def studio_context(monkeypatch, context_length, native_context_length=262144):
 
 
 def test_default_load_signature_triggers_64k_load(monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "ollama/ornith-1.5:35b")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
     monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
     calls = studio_context(monkeypatch, context_length=262144)
 
@@ -831,8 +831,8 @@ def test_default_load_signature_triggers_64k_load(monkeypatch):
 
 
 def test_explicit_64k_load_not_reloaded(monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "ollama/ornith-1.5:35b")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
     calls = studio_context(monkeypatch, context_length=65536)
 
     _, chat = worker.llm_chat({})
@@ -844,9 +844,9 @@ def test_explicit_64k_load_not_reloaded(monkeypatch):
 
 
 def test_translation_override_wins_and_job_records_llm(tmp_path, monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "exact/custom-model")
-    monkeypatch.setenv("TYLOG_LLM_PREFER", "ollama/ornith-1.5:35b")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "exact/custom-model")
+    monkeypatch.setenv("ANTHORUM_LLM_PREFER", "ollama/ornith-1.5:35b")
     jobs = tmp_path / "_system/jobs/translations"
     jobs.mkdir(parents=True)
     job_path = jobs / "job.json"
@@ -1304,7 +1304,7 @@ def write_v2_transcript(vault, audio, context=None):
 
 
 def test_translation_waits_for_context(sweep_vault, monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
     vault = sweep_vault
     set_audio_settings(vault, on_the_fly=True)
     audio, _ = add_audio_note(vault, body="\n== Transcript\n\n- 00:00 Olá tudo bem.\n")
@@ -1354,8 +1354,8 @@ def review_llm(monkeypatch, answer):
         reply = answer(payload["messages"], thinking)
         return BytesIO(json.dumps({"choices": [{"message": {"content": reply}}]}).encode())
 
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "translator")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "translator")
     monkeypatch.setattr(worker, "urlopen", fake)
     return calls
 
@@ -1574,11 +1574,11 @@ def test_translation_ai_precedence(tmp_path, monkeypatch, quality, explicit, env
     providers = tmp_path / ".pi/agent/models.json"
     providers.parent.mkdir(parents=True)
     providers.write_text(json.dumps({"providers": {"studio": {"apiKey": "local-key"}}}))
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://other/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://other/v1")
     if env_model:
-        monkeypatch.setenv("TYLOG_LLM_MODEL", env_model)
+        monkeypatch.setenv("ANTHORUM_LLM_MODEL", env_model)
     if prefer:
-        monkeypatch.setenv("TYLOG_LLM_PREFER", prefer)
+        monkeypatch.setenv("ANTHORUM_LLM_PREFER", prefer)
     calls = []
 
     def ensure(base, key, preferred, request):
@@ -1608,7 +1608,7 @@ def test_connection_credentials_match_only_selected_provider(tmp_path, monkeypat
     assert worker.connection_credentials() == ("studio-url", "studio-key")
     assert worker.connection_credentials({"id": "other", "url": "other-url"}) == ("other-url", "other-key")
     assert worker.connection_credentials({"id": "unknown", "url": "url"}) == ("url", None)
-    monkeypatch.setenv("TYLOG_LLM_KEY", "env-key")
+    monkeypatch.setenv("ANTHORUM_LLM_KEY", "env-key")
     assert worker.connection_credentials({"id": "other", "url": "url"}) == ("url", "env-key")
     with pytest.raises(ValueError, match="Unknown translation connection"):
         worker.translate([], "en", "ru", settings={"tasks": {"translate": {"connection": "missing"}}})
@@ -1622,8 +1622,8 @@ def test_connection_credentials_match_only_selected_provider(tmp_path, monkeypat
 ])
 def test_connection_key_precedence(tmp_path, monkeypatch, global_key, connection_key,
                                    file_key, expected):
-    monkeypatch.setenv("TYLOG_LLM_KEY", global_key)
-    monkeypatch.setenv("TYLOG_KEY_MY_SERVER", connection_key)
+    monkeypatch.setenv("ANTHORUM_LLM_KEY", global_key)
+    monkeypatch.setenv("ANTHORUM_KEY_MY_SERVER", connection_key)
     worker.KEYS_PATH.parent.mkdir(parents=True)
     worker.KEYS_PATH.write_text(json.dumps({"my-server": file_key, "other": "other-secret"}))
     providers = tmp_path / ".pi/agent/models.json"
@@ -1653,9 +1653,9 @@ def test_translation_and_heartbeat_use_key_without_writing_it(tmp_path, monkeypa
                                                             source, failed):
     secret = "private-api-key-123"
     if source == "global":
-        monkeypatch.setenv("TYLOG_LLM_KEY", secret)
+        monkeypatch.setenv("ANTHORUM_LLM_KEY", secret)
     elif source == "connection":
-        monkeypatch.setenv("TYLOG_KEY_MY_SERVER", secret)
+        monkeypatch.setenv("ANTHORUM_KEY_MY_SERVER", secret)
     elif source == "file":
         worker.KEYS_PATH.parent.mkdir(parents=True)
         worker.KEYS_PATH.write_text(json.dumps({"my-server": secret}))
@@ -1850,8 +1850,8 @@ def test_collapse_repeats_keeps_one_copy():
 
 
 def test_translation_bad_batch_falls_back_to_lines(monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "translator")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "translator")
 
     def fake(request, timeout):
         if request.data is None:  # the context check's GET /models
@@ -1898,8 +1898,8 @@ def test_gap_lines_not_sent_to_model():
 
 
 def test_failed_line_is_marked_not_source(monkeypatch):
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "translator")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "translator")
 
     def fake(request, timeout):
         if request.data is None:  # the context check's GET /models
@@ -1929,8 +1929,8 @@ def chat_fake(monkeypatch, reply_for):
         content = reply_for(messages)
         return BytesIO(json.dumps({"choices": [{"message": {"content": content}}]}).encode())
 
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
-    monkeypatch.setenv("TYLOG_LLM_MODEL", "translator")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_MODEL", "translator")
     monkeypatch.setattr(worker, "urlopen", fake)
     return sent
 
@@ -2130,7 +2130,7 @@ def test_min_model_never_exceeds_cap(model, cap, expected):
 
 def test_fallback_refused_when_memory_low(tmp_path, monkeypatch):
     write_ai(tmp_path, connections=[{"id": "studio", "url": "https://studio/v1"}])
-    monkeypatch.setenv("TYLOG_KEY_STUDIO", "secret")
+    monkeypatch.setenv("ANTHORUM_KEY_STUDIO", "secret")
     path = write_job(tmp_path, "transcripts", "audio", status="queued", audio="audio.wav",
                      note="note.typ", engine="v1")
     note = tmp_path / "note.typ"
@@ -2153,7 +2153,7 @@ def test_fallback_refused_when_memory_low(tmp_path, monkeypatch):
 def test_local_fallback_caps_model_at_small(tmp_path, monkeypatch):
     write_ai(tmp_path, connections=[{"id": "studio", "url": "https://studio/v1"}],
              tasks={"transcribe": {"model": "large-v3"}})
-    monkeypatch.setenv("TYLOG_KEY_STUDIO", "secret")
+    monkeypatch.setenv("ANTHORUM_KEY_STUDIO", "secret")
     path = write_job(tmp_path, "transcripts", "audio", status="queued", audio="audio.wav",
                      note="note.typ", engine="v1")
     note = tmp_path / "note.typ"
@@ -2292,7 +2292,7 @@ def scripted_mac(monkeypatch, texts=None):
 
 def studio_connection(tmp_path, monkeypatch):
     write_ai(tmp_path, connections=[{"id": "studio", "url": "http://studio.test:8888/v1"}])
-    monkeypatch.setenv("TYLOG_KEY_STUDIO", "secret")
+    monkeypatch.setenv("ANTHORUM_KEY_STUDIO", "secret")
 
 
 def quiet_probe(*args):
@@ -2955,7 +2955,7 @@ def test_text_decides_language_over_studio_guess(sweep_vault, monkeypatch):
 
 def test_song_mode_context_prompt_names_song(sweep_vault, ffprobe, monkeypatch):
     vault = sweep_vault
-    monkeypatch.setenv("TYLOG_LLM_URL", "https://studio.example/v1")
+    monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
     ffprobe.set_tags({"artist": "Amy Winehouse", "title": "Back to Black"})
     set_audio_settings(vault, on_the_fly=True)
     audio, _ = add_audio_note(vault, "song.mp3")

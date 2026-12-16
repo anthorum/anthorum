@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
-import 'package:tylog_audio/tylog_audio.dart' show formatTimestamp;
+import 'package:anthorum_audio/anthorum_audio.dart' show formatTimestamp;
 
 import '../audio/audio_note_doc.dart';
 import '../audio/processing_policy.dart' show kLanguageNames;

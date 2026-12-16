@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show SizedBox;
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/rich_editor/block_palette.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/rich_editor/block_palette.dart';
 
 import 'block_flow_harness.dart';
 

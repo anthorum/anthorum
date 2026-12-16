@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/controlled_editor.dart';
+import 'package:anthorum/controlled_editor.dart';
 
 import '../w48/typst_compile.dart';
 

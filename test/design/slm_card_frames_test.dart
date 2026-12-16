@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/slm_card.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/slm_card.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -19,7 +19,7 @@ const _person = ClassReadiness(
 );
 
 Widget _queue(Brightness brightness, ClassReadiness readiness) => MaterialApp(
-  theme: tyLogTheme(brightness),
+  theme: anthorumTheme(brightness),
   home: Scaffold(
     appBar: AppBar(title: const Text('Review')),
     body: SafeArea(
@@ -68,7 +68,7 @@ void main() {
     final answers = <String>[];
     await tester.pumpWidget(
       MaterialApp(
-        theme: tyLogTheme(Brightness.light),
+        theme: anthorumTheme(Brightness.light),
         home: Scaffold(
           body: SlmCard(
             key: const ValueKey('slm-card-person'),
@@ -104,7 +104,7 @@ void main() {
   testWidgets('title uses the plural kind label', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: tyLogTheme(Brightness.light),
+        theme: anthorumTheme(Brightness.light),
         home: Scaffold(
           body: SlmCard(
             readiness: const ClassReadiness(

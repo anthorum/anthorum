@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/connectors/connector.dart';
-import 'package:tylog/connectors/olt_connector.dart';
-import 'package:tylog/widgets/external_entity_page.dart';
-import 'package:tylog_core/models.dart';
+import 'package:anthorum/connectors/connector.dart';
+import 'package:anthorum/connectors/olt_connector.dart';
+import 'package:anthorum/widgets/external_entity_page.dart';
+import 'package:anthorum_core/models.dart';
 
 void main() {
   test('entities are empty while bookings remain in Incoming', () async {

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-: "${TYLOG_PRIVATE_PDF_ROOT:?Set TYLOG_PRIVATE_PDF_ROOT to the private PDF corpus root}"
+: "${ANTHORUM_PRIVATE_PDF_ROOT:?Set ANTHORUM_PRIVATE_PDF_ROOT to the private PDF corpus root}"
 
 log_file=$(mktemp)
 trap 'rm -f "$log_file"' EXIT

@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/revision_publisher.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/revision_publisher.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -17,7 +17,7 @@ void main() {
       );
       addTearDown(() => deleteTempDir(root));
       final file = File('${root.path}/vault.sqlite');
-      var database = TyLogDatabase(NativeDatabase(file));
+      var database = AnthorumDatabase(NativeDatabase(file));
       for (var i = 0; i < 20; i++) {
         await persistNoteSource(
           database: database,
@@ -27,7 +27,7 @@ void main() {
         );
       }
       await database.close();
-      database = TyLogDatabase(NativeDatabase(file));
+      database = AnthorumDatabase(NativeDatabase(file));
       addTearDown(database.close);
       var attempts = 0;
       await expectLater(
@@ -61,12 +61,12 @@ void main() {
   test(
     'session gaps and peer edits start envelopes without changing IDs',
     () async {
-      final database = TyLogDatabase(NativeDatabase.memory());
-      final peer = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
+      final peer = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       addTearDown(peer.close);
       Future<NotePersistenceResult> save(
-        TyLogDatabase db,
+        AnthorumDatabase db,
         String text,
         int time,
       ) => persistNoteSource(
@@ -133,7 +133,7 @@ void main() {
   );
 
   test('failed file upload leaves the revision pending for retry', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final saved = await persistNoteSource(
       database: database,
@@ -159,7 +159,7 @@ void main() {
   });
 
   test('successful publish acknowledges each envelope', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     await persistNoteSource(
       database: database,
@@ -177,7 +177,7 @@ void main() {
   });
 
   test('materialize can be decoded before acknowledgement', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final saved = await persistNoteSource(
       database: database,

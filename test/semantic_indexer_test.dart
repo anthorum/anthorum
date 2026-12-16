@@ -1,14 +1,14 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/retrieval/note_chunk_sync.dart';
-import 'package:tylog/retrieval/semantic_indexer.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/retrieval/note_chunk_sync.dart';
+import 'package:anthorum/retrieval/semantic_indexer.dart';
 
 void main() {
   test(
     'final progress reconciles chunks added during a cancelled batch',
     () async {
-      final db = TyLogDatabase(NativeDatabase.memory());
+      final db = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       await syncNoteChunks(db, {'a.md': (title: 'A', text: 'first note')});
       var cancel = false;
@@ -40,7 +40,7 @@ void main() {
   test(
     'embeds pending chunks, cancels between batches, and is single-flight',
     () async {
-      final db = TyLogDatabase(NativeDatabase.memory());
+      final db = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       await syncNoteChunks(db, {
         'a.md': (title: 'A', text: List.filled(1600, 'a').join()),
@@ -69,7 +69,7 @@ void main() {
   );
 
   test('a chunk that always fails ends the run instead of spinning', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await syncNoteChunks(db, {'a.md': (title: 'A', text: 'short note')});
     var calls = 0;
