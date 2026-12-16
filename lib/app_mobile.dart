@@ -787,6 +787,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _back() {
+    // Back while typing keeps the text: save now, not after the autosave
+    // debounce (persona roles 2026-12-16, "presses Back mid-typing").
+    if (dirty) unawaited(_save(syncAfter: false));
     if (_backViews.isEmpty) {
       unawaited(_showToday());
       return;
@@ -3670,13 +3673,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SelectableText('Typst error:\n$error'),
-                  FilledButton.tonalIcon(
-                    onPressed: () =>
-                        unawaited(_showTypstHelp(error: error.toString())),
-                    icon: const Icon(Icons.help_outline),
-                    label: const Text('Explain error'),
+                  SelectableText(
+                    typstEngineMissing('$error') ?? 'Typst error:\n$error',
                   ),
+                  if (typstEngineMissing('$error') == null)
+                    FilledButton.tonalIcon(
+                      onPressed: () =>
+                          unawaited(_showTypstHelp(error: error.toString())),
+                      icon: const Icon(Icons.help_outline),
+                      label: const Text('Explain error'),
+                    ),
                 ],
               ),
             ),

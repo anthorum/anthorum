@@ -1331,6 +1331,7 @@ class _WhiteboardState extends State<Whiteboard> {
     final end = points[at + 1];
     final delta = end - start;
     final extent = delta.distance + 24;
+    final label = edgeLabel(edge);
     return Positioned(
       left: (start.dx + end.dx) / 2 + origin - extent / 2,
       top: (start.dy + end.dy) / 2 + origin - extent / 2,
@@ -1340,9 +1341,13 @@ class _WhiteboardState extends State<Whiteboard> {
         child: Transform.rotate(
           angle: math.atan2(delta.dy, delta.dx),
           child: Semantics(
-            // people's names, not card ids (persona night N-010)
-            label: edgeLabel(edge),
-            button: true,
+            // people's names, not card ids (persona night N-010); a line
+            // between two corner points (a family tree's drop and bar) has
+            // no name, so the screen reader skips it (persona roles
+            // 2026-12-16 read "Link from u:paul-moreau+rosa-moreau…")
+            label: label,
+            button: label != null,
+            excludeSemantics: label == null,
             child: GestureDetector(
               key: ValueKey('edge-${edge.id}'),
               behavior: HitTestBehavior.translucent,
@@ -1361,12 +1366,26 @@ class _WhiteboardState extends State<Whiteboard> {
     );
   }
 
-  String edgeLabel(BoardEdge edge) {
-    final link = '${cardTitle(edge.from)} to ${cardTitle(edge.to)}';
-    return edge.label.trim().isEmpty
-        ? 'Link from $link'
-        : '${edge.label}: $link';
+  /// What a screen reader says for [edge], or null for a helper line.
+  /// Corner points ('point' cards) have no title: a line from one names only
+  /// the card it reaches, and a line between two of them has no name.
+  String? edgeLabel(BoardEdge edge) {
+    final from = isCorner(edge.from) ? null : cardTitle(edge.from);
+    final to = isCorner(edge.to) ? null : cardTitle(edge.to);
+    final named = edge.label.trim();
+    final link = switch ((from, to)) {
+      (final a?, final b?) => '$a to $b',
+      (final a?, null) => a,
+      (null, final b?) => b,
+      (null, null) => null,
+    };
+    if (link == null) return named.isEmpty ? null : named;
+    if (named.isNotEmpty) return '$named: $link';
+    return from != null && to != null ? 'Link from $link' : 'Line to $link';
   }
+
+  bool isCorner(String id) =>
+      board.cards.where((c) => c.id == id).firstOrNull?.type == 'point';
 
   String cardTitle(String id) {
     final card = board.cards.where((c) => c.id == id).firstOrNull;

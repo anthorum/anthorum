@@ -224,6 +224,16 @@ void main() {
     expect(card(tester, 'may').top, lessThan(card(tester, 'ann').top));
   });
 
+  testWidgets('tree lines are read by people\'s names, never by helper ids', (tester) async {
+    // persona roles 2026-12-16: "Link from u:paul-moreau+rosa-moreau to …:bar"
+    final semantics = tester.ensureSemantics();
+    await open(tester, Brightness.light);
+    await wholeTree(tester);
+    expect(find.bySemanticsLabel(RegExp(r'u:|:bar')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Line to ')), findsWidgets);
+    semantics.dispose();
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('w64_family_tree_right ${brightness.name}: oldest on the left', (tester) async {
       await open(tester, brightness);

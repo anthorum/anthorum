@@ -22,7 +22,6 @@ import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/main.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/nextcloud_sync.dart';
-import 'package:anthorum/report.dart';
 import 'package:anthorum/retrieval/cosine_search.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/saved_searches.dart';
@@ -2556,7 +2555,7 @@ void main() {
           widget is IconButton &&
           const {
             'Nextcloud Desktop',
-            'Only on this device',
+            'Only on this device. Set up sync',
             'Syncing…',
             'Sync paused',
             'Needs attention',
@@ -3172,10 +3171,10 @@ void main() {
           onCompilePdf:
               ({required source, required files, String paper = 'a4'}) async {
                 compileCalls++;
-                return compileSourcePdf(
-                  source: source,
-                  files: files,
-                  paper: paper,
+                // The compiler's own message; the native engine is not loaded
+                // in widget tests, so the real one would report that instead.
+                throw Exception(
+                  'file not found (searched at /assets/missing.png)',
                 );
               },
           onSharePdf: (_, _) async => shareCalls++,
@@ -3199,6 +3198,48 @@ void main() {
     expect(shareCalls, 0);
     expect(find.text('Explain Typst error'), findsOneWidget);
   });
+
+  testWidgets(
+    'share PDF says the Typst engine is missing, without Typst help',
+    (tester) async {
+      var compileCalls = 0;
+      var shareCalls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            onCompilePdf:
+                ({required source, required files, String paper = 'a4'}) async {
+                  compileCalls++;
+                  // persona roles 2026-12-16: the P30 build had no engine
+                  throw ArgumentError(
+                    "Failed to load dynamic library 'libtypst_flutter.so': "
+                    'dlopen failed',
+                  );
+                },
+            onSharePdf: (_, _) async => shareCalls++,
+          ),
+        ),
+      );
+      await tester.pump();
+      final dynamic home = tester.state(find.byType(HomeScreen));
+      final controller = home.workspace;
+      const source = '#image("/assets/missing.png")';
+      controller.vault = Vault.withStorage(_FailingStorage());
+      controller.replaceNote('notes/missing.typ', source);
+      home.sourceController.text = source;
+      controller.notifyListeners();
+      await tester.pump();
+      unawaited(home.sharePdfForTesting());
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(compileCalls, 1);
+      expect(shareCalls, 0);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Explain Typst error'), findsNothing);
+      expect(find.textContaining('missing its Typst engine'), findsOneWidget);
+    },
+  );
 
   testWidgets('share PDF drops a stale export after note switch', (
     tester,

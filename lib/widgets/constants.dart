@@ -138,9 +138,13 @@ const kFieldBorder = OutlineInputBorder(borderRadius: kRadiusListTile);
 // Minimum interactive size (Material/WCAG target-size guidance). Controls that
 // draw smaller than this must still *hit* at least this big.
 
+/// Bottom space a list under an extended floating button (Library's New, the
+/// database screen's New) keeps free, so the button never covers its last row.
+const kFabClearance = kSpace16 + kMinTapTarget + kSpace16 + kSpace8;
+
 /// Bottom margin that floats a snack above an extended button (the database
 /// screen's New) instead of over it.
-const kSnackAboveFab = kSpace16 + kMinTapTarget + kSpace16 + kSpace8;
+const kSnackAboveFab = kFabClearance;
 
 /// A database screen at least this wide opens a record in a side panel of
 /// [kSidePeekWidth] instead of a bottom sheet.
