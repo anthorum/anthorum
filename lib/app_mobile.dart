@@ -137,6 +137,8 @@ import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
 import 'p2p/p2p_service.dart';
 import 'widgets/settings/devices_page.dart';
+import 'p2p/sync_overview.dart';
+import 'widgets/settings/sync_overview_page.dart';
 import 'nextcloud_sync/conflict_choice.dart';
 
 import 'package:tylog_core/validation.dart';
