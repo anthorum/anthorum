@@ -59,6 +59,7 @@ class SettingsSheet extends StatefulWidget {
     this.readAi,
     this.writeAi,
     this.readWorkers,
+    this.onShareAiSetup,
     this.screenshotsMode = 'off',
     this.screenshotsTime = '03:00',
     this.onConfigureScreenshots,
@@ -80,6 +81,9 @@ class SettingsSheet extends StatefulWidget {
   final Future<AiSettings> Function()? readAi;
   final Future<void> Function(AiSettings)? writeAi;
   final Future<List<WorkerStatus>> Function()? readWorkers;
+
+  /// Settings > AI > Share as setup (decision 0059).
+  final VoidCallback? onShareAiSetup;
   final String screenshotsMode;
   final String screenshotsTime;
   final Future<void> Function(String, String)? onConfigureScreenshots;

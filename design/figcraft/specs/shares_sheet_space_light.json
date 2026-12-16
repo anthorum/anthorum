@@ -55,6 +55,18 @@
          },
          {
           "t": "tile",
+          "lead": "add_photo_alternate_outlined",
+          "title": "Send screenshots",
+          "sub": "Ana's AI reads them, notes come back here"
+         },
+         {
+          "t": "switchrow",
+          "title": "Send new screenshots",
+          "sub": "By themselves, on Wi-Fi, when this space opens",
+          "on": true
+         },
+         {
+          "t": "tile",
           "lead": "rate_review_outlined",
           "title": "Send review back",
           "sub": "2 reviewed notes, as a file for Ana"

@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tylog_core/tylog_core.dart'
-    show ShareRecord, ShareSelect, ShareSpaceRecord;
+    show
+        ShareRecord,
+        ShareSelect,
+        ShareSpaceRecord,
+        shareAiHelpKey,
+        shareReadsScreenshots;
 
 import '../share_spaces.dart' show SharePreview, sharedSpaceSubtitle;
 import 'constants.dart';
@@ -19,6 +24,9 @@ class SharesSheet extends StatelessWidget {
     this.space,
     this.liveSource,
     this.onLive,
+    this.onSendScreenshots,
+    this.sendNewScreenshots = false,
+    this.onSendNewScreenshotsChanged,
     this.liveDevices = const {},
     this.reviewNotes = 0,
     this.onSendReview,
@@ -36,6 +44,17 @@ class SharesSheet extends StatelessWidget {
   final ShareSpaceRecord? space;
   final String? liveSource;
   final VoidCallback? onLive;
+
+  /// Shared space on live updates: sends screenshots to the owner's AI
+  /// (decision 0059). Hidden until live updates are joined.
+  final VoidCallback? onSendScreenshots;
+
+  /// Android: new screenshots go to the owner's AI by themselves, on Wi-Fi,
+  /// whenever the space checks for updates (AIP.7b).
+  final bool sendNewScreenshots;
+
+  /// Returns the value that stuck (false when photo access was refused).
+  final Future<bool> Function(bool)? onSendNewScreenshotsChanged;
 
   /// Devices on live updates, by share id.
   final Map<String, int> liveDevices;
@@ -72,6 +91,21 @@ class SharesSheet extends StatelessWidget {
               onLive?.call();
             },
           ),
+          if (source != null && onSendScreenshots != null)
+            AppTile(
+              icon: Icons.add_photo_alternate_outlined,
+              title: 'Send screenshots',
+              subtitle: '$owner\'s AI reads them, notes come back here',
+              onTap: () {
+                Navigator.pop(context);
+                onSendScreenshots?.call();
+              },
+            ),
+          if (source != null && onSendNewScreenshotsChanged != null)
+            _SendNewSwitch(
+              value: sendNewScreenshots,
+              onChanged: onSendNewScreenshotsChanged!,
+            ),
           if (onSendReview != null && reviewNotes > 0)
             AppTile(
               icon: Icons.rate_review_outlined,
@@ -160,6 +194,7 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
   );
   late bool _password = widget.initial.password;
   late bool _livingFull = !widget.initial.limitsLiving;
+  late bool _readsScreenshots = shareReadsScreenshots(widget.initial.extra);
   SharePreview? _preview;
   int _request = 0;
 
@@ -197,6 +232,13 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
       ).toJson(),
       'password': _password,
       'living': _livingFull ? 'full' : 'limited',
+      shareAiHelpKey: [
+        for (final help
+            in (json[shareAiHelpKey] as List?)?.whereType<String>() ??
+                const <String>[])
+          if (help != 'screenshots') help,
+        if (_readsScreenshots) 'screenshots',
+      ],
     });
   }
 
@@ -296,6 +338,15 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
             record: _record,
             action: ShareEditAction.invite,
           )),
+        ),
+        // Family AI (decision 0059): live recipients' screenshots are read
+        // by this vault's AI and come back to them as notes.
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Read their screenshots'),
+          subtitle: const Text('With your AI; notes go back to them'),
+          value: _readsScreenshots,
+          onChanged: (value) => setState(() => _readsScreenshots = value),
         ),
         AppSection(
           title: 'What leaves',
@@ -526,5 +577,32 @@ class _JoinShareDialogState extends State<JoinShareDialog> {
       ),
       FilledButton(onPressed: _join, child: const Text('Join')),
     ],
+  );
+}
+
+/// Keeps its own state so the switch moves at once; the caller saves it.
+class _SendNewSwitch extends StatefulWidget {
+  const _SendNewSwitch({required this.value, required this.onChanged});
+  final bool value;
+  final Future<bool> Function(bool) onChanged;
+
+  @override
+  State<_SendNewSwitch> createState() => _SendNewSwitchState();
+}
+
+class _SendNewSwitchState extends State<_SendNewSwitch> {
+  late bool _on = widget.value;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    title: const Text('Send new screenshots'),
+    subtitle: const Text('By themselves, on Wi-Fi, when this space opens'),
+    value: _on,
+    onChanged: (value) async {
+      setState(() => _on = value);
+      final kept = await widget.onChanged(value);
+      if (mounted && kept != value) setState(() => _on = kept);
+    },
   );
 }

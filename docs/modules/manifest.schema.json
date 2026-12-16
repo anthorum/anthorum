@@ -123,7 +123,7 @@
       "properties": {
         "path": {
           "type": "string",
-          "pattern": "^((notes|assets)/.+|ontology\\.json)$"
+          "pattern": "^((notes|assets)/.+|ontology\\.json|settings/ai\\.json)$"
         },
         "sha256": {
           "type": "string",

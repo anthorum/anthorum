@@ -167,3 +167,82 @@ Future<LiveShareFetch> fetchLiveShare({
     client.close(force: true);
   }
 }
+
+/// Family AI (decision 0059): sends screenshots from a shared space to the
+/// owner's device at [baseUrl] for its AI to read. Returns how many it took;
+/// throws [HttpException] with the answer when the owner refuses (the share
+/// does not take screenshots).
+Future<int> sendLiveShareDrops({
+  required VaultStorage space,
+  required String baseUrl,
+  required String user,
+  required String password,
+  required List<(String name, Uint8List bytes)> files,
+  Duration timeout = const Duration(seconds: 60),
+}) async {
+  final installed = await readShareSpace(space);
+  if (installed == null) throw const HttpException('Not a shared space');
+  final auth = 'Basic ${base64Encode(utf8.encode('$user:$password'))}';
+  final client = HttpClient()..connectionTimeout = timeout;
+  var sent = 0;
+  try {
+    for (final (name, bytes) in files) {
+      final uri = Uri.parse(
+        '$baseUrl${VaultDavServer.dropPath}'
+        '${Uri.encodeComponent(installed.id)}/${Uri.encodeComponent(name)}',
+      );
+      final request = await client.putUrl(uri).timeout(timeout);
+      request.headers
+        ..set(HttpHeaders.authorizationHeader, auth)
+        ..contentLength = bytes.length;
+      request.add(bytes);
+      final response = await request.close().timeout(timeout);
+      await response.drain<void>();
+      if (response.statusCode == HttpStatus.forbidden && sent == 0) {
+        throw const HttpException('The owner has not switched this on');
+      }
+      if (response.statusCode == HttpStatus.created) sent++;
+    }
+  } finally {
+    client.close(force: true);
+  }
+  return sent;
+}
+
+/// Fetches notes the owner's AI finished for this device and writes the new
+/// ones into the space's `mine/screenshots/`. Returns the paths written;
+/// an empty list when the owner's device is offline or has none.
+Future<List<String>> fetchLiveShareDropResults({
+  required VaultStorage space,
+  required String baseUrl,
+  required String user,
+  required String password,
+  Duration timeout = const Duration(seconds: 20),
+}) async {
+  final installed = await readShareSpace(space);
+  if (installed == null) return const [];
+  final uri = Uri.parse(
+    '$baseUrl${VaultDavServer.dropPath}'
+    '${Uri.encodeComponent(installed.id)}/results',
+  );
+  final client = HttpClient()..connectionTimeout = timeout;
+  try {
+    final request = await client.getUrl(uri).timeout(timeout);
+    request.headers.set(
+      HttpHeaders.authorizationHeader,
+      'Basic ${base64Encode(utf8.encode('$user:$password'))}',
+    );
+    final response = await request.close().timeout(timeout);
+    final body = await utf8.decodeStream(response).timeout(timeout);
+    if (response.statusCode != HttpStatus.ok) return const [];
+    return await importDropResults(space, decodeDropResults(body));
+  } on IOException {
+    return const [];
+  } on TimeoutException {
+    return const [];
+  } on FormatException {
+    return const [];
+  } finally {
+    client.close(force: true);
+  }
+}
