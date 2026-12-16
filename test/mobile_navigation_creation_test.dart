@@ -1074,8 +1074,8 @@ void main() {
   ) async {
     final home = await _mountToday(tester, const Size(1100, 800));
     await _showRunSearch(tester, home);
-    expect(find.text('2023-04-01'), findsOneWidget);
-    await tester.tap(find.text('2023-04-01'));
+    expect(find.text('Sat, April 1, 2023'), findsOneWidget);
+    await tester.tap(find.text('Sat, April 1, 2023'));
     await tester.pumpAndSettle();
     expect(home.workspace.note, 'daily/2023/04/2023-04-01.typ');
     await tester.pumpWidget(const SizedBox());
@@ -1293,7 +1293,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('2023-04-01'));
+    await tester.tap(find.text('Sat, April 1, 2023'));
     await tester.pumpAndSettle();
     expect(find.byType(BackButton), findsOneWidget);
     expect(tester.getRect(title).left, closeTo(today.left, 1));
@@ -1318,7 +1318,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('2023-04-01'));
+    await tester.tap(find.text('Sat, April 1, 2023'));
     await tester.pumpAndSettle();
     final title = find.descendant(
       of: find.byType(CompactDateTitle),
