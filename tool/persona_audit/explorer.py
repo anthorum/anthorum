@@ -200,9 +200,46 @@ def press(e, how):
     time.sleep(settle)
 
 
+timing = {"dump_s": 0.0, "dumps": 0, "relaunch_s": 0.0, "relaunches": 0, "presses": 0, "started": time.time()}
+_dump = crawl.dump
+
+
+def _timed_dump():
+    t = time.time()
+    try:
+        return _dump()
+    finally:
+        timing["dump_s"] += time.time() - t
+        timing["dumps"] += 1
+
+
+crawl.dump = _timed_dump
+_relaunch = relaunch
+
+
+def relaunch():  # noqa: F811  timed, for "where the time went" in explore.md
+    t = time.time()
+    timing["relaunches"] += 1
+    try:
+        _relaunch()
+    finally:
+        timing["relaunch_s"] += time.time() - t
+
+
 def go(path, target, here):
     """Get to `target` along `path` of (state, element key, how); True when it got there. From the
     screen it is on (`here`) when that is the target or a step of the path, else from a relaunch."""
+    if here == target:
+        return True
+    on_path = {sig for sig, _, _ in path} | {target}
+    for _ in range(2 if here else 0):  # Back is cheaper than a relaunch when it lands on the path
+        if here in on_path:
+            break
+        back()
+        here, _ = look()
+        if front_pkg != crawl.PKG:
+            here = None
+            break
     if here == target:
         return True
     starts = [i for i, (sig, _, _) in enumerate(path) if sig == here]
@@ -271,6 +308,7 @@ while time.time() < deadline:
                 state["tried"][full] = "gone"
                 continue
             before = content
+            timing["presses"] += 1
             press(e, how)
             result = "ok"
             crash = crashed()
@@ -328,6 +366,13 @@ while time.time() < deadline:
             time.sleep(10)
 
 animations(scales)
+spent = time.time() - timing["started"]
+timing_line = (f"Where the time went this run: {spent / 60:.0f} min, {timing['presses']} presses "
+               f"({60 * timing['presses'] / max(spent, 1):.1f}/min); screen dumps {timing['dumps']} x "
+               f"{timing['dump_s'] / max(timing['dumps'], 1):.1f} s = {100 * timing['dump_s'] / max(spent, 1):.0f}%; "
+               f"relaunches {timing['relaunches']} = {100 * timing['relaunch_s'] / max(spent, 1):.0f}% "
+               "(a relaunch's own dumps count in both).\n")
+cov.setdefault("timings", []).append({k: round(v, 1) for k, v in timing.items()})
 found = sum(len(s["elements"]) for s in cov["states"].values())
 skipped = sum(1 for s in cov["states"].values() for k, v in s["elements"].items()
               if k not in s["tried"] and (SKIP.search(v) or alike(s, k)))
@@ -341,6 +386,7 @@ dead = [(s["name"], s["elements"][k]) for s in cov["states"].values()
 lines = [f"# Explorer: {pct:.0f}% pressed\n",
          f"{len(cov['states'])} screen states, {found} pressable elements, {tried} tried, "
          f"{skipped} skipped on purpose (risky, or list rows like the first {SAME_KIND}), {unreached} states not reachable again, {cov['runs']} runs.\n",
+         timing_line,
          f"## Crashes ({len(cov['crashes'])})\n", "| State | Element | Log |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['element']} | {c['log'][0][:120]} |" for c in cov["crashes"]]
 lines += [f"\n## Left the app ({len(cov['left_app'])})\n", "| State | Element | Now in front |", "|---|---|---|"]
