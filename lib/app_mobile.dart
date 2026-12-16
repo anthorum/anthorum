@@ -247,6 +247,7 @@ import 'widgets/audio_note_screen.dart';
 import 'widgets/audio_shelf.dart';
 import 'widgets/audio_sheets.dart';
 import 'widgets/settings_sheet.dart';
+import 'widgets/ds/app_empty_state.dart';
 import 'widgets/ds/app_search_field.dart';
 import 'widgets/ds/app_sheet.dart';
 import 'widgets/link_part_sheet.dart';
@@ -599,6 +600,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _p2pRescanTimer;
   // Launch lands in the journal editor with today's file open.
   String mode = 'normal';
+
+  /// True until start-up has opened the vault (or given up). Until then an
+  /// empty editor shows "Opening vault...", not "Choose a vault", and a capture tap
+  /// waits instead of doing nothing (persona explorer 2026-12-16, N-011).
+  bool _vaultOpening = true;
+  final Completer<void> _vaultOpened = Completer<void>();
   bool _editScreenshot = false;
 
   /// Review annotations of the note open in reading mode (RT.2).
@@ -1247,6 +1254,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // app_mobile/*.dart trigger rebuilds without tripping the analyzer.
   void _rebuild(VoidCallback fn) => setState(fn);
 
+  Future<void> _startupOpen() async {
+    try {
+      await (widget.startup ?? _open)();
+    } finally {
+      if (!_vaultOpened.isCompleted) _vaultOpened.complete();
+      if (mounted) {
+        _rebuild(() => _vaultOpening = false);
+      } else {
+        _vaultOpening = false;
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1368,7 +1388,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       (_) => unawaited(_handleOpenRequests()),
     );
     unawaited(
-      (widget.startup ?? _open)().then((_) async {
+      _startupOpen().then((_) async {
         await _refreshArticleJobs();
         if (Platform.isAndroid) await _handlePendingShares();
         if (Platform.isAndroid) unawaited(_autoCheckAndroidUpdate());
@@ -3532,6 +3552,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       'split',
     };
     final content = switch (mode) {
+      _ when v == null && _vaultOpening && documentModes.contains(mode) =>
+        // No spinner: start-up is short, and an endless animation would never
+        // let widget tests settle.
+        const AppEmptyState(
+          icon: AppIcons.folderOpen,
+          title: 'Opening vault...',
+          hint: 'Your notes appear in a moment.',
+        ),
       _ when v == null && documentModes.contains(mode) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

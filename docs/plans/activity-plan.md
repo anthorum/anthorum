@@ -3851,6 +3851,7 @@ Findings from `docs/audits/personas/2026-12-15-night/report.md` (PR 201). N-004,
 - [x] N-008 Tasks, tables and other widgets inside a page no longer scale their text twice at large text sizes (the paragraph already scales them)
 - [x] N-009 Plain names: Add a line with the time, Read or edit, Only on this device, Add a frame, Draw a line between cards
 - [ ] N-011 The capture button waits for Today to finish opening instead of dropping the tap, and says so if it still cannot. Phone check: tap capture right after a cold start
+- [x] N-011b (persona explorer 2026-12-16, 6 of 6 starts on the PC emulator): start-up showed "Choose a vault folder to continue" until the vault opened, and a capture tap then did nothing (`vault == null`). Now the empty editor says "Opening vault..." until start-up finishes, and capture waits for it (up to 20 s), then says "Open a vault first." if there is still none. Phone check stays with N-011.
 - [x] N-012 Task rows show only fields with a value; one "more" chip sets the others (also fixes mama's `overflow library/tasks` finding)
 - [x] N-014 Search: Save and List/Tree on the field's row, only filters under it; Library > Tasks: the project filter is a folder button at the chip row's end
 - [x] N-017 More: "This note" is now "This page"
