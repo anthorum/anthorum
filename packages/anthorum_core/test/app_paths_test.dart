@@ -93,6 +93,63 @@ void main() {
     expect(Directory('${paths.support}/vaults/My-1').existsSync(), isTrue);
   });
 
+  test('an early empty database steps aside for the old one', () async {
+    final home = await Directory.systemTemp.createTemp('early-db-');
+    addTearDown(() => home.delete(recursive: true));
+    final paths = AppPaths.resolve(
+      environment: {'HOME': home.path},
+      os: 'linux',
+    )!;
+    // 0.43.0 opened tylog.db in System before the first-start choice.
+    File('${paths.support}/tylog.db')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('new');
+    File('${paths.support}/tylog.db-wal').writeAsStringSync('w');
+    expect(homeFolderInUse(paths.support), isFalse);
+    File('${paths.machine}/tylog.db')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('the old index and revisions');
+
+    final report = adoptPreviousSupport(paths);
+
+    expect(
+      File('${paths.support}/tylog.db').readAsStringSync(),
+      'the old index and revisions',
+    );
+    expect(File('${paths.support}/tylog.db-wal').existsSync(), isFalse);
+    final aside = Directory(paths.support)
+        .listSync()
+        .map((e) => e.uri.pathSegments.last)
+        .where((name) => name.startsWith('tylog-early-'))
+        .toList();
+    expect(aside, hasLength(2));
+    expect(report, contains(startsWith('set aside')));
+    expect(homeFolderInUse(paths.support), isTrue);
+  });
+
+  test('a database in use is never set aside for a smaller old one', () async {
+    final home = await Directory.systemTemp.createTemp('early-db-');
+    addTearDown(() => home.delete(recursive: true));
+    final paths = AppPaths.resolve(
+      environment: {'HOME': home.path},
+      os: 'linux',
+    )!;
+    File('${paths.support}/tylog.db')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('a big database in use');
+    File('${paths.machine}/tylog.db')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('old');
+
+    final report = adoptPreviousSupport(paths);
+
+    expect(
+      File('${paths.support}/tylog.db').readAsStringSync(),
+      'a big database in use',
+    );
+    expect(report, contains(startsWith('kept')));
+  });
+
   test('old TyLog files move into the app folders, notes never', () async {
     final home = await Directory.systemTemp.createTemp('legacy-home-');
     addTearDown(() => home.delete(recursive: true));

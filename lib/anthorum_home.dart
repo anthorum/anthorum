@@ -2,7 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show AppPaths, adoptPreviousSupport, readHomePointer, writeHomePointer;
+    show
+        AppPaths,
+        adoptPreviousSupport,
+        homeFolderInUse,
+        readHomePointer,
+        writeHomePointer;
 import 'package:path_provider/path_provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
@@ -52,7 +57,7 @@ void prepareAnthorumHome() {
   final chosen =
       env.isNotEmpty ||
       readHomePointer() != null ||
-      Directory(AppPaths.current().support).existsSync();
+      homeFolderInUse(AppPaths.current().support);
   if (chosen) {
     unawaited(_finish());
   } else {
@@ -112,13 +117,20 @@ class _HomePathProvider extends PathProviderPlatform {
     return path;
   }
 
+  // Both wait for the first-start choice: a plugin or the database asking
+  // early must not create `System` (and an empty database) in the default
+  // folder before the person has picked one (0.43.0 bug).
   @override
-  Future<String?> getApplicationSupportPath() =>
-      _ensure(AppPaths.current().support);
+  Future<String?> getApplicationSupportPath() async {
+    await AnthorumHome._ready.future;
+    return _ensure(AppPaths.current().support);
+  }
 
   @override
-  Future<String?> getApplicationCachePath() =>
-      _ensure(AppPaths.current().cache);
+  Future<String?> getApplicationCachePath() async {
+    await AnthorumHome._ready.future;
+    return _ensure(AppPaths.current().cache);
+  }
 
   @override
   Future<String?> getTemporaryPath() => _base.getTemporaryPath();
