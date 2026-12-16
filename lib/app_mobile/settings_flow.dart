@@ -358,6 +358,10 @@ extension _SettingsFlow on _HomeScreenState {
 
   Future<void> _showTypstHelp({String? error}) async {
     if (!mounted) return;
+    if (typstEngineMissing(error ?? '') case final missing?) {
+      showSnack(context, missing);
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(

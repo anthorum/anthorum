@@ -2556,7 +2556,7 @@ void main() {
           widget is IconButton &&
           const {
             'Nextcloud Desktop',
-            'Only on this device',
+            'Only on this device. Set up sync',
             'Syncing…',
             'Sync paused',
             'Needs attention',
