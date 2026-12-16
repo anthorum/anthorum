@@ -260,6 +260,55 @@ Body
     expect(find.text('free · 2 cards'), findsOneWidget);
   });
 
+  testWidgets('Library Boards leaves family trees out (J-007)', (tester) async {
+    const person = NoteRef(
+      id: 'ana',
+      path: 'ana.typ',
+      title: 'Ana',
+      kind: 'person',
+      outgoingLinks: [],
+    );
+    const index = VaultIndex(
+      notesByPath: {'ana.typ': person},
+      backlinksByTarget: {},
+    );
+    await tester.runAsync(
+      () => writeBoard(
+        storage,
+        const Board(id: 'listed', title: 'Research map', layout: 'free'),
+      ),
+    );
+    await tester.runAsync(
+      () => writeBoard(
+        storage,
+        const Board(
+          id: 'family-ana',
+          title: 'Ana family tree',
+          layout: 'free',
+          scopeEntity: 'ana',
+          cards: [BoardCard(id: 'ana', type: 'person', text: 'Ana')],
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BoardsTab(storage: storage, index: index),
+        ),
+      ),
+    );
+    for (
+      var i = 0;
+      i < 30 && find.text('Research map').evaluate().isEmpty;
+      i++
+    ) {
+      await settleIo(tester);
+    }
+    expect(find.text('Research map'), findsOneWidget);
+    expect(find.text('Ana'), findsNothing);
+    expect(find.textContaining('0 tasks'), findsNothing);
+  });
+
   testWidgets('Library opens each board layout in its matching editor', (
     tester,
   ) async {

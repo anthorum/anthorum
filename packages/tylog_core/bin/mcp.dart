@@ -8,6 +8,9 @@ import 'package:tylog_core/safe_file_name.dart' show safeNoteFileName;
 
 import 'tylog.dart' show generateHealthReport;
 
+const _cursorArg = {'type': 'string', 'description': 'From a previous page'};
+const _limitArg = {'type': 'integer', 'minimum': 1, 'maximum': 100};
+
 const _tools = [
   {
     'name': 'upsert_record',
@@ -90,7 +93,7 @@ const _tools = [
   {
     'name': 'save_conversation',
     'description':
-        'Save a conversation with an agent as an Anthorum note and link it from its day\'s daily page (today unless date is given; the daily page is created when it does not exist yet). project links it to a project note by ID. Use mode summary to log work.',
+        'Save an agent conversation as a note linked from its day\'s daily page (today unless date; the page is created if missing). project: project note ID. Use mode summary to log work.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -137,8 +140,11 @@ const _tools = [
   },
   {
     'name': 'incoming_list',
-    'description': 'List vault notes with new attention.',
-    'inputSchema': {'type': 'object', 'properties': {}},
+    'description': 'List vault notes with new attention, 25 a page.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {'cursor': _cursorArg, 'limit': _limitArg},
+    },
   },
   {
     'name': 'health_report',
@@ -148,33 +154,44 @@ const _tools = [
       'type': 'object',
       'properties': {
         'refresh': {'type': 'boolean'},
+        'cursor': _cursorArg,
       },
     },
   },
   {
     'name': 'backlinks',
-    'description': 'List notes linking to a uniquely identified note.',
+    'description': 'List notes linking to a note, 25 a page.',
     'inputSchema': {
       'type': 'object',
       'properties': {
         'id': {'type': 'string', 'minLength': 1},
+        'cursor': _cursorArg,
+        'limit': _limitArg,
       },
       'required': ['id'],
     },
   },
   {
     'name': 'list_tasks',
-    'description': 'List tasks in the vault.',
-    'inputSchema': {'type': 'object', 'properties': {}},
+    'description': 'List tasks in the vault, 25 a page.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'status': {'type': 'string', 'description': 'For example todo, done'},
+        'cursor': _cursorArg,
+        'limit': _limitArg,
+      },
+    },
   },
   {
     'name': 'search',
-    'description':
-        'Search note source text, ignoring case; returns up to 50 matches.',
+    'description': 'Search note source text, ignoring case, 25 a page.',
     'inputSchema': {
       'type': 'object',
       'properties': {
         'query': {'type': 'string', 'minLength': 1},
+        'cursor': _cursorArg,
+        'limit': _limitArg,
       },
       'required': ['query'],
     },
@@ -182,10 +199,9 @@ const _tools = [
   {
     'name': 'repo_map',
     'description':
-        'Map of a GitHub repository mapped in Anthorum: areas (folders) and '
-        'what each uses, the most imported files with their declarations, '
-        'outside packages. Give area for that area\'s files. Without repo, '
-        'lists the mapped repositories.',
+        'Map of a GitHub repository mapped in Anthorum: areas and what each '
+        'uses, most imported files and their declarations, outside packages. '
+        'area: that area\'s files. Without repo: the mapped repositories.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -198,19 +214,19 @@ const _tools = [
   {
     'name': 'short_commands',
     'description':
-        'Short commands Anthorum extensions offer in the slash menu: name, help, '
-        'the text each writes into a note, an example. To use one, write that '
-        'text into a line (for example with daily_append); Anthorum reads it like '
-        'anything typed.',
+        'Short commands Anthorum extensions offer in the slash menu, with the '
+        'text each writes. To use one, write that text into a line (for '
+        'example with daily_append).',
     'inputSchema': {'type': 'object', 'properties': {}},
   },
   {
     'name': 'get_note',
-    'description': 'Read a note by its unique Anthorum ID.',
+    'description': 'Read a note by its Anthorum ID, 8000 characters a page.',
     'inputSchema': {
       'type': 'object',
       'properties': {
         'id': {'type': 'string', 'minLength': 1},
+        'cursor': _cursorArg,
       },
       'required': ['id'],
     },
@@ -218,7 +234,7 @@ const _tools = [
   {
     'name': 'recall',
     'description':
-        'Agent memory, read only: decisions the user accepted that match the query, each with its reason and citations checked against the saved repo map (same: cited source byte-identical to when it was decided; changed: re-check the decision against the code; missing: cited file, declaration or note gone; unchecked: no map). Then the decision records (ADRs) in the repository, matching notes, and the repository overview when repo is given. Call it before working on a repository.',
+        'Agent memory, read only: accepted decisions matching the query, with reason and citations checked against the repo map (same, changed: re-check against the code, missing, unchecked), then the repository\'s decision records, matching notes and its overview. Call it before working on a repository.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -235,23 +251,44 @@ const _tools = [
   },
 ];
 
-/// Sent to every MCP client on `initialize`: clients that support server
-/// instructions add it to the agent's context, so logging does not depend on
-/// an agent or a prompt remembering it.
-const mcpInstructions =
-    '''Anthorum is the user's journal. It keeps a work log for a thesis.
+/// The tools `tools/list` offers; `anthorum call` lists them too.
+List<Map<String, Object>> get mcpTools => _tools;
 
-Log your work: when you finish a piece of work (a change, a fix, a decision, a merged or opened pull request), call save_conversation once with mode "summary". Do it before you end the session, without being asked.
-- title: what was done, a few words.
-- summary: at most 6 short lines: what was done, why, the decision taken, and the pull request or commit link.
-- prs: the pull request (or commit) links, also when they are in the summary.
-- date: the day the work happened (YYYY-MM-DD).
-- project: the project note ID when the work belongs to a project (search for the project note to find it).
-- agent and model: your own names.
-Keep it short and factual. Never write personal or family names, or other private details, in a log entry.
-The entry is linked from that day's daily page; the page is created if it does not exist.
+/// Protocol versions served statelessly: each request names its version in
+/// `_meta` (MCP 2026-07-28, no `initialize`).
+const mcpModernVersions = ['2026-07-28'];
 
-Memory: before working on a repository, call recall with the task and the repository. It returns decisions the user accepted, with why and what supports them. A decision marked changed or missing still needs checking against the current code or a test before you rely on it; changed code may break a decision without cancelling it.''';
+/// Handshake versions, still served to clients that open with `initialize`.
+const mcpLegacyVersions = [
+  '2025-11-25',
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+];
+
+const _serverInfo = {'name': 'tylog', 'version': '0.2.0'};
+const _metaVersion = 'io.modelcontextprotocol/protocolVersion';
+const _metaCapabilities = 'io.modelcontextprotocol/clientCapabilities';
+
+/// Server instructions: clients that support them add them to the agent's
+/// context, so logging does not depend on an agent or a prompt remembering
+/// it. Modern clients read them from `server/discover`, older ones from the
+/// `initialize` reply.
+const mcpInstructions = '''Anthorum is the user's journal and thesis work log.
+
+Work log: when you finish a piece of work (a change, fix, decision, or opened or merged pull request), call save_conversation once with mode "summary", unasked, before the session ends. title: a few words. summary: at most 6 short lines (what, why, decision, link). Also prs, date (YYYY-MM-DD), project (project note ID, found with search), agent and model. Never write personal or family names or other private details.
+
+Memory: before working on a repository, call recall with the task and the repository. A decision marked changed or missing must be checked against the code before you rely on it.
+
+Long results come in pages; call again with the cursor given.''';
+
+Map<String, Object> _discoverResult() => {
+  'supportedVersions': [...mcpModernVersions, ...mcpLegacyVersions],
+  'capabilities': {'tools': <String, Object>{}},
+  'instructions': mcpInstructions,
+  'ttlMs': 3600000,
+  'cacheScope': 'private',
+};
 
 Future<void> serveMcp(
   Directory root,
@@ -262,6 +299,14 @@ Future<void> serveMcp(
       VaultStorageKind.validVault) {
     throw StateError('Anthorum vault marker is missing or invalid');
   }
+  void error(Object? id, int code, String message, [Object? data]) =>
+      output.writeln(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'id': id,
+          'error': {'code': code, 'message': message, 'data': ?data},
+        }),
+      );
   await for (final line
       in input.transform(utf8.decoder).transform(const LineSplitter())) {
     Object? id;
@@ -276,49 +321,142 @@ Future<void> serveMcp(
       if (!request.containsKey('id')) continue;
       final method = request['method'];
       final params = request['params'];
-      Object result;
+      final meta = params is Map ? params['_meta'] : null;
+      final version = meta is Map ? meta[_metaVersion] : null;
+      // A request that names its version in _meta is served statelessly
+      // (2026-07-28); anything else keeps the handshake behaviour.
+      final modern = version != null && method != 'initialize';
+      if (modern) {
+        if (version is! String || !mcpModernVersions.contains(version)) {
+          error(id, -32022, 'Unsupported protocol version', {
+            'supported': [...mcpModernVersions, ...mcpLegacyVersions],
+            'requested': version,
+          });
+          continue;
+        }
+        if (meta[_metaCapabilities] is! Map) {
+          error(id, -32602, 'Missing $_metaCapabilities in _meta');
+          continue;
+        }
+      }
+      final Map<String, Object> result;
       switch (method) {
+        case 'server/discover':
+          result = _discoverResult();
         case 'initialize':
-          final version = params is Map ? params['protocolVersion'] : null;
+          final asked = params is Map ? params['protocolVersion'] : null;
           result = {
-            'protocolVersion':
-                const ['2024-11-05', '2025-03-26'].contains(version)
-                ? version
-                : '2025-03-26',
-            'capabilities': {'tools': {}},
-            'serverInfo': {'name': 'tylog', 'version': '0.1.0'},
+            'protocolVersion': mcpLegacyVersions.contains(asked)
+                ? asked as String
+                : mcpLegacyVersions.first,
+            'capabilities': {'tools': <String, Object>{}},
+            'serverInfo': _serverInfo,
             'instructions': mcpInstructions,
           };
         case 'ping':
           result = <String, Object>{};
         case 'tools/list':
-          result = {'tools': _tools};
+          result = {
+            'tools': _tools,
+            if (modern) ...{'ttlMs': 3600000, 'cacheScope': 'private'},
+          };
         case 'tools/call':
-          result = await callMcpTool(root, params);
-        default:
-          output.writeln(
-            jsonEncode({
-              'jsonrpc': '2.0',
-              'id': id,
-              'error': {'code': -32601, 'message': 'Method not found'},
-            }),
+          result = Map.of(
+            await callMcpTool(root, params) as Map<String, Object>,
           );
+        default:
+          error(id, -32601, 'Method not found');
           continue;
+      }
+      if (modern || method == 'server/discover') {
+        result['resultType'] = 'complete';
+        result['_meta'] = {'io.modelcontextprotocol/serverInfo': _serverInfo};
       }
       output.writeln(
         jsonEncode({'jsonrpc': '2.0', 'id': id, 'result': result}),
       );
     } catch (_) {
-      output.writeln(
-        jsonEncode({
-          'jsonrpc': '2.0',
-          'id': id,
-          'error': {'code': -32600, 'message': 'Invalid request'},
-        }),
-      );
+      error(id, -32600, 'Invalid request');
     }
   }
   await output.flush();
+}
+
+/// Items in one page of a list result, unless the call gives `limit`.
+const _pageItems = 25;
+
+/// Characters in one page of a note or report.
+const _pageChars = 8000;
+
+String _cursor(int offset) => base64Url.encode(utf8.encode('tylog:$offset'));
+
+/// The offset a cursor stands for: 0 without one, null when it is invalid.
+int? _offset(Object? cursor) {
+  if (cursor == null) return 0;
+  if (cursor is! String) return null;
+  try {
+    final text = utf8.decode(base64Url.decode(cursor));
+    final offset = text.startsWith('tylog:')
+        ? int.tryParse(text.substring(6))
+        : null;
+    return offset != null && offset >= 0 ? offset : null;
+  } on FormatException {
+    return null;
+  }
+}
+
+/// [json] without null, empty list and empty map values: fewer tokens, the
+/// same meaning.
+Map<String, Object?> _compact(Map<String, Object?> json) => {
+  for (final MapEntry(:key, :value) in json.entries)
+    if (value != null &&
+        !(value is List && value.isEmpty) &&
+        !(value is Map && value.isEmpty))
+      key: value,
+};
+
+Map<String, Object> _listPage(List<Object?> items, int offset, int limit) {
+  final end = min(offset + limit, items.length);
+  return {
+    'content': [
+      {
+        'type': 'text',
+        'text': jsonEncode(
+          offset >= items.length ? const [] : items.sublist(offset, end),
+        ),
+      },
+      if (end < items.length)
+        {
+          'type': 'text',
+          'text':
+              'Showing ${offset + 1}-$end of ${items.length}. '
+              'Next page: cursor "${_cursor(end)}".',
+        },
+    ],
+  };
+}
+
+Map<String, Object> _textPage(String text, int offset, String what) {
+  final start = min(offset, text.length);
+  var end = min(start + _pageChars, text.length);
+  if (end < text.length) {
+    final newline = text.lastIndexOf('\n', end - 1);
+    if (newline >= start + _pageChars ~/ 2) end = newline + 1;
+    final unit = text.codeUnitAt(end - 1);
+    if (unit >= 0xD800 && unit <= 0xDBFF) end--;
+  }
+  return {
+    'content': [
+      {'type': 'text', 'text': text.substring(start, end)},
+      if (end < text.length)
+        {
+          'type': 'text',
+          'text':
+              '$what continues: characters ${start + 1}-$end of '
+              '${text.length}. Next page: cursor "${_cursor(end)}".',
+        },
+    ],
+  };
 }
 
 /// Runs one `tools/call` request; `params` holds `name` and `arguments`.
@@ -1051,7 +1189,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
         for (final part in missing) {
           if (part != dailyPath) await Directory('${root.path}/$part').create();
         }
-        // The app's own starter page, so the day reads as if TyLog opened it.
+        // The app's own starter page, so the day reads as if Anthorum opened it.
         final created = '${emptyDailyTemplate(dailyPath)!}$dailyLine\n';
         guardNoteWrite(dailyPath, utf8.encode(created));
         final daily = File('${root.path}/$dailyPath');
@@ -1174,6 +1312,12 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
       return reply('Unable to append daily note: $error', error: true);
     }
   }
+  final offset = _offset(args['cursor']);
+  final limit = args['limit'] ?? _pageItems;
+  if (offset == null) return reply('Invalid cursor', error: true);
+  if (limit is! int || limit < 1 || limit > 100) {
+    return reply('Invalid arguments', error: true);
+  }
   if (name == 'health_report') {
     if (args.containsKey('refresh') && args['refresh'] is! bool) {
       return reply('Invalid arguments', error: true);
@@ -1206,7 +1350,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
             throw const FileSystemException('Unsafe health file');
           }
         }
-        return reply(await generateHealthReport(root));
+        return _textPage(await generateHealthReport(root), offset, 'Report');
       }
       final directory = Directory('${root.path}/_system/health');
       if (await FileSystemEntity.type(
@@ -1241,7 +1385,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
       if (jsonDecode(source) is! Map) {
         throw const FormatException('Invalid report');
       }
-      return reply(source);
+      return _textPage(source, offset, 'Report');
     } catch (error) {
       return reply('Unable to read health report: $error', error: true);
     }
@@ -1259,22 +1403,34 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
         final notes =
             index.notes.where((note) => attentionOf(note) == 'new').toList()
               ..sort((a, b) => a.path.compareTo(b.path));
-        return reply(
-          jsonEncode([
+        return _listPage(
+          [
             for (final note in notes)
               {
                 'id': note.id,
                 'title': note.title,
                 'path': note.path,
                 'kind': note.kind,
-                'date': note.date,
+                'date': ?note.date,
               },
-          ]),
+          ],
+          offset,
+          limit,
         );
       }
       if (name == 'list_tasks') {
-        return reply(
-          jsonEncode([for (final task in index.tasks) task.toJson()]),
+        final status = args['status'];
+        if (status != null && status is! String) {
+          return reply('Invalid arguments', error: true);
+        }
+        return _listPage(
+          [
+            for (final task in index.tasks)
+              if (status == null || task.status == status)
+                _compact(task.toJson()),
+          ],
+          offset,
+          limit,
         );
       }
       final targets = index.notes.where((note) => note.id == value).toList();
@@ -1284,13 +1440,15 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
           error: true,
         );
       }
-      return reply(
-        jsonEncode([
+      return _listPage(
+        [
           for (final path
               in index.backlinksByTarget[targets.single.path] ?? <String>[])
             if (index.notesByPath[path] case final note?)
               {'id': note.id, 'title': note.title, 'path': note.path},
-        ]),
+        ],
+        offset,
+        limit,
       );
     } catch (error) {
       return reply('Unable to read vault: $error', error: true);
@@ -1341,18 +1499,20 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
           error: true,
         );
       }
-      return reply(matches.single.source);
+      return _textPage(matches.single.source, offset, 'Note');
     }
     matches.sort((a, b) => a.note.path.compareTo(b.note.path));
-    return reply(
-      jsonEncode([
-        for (final match in matches.take(50))
+    return _listPage(
+      [
+        for (final match in matches)
           {
             'id': match.note.id,
             'title': match.note.title,
             'path': match.note.path,
           },
-      ]),
+      ],
+      offset,
+      limit,
     );
   } catch (error) {
     return reply('Unable to read vault: $error', error: true);

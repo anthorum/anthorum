@@ -82,6 +82,22 @@ the same names as the app's short commands.
 Without a file argument a command uses the file you opened last. An existing
 page is never overwritten.
 
+## Packages offline
+
+`#import "@preview/name:version"` (or `@local/...`) is found, in order:
+
+1. in the vault's `_system/packages/<name>/<version>/`, the folder the app
+   already vendors packages into (the namespace is ignored, as in the app);
+2. in `anthorum-engine --package-path <dir>` folders (`<namespace>/<name>/<version>`
+   inside, the layout of Typst's own package folders);
+3. in Typst's data and cache package folders;
+4. downloaded from Typst Universe into the cache, unless offline.
+
+`anthorum lsp --offline` and `anthorum preview <file> --offline` (engine flag
+`--offline`) never download: a missing package is reported as an error that
+says so. Put a package in `_system/packages` to have it on every device the
+vault syncs to, with no network.
+
 ## Weak machines and fonts
 
 - `anthorum lsp --syntax-only` does not start the engine: no compiles, a few MB

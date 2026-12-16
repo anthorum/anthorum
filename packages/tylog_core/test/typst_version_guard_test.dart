@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-/// The app (`typst_flutter`), TyLog's engine (`anthorum-engine`, for `tylog lsp`
-/// and `tylog preview`) and the Typst CLI that CI tests against must be the
+/// The app (`typst_flutter`), Anthorum's engine (`anthorum-engine`, for `anthorum lsp`
+/// and `anthorum preview`) and the Typst CLI that CI tests against must be the
 /// same Typst release, so a note never compiles in one and fails in another.
 /// Raise them together. (Tinymist practice 13, LSP.19.)
 void main() {

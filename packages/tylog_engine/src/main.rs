@@ -1,7 +1,9 @@
-//! `anthorum-engine`: TyLog's own Typst engine.
+//! `anthorum-engine`: Anthorum's own Typst engine.
 //!
 //! Started by `anthorum lsp` and `anthorum preview` with `--root <dir>`, optionally
-//! `--font-path <dir>` (repeatable) and `--no-system-fonts`. It
+//! `--font-path <dir>` (repeatable), `--no-system-fonts`, `--package-path
+//! <dir>` (repeatable, `<namespace>/<name>/<version>` inside) and `--offline`
+//! (packages only from the vault's `_system/packages` and local folders). It
 //! speaks one JSON object per line on stdin/stdout:
 //!
 //! ```text
@@ -38,17 +40,20 @@ use typst::{World, WorldExt};
 use typst_ide::{Completion, CompletionKind, Definition, Jump, Tooltip};
 use typst_layout::PagedDocument;
 
-use world::{EngineWorld, FontOptions};
+use world::{EngineWorld, FontOptions, PackageOptions};
 
 fn main() {
     let mut root: Option<PathBuf> = None;
     let mut fonts = FontOptions::default();
+    let mut packages = PackageOptions::default();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--root" => root = args.next().map(PathBuf::from),
             "--font-path" => fonts.paths.extend(args.next().map(PathBuf::from)),
             "--no-system-fonts" => fonts.system = false,
+            "--package-path" => packages.paths.extend(args.next().map(PathBuf::from)),
+            "--offline" => packages.offline = true,
             "--version" => {
                 println!("anthorum-engine {} (typst 0.15)", env!("CARGO_PKG_VERSION"));
                 return;
@@ -61,7 +66,7 @@ fn main() {
     }
     let root = root.unwrap_or_else(|| std::env::current_dir().expect("current dir"));
     let root = std::fs::canonicalize(&root).unwrap_or(root);
-    let mut engine = Engine::new(EngineWorld::with_fonts(root, &fonts));
+    let mut engine = Engine::new(EngineWorld::new(root, &fonts, &packages));
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout().lock();
     for line in stdin.lock().lines() {

@@ -6,6 +6,7 @@ import UIKit
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   static let vaultSyncTaskId = "org.anthorum.app.vault-sync"
   private var backgroundEngine: FlutterEngine?
+  private var powerChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -30,6 +31,29 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    registerPowerChannel(engineBridge.applicationRegistrar.messenger())
+  }
+
+  // Battery mode (LSP.16b): Low Power Mode and the battery level, so the Dart
+  // side can drop Typst compiles. Same channel and keys as Android's PowerBridge.
+  private func registerPowerChannel(_ messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "org.anthorum.app/power", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "powerState" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let device = UIDevice.current
+      device.isBatteryMonitoringEnabled = true
+      var state: [String: Any] = [
+        "saver": ProcessInfo.processInfo.isLowPowerModeEnabled,
+        "charging": device.batteryState == .charging || device.batteryState == .full,
+      ]
+      let level = device.batteryLevel  // -1 when unknown (simulator)
+      if level >= 0 { state["level"] = Int((level * 100).rounded()) }
+      result(state)
+    }
+    powerChannel = channel
   }
 
   private func scheduleVaultSync() {
@@ -39,7 +63,7 @@ import UIKit
     do {
       try BGTaskScheduler.shared.submit(request)
     } catch {
-      NSLog("TyLog: could not schedule vault sync: \(error)")
+      NSLog("Anthorum: could not schedule vault sync: \(error)")
     }
   }
 

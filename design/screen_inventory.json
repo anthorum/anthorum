@@ -14,7 +14,8 @@
     "AtlasBar": [
       "graph_structure",
       "graph_timeline_window",
-      "graph_local_depth"
+      "graph_local_depth",
+      "graph_scope"
     ],
     "BlockPaletteSheet": [
       "w67_block_palette"
@@ -83,6 +84,10 @@
     ],
     "JoinShareDialog": [
       "share_join"
+    ],
+    "KnowledgeScreen": [
+      "main_library_search",
+      "library_search_elsewhere"
     ],
     "MaintenancePage": [
       "settings_maintenance"
@@ -187,6 +192,12 @@
     ],
     "_RichCellDialog": [
       "db_typst_rich_cell"
+    ],
+    "SyncOverviewPage": [
+      "sync_overview_page"
+    ],
+    "SyncDeviceSheet": [
+      "sync_device_sheet"
     ]
   },
   "parts": {
@@ -206,7 +217,6 @@
     "HealthReportPage": "lib/widgets/settings/maintenance_page.dart",
     "ImageCropPage": "lib/image_crop.dart",
     "KindIconPicker": "lib/widgets/kind_icon_picker.dart",
-    "KnowledgeScreen": "lib/knowledge_screen.dart",
     "LinkPartSheet": "lib/widgets/link_part_sheet.dart",
     "P2pScratchPage": "lib/widgets/settings/p2p_scratch_page.dart",
     "PdfReaderScreen": "lib/pdf/pdf_reader_screen.dart",
@@ -225,6 +235,6 @@
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 25
+    "unframed": 24
   }
 }

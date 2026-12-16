@@ -284,6 +284,7 @@ class VaultMaintenance {
     Set<String>? hashStale,
     void Function(int complete, int total)? onProgress,
     bool Function()? isCancelled,
+    bool syntaxOnly = false,
   }) async {
     final scanStarted = scanStartedAt ?? DateTime.now().microsecondsSinceEpoch;
     final timer = Stopwatch()..start();
@@ -364,6 +365,7 @@ class VaultMaintenance {
       stale: staleNow,
       onProgress: onProgress,
       isCancelled: isCancelled,
+      syntaxOnly: syntaxOnly,
     );
     stageMillis['scan'] =
         stage.elapsedMilliseconds -
@@ -417,7 +419,10 @@ class VaultMaintenance {
     stageMillis['delete-markers'] = stage.elapsedMilliseconds;
     stage.reset();
     _lastBuiltIndex = index;
+    // A syntax-only index holds 'deferred' source parses: peers must not adopt
+    // them, so the donor waits for the next full scan.
     if (!_indexPublishHeld &&
+        !syntaxOnly &&
         publishDonor &&
         deviceId != null &&
         deviceId.isNotEmpty) {
@@ -441,6 +446,9 @@ class VaultMaintenance {
   /// four that existed before this each opted *in*, one step at a time, and
   /// between them managed to skip every step at least once.
   ///
+  /// [syntaxOnly] skips every Typst compile (battery mode on phones): changed
+  /// notes are parsed from source and re-queried by the next full scan.
+  ///
   /// [extraProblems] is for validation this package cannot do — task recurrence
   /// rules are parsed with `rrule`, which lives in the app layer — and for a
   /// context reporting its own degradations (a dead Typst engine) through the
@@ -456,6 +464,7 @@ class VaultMaintenance {
     bool buildSearch = true,
     bool flushSearchOnFinish = false,
     bool sweep = true,
+    bool syntaxOnly = false,
     List<PkmsProblem> Function(VaultIndex index)? extraProblems,
   }) {
     final out = StreamController<VaultMaintenanceEvent>();
@@ -490,6 +499,7 @@ class VaultMaintenance {
             if (!out.isClosed) out.add(MaintenanceProgress(complete, total));
           },
           isCancelled: isCancelled,
+          syntaxOnly: syntaxOnly,
         );
         const scanStages = [
           'list-stat',

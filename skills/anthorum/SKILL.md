@@ -1,0 +1,62 @@
+---
+name: anthorum
+description: Use the user's Anthorum journal from the shell. Log finished work (work log), recall accepted decisions before working on a repository, search and read notes, list tasks.
+---
+
+# Anthorum from the shell
+
+Anthorum is the user's journal and thesis work log. The `anthorum` CLI runs the same
+tools as the Anthorum MCP server, one call at a time, so nothing is loaded until
+you use it.
+
+Find the CLI and the vault once per session:
+
+- CLI: `$TYLOG_BIN`, `anthorum` on `PATH`, or `~/.local/share/anthorum-cli/anthorum`.
+- Vault: `$TYLOG_VAULT_DIR`, `~/Nextcloud/TyLogVault` or `~/Documents/TyLogVault`
+  (the folder that holds `.tylog/settings.json`).
+
+Every call is `anthorum call <vault> <tool> '<json arguments>'`. It prints the
+result and exits 1 on an error. `anthorum call <vault>` lists every tool with its
+arguments.
+
+## Work log
+
+When you finish a piece of work (a change, fix, decision, or opened or merged
+pull request), log it once, unasked, before the session ends:
+
+```sh
+anthorum call "$VAULT" save_conversation '{"title":"Fix Safari export button","agent":"Claude Code","model":"<your model>","mode":"summary","summary":"What was done, why, the decision, the PR link (at most 6 short lines)","prs":["https://github.com/owner/repo/pull/12"],"date":"YYYY-MM-DD","project":"<project note id>"}'
+```
+
+Find the project note ID with `search`. Never write personal or family names
+or other private details in a log entry.
+
+## Memory
+
+Before working on a repository, recall what the user decided:
+
+```sh
+anthorum call "$VAULT" recall '{"query":"<the task>","repo":"owner/name"}'
+```
+
+A decision marked `changed` or `missing` must be checked against the code
+before you rely on it. `anthorum recall <vault> <words> --repo owner/name` is the
+same as plain text.
+
+## Reading
+
+| Need | Call |
+| --- | --- |
+| Find notes | `search '{"query":"words"}'` |
+| Read a note | `get_note '{"id":"<id>"}'` |
+| Notes linking to one | `backlinks '{"id":"<id>"}'` |
+| Open tasks | `list_tasks '{"status":"todo"}'` |
+| New in Incoming | `incoming_list` |
+| A note in the terminal | `anthorum show <id or title> --vault "$VAULT" --plain` |
+
+Lists come 25 items a page and notes 8000 characters a page. When there is
+more, the last line says so and gives a cursor: pass it back as
+`"cursor":"<value>"` to read on. Read further only when you need it.
+
+Writing notes (`edit_note`, `add_task`, `daily_append`) changes the user's
+journal: do it only when the user asked for it.

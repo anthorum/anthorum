@@ -19,3 +19,7 @@ Andre's thesis needs a work log: what was done, why, the decision and the pull r
 - The fallback entry has no "why" beyond commit subjects and decision trailers; agents that log themselves write better entries.
 - The hook only works where the vault is reachable (Andre's Mac or Studio PC). Cloud sessions have no vault, so they must log through a connected TyLog MCP or not at all.
 - The family-word filter is a guard, not a guarantee: commit subjects should not name people.
+
+## Update 2026-12-16
+
+MCP 2026-07-28 removed `initialize`. The instructions now travel in the `server/discover` result (where the new spec puts them) and stay in the `initialize` result for older clients; they are shorter (713 bytes instead of 1,225). Agents without a connected server can log through the `tylog` agent skill and `tylog call <vault> save_conversation '<json>'` (docs/mcp.md).

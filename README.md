@@ -54,6 +54,12 @@ On macOS, Windows and Linux, closing the window keeps Anthorum running in the
 menu bar or tray (sync, vault watcher, AI processing); quit from the tray
 icon. Settings → **Start at login** starts it there at login, with no window.
 
+On phones, Settings → **Battery mode** (Automatic by default: with the power
+saver on, or at 20% or less unplugged; or Always, Never) makes the app's checks
+lighter: the index reads changed notes from their text without compiling them
+(they are compiled once battery mode ends), the split preview waits 2 s after
+typing instead of 0.4 s, and semantic search catches up later.
+
 ## Development
 
 macOS deliberately runs without App Sandbox to retain folder access; sandboxing requires persistent security-scoped bookmarks before App Store delivery.

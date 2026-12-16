@@ -92,6 +92,7 @@ jobs:
           ./tool/assert_glibc.sh packages/tylog_engine/target/release/anthorum-engine 2.35
           cp packages/tylog_engine/target/release/anthorum-engine tylog-cli/
           cp -R typst tylog-cli/typst
+          cp -R skills tylog-cli/skills
           tar czf anthorum-cli-linux-x64.tar.gz -C tylog-cli .
           sha256sum anthorum-cli-linux-x64.tar.gz > anthorum-cli-linux-x64.tar.gz.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

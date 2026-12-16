@@ -1,4 +1,5 @@
 import 'widgets/github_project_board.dart';
+import 'battery_mode.dart';
 import 'widgets/primary_nav.dart';
 import 'widgets/ds/page_header.dart';
 import 'reading_log.dart';
@@ -137,6 +138,8 @@ import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
 import 'p2p/p2p_service.dart';
 import 'widgets/settings/devices_page.dart';
+import 'p2p/sync_overview.dart';
+import 'widgets/settings/sync_overview_page.dart';
 import 'nextcloud_sync/conflict_choice.dart';
 
 import 'package:tylog_core/validation.dart';
@@ -287,6 +290,8 @@ import 'package:tylog_core/tylog_core.dart'
         buildGroupBundle,
         resolveGroupCopy,
         peekGroupBundle,
+        mountsSettingsPath,
+        parseMounts,
         createDocumentFromTemplate,
         ReviewPackageContents,
         parseReviewPackage,
@@ -648,6 +653,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Map, lens and filters of the graph pane (see graph_flow.dart).
   AtlasState _atlas = const AtlasState();
   List<AtlasView>? _atlasViews;
+
+  /// Documents and mounted space names of the open vault, for the graph's
+  /// Scope filter (PG.1); loaded with the saved views.
+  List<({String label, String root})> _atlasDocuments = const [];
+  Map<String, String> _atlasSpaceNames = const {};
   Vault? _atlasViewsVault;
   (Object, VaultIndex)? _atlasIndexMemo;
   (int, ({Map<String, int> kinds, Map<NoteOrigin, int> origins}))?
@@ -792,6 +802,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   VaultRegistry? vaultRegistry;
   final taskScheduler = TaskScheduler();
   Timer? _previewDebounceTimer;
+
+  /// Phones: lighter checks on low battery or with the power saver on.
+  final BatteryMode? _batteryMode =
+      BatteryMode.supported && !Platform.environment.containsKey('FLUTTER_TEST')
+      ? BatteryMode()
+      : null;
+  bool get _batterySaving => _batteryMode?.active ?? false;
+
+  void _batteryModeChanged() {
+    final saving = _batterySaving;
+    if (workspace.syntaxOnlyScans == saving) return;
+    workspace.syntaxOnlyScans = saving;
+    if (!saving) {
+      // Re-query the notes the battery-mode scans parsed from source only.
+      unawaited(workspace.refreshIndex(always: true, updateStatus: false));
+      _queueSemanticRefresh();
+    }
+  }
+
   Timer? _semanticRefreshTimer;
   Timer? _screenshotsApplyTimer;
   Timer? _screenshotsPullTimer;
@@ -1223,6 +1252,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? Future.value(null)
         : openDatabase();
     TyLogEditingController.audioBuilder = _audioCard;
+    _batteryMode
+      ?..addListener(_batteryModeChanged)
+      ..start();
     if (Platform.isMacOS && !Platform.environment.containsKey('FLUTTER_TEST')) {
       // Another device may change the wanted screenshot mode (ai.json syncs);
       // this Mac applies it. One small file read a minute.
@@ -1373,6 +1405,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _shareChannel.setMethodCallHandler(null);
     unawaited(_openRequests?.cancel());
     _previewDebounceTimer?.cancel();
+    _batteryMode
+      ?..removeListener(_batteryModeChanged)
+      ..dispose();
     _semanticRefreshTimer?.cancel();
     _semantic?.dispose();
     _processingJobs.dispose();
@@ -1463,6 +1498,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           return scoped;
         });
 
+  /// Removes the index of a disconnected vault from app storage: its own
+  /// database file is closed and deleted; if it owns the shared database,
+  /// that one is erased in place. The vault's files are not touched.
+  Future<void> _dropVaultDatabase(VaultEntry entry) async {
+    final pending = _vaultDatabases.remove(entry.id);
+    final db = await pending?.catchError((_) => null);
+    final primary = await database.catchError((_) => null);
+    if (db != null && _semantic != null && identical(_semantic!.db, db)) {
+      _semantic!.dispose();
+      _semantic = null;
+    }
+    if (db != null && !identical(db, primary)) {
+      _additionalDatabases.remove(db);
+      await (widget.databaseCloser ?? (value) => value.close())(db);
+    }
+    if (primary != null && await primary.ownedBy(entry.id)) {
+      await primary.eraseForNewOwner();
+    }
+    if (widget.databaseOpener == null) await deleteVaultDatabaseFile(entry.id);
+  }
+
   void _kindRegistryChanged() {
     if (mounted) setState(() {});
   }
@@ -1546,6 +1602,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _queueSemanticRefresh() {
     _semanticRefreshTimer?.cancel();
+    // Embedding notes is the heaviest background work; it waits for the end
+    // of battery mode, which queues it again.
+    if (_batterySaving) return;
     _semanticRefreshTimer = Timer(const Duration(milliseconds: 300), () {
       unawaited(_ensureSemanticController(refresh: true));
     });
@@ -1849,8 +1908,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  // Debounces the preview source by 400ms so a recompile isn't triggered on
-  // every keystroke; the first render after entering preview/split is
+  // Debounces the preview source by 400ms (2 s in battery mode) so a
+  // recompile isn't triggered on every keystroke; the first render after entering preview/split is
   // immediate. Reset by `build()` whenever preview isn't visible.
   String _debouncedPreview(String width) {
     final live = _previewSource();
@@ -1865,13 +1924,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _pendingPreviewWidth = width;
       _pendingPreviewSource = live;
       _previewDebounceTimer?.cancel();
-      _previewDebounceTimer = Timer(const Duration(milliseconds: 400), () {
-        if (!mounted) return;
-        setState(() {
-          _debouncedPreviewSource = live;
-          _debouncedPreviewWidth = width;
-        });
-      });
+      _previewDebounceTimer = Timer(
+        _batterySaving ? batteryPreviewDebounce : previewDebounce,
+        () {
+          if (!mounted) return;
+          setState(() {
+            _debouncedPreviewSource = live;
+            _debouncedPreviewWidth = width;
+          });
+        },
+      );
     }
     return _screenPage(_debouncedPreviewSource!);
   }
@@ -2411,6 +2473,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _semantic?.pause();
+      _batteryMode?.pause();
       unawaited(workspace.flushSearch());
       // Android may kill the app inside the 400 ms autosave debounce; flush
       // pending edits now so backgrounding never loses keystrokes.
@@ -2436,6 +2499,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     if (state == AppLifecycleState.resumed) {
+      _batteryMode?.start();
       workspace.pushPendingInBackground();
       // Desktop: other tools write into the vault folder while the app runs.
       // The folder watcher covers changes while the window is in front.
@@ -2450,7 +2514,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           workspace.refreshOnFocus(minInterval: const Duration(minutes: 5)),
         );
       }
-      if (_semantic != null) unawaited(_semantic!.refreshNotes());
+      if (_semantic != null && !_batterySaving) {
+        unawaited(_semantic!.refreshNotes());
+      }
       // The UI owns the vault again; a still-pending catch-up run would only
       // contend for the lock.
       if (Platform.isAndroid) {

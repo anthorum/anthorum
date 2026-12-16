@@ -59,6 +59,7 @@ Future<int> runTylog(List<String> arguments) async {
     'group-sync-open' => _groupSyncOpen(args),
     'review-open' => _reviewOpen(args),
     'mcp' => _mcp(args),
+    'call' => _call(args),
     'lsp' => _lsp(args),
     'preview' => _preview(args),
     'session-log' => _sessionLog(args),
@@ -72,9 +73,12 @@ Future<int> runTylog(List<String> arguments) async {
 /// `anthorum lsp [--stdio]`: the vault-aware language server on stdin/stdout.
 Future<int> _lsp(List<String> args) async {
   var syntaxOnly = false;
+  var offline = false;
   for (final arg in args) {
     if (arg == '--syntax-only') {
       syntaxOnly = true;
+    } else if (arg == '--offline') {
+      offline = true;
     } else if (arg != '--stdio') {
       throw _UsageException('Unknown lsp option: $arg');
     }
@@ -90,6 +94,14 @@ Future<int> _lsp(List<String> args) async {
             requestClient: request,
             startEngine: (_) async => null,
           )
+        : offline
+        // --offline: packages only from the vault and local folders.
+        ? (notify, request) => TylogLanguageServer(
+            notify: notify,
+            requestClient: request,
+            startEngine: (root) =>
+                TypstEngineProcess.start(root, offline: true),
+          )
         : null,
   );
   await stdout.flush();
@@ -102,6 +114,7 @@ Future<int> _preview(List<String> args) async {
   String? target;
   var port = 0;
   var open = true;
+  var offline = false;
   for (var i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--port':
@@ -113,6 +126,8 @@ Future<int> _preview(List<String> args) async {
             (throw _UsageException('--port needs a number'));
       case '--no-open':
         open = false;
+      case '--offline':
+        offline = true;
       default:
         if (args[i].startsWith('--')) {
           throw _UsageException('Unknown option: ${args[i]}');
@@ -128,7 +143,7 @@ Future<int> _preview(List<String> args) async {
     return 1;
   }
   final root = await _vaultRoot(file.parent);
-  final engine = await TypstEngineProcess.start(root.path);
+  final engine = await TypstEngineProcess.start(root.path, offline: offline);
   if (engine == null) {
     stderr.writeln(
       'anthorum: preview needs anthorum-engine next to anthorum or on the PATH '
@@ -519,6 +534,49 @@ Future<int> _loans(List<String> args) async {
   for (final row in rows) {
     stdout.writeln(row.join('\t'));
   }
+  return 0;
+}
+
+/// `anthorum call`: one MCP tool call without a server, so an agent can use
+/// Anthorum through a skill and a shell instead of a connected MCP server.
+Future<int> _call(List<String> args) async {
+  if (args.isEmpty || args.length > 3 || args.first.startsWith('--')) {
+    throw _UsageException("call requires <vault> [tool] ['{json}']");
+  }
+  final root = Directory(args.first).absolute;
+  if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  if (args.length == 1) {
+    for (final tool in mcpTools) {
+      final schema = tool['inputSchema'] as Map;
+      final properties = (schema['properties'] as Map).keys.join(', ');
+      stdout.writeln('${tool['name']}($properties): ${tool['description']}');
+    }
+    return 0;
+  }
+  Object? arguments = <String, Object?>{};
+  if (args.length == 3) {
+    try {
+      arguments = jsonDecode(args[2]);
+    } on FormatException {
+      throw _UsageException('call arguments must be a JSON object');
+    }
+    if (arguments is! Map) {
+      throw _UsageException('call arguments must be a JSON object');
+    }
+  }
+  final result =
+      await callMcpTool(root, {'name': args[1], 'arguments': arguments}) as Map;
+  final text = [
+    for (final block in result['content'] as List) (block as Map)['text'],
+  ].join('\n');
+  if (result['isError'] == true) {
+    stderr.writeln('call: $text');
+    return 1;
+  }
+  stdout.writeln(text);
   return 0;
 }
 
@@ -2695,8 +2753,12 @@ Typst package: https://typst.app/universe/package/tylog
 
 Usage:
   anthorum mcp <vault>
-  anthorum lsp [--stdio] [--syntax-only]
-  anthorum preview <file.typ> [--port N] [--no-open]
+  anthorum call <vault> <tool> ['{json arguments}']
+    runs one MCP tool once (for scripts and the tylog agent skill); without a tool, lists them
+  anthorum lsp [--stdio] [--syntax-only] [--offline]
+  anthorum preview <file.typ> [--port N] [--no-open] [--offline]
+    --offline: Typst packages only from the vault's _system/packages and
+    local package folders, never downloaded
     live preview in the browser; a click prints the source position
     language server for editors: note links, backlinks, hover, dead links
   anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
