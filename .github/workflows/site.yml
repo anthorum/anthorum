@@ -31,8 +31,15 @@ jobs:
         run: |
           curl -sSL -o /tmp/hugo.tar.gz "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.tar.gz"
           tar -xzf /tmp/hugo.tar.gz -C /tmp hugo
+      - id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
       - name: Build
-        run: /tmp/hugo --source site --gc --minify --destination "$RUNNER_TEMP/public"
+        # Pages' own address: https://anthorum.org/ with the custom domain set,
+        # https://berlogabob.github.io/TypstSeq/ without it.
+        run: |
+          base="${{ steps.pages.outputs.base_url }}"
+          /tmp/hugo --source site --gc --minify --destination "$RUNNER_TEMP/public" ${base:+--baseURL "$base/"}
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

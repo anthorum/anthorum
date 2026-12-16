@@ -33,3 +33,5 @@ One-time setup (done by the owner):
 4. Recommended: GitHub account Settings > Pages > Add a domain, to verify `anthorum.org` (a `TXT` record) so no other repository can claim it.
 
 When the repository is renamed, Pages and the custom domain move with it; only the `repo` and `download` links in `site/hugo.toml` and the GitHub links in the content need the new name.
+
+Without a custom domain the site is served at `https://berlogabob.github.io/TypstSeq/`: the workflow takes the base URL from Pages (`actions/configure-pages`), so links in layouts and content must stay relative to it (`relURL`, `relref`, roadmap `link: blog/...` without a leading slash). Setting the custom domain again and re-running the workflow moves the site to it.

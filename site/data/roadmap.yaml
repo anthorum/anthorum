@@ -34,7 +34,7 @@ columns:
     note: "Recent releases"
     cards:
       - title: TyLog is now Anthorum
-        link: /blog/2026-12-16-tylog-is-now-anthorum/
+        link: blog/2026-12-16-tylog-is-now-anthorum/
         version: "0.42"
       - title: Battery mode and offline Typst packages
         version: "0.42"
