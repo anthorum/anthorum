@@ -1,0 +1,62 @@
+{
+ "name": "Keep TyLog syncing \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/background_sync_notice.dart",
+ "slot": 91,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Keep TyLog syncing",
+      "cancel": "Not now",
+      "action": "Open settings",
+      "c": [
+       {
+        "t": "text",
+        "v": "To save battery, Android can stop TyLog in the background, and your devices stop syncing until you open it again. Let TyLog run in the background.",
+        "style": "bodyMedium",
+        "w": "fill"
+       },
+       {
+        "t": "text",
+        "v": "Huawei: Settings > Battery > App launch > TyLog: turn off Manage automatically, then turn on Auto-launch, Secondary launch and Run in background.",
+        "style": "bodySmall",
+        "w": "fill"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

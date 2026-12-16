@@ -3769,6 +3769,15 @@ Andre (15:02): share AI settings as a package too, so mama and papa get the fami
 - [x] AIP.7b Android: shared space > Shares > Send new screenshots (asks for photo access, starts from that moment); each update check on Wi-Fi sends screenshots added since, 20 at a time (`ScreenshotsBridge.kt`, `lib/screenshots_auto_send.dart`, `test/screenshots_auto_send_test.dart`)
 - [ ] AIP.9 audio transcription for family by the same route
 - [ ] AIP.8 device check: parent Android + Andre's PC (drop_worker running), one screenshot end to end
+- [x] SO.2 give a vault to a tag: Give a vault (tag selected) offers it over an existing pairing (`POST /tylog-offer`, new random pair secret inside the tunnel); the other device lists it under "Offered to this device" (`vaults.json` `vaultOffers`, secret in the keystore) and Accept makes an app-storage vault paired with the giver. Frames `sync_overview_tag`, `sync_give_vault_sheet`, `sync_vault_offer_sheet`
+- [ ] SO.2b give a live share to a tag the same way
+- [x] SN.1 sync status for people (user 16:08): `lib/sync_notices.dart` (`SyncActivity` app-wide state, `SyncForeground` shared Android service, `SyncNotices` desktop notices with a 10 min quiet period per vault); peer syncs start the Android notification once files move, with a progress bar; one-time `KeepSyncingDialog` (Huawei App launch steps, frame `keep_syncing_dialog`); Windows initializes the notifications plugin for sync notices only
+- [ ] SN.2 tray icon/tooltip from `SyncActivity` once PR 166 (tray) merges: channel `org.tylog.tylog/tray` `setStatus(tooltip)` in the macOS, Windows and Linux runners
+- [x] LAN.1 offline on one router (user 16:14, decentralised framework): pairing code already carries local IPs and the node waits at most 3 s for a relay; Android holds a `WifiManager.MulticastLock` while P2P runs so mDNS (`iroh-mdns-address-lookup`) finds paired computers with no internet; route `lan` (private, link-local, loopback path) next to `direct`/`relay`, shown as "on this network" in Devices and the sync overview
+- [ ] LAN.2 device check: Windows PC on cable + P30 on Wi-Fi, router unplugged from the internet: pair, restart both, sync, route reads "on this network"
+- [ ] LAN.3 remember each peer's last LAN addresses across restarts (needs a native API change) if mDNS is blocked on some routers
+- [ ] LAN.4 later, not now: ESP32/IoT sensors on Wi-Fi found by mDNS (`_tylog._udp`) and paired by the same first handshake, as read-only sources into a vault
+- [ ] SN.3 device check: P30 notification during a 113-photo Archive sync, the battery prompt, Windows and Mac notices
 - [x] SO.3 closed vaults keep syncing: one app-wide `P2pNode` (`lib/p2p/p2p_node.dart`) owns the iroh node and routes each tunnel request to the vault whose pair secret it carries; a background `P2pService` per closed vault with peers serves it and syncs headless (`NextcloudSync` + `VaultLock` 'service', handover to the UI), every 2 min desktop / 5 min phone (`test/p2p/p2p_node_routing_test.dart`)
 - [ ] SO.3b device check: Mac + Windows paired in two vaults, edit the closed one on Windows, see it arrive on the Mac without opening it
 

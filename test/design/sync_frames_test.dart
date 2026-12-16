@@ -77,7 +77,7 @@ void main() {
           name: 'Pixel 8',
           pairedAt: now.subtract(const Duration(days: 3)),
           lastSyncAt: now.subtract(const Duration(minutes: 2, seconds: 5)),
-          lastRoute: 'direct',
+          lastRoute: 'lan',
         ),
         PeerEntry(
           nodeId: 'mac',

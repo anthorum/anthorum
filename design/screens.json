@@ -1119,10 +1119,26 @@
     "sync_device_sheet": {
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_overview_tag": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_give_vault_sheet": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_vault_offer_sheet": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "keep_syncing_dialog": {
+      "status": "covered",
+      "test": "test/sync_notices_test.dart"
     }
   },
   "baseline": {
-    "covered": 102,
+    "covered": 106,
     "manual": 17,
     "drift": 262,
     "hashes": {
@@ -1164,7 +1180,7 @@
       "w64_whiteboard_desktop": "e468fe29f2c3f68e91f3beaca579dea422d04277eb6bb7812ac431b0daa35235",
       "w64_whiteboard": "b0581aad8bcd182fa2763c167a43a175ede16715a7a1c3f9a673f6fdb7c9a535",
       "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
-      "sync_devices_page": "ff79dd55dbcac4d3a6b27c93135f6b6ae9530dbdd5356e395defbfa264e78615",
+      "sync_devices_page": "a573ce43ca58cbad630f71e7125e1597720c594ebe609a89919ad5bfcb892cf5",
       "sync_conflict_resolve": "ab575cf4f38028631df2a2e5327ec714247fdeff7ae94bb4c174441d3dd37783",
       "sync_conflict_resolve_peer": "1fdd1422fdc3327c90bf4acfbd1b704014a487ac7ebaea9cd5d17f0a6a6c4ff4",
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
@@ -1226,8 +1242,12 @@
       "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
       "group_sheet": "e4b49b7bda887be0ca5ee1758a8fdc35788554aff9a0023eb8c90da915725e6b",
       "ai_setup_share_sheet": "10088aed726d4d9a62c239bb25496fcac3038cc92fbc986983a08c8a6d717dec",
-      "sync_overview_page": "46deb5db06feeaf2aa2d0fe1a99aba8b283418d4ed07e7634cd607253f1cc23f",
-      "sync_device_sheet": "8881a89292484eae66d538287061ffc7c6f160651dc082685c982a9e5e0ee7d4"
+      "sync_overview_page": "a7b578017474e2684e458843a643e8e3ebd2b83198d1006b782c2596460c300e",
+      "sync_device_sheet": "044fda2ede1b403b02b5124a66f2343a204075ec2d4b0a2fde8d8fc7a0539474",
+      "sync_overview_tag": "919b1dad497a463c92f19affae04301777bf9b78cd6c2a3417928d6f74ba5d11",
+      "sync_give_vault_sheet": "eca934ac493243ab913624fc3eb46a1ad1c6adac9723a141b2d783cde90ce6a9",
+      "sync_vault_offer_sheet": "30087ebe5e07b1528a9f8e0037ad460426989a7e1f13291e46fe5c30003195c0",
+      "keep_syncing_dialog": "73f63e3f876adeb7c8880dd2fb479b169e6fc29a525159fc84b92620cf199f5b"
     }
   }
 }

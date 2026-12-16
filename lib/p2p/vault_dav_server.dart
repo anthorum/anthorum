@@ -34,6 +34,7 @@ class VaultDavServer {
     this.generation,
     this.onWritten,
     this.onNotify,
+    this.onOffer,
     this.readOnly,
     this.shareAccess,
     this.sharePackage,
@@ -73,6 +74,13 @@ class VaultDavServer {
 
   /// The peer asks this device to sync with it now (`POST /tylog-notify`).
   final void Function()? onNotify;
+
+  /// A paired device offers this one another vault (`POST /tylog-offer`, a
+  /// JSON body with `vault` and `secret`): [from] is its node id.
+  final void Function(String from, Map<String, Object?> offer)? onOffer;
+
+  /// Path of [onOffer].
+  static const offerPath = '/tylog-offer';
 
   /// Users that may only read (a live share's recipients, docs/sharing.md):
   /// PUT, DELETE, MKCOL, MOVE and PROPPATCH answer 403 and change nothing.
@@ -144,6 +152,18 @@ class VaultDavServer {
       if (shares != null) {
         await request.drain<void>();
         response.statusCode = HttpStatus.forbidden;
+        return;
+      }
+      if (request.method == 'POST' && request.uri.path == offerPath) {
+        final body = await utf8.decodeStream(request);
+        final offer = jsonDecode(body);
+        final handler = onOffer;
+        if (offer is! Map || handler == null) {
+          response.statusCode = HttpStatus.badRequest;
+          return;
+        }
+        handler(_user(request) ?? '', offer.cast<String, Object?>());
+        response.statusCode = HttpStatus.noContent;
         return;
       }
       if (request.method == 'POST' && request.uri.path == '/tylog-notify') {

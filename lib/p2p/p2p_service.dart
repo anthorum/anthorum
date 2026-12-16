@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import '../secure_storage.dart';
@@ -40,6 +41,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     this.recipients,
     this.saveRecipients,
     this.sharePackage,
+    this.onOffer,
     P2pNode? node,
   }) : node = node ?? P2pNode.instance;
 
@@ -72,6 +74,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   /// The package of a live share to serve, rebuilt when its notes changed.
   final Future<LivePackage?> Function(String shareId)? sharePackage;
+
+  /// A paired device offered this one another vault (SO.2).
+  final void Function(String from, VaultOffer offer)? onOffer;
 
   List<PeerEntry> _recipients() => recipients?.call() ?? const [];
 
@@ -162,6 +167,10 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       onWritten: (path) {
         vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
         onPeerWrote?.call(path);
+      },
+      onOffer: (from, json) {
+        final offer = VaultOffer.fromJson(json);
+        if (offer != null) onOffer?.call(from, offer);
       },
       onNotify: () {
         // The tunnel hides which peer asked; sync every peer we lead.
@@ -410,6 +419,87 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     return entry;
   }
 
+  /// Re-reads the pair secrets after another part of the app added a device
+  /// to this vault (a vault given to a tag), and lets it through the tunnel.
+  Future<void> refreshPeers() async {
+    for (final peer in peers()) {
+      _secrets[peer.nodeId] =
+          await _secure.read(key: _secretKey(peer.nodeId)) ?? '';
+    }
+    if (running) node.refreshAllowed();
+    notifyListeners();
+  }
+
+  /// Stores the pair secret of [peerId] for [vaultId], for a pairing made
+  /// without a code (a vault given or accepted over an existing pairing).
+  static Future<void> saveSecret(
+    String vaultId,
+    String peerId,
+    String secret,
+  ) => _secure.write(key: 'p2p-dav-$vaultId-$peerId', value: secret);
+
+  static Future<void> forgetSecret(String vaultId, String peerId) =>
+      _secure.delete(key: 'p2p-dav-$vaultId-$peerId');
+
+  /// Keeps an offer's secret until the offer is answered.
+  static Future<void> holdOfferSecret(PendingVaultOffer offer, String secret) =>
+      _secure.write(key: offer.secretKey, value: secret);
+
+  /// The secret of an answered offer, removed from the keystore.
+  static Future<String?> takeOfferSecret(PendingVaultOffer offer) async {
+    final secret = await _secure.read(key: offer.secretKey);
+    await _secure.delete(key: offer.secretKey);
+    return secret;
+  }
+
+  /// A fresh random pair secret.
+  static String newSecret() {
+    final random = Random.secure();
+    return sha256
+        .convert(List.generate(32, (_) => random.nextInt(256)))
+        .toString();
+  }
+
+  /// Offers [peerId] the vault [vaultName] with [secret], through this
+  /// vault's pairing with it. True when the device took the offer in.
+  Future<bool> offerVault(
+    String peerId, {
+    required String vaultName,
+    required String secret,
+  }) async {
+    if (!running || !peers().any((peer) => peer.nodeId == peerId)) {
+      return false;
+    }
+    final config = await peerConfig(peerId);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final request = await client.postUrl(
+        Uri.parse(config.serverUrl).replace(path: VaultDavServer.offerPath),
+      );
+      request.headers
+        ..set(
+          HttpHeaders.authorizationHeader,
+          'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+        )
+        ..contentType = ContentType.json;
+      request.write(
+        jsonEncode(VaultOffer(vaultName: vaultName, secret: secret).toJson()),
+      );
+      final response = await request.close().timeout(
+        const Duration(seconds: 20),
+      );
+      await response.drain<void>();
+      return response.statusCode == HttpStatus.noContent;
+    } on IOException {
+      return false;
+    } on TimeoutException {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   Future<void> removePeer(String id) async {
     await savePeers([
       for (final peer in peers())
@@ -578,5 +668,24 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   void dispose() {
     unawaited(stop());
     super.dispose();
+  }
+}
+
+/// A vault one paired device offers another: its name and the new pair's
+/// secret. The secret travels inside the existing pairing's encrypted tunnel.
+class VaultOffer {
+  const VaultOffer({required this.vaultName, required this.secret});
+
+  final String vaultName;
+  final String secret;
+
+  Map<String, Object?> toJson() => {'vault': vaultName, 'secret': secret};
+
+  static VaultOffer? fromJson(Map<String, Object?> json) {
+    final name = json['vault'];
+    final secret = json['secret'];
+    if (name is! String || name.trim().isEmpty) return null;
+    if (secret is! String || secret.length < 32) return null;
+    return VaultOffer(vaultName: name.trim(), secret: secret);
   }
 }

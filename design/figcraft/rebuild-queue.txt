@@ -6,6 +6,8 @@ document_sheet_dark.json	missing
 document_sheet_light.json	missing
 group_sheet_dark.json	missing
 group_sheet_light.json	missing
+keep_syncing_dialog_dark.json	missing
+keep_syncing_dialog_light.json	missing
 main_more_sheet_dark.json	stale
 main_more_sheet_light.json	stale
 new_document_sheet_dark.json	missing
@@ -44,8 +46,16 @@ shares_sheet_space_dark.json	stale
 shares_sheet_space_light.json	stale
 sync_device_sheet_dark.json	missing
 sync_device_sheet_light.json	missing
+sync_devices_page_dark.json	stale
+sync_devices_page_light.json	stale
+sync_give_vault_sheet_dark.json	missing
+sync_give_vault_sheet_light.json	missing
 sync_overview_page_dark.json	missing
 sync_overview_page_light.json	missing
+sync_overview_tag_dark.json	missing
+sync_overview_tag_light.json	missing
+sync_vault_offer_sheet_dark.json	missing
+sync_vault_offer_sheet_light.json	missing
 vaults_sheet_dark.json	stale
 vaults_sheet_light.json	stale
 w64_family_tree_focus_dark.json	stale

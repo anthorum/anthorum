@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../p2p/peer_entry.dart';
 import '../../p2p/sync_overview.dart';
 import '../app_icons.dart';
 import '../constants.dart';
@@ -23,6 +24,8 @@ class SyncOverviewPage extends StatefulWidget {
     required this.onSetTags,
     this.onPair,
     this.onSyncNow,
+    this.onGiveVault,
+    this.onAnswerOffer,
   });
 
   final Future<SyncOverview> Function() load;
@@ -33,6 +36,13 @@ class SyncOverviewPage extends StatefulWidget {
 
   /// Syncs the open vault with one device now; returns false on failure.
   final Future<bool> Function(String nodeId)? onSyncNow;
+
+  /// Offers a vault to devices (SO.2); returns how many took the offer in.
+  final Future<int> Function(String vaultId, List<String> nodeIds)? onGiveVault;
+
+  /// Accepts (true) or declines a vault another device offered this one.
+  final Future<void> Function(PendingVaultOffer offer, bool accept)?
+  onAnswerOffer;
 
   @override
   State<SyncOverviewPage> createState() => _SyncOverviewPageState();
@@ -75,6 +85,50 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
 
   Future<void> _pair() async {
     await widget.onPair!();
+    await _reload();
+  }
+
+  Future<void> _give(SyncOverview data, String tag) async {
+    final vaultId = await showAppSheet<String>(
+      context,
+      isScrollControlled: true,
+      builder: (_) => GiveVaultSheet(data: data, tag: tag),
+    );
+    if (vaultId == null || !mounted) return;
+    final targets = [
+      for (final device in data.lacking(tag, vaultId))
+        if (device.links.any((link) => link.kind == DeviceLinkKind.sync))
+          device.nodeId,
+    ];
+    final offered = await widget.onGiveVault!(vaultId, targets);
+    if (!mounted) return;
+    showSnack(
+      context,
+      offered == targets.length
+          ? 'Offered to ${_devices(offered)}. Each accepts it in '
+                'Settings > Devices.'
+          : 'Offered to ${_devices(offered)} of ${targets.length}; the '
+                'others were not reachable. Try again when they are on.',
+    );
+    await _reload();
+  }
+
+  static String _devices(int n) => n == 1 ? '1 device' : '$n devices';
+
+  Future<void> _answer(PendingVaultOffer offer) async {
+    final accept = await showAppSheet<bool>(
+      context,
+      builder: (_) => VaultOfferSheet(offer: offer),
+    );
+    if (accept == null || !mounted) return;
+    await widget.onAnswerOffer!(offer, accept);
+    if (!mounted) return;
+    showSnack(
+      context,
+      accept
+          ? '${offer.vaultName} added. It syncs with ${offer.fromName} now.'
+          : 'Declined ${offer.vaultName}',
+    );
     await _reload();
   }
 
@@ -144,9 +198,23 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                 ],
               ),
             ),
+          if (data.offers.isNotEmpty && widget.onAnswerOffer != null)
+            AppSection(
+              title: 'Offered to this device',
+              divider: false,
+              children: [
+                for (final offer in data.offers)
+                  AppTile(
+                    icon: Icons.move_to_inbox_outlined,
+                    title: offer.vaultName,
+                    subtitle: 'From ${offer.fromName} · tap to answer',
+                    onTap: () => unawaited(_answer(offer)),
+                  ),
+              ],
+            ),
           AppSection(
             title: 'Devices',
-            divider: false,
+            divider: data.offers.isNotEmpty && widget.onAnswerOffer != null,
             children: [
               if (devices.isEmpty)
                 const AppTile(
@@ -174,16 +242,42 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                 ),
             ],
           ),
-          if (widget.onPair != null)
+          if (widget.onPair != null ||
+              (_tag != null && widget.onGiveVault != null))
             Padding(
               padding: const EdgeInsets.all(kSpace8),
               child: Row(
+                spacing: kSpace8,
                 children: [
-                  FilledButton.tonalIcon(
-                    onPressed: () => unawaited(_pair()),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Pair a device'),
-                  ),
+                  // Flexible: on a narrow phone the labels shorten rather
+                  // than wrap the buttons onto a second row.
+                  if (_tag != null && widget.onGiveVault != null)
+                    Flexible(
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => unawaited(_give(data, _tag!)),
+                        icon: const Icon(Icons.folder_shared_outlined),
+                        label: const Text(
+                          'Give a vault',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  if (widget.onPair != null)
+                    Flexible(
+                      child: _tag != null && widget.onGiveVault != null
+                          ? TextButton(
+                              onPressed: () => unawaited(_pair()),
+                              child: const Text(
+                                'Pair a device',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            )
+                          : FilledButton.tonalIcon(
+                              onPressed: () => unawaited(_pair()),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Pair a device'),
+                            ),
+                    ),
                 ],
               ),
             ),
@@ -217,11 +311,21 @@ String deviceState(OverviewDevice device) {
   }
   final seen = device.lastSeen;
   if (seen == null) return 'Not synced yet';
-  final relay = device.links.any(
-    (link) => link.lastSyncAt == seen && link.route == 'relay',
-  );
-  return 'Synced ${syncAgo(seen)}${relay ? ' · via relay' : ''}';
+  final route = device.links
+      .where((link) => link.lastSyncAt == seen)
+      .firstOrNull
+      ?.route;
+  return 'Synced ${syncAgo(seen)}${routeSuffix(route)}';
 }
+
+/// How the last sync reached the device: on this network (the same router,
+/// works with no internet), directly over the internet, or through a relay.
+String routeSuffix(String? route) => switch (route) {
+  'lan' => ' · on this network',
+  'direct' => ' · direct',
+  'relay' => ' · via relay',
+  _ => '',
+};
 
 /// One line saying whom a vault reaches.
 String vaultSummary(OverviewVault vault) {
@@ -333,7 +437,7 @@ class _SyncDeviceSheetState extends State<SyncDeviceSheet> {
             ? '${link.pending} changes waiting'
             : link.lastSyncAt == null
             ? 'Not synced yet'
-            : 'Synced ${syncAgo(link.lastSyncAt!)}';
+            : 'Synced ${syncAgo(link.lastSyncAt!)}${routeSuffix(link.route)}';
         return state;
     }
   }
@@ -395,4 +499,83 @@ class _SyncDeviceSheetState extends State<SyncDeviceSheet> {
       ],
     );
   }
+}
+
+/// Picks a vault to give every device with one tag (SO.2). Returns the vault
+/// id; devices already syncing it are left alone.
+class GiveVaultSheet extends StatelessWidget {
+  const GiveVaultSheet({super.key, required this.data, required this.tag});
+
+  final SyncOverview data;
+  final String tag;
+
+  String? _note(OverviewVault vault) {
+    final lacking = data.lacking(tag, vault.id);
+    if (lacking.isEmpty) return null;
+    final reachable = [
+      for (final device in lacking)
+        if (device.links.any((link) => link.kind == DeviceLinkKind.sync))
+          device.name,
+    ];
+    final unpaired = [
+      for (final device in lacking)
+        if (!reachable.contains(device.name)) device.name,
+    ];
+    return [
+      if (reachable.isNotEmpty) 'New for ${reachable.join(', ')}',
+      if (unpaired.isNotEmpty) 'Pair ${unpaired.join(', ')} first',
+    ].join(' · ');
+  }
+
+  bool _canGive(OverviewVault vault) => data
+      .lacking(tag, vault.id)
+      .any(
+        (device) =>
+            device.links.any((link) => link.kind == DeviceLinkKind.sync),
+      );
+
+  @override
+  Widget build(BuildContext context) => AppSheet(
+    title: 'Give a vault to $tag',
+    subtitle: 'Each device gets it once it accepts.',
+    children: [
+      for (final vault in data.vaults)
+        if (vault.sharedFrom == null)
+          AppTile(
+            icon: AppIcons.folder,
+            title: vault.name,
+            subtitle: _note(vault) ?? 'Every $tag device has it',
+            enabled: _canGive(vault),
+            onTap: () => Navigator.pop(context, vault.id),
+          ),
+    ],
+  );
+}
+
+/// A vault another device offered this one: accept it as a new vault, or
+/// decline.
+class VaultOfferSheet extends StatelessWidget {
+  const VaultOfferSheet({super.key, required this.offer});
+
+  final PendingVaultOffer offer;
+
+  @override
+  Widget build(BuildContext context) => AppSheet(
+    title: offer.vaultName,
+    subtitle: 'Offered by ${offer.fromName}',
+    children: [
+      AppTile(
+        icon: Icons.download_outlined,
+        title: 'Accept',
+        subtitle: 'Adds it as a new vault in app storage and syncs it',
+        onTap: () => Navigator.pop(context, true),
+      ),
+      AppTile(
+        icon: AppIcons.close,
+        title: 'Decline',
+        subtitle: 'Nothing is added',
+        onTap: () => Navigator.pop(context, false),
+      ),
+    ],
+  );
 }

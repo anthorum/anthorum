@@ -1,0 +1,223 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import 'vault_storage.dart';
+
+/// What sync is doing right now, app-wide: the open vault and the closed
+/// ones syncing in the background. The desktop tray and the Android sync
+/// notification read it.
+@immutable
+class SyncActivityState {
+  const SyncActivityState({this.vault, this.label, this.error});
+
+  /// The vault the [label] is about; null when nothing syncs.
+  final String? vault;
+
+  /// What it is doing, such as "Syncing 40/113".
+  final String? label;
+
+  /// The last failure, kept until a sync of that vault succeeds.
+  final String? error;
+
+  bool get busy => label != null;
+
+  /// One line for a tray tooltip or a notification.
+  String get summary {
+    if (label != null) return '$vault · $label';
+    if (error != null) return 'Sync needs attention: $error';
+    return 'Up to date';
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SyncActivityState &&
+      other.vault == vault &&
+      other.label == label &&
+      other.error == error;
+
+  @override
+  int get hashCode => Object.hash(vault, label, error);
+}
+
+class SyncActivity extends ValueNotifier<SyncActivityState> {
+  SyncActivity() : super(const SyncActivityState());
+
+  static final instance = SyncActivity();
+
+  final _busy = <String, String>{};
+  final _errors = <String, String>{};
+
+  /// [vault] syncs; [label] says how far it is.
+  void progress(String vault, String label) {
+    _busy[vault] = label;
+    _publish(vault);
+  }
+
+  /// [vault] finished; [error] is null on success.
+  void finished(String vault, {String? error}) {
+    _busy.remove(vault);
+    if (error == null) {
+      _errors.remove(vault);
+    } else {
+      _errors[vault] = error;
+    }
+    _publish(vault);
+  }
+
+  void _publish(String latest) {
+    final vault = _busy.containsKey(latest)
+        ? latest
+        : _busy.keys.lastOrNull ?? latest;
+    value = SyncActivityState(
+      vault: vault,
+      label: _busy[vault],
+      error: _errors.values.lastOrNull,
+    );
+  }
+}
+
+/// Android's sync notification, shared by every running sync: the service
+/// starts with the first and stops after the last, so a closed vault's sync
+/// ending does not take the open vault's notification away. Callers decide
+/// when Android needs it (the workspace's `_useForegroundService`).
+class SyncForeground {
+  SyncForeground._();
+
+  static int _holders = 0;
+
+  static Future<void> acquire(String detail) async {
+    _holders++;
+    await _call(
+      () => _holders == 1
+          ? AndroidTreeVaultStorage.startSyncForeground(detail: detail)
+          : AndroidTreeVaultStorage.updateSyncForeground(detail: detail),
+    );
+  }
+
+  static Future<void> update(String detail) async {
+    if (_holders == 0) return;
+    await _call(
+      () => AndroidTreeVaultStorage.updateSyncForeground(detail: detail),
+    );
+  }
+
+  static Future<void> release() async {
+    if (_holders == 0) return;
+    _holders--;
+    if (_holders == 0) {
+      await _call(AndroidTreeVaultStorage.stopSyncForeground);
+    }
+  }
+
+  static Future<void> _call(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (error) {
+      // Checkpoints keep a sync resumable if Android refuses the service
+      // (for example, started from a background context).
+      debugPrint('Android sync foreground service unavailable: $error');
+    }
+  }
+}
+
+/// System notifications on computers when a sync brings changes or fails,
+/// as sync apps do. Phones have the ongoing sync notification instead.
+class SyncNotices {
+  SyncNotices({DateTime Function()? now}) : _now = now ?? DateTime.now;
+
+  static final instance = SyncNotices();
+
+  /// The initialized notifications plugin, set once the app has one.
+  FlutterLocalNotificationsPlugin? plugin;
+
+  /// At most one "changes arrived" notice per vault in this time; changes
+  /// in between are added to the next one.
+  static const quiet = Duration(minutes: 10);
+
+  final DateTime Function() _now;
+  final _lastChanges = <String, DateTime>{};
+  final _unreported = <String, int>{};
+  final _lastError = <String, String>{};
+
+  static bool get platformSupported =>
+      !kIsWeb && (Platform.isMacOS || Platform.isLinux || Platform.isWindows);
+
+  /// The notice for one finished sync of [vault], or null when there is
+  /// nothing worth interrupting for. Pure, for tests.
+  ({int id, String title, String body})? noticeFor({
+    required String vaultId,
+    required String vault,
+    String? source,
+    int received = 0,
+    int conflicts = 0,
+    String? error,
+  }) {
+    final id = 7300 + (vaultId.hashCode & 0x3ff);
+    if (error != null) {
+      if (_lastError[vaultId] == error) return null;
+      _lastError[vaultId] = error;
+      return (id: id, title: 'Sync failed: $vault', body: error);
+    }
+    _lastError.remove(vaultId);
+    if (conflicts > 0) {
+      return (
+        id: id,
+        title:
+            '$vault: ${conflicts == 1 ? '1 conflict' : '$conflicts conflicts'}',
+        body: 'Open the Sync screen to choose which version to keep.',
+      );
+    }
+    if (received <= 0) return null;
+    final total = (_unreported[vaultId] ?? 0) + received;
+    final last = _lastChanges[vaultId];
+    if (last != null && _now().difference(last) < quiet) {
+      _unreported[vaultId] = total;
+      return null;
+    }
+    _unreported.remove(vaultId);
+    _lastChanges[vaultId] = _now();
+    return (
+      id: id,
+      title: vault,
+      body:
+          '${total == 1 ? '1 change' : '$total changes'} arrived'
+          '${source == null ? '' : ' from $source'}',
+    );
+  }
+
+  Future<void> syncFinished({
+    required String vaultId,
+    required String vault,
+    String? source,
+    int received = 0,
+    int conflicts = 0,
+    String? error,
+  }) async {
+    final notice = noticeFor(
+      vaultId: vaultId,
+      vault: vault,
+      source: source,
+      received: received,
+      conflicts: conflicts,
+      error: error,
+    );
+    final ready = plugin;
+    if (notice == null || ready == null || !platformSupported) return;
+    try {
+      await ready.show(
+        id: notice.id,
+        title: notice.title,
+        body: notice.body,
+        notificationDetails: const NotificationDetails(
+          macOS: DarwinNotificationDetails(presentSound: false),
+          linux: LinuxNotificationDetails(),
+          windows: WindowsNotificationDetails(),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Sync notification failed: $error');
+    }
+  }
+}

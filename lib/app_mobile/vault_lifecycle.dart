@@ -113,6 +113,7 @@ extension _VaultLifecycle on _HomeScreenState {
             : _startP2p(),
       ),
     );
+    unawaited(_askKeepSyncingOnce());
     if (mounted) {
       _rebuild(() {
         selectedTag = null;

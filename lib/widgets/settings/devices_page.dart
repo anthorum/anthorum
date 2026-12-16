@@ -16,6 +16,7 @@ import '../ds/app_tile.dart';
 import '../snack.dart';
 import 'scope_note.dart';
 import 'settings_page.dart';
+import 'sync_overview_page.dart' show routeSuffix;
 
 /// Pair devices for P2P sync and see each one's state.
 class DevicesPage extends StatefulWidget {
@@ -117,7 +118,7 @@ class _DevicesPageState extends State<DevicesPage> {
     final error = widget.peerErrors[peer.nodeId];
     if (error != null) return 'Last try failed: $error';
     final last = peer.lastSyncAt;
-    final route = peer.lastRoute == 'relay' ? ' · via relay' : '';
+    final route = routeSuffix(peer.lastRoute);
     final state = last == null
         ? 'Not synced yet'
         : 'Synced ${_ago(last)}$route';

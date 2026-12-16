@@ -1,0 +1,123 @@
+{
+ "name": "Sync overview, family tag \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/sync_overview_page.dart",
+ "slot": 99,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Sync overview",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    "s8"
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "name": "Intro",
+     "pad": "s8",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "What syncs with which device. Vaults sync while TyLog runs on both devices, open or not.",
+       "style": "bodyMedium",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Tag filter",
+     "pad": [
+      0,
+      "s8"
+     ],
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 3
+      },
+      {
+       "t": "chip",
+       "v": "family",
+       "count": 1,
+       "sel": true
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Offered to this device",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "name": "Offer",
+     "lead": "move_to_inbox_outlined",
+     "title": "Recipes",
+     "sub": "From MacBook Air \u00b7 tap to answer"
+    },
+    {
+     "t": "section",
+     "v": "Devices"
+    },
+    {
+     "t": "tile",
+     "name": "Device",
+     "lead": "devices_outlined",
+     "title": "Mama's phone",
+     "sub": "Synced 3 h ago \u00b7 on this network\n#family \u00b7 Journal (shared), Family tree"
+    },
+    {
+     "t": "section",
+     "v": "Vaults"
+    },
+    {
+     "t": "tile",
+     "name": "Vault",
+     "lead": "folder_outlined",
+     "title": "Journal",
+     "sub": "Open \u00b7 Syncs with MacBook Air, Pixel 8 \u00b7 Shares to 1 device"
+    },
+    {
+     "t": "tile",
+     "name": "Vault",
+     "lead": "folder_outlined",
+     "title": "Family tree",
+     "sub": "Syncs with Mama's phone, Pixel 8"
+    },
+    {
+     "t": "row",
+     "name": "Actions",
+     "pad": "s8",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "button",
+       "v": "Give a vault",
+       "kind": "tonal",
+       "icon": "folder_shared_outlined"
+      },
+      {
+       "t": "button",
+       "v": "Pair a device",
+       "kind": "text"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

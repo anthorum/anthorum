@@ -46,7 +46,7 @@ class SyncForegroundService : Service() {
         createChannel()
         active = this
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:nextcloud-sync")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:sync")
             .apply {
                 setReferenceCounted(false)
                 acquire(MAX_WAKE_MILLIS)
@@ -89,7 +89,7 @@ class SyncForegroundService : Service() {
                 "TyLog sync",
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Shows while TyLog synchronizes with Nextcloud"
+                description = "Shows while TyLog syncs a vault with Nextcloud or your other devices"
                 setShowBadge(false)
             },
         )
@@ -110,10 +110,18 @@ class SyncForegroundService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+        // "Archive · Syncing 40/113" also fills the progress bar.
+        Regex("""Syncing (\d+)/(\d+)""").find(detail ?: "")?.let { match ->
+            val done = match.groupValues[1].toIntOrNull()
+            val total = match.groupValues[2].toIntOrNull()
+            if (done != null && total != null && total > 0) {
+                builder.setProgress(total, done.coerceAtMost(total), false)
+            }
+        }
         return builder
             .setSmallIcon(android.R.drawable.stat_sys_upload)
             .setContentTitle("TyLog is syncing")
-            .setContentText(detail?.take(120) ?: "Nextcloud sync in progress")
+            .setContentText(detail?.take(120) ?: "Sync in progress")
             .setContentIntent(openApp)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true)

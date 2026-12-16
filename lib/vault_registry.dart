@@ -226,6 +226,8 @@ class VaultRegistry {
     this.screenshotsFolder,
     this.shelfPrefs = const {},
     this.deviceTags = const {},
+    this.vaultOffers = const [],
+    this.keepSyncingAsked = false,
     this.loadWarning,
     String? deviceId,
   }) : deviceId = deviceId ?? newDeviceId();
@@ -261,6 +263,12 @@ class VaultRegistry {
   /// Tags on paired devices (e.g. `family`), keyed by P2P node id. App-wide,
   /// like the node key, so a device keeps its tags in every vault.
   Map<String, List<String>> deviceTags;
+
+  /// Vaults paired devices offered this one, waiting for an answer (SO.2).
+  List<PendingVaultOffer> vaultOffers;
+
+  /// Android: the one-time "Keep TyLog syncing" battery prompt was shown.
+  bool keepSyncingAsked;
 
   /// Stable per-install identifier, used to name this device's reading-state
   /// file inside the vault (`_system/reading/<deviceId>.json`).
@@ -395,6 +403,13 @@ class VaultRegistry {
               ) ??
               const {},
           deviceTags: _deviceTags(json['deviceTags']),
+          keepSyncingAsked: json['keepSyncingAsked'] == true,
+          vaultOffers: json['vaultOffers'] is List
+              ? (json['vaultOffers'] as List)
+                    .map(PendingVaultOffer.fromJson)
+                    .nonNulls
+                    .toList()
+              : const [],
           deviceId: storedDeviceId == null || storedDeviceId.isEmpty
               ? null
               : storedDeviceId,
@@ -709,6 +724,24 @@ class VaultRegistry {
     return save();
   }
 
+  /// Adds or replaces an offer (same device, same vault name).
+  Future<void> addVaultOffer(PendingVaultOffer offer) {
+    vaultOffers = [
+      for (final item in vaultOffers)
+        if (item.id != offer.id) item,
+      offer,
+    ];
+    return save();
+  }
+
+  Future<void> removeVaultOffer(String id) {
+    vaultOffers = [
+      for (final item in vaultOffers)
+        if (item.id != id) item,
+    ];
+    return save();
+  }
+
   static Map<String, List<String>> _deviceTags(Object? json) => json is Map
       ? {
           for (final MapEntry(:key, :value) in json.entries)
@@ -859,6 +892,9 @@ class VaultRegistry {
         if (screenshotsFolder != null) 'screenshotsFolder': screenshotsFolder,
         'shelfPrefs': shelfPrefs,
         if (deviceTags.isNotEmpty) 'deviceTags': deviceTags,
+        if (keepSyncingAsked) 'keepSyncingAsked': true,
+        if (vaultOffers.isNotEmpty)
+          'vaultOffers': vaultOffers.map((offer) => offer.toJson()).toList(),
         'vaults': entries.map((entry) => entry.toJson()).toList(),
       }),
     );

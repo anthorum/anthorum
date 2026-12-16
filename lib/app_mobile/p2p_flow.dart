@@ -42,6 +42,7 @@ extension _P2pFlow on _HomeScreenState {
           workspace.syncNow(trigger: 'peer', configOverride: config),
       onPeerWrote: (_) => _queueP2pRescan(),
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
+      onOffer: _receiveVaultOffer,
       recipients: () => registry.entries
           .firstWhere((item) => item.id == entry.id, orElse: () => entry)
           .shareRecipients,
@@ -128,8 +129,11 @@ extension _P2pFlow on _HomeScreenState {
                         .length,
               },
               errors: workspace.peerSyncErrors,
+              offers: registry.vaultOffers,
             );
           },
+          onGiveVault: _giveVault,
+          onAnswerOffer: _answerVaultOffer,
           onSetTags: registry.setDeviceTags,
           onPair: workspace.vault == null ? null : _showDevices,
           onSyncNow: (nodeId) async {
@@ -178,8 +182,9 @@ extension _P2pFlow on _HomeScreenState {
             .firstWhere((item) => item.id == entry.id, orElse: () => entry)
             .peers,
         savePeers: (peers) => registry.setPeers(entry.id, peers),
-        syncPeer: (config) => _syncClosedVault(vault, config),
+        syncPeer: (config) => _syncClosedVault(entry, vault, config),
         onPeerAsked: (id) => unawaited(service.syncWith(id)),
+        onOffer: _receiveVaultOffer,
         recipients: () => registry.entries
             .firstWhere((item) => item.id == entry.id, orElse: () => entry)
             .shareRecipients,
@@ -219,7 +224,11 @@ extension _P2pFlow on _HomeScreenState {
   /// One sync of a closed vault with a peer, without the workspace: the same
   /// engine and lock as the Android background service, handing the vault
   /// over as soon as the app opens it. Its index catches up on open.
-  Future<bool> _syncClosedVault(Vault vault, NextcloudConfig config) async {
+  Future<bool> _syncClosedVault(
+    VaultEntry entry,
+    Vault vault,
+    NextcloudConfig config,
+  ) async {
     final storage = vault.storage;
     if (!await VaultLock.acquire(
       storage,
@@ -232,16 +241,210 @@ extension _P2pFlow on _HomeScreenState {
     final watch = Timer.periodic(const Duration(seconds: 2), (_) async {
       handover |= await VaultLock.handoverRequested(storage);
     });
+    // The Android notification starts only once files move, like the open
+    // vault's peer syncs.
+    var foreground = false;
+    DateTime? lastNotice;
+    final source = entry.peers
+        .where((peer) => peer.nodeId == config.peerId)
+        .firstOrNull
+        ?.name;
     try {
-      await NextcloudSync(
+      final result = await NextcloudSync(
         config,
+        onProgress: (stage, path) {
+          if (stage == 'idle') return;
+          final now = DateTime.now();
+          if (lastNotice != null &&
+              now.difference(lastNotice!) < const Duration(milliseconds: 500)) {
+            return;
+          }
+          lastNotice = now;
+          final label = syncStageLabel(stage);
+          SyncActivity.instance.progress(entry.name, label);
+          if (foreground) {
+            unawaited(SyncForeground.update('${entry.name} · $label'));
+          } else if (Platform.isAndroid && stage.startsWith('sync-file')) {
+            foreground = true;
+            unawaited(SyncForeground.acquire('${entry.name} · $label'));
+          }
+        },
       ).sync(vault, trigger: 'peer-closed', isCancelled: () => handover);
+      unawaited(
+        SyncNotices.instance.syncFinished(
+          vaultId: entry.id,
+          vault: entry.name,
+          source: source,
+          received: result.downloadedContent,
+          conflicts: result.conflicts,
+        ),
+      );
       return !handover;
     } on Object {
+      // An offline peer is normal, not a failure worth a notice.
       return false;
     } finally {
+      SyncActivity.instance.finished(entry.name);
+      if (foreground) await SyncForeground.release();
       watch.cancel();
       await VaultLock.release(storage, 'service');
+    }
+  }
+
+  /// Running P2P services, the open vault's first.
+  List<P2pService> get _p2pServices => [
+    if (_p2p case final service? when service.running) service,
+    for (final service in _p2pClosed.values)
+      if (service.running) service,
+  ];
+
+  /// A paired device offered this one a vault: keep it until the user
+  /// answers in Settings > Devices.
+  void _receiveVaultOffer(String from, VaultOffer offer) {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    final known = [
+      for (final entry in registry.entries)
+        for (final peer in entry.peers)
+          if (peer.nodeId == from) peer.name,
+    ];
+    if (known.isEmpty) return;
+    final pending = PendingVaultOffer(
+      from: from,
+      fromName: known.first,
+      vaultName: offer.vaultName,
+      offeredAt: DateTime.now().toUtc(),
+    );
+    unawaited(() async {
+      await P2pService.holdOfferSecret(pending, offer.secret);
+      await registry.addVaultOffer(pending);
+      if (mounted) {
+        showSnack(
+          context,
+          '${pending.fromName} offers the vault ${pending.vaultName}. '
+          'Answer in Settings > Devices.',
+        );
+      }
+    }());
+  }
+
+  /// Gives [vaultId] to [nodeIds] (a tag's devices, SO.2): a new pair secret
+  /// per device, offered through a vault it already syncs. Returns how many
+  /// devices took the offer in.
+  Future<int> _giveVault(String vaultId, List<String> nodeIds) async {
+    final registry = vaultRegistry;
+    if (registry == null) return 0;
+    final entry = registry.entries.where((e) => e.id == vaultId).firstOrNull;
+    if (entry == null) return 0;
+    var offered = 0;
+    for (final nodeId in nodeIds) {
+      final via = _p2pServices
+          .where((service) => service.peers().any((p) => p.nodeId == nodeId))
+          .firstOrNull;
+      if (via == null) continue;
+      final name = via.peers().firstWhere((p) => p.nodeId == nodeId).name;
+      final secret = P2pService.newSecret();
+      await P2pService.saveSecret(vaultId, nodeId, secret);
+      final current = registry.entries.firstWhere((e) => e.id == vaultId);
+      await registry.setPeers(vaultId, [
+        for (final peer in current.peers)
+          if (peer.nodeId != nodeId) peer,
+        PeerEntry(nodeId: nodeId, name: name, pairedAt: DateTime.now().toUtc()),
+      ]);
+      bool ok;
+      try {
+        ok = await via.offerVault(
+          nodeId,
+          vaultName: entry.name,
+          secret: secret,
+        );
+      } on Object {
+        ok = false;
+      }
+      if (ok) {
+        offered++;
+        continue;
+      }
+      await P2pService.forgetSecret(vaultId, nodeId);
+      final latest = registry.entries.firstWhere((e) => e.id == vaultId);
+      await registry.setPeers(vaultId, [
+        for (final peer in latest.peers)
+          if (peer.nodeId != nodeId || current.peers.contains(peer)) peer,
+      ]);
+    }
+    if (offered > 0) await _refreshVaultP2p(vaultId);
+    return offered;
+  }
+
+  /// Accepts an offered vault as a new app-storage vault paired with the
+  /// device that offered it, or declines it.
+  Future<void> _answerVaultOffer(PendingVaultOffer offer, bool accept) async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    final secret = await P2pService.takeOfferSecret(offer);
+    await registry.removeVaultOffer(offer.id);
+    if (!accept || secret == null || secret.isEmpty) return;
+    final entry = await registry.createAppLocal(offer.vaultName);
+    await P2pService.saveSecret(entry.id, offer.from, secret);
+    await registry.setPeers(entry.id, [
+      PeerEntry(
+        nodeId: offer.from,
+        name: offer.fromName,
+        pairedAt: DateTime.now().toUtc(),
+      ),
+    ]);
+    await _syncClosedP2p();
+  }
+
+  /// Lets a device just added to [vaultId] in: the open vault's service or
+  /// the closed vault's background one re-reads its secrets.
+  Future<void> _refreshVaultP2p(String vaultId) async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    if (vaultId == registry.activeId) {
+      final service = _p2p;
+      if (service != null && service.vaultId == vaultId) {
+        await service.refreshPeers();
+      } else {
+        await _startP2p();
+      }
+      return;
+    }
+    final closed = _p2pClosed[vaultId];
+    if (closed != null) {
+      await closed.refreshPeers();
+    } else {
+      await _syncClosedP2p();
+    }
+  }
+
+  /// Android, once per install: when any vault syncs (Nextcloud or another
+  /// device) and battery saving may stop TyLog, ask to let it run.
+  Future<void> _askKeepSyncingOnce() async {
+    final registry = vaultRegistry;
+    if (registry == null || registry.keepSyncingAsked) return;
+    final syncs = registry.entries.any(
+      (entry) => entry.cloud != null || entry.peers.isNotEmpty,
+    );
+    if (!syncs) return;
+    final status = await backgroundSyncStatus();
+    if (status == null || status.ignoring || !mounted) return;
+    // After the vault's first frame, not over the opening screen.
+    await Future<void>.delayed(const Duration(seconds: 3));
+    if (!mounted || registry.keepSyncingAsked) return;
+    registry.keepSyncingAsked = true;
+    await registry.save();
+    if (!mounted) return;
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (_) => KeepSyncingDialog(manufacturer: status.manufacturer),
+    );
+    if (open == true) {
+      try {
+        await openBatterySettings();
+      } on Object {
+        if (mounted) showSnack(context, 'Battery settings are unavailable');
+      }
     }
   }
 }

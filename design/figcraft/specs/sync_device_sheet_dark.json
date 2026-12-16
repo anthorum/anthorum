@@ -34,7 +34,7 @@
      {
       "t": "sheet",
       "title": "Mama's phone",
-      "sub": "Synced 3 h ago",
+      "sub": "Synced 3 h ago \u00b7 on this network",
       "gap": 0,
       "c": [
        {
@@ -57,7 +57,7 @@
           "t": "tile",
           "lead": "sync",
           "title": "Family tree",
-          "sub": "Synced 3 h ago"
+          "sub": "Synced 3 h ago \u00b7 on this network"
          },
          {
           "t": "tile",

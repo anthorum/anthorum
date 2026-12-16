@@ -113,10 +113,28 @@ class OverviewVault {
 /// The Syncthing-style picture: every vault with the devices it reaches, and
 /// every device with the vaults it gets and does not get.
 class SyncOverview {
-  const SyncOverview({required this.vaults, required this.devices});
+  const SyncOverview({
+    required this.vaults,
+    required this.devices,
+    this.offers = const [],
+  });
 
   final List<OverviewVault> vaults;
   final List<OverviewDevice> devices;
+
+  /// Vaults other devices offered this one, waiting for an answer.
+  final List<PendingVaultOffer> offers;
+
+  /// The devices tagged [tag] that do not sync [vaultId] yet.
+  List<OverviewDevice> lacking(String tag, String vaultId) => [
+    for (final device in devices)
+      if (device.tags.contains(tag) &&
+          !device.links.any(
+            (link) =>
+                link.vaultId == vaultId && link.kind == DeviceLinkKind.sync,
+          ))
+        device,
+  ];
 
   /// Every tag in use, sorted, for the filter row.
   List<String> get tags =>
@@ -130,6 +148,7 @@ class SyncOverview {
     Map<String, List<String>> tags = const {},
     Map<String, int> pending = const {},
     Map<String, String> errors = const {},
+    List<PendingVaultOffer> offers = const [],
   }) {
     final names = <String, String>{};
     final links = <String, List<DeviceLink>>{};
@@ -189,7 +208,7 @@ class SyncOverview {
           ],
         ),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return SyncOverview(vaults: vaults, devices: devices);
+    return SyncOverview(vaults: vaults, devices: devices, offers: offers);
   }
 }
 

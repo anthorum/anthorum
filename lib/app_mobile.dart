@@ -195,6 +195,8 @@ import 'import/legacy_import_plan.dart';
 import 'import/legacy_import_runner.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
+import 'sync_notices.dart';
+import 'widgets/background_sync_notice.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'widgets/vault_purpose_sheet.dart';

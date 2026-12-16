@@ -189,10 +189,20 @@
       "db_typst_rich_cell"
     ],
     "SyncOverviewPage": [
-      "sync_overview_page"
+      "sync_overview_page",
+      "sync_overview_tag"
     ],
     "SyncDeviceSheet": [
       "sync_device_sheet"
+    ],
+    "GiveVaultSheet": [
+      "sync_give_vault_sheet"
+    ],
+    "VaultOfferSheet": [
+      "sync_vault_offer_sheet"
+    ],
+    "KeepSyncingDialog": [
+      "keep_syncing_dialog"
     ]
   },
   "parts": {
