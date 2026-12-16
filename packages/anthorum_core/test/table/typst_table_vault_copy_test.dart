@@ -1,10 +1,10 @@
 // Real-vault check of the Typst table model (Wave 58, W58.14). Opt-in: set
-// ANTHORUM_TABLES_VAULT to a vault COPY under ~/.tylog/backups/. The copy is only
+// ANTHORUM_TABLES_VAULT to a vault COPY under <app folder>/backups/. The copy is only
 // read (a digest of every file is compared at the end); edits are compiled in a
 // temp folder. The vault holds private notes: this test prints counts and
 // kinds of mismatch with a table number, never any note text or path.
 //
-//   ANTHORUM_TABLES_VAULT=~/.tylog/backups/w55-mac-check/vault \
+//   ANTHORUM_TABLES_VAULT=<app folder>/backups/w55-mac-check/vault \
 //     bash tool/w58_gate.sh core test/table/typst_table_vault_copy_test.dart
 import 'dart:convert';
 import 'dart:io';

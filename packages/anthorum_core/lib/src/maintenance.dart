@@ -744,10 +744,10 @@ final RegExp _orphanTempPattern = RegExp(r'\.(?:tylog-)?\d+\.tmp$');
 /// file created seconds ago may be an atomic write still in flight.
 const orphanTempGrace = Duration(hours: 1);
 
-/// A vault lock forked by a SAF rename collision: `.tylog/vault (1).lock`.
+/// A vault lock forked by a SAF rename collision: `.anthorum/vault (1).lock`.
 bool isForkedVaultLockPath(String path) => _forkedVaultLock.hasMatch(path);
 
-final RegExp _forkedVaultLock = RegExp(r'^\.tylog/vault \(\d+\)\.lock$');
+final RegExp _forkedVaultLock = RegExp(r'^\.anthorum/vault \(\d+\)\.lock$');
 
 /// Device-local sync receipts are usable only while the listing still matches.
 Future<Map<String, String>> _syncedHashes(
@@ -757,7 +757,7 @@ Future<Map<String, String>> _syncedHashes(
 ) async {
   if (entries == null) return const {};
   try {
-    const receiptPath = '.tylog/sync_state.json';
+    const receiptPath = '.anthorum/sync_state.json';
     final state = jsonDecode(await storage.readText(receiptPath));
     if (state is! Map || state['schema'] != 2 || state['cursors'] is! Map) {
       return const {};

@@ -31,7 +31,7 @@ void main() {
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('anthorum_agent_memory_');
     vault = Directory('${temp.path}/vault');
-    await write('vault/.tylog/settings.json', '{"version":5}');
+    await write('vault/.anthorum/settings.json', '{"version":5}');
     await write(
       'vault/notes/sync-notes.typ',
       '#import "/_system/tylog.typ" as tylog\n\n'

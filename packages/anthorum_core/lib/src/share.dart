@@ -640,6 +640,7 @@ class SharePackageContents {
 bool _shareInstallable(String path) =>
     isSafeVaultPath(path) &&
     !path.startsWith('$shareOwnNotesDir/') &&
+    !path.startsWith('.anthorum/') &&
     !path.startsWith('.tylog/') &&
     !path.startsWith('_index/') &&
     (!path.startsWith('_system/') || path.startsWith('$ontologyDir/'));

@@ -62,8 +62,8 @@ void main() {
 
       await File('${root.path}/notes/2026/a.typ').writeAsString(_note('a'));
       // The app's own caches and other file types never count.
-      await Directory('${root.path}/.tylog').create();
-      await File('${root.path}/.tylog/cache.typ').writeAsString('x');
+      await Directory('${root.path}/.anthorum').create();
+      await File('${root.path}/.anthorum/cache.typ').writeAsString('x');
       await Directory('${root.path}/_system').create();
       await File('${root.path}/_system/index.typ').writeAsString('x');
       await File('${root.path}/notes/readme.txt').writeAsString('x');

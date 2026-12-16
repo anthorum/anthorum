@@ -150,7 +150,7 @@ bool _sameTextModuloCrlf(List<int> a, List<int> b) {
 
 Future<List<SyncConflict>> loadSyncConflicts(Vault vault) async {
   final conflicts = <SyncConflict>[];
-  for (final entry in await vault.storage.list(path: '.tylog/conflicts')) {
+  for (final entry in await vault.storage.list(path: '.anthorum/conflicts')) {
     if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
     try {
       final json = (jsonDecode(await vault.storage.readText(entry.path)) as Map)
@@ -239,7 +239,7 @@ SyncConflict conflictFromRecordJson(
 /// [path] so a fresh record replaces it instead of stacking. Conflicts are
 /// per-path: only the newest divergence is ever worth the user's review.
 Future<void> _discardConflictsForPath(Vault vault, String path) async {
-  for (final entry in await vault.storage.list(path: '.tylog/conflicts')) {
+  for (final entry in await vault.storage.list(path: '.anthorum/conflicts')) {
     if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
     Map<String, Object?> json;
     try {
@@ -303,7 +303,7 @@ Future<void> _createSyncConflictUnlocked(
       .convert(utf8.encode('$path:${DateTime.now().microsecondsSinceEpoch}'))
       .toString()
       .substring(0, 20);
-  final base = '.tylog/conflicts/$id';
+  final base = '.anthorum/conflicts/$id';
   await vault.storage.writeBytes('$base.local', localBytes);
   if (remoteBytes != null) {
     await vault.storage.writeBytes('$base.remote', remoteBytes);

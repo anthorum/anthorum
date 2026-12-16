@@ -3865,7 +3865,7 @@ Owner: TyLog-prefixed folders all over the PC and Mac drives. Layout and moves: 
 - [x] AF.1 `AppPaths` (Dart) and `tool/app_paths.py`: app folder, cache, logs per OS convention
 - [x] AF.2 Keys, backups, worker state, cluster state, screenshot-pull log, dev output, launchd logs and installed workers move out of `~/.tylog` and home into the app folder
 - [x] AF.3 One-time move on app start and `anthorum clean-legacy [--apply]`; `make install-indexer` re-renders the jobs and drops `~/.local/bin/tylog`, `~/.local/share/tylog`
-- [ ] AF.4 Vault `.tylog/` becomes `.anthorum/` (one-time rename per device, SAF too) and a new vault's default folder is no longer `TyLogVault`
+- [x] AF.4 Vault `.tylog/` becomes `.anthorum/` (one-time rename per device, SAF too) and a new vault's default folder is no longer `TyLogVault`
 - [ ] AF.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`
 
 ## Website anthorum.org (WEB) (2026-12-16)

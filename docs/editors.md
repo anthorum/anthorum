@@ -17,7 +17,7 @@ the file you edit, which a Typst language server cannot:
 
 It reads source only (no Typst compile), so it starts at once on large vaults.
 The vault root is the nearest folder above the workspace with
-`.tylog/settings.json` or `_system/tylog.typ`.
+`.anthorum/settings.json` (`.tylog/settings.json` in a vault no new version has opened yet) or `_system/tylog.typ`.
 
 With Anthorum's own Typst engine, `anthorum-engine`, installed beside `tylog`,
 the same server also does the Typst language:
@@ -129,7 +129,7 @@ language-servers = ["anthorum"]  # add another Typst server here if you use one
 vim.lsp.config('tylog', {
   cmd = { 'tylog', 'lsp' },
   filetypes = { 'typst' },
-  root_markers = { '.tylog', '_system' },
+  root_markers = { '.anthorum', '.tylog', '_system' },
 })
 vim.lsp.enable('tylog')
 ```

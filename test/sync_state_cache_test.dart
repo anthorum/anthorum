@@ -8,7 +8,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
-const _statePath = '.tylog/sync_state.json';
+const _statePath = '.anthorum/sync_state.json';
 const _config = NextcloudConfig(
   serverUrl: 'https://example.com',
   username: 'test',

@@ -12,7 +12,7 @@ class PeerEntry {
   });
 
   /// The peer's iroh node id: its identity in the tunnel allowlist, and the
-  /// key of its sync cursors (`.tylog/sync_state.peer-<id>.json`).
+  /// key of its sync cursors (`.anthorum/sync_state.peer-<id>.json`).
   final String nodeId;
   final String name;
   final DateTime pairedAt;

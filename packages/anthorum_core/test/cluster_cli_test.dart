@@ -9,7 +9,7 @@ void main() {
     final home = await Directory.systemTemp.createTemp('anthorum_cluster_home_');
     addTearDown(() => vault.delete(recursive: true));
     addTearDown(() => home.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
 

@@ -170,7 +170,7 @@ extension _SyncFlow on _HomeScreenState {
         events: const [],
       );
     }
-    const tracePath = '.tylog/sync_trace.jsonl';
+    const tracePath = '.anthorum/sync_trace.jsonl';
     final events = <Map<String, Object?>>[];
     final local = await deviceLocalStorage(v.storage);
     if (await local.exists(tracePath)) {
@@ -323,7 +323,7 @@ extension _SyncFlow on _HomeScreenState {
   Future<void> _copySyncDiagnostics() async {
     final v = vault;
     if (v == null) return;
-    const path = '.tylog/sync_trace.jsonl';
+    const path = '.anthorum/sync_trace.jsonl';
     final local = await deviceLocalStorage(v.storage);
     final trace = await local.exists(path)
         ? await local.readText(path)

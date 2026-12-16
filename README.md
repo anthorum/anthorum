@@ -33,7 +33,7 @@ Download from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases)
 - Image blocks with size, alignment and move controls; crop saves a new asset and keeps the original.
 - Optional offline semantic search uses an explicitly downloaded model; generated answers are outside the app.
 - Journal lists pages only, with events behind a collapsed Agenda line.
-- Nextcloud or any WebDAV server; upload confirmation and complete-listing checks; local sync safety copies in `.tylog/undo`, kept 30 days and excluded from sync.
+- Nextcloud or any WebDAV server; upload confirmation and complete-listing checks; local sync safety copies in `.anthorum/undo`, kept 30 days and excluded from sync.
 - Logseq-style folding of bullets and collapsible images, kept per device.
 - Search opens notes at the match with a brief highlight.
 - AI servers: local first (Ollama, Unsloth Studio, LM Studio), optional cloud presets (OpenAI, Claude, Gemini, Mistral, OpenRouter) with keys in secure storage.

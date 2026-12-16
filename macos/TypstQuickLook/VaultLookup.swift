@@ -51,7 +51,7 @@ enum VaultLookup {
 
     /// Reads every file under `root` into `[relativePath: bytes]`, mirroring
     /// `lib/report.dart`'s `exportReportPdfStorage`: skip `_index/`,
-    /// `.tylog/` and `.tmp` files, brute-force include everything else
+    /// `.anthorum/` and `.tmp` files, brute-force include everything else
     /// (vendored `@preview/...` packages under `_system/packages/` come along
     /// for free — no separate package resolution needed).
     static func readAllFiles(root: URL) -> [(path: String, bytes: Data)] {
@@ -79,7 +79,7 @@ enum VaultLookup {
                 // "_system/index/" is AnthorumVaultPaths.indexDonors: per-device index
                 // caches, megabytes each, never a compile input.
                 if relative.hasPrefix("_index/") || relative.hasPrefix("_system/index/")
-                    || relative.hasPrefix(".tylog/") || relative.hasSuffix(".tmp")
+                    || relative.hasPrefix(".anthorum/") || relative.hasPrefix(".tylog/") || relative.hasSuffix(".tmp")
                 {
                     continue
                 }

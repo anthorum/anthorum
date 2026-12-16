@@ -27,13 +27,13 @@ void main() {
       });
 
       await File('${empty.path}/.DS_Store').writeAsString('ignored');
-      await Directory('${valid.path}/.tylog').create();
+      await Directory('${valid.path}/.anthorum').create();
       await File(
-        '${valid.path}/.tylog/settings.json',
+        '${valid.path}/.anthorum/settings.json',
       ).writeAsString(jsonEncode({'name': 'TyLogVault', 'version': 5}));
       await File('${other.path}/photo.jpg').writeAsBytes([1, 2, 3]);
-      await Directory('${broken.path}/.tylog').create();
-      await File('${broken.path}/.tylog/settings.json').writeAsString('{bad');
+      await Directory('${broken.path}/.anthorum').create();
+      await File('${broken.path}/.anthorum/settings.json').writeAsString('{bad');
 
       expect(
         (await inspectVaultStorage(LocalVaultStorage(empty))).kind,

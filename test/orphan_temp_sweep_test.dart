@@ -36,7 +36,7 @@ void main() {
     expect(isOrphanedTempPath('notes/draft-v2.tmp'), isFalse);
     // The backup orphan has its own predicate and is swept unconditionally.
     expect(
-      isOrphanedTempPath('.tylog/.sync_state.json.tylog-12345.backup'),
+      isOrphanedTempPath('.anthorum/.sync_state.json.tylog-12345.backup'),
       isFalse,
     );
   });

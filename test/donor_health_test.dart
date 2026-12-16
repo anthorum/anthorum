@@ -62,7 +62,7 @@ void main() {
     ]);
 
     expect(
-      await vault.storage.readText('.tylog/sync_trace.jsonl'),
+      await vault.storage.readText('.anthorum/sync_trace.jsonl'),
       contains('"event":"indexed"'),
     );
   });

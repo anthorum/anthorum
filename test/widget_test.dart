@@ -4874,7 +4874,7 @@ Future<void> _seedPushState(
     password: 'secret',
   ),
 }) => storage.writeText(
-  '.tylog/sync_state.json',
+  '.anthorum/sync_state.json',
   jsonEncode({
     'schema': 2,
     'remoteKey': sha256

@@ -819,7 +819,7 @@ void main() {
     await controller.refreshIndex(always: true);
     await storage.writeText(path, before);
     await storage.writeText(
-      '.tylog/sync_state.json',
+      '.anthorum/sync_state.json',
       jsonEncode({
         'cursors': {
           path: {
@@ -2587,7 +2587,7 @@ void main() {
       expect(await storage.readText(path), controller.source);
       final snapshots = (await storage.list(recursive: true)).where(
         (file) =>
-            file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+            file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
       );
       expect(snapshots, hasLength(1));
       expect(await storage.readText(snapshots.single.path), body);
@@ -2603,7 +2603,7 @@ void main() {
       expect(
         (await storage.list(recursive: true)).where(
           (file) =>
-              file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+              file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
         ),
         hasLength(1),
       );
@@ -2704,10 +2704,10 @@ void main() {
       expect(await storage.readText(path), controller.source);
       final snapshots = (await storage.list(recursive: true)).where(
         (file) =>
-            file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+            file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
       );
       expect(snapshots, hasLength(1));
-      expect(await backing.exists('.tylog/undo'), isTrue);
+      expect(await backing.exists('.anthorum/undo'), isTrue);
       expect(await storage.readText(snapshots.single.path), body);
       expect(controller.vault!.isPendingSyncWrite(path), isTrue);
       expect(await database.select(database.revisions).get(), hasLength(1));
@@ -2721,7 +2721,7 @@ void main() {
       expect(
         (await storage.list(recursive: true)).where(
           (file) =>
-              file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+              file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
         ),
         hasLength(1),
       );
@@ -2760,7 +2760,7 @@ void main() {
       expect(await storage.readText(path), '${emptyDailyTemplate(path)}$body');
       final snapshot = (await storage.list(recursive: true)).singleWhere(
         (file) =>
-            file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+            file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
       );
       expect(await storage.readText(snapshot.path), body);
       expect(await database.select(database.revisions).get(), isEmpty);
@@ -3385,7 +3385,7 @@ void main() {
       SyncConflict(
         id: 'gone',
         path: 'notes/gone.typ',
-        recordPath: '.tylog/conflicts/gone.json',
+        recordPath: '.anthorum/conflicts/gone.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: false,
@@ -3479,7 +3479,7 @@ void main() {
           SyncConflict(
             id: name,
             path: 'notes/$name.typ',
-            recordPath: '.tylog/conflicts/$name.json',
+            recordPath: '.anthorum/conflicts/$name.json',
             createdAt: DateTime.utc(2026),
             localExists: true,
             remoteExists: true,
@@ -3703,7 +3703,7 @@ void main() {
       SyncConflict(
         id: 'c',
         path: 'notes/a.typ',
-        recordPath: '.tylog/conflicts/c.json',
+        recordPath: '.anthorum/conflicts/c.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: true,
@@ -3748,7 +3748,7 @@ void main() {
       SyncConflict(
         id: 'c',
         path: 'notes/a.typ',
-        recordPath: '.tylog/conflicts/c.json',
+        recordPath: '.anthorum/conflicts/c.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: true,
@@ -3797,7 +3797,7 @@ void main() {
       SyncConflict(
         id: 'c',
         path: 'notes/a.typ',
-        recordPath: '.tylog/conflicts/c.json',
+        recordPath: '.anthorum/conflicts/c.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: true,
@@ -3862,7 +3862,7 @@ void main() {
       SyncConflict(
         id: 'stuck',
         path: 'notes/a.typ',
-        recordPath: '.tylog/conflicts/stuck.json',
+        recordPath: '.anthorum/conflicts/stuck.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: true,
@@ -4862,7 +4862,7 @@ void main() {
     controller.stopCloudPolling();
     await tester.runAsync(() async {
       final events = (await controller.vault!.storage.readText(
-        '.tylog/sync_trace.jsonl',
+        '.anthorum/sync_trace.jsonl',
       )).trim().split('\n').map((line) => jsonDecode(line) as Map);
       final probes = events.where((e) => e['event'] == 'probe').toList();
       expect(probes.where((e) => e['changed'] == true), hasLength(2));
@@ -5040,7 +5040,7 @@ void main() {
         SyncConflict(
           id: 'phantom',
           path: 'notes/gone.typ',
-          recordPath: '.tylog/conflicts/phantom.json',
+          recordPath: '.anthorum/conflicts/phantom.json',
           createdAt: DateTime.utc(2026),
           localExists: true,
           remoteExists: true,
@@ -5088,7 +5088,7 @@ void main() {
       // A conflict record that is real on disk, so refreshSyncConflicts keeps
       // it rather than clearing it as a phantom.
       await storage.writeText(
-        '.tylog/conflicts/stuck.json',
+        '.anthorum/conflicts/stuck.json',
         jsonEncode({
           'id': 'stuck',
           'path': 'articles/junk.typ',

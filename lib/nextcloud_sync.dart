@@ -70,8 +70,8 @@ class NextcloudConfig {
   /// Each remote keeps its own cursors: one shared file would be reset every
   /// time a different remote synced (see `remoteKey` in sync_state.dart).
   String get syncStatePath => isPeer
-      ? '.tylog/sync_state.peer-${peerId!.length > 16 ? peerId!.substring(0, 16) : peerId}.json'
-      : '.tylog/sync_state.json';
+      ? '.anthorum/sync_state.peer-${peerId!.length > 16 ? peerId!.substring(0, 16) : peerId}.json'
+      : '.anthorum/sync_state.json';
 
   bool get isReady {
     final server = Uri.tryParse(serverUrl.trim());
@@ -1207,7 +1207,7 @@ class NextcloudSync {
       // (~10 s on a 19.5k-file vault), so not on every 60 s poll.
       // The background worker builds a fresh Vault per run, so the time is
       // also kept in a device-local marker (.tylog never syncs).
-      const pruneMarker = '.tylog/revision_prune.stamp';
+      const pruneMarker = '.anthorum/revision_prune.stamp';
       var pruned = vault.lastRevisionPrune;
       if (pruned == null) {
         try {

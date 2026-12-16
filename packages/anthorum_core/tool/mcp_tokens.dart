@@ -131,7 +131,7 @@ Future<void> _synthetic(Directory root) async {
     await file.writeAsString(text);
   }
 
-  await write('.tylog/settings.json', '{"version":5}');
+  await write('.anthorum/settings.json', '{"version":5}');
   String note(String id, String title, String body) =>
       '#import "/_system/tylog.typ" as tylog\n'
       '#show: tylog.note.with(id: "$id", title: "$title", '

@@ -26,7 +26,7 @@ import org.junit.runner.RunWith
  *
  * The defect these pin: two Flutter engines share this process (the UI one and
  * the WorkManager one), the lock and uri cache used to be per-instance, and
- * `.tylog/vault.lock` is the one path both write by design. Both resolved it to
+ * `.anthorum/vault.lock` is the one path both write by design. Both resolved it to
  * absent, both renamed a temp file onto it, and the loser silently became
  * `vault (1).lock` — invisible to every later lookup, so the lock arbitrated
  * nothing for the length of a sync.
@@ -245,7 +245,7 @@ class SafBridgeWriteTest {
      */
     @Test
     fun twoEnginesWritingTheLockLeaveOneFile() {
-        File(root, ".tylog").mkdirs()
+        File(root, ".anthorum").mkdirs()
         val ui = newBridge()
         val worker = newBridge()
         val barrier = CyclicBarrier(2)
@@ -256,7 +256,7 @@ class SafBridgeWriteTest {
             pool.execute {
                 try {
                     barrier.await(10, TimeUnit.SECONDS)
-                    bridge.write(".tylog/vault.lock", """{"owner":"$owner"}""")
+                    bridge.write(".anthorum/vault.lock", """{"owner":"$owner"}""")
                 } catch (error: Throwable) {
                     synchronized(failures) { failures.add(error) }
                 }
@@ -271,7 +271,7 @@ class SafBridgeWriteTest {
         assertEquals(
             "a de-duplicated lock is invisible to every later lookup",
             listOf("vault.lock"),
-            childNames(".tylog"),
+            childNames(".anthorum"),
         )
     }
 
@@ -526,7 +526,7 @@ class SafBridgeWriteTest {
     fun bookkeepingWritesRemainExempt() {
         val bridge = listingFixture()
         val cached = bridge.listing()
-        bridge.write(".tylog/state.json", "state")
+        bridge.write(".anthorum/state.json", "state")
         bridge.write("_index/index.json", "index")
         DedupingDocumentsProvider.childQueries.clear()
         assertEquals(cached, bridge.listing())

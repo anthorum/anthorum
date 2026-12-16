@@ -541,7 +541,7 @@ const standardNoteKinds = {...structuralNoteKinds, ...entityNoteKinds};
 /// [NoteRef] (see the version gate in `scanVaultStorage`), so raise it only
 /// when a field the scanner reads back has changed shape.
 ///
-/// Distinct from the vault marker version in `.tylog/settings.json`, which
+/// Distinct from the vault marker version in `.anthorum/settings.json`, which
 /// gates whether a build will open the vault at all — do not bump that one for
 /// an index change.
 ///

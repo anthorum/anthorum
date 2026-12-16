@@ -29,7 +29,7 @@ Use at least two independently stored backup artifacts for availability; that po
 
 A vault is a directory while `age` encrypts one byte stream. Archiving first creates one recoverable object and puts internal paths, filenames, empty directories, and archive metadata inside the ciphertext. Piping `tar` directly to `age` avoids a plaintext archive on disk. Compression, if ever added, must also happen before encryption, but the initial `.tar.age` format stays uncompressed: it is simpler, streamable, and avoids a decompression stage and compression-bomb risk.
 
-Archive paths are relative to the vault root. Include all vault content, including hidden files and rebuildable indexes, except the local transient `.tylog/vault.lock` and known temporary export files. Never place the destination or temporary output inside the vault, which would risk recursive self-inclusion. Most importantly, **an age identity must never exist in the vault, the archive, or any synced folder**.
+Archive paths are relative to the vault root. Include all vault content, including hidden files and rebuildable indexes, except the local transient `.anthorum/vault.lock` and known temporary export files. Never place the destination or temporary output inside the vault, which would risk recursive self-inclusion. Most importantly, **an age identity must never exist in the vault, the archive, or any synced folder**.
 
 ## Key management
 
@@ -56,7 +56,7 @@ This gives an atomic **publication boundary**, not a filesystem snapshot. Source
 1. Treat the backup as untrusted input. Create an empty staging directory beside a new, non-existing final vault path; never target the active vault.
 2. Decrypt to a temporary tar or a safe streaming extractor. Require `age` exit zero before accepting any result. The CLI may emit authenticated partial plaintext before a later error, so any nonzero exit discards all staged output ([age(1), exit status](https://filippo.io/age/age.1)).
 3. Before creating files, reject absolute paths, `..`, backslashes, duplicate/case-colliding names, symlinks, hard links, devices, and entries outside reasonable count/size limits. The Anthorum format already requires safe vault-relative paths ([Anthorum Format v1](../spec/tylog-format-v1.md)). Do not extract with a general-purpose command directly into a live directory.
-4. Drop transient `.tylog/vault.lock`; validate the vault marker/generation and run the existing vault validation/doctor path. Rebuild indexes rather than trusting them as authoritative.
+4. Drop transient `.anthorum/vault.lock`; validate the vault marker/generation and run the existing vault validation/doctor path. Rebuild indexes rather than trusting them as authoritative.
 5. Flush and close staged files, then rename the completed staging directory to the new final name on the same filesystem. Only after that succeeds may Anthorum register/select it. Keep the old vault untouched until the user has opened and checked the restored one.
 6. Wrong identity, truncation, tampering, unsafe archive entry, unsupported generation, no space, or any process failure leaves the active vault unchanged and deletes staging.
 

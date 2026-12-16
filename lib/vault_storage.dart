@@ -327,7 +327,7 @@ class AndroidTreeVaultStorage extends VaultStorage {
 /// syncs, so on a SAF vault it goes to app storage: there every vault write
 /// queues on one thread, and at startup the lock write took 7.6 s and the
 /// trace append ~8 s behind the scan (A24). Other storages keep it in the
-/// vault's own `.tylog/`.
+/// vault's own `.anthorum/`.
 Future<VaultStorage> deviceLocalStorage(VaultStorage storage) async {
   if (storage is CompositeVaultStorage) storage = storage.main;
   if (storage is! AndroidTreeVaultStorage) return storage;

@@ -48,7 +48,7 @@ void main() {
 
     setUp(() async {
       vault = await Directory.systemTemp.createTemp('anthorum_mcp_record_');
-      final settings = File('${vault.path}/.tylog/settings.json');
+      final settings = File('${vault.path}/.anthorum/settings.json');
       await settings.parent.create(recursive: true);
       await settings.writeAsString('{"version":5}');
       await Directory('${vault.path}/notes').create();
@@ -186,7 +186,7 @@ void main() {
     () async {
       final vault = await Directory.systemTemp.createTemp('anthorum_mcp_mention_');
       addTearDown(() => vault.delete(recursive: true));
-      final settings = File('${vault.path}/.tylog/settings.json');
+      final settings = File('${vault.path}/.anthorum/settings.json');
       await settings.parent.create(recursive: true);
       await settings.writeAsString('{"version":5}');
       final note = File('${vault.path}/daily/2026/11/2026-11-05.typ');
@@ -262,7 +262,7 @@ void main() {
   test('add_task writes a compilable task and refuses non-notes', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mcp_task_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     final note = File('${vault.path}/notes/a.typ');
@@ -334,7 +334,7 @@ void main() {
   test('daily_append writes literal text and rejects non-notes', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mcp_daily_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     final note = File('${vault.path}/daily/2026/11/2026-11-05.typ');
@@ -797,7 +797,7 @@ void main() {
   test('incoming_list returns new-attention notes without writing', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mcp_incoming_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     final notes = Directory('${vault.path}/notes');
@@ -851,7 +851,7 @@ void main() {
     () async {
       final vault = await Directory.systemTemp.createTemp('anthorum_mcp_health_');
       addTearDown(() => vault.delete(recursive: true));
-      final settings = File('${vault.path}/.tylog/settings.json');
+      final settings = File('${vault.path}/.anthorum/settings.json');
       await settings.parent.create(recursive: true);
       await settings.writeAsString('{"version":5}');
       final process = await Process.start(Platform.resolvedExecutable, [
@@ -908,7 +908,7 @@ void main() {
   test('health_report can generate a fresh report', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mcp_refresh_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     final note = File('${vault.path}/notes/broken.typ');
@@ -963,7 +963,7 @@ void main() {
   test('MCP clients discover, search, and retrieve notes over stdio', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mcp_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     final note = File('${vault.path}/notes/a.typ');
@@ -1023,7 +1023,7 @@ void main() {
       'method': 'tools/call',
       'params': {
         'name': 'get_note',
-        'arguments': {'id': '../.tylog/settings.json'},
+        'arguments': {'id': '../.anthorum/settings.json'},
       },
     });
     for (final call in [
@@ -1083,7 +1083,7 @@ void main() {
   test('MCP 2026-07-28: discover, versions in _meta, pages', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mcp_modern_');
     addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.tylog/settings.json');
+    final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
     await Directory('${vault.path}/notes').create();

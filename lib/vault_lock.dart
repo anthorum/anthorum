@@ -6,7 +6,7 @@ import 'vault_storage.dart';
 ///
 /// The UI process and the background sync worker are separate Flutter engines
 /// (and can be separate processes), so nothing in-memory can arbitrate between
-/// them. `.tylog/` never syncs, so the lock file is purely local — exactly the
+/// them. `.anthorum/` never syncs, so the lock file is purely local — exactly the
 /// scope a device-level owner needs.
 ///
 /// ponytail: no heartbeat and no atomic compare-and-swap. The holder declares
@@ -34,8 +34,8 @@ class VaultLock {
   static Future<VaultStorage> _home(VaultStorage storage) =>
       deviceLocalStorage(storage);
 
-  static const path = '.tylog/vault.lock';
-  static const handoverPath = '.tylog/vault.lock.handover';
+  static const path = '.anthorum/vault.lock';
+  static const handoverPath = '.anthorum/vault.lock.handover';
   static const handoverMaxAge = Duration(minutes: 2);
 
   static Future<void> requestHandover(VaultStorage storage) async =>

@@ -55,7 +55,7 @@ class SafBridge(
         // does not overwrite on rename: the provider de-duplicates, and the
         // loser silently becomes "name (1)".
         //
-        // Found as `.tylog/vault (1).lock` on a real device — the vault lock is
+        // Found as `.anthorum/vault (1).lock` on a real device — the vault lock is
         // the one path both engines write by design, so it surfaced there first,
         // but the same window applies to any note.
         private val storageLock = ReentrantReadWriteLock(true)
@@ -572,7 +572,7 @@ class SafBridge(
         // Without this exemption a pass invalidated the cache with its own
         // trace write and every pass re-walked the tree, which on an A24 is
         // 22 seconds to learn nothing.
-        if (!safe.startsWith(".tylog") && !safe.startsWith("_index")) {
+        if (!safe.startsWith(".anthorum") && !safe.startsWith(".tylog") && !safe.startsWith("_index")) {
             synchronized(listingCache) {
                 if (safe.isEmpty()) {
                     listingCache.remove(vault)
@@ -884,7 +884,7 @@ class SafBridge(
     // the new content sits under a name nothing will ever look up (child()
     // matches display names exactly).
     //
-    // Observed on a real device as `.tylog/vault (1).lock`. The process-wide
+    // Observed on a real device as `.anthorum/vault (1).lock`. The process-wide
     // lock removes the in-process race that caused it; this catches the same
     // collision from any other writer on the tree, which no lock of ours can.
     private fun commit(tree: Uri, safe: String, name: String, committed: Uri) {

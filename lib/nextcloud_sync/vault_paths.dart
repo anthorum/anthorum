@@ -2,13 +2,14 @@ part of '../nextcloud_sync.dart';
 
 bool isSyncInternalPath(String path) =>
     !isSyncableVaultPath(path) ||
+    path.startsWith('.anthorum/') ||
     path.startsWith('.tylog/') ||
     path.startsWith('_index/') ||
     path.contains('.remote-conflict-') ||
     path.endsWith('.tmp') ||
     isSafBackupPath(path);
 
-/// Appends diagnostic events to `.tylog/sync_trace.jsonl`, trimming the file
+/// Appends diagnostic events to `.anthorum/sync_trace.jsonl`, trimming the file
 /// when it grows past half a megabyte.
 ///
 /// Top-level rather than a method on [NextcloudSync] because indexing needs it
@@ -19,7 +20,7 @@ Future<void> appendVaultTrace(
   List<Map<String, Object?>> events,
 ) async {
   if (events.isEmpty) return;
-  const path = '.tylog/sync_trace.jsonl';
+  const path = '.anthorum/sync_trace.jsonl';
   final storage = await deviceLocalStorage(vault.storage);
   var bytes = await storage.exists(path)
       ? await storage.readBytes(path)

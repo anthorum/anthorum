@@ -43,10 +43,10 @@ void main() {
       final source = Directory(_env['P24_VAULT_ROOT']!);
       final sample = await _copySample(source, aDir);
       // The vault marker makes the copy a valid v5 vault, as in production.
-      await Directory('${aDir.path}/.tylog').create();
+      await Directory('${aDir.path}/.anthorum').create();
       await File(
-        '${source.path}/.tylog/settings.json',
-      ).copy('${aDir.path}/.tylog/settings.json');
+        '${source.path}/.anthorum/settings.json',
+      ).copy('${aDir.path}/.anthorum/settings.json');
       final sourceBefore = await _hashPaths(source, sample);
       var a = Vault(aDir);
       var b = Vault(bDir);

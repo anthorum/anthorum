@@ -908,7 +908,8 @@ class AnthorumLanguageServer {
   static Directory _vaultRootOf(Directory start) {
     var current = start.absolute;
     while (true) {
-      if (File('${current.path}/.tylog/settings.json').existsSync() ||
+      if (File('${current.path}/.anthorum/settings.json').existsSync() ||
+          File('${current.path}/.tylog/settings.json').existsSync() ||
           File('${current.path}/_system/tylog.typ').existsSync()) {
         return current;
       }

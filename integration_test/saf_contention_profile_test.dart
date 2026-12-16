@@ -36,7 +36,7 @@ void main() {
       reason: 'missing exact coordinator marker; refusing device writes',
     );
 
-    const root = '.tylog/device-audit';
+    const root = '.anthorum/device-audit';
     final expected = <String, Uint8List>{};
 
     Future<void> cleanup() async {

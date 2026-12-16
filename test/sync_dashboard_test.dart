@@ -41,12 +41,12 @@ SyncDashboardData _data({
 SyncConflict _conflict(String path) => SyncConflict(
   id: 'c-$path',
   path: path,
-  recordPath: '.tylog/conflicts/c.json',
+  recordPath: '.anthorum/conflicts/c.json',
   createdAt: DateTime.utc(2026, 8, 7),
   localExists: true,
   remoteExists: true,
-  localSnapshot: '.tylog/conflicts/c.local',
-  remoteSnapshot: '.tylog/conflicts/c.remote',
+  localSnapshot: '.anthorum/conflicts/c.local',
+  remoteSnapshot: '.anthorum/conflicts/c.remote',
 );
 
 void main() {

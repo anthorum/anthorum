@@ -103,6 +103,7 @@ class Vault {
   Set<String> pendingSyncWritesFor(String? remote) => _pendingFor(remote)
       .where(
         (path) =>
+            !path.startsWith('.anthorum/') &&
             !path.startsWith('.tylog/') &&
             !path.startsWith('_index/') &&
             !(path.startsWith('$indexDonorsPath/') && path.endsWith('.json')),
@@ -224,7 +225,7 @@ class Vault {
     return path;
   }
 
-  /// Copies each of [paths] as it is right now under `.tylog/undo/<stamp>/`,
+  /// Copies each of [paths] as it is right now under `.anthorum/undo/<stamp>/`,
   /// and returns that directory.
   ///
   /// The safety net for bulk rewrites. Anthorum has no vault-level undo — the
@@ -234,14 +235,14 @@ class Vault {
   ///
   /// Throws if any copy fails. A caller that cannot snapshot must not write:
   /// the copy exists precisely so that it is there *before* anything is
-  /// overwritten. `.tylog/` is outside the sync allowlist, so snapshots stay on
+  /// overwritten. `.anthorum/` is outside the sync allowlist, so snapshots stay on
   /// the device that made them.
   Future<String> snapshotNotes(Iterable<String> paths, {DateTime? now}) async {
     final stamp = (now ?? DateTime.now()).toUtc().toIso8601String().replaceAll(
       ':',
       '-',
     );
-    final directory = '.tylog/undo/$stamp';
+    final directory = '.anthorum/undo/$stamp';
     for (final path in paths) {
       final parent = path.lastIndexOf('/');
       await storage.createDirectory(
@@ -384,7 +385,7 @@ class Vault {
   }
 
   String _historyPath(String path) =>
-      '.tylog/local-history/${sha256.convert(utf8.encode(path))}';
+      '.anthorum/local-history/${sha256.convert(utf8.encode(path))}';
 
   /// Notes up to this size keep their text in the receipt, so sync can use
   /// it as the common base of a three-way merge.
@@ -464,7 +465,7 @@ class Vault {
     Iterable<String> cursorPaths, {
     Iterable<String> knownPaths = const [],
   }) async {
-    final directories = await storage.list(path: '.tylog/local-history');
+    final directories = await storage.list(path: '.anthorum/local-history');
     final retained = cursorPaths.map(_historyPath).toSet();
     final known = {
       for (final path in {...knownPaths, ...pendingSyncWrites})
@@ -595,18 +596,24 @@ Directory defaultVaultDirectory(
   final home = env['HOME'];
   if ((desktop ?? (Platform.isMacOS || Platform.isLinux)) && home != null) {
     final direct = Directory('$home/Nextcloud');
-    if (direct.existsSync()) return Directory('${direct.path}/TyLogVault');
+    if (direct.existsSync()) return _vaultIn(direct.path);
 
     final cloudStorage = Directory('$home/Library/CloudStorage');
     if (cloudStorage.existsSync()) {
       for (final entry in cloudStorage.listSync()) {
         if (entry is Directory &&
             entry.path.split('/').last.toLowerCase().contains('nextcloud')) {
-          return Directory('${entry.path}/TyLogVault');
+          return _vaultIn(entry.path);
         }
       }
     }
   }
 
-  return Directory('${appDocuments.path}/TyLogVault');
+  return _vaultIn(appDocuments.path);
+}
+
+/// `Anthorum` for a new vault; a `TyLogVault` made before the rename stays.
+Directory _vaultIn(String parent) {
+  final legacy = Directory('$parent/TyLogVault');
+  return legacy.existsSync() ? legacy : Directory('$parent/Anthorum');
 }

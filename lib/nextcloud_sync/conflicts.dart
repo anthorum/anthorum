@@ -26,7 +26,7 @@ extension _SyncConflicts on NextcloudSync {
       return;
     }
     final stamp = DateTime.now().microsecondsSinceEpoch;
-    await storage.writeBytes('.tylog/undo/sync-$stamp/$path', bytes);
+    await storage.writeBytes('.anthorum/undo/sync-$stamp/$path', bytes);
     if (await storage.hash(path) != hash) {
       throw const SyncDeferred();
     }
@@ -39,7 +39,7 @@ extension _SyncConflicts on NextcloudSync {
         .microsecondsSinceEpoch;
     // listNow: on a SAF vault the queued listing waited ~8 s behind the
     // startup scan, holding up even a no-change sync (A24).
-    for (final entry in await storage.listNow(path: '.tylog/undo')) {
+    for (final entry in await storage.listNow(path: '.anthorum/undo')) {
       final name = entry.path.split('/').last;
       if (!entry.isDirectory || !name.startsWith('sync-')) continue;
       final stamp = int.tryParse(name.substring(5));
@@ -110,7 +110,7 @@ extension _SyncConflicts on NextcloudSync {
         .convert(utf8.encode('$path:${DateTime.now().microsecondsSinceEpoch}'))
         .toString()
         .substring(0, 20);
-    final base = '.tylog/conflicts/$id';
+    final base = '.anthorum/conflicts/$id';
     if (localExists) {
       await vault.storage.writeBytes(
         '$base.local',

@@ -46,7 +46,7 @@ void main() {
         final path = entry.path;
         if (path.startsWith('_index/') ||
             path.startsWith('_system/index/') ||
-            path.startsWith('.tylog/')) {
+            path.startsWith('.anthorum/')) {
           continue;
         }
         if (noteRoots.any(path.startsWith) && path.endsWith('.typ')) {

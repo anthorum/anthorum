@@ -248,9 +248,9 @@ def update_references(vault, renames, backup_dir, doc):
                 target.parent.mkdir(parents=True, exist_ok=True); os.rename(side, target)
                 doc["ref_moves"].append({"old": side.relative_to(vault).as_posix(), "new": target.relative_to(vault).as_posix()})
                 break
-        target = vault / ".tylog/local-history" / hashlib.sha256(new.encode("utf-8")).hexdigest()
+        target = vault / ".anthorum/local-history" / hashlib.sha256(new.encode("utf-8")).hexdigest()
         for variant in _variants(old):
-            source = vault / ".tylog/local-history" / hashlib.sha256(variant.encode("utf-8")).hexdigest()
+            source = vault / ".anthorum/local-history" / hashlib.sha256(variant.encode("utf-8")).hexdigest()
             if source.exists() and not target.exists():
                 os.rename(source, target)
                 doc["ref_moves"].append({"old": source.relative_to(vault).as_posix(), "new": target.relative_to(vault).as_posix()})
@@ -258,7 +258,7 @@ def update_references(vault, renames, backup_dir, doc):
     # Literal Typst includes, preserving the spelling/form of each matched path.
     for path in vault.rglob("*.typ"):
         rel = path.relative_to(vault)
-        if any(x in ("_system", "_index", ".tylog") for x in rel.parts): continue
+        if any(x in ("_system", "_index", ".anthorum", ".tylog") for x in rel.parts): continue
         try: original = _read_text(path)
         except (OSError, UnicodeError): continue
         updated = original
@@ -289,7 +289,7 @@ def find_unhandled_refs(vault, renames):
         if not p.is_file(): continue
         rel = p.relative_to(vault).as_posix(); parts = rel.split("/")
         if p in handled_json or ("_system" in parts and "mentions" in parts): continue
-        if parts[0] in {"assets", "_index", "screenshots"} or rel.startswith(("_system/index/", "_system/revisions/", ".tylog/")): continue
+        if parts[0] in {"assets", "_index", "screenshots"} or rel.startswith(("_system/index/", "_system/revisions/", ".anthorum/")): continue
         if p.suffix not in {".typ", ".json", ".jsonl", ".md", ".txt", ".yaml", ".yml", ".toml", ".csv"}: continue
         try: text = _read_text(p)
         except (OSError, UnicodeError): continue
@@ -390,7 +390,7 @@ def main(argv=None):
             if changed: counts.setdefault(p.parent.relative_to(root).as_posix(), 0); counts[p.parent.relative_to(root).as_posix()] += 1
         for p in root.rglob("*.typ"):
             rel = p.relative_to(root)
-            if any(x in ("_system", "_index", ".tylog") for x in rel.parts): continue
+            if any(x in ("_system", "_index", ".anthorum", ".tylog") for x in rel.parts): continue
             try: txt = _read_text(p)
             except (OSError, UnicodeError): continue
             n = sum(txt.count(f'#include "/{old}"') + txt.count(f'#include "{old}"') for old in mapping)
@@ -430,9 +430,9 @@ def main(argv=None):
     for r in renames:
         for old in _variants(r["old"]):
             if (vpath / "_system/enrich/mentions" / (old[:-4] + ".json")).exists(): ref_counts["sidecars"] += 1; break
-            if (vpath / ".tylog/local-history" / hashlib.sha256(old.encode()).hexdigest()).exists(): ref_counts["local-history"] += 1; break
+            if (vpath / ".anthorum/local-history" / hashlib.sha256(old.encode()).hexdigest()).exists(): ref_counts["local-history"] += 1; break
     for p in vpath.rglob("*.typ"):
-        if any(x in ("_system", "_index", ".tylog") for x in p.relative_to(vpath).parts): continue
+        if any(x in ("_system", "_index", ".anthorum", ".tylog") for x in p.relative_to(vpath).parts): continue
         try: txt = _read_text(p)
         except (OSError, UnicodeError): continue
         ref_counts["include-literals"] += sum(txt.count(f'#include "/{old}"') + txt.count(f'#include "{old}"') for old in refmap)

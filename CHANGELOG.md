@@ -17,7 +17,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
-- One place for app files: everything Anthorum keeps outside the vault now lives in the system's app folder (`~/Library/Application Support/org.anthorum.app` on a Mac, `%APPDATA%\org.anthorum\Anthorum` on Windows, `~/.local/share/org.anthorum.app` on Linux), and logs in the system log folder. On its first start the app moves the old `~/.tylog` files and loose `~/.tylog-*` files there; `anthorum clean-legacy` lists what is left and `--apply` moves it. Notes are never touched. See [docs/app-folders.md](docs/app-folders.md).
+- One place for app files: everything Anthorum keeps outside the vault now lives in the system's app folder (`~/Library/Application Support/org.anthorum.app` on a Mac, `%APPDATA%\org.anthorum\Anthorum` on Windows, `~/.local/share/org.anthorum.app` on Linux), and logs in the system log folder. On its first start the app moves the old `~/.tylog` files and loose `~/.tylog-*` files there; `anthorum clean-legacy` lists what is left and `--apply` moves it. Notes are never touched. The vault's hidden `.tylog` folder is renamed `.anthorum` the first time each device opens the vault, and a new vault's default folder is `Anthorum` instead of `TyLogVault` (an existing `TyLogVault` keeps its name). See [docs/app-folders.md](docs/app-folders.md).
 - A line that ends with a deadline in words, such as "Essay on Bauhaus due tomorrow" or "Pay rent by Friday", offers Make task; the task gets that date.
 
 ### Fixed

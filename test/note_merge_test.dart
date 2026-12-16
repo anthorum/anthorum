@@ -150,7 +150,7 @@ void main() {
         if (entity.uri.pathSegments.last.endsWith('.tmp')) continue;
         // Receipts keep earlier texts of a note as this device's sync merge
         // base; history, not live content.
-        if (entity.uri.path.contains('/.tylog/local-history/')) continue;
+        if (entity.uri.path.contains('/.anthorum/local-history/')) continue;
         final content = utf8.decode(
           await entity.readAsBytes(),
           allowMalformed: true,

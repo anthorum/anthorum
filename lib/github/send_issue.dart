@@ -49,7 +49,7 @@ Future<void> sendIssueToGithub({
   final legacyMarker = 'tylog-issue: ${issue.notePath}#$lineHash';
   final marker = '$legacyMarker:${issue.line}:$occurrence';
   final client = await githubClient();
-  final recoveryPath = '.tylog/github-issues.json';
+  final recoveryPath = '.anthorum/github-issues.json';
   final recovery = await vault.storage.exists(recoveryPath)
       ? (jsonDecode(await vault.storage.readText(recoveryPath)) as Map)
             .cast<String, dynamic>()
@@ -91,7 +91,7 @@ Future<void> sendIssueToGithub({
     number = (result['number'] as num).toInt();
   }
   recovery[recoveryKey] = number;
-  await vault.storage.createDirectory('.tylog');
+  await vault.storage.createDirectory('.anthorum');
   await vault.storage.writeText(recoveryPath, jsonEncode(recovery));
   if (!await mutateNote(
     issue.notePath,

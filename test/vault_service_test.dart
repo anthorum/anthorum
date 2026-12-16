@@ -19,7 +19,7 @@ void main() {
   for (final event in ['completed', 'no-change-shortcut']) {
     test('$event skips background sync for less than five minutes', () async {
       await storage.writeText(
-        '.tylog/sync_trace.jsonl',
+        '.anthorum/sync_trace.jsonl',
         '${jsonEncode({'event': event, 'trigger': 'poll', 'timestamp': now.toIso8601String()})}\n',
       );
       expect(
@@ -40,10 +40,10 @@ void main() {
   }
 
   test('checkpoints and failed runs do not count as successful syncs', () async {
-    await storage.writeText('.tylog/sync_state.json', '{"cursors":{}}');
+    await storage.writeText('.anthorum/sync_state.json', '{"cursors":{}}');
     expect(await backgroundSyncRecentlyCompleted(storage, now: now), isFalse);
     await storage.writeText(
-      '.tylog/sync_trace.jsonl',
+      '.anthorum/sync_trace.jsonl',
       '${jsonEncode({'event': 'failed', 'timestamp': now.toIso8601String()})}\n',
     );
     expect(await backgroundSyncRecentlyCompleted(storage, now: now), isFalse);
@@ -51,7 +51,7 @@ void main() {
 
   test('malformed trace lines do not hide a recent success', () async {
     await storage.writeText(
-      '.tylog/sync_trace.jsonl',
+      '.anthorum/sync_trace.jsonl',
       '${jsonEncode({'event': 'completed', 'timestamp': now.toIso8601String()})}\n{"event":"completed"}\nbroken\n',
     );
     expect(await backgroundSyncRecentlyCompleted(storage, now: now), isTrue);

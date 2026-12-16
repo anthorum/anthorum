@@ -17,7 +17,7 @@ import java.io.FileNotFoundException
  * This is the entire point of the fixture. `DocumentsContract.renameDocument`
  * does not fail when the target name is taken — `buildUniqueFile` splits
  * `vault.lock` into `vault` + `lock` and inserts ` (1)`. On a real device that
- * produced `.tylog/vault (1).lock`: a lock nothing could find again, because
+ * produced `.anthorum/vault (1).lock`: a lock nothing could find again, because
  * lookups match display names exactly.
  *
  * The Dart suite cannot reproduce this at all. Its "SAF" fake is an empty

@@ -75,9 +75,9 @@ void main() {
         '#show: tylog.note.with(id: "$id", title: "$title", kind: "note", '
         'date: none, tags: (), aliases: ($aliases), project: none, '
         'properties: (:))\n\n= $title\n';
-    await storage.createDirectory('.tylog');
+    await storage.createDirectory('.anthorum');
     await storage.writeText(
-      '.tylog/settings.json',
+      '.anthorum/settings.json',
       '{"name":"Existing","version":5}',
     );
     await storage.createDirectory('notes');

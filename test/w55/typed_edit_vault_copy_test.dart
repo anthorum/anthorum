@@ -3,7 +3,7 @@
 // same notes plus `_system/tylog.typ`. Never point it at a live vault: it
 // rewrites the notes under `work/`.
 //
-//   TYPED_EDIT_DIR=~/.tylog/backups/w55-typed-edit-check \
+//   TYPED_EDIT_DIR=<app folder>/backups/w55-typed-edit-check \
 //     flutter test test/w55/typed_edit_vault_copy_test.dart
 //
 // For every property of every note it applies one edit through

@@ -1174,7 +1174,7 @@ Future<int> _migrateMentions(List<String> args) async {
 /// Repairs pages damaged by the 2026-11-13 bulk merge and Logseq property
 /// lines stranded below a heading ([repairMergeResidue]). Dry run by default.
 /// `--apply` needs the app closed, backs every page up to
-/// `~/.tylog/backups/repair-merges-<stamp>/` and puts back a page that
+/// `<app folder>/backups/repair-merges-<stamp>/` and puts back a page that
 /// compiled before and not after.
 Future<int> _repairMerges(List<String> args) async {
   final apply = args.remove('--apply');
@@ -1897,7 +1897,7 @@ Future<int> _index(List<String> args) async {
   return 0;
 }
 
-/// A stable id for this machine's donor, kept in `.tylog/` (device-local, and
+/// A stable id for this machine's donor, kept in `.anthorum/` (device-local, and
 /// outside the sync allowlist) so repeated runs republish one file instead of
 /// littering `_system/index/` with a new donor per invocation.
 /// Lists (default) or moves the old TyLog files outside the vault into the
@@ -1993,7 +1993,7 @@ Future<int> _cluster(List<String> args) async {
 }
 
 Future<String> _cliDeviceId(VaultStorage storage) async {
-  const path = '.tylog/cli-device-id';
+  const path = '.anthorum/cli-device-id';
   try {
     if (await storage.exists(path)) {
       final existing = (await storage.readText(path)).trim();
@@ -2002,12 +2002,12 @@ Future<String> _cliDeviceId(VaultStorage storage) async {
   } catch (_) {
     // Fall through and mint a new one.
   }
-  // Host-derived, so a machine keeps its identity even if `.tylog/` is wiped.
+  // Host-derived, so a machine keeps its identity even if `.anthorum/` is wiped.
   final seed = '${Platform.localHostname}|${Platform.operatingSystem}';
   final id =
       'cli-${sha256.convert(utf8.encode(seed)).toString().substring(0, 12)}';
   try {
-    await storage.createDirectory('.tylog');
+    await storage.createDirectory('.anthorum');
     await storage.writeText(path, id);
   } catch (_) {
     // Not being able to remember it only costs a re-derive next run.
@@ -2169,7 +2169,7 @@ Future<int> _dedupe(List<String> args) async {
       if (apply) {
         try {
           final existing = (await storage.readText(
-            '.tylog/cli-device-id',
+            '.anthorum/cli-device-id',
           )).trim();
           if (existing.isNotEmpty) decisionDevice = existing;
         } catch (_) {}
@@ -2515,7 +2515,8 @@ Future<File?> _findNote(Directory root, String target) async {
 Future<Directory> _vaultRoot(Directory start) async {
   var current = start.absolute;
   while (true) {
-    if (await File('${current.path}/.tylog/settings.json').exists()) {
+    if (await File('${current.path}/.anthorum/settings.json').exists() ||
+        await File('${current.path}/.tylog/settings.json').exists()) {
       return current;
     }
     final parent = current.parent;

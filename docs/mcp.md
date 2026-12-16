@@ -7,7 +7,7 @@ read a note by its Anthorum ID, edit an existing note (append, or replace a sect
 ## Requirements and launch command
 
 The server requires a valid Anthorum vault (including
-`.tylog/settings.json`). From a checkout of this repository, launch it with:
+`.anthorum/settings.json`). From a checkout of this repository, launch it with:
 
 ```sh
 dart run /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart \
