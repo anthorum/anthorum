@@ -289,6 +289,8 @@ import 'package:tylog_core/tylog_core.dart'
         buildGroupBundle,
         resolveGroupCopy,
         peekGroupBundle,
+        mountsSettingsPath,
+        parseMounts,
         createDocumentFromTemplate,
         ReviewPackageContents,
         parseReviewPackage,
@@ -650,6 +652,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Map, lens and filters of the graph pane (see graph_flow.dart).
   AtlasState _atlas = const AtlasState();
   List<AtlasView>? _atlasViews;
+
+  /// Documents and mounted space names of the open vault, for the graph's
+  /// Scope filter (PG.1); loaded with the saved views.
+  List<({String label, String root})> _atlasDocuments = const [];
+  Map<String, String> _atlasSpaceNames = const {};
   Vault? _atlasViewsVault;
   (Object, VaultIndex)? _atlasIndexMemo;
   (int, ({Map<String, int> kinds, Map<NoteOrigin, int> origins}))?

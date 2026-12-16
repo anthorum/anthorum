@@ -115,6 +115,28 @@ extension _GraphFlow on _HomeScreenState {
       } catch (error) {
         debugPrint('Could not read saved views: $error');
       }
+      try {
+        final documents = [
+          for (final p in await loadTypstProjects(v.storage))
+            (label: p.displayName, root: p.root),
+        ];
+        final names = <String, String>{};
+        if (await v.storage.exists(mountsSettingsPath)) {
+          for (final m in parseMounts(
+            await v.storage.readText(mountsSettingsPath),
+          )) {
+            names[m.id] = m.name;
+          }
+        }
+        if (mounted && identical(vault, v)) {
+          _rebuild(() {
+            _atlasDocuments = documents;
+            _atlasSpaceNames = names;
+          });
+        }
+      } catch (error) {
+        debugPrint('Could not read graph scopes: $error');
+      }
     }());
   }
 
@@ -212,6 +234,13 @@ extension _GraphFlow on _HomeScreenState {
           onSaveView: _saveAtlasView,
           onApplyView: _applyAtlasView,
           onDeleteView: _deleteAtlasView,
+          scopes: index == null
+              ? const []
+              : atlasScopes(
+                  index,
+                  _atlasDocuments,
+                  spaceNames: _atlasSpaceNames,
+                ),
         ),
         Expanded(
           child: _atlas.map == 'voronoi' && index != null

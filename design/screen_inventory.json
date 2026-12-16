@@ -14,7 +14,8 @@
     "AtlasBar": [
       "graph_structure",
       "graph_timeline_window",
-      "graph_local_depth"
+      "graph_local_depth",
+      "graph_scope"
     ],
     "BlockPaletteSheet": [
       "w67_block_palette"

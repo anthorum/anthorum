@@ -4,6 +4,8 @@ ai_setup_share_sheet_dark.json	missing
 ai_setup_share_sheet_light.json	missing
 document_sheet_dark.json	missing
 document_sheet_light.json	missing
+graph_scope_dark.json	missing
+graph_scope_light.json	missing
 group_sheet_dark.json	missing
 group_sheet_light.json	missing
 main_more_sheet_dark.json	stale
