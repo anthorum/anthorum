@@ -482,7 +482,7 @@ extension _VaultLifecycle on _HomeScreenState {
       context,
       title: 'Disconnect this vault?',
       message:
-          '${entry.name} will be removed from this list. Its files stay on disk untouched, and you can re-add the vault later.',
+          '${entry.name} will be removed from this list and its search index is deleted from this device. Its files stay on disk untouched, and you can re-add the vault later.',
       confirmLabel: 'Disconnect',
     );
     if (!confirmed || !mounted) return;
@@ -498,9 +498,11 @@ extension _VaultLifecycle on _HomeScreenState {
       await registry.forget(entry);
       if (registry.entries.isEmpty) {
         _closeVault('Forgot ${entry.name}; add a vault to continue');
+        await _dropVaultDatabase(entry);
         return;
       }
       if (wasActive) await _openVault(registry.active);
+      await _dropVaultDatabase(entry);
       if (mounted) _rebuild(() => status = 'Forgot ${entry.name}; files kept');
     } catch (e) {
       if (mounted) _rebuild(() => status = 'Forget failed: $e');
@@ -562,12 +564,14 @@ extension _VaultLifecycle on _HomeScreenState {
       }
       if (registry.entries.isEmpty && Platform.isAndroid) {
         _closeVault('Choose a vault folder to continue');
+        await _dropVaultDatabase(entry);
         await _pickVault(closeCurrent: false);
         return;
       }
       if (wasActive && registry.entries.isNotEmpty) {
         await _openVault(registry.active);
       }
+      await _dropVaultDatabase(entry);
       if (mounted) {
         _rebuild(() => status = 'Deleted ${entry.name} and its files');
       }

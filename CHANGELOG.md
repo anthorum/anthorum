@@ -55,6 +55,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Vaults: Disconnect now deletes the vault's search index from this device (it held page ids and text); the files stay and the index is rebuilt if the vault is added again.
+- Search: a Library tab with no hits says where the hits are ("1 in Articles · 2 in Tasks") and Show all opens them.
+- Library > Boards no longer lists a family tree as an empty board named after the person; the tree stays under the person's Family tree.
 - Library > Problems: a year or a month alone (`1863`, `1863-05`) is accepted as a date, so family pages with only a birth year are no longer reported.
 - Library > Problems: a note whose header says `properties: ()` is read normally, no longer "legacy parsing".
 - Library > Problems: notes another device failed to read are read again on this one, instead of staying "legacy parsing" on every device.

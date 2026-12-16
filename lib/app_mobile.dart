@@ -1472,6 +1472,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           return scoped;
         });
 
+  /// Removes the index of a disconnected vault from app storage: its own
+  /// database file is closed and deleted; if it owns the shared database,
+  /// that one is erased in place. The vault's files are not touched.
+  Future<void> _dropVaultDatabase(VaultEntry entry) async {
+    final pending = _vaultDatabases.remove(entry.id);
+    final db = await pending?.catchError((_) => null);
+    final primary = await database.catchError((_) => null);
+    if (db != null && _semantic != null && identical(_semantic!.db, db)) {
+      _semantic!.dispose();
+      _semantic = null;
+    }
+    if (db != null && !identical(db, primary)) {
+      _additionalDatabases.remove(db);
+      await (widget.databaseCloser ?? (value) => value.close())(db);
+    }
+    if (primary != null && await primary.ownedBy(entry.id)) {
+      await primary.eraseForNewOwner();
+    }
+    if (widget.databaseOpener == null) await deleteVaultDatabaseFile(entry.id);
+  }
+
   void _kindRegistryChanged() {
     if (mounted) setState(() {});
   }

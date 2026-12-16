@@ -912,6 +912,43 @@ void main() {
     expect(tester.getTopLeft(toggle).dy - fieldBottom, lessThan(kSpace16 * 2));
   });
 
+  testWidgets('an empty tab says where the hits are and shows them (J-004)', (
+    tester,
+  ) async {
+    PkmsSearchResult hit(String id, String kind) => PkmsSearchResult(
+      id: id,
+      path: 'notes/$id.typ',
+      title: id,
+      kind: kind,
+      tags: const [],
+      score: 0,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          search: (_, _, _) async => [
+            hit('Winter paper', 'article'),
+            hit('Winter task', 'task'),
+            hit('Winter task 2', 'task'),
+          ],
+          problems: const [],
+          onOpenNote: (_) {},
+          initialKind: 'Notes',
+          initialQuery: 'winter',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('No matches in Notes'), findsOneWidget);
+    expect(find.text('1 in Articles · 2 in Tasks'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('search-elsewhere')));
+    await tester.pumpAndSettle();
+    expect(find.text('Winter paper'), findsOneWidget);
+    expect(find.text('Winter task'), findsOneWidget);
+    expect(find.byKey(const ValueKey('search-elsewhere')), findsNothing);
+  });
+
   testWidgets(
     'Library tabs filter one answer and open on the tab Search came from',
     (tester) async {

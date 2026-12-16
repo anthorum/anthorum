@@ -8,6 +8,8 @@ graph_scope_dark.json	missing
 graph_scope_light.json	missing
 group_sheet_dark.json	missing
 group_sheet_light.json	missing
+library_search_elsewhere_dark.json	missing
+library_search_elsewhere_light.json	missing
 main_more_sheet_dark.json	stale
 main_more_sheet_light.json	stale
 new_document_sheet_dark.json	missing

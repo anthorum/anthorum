@@ -1129,10 +1129,14 @@
       "driftReasons": {
         "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
       }
+    },
+    "library_search_elsewhere": {
+      "status": "covered",
+      "test": "test/design/library_search_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 103,
+    "covered": 104,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1238,7 +1242,8 @@
       "ai_setup_share_sheet": "10088aed726d4d9a62c239bb25496fcac3038cc92fbc986983a08c8a6d717dec",
       "sync_overview_page": "46deb5db06feeaf2aa2d0fe1a99aba8b283418d4ed07e7634cd607253f1cc23f",
       "sync_device_sheet": "8881a89292484eae66d538287061ffc7c6f160651dc082685c982a9e5e0ee7d4",
-      "graph_scope": "8e2671b8bbd6fd90e7588bf312685ebd1a6a3d7051cecc36a51f5f98dec442d3"
+      "graph_scope": "8e2671b8bbd6fd90e7588bf312685ebd1a6a3d7051cecc36a51f5f98dec442d3",
+      "library_search_elsewhere": "a7034b6aba586396e7b4535e3d5d69391c5a1671a98a38aa10a3fcf894111ae2"
     }
   }
 }
