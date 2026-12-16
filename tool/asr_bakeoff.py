@@ -29,10 +29,11 @@ import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
+import app_paths
 
 BASE = "http://desktop-vdsrh2e:8888"
 SOURCE = Path.home() / "Nextcloud/TyLogVault/assets/Friday at 21-17.aac"
-WORK_DIR = Path.home() / ".tylog/asr-bakeoff"
+WORK_DIR = app_paths.dev_dir("asr-bakeoff")
 DOWNLOAD_CAP_S = 20 * 60
 LOAD_CAP_S = 10 * 60
 CLIP_TIMEOUT_S = 600

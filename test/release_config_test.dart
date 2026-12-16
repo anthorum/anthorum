@@ -110,11 +110,13 @@ void main() {
     expect(makefile, contains('launchctl bootstrap gui/'));
     expect(
       makefile,
-      contains('rsync -a --delete typst/ "\$(HOME)/.local/share/tylog/typst/"'),
+      contains('rsync -a --delete typst/ "\$(ANTHORUM_APP_DIR)/typst/"'),
     );
     expect(
       makefile,
-      contains('launchctl kickstart gui/\$\$(id -u)/org.anthorum.indexer || true'),
+      contains(
+        'launchctl kickstart gui/\$\$(id -u)/org.anthorum.indexer || true',
+      ),
     );
     expect(
       makefile,
@@ -142,14 +144,16 @@ void main() {
     ).allMatches(rust).map((m) => m.group(1)!).toList();
     expect(symbols, isNotEmpty);
     final declared = <String>{};
-    for (final file in Directory('android/app/src/main/kotlin')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.kt'))) {
+    for (final file
+        in Directory('android/app/src/main/kotlin')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.kt'))) {
       final text = file.readAsStringSync();
-      final package = RegExp(r'^package ([\w.]+)', multiLine: true)
-          .firstMatch(text)
-          ?.group(1);
+      final package = RegExp(
+        r'^package ([\w.]+)',
+        multiLine: true,
+      ).firstMatch(text)?.group(1);
       if (package == null) continue;
       final className = file.uri.pathSegments.last.replaceAll('.kt', '');
       for (final m in RegExp(r'external fun (\w+)\(').allMatches(text)) {

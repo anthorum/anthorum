@@ -18,7 +18,9 @@ Future<void> main(List<String> arguments) async {
     exitCode = 64;
   } catch (error) {
     stderr.writeln(
-      arguments.firstOrNull == 'heal' ? 'anthorum: heal failed' : 'anthorum: $error',
+      arguments.firstOrNull == 'heal'
+          ? 'anthorum: heal failed'
+          : 'anthorum: $error',
     );
     exitCode = 1;
   }
@@ -35,6 +37,7 @@ Future<int> runTylog(List<String> arguments) async {
     'init' => _init(args),
     'import-contacts' => _importContacts(args),
     'index' => _index(args),
+    'clean-legacy' => _cleanLegacy(args),
     'cluster' => _cluster(args),
     'eval-links' => _evalLinks(args),
     'cluster-diff' => _clusterDiff(args),
@@ -396,7 +399,7 @@ Future<int> _heal(List<String> args) async {
       records: records,
       device: host,
       backupDir: Directory(
-        '${Platform.environment['HOME']}/.tylog/backups/heal-${DateTime.now().microsecondsSinceEpoch}',
+        '${AppPaths.current().backups}/heal-${DateTime.now().microsecondsSinceEpoch}',
       ),
       compiles: (path) => typstCompiles(root, path),
       // Only the healed files changed: a forced rebuild took 22 min on the
@@ -983,7 +986,9 @@ Future<Map<String, Object>> _checkTypstBatch(
     changed.sort((a, b) => b.$2.compareTo(a.$2));
     recent.addAll(changed.take(_healthTypstRecentLimit).map((e) => e.$1));
   }
-  final output = await Directory.systemTemp.createTemp('anthorum-health-typst-');
+  final output = await Directory.systemTemp.createTemp(
+    'anthorum-health-typst-',
+  );
   var checked = 0;
   final failed = <String>{};
   try {
@@ -1194,15 +1199,18 @@ Future<int> _repairMerges(List<String> args) async {
     throw StateError('Anthorum vault marker is missing or invalid');
   }
   if (apply && anthorumAppRunning()) {
-    stderr.writeln('repair-merges: quit Anthorum first (it may hold a page open)');
+    stderr.writeln(
+      'repair-merges: quit Anthorum first (it may hold a page open)',
+    );
     return 1;
   }
   final stamp = DateTime.now().toIso8601String().replaceAll(
     RegExp(r'[^0-9]'),
     '',
   );
-  final home = Platform.environment['HOME'] ?? Directory.systemTemp.path;
-  final backupDir = Directory('$home/.tylog/backups/repair-merges-$stamp');
+  final backupDir = Directory(
+    '${AppPaths.current().backups}/repair-merges-$stamp',
+  );
   var pages = 0, markers = 0, headings = 0, properties = 0, reverted = 0;
   for (final folder in const [
     'daily',
@@ -1892,6 +1900,40 @@ Future<int> _index(List<String> args) async {
 /// A stable id for this machine's donor, kept in `.tylog/` (device-local, and
 /// outside the sync allowlist) so repeated runs republish one file instead of
 /// littering `_system/index/` with a new donor per invocation.
+/// Lists (default) or moves the old TyLog files outside the vault into the
+/// app folders (docs/app-folders.md). Never touches notes.
+Future<int> _cleanLegacy(List<String> args) async {
+  final apply = args.contains('--apply');
+  if (args.any((arg) => arg != '--apply')) {
+    throw _UsageException('clean-legacy [--apply]');
+  }
+  final paths = AppPaths.resolve();
+  if (paths == null) {
+    stderr.writeln('clean-legacy: unknown home folder');
+    return 1;
+  }
+  final moves = legacyMoves(paths);
+  if (!apply) {
+    for (final move in moves) {
+      stdout.writeln(move);
+    }
+    if (moves.isEmpty) stdout.writeln('nothing to move');
+  } else {
+    applyLegacyMoves(moves, paths).forEach(stdout.writeln);
+  }
+  final left = legacyLeftovers(
+    paths,
+  ).where((path) => !moves.any((move) => move.from == path)).toList();
+  if (left.isNotEmpty) {
+    stdout.writeln('left for you to check:');
+    for (final path in left) {
+      stdout.writeln('  $path');
+    }
+  }
+  if (!apply && moves.isNotEmpty) stdout.writeln('run with --apply to move');
+  return 0;
+}
+
 Future<int> _cluster(List<String> args) async {
   if (args.length != 1 || args.single.startsWith('--')) {
     throw _UsageException('cluster requires <vault>');
@@ -1899,9 +1941,7 @@ Future<int> _cluster(List<String> args) async {
   final root = Directory(args.single).absolute;
   final storage = LocalVaultStorage(root);
   await _openVault(storage);
-  final stateFile = File(
-    '${Platform.environment['HOME'] ?? Directory.current.path}/.tylog-cluster-state.json',
-  );
+  final stateFile = File('${AppPaths.current().support}/cluster-state.json');
   Map state = {};
   try {
     state = jsonDecode(await stateFile.readAsString()) as Map;
@@ -2770,6 +2810,7 @@ Usage:
   anthorum init [vault=.]
   anthorum import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]
   anthorum index [vault=.] [--force]
+  anthorum clean-legacy [--apply]
   anthorum cluster <vault>
   anthorum doctor [vault=.]
   anthorum vault-health <vault>

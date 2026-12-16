@@ -132,13 +132,31 @@ build-android:
 	@flutter build apk --release --target-platform android-arm64
 	@echo "APK: build/app/outputs/flutter-apk/app-release.apk"
 
+# App folder (docs/app-folders.md): macOS Application Support, else XDG data.
+ANTHORUM_APP_DIR ?= $(if $(filter Darwin,$(shell uname -s)),$(HOME)/Library/Application Support/org.anthorum.app,$(or $(XDG_DATA_HOME),$(HOME)/.local/share)/org.anthorum.app)
+
 install-indexer:
-	@mkdir -p "$(HOME)/.local/bin" "$(HOME)/.local/share/tylog/typst"
+	@mkdir -p "$(HOME)/.local/bin" "$(ANTHORUM_APP_DIR)/typst"
 	@cd packages/anthorum_core && dart compile exe bin/anthorum.dart -o "$(HOME)/.local/bin/anthorum.new"
 	@mv -f "$(HOME)/.local/bin/anthorum.new" "$(HOME)/.local/bin/anthorum"
-	@# installed jobs and MCP configs still call tylog
-	@ln -sf anthorum "$(HOME)/.local/bin/tylog"
-	@rsync -a --delete typst/ "$(HOME)/.local/share/tylog/typst/"
+	@rsync -a --delete typst/ "$(ANTHORUM_APP_DIR)/typst/"
+	@# Installed jobs move to the new paths (docs/app-folders.md);
+	@# anthorum clean-legacy lists anything left.
+	@if [ "$$(uname -s)" = Darwin ]; then \
+		for job in cluster indexer; do \
+			if [ -f "$(HOME)/Library/LaunchAgents/org.anthorum.$$job.plist" ]; then \
+				tool/launchd/install.sh $$job; \
+				if [ $$job = cluster ]; then \
+					launchctl bootout gui/$$(id -u)/org.anthorum.cluster 2>/dev/null || true; sleep 1; \
+					launchctl bootstrap gui/$$(id -u) "$(HOME)/Library/LaunchAgents/org.anthorum.cluster.plist" || true; \
+				fi; \
+			fi; \
+		done; \
+		if [ -d "$(HOME)/.tylog/worker" ]; then tool/install_worker.sh; fi; \
+	fi
+	@# old TyLog paths: anthorum clean-legacy lists the rest
+	@if [ -L "$(HOME)/.local/bin/tylog" ]; then rm -f "$(HOME)/.local/bin/tylog"; fi
+	@rm -rf "$(HOME)/.local/share/tylog"
 	@# macOS refuses the first start of a replaced binary under a job registered
 	@# with the old one ("AMFI: Launch Constraint Violation", W55.T118), so the
 	@# job is registered again before it is started.

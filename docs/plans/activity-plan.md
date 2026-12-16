@@ -3858,6 +3858,16 @@ Findings from `docs/audits/personas/2026-12-15-night/report.md` (PR 201). N-004,
 - [x] N-014 Search: Save and List/Tree on the field's row, only filters under it; Library > Tasks: the project filter is a folder button at the chip row's end
 - [x] N-017 More: "This note" is now "This page"
 
+## App folders before the public test (2026-12-16)
+
+Owner: TyLog-prefixed folders all over the PC and Mac drives. Layout and moves: [docs/app-folders.md](../app-folders.md).
+
+- [x] AF.1 `AppPaths` (Dart) and `tool/app_paths.py`: app folder, cache, logs per OS convention
+- [x] AF.2 Keys, backups, worker state, cluster state, screenshot-pull log, dev output, launchd logs and installed workers move out of `~/.tylog` and home into the app folder
+- [x] AF.3 One-time move on app start and `anthorum clean-legacy [--apply]`; `make install-indexer` re-renders the jobs and drops `~/.local/bin/tylog`, `~/.local/share/tylog`
+- [ ] AF.4 Vault `.tylog/` becomes `.anthorum/` (one-time rename per device, SAF too) and a new vault's default folder is no longer `TyLogVault`
+- [ ] AF.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`
+
 ## Website anthorum.org (WEB) (2026-12-16)
 
 Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen. we can use github pages? ... main page (landing) blog for updates. maybe as we have for flowgroove show roadmap kanban". Plain Hugo in `site/`, own layouts (no theme), GitHub Pages from this repo; see [../website.md](../website.md).

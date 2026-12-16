@@ -3,6 +3,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import app_paths  # noqa: E402
 
 DETECTORS = ['empty-target', 'journal-date', 'literal-code', 'case-only', 'md-path', 'anchor', 'redirect',
              'same-name', 'create-page', 'needs-import', 'drop-link']
@@ -105,8 +106,7 @@ def main(argv=None):
         with open(os.path.join(vault, rel), encoding='utf-8') as fh:
             return fh.read()
 
-    home = Path(os.path.expanduser('~'))
-    report_dir = home / '.tylog' / 'heal-parity'
+    report_dir = app_paths.dev_dir('heal-parity')
     os.makedirs(report_dir, mode=0o700, exist_ok=True)
     os.chmod(report_dir, 0o700)
     cli = shlex.split(os.environ.get('ANTHORUM_HEAL_CLI', 'dart run bin/anthorum.dart'))

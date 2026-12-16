@@ -7,9 +7,9 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 vault="${ANTHORUM_VAULT:-$HOME/Nextcloud/TyLogVault}"
 olt="${OLT_REPO:-$HOME/Documents/GitHub/openlabtwin}"
 uv="$(command -v uv || echo /opt/homebrew/bin/uv)"
-tylog="$(command -v tylog || echo "$HOME/.local/bin/tylog")"
+tylog="$(command -v anthorum || echo "$HOME/.local/bin/anthorum")"
 # shortcut: the installed CLI is shared with org.anthorum.indexer; rebuild it with `make install-indexer` when a phase ships.
-"$tylog" 2>&1 | grep -Eq "anthorum loans|tylog loans" || { echo "lab_sync: $tylog has no 'loans' command; run make install-indexer" >&2; exit 2; }
+"$tylog" 2>&1 | grep -q "anthorum loans" || { echo "lab_sync: $tylog has no 'loans' command; run make install-indexer" >&2; exit 2; }
 apply=0; for a in "$@"; do [ "$a" = --apply ] && apply=1; done
 tmp="$(mktemp -d)"; loans="$tmp/loans.jsonl"   # outside the vault, as `tylog loans --jsonl` requires
 trap 'rm -rf "$tmp"' EXIT

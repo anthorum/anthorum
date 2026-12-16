@@ -8,6 +8,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+
+import app_paths
 import re
 import shutil
 import signal
@@ -18,7 +20,7 @@ import time
 from urllib.request import Request, urlopen
 
 
-KEYS_PATH = Path.home() / ".tylog/keys.json"
+KEYS_PATH = app_paths.keys_path()
 STUDIO_DEADLINE = 600  # seconds per chunk request, wall clock
 LLM_DEADLINE = 900
 CONTEXT_MAX_TOKENS = 8000  # Stage 5 reply (summary, scenes, glossary, references); translate uses 3000
@@ -864,6 +866,7 @@ def write_heartbeat(vault, settings, state, state_path, now, hostname, probe):
                         if path.is_dir())
         heartbeat = {"host": host, "last_seen": now.isoformat(),
                      "whisper_models": models, "connections": connections}
+        state_path.parent.mkdir(parents=True, exist_ok=True)
         state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         directory = vault / "_system/workers"
         directory.mkdir(parents=True, exist_ok=True)
@@ -1524,7 +1527,7 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
                 raise ValueError(message) from None
             translate.last_model = globals()["translate"].last_model
             return result
-    state_path = Path(state_path).expanduser() if state_path is not None else Path.home() / ".tylog-transcribe-state.json"
+    state_path = Path(state_path).expanduser() if state_path is not None else app_paths.workers_dir() / "transcribe-state.json"
     state = _read_json(state_path)
     try:
         requested_at = _read_json(vault / "_system/jobs/process-now.json").get("requested_at")
@@ -1647,7 +1650,7 @@ def main(argv=None):
     parser.add_argument("--once", required=True, action="store_true")
     parser.add_argument("--model", default=None)
     parser.add_argument("--diarize", action="store_true", help="Label speakers using ECAPA embeddings")
-    parser.add_argument("--state", type=Path, default=Path.home() / ".tylog-transcribe-state.json")
+    parser.add_argument("--state", type=Path, default=None)
     args = parser.parse_args(argv)
     run_once(args.vault, model=args.model, state_path=args.state, diarize=args.diarize)
 

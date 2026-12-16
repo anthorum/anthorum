@@ -159,7 +159,10 @@ def test_second_worker_exits_while_one_runs(tmp_path, monkeypatch):
     import fcntl
     calls = []
     monkeypatch.setattr(enrich, "run_once", lambda *a, **k: calls.append(1))
-    with open(tmp_path / ".tylog-enrich.lock", "w") as held:
+    import app_paths
+    lock = app_paths.workers_dir() / "enrich.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock, "w") as held:
         fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
         enrich.main(["--vault", str(tmp_path), "--once"])
     assert calls == []

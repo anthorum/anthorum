@@ -12,12 +12,12 @@ void main() {
       mirrorWorkerKey(
         'studio',
         'sk-secret',
-        home: home.path,
+        supportDir: home.path,
         runProcess: (exe, args) async => ProcessResult(0, 1, '', 'denied'),
       ),
       throwsA(isA<ProcessException>()),
     );
-    expect(File('${home.path}/.tylog/keys.json').existsSync(), isFalse);
+    expect(File('${home.path}/keys.json').existsSync(), isFalse);
     final tylog = Directory('${home.path}/.tylog');
     if (await tylog.exists()) {
       for (final entity in tylog.listSync(recursive: true)) {

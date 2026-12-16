@@ -50,6 +50,7 @@ void main() {
         'ANTHORUM_REPOSITORY_ROOT': repository.path,
         'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',
         'HOME': home.path,
+        'ANTHORUM_APP_DIR': '${home.path}/app',
       };
       final init = await _cli(['init', root.path], environment);
       expect(init.exitCode, 0, reason: init.stderr.toString());
@@ -74,7 +75,7 @@ void main() {
       expect(text, isNot(contains('::')));
       expect(text, contains('- url: #link("https://flowgroove.app/")'));
       expect(text, contains('tags: ("музыка",)'));
-      final backups = await Directory('${home.path}/.tylog/backups')
+      final backups = await Directory('${home.path}/app/backups')
           .list(recursive: true)
           .where((e) => e is File && e.path.endsWith('flowgroove.typ'))
           .toList();

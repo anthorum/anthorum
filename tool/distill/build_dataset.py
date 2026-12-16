@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the distillation pairs from Ornith's mentions files. Counts only on stdout; rows go to ~/.tylog/gold/distill.
+"""Build the distillation pairs from Ornith's mentions files. Counts only on stdout; rows go to <app folder>/dev/gold/distill.
 
     uv run --no-project python tool/distill/build_dataset.py [--vault ~/Nextcloud/TyLogVault]
 

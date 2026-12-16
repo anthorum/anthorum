@@ -17,12 +17,14 @@ ANTHORUM_LLM_VISION=0) sends the element list alone, for a text model.
 
 Server: ANTHORUM_LLM_URL (default http://localhost:8888/v1), model ANTHORUM_LLM_MODEL (default
 unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S if the server lists it, else any Qwen 4, else its first model), key ANTHORUM_LLM_KEY, else ANTHORUM_KEY_STUDIO, ~/.unsloth_key,
-~/.tylog/keys.json {"studio": ...}. DP_SCALE: pixels per dp (P30: 3).
+keys.json in the app folder (tool/app_paths.py) {"studio": ...}. DP_SCALE: pixels per dp (P30: 3).
 Writes <run-dir>/findings-<lens or persona-id>.json for tool/app_audit/merge.py. A screen whose
 reply was cut off or unreadable is named on stderr and makes the exit code 1.
 """
 import base64, json, os, re, sys, time, urllib.request
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import app_paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 LENSES = ROOT / "tool/persona_audit/lenses"
@@ -38,7 +40,7 @@ def key():
     home = Path.home()
     if (home / ".unsloth_key").is_file():
         return (home / ".unsloth_key").read_text().strip()
-    keys = home / ".tylog/keys.json"
+    keys = app_paths.keys_path()
     if keys.is_file():
         return json.loads(keys.read_text()).get("studio", "")
     return ""
