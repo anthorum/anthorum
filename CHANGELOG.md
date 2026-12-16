@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Added
+
+- Editors and CLI: Typst packages work offline. `tylog lsp` and `tylog preview` find `@preview`/`@local` imports in the vault's `_system/packages` first (where the app keeps them, so they travel with the vault), then in local package folders, and only then download them; `--offline` never downloads and says which package is missing (docs/editors.md).
+
 ## 0.41.0+218
 
 ### Added

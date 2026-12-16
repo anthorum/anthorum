@@ -38,7 +38,7 @@ covers the basics), the debugger (DAP), the Typst test runner, hook scripts.
 - [x] LSP.16 `--syntax-only` for `tylog lsp`
 - [ ] LSP.16b battery mode for the app's checks (2)
 - [x] LSP.17 fixture snapshot tests for the language server and a sample vault (7): `spec/fixtures/lsp/` (made-up vault, `cases.jsonl`, `snapshots/`), replayed by `lsp_fixtures_test.dart`
-- [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open) (8, 9, 14)
+- [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core`; offline packages: vault `_system/packages` first, `--package-path`, `--offline` (8, 9, 14)
 - [x] LSP.19 guard test: app and engine on the same Typst version (13)
 - [x] LSP.20 `workspace/executeCommand`: export, new note, today, heal (12)
 - [x] HEAL.1 tag heal detectors by level (`HealLevel` source, vault, compile; `detectHeal(levels:)`); editor quick fixes never wait on a compile. The app keeps auto-applying only on its 15-minute run: applying on every save would rewrite text while the person types (1)

@@ -29,8 +29,12 @@ class TypstEngineProcess implements TypstEngine {
   /// Starts the engine for [root], or returns null when it is not installed.
   ///
   /// Looks at `TYLOG_ENGINE`, then beside the running `tylog` executable,
-  /// then on the `PATH`.
-  static Future<TypstEngineProcess?> start(String root) async {
+  /// then on the `PATH`. [offline]: packages only from the vault's
+  /// `_system/packages` and local package folders, never downloaded.
+  static Future<TypstEngineProcess?> start(
+    String root, {
+    bool offline = false,
+  }) async {
     final name = Platform.isWindows ? 'tylog-engine.exe' : 'tylog-engine';
     final candidates = [
       ?Platform.environment['TYLOG_ENGINE'],
@@ -42,7 +46,11 @@ class TypstEngineProcess implements TypstEngine {
         continue;
       }
       try {
-        final process = await Process.start(executable, ['--root', root]);
+        final process = await Process.start(executable, [
+          '--root',
+          root,
+          if (offline) '--offline',
+        ]);
         return TypstEngineProcess._(process);
       } on ProcessException {
         continue;

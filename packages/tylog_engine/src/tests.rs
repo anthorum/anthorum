@@ -13,7 +13,12 @@ fn engine_with(files: &[(&str, &str)]) -> (Engine, tempdir::Dir) {
         paths: Vec::new(),
         system: false,
     };
-    (Engine::new(EngineWorld::with_fonts(root, &fonts)), dir)
+    // Offline: tests never reach the network (LSP.18).
+    let packages = PackageOptions {
+        paths: Vec::new(),
+        offline: true,
+    };
+    (Engine::new(EngineWorld::new(root, &fonts, &packages)), dir)
 }
 
 mod tempdir {
@@ -185,4 +190,84 @@ fn renders_pages_and_jumps_from_a_click_to_the_source() {
     let first = &located["positions"][0];
     assert_eq!(first["page"], 1, "{located}");
     assert!(first["y"].as_f64().unwrap() < 30.0);
+}
+
+#[test]
+fn packages_come_from_the_vault_offline() {
+    // The app's vendoring layout: _system/packages/<name>/<version>, any namespace.
+    let (mut engine, dir) = engine_with(&[
+        (
+            "_system/packages/greeter/0.2.0/typst.toml",
+            "[package]\nname = \"greeter\"\nversion = \"0.2.0\"\nentrypoint = \"lib.typ\"\n",
+        ),
+        (
+            "_system/packages/greeter/0.2.0/lib.typ",
+            "#let greet(name) = [Hi #name]\n",
+        ),
+        (
+            "a.typ",
+            "#import \"@preview/greeter:0.2.0\": greet\n#greet(\"x\")\n",
+        ),
+        (
+            "b.typ",
+            "#import \"@local/greeter:0.2.0\": greet\n#greet(\"y\")\n",
+        ),
+    ]);
+    for name in ["a.typ", "b.typ"] {
+        let result = req(
+            &mut engine,
+            json!({"op": "check", "path": dir.0.join(name)}),
+        );
+        assert_eq!(result["diagnostics"], json!([]), "{name}: {result}");
+    }
+}
+
+#[test]
+fn offline_names_a_missing_package_without_downloading() {
+    let (mut engine, dir) = engine_with(&[(
+        "a.typ",
+        "#import \"@preview/tylog-surely-missing:9.9.9\": nothing\n",
+    )]);
+    let result = req(
+        &mut engine,
+        json!({"op": "check", "path": dir.0.join("a.typ")}),
+    );
+    let diagnostics = result["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 1, "{result}");
+    let message = diagnostics[0]["message"].as_str().unwrap();
+    assert!(message.contains("--offline"), "{message}");
+}
+
+#[test]
+fn package_path_folders_are_searched() {
+    let packages = tempdir::Dir::new();
+    let lib = packages.0.join("local/shapes/1.0.0");
+    std::fs::create_dir_all(&lib).unwrap();
+    std::fs::write(
+        lib.join("typst.toml"),
+        "[package]\nname = \"shapes\"\nversion = \"1.0.0\"\nentrypoint = \"lib.typ\"\n",
+    )
+    .unwrap();
+    std::fs::write(lib.join("lib.typ"), "#let square = [#sym.square]\n").unwrap();
+    let dir = tempdir::Dir::new();
+    std::fs::write(
+        dir.0.join("a.typ"),
+        "#import \"@local/shapes:1.0.0\": square\n#square\n",
+    )
+    .unwrap();
+    let root = std::fs::canonicalize(&dir.0).unwrap();
+    let fonts = FontOptions {
+        paths: Vec::new(),
+        system: false,
+    };
+    let options = PackageOptions {
+        paths: vec![packages.0.clone()],
+        offline: true,
+    };
+    let mut engine = Engine::new(EngineWorld::new(root, &fonts, &options));
+    let result = req(
+        &mut engine,
+        json!({"op": "check", "path": dir.0.join("a.typ")}),
+    );
+    assert_eq!(result["diagnostics"], json!([]), "{result}");
 }
