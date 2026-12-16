@@ -652,7 +652,13 @@ class LibraryView extends StatelessWidget {
                       favoriteIds: favoriteIds,
                       recentPaths: recentPaths,
                       indexing: indexing,
-                      onOpenPath: onOpenPath,
+                      // An article listed here opens to read, as from the
+                      // Articles tab: text size and reading settings
+                      // (persona role round 2026-12-16, mama_03).
+                      onOpenPath: (path) =>
+                          index?.notesByPath[path]?.kind == 'article'
+                          ? onReadPath(path)
+                          : onOpenPath(path),
                       onCreateNote: onCreateNote,
                       onCreateEntity: onCreateEntity,
                       shelfPrefs: shelfPrefs,

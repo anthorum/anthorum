@@ -29,6 +29,7 @@ void main() {
     bool searchOpen = false,
     bool showArticles = true,
     ValueChanged<String>? onOpenPath,
+    ValueChanged<String>? onReadPath,
   }) => MaterialApp(
     home: Scaffold(
       body: LibraryView(
@@ -53,7 +54,7 @@ void main() {
         onCreateNote: (_) {},
         onCreateEntity: () {},
         onImportMarkdownArticles: () async {},
-        onReadPath: (_) {},
+        onReadPath: onReadPath ?? (_) {},
         onDeleteArticle: (_) async {},
       ),
     ),
@@ -228,5 +229,26 @@ void main() {
     expect(find.text('Articles'), findsNothing);
     expect(find.text('an-article'), findsOneWidget);
     expect(find.text('a-screenshot'), findsNothing);
+  });
+
+  testWidgets('an article listed under Notes opens to read (mama_03)', (
+    tester,
+  ) async {
+    final opened = <String>[], read = <String>[];
+    await tester.pumpWidget(
+      surface(
+        showArticles: false,
+        onOpenPath: opened.add,
+        onReadPath: read.add,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('an-article'));
+    await tester.pumpAndSettle();
+    expect(read, hasLength(1));
+    expect(opened, isEmpty);
+    await tester.tap(find.text('plain-note'));
+    await tester.pumpAndSettle();
+    expect(opened, hasLength(1));
   });
 }
