@@ -654,7 +654,18 @@ extension _NavigationFlow on _HomeScreenState {
   }
 
   Future<bool> _captureTimestamp() async {
-    if (vault == null) return false;
+    if (vault == null && _vaultOpening) {
+      // Tapped while start-up is still opening the vault: wait for it.
+      await _vaultOpened.future.timeout(
+        const Duration(seconds: 20),
+        onTimeout: () {},
+      );
+      if (!mounted) return false;
+    }
+    if (vault == null) {
+      showSnack(context, 'Open a vault first.');
+      return false;
+    }
     _navDebounce?.cancel();
     _navDay = null;
     try {
