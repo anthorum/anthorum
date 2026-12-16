@@ -1,0 +1,50 @@
+# The public roadmap board on anthorum.org/roadmap/.
+# Keep it short and in users' words. Move a card when its state changes;
+# drop the oldest Shipped cards once there are more than about eight.
+columns:
+  - name: Now
+    cards:
+      - title: Finish the move to Anthorum
+        text: "The Typst package and the repository take the new name; the website goes live."
+      - title: Sync on one router, no internet
+        text: "Devices find each other on the local network; the devices screen shows local or relay."
+      - title: A small core with extensions
+        text: "Keep the default app simple. Research, digitisation and other tools install as extensions from one list."
+      - title: Sharing between people
+        text: "Share a board, a family tree or a project as one package: a file, a live link or a shared folder."
+  - name: Next
+    cards:
+      - title: VS Code and Zed extensions
+        text: "Use the Anthorum language server in your editor: go to note, backlinks, live Typst errors."
+      - title: Note history
+        text: "See every earlier version of a note, compare and restore it."
+      - title: Export from the editor
+        text: "PDF, PNG, SVG and HTML export straight from the engine, without a separate Typst install."
+      - title: Digitise paper archives
+        text: "Scan pages with the phone, read them with a local model, review them in the app."
+  - name: Later
+    cards:
+      - title: iPhone and iPad release
+      - title: Google Play listing
+      - title: Extension marketplace
+        text: "Install and update community extensions from one place."
+      - title: Sensors on the local network
+        text: "Small devices (ESP32 and others) found automatically and logged into your vault."
+  - name: Shipped
+    note: "Recent releases"
+    cards:
+      - title: TyLog is now Anthorum
+        link: /blog/2026-12-16-tylog-is-now-anthorum/
+        version: "0.42"
+      - title: Battery mode and offline Typst packages
+        version: "0.42"
+      - title: AI setups as packs
+        version: "0.42"
+      - title: Phone scanner for paper pages
+        version: "0.41"
+      - title: Sharing and live peer-to-peer
+        version: "0.40"
+      - title: Family tree views
+        version: "0.39"
+      - title: Android updates itself
+        version: "0.39"

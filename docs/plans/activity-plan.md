@@ -3857,3 +3857,13 @@ Findings from `docs/audits/personas/2026-12-15-night/report.md` (PR 201). N-004,
 - [x] N-012 Task rows show only fields with a value; one "more" chip sets the others (also fixes mama's `overflow library/tasks` finding)
 - [x] N-014 Search: Save and List/Tree on the field's row, only filters under it; Library > Tasks: the project filter is a folder button at the chip row's end
 - [x] N-017 More: "This note" is now "This page"
+
+## Website anthorum.org (WEB) (2026-12-16)
+
+Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen. we can use github pages? ... main page (landing) blog for updates. maybe as we have for flowgroove show roadmap kanban". Plain Hugo in `site/`, own layouts (no theme), GitHub Pages from this repo; see [../website.md](../website.md).
+
+- [x] WEB.1 landing page, blog with the first post (TyLog is now Anthorum), roadmap board from `site/data/roadmap.yaml`
+- [x] WEB.2 `site.yml` workflow: Hugo build on PRs, publish to Pages on main
+- [ ] WEB.3 owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
+- [ ] WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
+- [ ] WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
