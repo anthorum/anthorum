@@ -3880,3 +3880,11 @@ Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen
 - [ ] WEB.3 owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
 - [ ] WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
 - [ ] WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
+
+## Open-source app stores (STORE) (2026-12-16, next step, not now)
+
+Andre 22:52: "Not now, just put it in next step plan". Android installs from open-source stores, in this order:
+
+- [ ] STORE.1 IzzyOnDroid: list Anthorum from the GitHub release APKs (no rebuild; their repo picks up each tagged release)
+- [ ] STORE.2 F-Droid, after the public test: reproducible build from source including the Rust (Typst) library, and a build flavor without the built-in self-updater (F-Droid updates the app itself)
+- [ ] STORE.3 Document installing and updating with Obtainium from the GitHub releases, in README and on anthorum.org
