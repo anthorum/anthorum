@@ -5,7 +5,7 @@ each formatting button, until nothing reachable is left untried. Coverage is kep
 so a night of rounds goes on where the last one stopped.
 
   uv run --no-project python tool/persona_audit/explorer.py <adb-serial> <out-dir> \
-      [--minutes 45] [--max-depth 6]
+      [--minutes 45] [--max-depth 6] [--settle 0.6] [--fast-dump]
 
 Only the .profiletest app is touched (crawl.py's guard): when a tap leaves the app the explorer
 presses Back, then relaunches it. Run it on the made-up seed vault (night.py --vault resets it
@@ -28,6 +28,8 @@ serial, out = sys.argv[1], Path(sys.argv[2]).resolve()
 opt = lambda n, d: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d  # noqa: E731
 minutes, max_depth = float(opt("--minutes", "45")), int(opt("--max-depth", "6"))
 settle = float(opt("--settle", "0.6"))
+if "--fast-dump" in sys.argv:  # screen dumps through the uiautomator2 helper on the phone (crawl.u2_device)
+    os.environ["ANTHORUM_U2"] = "1"
 os.environ.update(ANDROID_SERIAL=serial, RUN_DIR=str(out))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tool/app_audit"))
 import crawl  # noqa: E402
@@ -134,6 +136,10 @@ def launch():
     """Open the app while a screen dump is already running. On the P30 (Android 10), once the home
     screen was the last window dumped, an app opened with no dump running gives "null root node" on
     every later dump, also after a restart (seen 2026-12-16)."""
+    if crawl.fast():  # the helper keeps its own UiAutomation, so a plain launch is enough
+        crawl.adb("shell", "monkey", "-p", crawl.PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        time.sleep(2)
+        return
     crawl.adb("shell", "(uiautomator dump /sdcard/audit_launch.xml >/dev/null 2>&1 &); sleep 0.4; "
               f"monkey -p {crawl.PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 2")
 
@@ -366,6 +372,7 @@ while time.time() < deadline:
             time.sleep(10)
 
 animations(scales)
+crawl.u2_stop()
 spent = time.time() - timing["started"]
 timing_line = (f"Where the time went this run: {spent / 60:.0f} min, {timing['presses']} presses "
                f"({60 * timing['presses'] / max(spent, 1):.1f}/min); screen dumps {timing['dumps']} x "
