@@ -86,3 +86,5 @@ monkey; plus the explorer the owner added the same day. Each has `who`, `checks`
 `$Team = $true` in `night-config.ps1`.
 
 Speed of the lens part: night.py sends all of a persona's team roles in one request per screen (`local_review.py <run> team/a+team/b <persona>`), and the findings are split back per role by check ID. `ANTHORUM_LLM_PARALLEL` (default 2) screens go to Studio at once.
+
+Faster screen reads: `explorer.py --fast-dump` (or `night.py ... --fast-dump`, run with `uv run --with uiautomator2`) reads screens through the uiautomator2 helper it keeps on the phone, about 0.2 s instead of 1.4 s for `uiautomator dump` on the P30. The helper is a separate small app (never the app under test) and is stopped at the end, so Maestro and `uiautomator dump` work again.
