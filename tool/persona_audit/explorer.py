@@ -15,7 +15,7 @@ before and after: the explorer deletes and edits whatever it finds). Writes in <
   explore.md      coverage %, crashes, dead buttons, taps that left the app, skipped elements
 A state is the set of clickable elements' class and label (clock text and counters ignored).
 """
-import hashlib, json, os, re, sys, time
+import hashlib, json, os, re, subprocess, sys, time
 from pathlib import Path
 
 serial, out = sys.argv[1], Path(sys.argv[2]).resolve()
@@ -60,7 +60,9 @@ def elements(root):
             continue
         label = (a.get("content-desc") or a.get("text") or "").strip().replace("\n", " ")[:60]
         cls = a.get("class", "").split(".")[-1]
-        key = f"{cls}|{VOLATILE.sub('#', label)}|{(x1 + x2) // 2 // 60}"
+        # a field's text is what was typed into it, not its name: it must not make a new state
+        name = "field" if edit else VOLATILE.sub("#", label)
+        key = f"{cls}|{name}|{(x1 + x2) // 2 // 60}"
         found.append({"key": key, "label": label, "x": (x1 + x2) // 2, "y": (y1 + y2) // 2,
                       "click": click, "long": long_, "edit": edit})
     return found
@@ -70,8 +72,14 @@ def signature(els):
     return hashlib.sha1("\n".join(sorted({e["key"].rsplit("|", 1)[0] for e in els})).encode()).hexdigest()[:12]
 
 
+content = ""  # everything the last screen said, also what does not make a new state (typed text, a month name)
+
+
 def look():
+    global content
     root = crawl.dump()
+    content = "\n".join("|".join(n.get(k, "") for k in ("text", "content-desc", "selected", "checked", "bounds"))
+                        for n in root.iter("node"))
     els = elements(root)
     sig = signature(els)
     if sig not in cov["states"]:
@@ -101,7 +109,11 @@ def relaunch():
     crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(2)
     crawl.adb("shell", "monkey", "-p", crawl.PKG, "-c", "android.intent.category.LAUNCHER", "1")
-    time.sleep(6)
+    for _ in range(10):  # a cold start shows "Choose a vault" until the vault is open
+        time.sleep(3)
+        if not any("Choose a vault" in (n.get("content-desc") or n.get("text") or "")
+                   for n in crawl.dump().iter("node")):
+            return
 
 
 def back_in_app():
@@ -162,9 +174,17 @@ while time.time() < deadline:
         if not open_states:
             break
         sig, state = open_states[0]
-        if not go(state["path"]):
+        arrived = go(state["path"])
+        if arrived and look()[0] != sig:
+            arrived = False
+            if not state["path"]:  # the start screen itself changed: start from the new one
+                state["path"] = None
+                cov["states"][look()[0]]["path"] = []
+        if not arrived:
             # the way there no longer works (the vault changed): forget it, find it again later
-            state["path"] = None
+            state["misses"] = state.get("misses", 0) + 1
+            if state["path"] and state["misses"] >= 2:
+                state["path"] = None
             save()
             continue
         for full in todo(state)[:8]:  # a few per visit, then replay: menus close after a tap
@@ -178,6 +198,7 @@ while time.time() < deadline:
             if e is None:
                 state["tried"][full] = "gone"
                 continue
+            before = content
             press(e, how)
             result = "ok"
             crash = crashed()
@@ -194,7 +215,8 @@ while time.time() < deadline:
                 break
             after, _ = look()
             if after == sig and result == "ok":
-                result = "no change"  # may be fine (a toggle), listed for a person to check
+                # may be fine (a tab already open), listed for a person to check
+                result = "no change" if content == before else "changed in place"
             elif result == "ok":
                 target = cov["states"][after]
                 path = state["path"] + [(sig, key, how)]
@@ -206,9 +228,12 @@ while time.time() < deadline:
             if after != sig:
                 break  # elsewhere now: the loop picks the next state and replays its path
 
-    except SystemExit as error:  # a screen dump failed (blank or stalled screen): start over
+    except (SystemExit, subprocess.TimeoutExpired) as error:  # adb hung or no screen dump: start over
         print(f"explorer: {error}; relaunching", file=sys.stderr)
-        relaunch()
+        try:
+            relaunch()
+        except (SystemExit, subprocess.TimeoutExpired):
+            time.sleep(10)
 
 found = sum(len(s["elements"]) for s in cov["states"].values())
 skipped = sum(1 for s in cov["states"].values() for k, v in s["elements"].items() if SKIP.search(v))
