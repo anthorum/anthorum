@@ -9,6 +9,7 @@ their history is in the commit log and the GitHub release notes.
 
 - Phones: Battery mode (Settings > General) makes the app's checks lighter while the power saver is on or the battery is at 20% or less and unplugged (Automatic), or Always, or Never. Saved notes are read from their text without a Typst compile and compiled once battery mode ends, the split preview waits 2 seconds after typing instead of 0.4, and semantic search catches up later.
 - Agents: the `tylog` agent skill (`skills/tylog/SKILL.md`, shipped in the CLI downloads) lets an agent log work, recall decisions and read notes through the shell with `tylog call <vault> <tool> '<json>'`, a new command that runs one MCP tool. Until it is used, the skill costs an agent about 60 tokens instead of the MCP server's 1,600 (docs/mcp.md).
+- Editors and CLI: Typst packages work offline. `tylog lsp` and `tylog preview` find `@preview`/`@local` imports in the vault's `_system/packages` first (where the app keeps them, so they travel with the vault), then in local package folders, and only then download them; `--offline` never downloads and says which package is missing (docs/editors.md).
 
 ### Changed
 

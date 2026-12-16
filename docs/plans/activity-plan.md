@@ -3797,7 +3797,8 @@ Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and i
 - [x] LSP.16 `--syntax-only` for `tylog lsp`
 - [x] LSP.16b battery mode for the app's checks: phones, Settings > General > Battery mode (Automatic: power saver or ≤20% unplugged; Always; Never). Index scans run syntax-only (`scanVaultStorage(syntaxOnly:)`: changed notes parsed from source as `deferred`, no problem, no donor publish, re-queried by the next full scan), split preview 2 s debounce, semantic refresh waits (`lib/battery_mode.dart`, `PowerBridge.kt`, `AppDelegate.swift`; tests `syntax_only_scan_test.dart`, `battery_mode_test.dart`)
 - [x] LSP.17 fixture snapshot tests for the language server and a sample vault (`spec/fixtures/lsp/`, `lsp_fixtures_test.dart`; the server now reads the vault in sorted order)
-- [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open)
+- [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core`
+- [x] LSP.18b offline packages: the engine reads `@preview`/`@local` imports from the vault's `_system/packages/<name>/<version>` first (the app's layout), then `--package-path` folders, Typst's data/cache folders, then Universe; `--offline` (also `tylog lsp --offline`, `tylog preview --offline`) never downloads (`world.rs` `EngineFiles`, engine tests)
 - [x] LSP.19 guard test: app and engine on the same Typst version
 - [x] LSP.20 `workspace/executeCommand`: export, new note, today, heal
 - [x] HEAL.1 tag heal detectors by level (source, vault, compile); editor quick fixes skip compile level; app auto-apply stays on its 15-min run (on-save apply would rewrite text mid-typing)

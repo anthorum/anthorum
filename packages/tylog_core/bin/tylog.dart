@@ -73,9 +73,12 @@ Future<int> runTylog(List<String> arguments) async {
 /// `tylog lsp [--stdio]`: the vault-aware language server on stdin/stdout.
 Future<int> _lsp(List<String> args) async {
   var syntaxOnly = false;
+  var offline = false;
   for (final arg in args) {
     if (arg == '--syntax-only') {
       syntaxOnly = true;
+    } else if (arg == '--offline') {
+      offline = true;
     } else if (arg != '--stdio') {
       throw _UsageException('Unknown lsp option: $arg');
     }
@@ -91,6 +94,14 @@ Future<int> _lsp(List<String> args) async {
             requestClient: request,
             startEngine: (_) async => null,
           )
+        : offline
+        // --offline: packages only from the vault and local folders.
+        ? (notify, request) => TylogLanguageServer(
+            notify: notify,
+            requestClient: request,
+            startEngine: (root) =>
+                TypstEngineProcess.start(root, offline: true),
+          )
         : null,
   );
   await stdout.flush();
@@ -103,6 +114,7 @@ Future<int> _preview(List<String> args) async {
   String? target;
   var port = 0;
   var open = true;
+  var offline = false;
   for (var i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--port':
@@ -114,6 +126,8 @@ Future<int> _preview(List<String> args) async {
             (throw _UsageException('--port needs a number'));
       case '--no-open':
         open = false;
+      case '--offline':
+        offline = true;
       default:
         if (args[i].startsWith('--')) {
           throw _UsageException('Unknown option: ${args[i]}');
@@ -129,7 +143,7 @@ Future<int> _preview(List<String> args) async {
     return 1;
   }
   final root = await _vaultRoot(file.parent);
-  final engine = await TypstEngineProcess.start(root.path);
+  final engine = await TypstEngineProcess.start(root.path, offline: offline);
   if (engine == null) {
     stderr.writeln(
       'tylog: preview needs tylog-engine next to tylog or on the PATH '
@@ -2740,8 +2754,10 @@ Usage:
   tylog mcp <vault>
   tylog call <vault> <tool> ['{json arguments}']
     runs one MCP tool once (for scripts and the tylog agent skill); without a tool, lists them
-  tylog lsp [--stdio] [--syntax-only]
-  tylog preview <file.typ> [--port N] [--no-open]
+  tylog lsp [--stdio] [--syntax-only] [--offline]
+  tylog preview <file.typ> [--port N] [--no-open] [--offline]
+    --offline: Typst packages only from the vault's _system/packages and
+    local package folders, never downloaded
     live preview in the browser; a click prints the source position
     language server for editors: note links, backlinks, hover, dead links
   tylog session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]

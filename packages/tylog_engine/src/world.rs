@@ -1,12 +1,14 @@
 //! The engine's [`World`]: project files from the vault root on disk,
-//! editor buffers on top, packages from the local cache or Typst Universe,
-//! embedded and system fonts.
+//! editor buffers on top, packages from the vault's `_system/packages`, then
+//! `--package-path` folders, the local Typst package folders, and Typst
+//! Universe (never with `--offline`), embedded and system fonts.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use typst::diag::FileResult;
+use typst::diag::{FileResult, PackageError};
 use typst::foundations::{Bytes, Datetime, Duration};
+use typst::syntax::package::PackageSpec;
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 use typst::text::{Font, FontBook};
 use typst::utils::LazyHash;
@@ -14,9 +16,9 @@ use typst::{Library, LibraryExt, World};
 use typst_ide::IdeWorld;
 use typst_kit::datetime::Time;
 use typst_kit::downloader::SystemDownloader;
-use typst_kit::files::{FileStore, FsRoot, SystemFiles};
+use typst_kit::files::{FileLoader, FileStore, FsRoot};
 use typst_kit::fonts::{self, FontStore};
-use typst_kit::packages::SystemPackages;
+use typst_kit::packages::{FsPackages, SystemPackages};
 
 /// Where fonts come from (`--font-path`, `--no-system-fonts`).
 pub struct FontOptions {
@@ -33,12 +35,93 @@ impl Default for FontOptions {
     }
 }
 
+/// Where packages come from (`--package-path`, `--offline`).
+#[derive(Default)]
+pub struct PackageOptions {
+    /// Folders laid out like Typst's package folders: `<namespace>/<name>/<version>`.
+    pub paths: Vec<PathBuf>,
+    /// Never download: a package not found locally is an error.
+    pub offline: bool,
+}
+
+/// Project files from the vault; packages from, in order: the vault's
+/// `_system/packages/<name>/<version>` (the layout the app vendors into, the
+/// namespace ignored as in the app), [PackageOptions::paths], Typst's data and
+/// cache folders, and, unless offline, a download from Typst Universe into
+/// the cache.
+pub struct EngineFiles {
+    project: FsRoot,
+    vault_packages: PathBuf,
+    local: Vec<FsPackages>,
+    system: SystemPackages,
+    offline: bool,
+}
+
+impl EngineFiles {
+    fn new(root: &Path, options: &PackageOptions) -> Self {
+        let mut local: Vec<FsPackages> = options.paths.iter().map(FsPackages::new).collect();
+        local.extend(FsPackages::system_data());
+        local.extend(FsPackages::system_cache());
+        Self {
+            project: FsRoot::new(root.to_path_buf()),
+            vault_packages: root.join("_system").join("packages"),
+            local,
+            system: SystemPackages::new(SystemDownloader::new(concat!(
+                "tylog-engine/",
+                env!("CARGO_PKG_VERSION")
+            ))),
+            offline: options.offline,
+        }
+    }
+
+    fn package_root(&self, spec: &PackageSpec) -> FileResult<FsRoot> {
+        let vendored = self
+            .vault_packages
+            .join(spec.name.as_str())
+            .join(spec.version.to_string());
+        if vendored.is_dir() {
+            return Ok(FsRoot::new(vendored));
+        }
+        if let Some(root) = self.local.iter().find_map(|dir| dir.obtain(spec)) {
+            return Ok(root);
+        }
+        if self.offline {
+            return Err(PackageError::Other(Some(
+                format!(
+                    "{spec} is not in the vault's _system/packages or a local package \
+                     folder, and downloads are off (--offline)"
+                )
+                .into(),
+            ))
+            .into());
+        }
+        Ok(self.system.obtain(spec)?)
+    }
+
+    pub fn resolve(&self, id: FileId) -> FileResult<PathBuf> {
+        self.root(id)?.resolve(id.vpath())
+    }
+
+    fn root(&self, id: FileId) -> FileResult<FsRoot> {
+        match id.root() {
+            VirtualRoot::Project => Ok(self.project.clone()),
+            VirtualRoot::Package(spec) => self.package_root(spec),
+        }
+    }
+}
+
+impl FileLoader for EngineFiles {
+    fn load(&self, id: FileId) -> FileResult<typst::foundations::Bytes> {
+        self.root(id)?.load(id.vpath())
+    }
+}
+
 pub struct EngineWorld {
     root: PathBuf,
     main: FileId,
     library: LazyHash<Library>,
     fonts: FontStore,
-    files: FileStore<SystemFiles>,
+    files: FileStore<EngineFiles>,
     overlays: HashMap<FileId, Source>,
     time: Time,
 }
@@ -48,7 +131,9 @@ impl EngineWorld {
     /// `_system/fonts`, then system fonts unless turned off; Typst's
     /// embedded fonts are always there. Turning system fonts off makes
     /// output the same on every machine.
-    pub fn with_fonts(root: PathBuf, options: &FontOptions) -> Self {
+    ///
+    /// Packages come from [packages] (see [EngineFiles]).
+    pub fn new(root: PathBuf, options: &FontOptions, packages: &PackageOptions) -> Self {
         let mut fonts = FontStore::new();
         for path in &options.paths {
             fonts.extend(fonts::scan(path));
@@ -61,11 +146,7 @@ impl EngineWorld {
         if options.system {
             fonts.extend(fonts::system());
         }
-        let packages = SystemPackages::new(SystemDownloader::new(concat!(
-            "tylog-engine/",
-            env!("CARGO_PKG_VERSION")
-        )));
-        let files = FileStore::new(SystemFiles::new(FsRoot::new(root.clone()), packages));
+        let files = FileStore::new(EngineFiles::new(&root, packages));
         let main =
             RootedPath::new(VirtualRoot::Project, VirtualPath::new("/main.typ").unwrap()).intern();
         Self {
