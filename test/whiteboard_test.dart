@@ -933,6 +933,8 @@ Body
     }
     expect(saved?.edges, hasLength(1));
     expect(saved!.cards.first.x, greaterThan(40));
+    // screen readers hear the cards' names, not their ids (persona night N-010)
+    expect(find.bySemanticsLabel('Link from A to B'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('edge-${saved.edges.single.id}')));
     await tester.pumpAndSettle();
     // The edge sheet scrolls; Delete edge sits below a 600 px test window.

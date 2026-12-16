@@ -99,20 +99,33 @@ class _TaskRowState extends State<TaskRow> {
       onLongPressStart: onSetStatus == null
           ? null
           : (details) => _statusMenu(context, details.globalPosition),
-      child: IconButton(
-        visualDensity: widget.compact ? VisualDensity.compact : null,
-        onPressed: onSetStatus == null
-            ? null
-            : () => unawaited(
-                onSetStatus!(task, task.status == 'done' ? 'todo' : 'done'),
-              ),
-        // Icons, not ☑ glyphs: Android draws those as colour emoji.
-        icon: Icon(switch (task.status) {
-          'doing' => Icons.timelapse,
-          'done' => Icons.check_box,
-          'cancelled' => Icons.disabled_by_default_outlined,
-          _ => Icons.check_box_outline_blank,
-        }),
+      // a screen reader hears the task and its state, not an unnamed button
+      // (persona night N-004)
+      child: MergeSemantics(
+        child: Semantics(
+          label: task.text,
+          checked: task.status == 'done',
+          value: switch (task.status) {
+            'doing' => 'in progress',
+            'cancelled' => 'cancelled',
+            _ => null,
+          },
+          child: IconButton(
+            visualDensity: widget.compact ? VisualDensity.compact : null,
+            onPressed: onSetStatus == null
+                ? null
+                : () => unawaited(
+                    onSetStatus!(task, task.status == 'done' ? 'todo' : 'done'),
+                  ),
+            // Icons, not ☑ glyphs: Android draws those as colour emoji.
+            icon: Icon(switch (task.status) {
+              'doing' => Icons.timelapse,
+              'done' => Icons.check_box,
+              'cancelled' => Icons.disabled_by_default_outlined,
+              _ => Icons.check_box_outline_blank,
+            }),
+          ),
+        ),
       ),
     ),
   );
