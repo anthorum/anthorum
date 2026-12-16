@@ -1824,6 +1824,31 @@ class TyLogEditingController extends TextEditingController {
     ];
   }
 
+  /// The spans of [prefix] after its last line break, or null when a
+  /// widget (another chip, an image) already sits on that line.
+  static List<InlineSpan>? _currentLineSpans(List<InlineSpan> prefix) {
+    final line = <InlineSpan>[];
+    for (final span in prefix.reversed) {
+      if (span is! TextSpan) return null;
+      final hasChildren = span.children?.isNotEmpty ?? false;
+      if (hasChildren && span.children!.any((c) => c is! TextSpan)) {
+        return null;
+      }
+      final text = hasChildren ? span.toPlainText() : (span.text ?? '');
+      final cut = text.lastIndexOf('\n');
+      if (cut < 0) {
+        line.insert(0, span);
+        continue;
+      }
+      final rest = text.substring(cut + 1);
+      if (rest.isNotEmpty) {
+        line.insert(0, TextSpan(text: rest, style: span.style));
+      }
+      return line;
+    }
+    return line;
+  }
+
   /// The width left on the current line after [prefix] (the spans of this
   /// block so far), when a chip with [label] does not fit there but enough
   /// room is left for it to wrap in place. Null: the chip fits, or there is
@@ -1835,8 +1860,13 @@ class TyLogEditingController extends TextEditingController {
     required String label,
   }) {
     final width = lineWidth ?? imageContentWidth;
-    if (width == null || width <= 0 || prefix.isEmpty) return null;
-    if (prefix.any((span) => span is! TextSpan)) return null;
+    if (width == null || width <= 0) return null;
+    // Only the current line matters. A list block holds several timeline
+    // lines, and an earlier line's chip (a WidgetSpan) used to make every
+    // later long link drop whole below its "• 00:30" (phone bug 2026-12-15).
+    final line = _currentLineSpans(prefix);
+    if (line == null || line.isEmpty) return null;
+    prefix = line;
     final scaler = MediaQuery.textScalerOf(context);
     final inline = style.copyWith(height: 1.55);
     final before = TextPainter(

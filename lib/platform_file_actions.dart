@@ -30,11 +30,21 @@ Future<void> importPlatformFile(
 void openExternalUrl(String url) {
   final uri = Uri.tryParse(url);
   if (uri == null) return;
-  unawaited(
-    canLaunchUrl(uri).then((ok) {
-      if (ok) launchUrl(uri);
-    }),
-  );
+  unawaited(launchExternalUri(uri));
+}
+
+/// Hands [uri] to the OS (browser, mail app) and reports whether it opened.
+///
+/// It does not ask `canLaunchUrl` first: on Android 11+ that answers false
+/// for `https` unless the manifest declares a matching `<queries>` intent,
+/// which made every web link fail with "Couldn't open" (phone bug 2026-12-15).
+/// `launchUrl` itself needs no package visibility, so try it and catch.
+Future<bool> launchExternalUri(Uri uri) async {
+  try {
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    return false;
+  }
 }
 
 Future<void> openPlatformFile(

@@ -9,6 +9,12 @@ their history is in the commit log and the GitHub release notes.
 
 - Phones: Battery mode (Settings > General) makes the app's checks lighter while the power saver is on or the battery is at 20% or less and unplugged (Automatic), or Always, or Never. Saved notes are read from their text without a Typst compile and compiled once battery mode ends, the split preview waits 2 seconds after typing instead of 0.4, and semantic search catches up later.
 
+### Fixed
+
+- Phones: a long press in Edit mode selects text without opening the keyboard, so the page no longer jumps away from the selection. A tap in the text opens the keyboard to type.
+- Today: every long note link in a timeline stays on its time's line and wraps there; before, only the first one did and the others dropped below the time.
+- Android: web links in notes open in the browser again instead of "Couldn't open https://…" (Android 11 package visibility).
+
 ## 0.41.0+218
 
 ### Added

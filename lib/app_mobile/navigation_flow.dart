@@ -261,9 +261,7 @@ extension _NavigationFlow on _HomeScreenState {
     ).firstMatch(source);
     if (link != null) {
       final uri = Uri.tryParse(link.group(1)!);
-      if (uri != null && await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-      } else {
+      if (uri == null || !await launchExternalUri(uri)) {
         if (!mounted) return;
         showSnack(context, "Couldn't open ${link.group(1)}");
       }
