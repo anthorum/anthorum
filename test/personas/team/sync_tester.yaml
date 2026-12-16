@@ -1,0 +1,19 @@
+# Team role: extra (owner, 2026-12-16). Two devices on one network: pairs them and times sync.
+# On the PC: two desktop test copies (tool/persona_audit/sync_pair.py), never the real app.
+id: sync_tester
+title: "Two-device sync tester"
+group: extra
+zone: pairing and peer-to-peer sync
+platform: desktop
+who: >-
+  Has a PC and a phone (or two computers) on one router, pairs them in Settings >
+  Devices, and expects a note written on one to show on the other within a minute,
+  edits and deletes too, with no internet needed.
+run: sync
+checks:
+  - {id: SY-FIND, check: "Pair a device is reachable from the start screen through Settings > Devices"}
+  - {id: SY-PAIR, check: "Show a code, Copy code, paste on the other device and Pair works first time, in under 60 s"}
+  - {id: SY-NEW, check: "a new note on one device appears on the other within 120 s"}
+  - {id: SY-EDIT, check: "an edit on the second device comes back to the first within 120 s"}
+  - {id: SY-DELETE, check: "a delete reaches the other device"}
+  - {id: SY-CRASH, check: "neither app crashes while pairing and syncing"}
