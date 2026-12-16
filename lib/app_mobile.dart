@@ -89,9 +89,13 @@ import 'package:tylog_core/tylog_core.dart'
         readBoard;
 import 'package:tylog_core/values.dart';
 import 'package:tylog_core/safe_file_name.dart' show safeNoteFileName;
-import 'package:url_launcher/url_launcher.dart';
 
 import 'ai/ai_settings.dart';
+import 'package:tylog_core/tylog_core.dart'
+    show aiSettingsPieceFrom, buildAiSettingsPack;
+import 'settings_path.dart' show settingsPathFor;
+import 'screenshots_auto_send.dart';
+import 'widgets/ai_setup_share_sheet.dart';
 import 'article_jobs.dart';
 import 'bibliography.dart';
 import 'thesis/paper_pages.dart';
@@ -133,6 +137,8 @@ import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
 import 'p2p/p2p_service.dart';
 import 'widgets/settings/devices_page.dart';
+import 'p2p/sync_overview.dart';
+import 'widgets/settings/sync_overview_page.dart';
 import 'nextcloud_sync/conflict_choice.dart';
 
 import 'package:tylog_core/validation.dart';

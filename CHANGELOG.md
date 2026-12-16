@@ -3,10 +3,19 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Phones: a long press in Edit mode selects text without opening the keyboard, so the page no longer jumps away from the selection. A tap in the text opens the keyboard to type.
+- Today: every long note link in a timeline stays on its time's line and wraps there; before, only the first one did and the others dropped below the time.
+- Android: web links in notes open in the browser again instead of "Couldn't open https://…" (Android 11 package visibility).
+
 ## 0.41.0+218
 
 ### Added
 
+- Settings > Devices is now a sync overview, like Syncthing's: every vault with the devices it syncs or shares with (or "Only on this device"), and every paired device with its state (synced, changes waiting, last try failed), the vaults it gets and the ones it does not. Devices take tags such as "family", and the tag row filters the overview. Pair a device opens the open vault's pairing page as before.
 - Digitisation: the collection shows how many scans wait, are read, reviewed or skipped, plus the reader's accuracy; Check next walks through the scans to check. Fields you change are marked Corrected and counted. On a wide window the page sits on the left at full height and the fields on the right, like screenshots, and the page zooms with the mouse wheel, pinch or a double click. A button stacks the page above the text, the divider drags, and each device remembers both (screenshots too). Previous and Next (Alt+Left/Right) move between scans without marking them. The page has a Fit menu (page, width, height, 100%, crop to text, center), Rotate, Pin (the next scan keeps the zoom, crop and turn) and a small navigator while zoomed; each scan shows its photo's time.
 - Editors: `tylog lsp` commands `tylog.today`, `tylog.newNote`, `tylog.heal` (all sure fixes in a file at once) and `tylog.export` (PDF), with the app's command names (docs/editors.md).
 - `tylog lsp --syntax-only` for weak machines (no Typst engine, vault features only); the engine reads fonts from `--font-path`, the vault's `_system/fonts`, and can leave system fonts out (`--no-system-fonts`) for the same output everywhere.

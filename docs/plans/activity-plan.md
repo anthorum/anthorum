@@ -3749,6 +3749,28 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 
+## Sync overview (SO) (2026-12-15)
+
+User (15:34): a P2P manager like Syncthing: vaults and devices, what syncs and what does not, devices, a "family" tag.
+
+- [x] SO.1 Settings > Devices opens `SyncOverviewPage` (`lib/widgets/settings/sync_overview_page.dart`, model `lib/p2p/sync_overview.dart`): vaults with their devices, devices across vaults (node id is app-wide) with state, vaults they get and miss, last sync; device sheet with Sync now (open vault) and tags; tags app-wide in `vaults.json` `deviceTags`; tag filter row. Frames `sync_overview_page`, `sync_device_sheet` (light/dark)
+- [ ] SO.2 tag-based choices: give a tag a vault or a share once (pairing secrets are per vault today, so a tagged device still pairs once per vault)
+- [ ] SO.3 closed vaults: show a vault's peers as online/offline without opening it (needs the node running app-wide)
+## AI setups as packs (AIP) (2026-12-15)
+
+Andre (15:02): share AI settings as a package too, so mama and papa get the family tree plus settings that process their screenshots on Andre's unsloth machine; a modular library of settings. Plan: [2026-12-15-ai-setup-packs.md](2026-12-15-ai-setup-packs.md); decision openlabtwin 0059.
+
+- [x] AIP.1 `settings/ai.json` piece in a `.tylogpack`: validated (no keys, tokens, logins or unknown fields), merged at install with each replaced value recorded, restored at uninstall unless changed by hand, upgrades take back the old version first (`packages/tylog_core/lib/src/ai_pack.dart`, `test/ai_pack_test.dart`)
+- [x] AIP.2 `tylog ai-pack` cuts servers and tasks from a vault's AI settings into a pack (`test/ai_pack_cli_test.dart`)
+- [x] AIP.3 app install: an AI setup's date picker names its servers; snack says AI settings updated
+- [x] AIP.4 Settings > AI > Share as setup: sheet picks servers and tasks, builds the pack, share sheet or save dialog; installed setups show in the one Installed list; frames `settings_ai`, `ai_setup_share_sheet` (`test/design/ai_setup_frames_test.dart`)
+- [x] AIP.5 owner: share editor "Read their screenshots" (`ai_help`), `PUT /tylog-drop/<share>/<file>` for that share's recipients only, images up to 20 MB, stored in `_system/drops/` and marked for sync (`test/share_spaces_test.dart`)
+- [x] AIP.6 `tool/drop_worker.py` reads `_system/drops/` with `tasks.screenshots` and this machine's key, writes notes to `_system/drops-out/`; `GET /tylog-drop/<share>/results` serves them (`tool/test_drop_worker.py`)
+- [x] AIP.7 recipient: shared space > Shares > Send screenshots (pick images); Check for updates brings finished notes into `mine/screenshots/`
+- [x] AIP.7b Android: shared space > Shares > Send new screenshots (asks for photo access, starts from that moment); each update check on Wi-Fi sends screenshots added since, 20 at a time (`ScreenshotsBridge.kt`, `lib/screenshots_auto_send.dart`, `test/screenshots_auto_send_test.dart`)
+- [ ] AIP.9 audio transcription for family by the same route
+- [ ] AIP.8 device check: parent Android + Andre's PC (drop_worker running), one screenshot end to end
+
 ## Editor language server (LSP) (2026-12-15)
 
 Andre: "there's only one option Tinymist to use it with console and IDE, maybe we could become good alternative? ... lets build strong competitor." 12:47: "we have agent memory and mcp ... prime typst cli". 13:07: "we should not embed tinymist inside, we should have our own and better". Comparison and phases: [../research/2026-12-15-tinymist-comparison.md](../research/2026-12-15-tinymist-comparison.md). Own engine `tylog-engine` (Rust, official typst + typst-ide crates) behind `tylog lsp`; no Tinymist.

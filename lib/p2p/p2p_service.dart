@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import '../secure_storage.dart';
 import 'package:material_ui/material_ui.dart' show ChangeNotifier;
+import 'package:tylog_core/tylog_core.dart'
+    show listShareRecords, readDropResults, saveDrop, shareReadsScreenshots;
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
 import '../nextcloud_sync.dart';
@@ -120,6 +122,30 @@ class P2pService extends ChangeNotifier {
               ? null
               : (version: package.version, bytes: package.bytes);
         },
+        // Family AI (decision 0059): screenshots of a share's recipients
+        // wait in the synced vault for the machine with the AI server.
+        onDrop: (share, user, name, bytes) async {
+          final records = await listShareRecords(vault.storage);
+          final record = records.where((r) => r.id == share).firstOrNull;
+          if (record == null || !shareReadsScreenshots(record.extra)) {
+            return false;
+          }
+          final path = await saveDrop(
+            vault.storage,
+            share: share,
+            recipient: user,
+            name: name,
+            bytes: bytes,
+          );
+          if (path != null) {
+            // Marked like a peer's write, so it syncs on to the AI machine.
+            vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
+            onPeerWrote?.call(path);
+          }
+          return path != null;
+        },
+        dropResults: (share, user) =>
+            readDropResults(vault.storage, share: share, recipient: user),
         authorize: (user, password) {
           final expected = _secrets[user];
           final shareExpected = _shareSecrets[user];
@@ -334,6 +360,54 @@ class P2pService extends ChangeNotifier {
       );
     } on native.PeerError catch (error) {
       return LiveShareFetch(LiveShareStatus.unavailable, error: error.message);
+    }
+  }
+
+  /// On a shared space: the port and credentials for the owner's device,
+  /// or an error message.
+  Future<(String baseUrl, String user, String password)?> _shareLink(
+    PeerEntry source,
+  ) async {
+    final id = _nodeId;
+    if (id == null) return null;
+    final secret = await _secure.read(key: _shareSecretKey(source.nodeId));
+    if (secret == null || secret.isEmpty) return null;
+    final port = _openPorts[source.nodeId] ??= await native.p2pOpenPeerPort(
+      source.nodeId,
+    );
+    return ('http://127.0.0.1:$port', id, secret);
+  }
+
+  /// On a shared space: sends screenshots to the owner's device for its AI
+  /// (decision 0059). Throws a message when it cannot.
+  Future<int> sendShareDrops(
+    PeerEntry source,
+    List<(String, Uint8List)> files,
+  ) async {
+    final link = await _shareLink(source);
+    if (link == null) throw const HttpException('Not joined to live updates');
+    return sendLiveShareDrops(
+      space: vault.storage,
+      baseUrl: link.$1,
+      user: link.$2,
+      password: link.$3,
+      files: files,
+    );
+  }
+
+  /// On a shared space: brings in notes the owner's AI finished.
+  Future<List<String>> fetchShareDropResults(PeerEntry source) async {
+    try {
+      final link = await _shareLink(source);
+      if (link == null) return const [];
+      return await fetchLiveShareDropResults(
+        space: vault.storage,
+        baseUrl: link.$1,
+        user: link.$2,
+        password: link.$3,
+      );
+    } on native.PeerError {
+      return const [];
     }
   }
 

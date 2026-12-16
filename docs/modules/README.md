@@ -25,6 +25,7 @@ make; propose it in an issue first.
 | Notes and assets | `files` under `notes/`, `assets/` | Library, search, graph, tasks |
 | Kinds and properties | `ontology.json` | New page types, record properties, tables and boards by kind |
 | Short commands | `commands` | The `/` menu in a note, Settings > Extensions > Short commands |
+| AI setup (servers, task routing, never keys) | `settings/ai.json`, `tylog ai-pack` | Settings > AI, the tasks that use them |
 | Built-in screens | `requires.builtin` | The built-in's own tabs and menus, switched on at install |
 | Scheduled study | `unit`, `{{due:N}}` tokens | Tasks and Calendar |
 

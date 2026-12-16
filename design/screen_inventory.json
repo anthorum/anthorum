@@ -8,6 +8,9 @@
     "AiPage": [
       "settings_ai"
     ],
+    "AiSetupShareSheet": [
+      "ai_setup_share_sheet"
+    ],
     "AtlasBar": [
       "graph_structure",
       "graph_timeline_window",
@@ -185,6 +188,12 @@
     ],
     "_RichCellDialog": [
       "db_typst_rich_cell"
+    ],
+    "SyncOverviewPage": [
+      "sync_overview_page"
+    ],
+    "SyncDeviceSheet": [
+      "sync_device_sheet"
     ]
   },
   "parts": {

@@ -225,6 +225,7 @@ class VaultRegistry {
     this.screenshotsTime = '03:00',
     this.screenshotsFolder,
     this.shelfPrefs = const {},
+    this.deviceTags = const {},
     this.loadWarning,
     String? deviceId,
   }) : deviceId = deviceId ?? newDeviceId();
@@ -256,6 +257,10 @@ class VaultRegistry {
   /// Article-shelf filter/sort/group choices, persisted so they survive an app
   /// restart (e.g. `{'status': 'unread', 'sort': 'relevance'}`).
   Map<String, String> shelfPrefs;
+
+  /// Tags on paired devices (e.g. `family`), keyed by P2P node id. App-wide,
+  /// like the node key, so a device keeps its tags in every vault.
+  Map<String, List<String>> deviceTags;
 
   /// Stable per-install identifier, used to name this device's reading-state
   /// file inside the vault (`_system/reading/<deviceId>.json`).
@@ -389,6 +394,7 @@ class VaultRegistry {
                 (k, v) => MapEntry('$k', '$v'),
               ) ??
               const {},
+          deviceTags: _deviceTags(json['deviceTags']),
           deviceId: storedDeviceId == null || storedDeviceId.isEmpty
               ? null
               : storedDeviceId,
@@ -691,6 +697,26 @@ class VaultRegistry {
     await save();
   }
 
+  /// Replaces one device's tags; an empty list removes its entry.
+  Future<void> setDeviceTags(String nodeId, List<String> tags) {
+    final next = {...deviceTags};
+    if (tags.isEmpty) {
+      next.remove(nodeId);
+    } else {
+      next[nodeId] = tags;
+    }
+    deviceTags = next;
+    return save();
+  }
+
+  static Map<String, List<String>> _deviceTags(Object? json) => json is Map
+      ? {
+          for (final MapEntry(:key, :value) in json.entries)
+            if (value is List && value.isNotEmpty)
+              '$key': value.whereType<String>().toList(),
+        }
+      : const {};
+
   Future<void> setPeers(String vaultId, List<PeerEntry> peers) async {
     final index = entries.indexWhere((item) => item.id == vaultId);
     if (index < 0) return;
@@ -832,6 +858,7 @@ class VaultRegistry {
         'screenshotsTime': screenshotsTime,
         if (screenshotsFolder != null) 'screenshotsFolder': screenshotsFolder,
         'shelfPrefs': shelfPrefs,
+        if (deviceTags.isNotEmpty) 'deviceTags': deviceTags,
         'vaults': entries.map((entry) => entry.toJson()).toList(),
       }),
     );
