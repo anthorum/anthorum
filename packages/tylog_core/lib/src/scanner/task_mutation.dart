@@ -209,7 +209,7 @@ String _appendCallField(
   // fallback parser will happily read the broken call back as valid.
   assert(
     allowed.contains(name),
-    'TyLog may not write "$name" — see writableTaskFields/writableNoteFields',
+    'Anthorum may not write "$name" — see writableTaskFields/writableNoteFields',
   );
   final close = callSource.lastIndexOf(')');
   if (close < 0) return callSource;

@@ -13,7 +13,7 @@ void main() {
     if (Platform.isAndroid) {
       expect(
         await const MethodChannel(
-          'org.tylog.tylog/share',
+          'org.anthorum.app/share',
         ).invokeMethod<bool>('isProfileTest'),
         isTrue,
       );

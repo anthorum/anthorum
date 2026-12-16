@@ -1,5 +1,5 @@
 # Journey: open an article from the Library and change the reading size.
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: 05_read_article
 tags: [audit]
 ---

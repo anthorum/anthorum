@@ -1,4 +1,4 @@
-# TyLog design system
+# Anthorum design system
 
 One page for anyone adding or changing UI. Token values live in
 `design/tokens/tokens.json` (generated into `lib/widgets/tokens.g.dart`, used

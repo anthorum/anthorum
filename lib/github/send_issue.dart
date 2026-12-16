@@ -85,7 +85,7 @@ Future<void> sendIssueToGithub({
     final result = await client.createIssue(
       repo,
       issuePreview(issue.text),
-      'From TyLog ${issue.notePath}, $date\n\n$marker',
+      'From Anthorum ${issue.notePath}, $date\n\n$marker',
       [label],
     );
     number = (result['number'] as num).toInt();

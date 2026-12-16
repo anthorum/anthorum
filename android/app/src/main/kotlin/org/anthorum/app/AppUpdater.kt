@@ -1,4 +1,4 @@
-package org.tylog.tylog
+package org.anthorum.app
 
 import android.app.Activity
 import android.app.PendingIntent
@@ -26,10 +26,10 @@ class AppUpdater(
     messenger: BinaryMessenger,
 ) {
     companion object {
-        const val STATUS_ACTION = "org.tylog.tylog.INSTALL_STATUS"
+        const val STATUS_ACTION = "org.anthorum.app.INSTALL_STATUS"
     }
 
-    private val channel = MethodChannel(messenger, "org.tylog.tylog/updater")
+    private val channel = MethodChannel(messenger, "org.anthorum.app/updater")
     private val worker = Executors.newSingleThreadExecutor()
 
     init {

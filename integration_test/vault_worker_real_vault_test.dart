@@ -85,7 +85,7 @@ void main() {
       isTrue,
       reason:
           'no persisted SAF grant for ${entry.treeUri}. Almost certainly running '
-          'as org.tylog.tylog.debug — rebuild with flutter drive --profile.',
+          'as org.anthorum.app.debug — rebuild with flutter drive --profile.',
     );
 
     // Baseline: the pre-worker path, on the root isolate, over SAF.

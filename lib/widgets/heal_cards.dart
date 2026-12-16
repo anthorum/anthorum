@@ -93,7 +93,7 @@ String healDetectorLabel(String detector) => switch (detector) {
     'needs-import' => (
       what: 'Page needs import',
       where: 'in $noteTitle',
-      why: 'the page lacks the TyLog import line',
+      why: 'the page lacks the Anthorum import line',
     ),
     _ => (
       what: record.detector,

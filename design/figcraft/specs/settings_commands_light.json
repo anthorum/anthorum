@@ -40,7 +40,7 @@
        "c": [
         {
          "t": "text",
-         "v": "Type / in a note and pick a command. It writes the text shown, which TyLog reads like anything you type.",
+         "v": "Type / in a note and pick a command. It writes the text shown, which Anthorum reads like anything you type.",
          "style": "bodyMedium",
          "color": "onSurfaceVariant",
          "w": "fill"
@@ -176,7 +176,7 @@
         },
         {
          "t": "text",
-         "v": "Issue for a project: name the project, then the bug\nWrites @fixit\ne.g. TyLog /bug crash when saving a table",
+         "v": "Issue for a project: name the project, then the bug\nWrites @fixit\ne.g. Anthorum /bug crash when saving a table",
          "style": "bodyMedium",
          "color": "onSurfaceVariant",
          "w": "fill"
@@ -216,7 +216,7 @@
         },
         {
          "t": "text",
-         "v": "Feature request for a project: name the project, then the idea\nWrites @featurerequest\ne.g. TyLog /featurerequest dark mode for boards",
+         "v": "Feature request for a project: name the project, then the idea\nWrites @featurerequest\ne.g. Anthorum /featurerequest dark mode for boards",
          "style": "bodyMedium",
          "color": "onSurfaceVariant",
          "w": "fill"

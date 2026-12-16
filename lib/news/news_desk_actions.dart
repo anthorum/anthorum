@@ -279,7 +279,7 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
       final from = '${props['decided_from'] ?? 'telegram'}';
       return [
         Text(
-          '${_capital(status)} · decided in ${from == 'tylog' ? 'TyLog' : 'Telegram'}',
+          '${_capital(status)} · decided in ${from == 'tylog' ? 'Anthorum' : 'Telegram'}',
           style: theme.textTheme.titleSmall,
         ),
         if (props['conflict'] is String)

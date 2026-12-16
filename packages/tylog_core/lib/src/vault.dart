@@ -164,12 +164,12 @@ Future<void> initializeVaultStorage(
     }
     if (inspection.kind == VaultStorageKind.nonVault) {
       throw StateError(
-        'This folder contains other files. Choose an empty folder or a TyLog v5 vault.',
+        'This folder contains other files. Choose an empty folder or an Anthorum v5 vault.',
       );
     }
     if (!createIfMissing) {
       throw StateError(
-        'TyLog vault marker is missing. Reselect the existing vault folder.',
+        'Anthorum vault marker is missing. Reselect the existing vault folder.',
       );
     }
   }

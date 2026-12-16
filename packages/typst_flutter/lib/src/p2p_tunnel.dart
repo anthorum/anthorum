@@ -5,7 +5,7 @@
 /// `tylog/dav/1`) and pairs devices (ALPN `tylog/pair/1`).
 ///
 /// ```dart
-/// // On Android, first call the app's `org.tylog.tylog/share` method
+/// // On Android, first call the app's `org.anthorum.app/share` method
 /// // `initP2p` (iroh needs the Android context for DNS).
 /// Future<String> p2pStart(Uint8List secretKey, int localDavPort,
 ///     String deviceName)          // → this node's id; again = update port/name

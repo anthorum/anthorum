@@ -25,7 +25,7 @@ String _shortCite(String cite) =>
 /// One agent memory decision waiting in Incoming (ADR 0009, AMS.5), in two
 /// short lines: the statement, then why it waits and what it cites, with
 /// accept and retract as icons. Both write the same human decision row as
-/// `tylog facts accept|retract`.
+/// `anthorum facts accept|retract`.
 class FactDecisionTile extends StatelessWidget {
   const FactDecisionTile({
     super.key,

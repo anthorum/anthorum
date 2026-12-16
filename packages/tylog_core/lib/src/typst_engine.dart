@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-/// TyLog's own Typst engine (`tylog-engine`, Rust, `packages/tylog_engine`):
+/// TyLog's own Typst engine (`anthorum-engine`, Rust, `packages/tylog_engine`):
 /// compile errors, completion, hover, definitions and PDF export for any
 /// Typst file, built on the official Typst crates.
 abstract interface class TypstEngine {
@@ -12,7 +12,7 @@ abstract interface class TypstEngine {
   Future<void> close();
 }
 
-/// Talks to a `tylog-engine` process over JSON lines.
+/// Talks to a `anthorum-engine` process over JSON lines.
 class TypstEngineProcess implements TypstEngine {
   TypstEngineProcess._(this._process) {
     _process.stdout
@@ -31,7 +31,7 @@ class TypstEngineProcess implements TypstEngine {
   /// Looks at `TYLOG_ENGINE`, then beside the running `tylog` executable,
   /// then on the `PATH`.
   static Future<TypstEngineProcess?> start(String root) async {
-    final name = Platform.isWindows ? 'tylog-engine.exe' : 'tylog-engine';
+    final name = Platform.isWindows ? 'anthorum-engine.exe' : 'anthorum-engine';
     final candidates = [
       ?Platform.environment['TYLOG_ENGINE'],
       '${File(Platform.resolvedExecutable).parent.path}/$name',
@@ -78,7 +78,7 @@ class TypstEngineProcess implements TypstEngine {
 
   void _failAll() {
     for (final completer in _pending.values) {
-      completer.completeError(StateError('tylog-engine stopped'));
+      completer.completeError(StateError('anthorum-engine stopped'));
     }
     _pending.clear();
   }

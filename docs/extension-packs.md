@@ -1,4 +1,4 @@
-# TyLog extension packs
+# Anthorum extension packs
 
 This note describes the current data-only module pack and extension mount
 contracts. A module pack is an installable, versioned bundle of notes and
@@ -6,7 +6,7 @@ assets. A mount exposes files from a local directory or GitHub repository
 under `ext/<id>/`. Neither is executable code. Runtime behavior and supported
 fields are defined by the app; unknown module record fields should be
 preserved when editing a record. Start at [modules/README.md](modules/README.md)
-(Writing a TyLog extension) for which kind of extension to write.
+(Writing an Anthorum extension) for which kind of extension to write.
 
 ## First-party extensions
 
@@ -72,7 +72,7 @@ Optional `commands` declares the pack's slash commands (ADR 0005). Each entry
 has `name` (`[a-z][a-z0-9-]{0,31}`, not one of the editor's task commands such
 as `todo`, `done` or `due`), `help` (one line, up to 120 characters), `writes`
 (one line, the text written in place of `/name`), and optional `example`. A
-malformed entry rejects the pack. Commands only write text, which TyLog then
+malformed entry rejects the pack. Commands only write text, which Anthorum then
 reads like anything typed; nothing executes. A name already taken by a
 built-in command or an earlier pack is ignored. The slash menu, Settings >
 Extensions > Short commands and the MCP server list them.

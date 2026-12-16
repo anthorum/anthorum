@@ -113,7 +113,7 @@ List<RegistryEntry> withAllBuiltins(List<RegistryEntry> entries) => [
         kind: 'builtin',
         name: name,
         summary: builtInExtensionSummaries[id] ?? '',
-        author: 'TyLog',
+        author: 'Anthorum',
       ),
 ];
 

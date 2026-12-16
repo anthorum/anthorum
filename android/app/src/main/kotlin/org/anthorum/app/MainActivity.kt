@@ -1,4 +1,4 @@
-package org.tylog.tylog
+package org.anthorum.app
 
 import android.content.Intent
 import android.net.Uri
@@ -23,7 +23,7 @@ class MainActivity : FlutterActivity() {
         @Volatile
         var alive = false
 
-        const val RECORD_ACTION = "org.tylog.tylog.RECORD"
+        const val RECORD_ACTION = "org.anthorum.app.RECORD"
     }
 
     private external fun initP2p(context: android.content.Context): Boolean
@@ -45,7 +45,7 @@ class MainActivity : FlutterActivity() {
     private val pendingShares = java.util.ArrayDeque<Map<String, String>>()
     private val shareWorker = Executors.newSingleThreadExecutor()
 
-    /// Power-button assistant (ASSIST) or `am start -a org.tylog.tylog.RECORD`:
+    /// Power-button assistant (ASSIST) or `am start -a org.anthorum.app.RECORD`:
     /// the Dart side opens the recorder, which starts recording at once.
     private fun receiveRecord(intent: Intent?) {
         if (intent?.action != Intent.ACTION_ASSIST && intent?.action != RECORD_ACTION) return
@@ -144,12 +144,12 @@ class MainActivity : FlutterActivity() {
         safBridge = SafBridge(this, flutterEngine.dartExecutor.binaryMessenger, activity = this)
         appUpdater = AppUpdater(this, flutterEngine.dartExecutor.binaryMessenger)
         screenshotsBridge = ScreenshotsBridge(this, flutterEngine.dartExecutor.binaryMessenger, this)
-        shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.tylog.tylog/share")
+        shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.anthorum.app/share")
         shareChannel.setMethodCallHandler { call, result ->
             if (call.method == "getPendingShare") result.success(pendingShares.poll())
             else if (call.method == "initP2p") result.success(p2pReady)
             else if (call.method == "isProfileTest") {
-                result.success(packageName == "org.tylog.tylog.profiletest" && p2pReady)
+                result.success(packageName == "org.anthorum.app.profiletest" && p2pReady)
             }
             else result.notImplemented()
         }

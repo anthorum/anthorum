@@ -95,13 +95,13 @@ const _vaults = [
   VaultEntry(
     id: 'thesis',
     name: 'Thesis',
-    path: '/data/user/0/org.tylog.tylog/files/vaults/thesis',
+    path: '/data/user/0/org.anthorum.app/files/vaults/thesis',
     storageKind: 'app-local',
   ),
   VaultEntry(
     id: 'family',
     name: 'Family tree',
-    path: '/data/user/0/org.tylog.tylog/files/vaults/family',
+    path: '/data/user/0/org.anthorum.app/files/vaults/family',
     storageKind: 'app-local',
   ),
 ];

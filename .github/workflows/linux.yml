@@ -60,48 +60,48 @@ jobs:
       - run: flutter build linux --release
       - name: Check the bundle runs on glibc 2.35
         run: ./tool/assert_glibc.sh build/linux/x64/release/bundle 2.35
-      - run: tar czf TyLog-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+      - run: tar czf Anthorum-linux-x64.tar.gz -C build/linux/x64/release/bundle .
       - name: Build AppImage
         run: |
           mkdir -p AppDir
           cp -r build/linux/x64/release/bundle/. AppDir/
-          ln -s tylog AppDir/AppRun
+          ln -s anthorum AppDir/AppRun
           # The runner sets the program name (WM_CLASS) to the application ID,
           # so the desktop entry and icon use it too and docks match the window.
-          printf '[Desktop Entry]\nName=TyLog\nComment=Local-first journal and research notes\nExec=tylog %f\nIcon=org.tylog.tylog\nType=Application\nCategories=Office;\nMimeType=application/x-tylogshare;\nStartupWMClass=org.tylog.tylog\n' > AppDir/org.tylog.tylog.desktop
+          printf '[Desktop Entry]\nName=Anthorum\nComment=Local-first journal and research notes\nExec=anthorum %f\nIcon=org.anthorum.app\nType=Application\nCategories=Office;\nMimeType=application/x-tylogshare;\nStartupWMClass=org.anthorum.app\n' > AppDir/org.anthorum.app.desktop
           mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
-          cp AppDir/org.tylog.tylog.desktop AppDir/usr/share/applications/
+          cp AppDir/org.anthorum.app.desktop AppDir/usr/share/applications/
           # .tylogshare files (docs/sharing.md); desktop tools that integrate the
           # AppImage (AppImageLauncher, appimaged) register this type.
           mkdir -p AppDir/usr/share/mime/packages
-          printf '<?xml version="1.0"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n  <mime-type type="application/x-tylogshare">\n    <comment>TyLog share</comment>\n    <glob pattern="*.tylogshare"/>\n  </mime-type>\n</mime-info>\n' > AppDir/usr/share/mime/packages/org.tylog.tylog.xml
-          cp linux/runner/resources/tylog.png AppDir/org.tylog.tylog.png
-          cp linux/runner/resources/tylog.png AppDir/usr/share/icons/hicolor/256x256/apps/org.tylog.tylog.png
-          ln -s org.tylog.tylog.png AppDir/.DirIcon
+          printf '<?xml version="1.0"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n  <mime-type type="application/x-tylogshare">\n    <comment>Anthorum share</comment>\n    <glob pattern="*.tylogshare"/>\n  </mime-type>\n</mime-info>\n' > AppDir/usr/share/mime/packages/org.anthorum.app.xml
+          cp linux/runner/resources/tylog.png AppDir/org.anthorum.app.png
+          cp linux/runner/resources/tylog.png AppDir/usr/share/icons/hicolor/256x256/apps/org.anthorum.app.png
+          ln -s org.anthorum.app.png AppDir/.DirIcon
           curl -fL --retry 5 --retry-all-errors -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
           chmod +x appimagetool
-          ARCH=x86_64 ./appimagetool --appimage-extract-and-run AppDir TyLog-x86_64.AppImage
-      # The command-line tool (MCP server, `tylog show`, maintenance), as on macOS.
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run AppDir Anthorum-x86_64.AppImage
+      # The command-line tool (MCP server, `anthorum show`, maintenance), as on macOS.
       - name: Build and package Linux x64 CLI
         run: |
           mkdir -p tylog-cli
-          (cd packages/tylog_core && dart pub get && dart compile exe bin/tylog.dart -o ../../tylog-cli/tylog)
-          # TyLog's own Typst engine for `tylog lsp` (docs/editors.md).
+          (cd packages/tylog_core && dart pub get && dart compile exe bin/tylog.dart -o ../../tylog-cli/anthorum)
+          # TyLog's own Typst engine for `anthorum lsp` (docs/editors.md).
           cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
-          ./tool/assert_glibc.sh packages/tylog_engine/target/release/tylog-engine 2.35
-          cp packages/tylog_engine/target/release/tylog-engine tylog-cli/
+          ./tool/assert_glibc.sh packages/tylog_engine/target/release/anthorum-engine 2.35
+          cp packages/tylog_engine/target/release/anthorum-engine tylog-cli/
           cp -R typst tylog-cli/typst
-          tar czf tylog-cli-linux-x64.tar.gz -C tylog-cli .
-          sha256sum tylog-cli-linux-x64.tar.gz > tylog-cli-linux-x64.tar.gz.sha256
+          tar czf anthorum-cli-linux-x64.tar.gz -C tylog-cli .
+          sha256sum anthorum-cli-linux-x64.tar.gz > anthorum-cli-linux-x64.tar.gz.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tylog-linux
           path: |
-            TyLog-x86_64.AppImage
-            TyLog-linux-x64.tar.gz
-            tylog-cli-linux-x64.tar.gz
-            tylog-cli-linux-x64.tar.gz.sha256
+            Anthorum-x86_64.AppImage
+            Anthorum-linux-x64.tar.gz
+            anthorum-cli-linux-x64.tar.gz
+            anthorum-cli-linux-x64.tar.gz.sha256
 
   stock-app:
     if: ${{ !inputs.release }}

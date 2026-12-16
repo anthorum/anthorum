@@ -1,6 +1,6 @@
 # Journey: sync setup against an unreachable server shows an error and returns to the form.
 # Form fields have no accessibility labels, so they are tapped by position (keyboard hidden first).
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: 07_sync_error_recovery
 tags: [audit]
 ---

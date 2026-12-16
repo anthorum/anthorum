@@ -1,4 +1,4 @@
-package org.tylog.tylog
+package org.anthorum.app
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -42,7 +42,7 @@ class SafBridge(
     private val onBackgroundDone: ((Boolean) -> Unit)? = null,
 ) : MethodChannel.MethodCallHandler {
     companion object {
-        private const val CHANNEL = "org.tylog.tylog/saf"
+        private const val CHANNEL = "org.anthorum.app/saf"
         private const val PICK_TREE = 4815
         private const val DIRECTORY_MIME = DocumentsContract.Document.MIME_TYPE_DIR
 

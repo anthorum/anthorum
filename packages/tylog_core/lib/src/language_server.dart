@@ -14,7 +14,7 @@ import 'typst_engine.dart';
 import 'vault.dart' show reserveNoteId;
 import 'values.dart';
 
-/// `tylog lsp`: a Language Server Protocol server for a TyLog vault.
+/// `anthorum lsp`: a Language Server Protocol server for a TyLog vault.
 ///
 /// This layer knows the vault: which note a `#tylog.ref-note("…")` points
 /// at, who links back, which links are dead. It parses source only (no Typst
@@ -46,7 +46,7 @@ class TylogLanguageServer {
   LinkResolver? _resolver;
   final _links = <String, List<_Link>>{};
 
-  /// TyLog's Typst engine; null when `tylog-engine` is not installed, and the
+  /// TyLog's Typst engine; null when `anthorum-engine` is not installed, and the
   /// server then offers the vault features only.
   TypstEngine? _engine;
   final Future<TypstEngine?> Function(String root) _startEngine;
@@ -281,7 +281,7 @@ class TylogLanguageServer {
       'out': out,
     });
     if (_engine == null) {
-      throw StateError('Export needs tylog-engine (docs/editors.md)');
+      throw StateError('Export needs anthorum-engine (docs/editors.md)');
     }
     if (result is! Map || result['written'] == null) {
       throw StateError('Fix the errors before export');
@@ -357,7 +357,7 @@ class TylogLanguageServer {
       return {'fixed': 0};
     }
     requestClient?.call('workspace/applyEdit', {
-      'label': 'TyLog heal',
+      'label': 'Anthorum heal',
       'edit': edit,
     });
     return {'fixed': records.length};
@@ -368,7 +368,7 @@ class TylogLanguageServer {
   Future<Object?> _preview(String? path) async {
     final engine = _engine;
     if (engine == null) {
-      throw StateError('Preview needs tylog-engine (docs/editors.md)');
+      throw StateError('Preview needs anthorum-engine (docs/editors.md)');
     }
     if (path == null) throw StateError('Open a Typst file to preview');
     final preview = _previews[path] ??= await PreviewServer.start(
@@ -656,7 +656,7 @@ class TylogLanguageServer {
 
   // ---- self-healing as quick fixes ----------------------------------------
 
-  /// The vault's heal detectors (the same ones as `tylog heal` and the app's
+  /// The vault's heal detectors (the same ones as `anthorum heal` and the app's
   /// Fix button) offered as quick fixes for the dead links in [range].
   Future<List<Map<String, Object?>>> _codeActions(
     Map<String, Object?> params,

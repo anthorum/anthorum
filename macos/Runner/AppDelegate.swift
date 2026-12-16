@@ -5,7 +5,7 @@ import FlutterMacOS
 class AppDelegate: FlutterAppDelegate {
   private var statusItem: NSStatusItem?
   /// Files Finder asked TyLog to open (a double-clicked .tylogshare), kept
-  /// until Dart drains them over `org.tylog.tylog/open` (lib/open_requests.dart).
+  /// until Dart drains them over `org.anthorum.app/open` (lib/open_requests.dart).
   private var pendingOpenFiles: [String] = []
   private var openChannel: FlutterMethodChannel?
 
@@ -40,22 +40,22 @@ class AppDelegate: FlutterAppDelegate {
       appIcon.size = NSSize(width: 18, height: 18)
       appIcon.isTemplate = false
       item.button?.image = appIcon
-      item.button?.toolTip = "TyLog"
+      item.button?.toolTip = "Anthorum"
     } else {
       item.button?.title = "Ty"
     }
 
     let menu = NSMenu()
     menu.addItem(
-      NSMenuItem(title: "Open TyLog", action: #selector(openMainWindow), keyEquivalent: "o"))
+      NSMenuItem(title: "Open Anthorum", action: #selector(openMainWindow), keyEquivalent: "o"))
     menu.addItem(NSMenuItem.separator())
     menu.addItem(
-      NSMenuItem(title: "Quit TyLog", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+      NSMenuItem(title: "Quit Anthorum", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     item.menu = menu
     statusItem = item
     if let controller = mainFlutterWindow?.contentViewController as? FlutterViewController {
       let channel = FlutterMethodChannel(
-        name: "org.tylog.tylog/open", binaryMessenger: controller.engine.binaryMessenger)
+        name: "org.anthorum.app/open", binaryMessenger: controller.engine.binaryMessenger)
       channel.setMethodCallHandler { [weak self] call, result in
         guard call.method == "pendingFiles", let self = self else {
           result(FlutterMethodNotImplemented)

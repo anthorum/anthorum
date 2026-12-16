@@ -352,7 +352,7 @@ extension _SharesFlow on _HomeScreenState {
   Future<bool> _setSendNewScreenshots(VaultStorage space, bool on) async {
     if (on && !await const ScreenshotsSource().requestAccess()) {
       if (mounted) {
-        showSnack(context, 'TyLog needs photo access to send screenshots');
+        showSnack(context, 'Anthorum needs photo access to send screenshots');
       }
       return false;
     }

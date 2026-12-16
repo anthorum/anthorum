@@ -94,7 +94,7 @@ class P2pService extends ChangeNotifier {
     try {
       if (Platform.isAndroid) {
         final ready = await const MethodChannel(
-          'org.tylog.tylog/share',
+          'org.anthorum.app/share',
         ).invokeMethod<bool>('initP2p');
         if (ready != true) {
           unavailable = 'P2P is not included in this build';

@@ -4,7 +4,7 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  static let vaultSyncTaskId = "org.tylog.tylog.vault-sync"
+  static let vaultSyncTaskId = "org.anthorum.app.vault-sync"
   private var backgroundEngine: FlutterEngine?
 
   override func application(
@@ -81,7 +81,7 @@ import UIKit
     // Same completion signal the Android worker listens for, on the same
     // channel name the Dart entrypoint already invokes.
     let channel = FlutterMethodChannel(
-      name: "org.tylog.tylog/saf", binaryMessenger: engine.binaryMessenger)
+      name: "org.anthorum.app/saf", binaryMessenger: engine.binaryMessenger)
     channel.setMethodCallHandler { call, result in
       if call.method == "backgroundDone" {
         result(nil)

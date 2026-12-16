@@ -151,7 +151,7 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
       ),
       title: Text(
         worker == null
-            ? 'No computer is processing yet. Start the TyLog worker on your computer.'
+            ? 'No computer is processing yet. Start the Anthorum worker on your computer.'
             : isOnline
             ? '${worker.host} online'
             : '${worker.host} last seen ${_relativeTime(worker.lastSeen, now)} ago (offline)',

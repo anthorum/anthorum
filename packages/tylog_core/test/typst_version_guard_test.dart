@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-/// The app (`typst_flutter`), TyLog's engine (`tylog-engine`, for `tylog lsp`
+/// The app (`typst_flutter`), TyLog's engine (`anthorum-engine`, for `tylog lsp`
 /// and `tylog preview`) and the Typst CLI that CI tests against must be the
 /// same Typst release, so a note never compiles in one and fails in another.
 /// Raise them together. (Tinymist practice 13, LSP.19.)
@@ -24,7 +24,7 @@ void main() {
     final ci = RegExp(r'typst-version:\s*(\S+)')
         .firstMatch(File('$repo/.github/workflows/ci.yml').readAsStringSync())
         ?.group(1);
-    expect(engine, app, reason: 'tylog-engine and typst_flutter differ');
+    expect(engine, app, reason: 'anthorum-engine and typst_flutter differ');
     expect(ci, app, reason: 'CI tests against another Typst CLI');
   });
 }

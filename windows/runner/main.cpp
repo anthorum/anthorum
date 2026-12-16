@@ -14,7 +14,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // One app per user session: two copies sync and index the same vault
   // side by side (found 2026-12-10: four copies on the Studio). A second
   // start brings the running window forward instead.
-  ::CreateMutexW(nullptr, TRUE, L"Local\\TyLog.SingleInstance");
+  ::CreateMutexW(nullptr, TRUE, L"Local\\Anthorum.SingleInstance");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
     // A login start (--hidden) while TyLog already runs has nothing to do.
     std::vector<std::string> start_arguments = GetCommandLineArguments();
@@ -28,7 +28,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     wchar_t local[MAX_PATH];
     DWORD length = ::GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
     if (!arguments.empty() && length > 0 && length < MAX_PATH) {
-      std::wstring folder = std::wstring(local) + L"\\TyLog";
+      std::wstring folder = std::wstring(local) + L"\\Anthorum";
       ::CreateDirectoryW(folder.c_str(), nullptr);
       folder += L"\\open-inbox";
       ::CreateDirectoryW(folder.c_str(), nullptr);
@@ -43,7 +43,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
         ::CloseHandle(handle);
       }
     }
-    HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"TyLog");
+    HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Anthorum");
     if (existing) {
       // Closed to the tray, the window is hidden rather than minimised.
       if (::IsIconic(existing)) {
@@ -82,7 +82,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   window.SetStartHidden(start_hidden);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"TyLog", origin, size)) {
+  if (!window.Create(L"Anthorum", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

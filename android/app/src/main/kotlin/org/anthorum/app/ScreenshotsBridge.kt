@@ -1,4 +1,4 @@
-package org.tylog.tylog
+package org.anthorum.app
 
 import android.Manifest
 import android.app.Activity
@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
 /// Family AI (decision 0059, AIP.7b): a shared space can send the phone's new
 /// screenshots to the owner's AI by itself. This bridge only reads: it lists
 /// images in a Screenshots folder added after a time, and says whether the
-/// phone is on Wi-Fi. Channel `org.tylog.tylog/screenshots`.
+/// phone is on Wi-Fi. Channel `org.anthorum.app/screenshots`.
 class ScreenshotsBridge(
     private val context: Context,
     messenger: BinaryMessenger,
@@ -27,7 +27,7 @@ class ScreenshotsBridge(
         const val MAX_BYTES = 20 * 1024 * 1024
     }
 
-    private val channel = MethodChannel(messenger, "org.tylog.tylog/screenshots")
+    private val channel = MethodChannel(messenger, "org.anthorum.app/screenshots")
     private val worker = Executors.newSingleThreadExecutor()
     private var pendingAccess: MethodChannel.Result? = null
 

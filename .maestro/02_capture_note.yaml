@@ -1,5 +1,5 @@
 # Journey: capture a timestamped line in today's page.
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: 02_capture_note
 tags: [audit]
 ---

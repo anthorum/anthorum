@@ -1,10 +1,10 @@
 [package]
-name = "tylog-engine"
+name = "anthorum-engine"
 version = "0.1.0"
 edition = "2024"
 publish = false
 license = "AGPL-3.0-only"
-description = "TyLog's Typst engine for tylog lsp and tylog export: compile, diagnostics, completion, hover, definitions."
+description = "TyLog's Typst engine for anthorum lsp and anthorum export: compile, diagnostics, completion, hover, definitions."
 
 [dependencies]
 typst = "=0.15.0"

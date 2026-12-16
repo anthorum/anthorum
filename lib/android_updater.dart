@@ -7,9 +7,9 @@ import 'desktop_updater.dart';
 /// The package the GitHub release APK installs as. Debug and `.profiletest`
 /// builds carry a suffix: the release APK would install beside them as a
 /// second app, so they never offer it.
-const androidReleasePackage = 'org.tylog.tylog';
+const androidReleasePackage = 'org.anthorum.app';
 
-const _channel = MethodChannel('org.tylog.tylog/updater');
+const _channel = MethodChannel('org.anthorum.app/updater');
 
 /// How often the automatic check may ask GitHub (the manual one always does).
 /// A little under a day, so a phone opened at the same time each morning

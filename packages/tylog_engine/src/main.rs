@@ -1,6 +1,6 @@
-//! `tylog-engine`: TyLog's own Typst engine.
+//! `anthorum-engine`: TyLog's own Typst engine.
 //!
-//! Started by `tylog lsp` and `tylog preview` with `--root <dir>`, optionally
+//! Started by `anthorum lsp` and `anthorum preview` with `--root <dir>`, optionally
 //! `--font-path <dir>` (repeatable) and `--no-system-fonts`. It
 //! speaks one JSON object per line on stdin/stdout:
 //!
@@ -50,11 +50,11 @@ fn main() {
             "--font-path" => fonts.paths.extend(args.next().map(PathBuf::from)),
             "--no-system-fonts" => fonts.system = false,
             "--version" => {
-                println!("tylog-engine {} (typst 0.15)", env!("CARGO_PKG_VERSION"));
+                println!("anthorum-engine {} (typst 0.15)", env!("CARGO_PKG_VERSION"));
                 return;
             }
             other => {
-                eprintln!("tylog-engine: unknown argument {other}");
+                eprintln!("anthorum-engine: unknown argument {other}");
                 std::process::exit(64);
             }
         }

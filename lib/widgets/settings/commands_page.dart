@@ -19,7 +19,7 @@ class CommandsPage extends StatelessWidget {
         const ListTile(
           subtitle: Text(
             'Type / in a note and pick a command. It writes the text shown, '
-            'which TyLog reads like anything you type.',
+            'which Anthorum reads like anything you type.',
           ),
         ),
       ];

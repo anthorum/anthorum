@@ -5,11 +5,11 @@ import 'dart:io';
 import 'typst_engine.dart';
 
 /// A live preview of one Typst file in the browser, rendered by
-/// `tylog-engine`.
+/// `anthorum-engine`.
 ///
 /// The page polls [version] and redraws when it changes. A click on a page
 /// asks the engine where it came from and hands that to [onJump] (the editor
-/// opens the source there; `tylog preview` prints `path:line:column`).
+/// opens the source there; `anthorum preview` prints `path:line:column`).
 class PreviewServer {
   PreviewServer._(this._engine, this.path, this._server, this.onJump) {
     _server.listen(_serve);
@@ -134,7 +134,7 @@ class PreviewServer {
   }
 
   static const _page = '''<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>TyLog preview</title>
+<html lang="en"><head><meta charset="utf-8"><title>Anthorum preview</title>
 <style>
   body { margin: 0; background: #e8e6e1; font: 13px system-ui, sans-serif; }
   #errors { position: sticky; top: 0; z-index: 2; background: #b3261e; color: #fff;

@@ -1,4 +1,4 @@
-package org.tylog.tylog
+package org.anthorum.app
 
 import android.database.Cursor
 import android.database.MatrixCursor

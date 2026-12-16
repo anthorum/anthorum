@@ -1,4 +1,4 @@
-package org.tylog.tylog
+package org.anthorum.app
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -86,10 +86,10 @@ class SyncForegroundService : Service() {
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "TyLog sync",
+                "Anthorum sync",
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Shows while TyLog synchronizes with Nextcloud"
+                description = "Shows while Anthorum synchronizes with Nextcloud"
                 setShowBadge(false)
             },
         )
@@ -112,7 +112,7 @@ class SyncForegroundService : Service() {
         }
         return builder
             .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("TyLog is syncing")
+            .setContentTitle("Anthorum is syncing")
             .setContentText(detail?.take(120) ?: "Nextcloud sync in progress")
             .setContentIntent(openApp)
             .setCategory(Notification.CATEGORY_SERVICE)

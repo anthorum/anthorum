@@ -1,5 +1,5 @@
 # Journey: search finds the page from 03_create_page; a nonsense query shows the empty state.
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: 04_search
 tags: [audit]
 ---

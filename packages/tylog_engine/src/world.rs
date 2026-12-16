@@ -62,7 +62,7 @@ impl EngineWorld {
             fonts.extend(fonts::system());
         }
         let packages = SystemPackages::new(SystemDownloader::new(concat!(
-            "tylog-engine/",
+            "anthorum-engine/",
             env!("CARGO_PKG_VERSION")
         )));
         let files = FileStore::new(SystemFiles::new(FsRoot::new(root.clone()), packages));

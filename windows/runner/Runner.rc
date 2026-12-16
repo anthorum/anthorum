@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "org.tylog" "\0"
-            VALUE "FileDescription", "TyLog" "\0"
+            VALUE "CompanyName", "org.anthorum" "\0"
+            VALUE "FileDescription", "Anthorum" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "TyLog" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 org.tylog. All rights reserved." "\0"
-            VALUE "OriginalFilename", "TyLog.exe" "\0"
-            VALUE "ProductName", "TyLog" "\0"
+            VALUE "InternalName", "Anthorum" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 org.anthorum. All rights reserved." "\0"
+            VALUE "OriginalFilename", "Anthorum.exe" "\0"
+            VALUE "ProductName", "Anthorum" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

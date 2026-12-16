@@ -29,7 +29,7 @@ class _AboutPageState extends State<AboutPage> {
     if (!enabled || kReleaseMode || ++taps < 7) return;
     if (Platform.isAndroid &&
         !(await const MethodChannel(
-              'org.tylog.tylog/share',
+              'org.anthorum.app/share',
             ).invokeMethod<bool>('isProfileTest') ??
             false)) {
       return;

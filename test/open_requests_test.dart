@@ -23,16 +23,16 @@ void main() {
   test('the Windows inbox sits under LOCALAPPDATA', () {
     expect(
       windowsOpenInbox({'LOCALAPPDATA': r'C:\Users\a\AppData\Local'}),
-      r'C:\Users\a\AppData\Local\TyLog\open-inbox',
+      r'C:\Users\a\AppData\Local\Anthorum\open-inbox',
     );
     expect(windowsOpenInbox({}), isNull);
   });
 
   test('the registry file opens .tylogshare with the launcher', () {
-    final reg = windowsShareTypeRegistry(r'C:\Tools\TyLog-windows.exe');
+    final reg = windowsShareTypeRegistry(r'C:\Tools\Anthorum-windows.exe');
     expect(reg, startsWith('Windows Registry Editor Version 5.00\r\n'));
     expect(reg, contains(r'[HKEY_CURRENT_USER\Software\Classes\.tylogshare]'));
-    expect(reg, contains('@="TyLog.Share"'));
-    expect(reg, contains(r'@="\"C:\\Tools\\TyLog-windows.exe\" \"%1\""'));
+    expect(reg, contains('@="Anthorum"'));
+    expect(reg, contains(r'@="\"C:\\Tools\\Anthorum-windows.exe\" \"%1\""'));
   });
 }

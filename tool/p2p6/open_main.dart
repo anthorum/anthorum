@@ -12,7 +12,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!Platform.isAndroid ||
       await const MethodChannel(
-            'org.tylog.tylog/share',
+            'org.anthorum.app/share',
           ).invokeMethod<bool>('isProfileTest') !=
           true) {
     throw StateError('Requires isolated .profiletest package');

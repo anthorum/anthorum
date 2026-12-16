@@ -2,15 +2,15 @@
 
 The single entry point for "sync is stuck / slow / lost something" reports on
 Android. Written for the person holding the phone; no source code needed.
-Parent issue: #23. Last checked against TyLog 0.33.0 (2026-12-04).
+Parent issue: #23. Last checked against Anthorum 0.33.0 (2026-12-04).
 
 ## Overview: how sync works on the phone
 
-TyLog syncs the vault with a folder on Nextcloud over WebDAV.
+Anthorum syncs the vault with a folder on Nextcloud over WebDAV.
 
 | When | What runs | Typical delay |
 |---|---|---|
-| App open, server has notify_push | Server pushes "files changed", TyLog pulls | ~1-2 s |
+| App open, server has notify_push | Server pushes "files changed", Anthorum pulls | ~1-2 s |
 | App open, no push | Poll | every 20 s |
 | You leave a note | Sync of your change ("note-close") | immediate |
 | You keep typing in one note | Throttled save sync | at most every 2 min |
@@ -23,13 +23,13 @@ is open.
 
 Safety rules that look like "nothing happens" but are on purpose:
 
-- **A conflicted file is left alone.** Until you resolve it, TyLog skips that file
+- **A conflicted file is left alone.** Until you resolve it, Anthorum skips that file
   (the rest keeps syncing) and overwrites neither side.
 - **Deletions need proof.** A file missing on one side is deleted on the other only
   when the sync history proves it existed and was removed there. Otherwise it is
   restored.
-- **Mass-wipe guard.** If the server folder no longer looks like a TyLog vault, or lost
-  more than half of the files, TyLog refuses to mirror the deletions locally and
+- **Mass-wipe guard.** If the server folder no longer looks like an Anthorum vault, or lost
+  more than half of the files, Anthorum refuses to mirror the deletions locally and
   restores instead. This is for server incidents such as a wiped folder or a wrong mount.
 
 ## Symptoms

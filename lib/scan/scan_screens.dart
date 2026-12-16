@@ -692,7 +692,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         child: _error != null
             ? AppEmptyState.error(
                 title: 'Camera unavailable',
-                hint: 'Allow the camera for TyLog, or import photos instead.',
+                hint: 'Allow the camera for Anthorum, or import photos instead.',
                 details: '$_error',
               )
             : Center(

@@ -127,7 +127,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('rich-journal-editor')));
     await tester.pump();
-    const typed = 'TyLog @fixit crash on save /do';
+    const typed = 'Anthorum @fixit crash on save /do';
     c.value = const TextEditingValue(
       text: typed,
       selection: TextSelection.collapsed(offset: typed.length),
@@ -135,7 +135,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('autocomplete-task-done')));
     await tester.pump();
-    expect(c.text, 'TyLog @fixit crash on save @done');
+    expect(c.text, 'Anthorum @fixit crash on save @done');
     expect(c.document.toSource(), isNot(contains('tylog.task')));
     const plain = 'Call the bank /do';
     c.value = const TextEditingValue(

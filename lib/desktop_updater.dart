@@ -11,11 +11,11 @@ const _repo = 'TypstSeq';
 
 /// The macOS release asset (a `ditto` zip of `TyLog.app`) — a static name, so it
 /// also has a stable `releases/latest/download/...` URL as a fallback.
-const _macAsset = 'TyLog-macos.zip';
-const _windowsAsset = 'TyLog-windows.exe';
+const _macAsset = 'Anthorum-macos.zip';
+const _windowsAsset = 'Anthorum-windows.exe';
 
 /// The Android release APK, installed by `android_updater.dart`.
-const androidAsset = 'tylog-android.apk';
+const androidAsset = 'anthorum-android.apk';
 
 const _latestApi =
     'https://api.github.com/repos/$_owner/$_repo/releases/latest';
@@ -383,7 +383,7 @@ String windowsPath(String dir, String name) {
 // called by full path (a PATH with Git's usr\bin first has a Unix `find`), and
 // tasklist writes to a file: through a pipe, `find` could wait forever.
 String windowsUpdateScript() => r'''@echo off
-title TyLog update
+title Anthorum update
 set LOG=%TEMP%\tylog-update.log
 set TASKS=%TEMP%\tylog-update-%1.txt
 set SYS=%SystemRoot%\System32

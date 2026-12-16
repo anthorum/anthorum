@@ -20,7 +20,7 @@ void main() {
     final root = Directory.systemTemp.createTempSync('tylog-cache');
     addTearDown(() => root.deleteSync(recursive: true));
     PathProviderPlatform.instance = _MissingCache(
-      '${root.path}/org.tylog.tylog',
+      '${root.path}/org.anthorum.app',
     );
 
     final file = await writeTempAudio(Uint8List.fromList([1, 2, 3]), 'opus');

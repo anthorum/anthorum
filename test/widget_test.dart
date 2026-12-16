@@ -3462,7 +3462,7 @@ void main() {
 
   for (final choice in ['Save as article', 'Add link to today']) {
     testWidgets('Android share sheet: $choice', (tester) async {
-      const channel = MethodChannel('org.tylog.tylog/share');
+      const channel = MethodChannel('org.anthorum.app/share');
       var pending = true;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
         call,

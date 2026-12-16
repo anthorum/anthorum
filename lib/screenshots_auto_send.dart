@@ -61,7 +61,7 @@ typedef PhoneScreenshot = ({String name, int added, Uint8List bytes});
 class ScreenshotsSource {
   const ScreenshotsSource();
 
-  static const _channel = MethodChannel('org.tylog.tylog/screenshots');
+  static const _channel = MethodChannel('org.anthorum.app/screenshots');
 
   bool get available => Platform.isAndroid;
 

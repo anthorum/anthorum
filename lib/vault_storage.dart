@@ -33,7 +33,7 @@ class AndroidTreeSelection {
 class AndroidTreeVaultStorage extends VaultStorage {
   AndroidTreeVaultStorage({required this.uri, required this.name});
 
-  static const channel = MethodChannel('org.tylog.tylog/saf');
+  static const channel = MethodChannel('org.anthorum.app/saf');
   static final _appends = <(String, String), Future<void>>{};
 
   static Future<void> startSyncForeground({String? detail}) =>

@@ -1,4 +1,4 @@
-# TyLog Module Pack (`.tylogpack`) v1
+# Anthorum Module Pack (`.tylogpack`) v1
 
 A data-only zip. Nothing in a pack executes. Implementation:
 `packages/tylog_core/lib/src/module_pack.dart`; app flow: Settings -> Install module

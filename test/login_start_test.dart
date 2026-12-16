@@ -25,8 +25,8 @@ void main() {
 
   test('the Windows Run value starts the launcher hidden', () {
     expect(
-      windowsRunCommand(r'C:\Users\a\TyLog-windows.exe'),
-      r'"C:\Users\a\TyLog-windows.exe" --hidden',
+      windowsRunCommand(r'C:\Users\a\Anthorum-windows.exe'),
+      r'"C:\Users\a\Anthorum-windows.exe" --hidden',
     );
   });
 
@@ -41,7 +41,7 @@ void main() {
       );
       expect(await start.isEnabled(), isFalse);
       await start.setEnabled(true);
-      final entry = File('${config.path}/autostart/org.tylog.tylog.desktop');
+      final entry = File('${config.path}/autostart/org.anthorum.app.desktop');
       expect(
         await entry.readAsString(),
         contains('"/opt/tylog/tylog" --hidden'),

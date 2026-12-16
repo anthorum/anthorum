@@ -22,7 +22,7 @@ Future<LoginFlowStart> startLoginFlow(Uri server, {HttpClient? client}) async {
   try {
     final Uri uri = Uri.parse('${server.toString()}/index.php/login/v2');
     final HttpClientRequest request = await httpClient.postUrl(uri);
-    request.headers.set('User-Agent', 'TyLog');
+    request.headers.set('User-Agent', 'Anthorum');
     request.headers.set('Content-Type', 'application/json');
 
     final HttpClientResponse response = await request.close().timeout(

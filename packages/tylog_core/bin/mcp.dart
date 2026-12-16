@@ -90,7 +90,7 @@ const _tools = [
   {
     'name': 'save_conversation',
     'description':
-        'Save a conversation with an agent as a TyLog note and link it from its day\'s daily page (today unless date is given; the daily page is created when it does not exist yet). project links it to a project note by ID. Use mode summary to log work.',
+        'Save a conversation with an agent as an Anthorum note and link it from its day\'s daily page (today unless date is given; the daily page is created when it does not exist yet). project links it to a project note by ID. Use mode summary to log work.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -182,7 +182,7 @@ const _tools = [
   {
     'name': 'repo_map',
     'description':
-        'Map of a GitHub repository mapped in TyLog: areas (folders) and '
+        'Map of a GitHub repository mapped in Anthorum: areas (folders) and '
         'what each uses, the most imported files with their declarations, '
         'outside packages. Give area for that area\'s files. Without repo, '
         'lists the mapped repositories.',
@@ -198,15 +198,15 @@ const _tools = [
   {
     'name': 'short_commands',
     'description':
-        'Short commands TyLog extensions offer in the slash menu: name, help, '
+        'Short commands Anthorum extensions offer in the slash menu: name, help, '
         'the text each writes into a note, an example. To use one, write that '
-        'text into a line (for example with daily_append); TyLog reads it like '
+        'text into a line (for example with daily_append); Anthorum reads it like '
         'anything typed.',
     'inputSchema': {'type': 'object', 'properties': {}},
   },
   {
     'name': 'get_note',
-    'description': 'Read a note by its unique TyLog ID.',
+    'description': 'Read a note by its unique Anthorum ID.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -239,7 +239,7 @@ const _tools = [
 /// instructions add it to the agent's context, so logging does not depend on
 /// an agent or a prompt remembering it.
 const mcpInstructions =
-    '''TyLog is the user's journal. It keeps a work log for a thesis.
+    '''Anthorum is the user's journal. It keeps a work log for a thesis.
 
 Log your work: when you finish a piece of work (a change, a fix, a decision, a merged or opened pull request), call save_conversation once with mode "summary". Do it before you end the session, without being asked.
 - title: what was done, a few words.
@@ -260,7 +260,7 @@ Future<void> serveMcp(
 ) async {
   if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   await for (final line
       in input.transform(utf8.decoder).transform(const LineSplitter())) {
@@ -336,10 +336,10 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
   final args = params['arguments'] as Map;
   if (name == 'remember') {
     // Off during the pilot (ADR 0009): decisions come from the user, through
-    // `tylog facts add`, until the measurement shows agent proposals help.
+    // `anthorum facts add`, until the measurement shows agent proposals help.
     return reply(
       'remember is off during the memory pilot; tell the user the decision '
-      'instead, so they can record it with tylog facts add.',
+      'instead, so they can record it with anthorum facts add.',
       error: true,
     );
   }
@@ -372,7 +372,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
       names.sort();
       return reply(
         names.isEmpty
-            ? 'No repositories are mapped yet. In TyLog, open a note about a '
+            ? 'No repositories are mapped yet. In Anthorum, open a note about a '
                   'GitHub repository and choose Repo map.'
             : 'Mapped repositories:\n${names.map((n) => '- $n').join('\n')}',
       );
@@ -398,7 +398,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
     final kind = args['kind'], id = args['id'], title = args['title'];
     if (kind == factKind && !identical(params['trusted'], _factWrite)) {
       return reply(
-        'Fact records are written only by the user (tylog facts add).',
+        'Fact records are written only by the user (anthorum facts add).',
         error: true,
       );
     }
@@ -1217,7 +1217,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
           await FileSystemEntity.type(directory.path, followLinks: false) !=
               FileSystemEntityType.directory) {
         return reply(
-          'No health report found; run tylog vault-health first',
+          'No health report found; run anthorum vault-health first',
           error: true,
         );
       }
@@ -1232,7 +1232,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
       }
       if (reports.isEmpty) {
         return reply(
-          'No health report found; run tylog vault-health first',
+          'No health report found; run anthorum vault-health first',
           error: true,
         );
       }

@@ -15,7 +15,7 @@ Future<void> checkBotManifest(String path) async {
     throw const FormatException('Invalid bot vault manifest');
   }
   if (manifest['schema'] > 1) {
-    throw const FormatException('Bot vault needs newer TyLog');
+    throw const FormatException('Bot vault needs newer Anthorum');
   }
 }
 

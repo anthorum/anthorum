@@ -1,4 +1,4 @@
-# Authoring a TyLog Module Pack
+# Authoring an Anthorum Module Pack
 
 A practical guide for building a `.tylogpack` (a data-only zip; nothing in a
 pack executes). Based on `PACK-SPEC.md`, `manifest.schema.json`, the example
@@ -96,7 +96,7 @@ python3 build.py
 dart run packages/tylog_core/bin/tylog.dart pack-validate dist/demo-0001.tylogpack
 ```
 
-Install it in TyLog: Settings > Modules > Install from file.
+Install it in Anthorum: Settings > Modules > Install from file.
 
 ## manifest.json
 

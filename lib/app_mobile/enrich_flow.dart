@@ -1722,7 +1722,7 @@ extension _EnrichIncoming on _HomeScreenState {
                               }),
                             ),
                           // Agent memory decisions (ADR 0009, AMS.5): the
-                          // same human decision row as `tylog facts`.
+                          // same human decision row as `anthorum facts`.
                           for (final item in factCards)
                             FactDecisionTile(
                               fact: item.fact,

@@ -20,8 +20,8 @@ void main() {
   test('no referrer and our own packages give no hint', () {
     expect(shareSourceApp(null), isNull);
     expect(shareSourceApp(''), isNull);
-    expect(shareSourceApp('org.tylog.tylog'), isNull);
-    expect(shareSourceApp('org.tylog.tylog.profiletest'), isNull);
+    expect(shareSourceApp('org.anthorum.app'), isNull);
+    expect(shareSourceApp('org.anthorum.app.profiletest'), isNull);
   });
 
   test('the property is written once and the note still compiles', () async {

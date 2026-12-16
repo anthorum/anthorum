@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "about": "TyLog extension registry: Settings > Extensions > Browse reads this file from the main branch (a copy ships in the app). Add a pack with a pull request; see docs/extension-packs.md > Publishing.",
+  "about": "Anthorum extension registry: Settings > Extensions > Browse reads this file from the main branch (a copy ships in the app). Add a pack with a pull request; see docs/extension-packs.md > Publishing.",
   "entries": [
     {
       "id": "family",
       "kind": "builtin",
       "name": "Family tree",
       "category": "Family",
-      "author": "TyLog",
+      "author": "Anthorum",
       "summary": "Family tree views on people",
       "adds": ["Family tree on a person's page", "Print the tree on one page", "Share the family tree"],
       "permissions": ["Reads people in this vault"]
@@ -17,7 +17,7 @@
       "kind": "builtin",
       "name": "Research",
       "category": "Writing",
-      "author": "TyLog",
+      "author": "Anthorum",
       "summary": "Papers, citations, articles, PDF builds",
       "adds": ["Articles tab in Library", "Build PDF in More", "Continue reading and the idea strip on Today"],
       "permissions": ["Reads and writes notes in this vault"]
@@ -27,7 +27,7 @@
       "kind": "builtin",
       "name": "AI helpers",
       "category": "AI",
-      "author": "TyLog",
+      "author": "Anthorum",
       "summary": "Fill info, suggestions, transcription, OCR",
       "adds": ["AI group in Settings", "Fill info on pages", "Transcription and OCR jobs"],
       "permissions": ["Sends the text you choose to the AI service you set up"]
@@ -37,7 +37,7 @@
       "kind": "builtin",
       "name": "OpenLabTwin",
       "category": "Lab",
-      "author": "TyLog",
+      "author": "Anthorum",
       "summary": "Lab loans, students and /loan",
       "adds": ["Loans on equipment pages", "Out now and lab refusals on Today", "/loan"],
       "permissions": ["Signs in to the lab's OpenLabTwin service"]
@@ -47,7 +47,7 @@
       "kind": "builtin",
       "name": "Digitisation",
       "category": "Lab",
-      "author": "TyLog",
+      "author": "Anthorum",
       "summary": "Scan paper into collections",
       "adds": ["Digitisation in More", "Scan screen with the camera"],
       "permissions": ["Uses the camera", "Writes photos into this vault"]
@@ -57,7 +57,7 @@
       "kind": "builtin",
       "name": "News desk",
       "category": "News",
-      "author": "TyLog",
+      "author": "Anthorum",
       "summary": "Decide a news bot's drafts and channels",
       "adds": ["News desk and Channels in More"],
       "permissions": ["Writes decisions for a news bot's vault"]
@@ -67,7 +67,7 @@
       "kind": "builtin",
       "name": "Developer",
       "category": "Developer",
-      "author": "TyLog",
+      "author": "Anthorum",
       "summary": "GitHub sources, repo maps, agent memory",
       "adds": ["Sources in Settings > Extensions", "/bug and /featurerequest", "Repo map and fact decisions on Today"],
       "permissions": ["Signs in to GitHub when you add a source"]

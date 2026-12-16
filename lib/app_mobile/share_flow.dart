@@ -301,7 +301,7 @@ extension _ShareFlow on _HomeScreenState {
           ),
         ],
         fileNameOverrides: const ['tylog-graph.svg'],
-        subject: 'TyLog graph',
+        subject: 'Anthorum graph',
         sharePositionOrigin: box == null
             ? null
             : box.localToGlobal(Offset.zero) & box.size,

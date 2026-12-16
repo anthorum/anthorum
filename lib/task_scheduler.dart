@@ -143,7 +143,7 @@ class TaskScheduler {
       if (next == null) continue;
       await plugin.zonedSchedule(
         id: stableTaskNotificationId(task.id),
-        title: task.project ?? 'TyLog task',
+        title: task.project ?? 'Anthorum task',
         body: task.text,
         payload: task.notePath,
         scheduledDate: tz.TZDateTime.from(next, tz.local),
@@ -151,7 +151,7 @@ class TaskScheduler {
           android: AndroidNotificationDetails(
             'tylog_tasks',
             'Task reminders',
-            channelDescription: 'Due and recurring TyLog tasks',
+            channelDescription: 'Due and recurring Anthorum tasks',
           ),
           macOS: DarwinNotificationDetails(),
           linux: LinuxNotificationDetails(),

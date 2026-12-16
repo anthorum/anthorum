@@ -1,5 +1,5 @@
 # student_light / class_note: capture in 1 tap from cold start.
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: student_light_01_class_note
 tags: [persona, student_light]
 ---

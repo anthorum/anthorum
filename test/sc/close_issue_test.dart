@@ -26,7 +26,7 @@ void main() {
   const done = IssueRef(
     notePath: 'daily/2026/12/2026-12-11.typ',
     line: 1,
-    text: '- TyLog @fixit crash @done',
+    text: '- Anthorum @fixit crash @done',
     projectId: 'tylog',
     marker: 'fixit',
     status: 'done',

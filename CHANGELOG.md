@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Changed
+
+- Anthorum was called TyLog until version 0.41 and now uses a new app ID and the `anthorum` command instead of `tylog`. Desktop data moves on first start; phones install beside TyLog, so sync and reopen the same vault in Anthorum, then sign in to Nextcloud again. Turn off start at login in TyLog first.
+
 ## 0.41.0+218
 
 ### Added

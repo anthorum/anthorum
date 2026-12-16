@@ -41,7 +41,7 @@ extension _SyncFlow on _HomeScreenState {
         if (!mounted) return false;
         if (remote.kind == RemoteVaultKind.nonVault) {
           await _showNextcloudSetupError(
-            'This cloud folder contains files but is not a TyLog vault. Choose another folder.',
+            'This cloud folder contains files but is not an Anthorum vault. Choose another folder.',
           );
           continue;
         }
@@ -85,7 +85,7 @@ extension _SyncFlow on _HomeScreenState {
     final (title, message, action) = switch ((localHasData, remoteHasData)) {
       (false, false) => (
         'Start new cloud sync?',
-        'Both vaults are empty. TyLog will create the cloud folder and upload the starter vault.',
+        'Both vaults are empty. Anthorum will create the cloud folder and upload the starter vault.',
         'Start sync',
       ),
       (true, false) => (
@@ -95,7 +95,7 @@ extension _SyncFlow on _HomeScreenState {
       ),
       (false, true) => (
         'Use cloud vault?',
-        'The cloud vault has ${remote.userFileCount} user files. TyLog will download them and replace only untouched starter notes.',
+        'The cloud vault has ${remote.userFileCount} user files. Anthorum will download them and replace only untouched starter notes.',
         'Use cloud vault',
       ),
       (true, true) => (
@@ -338,7 +338,7 @@ extension _SyncFlow on _HomeScreenState {
         ? await appLogFile.readAsString()
         : 'No app errors recorded.\n';
     final text =
-        'TyLog ${await appVersion()}\n'
+        'Anthorum ${await appVersion()}\n'
         'Platform: ${Platform.operatingSystem}\n'
         '$state== sync_trace.jsonl\n$trace\n== app_log.jsonl\n$appLog';
     if (!mounted) return;
@@ -354,7 +354,7 @@ extension _SyncFlow on _HomeScreenState {
           ),
         ],
         fileNameOverrides: const ['tylog-diagnostics.txt'],
-        subject: 'TyLog diagnostics',
+        subject: 'Anthorum diagnostics',
         sharePositionOrigin: box == null
             ? null
             : box.localToGlobal(Offset.zero) & box.size,

@@ -158,7 +158,7 @@ def backup_vault(adb_path: str, serial: Optional[str], source: str, destination:
 
 def quiesce_app(adb_path: str, serial: Optional[str]) -> None:
     """Stop the TyLog app without uninstalling or clearing data."""
-    app_package = "org.tylog.tylog"
+    app_package = "org.anthorum.app"
     result = run_adb(adb_path, serial, ["shell", "am", "force-stop", app_package], check=False)
     if result.returncode != 0:
         raise RuntimeError("Unable to stop TyLog app")
@@ -201,7 +201,7 @@ def backup_app_settings(adb_path: str, serial: Optional[str], destination: Path)
     """Backup app-local settings as best-effort."""
     settings_info = {"available": False, "error": None}
 
-    app_package = "org.tylog.tylog"
+    app_package = "org.anthorum.app"
     settings_dest = destination / "app_settings"
 
     # Try to backup app settings using tar

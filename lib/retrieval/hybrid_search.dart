@@ -135,8 +135,8 @@ List<PkmsSearchResult> mergeHybridSearchResults({
             .whereType<PkmsSearchResult>())
       if (seenPaths.add(result.path)) result,
   ];
-  // Name matches go first, strongest first: rank fusion put "TyLog sync test"
-  // third for "TyLog sync", and the page titled "Lighting" (or aliased
+  // Name matches go first, strongest first: rank fusion put "Anthorum sync test"
+  // third for "Anthorum sync", and the page titled "Lighting" (or aliased
   // "Lights") fifth under longer titles (1197). Stable, so fused order holds
   // within each group.
   final needle = query.trim().toLowerCase();

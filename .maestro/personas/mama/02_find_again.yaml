@@ -1,5 +1,5 @@
 # mama / write_today (next day): find the line by one word (pass: found in 2 taps or fewer from Library).
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: mama_02_find_again
 tags: [persona, mama]
 ---

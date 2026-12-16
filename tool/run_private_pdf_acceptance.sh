@@ -8,7 +8,7 @@ flutter test --no-pub integration_test/private_pdf_corpus_test.dart -d macos >"$
 test_pid=$!
 peak_kb=0
 while kill -0 "$test_pid" 2>/dev/null; do
-  for app_pid in $(pgrep -f '[T]yLog.app/Contents/MacOS/TyLog' 2>/dev/null || true); do
+  for app_pid in $(pgrep -f '([A]nthorum|[T]yLog)\.app/Contents/MacOS/' 2>/dev/null || true); do
     rss_kb=$(ps -o rss= -p "$app_pid" | tr -d ' ')
     if [ -n "$rss_kb" ] && [ "$rss_kb" -gt "$peak_kb" ]; then
       peak_kb=$rss_kb

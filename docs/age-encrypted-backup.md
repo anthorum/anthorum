@@ -2,14 +2,14 @@
 
 ## Decision
 
-Keep the TyLog vault plaintext and unchanged so Typst, editors, and sync tools continue to work. Add **no encryption to the vault format**. The first useful version is an external, desktop/operator workflow that:
+Keep the Anthorum vault plaintext and unchanged so Typst, editors, and sync tools continue to work. Add **no encryption to the vault format**. The first useful version is an external, desktop/operator workflow that:
 
 1. quiesces every vault writer;
 2. streams one uncompressed `tar` archive of the whole vault into the official `age` CLI;
 3. publishes one binary `*.tar.age` artifact outside the vault; and
 4. restores only into a new vault directory, never over the active vault.
 
-`age` accepts one input file or stdin, and its own example archives a directory with `tar` before encryption ([age(1)](https://filippo.io/age/age.1), [official README](https://github.com/FiloSottile/age#readme)). This requires no Flutter dependency and preserves TyLog's ordinary-file contract ([TyLog ecosystem](tylog-ecosystem.md)). Android Storage Access Framework integration is deliberately deferred because the current external tool cannot safely assume a filesystem path.
+`age` accepts one input file or stdin, and its own example archives a directory with `tar` before encryption ([age(1)](https://filippo.io/age/age.1), [official README](https://github.com/FiloSottile/age#readme)). This requires no Flutter dependency and preserves Anthorum's ordinary-file contract ([Anthorum ecosystem](tylog-ecosystem.md)). Android Storage Access Framework integration is deliberately deferred because the current external tool cannot safely assume a filesystem path.
 
 ## Threat model
 
@@ -43,7 +43,7 @@ Archive paths are relative to the vault root. Include all vault content, includi
 ## Export flow
 
 1. **Preflight:** resolve the vault and an output path outside it; refuse an existing final filename; confirm the configured recipient; verify free space and that the vault marker/generation is supported.
-2. **Quiesce:** require TyLog, its background sync, Typst, and external editors to be closed. Per-file atomic writes do not make a multi-file archive a point-in-time snapshot. The existing `VaultLock` coordinates sync/reindex only and is not by itself a backup barrier.
+2. **Quiesce:** require Anthorum, its background sync, Typst, and external editors to be closed. Per-file atomic writes do not make a multi-file archive a point-in-time snapshot. The existing `VaultLock` coordinates sync/reindex only and is not by itself a backup barrier.
 3. **Stream:** start the archive producer and official `age` as separate processes without a shell; connect archive stdout to age stdin and age stdout to a uniquely named sibling temporary file. Dart's `Process.start` takes an executable and argument list and defaults to `runInShell: false` ([Dart `Process.start`](https://api.dart.dev/dart-io/Process/start.html)). Never interpolate vault paths into a shell command.
 4. **Check every participant:** close stdin correctly and require success from both the archive producer and `age`. `age` exits zero only after successful full-input encryption, but it cannot know that `tar` stopped early; checking only the last pipeline process can publish a valid encryption of an incomplete archive ([age(1), exit status](https://filippo.io/age/age.1)).
 5. **Publish:** flush the ciphertext, close it, confirm it is non-empty, then rename the sibling temporary file to the final name. This matches the repository's existing write-temp/flush/rename convention. Keep staging and final paths on the same filesystem: Dart documents that `File.rename` may not cross filesystems, and it removes an existing destination, which is why preflight must refuse overwrite ([Dart `File.rename`](https://api.dart.dev/dart-io/File/rename.html), [`RandomAccessFile.flush`](https://api.dart.dev/dart-io/RandomAccessFile/flush.html)).
@@ -55,9 +55,9 @@ This gives an atomic **publication boundary**, not a filesystem snapshot. Source
 
 1. Treat the backup as untrusted input. Create an empty staging directory beside a new, non-existing final vault path; never target the active vault.
 2. Decrypt to a temporary tar or a safe streaming extractor. Require `age` exit zero before accepting any result. The CLI may emit authenticated partial plaintext before a later error, so any nonzero exit discards all staged output ([age(1), exit status](https://filippo.io/age/age.1)).
-3. Before creating files, reject absolute paths, `..`, backslashes, duplicate/case-colliding names, symlinks, hard links, devices, and entries outside reasonable count/size limits. The TyLog format already requires safe vault-relative paths ([TyLog Format v1](../spec/tylog-format-v1.md)). Do not extract with a general-purpose command directly into a live directory.
+3. Before creating files, reject absolute paths, `..`, backslashes, duplicate/case-colliding names, symlinks, hard links, devices, and entries outside reasonable count/size limits. The Anthorum format already requires safe vault-relative paths ([Anthorum Format v1](../spec/tylog-format-v1.md)). Do not extract with a general-purpose command directly into a live directory.
 4. Drop transient `.tylog/vault.lock`; validate the vault marker/generation and run the existing vault validation/doctor path. Rebuild indexes rather than trusting them as authoritative.
-5. Flush and close staged files, then rename the completed staging directory to the new final name on the same filesystem. Only after that succeeds may TyLog register/select it. Keep the old vault untouched until the user has opened and checked the restored one.
+5. Flush and close staged files, then rename the completed staging directory to the new final name on the same filesystem. Only after that succeeds may Anthorum register/select it. Keep the old vault untouched until the user has opened and checked the restored one.
 6. Wrong identity, truncation, tampering, unsafe archive entry, unsupported generation, no space, or any process failure leaves the active vault unchanged and deletes staging.
 
 ## Interoperability and recovery checks
@@ -76,7 +76,7 @@ Use a neutral filename if the vault name or backup schedule is sensitive. Intern
 ## Do not build initially
 
 - custom Dart cryptography, an age file parser, or a new age dependency;
-- transparent/in-place vault encryption or changes to TyLog format generation 5;
+- transparent/in-place vault encryption or changes to Anthorum format generation 5;
 - in-app Android/SAF restore, overwrite restore, or restore into an open vault;
 - cloud-provider APIs, scheduling, retention, incremental/deduplicated backups, compression, chunking, or resumable upload;
 - automatic key generation, escrow, rotation/re-encryption, key sync, plugin/hardware-token UI, or multi-recipient management;

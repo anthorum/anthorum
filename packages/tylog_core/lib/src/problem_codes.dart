@@ -1,9 +1,9 @@
-/// One catalogue of problem codes (LSP.15b), shared by `tylog doctor`,
-/// `vault-health`, the app's Problems and health screens and `tylog lsp`, so a
+/// One catalogue of problem codes (LSP.15b), shared by `anthorum doctor`,
+/// `vault-health`, the app's Problems and health screens and `anthorum lsp`, so a
 /// problem has the same name everywhere. Every `PkmsProblem` code in the
 /// sources must be listed here (`problem_codes_test.dart` fails otherwise).
 const problemTitles = <String, String>{
-  // Links (index; `tylog lsp` uses the same codes).
+  // Links (index; `anthorum lsp` uses the same codes).
   'broken-link': 'A link points to a page that does not exist',
   'ambiguous-link': 'A link fits more than one page',
   'duplicate-note-id': 'Two pages have the same id',
@@ -46,7 +46,7 @@ const problemTitles = <String, String>{
   'typst-engine-stopped': 'Typst stopped while reading pages',
   // Health report only (`vault-health`).
   'plaintext-secret': 'Looks like a password is written in this page',
-  'missing-note-header': 'No TyLog header, so the app cannot read this page',
+  'missing-note-header': 'No Anthorum header, so the app cannot read this page',
   'auto-entities':
       'Contains an auto-generated entities block that should not be saved in the page',
   'articles-off':

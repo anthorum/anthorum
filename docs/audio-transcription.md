@@ -1,6 +1,6 @@
 # Audio transcription worker contract
 
-TyLog queues transcription requests as vault files, following the article-job
+Anthorum queues transcription requests as vault files, following the article-job
 pattern. A worker reads the audio and updates the existing `kind: audio` note.
 
 ## Job file

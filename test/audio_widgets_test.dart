@@ -410,7 +410,7 @@ void main() {
     expect(reads, 1);
     expect(
       find.text(
-        'No computer is processing yet. Start the TyLog worker on your computer.',
+        'No computer is processing yet. Start the Anthorum worker on your computer.',
       ),
       findsOneWidget,
     );
