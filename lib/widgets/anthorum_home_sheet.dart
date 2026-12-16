@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_icons.dart';
 import 'ds/app_sheet.dart';
 
 /// First start on a computer: where the one Anthorum folder goes
@@ -11,7 +12,7 @@ class AnthorumHomeSheet extends StatelessWidget {
   static const choices = <(String, IconData, String, String)>[
     (
       'default',
-      Icons.folder_outlined,
+      AppIcons.folder,
       'Documents › Anthorum',
       'Settings, backups and your first vault in one folder',
     ),
@@ -23,7 +24,7 @@ class AnthorumHomeSheet extends StatelessWidget {
     ),
     (
       'existing',
-      Icons.folder_open,
+      AppIcons.folderOpen,
       'Open an existing vault',
       'Settings still go in Documents › Anthorum',
     ),

@@ -60,7 +60,7 @@
          },
          {
           "t": "tile",
-          "lead": "folder_open",
+          "lead": "folder_open_outlined",
           "title": "Open an existing vault",
           "sub": "Settings still go in Documents \u203a Anthorum"
          }
