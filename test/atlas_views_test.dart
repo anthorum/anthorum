@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/atlas_views.dart';
-import 'package:tylog_core/graph.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/atlas_views.dart';
+import 'package:anthorum_core/graph.dart';
+import 'package:anthorum_core/storage.dart';
 
 void main() {
   late Directory root;

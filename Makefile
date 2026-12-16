@@ -37,13 +37,13 @@ setup-native:
 	@./tool/setup_typst_native.sh
 
 test-core:
-	@cargo fmt --manifest-path packages/tylog_engine/Cargo.toml --check
-	@cargo clippy --manifest-path packages/tylog_engine/Cargo.toml --all-targets -q -- -D warnings
-	@cargo build --manifest-path packages/tylog_engine/Cargo.toml
-	@cargo test --manifest-path packages/tylog_engine/Cargo.toml
-	@cd packages/tylog_core && TYLOG_ENGINE=$(CURDIR)/packages/tylog_engine/target/debug/anthorum-engine dart test
-	@cd packages/tylog_scan && dart test
-	@cargo test --manifest-path packages/tylog_import_core/Cargo.toml
+	@cargo fmt --manifest-path packages/anthorum_engine/Cargo.toml --check
+	@cargo clippy --manifest-path packages/anthorum_engine/Cargo.toml --all-targets -q -- -D warnings
+	@cargo build --manifest-path packages/anthorum_engine/Cargo.toml
+	@cargo test --manifest-path packages/anthorum_engine/Cargo.toml
+	@cd packages/anthorum_core && ANTHORUM_ENGINE=$(CURDIR)/packages/anthorum_engine/target/debug/anthorum-engine dart test
+	@cd packages/anthorum_scan && dart test
+	@cargo test --manifest-path packages/anthorum_import_core/Cargo.toml
 	@cargo test --manifest-path packages/typst_flutter/rust/Cargo.toml --lib
 
 test-typst:
@@ -134,7 +134,7 @@ build-android:
 
 install-indexer:
 	@mkdir -p "$(HOME)/.local/bin" "$(HOME)/.local/share/tylog/typst"
-	@cd packages/tylog_core && dart compile exe bin/tylog.dart -o "$(HOME)/.local/bin/anthorum.new"
+	@cd packages/anthorum_core && dart compile exe bin/anthorum.dart -o "$(HOME)/.local/bin/anthorum.new"
 	@mv -f "$(HOME)/.local/bin/anthorum.new" "$(HOME)/.local/bin/anthorum"
 	@# installed jobs and MCP configs still call tylog
 	@ln -sf anthorum "$(HOME)/.local/bin/tylog"
@@ -142,12 +142,12 @@ install-indexer:
 	@# macOS refuses the first start of a replaced binary under a job registered
 	@# with the old one ("AMFI: Launch Constraint Violation", W55.T118), so the
 	@# job is registered again before it is started.
-	@plist="$(HOME)/Library/LaunchAgents/org.tylog.indexer.plist"; \
+	@plist="$(HOME)/Library/LaunchAgents/org.anthorum.indexer.plist"; \
 	if [ -f "$$plist" ]; then \
-		launchctl bootout gui/$$(id -u)/org.tylog.indexer 2>/dev/null || true; \
+		launchctl bootout gui/$$(id -u)/org.anthorum.indexer 2>/dev/null || true; \
 		sleep 2; \
 		launchctl bootstrap gui/$$(id -u) "$$plist" || true; \
-		launchctl kickstart gui/$$(id -u)/org.tylog.indexer || true; \
+		launchctl kickstart gui/$$(id -u)/org.anthorum.indexer || true; \
 	fi
 
 release:

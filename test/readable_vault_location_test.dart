@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/vault_registry.dart';
+import 'package:anthorum/vault_registry.dart';
 
 void main() {
   test('formats vault locations for display', () {

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/table.dart';
 
 import '../widgets/constants.dart';
 import '../widgets/dialogs.dart';

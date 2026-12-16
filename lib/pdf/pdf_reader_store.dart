@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
-import '../database/tylog_database.dart';
+import '../database/anthorum_database.dart';
 import '../retrieval/chunking.dart';
 import '../vault_storage.dart';
 import 'pdf_extraction.dart';
@@ -11,7 +11,7 @@ import 'pdf_extraction.dart';
 const _extractorVersion = 'pdf-reader-v1';
 
 Future<PdfExtraction> persistPdfReaderExtraction({
-  required TyLogDatabase database,
+  required AnthorumDatabase database,
   required String path,
   required List<int> bytes,
   required List<String?> pageTexts,
@@ -109,7 +109,7 @@ Future<PdfExtraction> persistPdfReaderExtraction({
 }
 
 Future<void> savePdfReaderSelection({
-  required TyLogDatabase database,
+  required AnthorumDatabase database,
   required PdfExtraction extraction,
   required int page,
   required int localStart,
@@ -141,7 +141,7 @@ Future<void> savePdfReaderSelection({
 }
 
 Future<void> reassignPdfReaderSelection({
-  required TyLogDatabase database,
+  required AnthorumDatabase database,
   required String annotationId,
   required PdfExtraction extraction,
   required int page,
@@ -168,7 +168,7 @@ Future<void> reassignPdfReaderSelection({
 }
 
 Future<void> _commitAnnotation(
-  TyLogDatabase database,
+  AnthorumDatabase database,
   AnnotationData annotation,
 ) async {
   final parent =

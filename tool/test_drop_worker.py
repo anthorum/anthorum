@@ -62,5 +62,5 @@ def test_needs_a_screenshots_server(tmp_path):
 
 
 def test_key_comes_from_this_machine(tmp_path, monkeypatch):
-    monkeypatch.setenv("TYLOG_KEY_PC", "local-key")
+    monkeypatch.setenv("ANTHORUM_KEY_PC", "local-key")
     assert drop_worker.connection_key({"id": "pc"}) == "local-key"

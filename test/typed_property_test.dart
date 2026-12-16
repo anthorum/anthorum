@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/table/typed_property.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/table/typed_property.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/temp_dir.dart';
 

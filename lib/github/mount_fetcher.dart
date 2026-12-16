@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
-import 'package:tylog_core/tylog_core.dart' show Mount;
+import 'package:anthorum_core/anthorum_core.dart' show Mount;
 
 import 'github_client.dart';
 import 'github_outbox.dart';

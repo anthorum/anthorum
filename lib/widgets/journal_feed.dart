@@ -367,7 +367,7 @@ class _JournalFeedState extends State<JournalFeed> {
                           if (!snapshot.hasData) {
                             return const LinearProgressIndicator();
                           }
-                          if (TyLogDocument.parse(
+                          if (AnthorumDocument.parse(
                             snapshot.data!,
                           ).visibleText.trim().isEmpty) {
                             return TextButton.icon(
@@ -376,7 +376,7 @@ class _JournalFeedState extends State<JournalFeed> {
                               label: const Text('Start writing…'),
                             );
                           }
-                          return TyLogReadView(
+                          return AnthorumReadView(
                             source: snapshot.data!,
                             foldScope: day.path,
                             taskBuilder: (source) {

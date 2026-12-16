@@ -8,7 +8,7 @@ sent to the owner's own screenshots server (`tasks.screenshots` in
 `_system/drops-out/<share>/<recipient>/<name>.typ`, which the owner's device
 serves back to that recipient. Nothing is written among the owner's notes.
 
-Keys come from this machine only: TYLOG_KEY_<CONNECTION ID> or
+Keys come from this machine only: ANTHORUM_KEY_<CONNECTION ID> or
 ~/.tylog/keys.json, as the other workers. Standard library only.
 
     uv run python tool/drop_worker.py --vault ~/Nextcloud/TyLogVault [--watch]
@@ -60,7 +60,7 @@ def screenshots_connection(vault):
 
 
 def connection_key(connection):
-    name = "TYLOG_KEY_" + re.sub(r"[^A-Z0-9]", "_", connection["id"].upper())
+    name = "ANTHORUM_KEY_" + re.sub(r"[^A-Z0-9]", "_", connection["id"].upper())
     key = os.environ.get(name) or _read_json(KEYS_PATH).get(connection["id"])
     return key if isinstance(key, str) and key else None
 

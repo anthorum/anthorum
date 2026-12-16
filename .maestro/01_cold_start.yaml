@@ -6,6 +6,6 @@ tags: [audit]
 - extendedWaitUntil:
     visible: "(?s)Today.*Tab 1 of 5"
     timeout: 20000
-- assertVisible: "Timestamped capture"
-- assertVisible: "View mode"
+- assertVisible: "Add a line with the time"
+- assertVisible: "Read or edit"
 - assertVisible: "(?s)Agenda.*"

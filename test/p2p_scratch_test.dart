@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/settings/p2p_scratch_page.dart';
+import 'package:anthorum/widgets/settings/p2p_scratch_page.dart';
 
 void main() {
   testWidgets('scratch transfer copies a ticket and displays received text', (

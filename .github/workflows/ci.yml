@@ -32,10 +32,10 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            packages/tylog_import_core/target
+            packages/anthorum_import_core/target
             packages/typst_flutter/rust/target
-            packages/tylog_engine/target
-          key: cargo-ci-${{ runner.os }}-${{ hashFiles('packages/tylog_import_core/Cargo.lock', 'packages/typst_flutter/rust/Cargo.lock', 'packages/tylog_engine/Cargo.lock') }}
+            packages/anthorum_engine/target
+          key: cargo-ci-${{ runner.os }}-${{ hashFiles('packages/anthorum_import_core/Cargo.lock', 'packages/typst_flutter/rust/Cargo.lock', 'packages/anthorum_engine/Cargo.lock') }}
           restore-keys: cargo-ci-${{ runner.os }}-
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -45,7 +45,7 @@ jobs:
           key: prebuilt-${{ runner.os }}-${{ hashFiles('packages/typst_flutter/pubspec.yaml', 'packages/typst_flutter/rust/**') }}
       # Analysis and tests never load the native library, so skip the Rust build
       # here. The release jobs build it and assert the result.
-      - run: TYLOG_SKIP_SOURCE_BUILD=1 ./tool/setup_typst_native.sh
+      - run: ANTHORUM_SKIP_SOURCE_BUILD=1 ./tool/setup_typst_native.sh
       - run: make test-typst
       - run: make test-core
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5

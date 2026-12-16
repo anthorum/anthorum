@@ -3,11 +3,11 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/retrieval/note_chunk_sync.dart';
-import 'package:tylog/retrieval/semantic_model.dart';
-import 'package:tylog/retrieval/semantic_search_controller.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/retrieval/note_chunk_sync.dart';
+import 'package:anthorum/retrieval/semantic_model.dart';
+import 'package:anthorum/retrieval/semantic_search_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +15,7 @@ void main() {
   test(
     'bundled docs embed once, are searchable, and never delete notes',
     () async {
-      final db = TyLogDatabase(NativeDatabase.memory());
+      final db = AnthorumDatabase(NativeDatabase.memory());
       final root = await Directory.systemTemp.createTemp('docs-retrieval-');
       addTearDown(() async {
         await db.close();

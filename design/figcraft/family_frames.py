@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 SPECS = Path(__file__).parent / "specs"
-SOURCE = "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart"
+SOURCE = "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_view.dart"
 CANVAS_H = 664  # 800 - status bar 24 - app bar 64 - toolbar 48
 CARD_W, CARD_H = 180, 80
 
@@ -205,7 +205,7 @@ def main(render_dir):
             spec = json.loads(path.read_text())
             spec["top"] = [t for t in spec["top"] if t.get("name") != "Family toolbar"] + [toolbar()]
             spec["slot"] = slot + i
-            spec["source"] = "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_layout.dart"
+            spec["source"] = "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_layout.dart"
             path.write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
             print("toolbar", frame, mode)
 

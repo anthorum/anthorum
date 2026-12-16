@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 import 'typst_compile.dart';
 
@@ -12,7 +12,7 @@ void main() {
   ) async {
     const expected = '- item\n  - more text';
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '- item\nmore text',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -23,7 +23,7 @@ void main() {
       MaterialApp(
         theme: ThemeData(platform: TargetPlatform.android),
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -61,7 +61,7 @@ void main() {
   ) async {
     const expected = 'para\n  - more text';
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'para\nmore text',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -72,7 +72,7 @@ void main() {
       MaterialApp(
         theme: ThemeData(platform: TargetPlatform.android),
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -95,7 +95,7 @@ void main() {
   ) async {
     const expected = '- item\n- more text';
     final saved = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '- item\n  - more text',
       onSourceChanged: saved.add,
       onError: (error) => fail('$error'),
@@ -106,7 +106,7 @@ void main() {
       MaterialApp(
         theme: ThemeData(platform: TargetPlatform.android),
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );

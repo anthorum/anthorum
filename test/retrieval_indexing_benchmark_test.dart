@@ -7,9 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:typst_flutter/src/rust/frb_generated.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/retrieval/native_embedding.dart';
-import 'package:tylog/retrieval/semantic_indexer.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/retrieval/native_embedding.dart';
+import 'package:anthorum/retrieval/semantic_indexer.dart';
 
 // Synthetic English research prose, ~1.5 KB; never reads a vault.
 final benchmarkText = List.filled(
@@ -43,7 +43,7 @@ class _SqlTimings extends QueryInterceptor {
   }
 }
 
-class _TimedDatabase extends TyLogDatabase {
+class _TimedDatabase extends AnthorumDatabase {
   _TimedDatabase(super.executor);
   final pending = Stopwatch();
   final complete = Stopwatch();
@@ -144,8 +144,8 @@ Future<void> runIndexingBenchmark() async {
 final embedTime = Stopwatch();
 
 Future<void> runNativeBenchmark() async {
-  final library = Platform.environment['TYLOG_BENCH_DYLIB'];
-  final modelDir = Platform.environment['TYLOG_BENCH_MODEL_DIR'];
+  final library = Platform.environment['ANTHORUM_BENCH_DYLIB'];
+  final modelDir = Platform.environment['ANTHORUM_BENCH_MODEL_DIR'];
   if (library == null || modelDir == null) return;
   await RustLib.init(externalLibrary: ExternalLibrary.open(library));
   final embed = nativeEmbedder(
@@ -181,7 +181,7 @@ void main() {
   test(
     'optional production native host benchmark',
     runNativeBenchmark,
-    skip: Platform.environment['TYLOG_BENCH_DYLIB'] == null,
+    skip: Platform.environment['ANTHORUM_BENCH_DYLIB'] == null,
     timeout: const Timeout(Duration(minutes: 3)),
   );
 }

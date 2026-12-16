@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/battery_mode.dart';
+import 'package:anthorum/battery_mode.dart';
 
 void main() {
   test('auto follows the power saver and a low unplugged battery', () {

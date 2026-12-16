@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/retrieval/chunking.dart';
+import 'package:anthorum/retrieval/chunking.dart';
 
 void main() {
   test('overlap at surrogate boundary still progresses', () {

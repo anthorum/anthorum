@@ -64,7 +64,7 @@ Besides the required `schema`, `id`, `name`, `version`, `files`:
   `registry/index.json` with a pull request (Registry and Browse). Put a
   README with one screenshot in the pack's repository.
 - **Test:** on a fixture vault, install, upgrade, then uninstall, and check
-  that files you edited by hand are kept (`packages/tylog_core/test/module_pack_test.dart`
+  that files you edited by hand are kept (`packages/anthorum_core/test/module_pack_test.dart`
   shows the cases).
 
 ## Packs and shares are different

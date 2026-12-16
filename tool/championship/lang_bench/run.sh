@@ -20,14 +20,14 @@ print(m[0]["id"], m[0].get("context_length") or 65536) if m else print()
 PY
 )
 restore() {
-  for job in $JOBS; do launchctl bootstrap "gui/$UID" "$HOME/Library/LaunchAgents/org.tylog.$job.plist" 2>/dev/null; done
+  for job in $JOBS; do launchctl bootstrap "gui/$UID" "$HOME/Library/LaunchAgents/org.anthorum.$job.plist" 2>/dev/null; done
   [ -n "$before" ] && python3 tool/championship/model_bench/studio_load.py $before
   echo "restored: jobs started, model before the run: ${before:-none}"
 }
 trap restore EXIT
 for job in $JOBS; do
-  launchctl bootout "gui/$UID/org.tylog.$job" 2>/dev/null
-  while launchctl print "gui/$UID/org.tylog.$job" >/dev/null 2>&1; do sleep 1; done  # bootout returns before the job is gone
+  launchctl bootout "gui/$UID/org.anthorum.$job" 2>/dev/null
+  while launchctl print "gui/$UID/org.anthorum.$job" >/dev/null 2>&1; do sleep 1; done  # bootout returns before the job is gone
 done
 for model in "${CANDIDATES[@]}"; do
   python3 "$BENCH" "$model" "${LIMIT[@]}" || echo "FAILED $model"

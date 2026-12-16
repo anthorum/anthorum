@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync/nfc.dart';
+import 'package:anthorum/nextcloud_sync/nfc.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 void main() {

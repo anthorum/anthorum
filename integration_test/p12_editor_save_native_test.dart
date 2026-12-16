@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 int _p95(List<int> values) {
   final sorted = [...values]..sort();
@@ -19,7 +19,7 @@ void main() {
 
   testWidgets('P12e Android editor save path acceptance', (_) async {
     final root = await Directory.systemTemp.createTemp('tylog-p12-editor-');
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
       database: Future.value(database),

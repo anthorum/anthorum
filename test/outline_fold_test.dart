@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/widgets/fold_store.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/widgets/fold_store.dart';
 import 'support/temp_dir.dart';
 
 const _source =
@@ -18,7 +18,7 @@ void main() {
   tearDown(() => FoldStore.instance = null);
 
   test('outline measures nested bullets and tasks in visible coordinates', () {
-    final document = TyLogDocument.parse(_source);
+    final document = AnthorumDocument.parse(_source);
     final lines = outlineOf(document);
 
     expect(lines.map((line) => line.text), [
@@ -42,7 +42,7 @@ void main() {
   });
 
   test('a heading or paragraph ends a subtree', () {
-    final document = TyLogDocument.parse(
+    final document = AnthorumDocument.parse(
       '- root\n  - child\n\n= Heading\n\nparagraph',
     );
     final lines = outlineOf(document);
@@ -63,7 +63,7 @@ void main() {
   test(
     'nested folds union their descendant ranges and preserve the last line',
     () {
-      final document = TyLogDocument.parse(_source);
+      final document = AnthorumDocument.parse(_source);
       final lines = outlineOf(document);
       final hidden = hiddenRanges(document, {lines[0].start, lines[1].start});
 
@@ -74,7 +74,7 @@ void main() {
   );
 
   test('fold keys are scoped and occurrence-stable', () {
-    final document = TyLogDocument.parse(
+    final document = AnthorumDocument.parse(
       '- same\n  - child\n\n- same\n  - child',
     );
     final lines = outlineOf(document);
@@ -100,7 +100,7 @@ void main() {
       () => FoldStore.open(File('${dir.path}/folds.json')),
     ))!;
     FoldStore.instance = store;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -111,7 +111,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(source: _source, foldScope: 'daily.typ'),
+          body: AnthorumReadView(source: _source, foldScope: 'daily.typ'),
         ),
       ),
     );
@@ -149,7 +149,7 @@ void main() {
     FoldStore.instance = await tester.runAsync(
       () => FoldStore.open(File('${dir!.path}/folds.json')),
     );
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -160,7 +160,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -200,13 +200,13 @@ void main() {
       addTearDown(() => deleteTempDir(dir));
       final file = File('${dir.path}/folds.json');
       final first = await FoldStore.open(file);
-      final document = TyLogDocument.parse(_source);
+      final document = AnthorumDocument.parse(_source);
       final lines = outlineOf(document);
       final key = foldKeyFor('daily.typ', lines.first, lines);
       await first.toggle(key);
       final reopened = await FoldStore.open(file);
       FoldStore.instance = reopened;
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: _source,
         onSourceChanged: (_) {},
         onError: (_) {},
@@ -224,7 +224,7 @@ void main() {
   testWidgets('no store or scope leaves the rendered span text unchanged', (
     tester,
   ) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -234,7 +234,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -257,7 +257,7 @@ void main() {
     FoldStore.instance = (await tester.runAsync(
       () => FoldStore.open(File('${dir.path}/fold_state.json')),
     ))!;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '- root\n  - mid\n    - leaf\n- after',
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -268,7 +268,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -324,7 +324,7 @@ void main() {
       FoldStore.instance = (await tester.runAsync(
         () => FoldStore.open(File('${dir.path}/fold_state.json')),
       ))!;
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: source,
         onSourceChanged: (_) {},
         onError: (_) {},
@@ -335,7 +335,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
             ),
@@ -362,11 +362,11 @@ void main() {
   }
 
   test('outline is not reused across documents with the same visible text', () {
-    final nested = TyLogDocument.parse(
+    final nested = AnthorumDocument.parse(
       '- root\n  - #tylog.task(id: "t1", text: "x", status: "todo", priority: "normal")',
     );
     expect(outlineOf(nested).first.isFoldable, isTrue);
-    final flat = TyLogDocument.parse(
+    final flat = AnthorumDocument.parse(
       '- root\n- #tylog.task(id: "t1", text: "x", status: "todo", priority: "normal")',
     );
     expect(flat.visibleText, nested.visibleText);
@@ -384,7 +384,7 @@ void main() {
       () => FoldStore.open(File('${dir.path}/fold_state.json')),
     ))!;
     const source = '- root\n  - a\n  - b\n- after';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -408,7 +408,7 @@ void main() {
     final source = [
       for (var i = 0; i < 2000; i++) ...['- item $i', '  - child $i'],
     ].join('\n');
-    final doc = TyLogDocument.parse(source);
+    final doc = AnthorumDocument.parse(source);
     final lines = outlineOf(doc);
     final parents = {
       for (final line in lines)
@@ -421,7 +421,7 @@ void main() {
   });
 
   test('search reveal keeps offsets after a folded subtree', () {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (_) {},

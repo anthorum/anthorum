@@ -350,10 +350,10 @@ extension _SyncFlow on _HomeScreenState {
           XFile.fromData(
             Uint8List.fromList(utf8.encode(text)),
             mimeType: 'text/plain',
-            name: 'tylog-diagnostics.txt',
+            name: 'anthorum-diagnostics.txt',
           ),
         ],
-        fileNameOverrides: const ['tylog-diagnostics.txt'],
+        fileNameOverrides: const ['anthorum-diagnostics.txt'],
         subject: 'Anthorum diagnostics',
         sharePositionOrigin: box == null
             ? null

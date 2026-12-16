@@ -47,7 +47,7 @@ jobs:
         with:
           path: packages/typst_flutter/.typst_flutter_prebuilt
           key: prebuilt-macos-${{ hashFiles('packages/typst_flutter/pubspec.yaml', 'packages/typst_flutter/rust/**') }}
-      - run: TYLOG_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
+      - run: ANTHORUM_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
       - run: ./tool/assert_source_built.sh macos
       # Same two workarounds as the release apple job (see release.yml).
       - run: cp -R packages/typst_flutter/.typst_flutter_prebuilt "$GITHUB_WORKSPACE/../.typst_flutter_prebuilt"

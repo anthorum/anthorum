@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 import '../w48/typst_compile.dart';
 
@@ -12,7 +12,7 @@ void main() {
     tester,
   ) async {
     var saved = '';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'Before\n\n$_lab\n\nAfter',
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),
@@ -50,7 +50,7 @@ void main() {
     // Lines typed with Return stay one paragraph; the table used to go after
     // the whole paragraph, behind the unselected line.
     var saved = '';
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'Before\n\nname;qty\ndrill;2\nsaw;1',
       onSourceChanged: (value) => saved = value,
       onError: (error) => fail('$error'),

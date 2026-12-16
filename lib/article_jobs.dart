@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
 /// A shared web URL, preserving its exact spelling for the worker's job id.
 class SharedArticle {

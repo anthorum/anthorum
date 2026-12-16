@@ -1,12 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/pdf/pdf_extraction.dart';
-import 'package:tylog/pdf/pdf_reader_store.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/pdf/pdf_extraction.dart';
+import 'package:anthorum/pdf/pdf_reader_store.dart';
 
 void main() {
   test('persists stable source/version and chunks only once', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final first = await persistPdfReaderExtraction(
       database: database,
@@ -27,7 +27,7 @@ void main() {
   });
 
   test('rejects a changed projection under the same source version', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final first = await persistPdfReaderExtraction(
       database: database,
@@ -53,7 +53,7 @@ void main() {
   });
 
   test('changed bytes retain old version and selection offsets', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final old = await persistPdfReaderExtraction(
       database: database,
@@ -82,7 +82,7 @@ void main() {
   });
 
   test('rejects unsafe and invalid selections', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     expect(
       () => persistPdfReaderExtraction(
@@ -124,7 +124,7 @@ void main() {
   test(
     'reassigns an existing highlight without changing its identity',
     () async {
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       final extraction = await persistPdfReaderExtraction(
         database: database,

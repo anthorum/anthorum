@@ -11,11 +11,11 @@ mkdir -p "$DEST"
 for module in $MODULES; do python3 -m py_compile "$SRC/$module.py"; done   # never install code that does not parse
 for module in $MODULES; do cp "$SRC/$module.py" "$DEST/$module.py"; done
 for job in transcribe enrich; do
-  plist="$HOME/Library/LaunchAgents/org.tylog.$job.plist"
+  plist="$HOME/Library/LaunchAgents/org.anthorum.$job.plist"
   [ -f "$plist" ] || continue
   sed -i '' "s#<string>[^<]*/${job}_worker.py</string>#<string>$DEST/${job}_worker.py</string>#" "$plist"
-  launchctl bootout "gui/$UID/org.tylog.$job" 2>/dev/null || true
-  while launchctl print "gui/$UID/org.tylog.$job" >/dev/null 2>&1; do sleep 1; done
+  launchctl bootout "gui/$UID/org.anthorum.$job" 2>/dev/null || true
+  while launchctl print "gui/$UID/org.anthorum.$job" >/dev/null 2>&1; do sleep 1; done
   launchctl bootstrap "gui/$UID" "$plist"
 done
 echo "installed to $DEST: $(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo '?')"

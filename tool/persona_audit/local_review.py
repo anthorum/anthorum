@@ -10,10 +10,10 @@ hierarchy/<name>.json from tool/app_audit/crawl.py. Each screen goes in as text:
 labelled or tappable element with its size and place in dp, plus the screenshot. The
 default model, Qwen 4 35B-A3B, reads images (7/7 easy, 4.89/5 hard vision set at the 1-bit
 quant, tool/championship/2026-12-11-qwen4-vision-speed.md on the Studio); --text-only (or
-TYLOG_LLM_VISION=0) sends the element list alone, for a text model.
+ANTHORUM_LLM_VISION=0) sends the element list alone, for a text model.
 
-Server: TYLOG_LLM_URL (default http://localhost:8888/v1), model TYLOG_LLM_MODEL (default
-unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S if the server lists it, else any Qwen 4, else its first model), key TYLOG_LLM_KEY, else TYLOG_KEY_STUDIO, ~/.unsloth_key,
+Server: ANTHORUM_LLM_URL (default http://localhost:8888/v1), model ANTHORUM_LLM_MODEL (default
+unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S if the server lists it, else any Qwen 4, else its first model), key ANTHORUM_LLM_KEY, else ANTHORUM_KEY_STUDIO, ~/.unsloth_key,
 ~/.tylog/keys.json {"studio": ...}. DP_SCALE: pixels per dp (P30: 3).
 Writes <run-dir>/findings-<lens or persona-id>.json for tool/app_audit/merge.py. A screen whose
 reply was cut off or unreadable is named on stderr and makes the exit code 1.
@@ -29,7 +29,7 @@ SCHEMA = ('{"criterion": "<ID from the lens file>", "screen": "<name>", "severit
 
 
 def key():
-    for env in ("TYLOG_LLM_KEY", "TYLOG_KEY_STUDIO"):
+    for env in ("ANTHORUM_LLM_KEY", "ANTHORUM_KEY_STUDIO"):
         if os.environ.get(env):
             return os.environ[env]
     home = Path.home()
@@ -81,11 +81,11 @@ def json_array(text: str):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    vision = "--text-only" not in sys.argv and os.environ.get("TYLOG_LLM_VISION") != "0"
+    vision = "--text-only" not in sys.argv and os.environ.get("ANTHORUM_LLM_VISION") != "0"
     run, lens = Path(args[0]), args[1]
     persona = args[2] if len(args) > 2 else None
-    base = os.environ.get("TYLOG_LLM_URL", "http://localhost:8888/v1").rstrip("/")
-    model = os.environ.get("TYLOG_LLM_MODEL")
+    base = os.environ.get("ANTHORUM_LLM_URL", "http://localhost:8888/v1").rstrip("/")
+    model = os.environ.get("ANTHORUM_LLM_MODEL")
     if not model:
         listed = [m["id"] for m in call(f"{base}/models", None, 60)["data"]]
         qwen4 = [m for m in listed if "qwen4" in m.lower()]

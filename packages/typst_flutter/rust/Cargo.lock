@@ -5523,7 +5523,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "tylog_import_core"
+name = "anthorum_import_core"
 version = "0.1.0"
 dependencies = [
  "comrak",
@@ -5894,7 +5894,7 @@ dependencies = [
  "time",
  "tokenizers",
  "tokio",
- "tylog_import_core",
+ "anthorum_import_core",
  "typst",
  "typst-eval",
  "typst-layout",

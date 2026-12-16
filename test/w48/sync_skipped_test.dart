@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/widgets/sync_dashboard.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/widgets/sync_dashboard.dart';
 
 SyncDashboardData _data(List<String> skippedPaths) => SyncDashboardData(
   storageName: 'TyLog',

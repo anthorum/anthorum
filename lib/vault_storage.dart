@@ -6,9 +6,9 @@ import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/services.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
-export 'package:tylog_core/storage.dart'
+export 'package:anthorum_core/storage.dart'
     show
         LocalVaultStorage,
         CompositeVaultStorage,

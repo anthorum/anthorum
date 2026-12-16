@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/graph.dart';
+import 'package:anthorum/graph.dart';
 
 double _dist(Float64List p, int i, int j) {
   final dx = p[2 * i] - p[2 * j];

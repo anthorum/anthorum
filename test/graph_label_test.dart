@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/graph_label.dart';
+import 'package:anthorum/widgets/graph_label.dart';
 
 void main() {
   group('prettyGraphLabel', () {

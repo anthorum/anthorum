@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/table.dart' show ColumnType;
-import 'package:tylog_core/tylog_core.dart' show AddFieldStatus;
+import 'package:anthorum_core/table.dart' show ColumnType;
+import 'package:anthorum_core/anthorum_core.dart' show AddFieldStatus;
 
 import '../widgets/constants.dart';
 import '../widgets/ds/field_type_icons.dart';

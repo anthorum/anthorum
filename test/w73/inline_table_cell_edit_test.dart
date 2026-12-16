@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 const _source = '#table(columns: 2, [*Name*], [*Qty*], [apples], [3])';
 
-Future<void> _pump(WidgetTester tester, TyLogEditingController controller) =>
+Future<void> _pump(WidgetTester tester, AnthorumEditingController controller) =>
     tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -20,7 +20,7 @@ void main() {
       final opened = <String>[];
       final cells = <(int, int)>[];
       final controller =
-          TyLogEditingController(
+          AnthorumEditingController(
               source: _source,
               onSourceChanged: (_) {},
               onError: (_) {},
@@ -48,7 +48,7 @@ void main() {
   );
 
   testWidgets('no lock icon when inline editing is off', (tester) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -60,7 +60,7 @@ void main() {
   });
 
   testWidgets('a link cell shows its text, not the markup', (tester) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '#table(columns: 2, [#tylog.ref-note("obs-1")[HLSL]], [3])',
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -78,7 +78,7 @@ void main() {
   });
 
   test('the caret is reported on a table only when it touches it', () {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'before\n\n$_source\n\nafter',
       onSourceChanged: (_) {},
       onError: (_) {},

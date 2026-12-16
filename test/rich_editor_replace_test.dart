@@ -2,7 +2,7 @@ import 'dart:math';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 const _header = '#show: tylog.note.with(id: "r", title: "R")\n';
 
@@ -11,13 +11,13 @@ void main() {
     test(
       'cross paragraph replacement preserves untouched styles $replacement',
       () {
-        final doc = TyLogDocument.parse('= *keep* remove\n\nremove _tail_');
+        final doc = AnthorumDocument.parse('= *keep* remove\n\nremove _tail_');
         final before = doc.visibleText;
         final start = before.indexOf('remove');
         final end = before.lastIndexOf('remove') + 6;
         doc.replace(start, end, replacement);
         expect(doc.visibleText, before.replaceRange(start, end, replacement));
-        expect(doc.blocks.first.style, TyLogBlockStyle.heading);
+        expect(doc.blocks.first.style, AnthorumBlockStyle.heading);
         expect(doc.blocks.first.parts.first.style.bold, isTrue);
         expect(doc.blocks.last.parts.last.style.italic, isTrue);
         final out = doc.toSource();
@@ -38,13 +38,13 @@ void main() {
   }
 
   test('cross paragraph splice uses visible gaps for styled fragments', () {
-    final doc = TyLogDocument.parse('- *keep* remove\n\n\nremove _tail_');
+    final doc = AnthorumDocument.parse('- *keep* remove\n\n\nremove _tail_');
     final before = doc.visibleText;
     final start = before.indexOf('remove');
     final end = before.lastIndexOf('remove') + 6;
     doc.replace(start, end, 'X\n\nY');
     expect(doc.visibleText, before.replaceRange(start, end, 'X\n\nY'));
-    expect(doc.blocks.first.style, TyLogBlockStyle.bulletList);
+    expect(doc.blocks.first.style, AnthorumBlockStyle.bulletList);
     expect(doc.blocks.first.parts.last.style.bold, isFalse);
     expect(doc.blocks.last.parts.last.style.italic, isTrue);
     final dir = Directory('.dart_tool/cross_gap_test')
@@ -69,7 +69,7 @@ void main() {
       '- item\n- ```sh\n  echo hi\n  ```\n- next',
       'a ```py\nx = 1\n``` b',
     ]) {
-      final document = TyLogDocument.parse('$_header$body');
+      final document = AnthorumDocument.parse('$_header$body');
       final at = document.visibleText.indexOf(
         body.startsWith('-') ? 'item' : 'a',
       );
@@ -89,7 +89,7 @@ void main() {
     // trailing text keeps this one editable.
     // Backspace at a code block's start removed the hidden newline; Typst then
     // read `Ты` of ```Ты работаешь… as the language and the PDF dropped it.
-    final document = TyLogDocument.parse(
+    final document = AnthorumDocument.parse(
       '$_headerруками:\n\n```\nТы работаешь в проекте.\nВторая.\n``` и всё.',
     );
     final at = document.visibleText.indexOf('Ты');
@@ -97,13 +97,13 @@ void main() {
     final out = document.toSource();
     expect(out, contains('```\nТы работаешь в проекте.\nВторая.\n```'));
     // A real language tag stays one.
-    final py = TyLogDocument.parse('${_header}a\n\n```py\nx = 1\n```');
+    final py = AnthorumDocument.parse('${_header}a\n\n```py\nx = 1\n```');
     py.replace(0, 0, 'Z');
     expect(py.toSource(), contains('```py\nx = 1\n```'));
   });
 
   test('typing at a style boundary inherits the style before it', () {
-    final doc = TyLogDocument.parse('$_header*bold*plain');
+    final doc = AnthorumDocument.parse('$_header*bold*plain');
     doc.replace(4, 4, 'X');
     expect(doc.visibleText, 'boldXplain');
     final parts = doc.blocks.single.parts;
@@ -113,7 +113,7 @@ void main() {
   });
 
   test('typing into an empty paragraph', () {
-    final doc = TyLogDocument.parse('${_header}a\n\n');
+    final doc = AnthorumDocument.parse('${_header}a\n\n');
     final at = doc.visibleText.length;
     doc.replace(at, at, 'hi');
     expect(doc.visibleText, endsWith('hi'));
@@ -121,7 +121,7 @@ void main() {
 
   test('random edits in a formatted block splice exactly and round-trip', () {
     final random = Random(5);
-    final doc = TyLogDocument.parse(
+    final doc = AnthorumDocument.parse(
       '${_header}start *bold* mid _it_ `code` end ${'word ' * 40}tail',
     );
     var expected = doc.visibleText;
@@ -133,7 +133,7 @@ void main() {
       expected = expected.replaceRange(a, b, insert);
       expect(doc.visibleText, expected, reason: 'edit $i');
       expect(
-        TyLogDocument.parse(doc.toSource()).visibleText,
+        AnthorumDocument.parse(doc.toSource()).visibleText,
         expected,
         reason: 'round-trip $i',
       );

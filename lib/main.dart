@@ -53,8 +53,8 @@ void main([List<String> arguments = const []]) {
     ),
   );
   // P12k bounded editing window: off by default until the on-device keyboard
-  // check passes; `--dart-define=TYLOG_EDITOR_WINDOW=true` turns it on.
-  debugEnableEditorWindow = const bool.fromEnvironment('TYLOG_EDITOR_WINDOW');
+  // check passes; `--dart-define=ANTHORUM_EDITOR_WINDOW=true` turns it on.
+  debugEnableEditorWindow = const bool.fromEnvironment('ANTHORUM_EDITOR_WINDOW');
   // ponytail: loaded off the startup path; a picture built before it lands
   // shows unfolded until its note is opened again.
   unawaited(
@@ -68,5 +68,5 @@ void main([List<String> arguments = const []]) {
       onError: (_) {},
     ),
   );
-  runApp(const TyLogApp());
+  runApp(const AnthorumApp());
 }

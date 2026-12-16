@@ -5,11 +5,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/share_spaces.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/ds/app_sheet.dart';
-import 'package:tylog/widgets/share_sheets.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/share_spaces.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/widgets/share_sheets.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -42,7 +42,7 @@ Future<BuildContext> _blank(WidgetTester tester, Brightness brightness) async {
   late BuildContext page;
   await tester.pumpWidget(
     MaterialApp(
-      theme: tyLogTheme(brightness),
+      theme: anthorumTheme(brightness),
       home: Builder(
         builder: (context) {
           page = context;

@@ -441,7 +441,7 @@ extension _WebDavClient on NextcloudSync {
       if (source != null) {
         // Stream to a stable snapshot: edits during chunking cannot mix versions.
         final directory = await Directory.systemTemp.createTemp(
-          'tylog-upload-',
+          'anthorum-upload-',
         );
         final snapshot = File('${directory.path}/snapshot');
         try {
@@ -777,7 +777,7 @@ extension _WebDavClient on NextcloudSync {
           HttpHeaders.authorizationHeader,
           'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
         );
-        request.headers.set(HttpHeaders.userAgentHeader, 'TyLog WebDAV sync');
+        request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum WebDAV sync');
         return request;
       } on SocketException {
         if (attempt >= NextcloudSync.connectionRetryDelays.length) rethrow;

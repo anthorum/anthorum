@@ -5,7 +5,7 @@ import 'package:typst_flutter/typst_flutter.dart';
 
 import 'vault_storage.dart';
 
-export 'package:tylog_core/report.dart'
+export 'package:anthorum_core/report.dart'
     show
         ReportFilter,
         generateReportSource,

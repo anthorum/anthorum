@@ -5,7 +5,7 @@ act on (the *.typ files under V/screenshots, V/notes, V/daily). Changes nothing.
 Prints, per source, how many items are still new (undecided), how many were
 decided, the ignore rate among old items, and the median latency to a decision.
 
-The attention mapping here mirrors packages/tylog_core/lib/src/attention.dart so
+The attention mapping here mirrors packages/anthorum_core/lib/src/attention.dart so
 "new" means the same thing in the report as in the app.
 """
 

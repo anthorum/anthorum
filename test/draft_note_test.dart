@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show TextSelection;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/thesis/draft_notes.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/thesis/draft_notes.dart';
 
 import 'fixtures/typst_project.dart';
 

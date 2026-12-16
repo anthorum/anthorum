@@ -76,7 +76,7 @@ enum VaultLookup {
                 if relative.hasPrefix(rootPath + "/") {
                     relative = String(relative.dropFirst(rootPath.count + 1))
                 }
-                // "_system/index/" is TylogVaultPaths.indexDonors: per-device index
+                // "_system/index/" is AnthorumVaultPaths.indexDonors: per-device index
                 // caches, megabytes each, never a compile input.
                 if relative.hasPrefix("_index/") || relative.hasPrefix("_system/index/")
                     || relative.hasPrefix(".tylog/") || relative.hasSuffix(".tmp")

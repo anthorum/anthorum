@@ -58,7 +58,7 @@ for r in rows:
     # earlier row (W56.35b named a file that was not there).
     for path in re.findall(r'(?<![\w/.])(test/[\w/.-]+\.dart)', r['gate']):
         made = any(path == f or f.endswith('/' + path) for q in rows[: rows.index(r) + 1] for f in q['files'].split(','))
-        if not (made or os.path.exists(path) or os.path.exists('packages/tylog_core/' + path)):
+        if not (made or os.path.exists(path) or os.path.exists('packages/anthorum_core/' + path)):
             problems.append(f'{tid}: the gate names {path}, which does not exist')
     seen.add(tid)
 

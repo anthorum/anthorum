@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/calendar_feeds.dart';
-import 'package:tylog/models.dart';
+import 'package:anthorum/calendar_feeds.dart';
+import 'package:anthorum/models.dart';
 
 NoteRef _event(String? date, Map<String, Object?> properties) => NoteRef(
   id: 'e',

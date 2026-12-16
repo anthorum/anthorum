@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/android_updater.dart';
-import 'package:tylog/desktop_updater.dart';
+import 'package:anthorum/android_updater.dart';
+import 'package:anthorum/desktop_updater.dart';
 
 void main() {
   group('updateCheckDue', () {

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/entity_relationships.dart';
-import 'package:tylog/widgets/entity_tree.dart';
-import 'package:tylog/widgets/work_surface.dart';
-import 'package:tylog_core/models.dart';
+import 'package:anthorum/widgets/entity_relationships.dart';
+import 'package:anthorum/widgets/entity_tree.dart';
+import 'package:anthorum/widgets/work_surface.dart';
+import 'package:anthorum_core/models.dart';
 
 NoteRef _note(String id, String kind, {List<String> partOf = const []}) =>
     NoteRef(

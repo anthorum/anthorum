@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/audio/audio_peaks.dart';
+import 'package:anthorum/audio/audio_peaks.dart';
 
 void main() {
   group('bucketPeaks', () {

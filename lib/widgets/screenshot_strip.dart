@@ -5,8 +5,8 @@ import 'constants.dart';
 import '../models.dart';
 import '../github/github_outbox.dart';
 import '../controlled_editor.dart' show localTime;
-export 'package:tylog_core/enrich.dart' show appendAboveAutoBlock;
-import 'package:tylog_core/tylog_core.dart' show attentionOf;
+export 'package:anthorum_core/enrich.dart' show appendAboveAutoBlock;
+import 'package:anthorum_core/anthorum_core.dart' show attentionOf;
 import 'ds/app_sheet.dart';
 
 List<NoteRef> githubConflictNotes(Iterable<GitHubOutboxEntry> entries) => [

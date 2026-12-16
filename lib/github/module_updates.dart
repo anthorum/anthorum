@@ -1,5 +1,5 @@
 import 'package:pub_semver/pub_semver.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../module_pack_io.dart';
 import 'github_client.dart';

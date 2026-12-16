@@ -1,6 +1,6 @@
 # mama / read_article: open the saved article and make the text bigger.
-# Expected to FAIL while Articles belongs to Research and mama has only Family tree on:
-# that failure is the finding (her son saves articles for her).
+# With only Family tree on there is no Articles tab: articles list under Notes
+# (PR 189, persona night N-002), so she opens it straight from the list.
 appId: org.anthorum.app.profiletest
 name: mama_03_read_article
 tags: [persona, mama]
@@ -10,7 +10,6 @@ tags: [persona, mama]
     timeout: 20000
 - tapOn: "(?s)Library.*Tab 3 of [0-9]"
 - takeScreenshot: mama_03_library
-- tapOn: "(?s)Articles.*Tab [0-9] of [0-9]"
 - tapOn: "(?s).*Winter garden tips.*"
 - takeScreenshot: mama_03_article
 - assertVisible: "(?s).*(Increase font size|Text size|Reading settings).*"

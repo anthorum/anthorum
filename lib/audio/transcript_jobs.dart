@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
 /// Queue for a local transcription worker. Same shape as article jobs
 /// (`lib/article_jobs.dart`): one JSON file per audio file under the synced

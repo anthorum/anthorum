@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:tylog/ai/ai_settings.dart';
-import 'package:tylog/ai/api_keys.dart';
-import 'package:tylog/ai/provider_presets.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/ai/ai_settings.dart';
+import 'package:anthorum/ai/api_keys.dart';
+import 'package:anthorum/ai/provider_presets.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -159,7 +159,7 @@ void main() {
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    dir = await Directory.systemTemp.createTemp('tylog_ai_');
+    dir = await Directory.systemTemp.createTemp('anthorum_ai_');
     storage = LocalVaultStorage(dir);
     addTearDown(() => deleteTempDir(dir));
   });

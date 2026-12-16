@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum_core/scanner.dart';
 import 'app_icons.dart';
 import '../models.dart';
-import 'package:tylog_core/tylog_core.dart' show parseDateWords;
+import 'package:anthorum_core/anthorum_core.dart' show parseDateWords;
 import '../controlled_editor.dart' show localTime;
 import 'date_format.dart';
 import 'constants.dart';

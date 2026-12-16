@@ -461,7 +461,7 @@ def _server_chat(settings, connection, *, max_tokens=3000, thinking=False, secon
     task = settings.get("tasks", {}).get("translate", {})
     base, key = connection_credentials(connection)
     if not base:
-        raise ValueError("Set TYLOG_LLM_URL or configure provider studio in ~/.pi/agent/models.json")
+        raise ValueError("Set ANTHORUM_LLM_URL or configure provider studio in ~/.pi/agent/models.json")
 
     def request(route, payload=None):
         headers = {"Content-Type": "application/json"}
@@ -473,9 +473,9 @@ def _server_chat(settings, connection, *, max_tokens=3000, thinking=False, secon
         with deadline(seconds), urlopen(request, timeout=900 if route.endswith("/load") else 300) as response:
             return json.load(response)
 
-    model = os.environ.get("TYLOG_LLM_MODEL") or task.get("model")
+    model = os.environ.get("ANTHORUM_LLM_MODEL") or task.get("model")
     if not model:
-        model = ensure_model(base, key, os.environ.get("TYLOG_LLM_PREFER") or
+        model = ensure_model(base, key, os.environ.get("ANTHORUM_LLM_PREFER") or
                              ("ollama/ornith-1.5:9b" if task.get("quality") == "fast"
                               else "ollama/ornith-1.5:35b"),
                              request)
@@ -814,10 +814,10 @@ def connection_credentials(connection=None):
     provider = providers.get(provider_id, {}) if isinstance(providers, dict) else {}
     provider = provider if isinstance(provider, dict) else {}
     base = connection["url"] if connection else (
-        os.environ.get("TYLOG_LLM_URL") or provider.get("baseUrl"))
-    key = os.environ.get("TYLOG_LLM_KEY")
+        os.environ.get("ANTHORUM_LLM_URL") or provider.get("baseUrl"))
+    key = os.environ.get("ANTHORUM_LLM_KEY")
     if connection and not key:
-        env_name = "TYLOG_KEY_" + re.sub(r"[^A-Z0-9]", "_", provider_id.upper())
+        env_name = "ANTHORUM_KEY_" + re.sub(r"[^A-Z0-9]", "_", provider_id.upper())
         key = os.environ.get(env_name)
         if not key:
             local_key = _read_json(KEYS_PATH).get(provider_id)

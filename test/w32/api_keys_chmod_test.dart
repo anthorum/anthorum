@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/ai/api_keys.dart';
+import 'package:anthorum/ai/api_keys.dart';
 import '../support/temp_dir.dart';
 
 void main() {

@@ -12,10 +12,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/database_controller.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/database_controller.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum_core/table.dart';
 
 class _People implements TableSource {
   static const _first = ['Mara', 'Teo', 'Ines', 'Jun', 'Lena', 'Omar', 'Priya'];
@@ -119,7 +119,7 @@ void main() {
           key: shot,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: tyLogTheme(
+            theme: anthorumTheme(
               brightness,
             ).copyWith(platform: TargetPlatform.macOS),
             home: Scaffold(

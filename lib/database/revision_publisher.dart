@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'note_persistence.dart';
-import 'tylog_database.dart';
+import 'anthorum_database.dart';
 
 typedef RevisionFileUpload =
     Future<void> Function(String path, List<int> bytes);
@@ -17,7 +17,7 @@ typedef RevisionEnvelope = ({
 class RevisionPublisher {
   const RevisionPublisher(this.database);
 
-  final TyLogDatabase database;
+  final AnthorumDatabase database;
 
   static RevisionEnvelope decodeEnvelope(List<int> bytes) {
     final json = (jsonDecode(utf8.decode(bytes)) as Map)

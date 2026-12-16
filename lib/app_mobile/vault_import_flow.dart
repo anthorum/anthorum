@@ -161,7 +161,7 @@ String vaultImportReportTitle(bool complete) =>
 
 Future<({String id, int createdAtMs, String? parentRevisionId})>
 legacyImportTargetIdentity({
-  required TyLogDatabase database,
+  required AnthorumDatabase database,
   required String path,
   required String current,
   required int now,

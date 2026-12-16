@@ -85,6 +85,6 @@ journalctl --user -u amadora-news -n 50
 systemctl --user restart amadora-news
 ```
 
-`tylog-upload.timer` copies the bot's records to Nextcloud every 5 minutes. These lines in the bot's `.env` connect it to Anthorum: `TYLOG_MCP_CMD` (writes the records), `TYLOG_CHANNELS=1` (sends the channels) and `TYLOG_OUTBOX_REMOTE` (the Nextcloud folder with your decisions).
+`tylog-upload.timer` copies the bot's records to Nextcloud every 5 minutes. These lines in the bot's `.env` connect it to Anthorum: `ANTHORUM_MCP_CMD` (writes the records), `ANTHORUM_CHANNELS=1` (sends the channels) and `ANTHORUM_OUTBOX_REMOTE` (the Nextcloud folder with your decisions).
 
 The file format is in the [News desk contract](modules/workers/news-desk.md).

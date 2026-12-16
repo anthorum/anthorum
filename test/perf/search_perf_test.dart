@@ -1,5 +1,5 @@
 /// Search hot-path timings at real-vault scale. Run with
-/// `TYLOG_PERF=1 flutter test test/perf/search_perf_test.dart`.
+/// `ANTHORUM_PERF=1 flutter test test/perf/search_perf_test.dart`.
 library;
 
 import 'dart:io';
@@ -7,9 +7,9 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/retrieval/vector_index.dart';
-import 'package:tylog/widgets/entity_tree.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/retrieval/vector_index.dart';
+import 'package:anthorum/widgets/entity_tree.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 int _ms(void Function() body, {int runs = 5}) {
   body();
@@ -20,9 +20,9 @@ int _ms(void Function() body, {int runs = 5}) {
   return sw.elapsedMicroseconds ~/ runs ~/ 1000;
 }
 
-final _skip = Platform.environment.containsKey('TYLOG_PERF')
+final _skip = Platform.environment.containsKey('ANTHORUM_PERF')
     ? false
-    : 'set TYLOG_PERF=1 to run';
+    : 'set ANTHORUM_PERF=1 to run';
 
 void main() {
   final rnd = Random(1);

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor/block_palette.dart';
-import 'package:tylog/widgets/ds/ds.dart';
+import 'package:anthorum/rich_editor/block_palette.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
 
 const _approved = [
   ('divider', BlockSection.structure, 'Divider', 'a thin rule'),
@@ -21,7 +21,7 @@ const _approved = [
 Future<void> _open(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: tyLogTheme(Brightness.light),
+      theme: anthorumTheme(Brightness.light),
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
@@ -90,7 +90,7 @@ void main() {
       String? result;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
+          theme: anthorumTheme(Brightness.light),
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(

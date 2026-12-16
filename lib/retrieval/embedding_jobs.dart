@@ -1,4 +1,4 @@
-import '../database/tylog_database.dart';
+import '../database/anthorum_database.dart';
 
 typedef ChunkEmbedder = Future<List<int>> Function(String text);
 
@@ -17,7 +17,7 @@ class EmbeddingBatchResult {
 /// Processes a bounded page of pending chunks. A failed item stays pending so
 /// the next invocation (or a fresh process) can retry it safely.
 Future<EmbeddingBatchResult> runEmbeddingBatch({
-  required TyLogDatabase database,
+  required AnthorumDatabase database,
   required String model,
   required ChunkEmbedder embed,
   int limit = 32,

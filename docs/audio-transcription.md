@@ -163,13 +163,13 @@ The CLI has no model override unless `--model` is supplied.
 
 Translation uses the URL of the connection whose `id` matches
 `tasks.translate.connection`; an unknown selected connection fails the job.
-For a selected connection, its URL takes precedence over `TYLOG_LLM_URL`.
+For a selected connection, its URL takes precedence over `ANTHORUM_LLM_URL`.
 For a selected connection with id `X`, the first non-empty key wins:
 
-1. Environment variable `TYLOG_LLM_KEY`.
-2. Environment variable `TYLOG_KEY_<X>`, with the id uppercased and each
+1. Environment variable `ANTHORUM_LLM_KEY`.
+2. Environment variable `ANTHORUM_KEY_<X>`, with the id uppercased and each
    non-alphanumeric character replaced by `_` (e.g. `my-server` becomes
-   `TYLOG_KEY_MY_SERVER`).
+   `ANTHORUM_KEY_MY_SERVER`).
 3. The matching id in local `~/.tylog/keys.json`, a JSON object such as
    `{"my-server": "your-api-key"}`. Missing or corrupt files are ignored.
 4. `providers.<connection id>.apiKey` in `~/.pi/agent/models.json`.
@@ -178,12 +178,12 @@ Translation and heartbeat probes use the same key lookup. Keys are never
 logged or written to jobs, heartbeat, or worker state. Tests can override the
 worker's module-level `KEYS_PATH`. Keys in `ai.json` are not used.
 Without a selected connection, the existing
-`TYLOG_LLM_URL` / `providers.studio.baseUrl` fallback applies.
+`ANTHORUM_LLM_URL` / `providers.studio.baseUrl` fallback applies.
 
-Translation model precedence is `TYLOG_LLM_MODEL`, then
+Translation model precedence is `ANTHORUM_LLM_MODEL`, then
 `tasks.translate.model` (both used directly), then automatic selection with
 the quality profile as the preferred ID: `fast: ollama/ornith-1.5:9b`,
-`balanced` and `best: ollama/ornith-1.5:35b`. `TYLOG_LLM_PREFER` overrides
+`balanced` and `best: ollama/ornith-1.5:35b`. `ANTHORUM_LLM_PREFER` overrides
 that profile. Missing or unknown quality defaults to the 35b preference.
 Automatic selection/loading follows the rules below; without `ai.json`,
 translation retains its existing environment and Studio behavior.
@@ -338,10 +338,10 @@ library; no extra translation dependency is needed:
 
 | Environment variable | Meaning |
 | --- | --- |
-| `TYLOG_LLM_URL` | API base URL, including its API prefix, e.g. `http://localhost:1234/v1`. |
-| `TYLOG_LLM_KEY` | API key sent as a Bearer token. |
-| `TYLOG_LLM_MODEL` | Explicit chat model ID, used exactly as supplied; overrides automatic selection. |
-| `TYLOG_LLM_PREFER` | Preferred chat model ID during automatic selection; overrides the settings profile, otherwise defaults to `ollama/ornith-1.5:35b`. |
+| `ANTHORUM_LLM_URL` | API base URL, including its API prefix, e.g. `http://localhost:1234/v1`. |
+| `ANTHORUM_LLM_KEY` | API key sent as a Bearer token. |
+| `ANTHORUM_LLM_MODEL` | Explicit chat model ID, used exactly as supplied; overrides automatic selection. |
+| `ANTHORUM_LLM_PREFER` | Preferred chat model ID during automatic selection; overrides the settings profile, otherwise defaults to `ollama/ornith-1.5:35b`. |
 
 Automatic selection first uses a loaded model whose ID exactly matches the
 preferred ID, then a loaded model whose ID contains `ornith` (case-insensitive).
@@ -407,7 +407,7 @@ Run the worker tests with `uv run --with pytest --with faster-whisper
 Clustering tests inject embeddings and never download a model; they skip when
 scikit-learn is absent.
 
-A launchd agent (`~/Library/LaunchAgents/org.tylog.transcribe.plist`, every
+A launchd agent (`~/Library/LaunchAgents/org.anthorum.transcribe.plist`, every
 60 s) runs this; its log is `/tmp/tylog-transcribe.log`.
 
 The launchd jobs run the copy in `~/.tylog/worker/`, not the repository: run `tool/install_worker.sh` after

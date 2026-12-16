@@ -1,5 +1,5 @@
 #!/bin/bash
-# TyLog steps for /session:end (called with pre|post by the session plugin).
+# Anthorum steps for /session:end (called with pre|post by the session plugin).
 set -u
 case "$1" in
   pre)

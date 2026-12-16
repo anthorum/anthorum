@@ -102,7 +102,7 @@ extension _WorkspaceSync on WorkspaceController {
   }
 
   Future<
-    ({TyLogDatabase? database, RevisionPublisher? publisher, List<String> ids})?
+    ({AnthorumDatabase? database, RevisionPublisher? publisher, List<String> ids})?
   >
   _materializeRevisions(Vault opened, int generation) async {
     final activeEntry = entry;
@@ -127,7 +127,7 @@ extension _WorkspaceSync on WorkspaceController {
   Future<Set<String>?> _ingestRevisions(
     Vault opened,
     int generation,
-    TyLogDatabase? revisionDatabase,
+    AnthorumDatabase? revisionDatabase,
   ) async {
     final revisionConflicts = <String>{};
     if (revisionDatabase != null) {

@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/tylog_assets.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/anthorum_assets.dart';
 import 'support/temp_dir.dart';
 
 final _png = base64Decode(
@@ -20,8 +20,8 @@ const _request = MagicRequest(
 const _old =
     '#tylog.attachment("/assets/x.png", kind: "image")[#image("/assets/x.png")]';
 
-TyLogEditingController _controller(String source, {VoidCallback? open}) {
-  final controller = TyLogEditingController(
+AnthorumEditingController _controller(String source, {VoidCallback? open}) {
+  final controller = AnthorumEditingController(
     source: source,
     onSourceChanged: (_) {},
     onError: (error) => fail('$error'),
@@ -34,12 +34,12 @@ TyLogEditingController _controller(String source, {VoidCallback? open}) {
 
 Future<void> _editor(
   WidgetTester tester,
-  TyLogEditingController controller,
+  AnthorumEditingController controller,
 ) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+        body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
       ),
     ),
   );
@@ -84,7 +84,7 @@ void main() {
           'начало $form конец',
           '$form\n\n',
         ]) {
-          final document = TyLogDocument.parse(source);
+          final document = AnthorumDocument.parse(source);
           expect(document.toSource(), source);
           expect(
             document.blocks
@@ -182,9 +182,9 @@ void main() {
     test(
       'written $align image compiles with the real Typst engine and tylog package',
       () async {
-        final dir = await Directory.systemTemp.createTemp('tylog_image_');
+        final dir = await Directory.systemTemp.createTemp('anthorum_image_');
         addTearDown(() => deleteTempDir(dir));
-        final assets = await TylogAssets.load();
+        final assets = await AnthorumAssets.load();
         for (final entry in assets.managedVaultFiles.entries) {
           final file = File('${dir.path}/${entry.key}');
           await file.parent.create(recursive: true);
@@ -327,7 +327,7 @@ void main() {
             home: Scaffold(
               body: SizedBox(
                 width: 400,
-                child: TyLogReadView(
+                child: AnthorumReadView(
                   source: imageAttachmentSource(
                     _path,
                     width: width,
@@ -516,7 +516,7 @@ void main() {
             home: Scaffold(
               body: SizedBox(
                 width: 400,
-                child: TyLogReadView(
+                child: AnthorumReadView(
                   source: source,
                   imageResolver: (_) async => tall,
                 ),

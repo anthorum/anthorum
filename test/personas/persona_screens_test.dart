@@ -12,12 +12,12 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/ds/app_tile.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/ds/app_tile.dart';
 
 import 'persona.dart';
 
@@ -60,7 +60,7 @@ Future<dynamic> _mount(WidgetTester tester, Persona p) async {
   }
   await tester.pumpWidget(
     MaterialApp(
-      theme: tyLogTheme(
+      theme: anthorumTheme(
         p.device.theme == 'dark' ? Brightness.dark : Brightness.light,
       ),
       home: const HomeScreen(startup: _emptyStartup),

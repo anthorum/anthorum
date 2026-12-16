@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/controlled_editor.dart' show MagicAction, MagicRequest;
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/controlled_editor.dart' show MagicAction, MagicRequest;
+import 'package:anthorum/rich_editor.dart';
 
 import 'typst_compile.dart';
 
@@ -11,7 +11,7 @@ void main() {
   ) async {
     final saved = <String>[];
     final errors = <Object>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '- milk\n- bread',
       onSourceChanged: saved.add,
       onError: errors.add,
@@ -22,7 +22,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );

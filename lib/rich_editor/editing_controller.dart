@@ -74,8 +74,8 @@ int? _richSyntaxErrorLine(String source) {
   return null;
 }
 
-class TyLogEditingController extends TextEditingController {
-  TyLogEditingController({
+class AnthorumEditingController extends TextEditingController {
+  AnthorumEditingController({
     required String source,
     required ValueChanged<String> onSourceChanged,
     required ValueChanged<Object> onError,
@@ -103,7 +103,7 @@ class TyLogEditingController extends TextEditingController {
          attachmentLabel,
        );
 
-  TyLogEditingController._(
+  AnthorumEditingController._(
     String source,
     this.onSourceChanged,
     this.onError,
@@ -116,7 +116,7 @@ class TyLogEditingController extends TextEditingController {
     this.beforeTaskDoing,
     this.foldScope,
     this.attachmentLabel,
-  ) : document = TyLogDocument.parse(source),
+  ) : document = AnthorumDocument.parse(source),
       _syntaxErrorLine = _richSyntaxErrorLine(source),
       super() {
     text = document.visibleText;
@@ -126,7 +126,7 @@ class TyLogEditingController extends TextEditingController {
 
   final Future<String> Function(String text)? nextTaskId;
   final Future<void> Function(String taskId)? beforeTaskDoing;
-  final Set<TyLogBlock> _pendingTasks = {};
+  final Set<AnthorumBlock> _pendingTasks = {};
   TextEditingValue Function(TextEditingValue)? _rebaseTaskIme;
 
   VoidCallback? onAutocompleteEnter;
@@ -159,7 +159,7 @@ class TyLogEditingController extends TextEditingController {
     notifyListeners();
   }
 
-  TyLogDocument document;
+  AnthorumDocument document;
   final ValueChanged<String> onSourceChanged;
   final ValueChanged<Object> onError;
   final ValueChanged<String> onProtectedTap;
@@ -208,7 +208,7 @@ class TyLogEditingController extends TextEditingController {
   bool _updating = false;
 
   /// Chip text of an atom; [attachmentLabel] may override attachment chips.
-  String _chipLabel(TyLogInline part) {
+  String _chipLabel(AnthorumInline part) {
     final source = part.source!;
     if (attachmentLabel != null && source.startsWith('#tylog.attachment(')) {
       final path = RegExp(r'"((?:\\.|[^"])*)"').firstMatch(source)?.group(1);
@@ -221,7 +221,7 @@ class TyLogEditingController extends TextEditingController {
   }
 
   int? _syntaxErrorLine;
-  TyLogInlineStyle _typingStyle = const TyLogInlineStyle();
+  AnthorumInlineStyle _typingStyle = const AnthorumInlineStyle();
 
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
@@ -252,7 +252,7 @@ class TyLogEditingController extends TextEditingController {
     _pendingTasks.clear();
     _rebaseTaskIme = null;
     searchReveal = null; // offsets belong to the previous note
-    document = TyLogDocument.parse(source);
+    document = AnthorumDocument.parse(source);
     _syntaxErrorLine = _richSyntaxErrorLine(source);
     value = TextEditingValue(
       text: document.visibleText,
@@ -343,7 +343,7 @@ class TyLogEditingController extends TextEditingController {
         final taskHit = document._blockAt(enterOffset, preferPrevious: true);
         final continueTask =
             taskHit != null &&
-            document.blocks[taskHit.index].style == TyLogBlockStyle.taskLine &&
+            document.blocks[taskHit.index].style == AnthorumBlockStyle.taskLine &&
             document.blocks[taskHit.index].visibleText.substring(2).isNotEmpty;
         final offset = document.insertNewline(enterOffset);
         final delinked = _autolinkEmailAt(enterOffset);
@@ -368,14 +368,14 @@ class TyLogEditingController extends TextEditingController {
         // rather than mangling the checkbox glyph.
         final hit = document._blockAt(change.start, preferPrevious: true);
         if (hit != null &&
-            document.blocks[hit.index].style == TyLogBlockStyle.taskLine &&
+            document.blocks[hit.index].style == AnthorumBlockStyle.taskLine &&
             change.start - hit.start >= 0 &&
             change.oldEnd - hit.start <= 2) {
           snapshotBefore();
           _rebaseTaskIme = null;
           final offset = document.setBlockStyle(
             hit.start + 2,
-            TyLogBlockStyle.paragraph,
+            AnthorumBlockStyle.paragraph,
           );
           _updating = true;
           value = TextEditingValue(
@@ -402,10 +402,10 @@ class TyLogEditingController extends TextEditingController {
           _lastValue.text.codeUnitAt(change.start) == 10) {
         final ranges = document._ranges;
         const mergeable = {
-          TyLogBlockStyle.paragraph,
-          TyLogBlockStyle.bulletList,
-          TyLogBlockStyle.numberedList,
-          TyLogBlockStyle.heading,
+          AnthorumBlockStyle.paragraph,
+          AnthorumBlockStyle.bulletList,
+          AnthorumBlockStyle.numberedList,
+          AnthorumBlockStyle.heading,
         };
         for (var i = 1; i < ranges.length; i++) {
           final gapStart = ranges[i - 1].end;
@@ -416,8 +416,8 @@ class TyLogEditingController extends TextEditingController {
             continue;
           }
           final prev = document.blocks[i - 1];
-          if (prev.style == TyLogBlockStyle.taskLine &&
-              document.blocks[i].style == TyLogBlockStyle.paragraph &&
+          if (prev.style == AnthorumBlockStyle.taskLine &&
+              document.blocks[i].style == AnthorumBlockStyle.paragraph &&
               document.blocks[i].visibleText.isEmpty) {
             snapshotBefore();
             prev.separator = document.blocks.removeAt(i).separator;
@@ -509,7 +509,7 @@ class TyLogEditingController extends TextEditingController {
         final hit = document._blockAt(change.start, preferPrevious: true);
         if (hit != null) {
           final block = document.blocks[hit.index];
-          if (block.style == TyLogBlockStyle.paragraph &&
+          if (block.style == AnthorumBlockStyle.paragraph &&
               block.parts.length == 1 &&
               block.parts.single.isAtom &&
               _imageLayout(block.parts.single.source!) != null &&
@@ -661,7 +661,7 @@ class TyLogEditingController extends TextEditingController {
       var resynced = false;
       if (error.message == _validateFailMessage) {
         final raw = document.toSource(validate: false);
-        final reparsed = TyLogDocument.parse(raw);
+        final reparsed = AnthorumDocument.parse(raw);
         if (_sameProtectedSources(
           reparsed,
           (before ?? snapshotBefore()).document,
@@ -732,8 +732,8 @@ class TyLogEditingController extends TextEditingController {
   /// named args, so the flag can't be passed as a value. Flatten back into
   /// per-flag methods if that ever reads better than the indirection.
   void _toggleFlag({
-    required bool Function(TyLogInlineStyle style) read,
-    required TyLogInlineStyle Function(TyLogInlineStyle style, bool value)
+    required bool Function(AnthorumInlineStyle style) read,
+    required AnthorumInlineStyle Function(AnthorumInlineStyle style, bool value)
     write,
     required void Function(bool value) apply,
   }) {
@@ -802,7 +802,7 @@ class TyLogEditingController extends TextEditingController {
   void clearFormatting() {
     _clearComposition();
     if (selection.isCollapsed) {
-      _typingStyle = const TyLogInlineStyle();
+      _typingStyle = const AnthorumInlineStyle();
       notifyListeners();
       return;
     }
@@ -817,15 +817,15 @@ class TyLogEditingController extends TextEditingController {
     _format(() {
       offset = document.setBlockStyle(
         offset,
-        TyLogBlockStyle.heading,
+        AnthorumBlockStyle.heading,
         headingLevel: level,
       );
     }, selectionOffset: () => offset);
   }
 
-  void setBulletList() => _setListStyle(TyLogBlockStyle.bulletList);
+  void setBulletList() => _setListStyle(AnthorumBlockStyle.bulletList);
 
-  void setNumberedList() => _setListStyle(TyLogBlockStyle.numberedList);
+  void setNumberedList() => _setListStyle(AnthorumBlockStyle.numberedList);
 
   void indentLine() => _changeLineIndent(outdent: false);
 
@@ -838,9 +838,9 @@ class TyLogEditingController extends TextEditingController {
     final hit = document._blockAt(offset, preferPrevious: true);
     final block = hit == null ? null : document.blocks[hit.index];
     if (block != null &&
-        block.style != TyLogBlockStyle.paragraph &&
-        block.style != TyLogBlockStyle.bulletList &&
-        block.style != TyLogBlockStyle.numberedList) {
+        block.style != AnthorumBlockStyle.paragraph &&
+        block.style != AnthorumBlockStyle.bulletList &&
+        block.style != AnthorumBlockStyle.numberedList) {
       return;
     }
     final visible = block?.visibleText ?? '';
@@ -848,13 +848,13 @@ class TyLogEditingController extends TextEditingController {
     final lineStart = local == 0 ? 0 : visible.lastIndexOf('\n', local - 1) + 1;
     final indent = RegExp(r'[ \t]*').matchAsPrefix(visible, lineStart)!;
     if (!outdent &&
-        block?.style == TyLogBlockStyle.paragraph &&
+        block?.style == AnthorumBlockStyle.paragraph &&
         lineStart > 0) {
       var caret = offset;
       _format(() {
         caret = document.setBlockStyle(
           offset,
-          TyLogBlockStyle.bulletList,
+          AnthorumBlockStyle.bulletList,
           listIndent: 2,
           splitSeparator: '\n',
         );
@@ -863,10 +863,10 @@ class TyLogEditingController extends TextEditingController {
     }
     var replacement = '  ';
     if (!outdent &&
-        (block?.style == TyLogBlockStyle.bulletList ||
-            block?.style == TyLogBlockStyle.numberedList)) {
+        (block?.style == AnthorumBlockStyle.bulletList ||
+            block?.style == AnthorumBlockStyle.numberedList)) {
       final available =
-          TyLogDocument._previousLineIndent(visible, lineStart) +
+          AnthorumDocument._previousLineIndent(visible, lineStart) +
           2 -
           indent[0]!.length;
       if (available <= 0) return;
@@ -878,8 +878,8 @@ class TyLogEditingController extends TextEditingController {
       if (indent.end == lineStart) return;
       end += visible.startsWith('  ', lineStart) ? 2 : 1;
       replacement = '';
-    } else if (block?.style == TyLogBlockStyle.bulletList ||
-        block?.style == TyLogBlockStyle.numberedList) {
+    } else if (block?.style == AnthorumBlockStyle.bulletList ||
+        block?.style == AnthorumBlockStyle.numberedList) {
       final glyph = RegExp(
         r'(?:•|\d+\.)[ \t]*',
       ).matchAsPrefix(visible, indent.end);
@@ -896,13 +896,13 @@ class TyLogEditingController extends TextEditingController {
         start,
         end,
         replacement,
-        insertionStyle: const TyLogInlineStyle(),
+        insertionStyle: const AnthorumInlineStyle(),
       ),
       selectionOffset: () => caret,
     );
   }
 
-  void _setListStyle(TyLogBlockStyle style) {
+  void _setListStyle(AnthorumBlockStyle style) {
     final sel = selection;
     if (sel.isValid && !sel.isCollapsed) {
       var offset = sel.end;
@@ -976,7 +976,7 @@ class TyLogEditingController extends TextEditingController {
     }, selectionOffset: () => offset);
   }
 
-  bool _selectionHas(bool Function(TyLogInlineStyle style) test) {
+  bool _selectionHas(bool Function(AnthorumInlineStyle style) test) {
     if (!selection.isValid) return false;
     if (selection.isCollapsed) return test(_typingStyle);
     for (final range in document._ranges) {
@@ -1084,12 +1084,12 @@ class TyLogEditingController extends TextEditingController {
     var caret = text.length;
     for (var i = 0; i < document.blocks.length; i++) {
       final block = document.blocks[i];
-      if (block.style == TyLogBlockStyle.heading &&
+      if (block.style == AnthorumBlockStyle.heading &&
           block.visibleText.trim() == 'Reading') {
         break;
       }
       final visible = block.visibleText;
-      if (block.style == TyLogBlockStyle.bulletList && visible.contains(time)) {
+      if (block.style == AnthorumBlockStyle.bulletList && visible.contains(time)) {
         var end = visible.length;
         while (end > 0 && visible[end - 1] == '\n') {
           end--;
@@ -1232,7 +1232,7 @@ class TyLogEditingController extends TextEditingController {
     if (!selection.isValid) return null;
     final hit = document._blockAt(selection.extentOffset, preferPrevious: true);
     return hit != null &&
-            document.blocks[hit.index].style == TyLogBlockStyle.taskLine
+            document.blocks[hit.index].style == AnthorumBlockStyle.taskLine
         ? document.blocks[hit.index].id
         : null;
   }
@@ -1241,7 +1241,7 @@ class TyLogEditingController extends TextEditingController {
     if (isComposing || !selection.isValid || nextTaskId == null) return;
     final hit = document._blockAt(selection.extentOffset, preferPrevious: true);
     if (hit == null ||
-        document.blocks[hit.index].style != TyLogBlockStyle.paragraph) {
+        document.blocks[hit.index].style != AnthorumBlockStyle.paragraph) {
       return;
     }
     final local = selection.extentOffset - hit.start;
@@ -1265,7 +1265,7 @@ class TyLogEditingController extends TextEditingController {
     final hit = document._blockAt(caret, preferPrevious: true);
     if (hit == null) return;
     final block = document.blocks[hit.index];
-    if (block.style != TyLogBlockStyle.paragraph || block.isProtected) return;
+    if (block.style != AnthorumBlockStyle.paragraph || block.isProtected) return;
     final lineStart =
         text.lastIndexOf('\n', (caret - 1).clamp(0, text.length)) + 1;
     final marker = RegExp(
@@ -1273,8 +1273,8 @@ class TyLogEditingController extends TextEditingController {
     ).matchAsPrefix(text.substring(lineStart, caret));
     if (marker == null || marker.end != caret - lineStart) return;
     final style = marker.group(0) == '1. '
-        ? TyLogBlockStyle.numberedList
-        : TyLogBlockStyle.bulletList;
+        ? AnthorumBlockStyle.numberedList
+        : AnthorumBlockStyle.bulletList;
     var offset = lineStart;
     _format(() {
       document.replace(lineStart, caret, '');
@@ -1291,7 +1291,7 @@ class TyLogEditingController extends TextEditingController {
     final hit = document._blockAt(selection.extentOffset, preferPrevious: true);
     if (hit == null) return;
     final block = document.blocks[hit.index];
-    if (block.style != TyLogBlockStyle.paragraph || !_pendingTasks.add(block)) {
+    if (block.style != AnthorumBlockStyle.paragraph || !_pendingTasks.add(block)) {
       return;
     }
     final local = selection.extentOffset - hit.start;
@@ -1347,7 +1347,7 @@ class TyLogEditingController extends TextEditingController {
         _rebaseTaskIme = (incoming) {
           if (!document.blocks.any(
             (b) =>
-                b.style == TyLogBlockStyle.taskLine &&
+                b.style == AnthorumBlockStyle.taskLine &&
                 taskField(b.originalSource, 'id') == id,
           )) {
             return incoming;
@@ -1414,7 +1414,7 @@ class TyLogEditingController extends TextEditingController {
         taskField(call.source, 'id'): call.source,
     };
     for (final block in document.blocks.toList()) {
-      if (block.style != TyLogBlockStyle.taskLine) continue;
+      if (block.style != AnthorumBlockStyle.taskLine) continue;
       final base = block.dirty ? _serializeBlock(block) : block.originalSource;
       final updated = calls[taskField(base, 'id')];
       if (updated != null && updated != base) {
@@ -1515,7 +1515,7 @@ class TyLogEditingController extends TextEditingController {
     final offset = selection.baseOffset;
     for (final range in document._ranges) {
       final block = document.blocks[range.index];
-      if (block.style != TyLogBlockStyle.taskLine) continue;
+      if (block.style != AnthorumBlockStyle.taskLine) continue;
       if (offset < range.start || offset >= range.start + 2) continue;
       toggleTask(block.id);
       selection = TextSelection.collapsed(offset: range.start + 2);
@@ -1525,7 +1525,7 @@ class TyLogEditingController extends TextEditingController {
     for (final line in lines) {
       if (!line.isFoldable || line.blockIndex == null) continue;
       if (document.blocks[line.blockIndex!].style !=
-          TyLogBlockStyle.bulletList) {
+          AnthorumBlockStyle.bulletList) {
         continue;
       }
       final glyph = line.start + line.text.length - line.text.trimLeft().length;
@@ -1737,7 +1737,7 @@ class TyLogEditingController extends TextEditingController {
     final hit = document._blockAt(start, preferPrevious: true);
     if (hit == null || document.blocks[hit.index].isProtected) return 0;
     document._replaceWithParts(TextRange(start: start, end: endOffset), [
-      TyLogInline.atom(
+      AnthorumInline.atom(
         source: mailtoLinkSource(token),
         label: token,
         id: 'atom-email-${DateTime.now().microsecondsSinceEpoch}',
@@ -2008,10 +2008,10 @@ class TyLogEditingController extends TextEditingController {
       if (foldScope == null || FoldStore.instance == null) continue;
       if (!line.isFoldable || line.blockIndex == null) continue;
       final block = document.blocks[line.blockIndex!];
-      if (block.style == TyLogBlockStyle.bulletList) {
+      if (block.style == AnthorumBlockStyle.bulletList) {
         glyphs[line.start + line.text.length - line.text.trimLeft().length] =
             folded.contains(line.start);
-      } else if (block.style == TyLogBlockStyle.taskLine) {
+      } else if (block.style == AnthorumBlockStyle.taskLine) {
         glyphs[line.start] = false;
       }
     }
@@ -2090,7 +2090,12 @@ class TyLogEditingController extends TextEditingController {
       return WidgetSpan(
         alignment: alignment ?? PlaceholderAlignment.bottom,
         baseline: baseline,
-        child: isHidden ? const SizedBox.shrink() : child,
+        // The paragraph already scales a WidgetSpan by the text scale; text
+        // inside it must not scale again (persona night N-008: a task in
+        // Journal at 1.5x drew its text at 2.25x).
+        child: isHidden
+            ? const SizedBox.shrink()
+            : MediaQuery.withNoTextScaling(child: child),
       );
     }
 
@@ -2110,7 +2115,7 @@ class TyLogEditingController extends TextEditingController {
                 (failedArticleStripHeights[previous.id] ?? 0.0)
           : 0.0;
       final reserveStrip = stripHeight > 0;
-      if (taskBuilder != null && block.style == TyLogBlockStyle.taskLine) {
+      if (taskBuilder != null && block.style == AnthorumBlockStyle.taskLine) {
         children.add(
           widgetSpan(
             offset: global,
@@ -2206,13 +2211,13 @@ class TyLogEditingController extends TextEditingController {
         global++;
       } else {
         final taskDone =
-            block.style == TyLogBlockStyle.taskLine &&
+            block.style == AnthorumBlockStyle.taskLine &&
             (block.visibleText.startsWith(taskCheckedGlyph) ||
                 block.visibleText.startsWith(taskCancelledGlyph));
         // A Typst comment (e.g. the `// tylog:auto-entities` marker) never
         // reaches the PDF: drawn small and faint, still there to edit.
         final comment =
-            block.style == TyLogBlockStyle.paragraph &&
+            block.style == AnthorumBlockStyle.paragraph &&
             block.visibleText.trimLeft().startsWith('//');
         final blockStart = children.length;
         for (final part in block.parts) {
@@ -2225,7 +2230,7 @@ class TyLogEditingController extends TextEditingController {
               continue;
             }
             final divider =
-                block.style == TyLogBlockStyle.paragraph &&
+                block.style == AnthorumBlockStyle.paragraph &&
                     block.parts.length == 1
                 ? dividerSpec(part.source!)
                 : null;
@@ -2255,7 +2260,7 @@ class TyLogEditingController extends TextEditingController {
             // in both modes since they're navigable, not just prose.
             if (!interactive && !_isReferenceAtom(part.source!)) {
               final body = _atomBody(part.source!);
-              final nested = _parseInline(body) ?? [TyLogInline.text(body)];
+              final nested = _parseInline(body) ?? [AnthorumInline.text(body)];
               for (final nestedPart in nested) {
                 if (nestedPart.isAtom) {
                   final resolvedKind = _refNoteKind(
@@ -2431,7 +2436,7 @@ class TyLogEditingController extends TextEditingController {
                           controller: interactive ? this : null,
                           id: part.id!,
                           layout:
-                              block.style == TyLogBlockStyle.paragraph &&
+                              block.style == AnthorumBlockStyle.paragraph &&
                                   block.parts
                                           .where(
                                             (part) =>
@@ -2498,7 +2503,7 @@ class TyLogEditingController extends TextEditingController {
               );
             }
             final foldedTask =
-                block.style == TyLogBlockStyle.taskLine &&
+                block.style == AnthorumBlockStyle.taskLine &&
                 folded.contains(global) &&
                 part.text.length > leading + 2;
             if (foldedTask) {

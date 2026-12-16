@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:crypto/crypto.dart';
-import 'package:tylog/widgets/settings/p2p_snapshot.dart';
+import 'package:anthorum/widgets/settings/p2p_snapshot.dart';
 import 'support/temp_dir.dart';
 
 void main() {

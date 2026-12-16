@@ -57,7 +57,7 @@ bool _isImage(String path) => const [
 /// [imagesSince], older uploads are left on the server: they were processed
 /// already (by the Mac), and the PC should not fetch years of history.
 ///
-/// Uses the login TyLog's vault sync already holds; the folder sits next to
+/// Uses the login Anthorum's vault sync already holds; the folder sits next to
 /// the vault (`TyLogVault`) in the same account.
 Future<ScreenshotsPullResult> pullScreenshotUploads(
   NextcloudConfig config,
@@ -542,7 +542,7 @@ Future<void> startScreenshotsBackfill(
 
 Future<void> _runBackfill(String uv, String folder, String vault) async {
   final log = File(
-    '$folder${Platform.pathSeparator}org.tylog.screenshots.pc.log',
+    '$folder${Platform.pathSeparator}org.anthorum.screenshots.pc.log',
   );
   final process = await Process.start(
     uv,

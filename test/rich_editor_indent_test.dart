@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
-void expectRoundTrip(TyLogEditingController controller, String source) {
+void expectRoundTrip(AnthorumEditingController controller, String source) {
   expect(controller.document.toSource(), source);
-  final reparsed = TyLogDocument.parse(source);
+  final reparsed = AnthorumDocument.parse(source);
   expect(reparsed.visibleText, controller.text);
   expect(reparsed.toSource(), source);
 }
@@ -20,7 +20,7 @@ void main() {
         final original = ordered ? '+ parent\n+ child' : '- parent\n- child';
         final nested = ordered ? '+ parent\n  + child' : '- parent\n  - child';
         final sources = <String>[];
-        final controller = TyLogEditingController(
+        final controller = AnthorumEditingController(
           source: original,
           onSourceChanged: sources.add,
           onError: (error) => fail('$error'),
@@ -31,7 +31,7 @@ void main() {
           MaterialApp(
             theme: ThemeData(platform: TargetPlatform.linux),
             home: Scaffold(
-              body: TyLogRichEditor(
+              body: AnthorumRichEditor(
                 controller: controller,
                 onInsert: () async {},
               ),
@@ -90,7 +90,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final sources = <String>[];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '- parent\n- child',
       onSourceChanged: sources.add,
       onError: (error) => fail('$error'),
@@ -101,7 +101,7 @@ void main() {
       MaterialApp(
         theme: ThemeData(platform: TargetPlatform.android),
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -149,7 +149,7 @@ void main() {
       'indent/outdent round-trips ${original.isEmpty ? 'an empty paragraph' : original}',
       () {
         final sources = <String>[];
-        final controller = TyLogEditingController(
+        final controller = AnthorumEditingController(
           source: original,
           onSourceChanged: sources.add,
           onError: (error) => fail('$error'),
@@ -185,7 +185,7 @@ void main() {
         '#tylog.task(id: "t", text: "task")',
       ]) {
         final sources = <String>[];
-        final controller = TyLogEditingController(
+        final controller = AnthorumEditingController(
           source: source,
           onSourceChanged: sources.add,
           onError: (error) => fail('$error'),
@@ -195,9 +195,9 @@ void main() {
         controller.selection = const TextSelection.collapsed(offset: 0);
         controller.outdentLine();
         if (controller.document.blocks.single.style ==
-                TyLogBlockStyle.protected ||
+                AnthorumBlockStyle.protected ||
             controller.document.blocks.single.style ==
-                TyLogBlockStyle.taskLine) {
+                AnthorumBlockStyle.taskLine) {
           controller.indentLine();
         }
         expect(sources, isEmpty);

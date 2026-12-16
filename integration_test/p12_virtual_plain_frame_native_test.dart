@@ -7,8 +7,8 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/widgets/virtual_plain_editor.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/widgets/virtual_plain_editor.dart';
 
 import 'support/editor_frame_metrics.dart';
 
@@ -27,7 +27,7 @@ void main() {
     tester,
   ) async {
     var savedSource = _source;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (value) => savedSource = value,
       onError: (error) => fail('$error'),
@@ -41,7 +41,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: _window
-              ? TyLogRichEditor(controller: controller, onInsert: () async {})
+              ? AnthorumRichEditor(controller: controller, onInsert: () async {})
               : VirtualPlainEditor(
                   source: controller.text,
                   onChanged: (visibleText) {
@@ -212,7 +212,7 @@ void main() {
           'fieldChars=${field.text.length}, fieldTail=${field.text.substring(field.text.length > 20 ? field.text.length - 20 : 0)}, '
           'tail=${controller.text.substring(controller.text.length > 20 ? controller.text.length - 20 : 0)}',
     );
-    expect(TyLogDocument.parse(savedSource).visibleText, controller.text);
+    expect(AnthorumDocument.parse(savedSource).visibleText, controller.text);
     expect(savedSource, startsWith(_header));
     expect(edits, greaterThanOrEqualTo(fullGate ? 1100 : durationSeconds * 3));
     expect(

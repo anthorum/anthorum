@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/fact_decision_tile.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/fact_decision_tile.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -65,7 +65,7 @@ void main() {
       final decided = <String>[];
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Scaffold(
             body: ListView(
               children: [

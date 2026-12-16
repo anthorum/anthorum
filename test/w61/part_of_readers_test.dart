@@ -3,11 +3,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/relation_picker.dart';
-import 'package:tylog/widgets/ds/property_pill.dart';
-import 'package:tylog/widgets/entity_relationships.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/table/relation_picker.dart';
+import 'package:anthorum/widgets/ds/property_pill.dart';
+import 'package:anthorum/widgets/entity_relationships.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 class _MemoryStorage extends VaultStorage {
   final files = <String, Uint8List>{};

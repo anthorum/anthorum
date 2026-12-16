@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/virtual_plain_editor.dart';
+import 'package:anthorum/widgets/virtual_plain_editor.dart';
 
 void main() {
   testWidgets('builds visible rows and keeps undo working', (tester) async {

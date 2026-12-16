@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
-import 'package:tylog/table/table_grid.dart';
-import 'package:tylog/widgets/ds/ds.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/table_grid.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
+import 'package:anthorum_core/table.dart';
 
 import 'fake_table_source.dart';
 
@@ -44,7 +44,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        theme: tyLogTheme(Brightness.light),
+        theme: anthorumTheme(Brightness.light),
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(scale)),
           child: Scaffold(

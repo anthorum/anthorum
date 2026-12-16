@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/mobile_share_intake.dart';
+import 'package:anthorum/mobile_share_intake.dart';
 
 void main() {
   test('a Telegram voice message is audio by MIME or .oga, with a hint', () {

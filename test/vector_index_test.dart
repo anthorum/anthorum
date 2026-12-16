@@ -2,8 +2,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/retrieval/cosine_search.dart';
-import 'package:tylog/retrieval/vector_index.dart';
+import 'package:anthorum/retrieval/cosine_search.dart';
+import 'package:anthorum/retrieval/vector_index.dart';
 
 void main() {
   test('int8 scores stay within 1% of exact cosine', () {

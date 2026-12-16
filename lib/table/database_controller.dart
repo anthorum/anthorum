@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/table.dart';
 
 import 'quick_filters.dart';
 import 'quick_filters.dart' as qf show quickFilters;

@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 /// W35.1: on the P30 the loan task "... QUEST 3 [2] домой до пятницы" showed a
 /// blank gap between its first and second visual line. Not the bracket: the
@@ -22,7 +22,7 @@ void main() {
       final source = File(
         'test/fixtures/daily_2026_11_12_loan_brackets.typ',
       ).readAsStringSync();
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: source,
         onSourceChanged: (_) {},
         onError: (e) => fail('$e'),
@@ -36,7 +36,7 @@ void main() {
               alignment: Alignment.topLeft,
               child: SizedBox(
                 width: width,
-                child: TyLogRichEditor(
+                child: AnthorumRichEditor(
                   controller: controller,
                   onInsert: () async {},
                 ),

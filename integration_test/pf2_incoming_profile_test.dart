@@ -7,9 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/review_queue.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/review_queue.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import 'package:vm_service/vm_service_io.dart';
 
 class _MeasuredStorage extends LocalVaultStorage {

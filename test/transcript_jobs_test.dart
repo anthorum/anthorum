@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog/audio/transcript_jobs.dart';
-import 'package:tylog/processing_jobs.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum/audio/transcript_jobs.dart';
+import 'package:anthorum/processing_jobs.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -12,7 +12,7 @@ void main() {
   late LocalVaultStorage storage;
 
   setUp(() async {
-    dir = await Directory.systemTemp.createTemp('tylog_transcript_jobs_');
+    dir = await Directory.systemTemp.createTemp('anthorum_transcript_jobs_');
     storage = LocalVaultStorage(dir);
     addTearDown(() => deleteTempDir(dir));
   });

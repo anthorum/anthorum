@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/table.dart';
 
 /// `utf8.decode` drops a leading BOM; keep it so the file round-trips.
 String _decode(List<int> bytes) {

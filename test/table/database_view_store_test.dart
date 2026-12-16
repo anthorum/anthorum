@@ -1,14 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog/table/database_view_store.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum/table/database_view_store.dart';
 import '../support/temp_dir.dart';
 
 void main() {
   Future<Directory> tempVault() async {
-    final dir = await Directory.systemTemp.createTemp('tylog_database_views_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_database_views_');
     addTearDown(() => deleteTempDir(dir));
     return dir;
   }

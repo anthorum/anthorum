@@ -21,7 +21,7 @@ typst-utils = "0.15.0"
 comemo = "0.5.1"
 flutter_rust_bridge = "=2.12.0"
 time = "0.3.47"
-tylog_import_core = { path = "../../tylog_import_core" }
+anthorum_import_core = { path = "../../anthorum_import_core" }
 
 # ponytail: ort prebuilts cover arm64 Android and Apple-silicon macOS only;
 # other targets (x86 Android, the universal build's x86_64 slice) get the stub.

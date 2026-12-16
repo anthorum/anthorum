@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
+import 'package:anthorum/nextcloud_sync.dart';
 
 /// Phase 2, step one: what actually blocks the root isolate during a sync?
 ///
@@ -69,7 +69,7 @@ void main() {
 
     // The trace flush: read the whole file back, then write it plus the new
     // events. Once per run, but the file is ~400 KB on the real device.
-    final traceDir = await Directory.systemTemp.createTemp('tylog_trace_');
+    final traceDir = await Directory.systemTemp.createTemp('anthorum_trace_');
     addTearDown(() => traceDir.delete(recursive: true));
     final traceFile = File('${traceDir.path}/sync_trace.jsonl');
     final line = '${jsonEncode({

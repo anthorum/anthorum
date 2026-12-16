@@ -9,10 +9,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/pdf/pdf_extraction.dart';
-import 'package:tylog/retrieval/chunking.dart';
-import 'package:tylog/retrieval/embedding_jobs.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/pdf/pdf_extraction.dart';
+import 'package:anthorum/retrieval/chunking.dart';
+import 'package:anthorum/retrieval/embedding_jobs.dart';
 
 const _phase = String.fromEnvironment('P05_RESUME_PHASE');
 const _model = 'p05-deterministic-resume-v1';
@@ -81,7 +81,7 @@ void main() {
       final resumedHash = await _resultHash(database);
       await database.close();
       databaseOpen = false;
-      final baseline = TyLogDatabase(NativeDatabase.memory());
+      final baseline = AnthorumDatabase(NativeDatabase.memory());
       try {
         await _seed(baseline);
         while ((await baseline.pendingChunks(limit: 1)).isNotEmpty) {
@@ -107,7 +107,7 @@ void main() {
   });
 }
 
-Future<void> _seed(TyLogDatabase database) async {
+Future<void> _seed(AnthorumDatabase database) async {
   final text = List.filled(128, 'x').join();
   await database
       .into(database.sources)
@@ -147,7 +147,7 @@ Future<void> _seed(TyLogDatabase database) async {
 Future<List<int>> _deterministicEmbed(String text) async =>
     sha256.convert(utf8.encode(text)).bytes;
 
-Future<String> _resultHash(TyLogDatabase database) async {
+Future<String> _resultHash(AnthorumDatabase database) async {
   final chunks = await (database.select(
     database.chunks,
   )..orderBy([(chunk) => OrderingTerm.asc(chunk.id)])).get();

@@ -1,14 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
   test('search index persists, ranks titles, and filters tags', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_search_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_search_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/notes').create();
     await File('${dir.path}/notes/A.typ').writeAsString('alpha body knowledge');
@@ -51,7 +51,7 @@ void main() {
   });
 
   test('search index filters by task status', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_search_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_search_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/notes').create();
     await File('${dir.path}/notes/tasks.typ').writeAsString('task notes');

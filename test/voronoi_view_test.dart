@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/graph.dart' show colorForSlot;
-import 'package:tylog/voronoi_view.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/graph.dart' show colorForSlot;
+import 'package:anthorum/voronoi_view.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 NoteRef _note(String path, List<String> tags) => NoteRef(
   id: path,

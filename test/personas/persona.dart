@@ -2,7 +2,7 @@
 // The schema lives in tool/persona_audit/README.md; this loader is the Dart side.
 import 'dart:io';
 
-import 'package:tylog_core/tylog_core.dart' show optionalBuiltInExtensions;
+import 'package:anthorum_core/anthorum_core.dart' show optionalBuiltInExtensions;
 import 'package:yaml/yaml.dart';
 
 const personaPurposes = {'journal', 'family', 'research', 'lab', 'everything'};

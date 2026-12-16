@@ -1,12 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 void main() {
   test(
     'node summaries use a bounded keyset page and completion marker',
     () async {
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       for (final id in ['a', 'b', 'c']) {
         await database.commitNodeEdit(
@@ -50,7 +50,7 @@ void main() {
   );
 
   test('summary page rejects unbounded limits', () async {
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     await expectLater(
       database.pageNodeSummaries(limit: 101),

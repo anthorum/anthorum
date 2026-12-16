@@ -1,4 +1,4 @@
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 /// Maps a part_of target (id, title, alias) to its note's id and title, or null.
 ({String id, String title})? Function(String) partOfResolver(

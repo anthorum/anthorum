@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fails unless the APK is signed with TyLog's release certificate (#46).
+# Fails unless the APK is signed with Anthorum's release certificate (#46).
 #
 # Same shape as assert_source_built.sh: a build signed with the wrong key goes
 # green, installs on a clean phone and launches, but cannot update an existing

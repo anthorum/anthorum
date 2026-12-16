@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/github/github_client.dart';
-import 'package:tylog/github/github_outbox.dart';
-import 'package:tylog/widgets/screenshot_strip.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum/github/github_outbox.dart';
+import 'package:anthorum/widgets/screenshot_strip.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 class FakeClient extends GitHubClient {
   int puts = 0;

@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/graph.dart' show GraphView;
-import 'package:tylog/widgets/constants.dart' show tyLogTheme;
-import 'package:tylog_core/tylog_core.dart' show NoteRef, VaultIndex;
-import 'package:tylog_core/graph.dart' show buildStructureGraph;
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/graph.dart' show GraphView;
+import 'package:anthorum/widgets/constants.dart' show anthorumTheme;
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
+import 'package:anthorum_core/graph.dart' show buildStructureGraph;
 
 NoteRef _note(String path, String title, {List<String> partOf = const []}) =>
     NoteRef(
@@ -36,7 +36,7 @@ void main() {
     final graph = buildStructureGraph(_structureIndex());
     await tester.pumpWidget(
       MaterialApp(
-        theme: tyLogTheme(Brightness.light),
+        theme: anthorumTheme(Brightness.light),
         home: Scaffold(
           body: GraphView(
             graph: graph,
@@ -63,7 +63,7 @@ void main() {
   testWidgets('Local map has no structure relation caption', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: tyLogTheme(Brightness.light),
+        theme: anthorumTheme(Brightness.light),
         home: Scaffold(
           body: GraphView(
             graph: buildStructureGraph(_structureIndex()),

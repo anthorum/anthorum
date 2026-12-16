@@ -1,4 +1,4 @@
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum_core/search_index.dart';
 
 /// The subtitle of a search row: the kind, plus why the row matched when
 /// the title alone does not show it.

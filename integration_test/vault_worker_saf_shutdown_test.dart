@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/vault_worker.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/vault_worker.dart';
 
 /// Profile-only regression for disposing a worker while an Android SAF read is
 /// active. The marker and name guard make every write disposable `_index`
@@ -19,12 +19,12 @@ void main() {
       final registry = await VaultRegistry.load();
       final entry = registry.active;
       expect(entry.storageKind, 'android-tree');
-      expect(entry.name, 'TyLogAuditVault');
+      expect(entry.name, 'AnthorumAuditVault');
       final storage = entry.storage;
       expect(storage, isA<AndroidTreeVaultStorage>());
       final saf = storage as AndroidTreeVaultStorage;
       expect(await saf.hasAccess(), isTrue);
-      expect(await storage.readText('README-AUDIT.txt'), 'TyLogAuditVault\n');
+      expect(await storage.readText('README-AUDIT.txt'), 'AnthorumAuditVault\n');
 
       final worker = await VaultWorkerClient.spawn(entry: entry);
       final stream = worker

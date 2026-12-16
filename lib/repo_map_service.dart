@@ -1,6 +1,6 @@
 import 'dart:isolate';
 
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'github/github_client.dart';
 

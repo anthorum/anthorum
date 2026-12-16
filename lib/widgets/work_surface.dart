@@ -1,6 +1,6 @@
 import '../github/github_client.dart';
 import 'dart:async';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show VaultStorage, Board, queryNeedles, containsAnyNeedle;
 import 'whiteboard.dart';
 import 'dart:math' as math;
@@ -19,6 +19,7 @@ import 'calendar_tab.dart';
 import 'constants.dart';
 import 'ds/app_section.dart';
 import 'ds/app_tile.dart';
+import 'ds/edge_fade.dart';
 import 'ds/library_toolbar.dart';
 import 'ds/app_empty_state.dart';
 import 'date_format.dart';
@@ -377,25 +378,32 @@ class _PrimaryTasksViewState extends State<_PrimaryTasksView> {
               }),
             ),
         ],
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kSpace16),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: DropdownButton<String>(
-            value: _project,
-            hint: const Text('All projects'),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('All projects')),
-              for (final project in _cache.projects)
-                DropdownMenuItem(value: project, child: Text(project)),
-            ],
-            onChanged: (value) => setState(() {
-              _project = value;
-              _refresh();
-            }),
-          ),
-        ),
+        // The project filter sits at the chip row's end, not on a row of its
+        // own above the list (persona night N-014, D-005).
+        chipsTrailing: [
+          if (_cache.projects.isNotEmpty)
+            PopupMenuButton<String>(
+              key: const Key('tasks-project'),
+              tooltip: 'Project: ${_project ?? 'All projects'}',
+              initialValue: _project ?? '',
+              icon: Icon(
+                _project == null ? AppIcons.folder : Icons.folder,
+                size: kIcon,
+                color: _project == null
+                    ? null
+                    : Theme.of(context).colorScheme.primary,
+              ),
+              onSelected: (value) => setState(() {
+                _project = value.isEmpty ? null : value;
+                _refresh();
+              }),
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: '', child: Text('All projects')),
+                for (final project in _cache.projects)
+                  PopupMenuItem(value: project, child: Text(project)),
+              ],
+            ),
+        ],
       ),
       Expanded(
         child: CustomScrollView(
@@ -613,19 +621,23 @@ class LibraryView extends StatelessWidget {
           },
           child: Column(
             children: [
-              TabBar(
-                onTap: changed,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [
-                  const Tab(text: 'Notes'),
-                  if (showArticles) const Tab(text: 'Articles'),
-                  const Tab(text: 'Screenshots'),
-                  const Tab(text: 'Tasks'),
-                  const Tab(text: 'Calendar'),
-                  if (audioShelf != null) const Tab(text: 'Audio'),
-                  if (boardStorage != null) const Tab(text: 'Boards'),
-                ],
+              // The fade says the tabs go on past the edge (persona night
+              // N-007: 1 dp of the last tab showed at 1.5x text).
+              EdgeFade(
+                child: TabBar(
+                  onTap: changed,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: [
+                    const Tab(text: 'Notes'),
+                    if (showArticles) const Tab(text: 'Articles'),
+                    const Tab(text: 'Screenshots'),
+                    const Tab(text: 'Tasks'),
+                    const Tab(text: 'Calendar'),
+                    if (audioShelf != null) const Tab(text: 'Audio'),
+                    if (boardStorage != null) const Tab(text: 'Boards'),
+                  ],
+                ),
               ),
               Expanded(
                 child: TabBarView(

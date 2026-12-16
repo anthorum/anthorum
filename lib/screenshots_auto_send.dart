@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
 /// Family AI (decision 0059, AIP.7b): a shared space on an Android phone can
 /// send the phone's new screenshots to the owner's AI by itself, on Wi-Fi,

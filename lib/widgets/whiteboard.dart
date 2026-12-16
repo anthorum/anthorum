@@ -10,11 +10,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:tylog_core/safe_file_name.dart' show safeNoteFileName;
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../board_pdf.dart';
-import '../tylog_assets.dart';
+import '../anthorum_assets.dart';
 import '../github/github_client.dart';
 import '../github/github_projects.dart';
 import 'constants.dart';
@@ -1016,7 +1016,7 @@ class _WhiteboardState extends State<Whiteboard> {
         board,
         files:
             await (widget.printFiles ??
-                () async => (await TylogAssets.load()).managedVaultFiles)(),
+                () async => (await AnthorumAssets.load()).managedVaultFiles)(),
         titleOf: (ref) => notes[ref] ?? ref,
         compile: widget.printCompile,
         fit: picked.$1,
@@ -1799,17 +1799,23 @@ class _WhiteboardState extends State<Whiteboard> {
               PopupMenuItem(value: item, child: Text(item)),
           ],
         ),
-        IconButton(
-          tooltip: 'Frame',
-          onPressed: addFrame,
-          icon: const Icon(Icons.crop_square),
-        ),
-        IconButton(
-          tooltip: 'Connect',
-          isSelected: connecting,
-          onPressed: () => setState(() => connecting = !connecting),
-          icon: const Icon(Icons.share),
-        ),
+        // Phone: Frame, Connect and Print live in More, so the title keeps
+        // its room (persona night N-005: a 32 dp title read "I…").
+        if (!phone || connecting)
+          IconButton(
+            tooltip: connecting
+                ? 'Stop drawing lines'
+                : 'Draw a line between cards',
+            isSelected: connecting,
+            onPressed: () => setState(() => connecting = !connecting),
+            icon: const Icon(Icons.share),
+          ),
+        if (!phone)
+          IconButton(
+            tooltip: 'Add a frame',
+            onPressed: addFrame,
+            icon: const Icon(Icons.crop_square),
+          ),
         if (selected != null)
           IconButton(
             tooltip: 'Open selected card',
@@ -1817,25 +1823,47 @@ class _WhiteboardState extends State<Whiteboard> {
                 openCard(board.cards.firstWhere((c) => c.id == selected)),
             icon: const Icon(Icons.open_in_new),
           ),
-        IconButton(
-          key: const ValueKey('board-print'),
-          tooltip: 'Print or export PDF',
-          onPressed: printBoard,
-          icon: const Icon(Icons.print),
-        ),
+        if (!phone)
+          IconButton(
+            key: const ValueKey('board-print'),
+            tooltip: 'Print or export PDF',
+            onPressed: printBoard,
+            icon: const Icon(Icons.print),
+          ),
         if (phone)
           PopupMenuButton<String>(
             tooltip: 'More',
             onSelected: (v) {
-              if (v == 'Paste') {
-                paste();
-              } else if (v == 'Contents') {
-                pinTree();
-              } else {
-                delete();
+              switch (v) {
+                case 'Paste':
+                  paste();
+                case 'Contents':
+                  pinTree();
+                case 'Frame':
+                  addFrame();
+                case 'Connect':
+                  setState(() => connecting = !connecting);
+                case 'Print':
+                  unawaited(printBoard());
+                default:
+                  delete();
               }
             },
             itemBuilder: (_) => [
+              const PopupMenuItem(value: 'Frame', child: Text('Add a frame')),
+              PopupMenuItem(
+                value: 'Connect',
+                child: Text(
+                  connecting
+                      ? 'Stop drawing lines'
+                      : 'Draw a line between cards',
+                ),
+              ),
+              const PopupMenuItem(
+                key: ValueKey('board-print'),
+                value: 'Print',
+                child: Text('Print or export PDF'),
+              ),
               if (board.scopeEntity != null)
                 const PopupMenuItem(
                   key: Key('board-add-contents'),

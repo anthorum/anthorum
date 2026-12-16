@@ -3,8 +3,8 @@
 /// pumping a widget tree.
 library;
 
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/scanner.dart' show PagePart;
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/scanner.dart' show PagePart;
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 enum AutocompleteTriggerKind { mention, command, wikiLink, tag }

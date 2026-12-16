@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
 import '../settings_path.dart';
 

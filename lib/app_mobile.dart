@@ -14,7 +14,7 @@ import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
 
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show
         EnrichArticleTag,
         HealRecord,
@@ -49,10 +49,10 @@ import 'package:share_plus/share_plus.dart';
 import 'diagnostics/app_log.dart';
 
 import 'package:typst_flutter/typst_flutter.dart';
-import 'package:tylog_audio/tylog_audio.dart'
+import 'package:anthorum_audio/anthorum_audio.dart'
     show audioDurationMs, peaksFromWav;
-import 'package:tylog_core/enrich.dart';
-import 'package:tylog_core/table.dart'
+import 'package:anthorum_core/enrich.dart';
+import 'package:anthorum_core/table.dart'
     show
         ColumnType,
         TableColumn,
@@ -66,7 +66,7 @@ import 'package:tylog_core/table.dart'
 
 import 'table/typed_property.dart';
 
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show
         Decision,
         NoteOrigin,
@@ -88,11 +88,11 @@ import 'package:tylog_core/tylog_core.dart'
         runClusterStep,
         Board,
         readBoard;
-import 'package:tylog_core/values.dart';
-import 'package:tylog_core/safe_file_name.dart' show safeNoteFileName;
+import 'package:anthorum_core/values.dart';
+import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
 import 'ai/ai_settings.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show aiSettingsPieceFrom, buildAiSettingsPack;
 import 'settings_path.dart' show settingsPathFor;
 import 'screenshots_auto_send.dart';
@@ -118,7 +118,7 @@ import 'scan/scan_camera.dart';
 import 'surfaces.dart';
 import 'scan/scan_screens.dart';
 import 'news/news_desk_actions.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show channelKind, newsDeskViews, newsItemKind;
 import 'saved_searches.dart';
 import 'favorites.dart';
@@ -142,7 +142,7 @@ import 'p2p/sync_overview.dart';
 import 'widgets/settings/sync_overview_page.dart';
 import 'nextcloud_sync/conflict_choice.dart';
 
-import 'package:tylog_core/validation.dart';
+import 'package:anthorum_core/validation.dart';
 
 import 'platform_file_actions.dart';
 import 'processing_jobs.dart';
@@ -152,7 +152,7 @@ import 'pdf/paper_link.dart';
 import 'report.dart';
 import 'repo_map_service.dart';
 
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show
         AgentFact,
         GitHubRepoRef,
@@ -178,7 +178,7 @@ import 'rich_editor/block_palette.dart';
 import 'image_crop.dart';
 import 'scanner.dart';
 
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum_core/search_index.dart';
 
 import 'table/create_table.dart';
 import 'table/entity_table_source.dart'
@@ -190,7 +190,7 @@ import 'table/database_controller.dart';
 import 'table/database_screen.dart';
 import 'table/database_view_store.dart';
 import 'task_scheduler.dart';
-import 'database/tylog_database.dart';
+import 'database/anthorum_database.dart';
 import 'database/paged_notes.dart';
 import 'import/legacy_import_plan.dart';
 import 'import/legacy_import_runner.dart';
@@ -198,7 +198,7 @@ import 'vault.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'widgets/vault_purpose_sheet.dart';
-import 'package:tylog_core/tylog_core.dart' show applyVaultPurpose;
+import 'package:anthorum_core/anthorum_core.dart' show applyVaultPurpose;
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';
@@ -215,7 +215,7 @@ import 'widgets/kind_icon_picker.dart';
 import 'widgets/enrich_review.dart';
 import 'widgets/format_fix_dialog.dart';
 
-import 'package:tylog_core/page_format.dart';
+import 'package:anthorum_core/page_format.dart';
 
 import 'widgets/linked_references.dart';
 import 'widgets/entity_timeline.dart';
@@ -234,7 +234,7 @@ import 'audio/transcript_jobs.dart';
 import 'module_pack_io.dart';
 import 'github/module_updates.dart';
 
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show
         InstalledModule,
         ModuleProgress,
@@ -266,7 +266,7 @@ import 'widgets/share_sheets.dart';
 import 'share_spaces.dart';
 import 'open_requests.dart';
 import 'p2p/live_share.dart' show LiveShareStatus, readLivePackage;
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show
         Annotation,
         AnnotationKind,
@@ -318,6 +318,7 @@ import 'workspace_controller.dart';
 import 'widgets/banner.dart';
 import 'atlas.dart';
 import 'widgets/atlas_bar.dart';
+import 'due_phrase.dart';
 
 export 'widgets/app_version.dart';
 export 'widgets/date_format.dart';
@@ -348,6 +349,7 @@ part 'app_mobile/p2p_flow.dart';
 part 'app_mobile/shares_flow.dart';
 part 'app_mobile/group_flow.dart';
 part 'app_mobile/review_flow.dart';
+part 'app_mobile/due_offer_flow.dart';
 
 String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
   final usage = equipmentUsage(index)[equipmentId];
@@ -462,14 +464,14 @@ String themeModeName(ThemeMode mode) => switch (mode) {
   ThemeMode.system => 'system',
 };
 
-class TyLogApp extends StatefulWidget {
-  const TyLogApp({super.key});
+class AnthorumApp extends StatefulWidget {
+  const AnthorumApp({super.key});
 
   @override
-  State<TyLogApp> createState() => _TyLogAppState();
+  State<AnthorumApp> createState() => _AnthorumAppState();
 }
 
-class _TyLogAppState extends State<TyLogApp> {
+class _AnthorumAppState extends State<AnthorumApp> {
   // App-wide light/dark/system selection. Held in the tree (not a global) so it
   // is disposed with the app and cannot leak state between widget tests. The
   // persisted value in [VaultRegistry.themeMode] flows up from HomeScreen once
@@ -485,8 +487,8 @@ class _TyLogAppState extends State<TyLogApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Anthorum',
-      theme: tyLogTheme(Brightness.light),
-      darkTheme: tyLogTheme(Brightness.dark),
+      theme: anthorumTheme(Brightness.light),
+      darkTheme: anthorumTheme(Brightness.dark),
       themeMode: _themeMode,
       home: HomeScreen(
         themeMode: _themeMode,
@@ -514,7 +516,7 @@ class HomeScreen extends StatefulWidget {
   });
 
   /// Current app-wide appearance and the callback to change it, both owned by
-  /// [TyLogApp]. Optional so tests can mount HomeScreen without wiring theming.
+  /// [AnthorumApp]. Optional so tests can mount HomeScreen without wiring theming.
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
   final Future<Uint8List> Function({
@@ -524,8 +526,8 @@ class HomeScreen extends StatefulWidget {
   })?
   onCompilePdf;
   final Future<void> Function(String name, Uint8List pdf)? onSharePdf;
-  final Future<TyLogDatabase> Function()? databaseOpener;
-  final Future<void> Function(TyLogDatabase database)? databaseCloser;
+  final Future<AnthorumDatabase> Function()? databaseOpener;
+  final Future<void> Function(AnthorumDatabase database)? databaseCloser;
   final Future<void> Function()? startup;
 
   @override
@@ -533,8 +535,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  late final Future<TyLogDatabase?> database;
-  final Map<String, Future<TyLogDatabase?>> _vaultDatabases = {};
+  late final Future<AnthorumDatabase?> database;
+  final Map<String, Future<AnthorumDatabase?>> _vaultDatabases = {};
   List<String> _favoriteIds = const [];
   bool _favoriteSaving = false;
 
@@ -548,7 +550,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// serves them from the picked file, and opening waits on the copy.
   final Map<String, File> _pendingAttach = {};
   final Map<String, Future<void>> _attachTasks = {};
-  final List<TyLogDatabase> _additionalDatabases = [];
+  final List<AnthorumDatabase> _additionalDatabases = [];
   bool _exiting = false;
 
   /// An automatic Android update check (or its dialog) is running.
@@ -590,7 +592,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final sourceEditorKey = GlobalKey<EditorState>();
   var _plainEditorKey = GlobalKey<VirtualPlainEditorState>();
   final _plainHistoryRevision = ValueNotifier<int>(0);
-  late final TyLogEditingController richController;
+  late final AnthorumEditingController richController;
   late final WorkspaceController workspace;
   P2pService? _p2p;
   Timer? _p2pTimer;
@@ -720,6 +722,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// this first so a tap moves the date immediately.
   DateTime? _navDay;
   Timer? _navDebounce;
+  Timer? _dueOfferTimer;
+  final _dueOffered = <String>{};
   int _openGeneration = 0;
 
   double _swipeDx = 0;
@@ -1069,7 +1073,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   StreamSubscription<void>? _openRequests;
 
-  /// Files the OS asked TyLog to open (a double-clicked `.tylogshare`).
+  /// Files the OS asked Anthorum to open (a double-clicked `.tylogshare`).
   Future<void> _handleOpenRequests() async {
     if (vaultRegistry == null || vault == null || !mounted) return;
     for (final path in OpenRequests.instance.take()) {
@@ -1251,7 +1255,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         : Platform.environment.containsKey('FLUTTER_TEST')
         ? Future.value(null)
         : openDatabase();
-    TyLogEditingController.audioBuilder = _audioCard;
+    AnthorumEditingController.audioBuilder = _audioCard;
     _batteryMode
       ?..addListener(_batteryModeChanged)
       ..start();
@@ -1283,7 +1287,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         () => unawaited(_pullScreenshotsHere()),
       );
     }
-    richController = TyLogEditingController(
+    richController = AnthorumEditingController(
       source: '',
       onSourceChanged: _acceptRichSource,
       onError: _richEditorError,
@@ -1405,6 +1409,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _shareChannel.setMethodCallHandler(null);
     unawaited(_openRequests?.cancel());
     _previewDebounceTimer?.cancel();
+    _dueOfferTimer?.cancel();
     _batteryMode
       ?..removeListener(_batteryModeChanged)
       ..dispose();
@@ -1441,6 +1446,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _previewDebounceTimer?.cancel();
     _semanticRefreshTimer?.cancel();
     _navDebounce?.cancel();
+    _dueOfferTimer?.cancel();
     workspace.removeListener(_workspaceChanged);
     final semantic = _semantic;
     _semantic = null;
@@ -1475,7 +1481,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ]);
   }
 
-  Future<TyLogDatabase?> _databaseForVault(VaultEntry entry) => _exiting
+  Future<AnthorumDatabase?> _databaseForVault(VaultEntry entry) => _exiting
       ? (_vaultDatabases[entry.id] ?? Future.value(null))
       : _vaultDatabases.putIfAbsent(entry.id, () async {
           final primary = await database;
@@ -1547,7 +1553,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // exited list. Reloading the rich editor then would clobber its live
       // state, wiping the empty line the user just opened to type on. Only
       // reload when content, inline formatting, atoms or the note header changes.
-      final incoming = TyLogDocument.parse(workspace.source);
+      final incoming = AnthorumDocument.parse(workspace.source);
       final current = richController.document;
       final changed =
           incoming.prefix != current.prefix ||
@@ -1938,7 +1944,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return _screenPage(_debouncedPreviewSource!);
   }
 
-  // Notes without the TyLog template (plain Typst, e.g. phone dailies) never
+  // Notes without the Anthorum template (plain Typst, e.g. phone dailies) never
   // reach the theme, so the screen-wide page is set here as well; templated
   // notes get the same page from the theme via `tylog-page-width`.
   // ponytail: shifts Typst error line numbers by one in Preview.
@@ -1985,6 +1991,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (sourceController.text == source) return;
     sourceController.text = source;
     _queueAutosave();
+    _scheduleDueOffer();
   }
 
   void _richEditorError(Object error) {
@@ -3140,7 +3147,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
             if (vault != null && note != null)
               AppSection(
-                title: 'This note',
+                title: 'This page',
                 children: [
                   if (_currentNoteRef() case final current?)
                     tile(

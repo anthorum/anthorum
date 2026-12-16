@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/widgets/task_fields.dart';
-import 'package:tylog/widgets/task_row.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog_core/src/values.dart' show typstString;
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/widgets/task_fields.dart';
+import 'package:anthorum/widgets/task_row.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/values.dart' show typstString;
 
 const _texts = [
   'Студент 20239876 взял QUEST 3 [2] домой до пятницы',
@@ -24,8 +24,8 @@ void main() {
     final source = '${_source(text)}\n\nafter\n';
 
     test('round trip is byte-identical: $text', () {
-      final doc = TyLogDocument.parse(source);
-      expect(doc.blocks.first.style, TyLogBlockStyle.taskLine);
+      final doc = AnthorumDocument.parse(source);
+      expect(doc.blocks.first.style, AnthorumBlockStyle.taskLine);
       expect(doc.blocks.first.visibleText.substring(2), text);
       expect(doc.toSource(), source);
       expect(taskField(doc.blocks.first.originalSource, 'text'), text);
@@ -40,7 +40,7 @@ void main() {
             body: SingleChildScrollView(
               child: SizedBox(
                 width: 360,
-                child: TyLogReadView(
+                child: AnthorumReadView(
                   source: source,
                   taskBuilder: (s) => TaskRow(
                     task: taskFromSource(s, notePath: 'a.typ'),

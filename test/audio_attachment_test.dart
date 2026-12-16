@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/widgets/audio_sheets.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/widgets/audio_sheets.dart';
 
 void main() {
   test('isAudioPath matches the recorder and picker extensions only', () {
@@ -78,7 +78,7 @@ void main() {
   test('the rich editor keeps a space between a URL and an attachment '
       '(W45.25)', () {
     // The list-item path: insertImage falls back to an inline atom there.
-    final document = TyLogDocument.parse(
+    final document = AnthorumDocument.parse(
       '- 23:35\n  Source: X https://share.google/KpTDZBJtQN81fHCNX',
     );
     final end = document.visibleText.length;

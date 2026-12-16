@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 void main() {
   testWidgets(
     'a mention picked at a line end gets a space so the next @ works (W70.1)',
     (tester) async {
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '',
         onSourceChanged: (_) {},
         onError: (error) => fail('$error'),
@@ -16,7 +16,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
               onMentionQuery: (query, kind) async => [

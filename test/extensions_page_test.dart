@@ -9,18 +9,18 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/github/github_client.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/github/github_client.dart';
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show Mount, MountSource, InstalledModule;
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/widgets/settings/extensions_page.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/widgets/settings/extensions_page.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 import 'support/temp_dir.dart';
 

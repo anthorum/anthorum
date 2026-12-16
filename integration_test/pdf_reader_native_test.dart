@@ -9,9 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/pdf/pdf_reader_screen.dart';
-import 'package:tylog_core/scanner.dart' show Passage;
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/pdf/pdf_reader_screen.dart';
+import 'package:anthorum_core/scanner.dart' show Passage;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

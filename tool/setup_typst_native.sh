@@ -37,8 +37,8 @@ mark_source_built() {
 # the worker's inspector is expected to fail and fall back — so compiling Rust
 # would be minutes of waste. Deliberately leaves no stamp, so a job that skips the
 # build can never also ship an artifact.
-if [ -n "${TYLOG_SKIP_SOURCE_BUILD:-}" ]; then
-  echo "TYLOG_SKIP_SOURCE_BUILD set; downloaded libraries only, not shippable."
+if [ -n "${ANTHORUM_SKIP_SOURCE_BUILD:-}" ]; then
+  echo "ANTHORUM_SKIP_SOURCE_BUILD set; downloaded libraries only, not shippable."
   exit 0
 fi
 
@@ -168,7 +168,7 @@ esac
 # Android, on any host. Previously this sat inside the Darwin branch, so Linux CI
 # shipped the downloaded upstream .so in every published APK — a library whose
 # content hash the app rejects, i.e. no Typst at all.
-if [ -z "${TYLOG_SKIP_ANDROID:-}" ]; then
+if [ -z "${ANTHORUM_SKIP_ANDROID:-}" ]; then
   cd "$package/rust"
   if ! command -v cargo-ndk >/dev/null 2>&1; then
     # Retried once: if the toolchain was mutated underneath the first attempt,
@@ -189,7 +189,7 @@ if [ -z "${TYLOG_SKIP_ANDROID:-}" ]; then
   fi
   if [ -z "$android_ndk" ] || [ ! -d "$android_ndk" ]; then
     echo "Android NDK is required to build typst_flutter for Android." >&2
-    echo "Set ANDROID_NDK_HOME, or TYLOG_SKIP_ANDROID=1 to skip." >&2
+    echo "Set ANDROID_NDK_HOME, or ANTHORUM_SKIP_ANDROID=1 to skip." >&2
     exit 1
   fi
   echo "Building typst_flutter for Android with $(basename "$android_ndk")..."

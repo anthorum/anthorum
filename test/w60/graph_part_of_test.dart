@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/graph.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/graph.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 double _linearize(double channel) => channel <= 0.03928
     ? channel / 12.92
@@ -41,7 +41,7 @@ void main() {
         expect(color, isNot(edgeColor(kind, brightness)), reason: '$kind');
       }
       expect(
-        _contrast(color, tyLogColorScheme(brightness).surface),
+        _contrast(color, anthorumColorScheme(brightness).surface),
         greaterThanOrEqualTo(3),
       );
     });

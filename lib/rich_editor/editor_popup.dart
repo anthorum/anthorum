@@ -1,6 +1,6 @@
 part of '../rich_editor.dart';
 
-extension _EditorPopup on _TyLogRichEditorState {
+extension _EditorPopup on _AnthorumRichEditorState {
   List<MagicAction> _filterCommands(String query) {
     final actions = kMagicActionDisplay.keys.toList();
     if (query.isEmpty) return actions;
