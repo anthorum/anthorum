@@ -359,6 +359,8 @@ extension _SettingsFlow on _HomeScreenState {
   Future<void> _showTypstHelp({String? error}) async {
     if (!mounted) return;
     if (typstEngineMissing(error ?? '') case final missing?) {
+      // in place of a stale "Building PDF…", not queued behind it
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       showSnack(context, missing);
       return;
     }
