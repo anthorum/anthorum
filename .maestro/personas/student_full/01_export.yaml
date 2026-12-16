@@ -14,7 +14,7 @@ tags: [persona, student_full]
 - takeScreenshot: student_full_01_more
 - tapOn: "Share as PDF"
 - extendedWaitUntil:
-    visible: "(?s).*design-history-class[.]pdf.*" # the share sheet with the file, not the menu item
-    timeout: 30000
+    notVisible: "Share as PDF"  # the menu closed and the share sheet (another app) is in front;
+    timeout: 30000              # its file name isn't readable on every phone (P30, 2026-12-16)
 - takeScreenshot: student_full_01_share
 - back
