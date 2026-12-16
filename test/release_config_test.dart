@@ -129,4 +129,37 @@ void main() {
     expect(assertion, contains('libtypst_flutter.so'));
     expect(assertion, contains('unexpected Android .so'));
   });
+
+  test('Android JNI symbols match the Kotlin class that declares them', () {
+    // A Rust `Java_<package>_<Class>_<method>` export must name the Kotlin
+    // class's package, or the call throws UnsatisfiedLinkError and P2P reports
+    // "not included in this build" (0.42.0 after the app ID rename).
+    final rust = File(
+      'packages/typst_flutter/rust/src/lib.rs',
+    ).readAsStringSync();
+    final symbols = RegExp(
+      r'fn (Java_\w+)\(',
+    ).allMatches(rust).map((m) => m.group(1)!).toList();
+    expect(symbols, isNotEmpty);
+    final declared = <String>{};
+    for (final file in Directory('android/app/src/main/kotlin')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.kt'))) {
+      final text = file.readAsStringSync();
+      final package = RegExp(r'^package ([\w.]+)', multiLine: true)
+          .firstMatch(text)
+          ?.group(1);
+      if (package == null) continue;
+      final className = file.uri.pathSegments.last.replaceAll('.kt', '');
+      for (final m in RegExp(r'external fun (\w+)\(').allMatches(text)) {
+        declared.add(
+          'Java_${package.replaceAll('.', '_')}_${className}_${m.group(1)}',
+        );
+      }
+    }
+    for (final symbol in symbols) {
+      expect(declared, contains(symbol), reason: symbol);
+    }
+  });
 }
