@@ -22,6 +22,12 @@ their history is in the commit log and the GitHub release notes.
 - At large text sizes a task, table or other block inside a page drew its text larger than the text around it.
 - A capture tap right after the app starts no longer does nothing: it waits for Today to open.
 
+## 0.42.1+220
+
+### Fixed
+
+- Android: peer-to-peer sync works again. In 0.42.0 Settings > Devices said "P2P is not included in this build", because the native library still exported its start-up hook under TyLog's old app ID, so Anthorum could not find it after the rename. A test now checks that every native hook matches the Android class that calls it.
+
 ## 0.42.0+219
 
 ### Moving from TyLog

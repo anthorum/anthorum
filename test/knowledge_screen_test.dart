@@ -514,6 +514,41 @@ void main() {
     expect(find.text('Article · text, 3 hits'), findsOneWidget);
   });
 
+  testWidgets('a text match shows the line it found, a daily its date', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: KnowledgeScreen(
+            initialQuery: 'weimar',
+            index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+            search: (_, _, _) async => const [
+              PkmsSearchResult(
+                id: 'day',
+                path: 'daily/2026/12/2026-12-14.typ',
+                title: '2026-12-14',
+                kind: 'daily',
+                tags: [],
+                score: 0,
+                matchedIn: SearchMatch.text,
+                textHits: 1,
+              ),
+            ],
+            readSource: (_) async =>
+                '#import "/_system/tylog.typ" as tylog\n- Bauhaus began in Weimar\n',
+            problems: const [],
+            onOpenNote: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('“Bauhaus began in Weimar”'), findsOneWidget);
+    expect(find.textContaining('December 14'), findsOneWidget);
+    expect(find.textContaining('text, 1 hit'), findsNothing);
+  });
+
   testWidgets('a title match shows the kind alone', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

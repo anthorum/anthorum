@@ -13,6 +13,45 @@ import 'package:tylog/widgets/work_surface.dart';
 import 'package:tylog_core/search_index.dart';
 
 void main() {
+  testWidgets('the status box is named after its task for screen readers', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    for (final (status, checked) in [('todo', false), ('done', true)]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TaskRow(
+              task: TaskRef(
+                id: 't',
+                notePath: 't.typ',
+                text: 'Essay on Bauhaus',
+                status: status,
+              ),
+              onOpenPath: (_) {},
+              onSetStatus: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(IconButton).first),
+        matchesSemantics(
+          label: 'Essay on Bauhaus',
+          hasCheckedState: true,
+          isChecked: checked,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+    }
+    handle.dispose();
+  });
+
   Future<void> openDock(WidgetTester t, String name) async {
     await t.tap(find.byKey(ValueKey('today-dock-$name')));
     await t.pumpAndSettle();

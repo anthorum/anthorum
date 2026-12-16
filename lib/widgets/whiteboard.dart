@@ -1340,7 +1340,8 @@ class _WhiteboardState extends State<Whiteboard> {
         child: Transform.rotate(
           angle: math.atan2(delta.dy, delta.dx),
           child: Semantics(
-            label: 'Edge from ${edge.from} to ${edge.to}',
+            // people's names, not card ids (persona night N-010)
+            label: edgeLabel(edge),
             button: true,
             child: GestureDetector(
               key: ValueKey('edge-${edge.id}'),
@@ -1358,6 +1359,13 @@ class _WhiteboardState extends State<Whiteboard> {
         ),
       ),
     );
+  }
+
+  String edgeLabel(BoardEdge edge) {
+    final link = '${cardTitle(edge.from)} to ${cardTitle(edge.to)}';
+    return edge.label.trim().isEmpty
+        ? 'Link from $link'
+        : '${edge.label}: $link';
   }
 
   String cardTitle(String id) {
@@ -2107,8 +2115,7 @@ class _WhiteboardState extends State<Whiteboard> {
                       width: card.w.toDouble(),
                       height: card.h.toDouble(),
                       child: Semantics(
-                        label:
-                            '${card.type} card ${card.text ?? card.ref ?? card.id}',
+                        label: '${card.type} card ${cardTitle(card.id)}',
                         selected: selected == card.id,
                         child: GestureDetector(
                           key: ValueKey('board-card-${card.id}'),
@@ -2186,7 +2193,7 @@ class _WhiteboardState extends State<Whiteboard> {
                                       right: 0,
                                       top: 4,
                                       child: Semantics(
-                                        label: 'Connect card ${card.id}',
+                                        label: 'Connect ${cardTitle(card.id)}',
                                         child: GestureDetector(
                                           key: ValueKey('connect-${card.id}'),
                                           onPanEnd: (d) => finishEdge(
@@ -2204,7 +2211,7 @@ class _WhiteboardState extends State<Whiteboard> {
                                     right: 0,
                                     bottom: 0,
                                     child: Semantics(
-                                      label: 'Resize card ${card.id}',
+                                      label: 'Resize ${cardTitle(card.id)}',
                                       child: GestureDetector(
                                         key: ValueKey('resize-${card.id}'),
                                         onPanUpdate: (d) {

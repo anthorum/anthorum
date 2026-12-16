@@ -77,4 +77,26 @@ void main() {
       'Note · text, 3 hits',
     );
   });
+
+  test('matchingLine shows the readable line that holds the query', () {
+    const source = '''#import "/_system/tylog.typ" as tylog
+#tylog.meta(title: "Monday")
+
+= Class notes
+- Bauhaus started in Weimar in 1919
+#tylog.task(id: "e", text: "Essay on \\"Bauhaus\\" due Friday", due: "2026-12-18")
+''';
+    expect(matchingLine(source, 'weimar'), 'Bauhaus started in Weimar in 1919');
+    expect(matchingLine(source, 'essay'), 'Essay on "Bauhaus" due Friday');
+    expect(matchingLine(source, 'class'), 'Class notes');
+    // a word of a longer query, when the whole query is not there
+    expect(matchingLine(source, 'weimar school'), contains('Weimar'));
+    expect(matchingLine(source, 'tylog'), isNull);
+    expect(matchingLine(source, 'nothing here'), isNull);
+    final long = '${'x' * 120} needle ${'y' * 120}';
+    final cut = matchingLine(long, 'needle')!;
+    expect(cut, contains('needle'));
+    expect(cut, startsWith('…'));
+    expect(cut, endsWith('…'));
+  });
 }
