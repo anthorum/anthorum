@@ -48,7 +48,14 @@ class LibraryToolbar extends StatelessWidget {
         chipsTrailing.isEmpty) {
       return const SizedBox.shrink();
     }
-    final pinned = [if (!showSearch) ...trailing, ...chipsTrailing];
+    // Phone: the view toggle and table button scroll after the chips instead
+    // of taking width from them; pinned, they left 5 dp of the last chip at
+    // 1.5x text (persona night N-001). Sort and group stay pinned.
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final pinned = [
+      if (!showSearch) ...trailing,
+      if (!narrow) ...chipsTrailing,
+    ];
     // No chips: the pinned controls join the search row instead of standing
     // alone on a row of their own.
     final pinnedOnField = showSearch && chips.isEmpty;
@@ -76,7 +83,7 @@ class LibraryToolbar extends StatelessWidget {
           if (!pinnedOnField &&
               (chips.isNotEmpty || chipsTrailing.isNotEmpty || !showSearch))
             FilterChipRow(
-              chips: chips,
+              chips: [...chips, if (narrow) ...chipsTrailing],
               rowKey: filtersKey,
               trailing: pinned.isEmpty
                   ? null
@@ -102,34 +109,29 @@ class FilterChipRow extends StatelessWidget {
   final Key? rowKey;
 
   @override
-  Widget build(BuildContext context) {
-    // Phone: the pinned action scrolls after the chips instead of taking
-    // width from them. Pinned, it left 5 dp of the last chip at 1.5x text
-    // (persona night N-001). The fade says the row goes on.
-    final narrow = MediaQuery.sizeOf(context).width < 600;
-    final row = EdgeFade(
-      child: SingleChildScrollView(
-        key: rowKey,
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final chip in chips)
-              Padding(
-                padding: const EdgeInsets.only(right: kSpace8),
-                child: chip,
-              ),
-            if (narrow) ?trailing,
-          ],
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        // The fade says the row goes on past the edge (N-001, N-007).
+        child: EdgeFade(
+          child: SingleChildScrollView(
+            key: rowKey,
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final chip in chips)
+                  Padding(
+                    padding: const EdgeInsets.only(right: kSpace8),
+                    child: chip,
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
-    );
-    return Row(
-      children: [
-        Expanded(child: row),
-        if (!narrow) ?trailing,
-      ],
-    );
-  }
+      ?trailing,
+    ],
+  );
 }
 
 /// One choice in a [LibraryToolbar] chip row. [count] appends "· n" to the

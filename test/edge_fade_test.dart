@@ -47,7 +47,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: FilterChipRow(
+          body: LibraryToolbar(
+            controller: TextEditingController(),
+            hintText: 'Search',
+            onChanged: (_) {},
+            showSearch: false,
             chips: [
               for (final label in ['People', 'Places', 'Papers', 'Articles'])
                 LibraryFilterChip(
@@ -56,7 +60,7 @@ void main() {
                   onSelected: (_) {},
                 ),
             ],
-            trailing: EntityTreeToggle(tree: false, onChanged: (_) {}),
+            chipsTrailing: [EntityTreeToggle(tree: false, onChanged: (_) {})],
           ),
         ),
       ),
