@@ -44,9 +44,16 @@ extension _VaultLifecycle on _HomeScreenState {
       var active = registry.active;
       try {
         final storage = active.storage;
+        // A vault from before the rename keeps its settings in `.tylog/`:
+        // move it to `.anthorum/` first, or the check below takes it for
+        // lost folder access (0.43.0 asked for access again on the P30).
+        final access =
+            storage is! AndroidTreeVaultStorage || await storage.hasAccess();
+        if (storage is AndroidTreeVaultStorage && access) {
+          await adoptLegacyVaultState(storage);
+        }
         if (storage is AndroidTreeVaultStorage &&
-            (!await storage.hasAccess() ||
-                !await storage.exists(Vault.settingsPath))) {
+            (!access || !await storage.exists(Vault.settingsPath))) {
           throw PlatformException(
             code: 'saf_access_lost',
             message: 'Vault folder access must be granted again',
