@@ -65,6 +65,26 @@ def run(cmd, **kw):
     return subprocess.run(cmd, cwd=ROOT, **kw)
 
 
+def review_explored(final: bool) -> int:
+    """The local model reviews every state the explorer reached (menus and sheets no journey
+    visits), with each --explore-lenses lens. Reviews are kept per screen, so a pass only sends
+    new states: night.py runs passes while the explorer presses and a final one after it.
+    Returns the failed lenses of a final pass."""
+    ex = out / "explore"
+    (ex / "hierarchy").mkdir(parents=True, exist_ok=True)
+    names = sorted(s.stem for s in (ex / "states").glob("*.json") if (ex / "states" / f"{s.stem}.png").is_file())
+    if not names:
+        return 0
+    for n in names:
+        shutil.copyfile(ex / "states" / f"{n}.json", ex / "hierarchy" / f"{n}.json")
+    (ex / "audit_set.txt").write_text("".join(f"states/{n}.png\n" for n in names), encoding="utf-8")
+    failed = 0
+    for lens in [l for l in opt("--explore-lenses", "accessibility,design-system").split(",") if l]:
+        if run(py + [str(ROOT / "tool/persona_audit/local_review.py"), str(ex), lens, "--keep"]).returncode != 0:
+            failed += final
+    return failed
+
+
 font = None  # the size being tested, set again after a restart
 EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
 
@@ -327,25 +347,19 @@ try:
             run(adb + ["shell", "settings", "put", "system", "font_scale", fonts[0]])
             reset_vault("explorer", extensions=EXTENSIONS)
             minutes = opt("--explore-minutes", "45") if end is None else str(max(5, min(45, int((end - dt.datetime.now()).total_seconds() // 60))))
-            run(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial, str(out / "explore"), "--minutes", minutes])
+            # the GPU is idle while the explorer presses: Qwen 4 reviews new screens meanwhile
+            explorer = subprocess.Popen(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial,
+                                              str(out / "explore"), "--minutes", minutes], cwd=ROOT)
+            while explorer.poll() is None:
+                review_explored(final=False)
+                for _ in range(60):  # a pass every few minutes; reviews already done are skipped
+                    if explorer.poll() is not None:
+                        break
+                    time.sleep(5)
             mark(extra, "explorer")
-        ex = out / "explore"
-        if any(r["id"] == "explorer" for r in team) and (ex / "states").is_dir():
-            # the local model reviews every state the explorer reached: menus and sheets no
-            # journey visits. Reviews are kept per screen, so a later round only sends new states.
-            (ex / "hierarchy").mkdir(exist_ok=True)
-            names = sorted(s.stem for s in (ex / "states").glob("*.png") if (ex / "states" / f"{s.stem}.json").is_file())
-            for n in names:
-                shutil.copyfile(ex / "states" / f"{n}.json", ex / "hierarchy" / f"{n}.json")
-            (ex / "audit_set.txt").write_text("".join(f"states/{n}.png\n" for n in names), encoding="utf-8")
-            for lens in [l for l in opt("--explore-lenses", "accessibility,design-system").split(",") if l]:
-                step = f"explore-{lens}"
-                if done(extra, step) or (rnd > 1 and late()):
-                    continue
-                if run(py + [str(ROOT / "tool/persona_audit/local_review.py"), str(ex), lens]).returncode == 0:
-                    mark(extra, step)
-                else:
-                    failures += 1
+        if any(r["id"] == "explorer" for r in team) and (out / "explore" / "states").is_dir() \
+                and not (rnd > 1 and late()):
+            failures += review_explored(final=True)
         for role, check in [("performance", coldstart), ("chaos_monkey", monkey)]:
             if any(r["id"] == role for r in team) and not done(extra, role) and not (rnd > 1 and late()):
                 name = "perf" if role == "performance" else "monkey"
