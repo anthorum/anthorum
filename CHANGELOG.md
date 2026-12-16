@@ -9,6 +9,12 @@ their history is in the commit log and the GitHub release notes.
 
 - Editors and CLI: Typst packages work offline. `tylog lsp` and `tylog preview` find `@preview`/`@local` imports in the vault's `_system/packages` first (where the app keeps them, so they travel with the vault), then in local package folders, and only then download them; `--offline` never downloads and says which package is missing (docs/editors.md).
 
+### Fixed
+
+- Phones: a long press in Edit mode selects text without opening the keyboard, so the page no longer jumps away from the selection. A tap in the text opens the keyboard to type.
+- Today: every long note link in a timeline stays on its time's line and wraps there; before, only the first one did and the others dropped below the time.
+- Android: web links in notes open in the browser again instead of "Couldn't open https://…" (Android 11 package visibility).
+
 ## 0.41.0+218
 
 ### Added
