@@ -141,9 +141,9 @@ void main() {
     expect(json['records'], isEmpty);
   });
 
-  test('missing index reports that tylog index must run first', () async {
+  test('missing index reports that anthorum index must run first', () async {
     final result = await runHeal([]);
     expect(result.exitCode, 1);
-    expect(result.stderr, contains('tylog index'));
+    expect(result.stderr, contains('anthorum index'));
   });
 }

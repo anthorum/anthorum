@@ -22,8 +22,8 @@ import zipfile
 from pathlib import Path
 
 MAX_MINOS = (15, 0)
-BUNDLE_ID = "org.tylog.tylog.legacy"
-DISPLAY_NAME = "TyLog 15"
+BUNDLE_ID = "org.anthorum.app.legacy"
+DISPLAY_NAME = "Anthorum 15"
 
 LC_VERSION_MIN_IPHONEOS = 0x25
 LC_BUILD_VERSION = 0x32

@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 import 'package:tylog_core/src/heal_run.dart';
 
 void main() {
-  test('heal claim, apply, undo, and refuse while TyLog runs', () async {
+  test('heal claim, apply, undo, and refuse while Anthorum runs', () async {
     final typst = await Process.run('typst', ['--version']);
     if (typst.exitCode != 0) {
       markTestSkipped('Typst is not installed');
@@ -108,7 +108,7 @@ void main() {
       runningEnvironment,
     );
     expect(running.exitCode, 2);
-    expect(running.stdout, startsWith('refused: TyLog is running'));
+    expect(running.stdout, startsWith('refused: Anthorum is running'));
 
     final invalid = await _cli(
       ['heal', root.path, '--claim', '--apply'],

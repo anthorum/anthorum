@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:path_provider/path_provider.dart';
@@ -16,6 +17,7 @@ import 'diagnostics/view_metrics_trace.dart';
 // ignore: unused_import
 import 'vault_service.dart';
 import 'open_requests.dart';
+import 'legacy_data.dart';
 import 'rich_editor.dart' show debugEnableEditorWindow;
 import 'widgets/fold_store.dart';
 import 'widgets/picture_split.dart';
@@ -24,6 +26,7 @@ export 'app_mobile.dart';
 void main([List<String> arguments = const []]) {
   startupClock.start();
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb) adoptLegacyData();
   // A double-clicked .tylogshare (docs/sharing.md); opened once a vault is.
   unawaited(OpenRequests.instance.start(arguments));
   // Thousands of screenshot thumbnails: the default 100 MB / 1000-image cache

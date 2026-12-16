@@ -1,4 +1,4 @@
-# TyLog vault format
+# Anthorum vault format
 
 **Contract version: 1**
 
@@ -6,7 +6,7 @@
 
 **Last reviewed: 2026-11-05**
 
-This document defines the portable, on-disk contract for a TyLog vault. It is
+This document defines the portable, on-disk contract for an Anthorum vault. It is
 the reference for external article producers, bots, importers, and other
 programs that read or write vault files. The app implementation remains the
 compatibility authority; this document does not promise that every app build
@@ -22,7 +22,7 @@ infer that an absent optional field means an empty value.
 - Keep all paths relative to the vault root, use `/` separators, and reject
   absolute paths, `..` traversal, and paths that escape the vault.
 - A `.typ` note is valid Typst source. Write complete valid source and compile
-  it with the TyLog package before publishing it.
+  it with the `tylog` package before publishing it.
 - Preserve unknown named properties and unknown JSON keys when modifying a
   file. Prefer changing only the intended header property or task call.
 - Treat `_index/` and most `_system/` data as derived or app-owned. Do not edit
@@ -34,7 +34,7 @@ infer that an absent optional field means an empty value.
 
 ## Vault paths
 
-The root contains `.tylog/settings.json`, the marker that identifies a TyLog
+The root contains `.tylog/settings.json`, the marker that identifies an Anthorum
 vault. Its `version` is an app compatibility gate, not this document's
 contract version. Do not create or change this marker to advertise a format
 revision.
@@ -58,7 +58,7 @@ and `.tylog/revision_prune.stamp`; those are not portable note data.
 ## Note source and header
 
 Notes are UTF-8 Typst `.typ` files. The managed header is a Typst show rule
-using `tylog.note` from the TyLog package. `id` and `title` are recommended;
+using `tylog.note` from the `tylog` package. `id` and `title` are recommended;
 the app can parse legacy/headerless files, but external producers should emit
 the managed form.
 
@@ -235,7 +235,7 @@ sidecars. It is not a general-purpose place for producer-owned records.
 
 | Path | Role / ownership |
 | --- | --- |
-| `_system/tylog.typ` | TyLog Typst package/helper used when compiling notes. |
+| `_system/tylog.typ` | Anthorum Typst package/helper used when compiling notes. |
 | `_system/theme.typ`, `_system/export.typ` | Optional presentation and export helpers. |
 | `_system/bibliography.yml`, `_system/zotero.bib` | Citation data when present. |
 | `_system/settings/ai.json` | Shared AI task settings; must not contain secrets. |
@@ -415,16 +415,16 @@ and references (`typstWordCount`); the Inbox is every line of a daily page
 with `#tylog.tag("<slug of the name>")` or `#tylog.tag("<root folder>")`.
 Code: `packages/tylog_core/lib/src/document_status.dart`.
 
-Inside a root, a `.typ` file with a TyLog header is a normal note (paper pages
+Inside a root, a `.typ` file with an Anthorum header is a normal note (paper pages
 are). A `.typ` file without a header is a project file: indexed with an id from
 its relative path, title from its first `= heading` or the file stem, kind
 `chapter` under `chapters/`, otherwise `typst-file`; it raises no header
-problems and TyLog never writes TyLog headers or `tylog.*` calls into it.
+problems and Anthorum never writes Anthorum headers or `tylog.*` calls into it.
 
 The app builds the main file with `--input final=true` for Final; output goes
 to `outputs/thesis/thesis-draft.pdf` / `thesis-final.pdf`. `#draft[...]`
 comes from the project's own template (`#let draft(body) = ...`), not from
-TyLog.
+Anthorum.
 
 Sync skips any path segment `.git`, `.rag` or `build` vault-wide.
 
@@ -458,6 +458,6 @@ a side effect of creating an article.
 
 ## Bot vault handoff
 
-A bot vault is a separate directory mounted by TyLog, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). TyLog mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a). Workers that write owned records into the main vault and read decisions from `_system/outbox/<owner>/` follow [modules/WORKERS.md](modules/WORKERS.md).
+A bot vault is a separate directory mounted by Anthorum, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). Anthorum mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a). Workers that write owned records into the main vault and read decisions from `_system/outbox/<owner>/` follow [modules/WORKERS.md](modules/WORKERS.md).
 
 Records written over MCP live in `notes/records/<kind>/` and carry an `owner` property. Only that owner may change them.

@@ -163,7 +163,7 @@ void main() {
       await source.writeText('notes/a.typ', 'original');
       await source.writeText('.tylog/sync_state.json', 'cursor');
       final before = await source.hash('notes/a.typ');
-      const channel = MethodChannel('org.tylog.tylog/saf');
+      const channel = MethodChannel('org.anthorum.app/saf');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             final args = (call.arguments as Map).cast<String, Object?>();
@@ -315,7 +315,7 @@ void main() {
   test('Android tree deletion removes the root before forgetting it', () async {
     final base = await Directory.systemTemp.createTemp('tylog_tree_delete_');
     addTearDown(() => deleteTempDir(base));
-    const channel = MethodChannel('org.tylog.tylog/saf');
+    const channel = MethodChannel('org.anthorum.app/saf');
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -346,7 +346,7 @@ void main() {
   test('failed Android tree deletion keeps the vault registered', () async {
     final base = await Directory.systemTemp.createTemp('tylog_tree_failure_');
     addTearDown(() => deleteTempDir(base));
-    const channel = MethodChannel('org.tylog.tylog/saf');
+    const channel = MethodChannel('org.anthorum.app/saf');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           throw PlatformException(code: 'unsupported', message: 'kept');
@@ -377,7 +377,7 @@ void main() {
   test('forgetting an active Android vault only releases its grant', () async {
     final base = await Directory.systemTemp.createTemp('tylog_tree_forget_');
     addTearDown(() => deleteTempDir(base));
-    const channel = MethodChannel('org.tylog.tylog/saf');
+    const channel = MethodChannel('org.anthorum.app/saf');
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {

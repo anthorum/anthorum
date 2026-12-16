@@ -70,7 +70,7 @@ Future<int> runTylog(List<String> arguments) async {
   };
 }
 
-/// `tylog lsp [--stdio]`: the vault-aware language server on stdin/stdout.
+/// `anthorum lsp [--stdio]`: the vault-aware language server on stdin/stdout.
 Future<int> _lsp(List<String> args) async {
   var syntaxOnly = false;
   var offline = false;
@@ -108,7 +108,7 @@ Future<int> _lsp(List<String> args) async {
   return 0;
 }
 
-/// `tylog preview <file.typ>`: live preview in the browser, redrawn when a
+/// `anthorum preview <file.typ>`: live preview in the browser, redrawn when a
 /// file in the project changes. A click on a page prints `path:line:column`.
 Future<int> _preview(List<String> args) async {
   String? target;
@@ -146,7 +146,7 @@ Future<int> _preview(List<String> args) async {
   final engine = await TypstEngineProcess.start(root.path, offline: offline);
   if (engine == null) {
     stderr.writeln(
-      'tylog: preview needs tylog-engine next to tylog or on the PATH '
+      'anthorum: preview needs anthorum-engine next to anthorum or on the PATH '
       '(docs/editors.md)',
     );
     return 1;
@@ -352,7 +352,7 @@ Future<int> _heal(List<String> args) async {
   }
   final index = await loadVaultIndex(storage);
   if (index == null) {
-    stderr.writeln('Run tylog index first');
+    stderr.writeln('Run anthorum index first');
     return 1;
   }
   String? refused;
@@ -483,7 +483,7 @@ Future<int> _loans(List<String> args) async {
   final storage = LocalVaultStorage(root);
   if ((await inspectVaultStorage(storage)).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   // The stored index already holds loan lines; a forced scan ran typst on
   // every note (27k subprocesses, hours) for the same answer.
@@ -537,8 +537,8 @@ Future<int> _loans(List<String> args) async {
   return 0;
 }
 
-/// `tylog call`: one MCP tool call without a server, so an agent can use
-/// TyLog through a skill and a shell instead of a connected MCP server.
+/// `anthorum call`: one MCP tool call without a server, so an agent can use
+/// Anthorum through a skill and a shell instead of a connected MCP server.
 Future<int> _call(List<String> args) async {
   if (args.isEmpty || args.length > 3 || args.first.startsWith('--')) {
     throw _UsageException("call requires <vault> [tool] ['{json}']");
@@ -546,7 +546,7 @@ Future<int> _call(List<String> args) async {
   final root = Directory(args.first).absolute;
   if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   if (args.length == 1) {
     for (final tool in mcpTools) {
@@ -784,7 +784,7 @@ Future<int> _vaultHealth(List<String> args) async {
 Future<String> generateHealthReport(Directory root) async {
   if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   final issues = <Map<String, Object?>>[];
   var scanned = 0;
@@ -1052,7 +1052,7 @@ Future<int> _migrateMentions(List<String> args) async {
   final storage = LocalVaultStorage(root);
   if ((await inspectVaultStorage(storage)).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   final files = await root
       .list(recursive: true, followLinks: false)
@@ -1191,10 +1191,10 @@ Future<int> _repairMerges(List<String> args) async {
   final storage = LocalVaultStorage(root);
   if ((await inspectVaultStorage(storage)).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   if (apply && tylogAppRunning()) {
-    stderr.writeln('repair-merges: quit TyLog first (it may hold a page open)');
+    stderr.writeln('repair-merges: quit Anthorum first (it may hold a page open)');
     return 1;
   }
   final stamp = DateTime.now().toIso8601String().replaceAll(
@@ -1285,7 +1285,7 @@ Future<int> _importContacts(List<String> args) async {
   final vault = Directory(options['--vault']!).absolute;
   if ((await inspectVaultStorage(LocalVaultStorage(vault))).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   final result = await importContacts(
     vault,
@@ -1357,7 +1357,7 @@ Future<int> _evalLinks(List<String> args) async {
   final storage = LocalVaultStorage(Directory(options['--vault']!).absolute);
   final index = await loadVaultIndex(storage);
   if (index == null) {
-    throw StateError('No readable vault index; run tylog index first');
+    throw StateError('No readable vault index; run anthorum index first');
   }
   if (count != null) {
     final rows = await sampleLinks(storage, index, count, ambiguous: ambiguous);
@@ -1389,7 +1389,7 @@ Future<int> _slmReadiness(List<String> args) async {
   final storage = LocalVaultStorage(Directory(args[1]).absolute);
   final index = await loadVaultIndex(storage);
   if (index == null) {
-    throw StateError('No readable vault index; run tylog index first');
+    throw StateError('No readable vault index; run anthorum index first');
   }
   stdout.write(
     slmReadinessReport(
@@ -1418,7 +1418,7 @@ Future<int> _exportDomain(List<String> args) async {
   final storage = LocalVaultStorage(Directory(options['--vault']!).absolute);
   final index = await loadVaultIndex(storage);
   if (index == null) {
-    throw StateError('No readable vault index; run tylog index first');
+    throw StateError('No readable vault index; run anthorum index first');
   }
   final files = await exportDomain(
     storage,
@@ -1476,7 +1476,7 @@ Future<int> _packBuild(List<String> args) async {
   final storage = LocalVaultStorage(Directory(options['--vault']!).absolute);
   final index = await loadVaultIndex(storage);
   if (index == null) {
-    throw StateError('No readable vault index; run tylog index first');
+    throw StateError('No readable vault index; run anthorum index first');
   }
   final pack = await buildClassPack(storage, index, spec);
   if (!dryRun) await File(options['--out']!).writeAsBytes(pack.zip);
@@ -1590,7 +1590,7 @@ Future<int> _shareBuild(List<String> args) async {
   );
   final index = await loadVaultIndex(storage);
   if (index == null) {
-    throw StateError('No readable vault index; run tylog index first');
+    throw StateError('No readable vault index; run anthorum index first');
   }
   final now = DateTime.now().toUtc();
   final package = await buildSharePackage(
@@ -1837,7 +1837,7 @@ Future<int> _init(List<String> args) async {
     currentHelper: assets.currentHelper,
     legacyHelper: assets.legacyHelper,
   );
-  stdout.writeln('Initialized TyLog v5 vault at ${root.path}');
+  stdout.writeln('Initialized Anthorum v5 vault at ${root.path}');
   stdout.writeln(_packageHint);
   return 0;
 }
@@ -1863,7 +1863,7 @@ Future<int> _index(List<String> args) async {
     inspector: CliTypstInspector(root),
     force: force,
     deviceId: deviceId,
-    // Nothing here renders a problems report; `tylog doctor` is the command
+    // Nothing here renders a problems report; `anthorum doctor` is the command
     // that does, and it prints them.
     validate: false,
     flushSearchOnFinish: true,
@@ -2007,7 +2007,7 @@ Future<int> _dedupe(List<String> args) async {
   final storage = LocalVaultStorage(Directory(args.single).absolute);
   if ((await inspectVaultStorage(storage)).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   // With an inspector, like index and doctor. Without one every note falls to
   // the source parser, and this command decides which files to *delete* from
@@ -2502,7 +2502,7 @@ class _RepositoryAssets {
     final current = File('${vaultAssets.path}/tylog.typ');
     final legacy = File('${vaultAssets.path}/legacy-v5-tylog.typ');
     if (!await current.exists() || !await package.exists()) {
-      throw StateError('TyLog repository Typst assets are unavailable');
+      throw StateError('Anthorum repository Typst assets are unavailable');
     }
     final files = <String, List<int>>{
       TylogVaultPaths.helper: await current.readAsBytes(),
@@ -2560,7 +2560,7 @@ Directory _findRepositoryRoot() {
     }
   }
   throw StateError(
-    'Typst assets not found; place typst/ next to tylog or set TYLOG_REPOSITORY_ROOT',
+    'Typst assets not found; place typst/ next to anthorum or set TYLOG_REPOSITORY_ROOT',
   );
 }
 
@@ -2569,7 +2569,7 @@ String _toolText(Object result) {
   return (content.single as Map)['text'] as String;
 }
 
-/// `tylog facts`: list agent memory decisions, add one (the user's own,
+/// `anthorum facts`: list agent memory decisions, add one (the user's own,
 /// accepted at once), or accept, retract or supersede one. Every decision is
 /// a row in `_system/decisions/facts.jsonl` holding the hash of the exact
 /// text and citations it is about (ADR 0009).
@@ -2616,7 +2616,7 @@ Future<int> _facts(List<String> args) async {
   final root = Directory(vault).absolute;
   if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   Future<void> decide(AgentFact fact, String decision) =>
       recordFactDecision(LocalVaultStorage(root), fact, decision);
@@ -2687,7 +2687,7 @@ Future<int> _facts(List<String> args) async {
   return 0;
 }
 
-/// `tylog recall`: the same answer as MCP `recall`.
+/// `anthorum recall`: the same answer as MCP `recall`.
 Future<int> _recallCli(List<String> args) async {
   String? vault, repo;
   int? budget;
@@ -2715,7 +2715,7 @@ Future<int> _recallCli(List<String> args) async {
   final root = Directory(vault).absolute;
   if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   final result = await callMcpTool(root, {
     'name': 'recall',
@@ -2745,54 +2745,55 @@ const _packageHint =
     '#import "@preview/tylog:0.3.0" as tylog '
     '(https://typst.app/universe/package/tylog)';
 
-const _usage = '''TyLog repository CLI
+const _usage = '''Anthorum repository CLI
+Anthorum was called TyLog; the command was `tylog`.
 
 Typst package: https://typst.app/universe/package/tylog
 (outside a vault: #import "@preview/tylog:0.3.0" as tylog)
 
 Usage:
-  tylog mcp <vault>
-  tylog call <vault> <tool> ['{json arguments}']
+  anthorum mcp <vault>
+  anthorum call <vault> <tool> ['{json arguments}']
     runs one MCP tool once (for scripts and the tylog agent skill); without a tool, lists them
-  tylog lsp [--stdio] [--syntax-only] [--offline]
-  tylog preview <file.typ> [--port N] [--no-open] [--offline]
+  anthorum lsp [--stdio] [--syntax-only] [--offline]
+  anthorum preview <file.typ> [--port N] [--no-open] [--offline]
     --offline: Typst packages only from the vault's _system/packages and
     local package folders, never downloaded
     live preview in the browser; a click prints the source position
     language server for editors: note links, backlinks, hover, dead links
-  tylog session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
-  tylog facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
-  tylog facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S]
-  tylog facts <vault> accept|retract|supersede <fact-id>
-  tylog recall <vault> [query] [--repo owner/name] [--budget CHARS]
-  tylog repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--area A] [--budget CHARS]
-  tylog init [vault=.]
-  tylog import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]
-  tylog index [vault=.] [--force]
-  tylog cluster <vault>
-  tylog doctor [vault=.]
-  tylog vault-health <vault>
-  tylog heal <vault> [--only D] [--json OUT | --apply] | --claim | --undo ID
-  tylog dedupe <vault> [--apply]
-  tylog migrate-mentions <vault> [--apply]
-  tylog repair-merges <vault> [--apply] [--only PATH]
-  tylog export <file.typ> [output.pdf]
-  tylog show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
+  anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
+  anthorum facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
+  anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S]
+  anthorum facts <vault> accept|retract|supersede <fact-id>
+  anthorum recall <vault> [query] [--repo owner/name] [--budget CHARS]
+  anthorum repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--area A] [--budget CHARS]
+  anthorum init [vault=.]
+  anthorum import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]
+  anthorum index [vault=.] [--force]
+  anthorum cluster <vault>
+  anthorum doctor [vault=.]
+  anthorum vault-health <vault>
+  anthorum heal <vault> [--only D] [--json OUT | --apply] | --claim | --undo ID
+  anthorum dedupe <vault> [--apply]
+  anthorum migrate-mentions <vault> [--apply]
+  anthorum repair-merges <vault> [--apply] [--only PATH]
+  anthorum export <file.typ> [output.pdf]
+  anthorum show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
     prints a note in the terminal (pipe to `less -R` for paging)
-  tylog pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
-  tylog pack-validate <file.tylogpack>
-  tylog ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]
+  anthorum pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
+  anthorum pack-validate <file.tylogpack>
+  anthorum ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]
     shares AI settings (server addresses and task routing, never keys) as a pack
-  tylog share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]
-  tylog share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]
-  tylog review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>
-  tylog review-open <file.tylogreview> <vault>
-  tylog group-sync-build <space-dir> <member-id> <out.tylogsync>
-  tylog group-sync-open <file.tylogsync> <space-dir>
-  tylog cluster-diff --vault <dir> --from YYYY-MM-DD --to YYYY-MM-DD
-  tylog eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]
-  tylog eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]
-  tylog export-domain --vault <dir> --id <domain|core> --out <dir> [--class <kind>]
-  tylog slm-readiness --vault <dir>
-  tylog loans <vault> [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--csv out] [--jsonl out]
+  anthorum share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]
+  anthorum share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]
+  anthorum review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>
+  anthorum review-open <file.tylogreview> <vault>
+  anthorum group-sync-build <space-dir> <member-id> <out.tylogsync>
+  anthorum group-sync-open <file.tylogsync> <space-dir>
+  anthorum cluster-diff --vault <dir> --from YYYY-MM-DD --to YYYY-MM-DD
+  anthorum eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]
+  anthorum eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]
+  anthorum export-domain --vault <dir> --id <domain|core> --out <dir> [--class <kind>]
+  anthorum slm-readiness --vault <dir>
+  anthorum loans <vault> [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--csv out] [--jsonl out]
     --jsonl exports every loan task; --from/--to affect totals only''';

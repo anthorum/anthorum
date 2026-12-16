@@ -4,7 +4,7 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  static let vaultSyncTaskId = "org.tylog.tylog.vault-sync"
+  static let vaultSyncTaskId = "org.anthorum.app.vault-sync"
   private var backgroundEngine: FlutterEngine?
   private var powerChannel: FlutterMethodChannel?
 
@@ -37,7 +37,7 @@ import UIKit
   // Battery mode (LSP.16b): Low Power Mode and the battery level, so the Dart
   // side can drop Typst compiles. Same channel and keys as Android's PowerBridge.
   private func registerPowerChannel(_ messenger: FlutterBinaryMessenger) {
-    let channel = FlutterMethodChannel(name: "org.tylog.tylog/power", binaryMessenger: messenger)
+    let channel = FlutterMethodChannel(name: "org.anthorum.app/power", binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
       guard call.method == "powerState" else {
         result(FlutterMethodNotImplemented)
@@ -63,7 +63,7 @@ import UIKit
     do {
       try BGTaskScheduler.shared.submit(request)
     } catch {
-      NSLog("TyLog: could not schedule vault sync: \(error)")
+      NSLog("Anthorum: could not schedule vault sync: \(error)")
     }
   }
 
@@ -105,7 +105,7 @@ import UIKit
     // Same completion signal the Android worker listens for, on the same
     // channel name the Dart entrypoint already invokes.
     let channel = FlutterMethodChannel(
-      name: "org.tylog.tylog/saf", binaryMessenger: engine.binaryMessenger)
+      name: "org.anthorum.app/saf", binaryMessenger: engine.binaryMessenger)
     channel.setMethodCallHandler { call, result in
       if call.method == "backgroundDone" {
         result(nil)

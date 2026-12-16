@@ -84,7 +84,7 @@ class _BackgroundSyncNoticeState extends State<BackgroundSyncNotice>
         AppTile(
           icon: Icons.battery_alert_outlined,
           title: 'Background sync may stop',
-          subtitle: 'Allow TyLog to run in the background',
+          subtitle: 'Allow Anthorum to run in the background',
           onTap: _openSettings,
         ),
         if (huawei)
@@ -93,7 +93,7 @@ class _BackgroundSyncNoticeState extends State<BackgroundSyncNotice>
             child: SizedBox(
               width: double.infinity,
               child: Text(
-                'Huawei: Settings > Battery > App launch > TyLog > '
+                'Huawei: Settings > Battery > App launch > Anthorum > '
                 'Manage manually, enable all',
                 style: Theme.of(context).textTheme.bodySmall,
               ),

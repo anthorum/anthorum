@@ -667,9 +667,9 @@ extension _VaultImportFlow on _HomeScreenState {
       context,
       title: 'Allow source vault access',
       message:
-          'TyLog needs access to one folder to read and convert your notes. '
+          'Anthorum needs access to one folder to read and convert your notes. '
           'Android will open its folder picker. Choose your Logseq or Obsidian '
-          'vault, then tap “Use this folder”. TyLog cannot access other folders.',
+          'vault, then tap “Use this folder”. Anthorum cannot access other folders.',
       confirmLabel: 'Choose folder',
       barrierDismissible: false,
     );

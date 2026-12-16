@@ -14,7 +14,7 @@
              its own UID, and SafBridge runs in the app's process — a
              non-exported provider is unreachable across that boundary. -->
         <provider
-            android:name="org.tylog.tylog.DedupingDocumentsProvider"
+            android:name="org.anthorum.app.DedupingDocumentsProvider"
             android:authorities="${applicationId}.test.documents"
             android:exported="true"
             android:grantUriPermissions="true"

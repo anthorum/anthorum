@@ -389,7 +389,7 @@ void main() {
     expect(accept, findsOneWidget);
     await _reveal(
       tester,
-      find.text('No TyLog header, so the app cannot read this page'),
+      find.text('No Anthorum header, so the app cannot read this page'),
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -417,7 +417,7 @@ void main() {
     await _pump(tester);
     await _reveal(
       tester,
-      find.text('No TyLog header, so the app cannot read this page'),
+      find.text('No Anthorum header, so the app cannot read this page'),
     );
     expect(find.text('Could not load suggestions'), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -603,7 +603,7 @@ void main() {
         await _openIncoming(tester);
         await _reveal(tester, find.text('Vault health'));
         expect(
-          find.text('No TyLog header, so the app cannot read this page'),
+          find.text('No Anthorum header, so the app cannot read this page'),
           findsOneWidget,
         );
         final action = find.text(sourceMode ? 'Edit source' : 'Open page');

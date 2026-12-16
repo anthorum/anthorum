@@ -2,7 +2,7 @@
 
 The story behind the app's name, its logo and its mascot. Written 2026-12-14.
 
-The app ships as **TyLog** today. **Anthorum** is the chosen new name (picked 2026-12-12, confirmed 2026-12-14); the visible rename is planned in [`docs/plans/2026-12-13-handoff/rename-anthorum-plan.md`](../plans/2026-12-13-handoff/rename-anthorum-plan.md) and waits on domains and a trademark search.
+The app ships as **Anthorum** (it was called TyLog until version 0.41). Domains and the trademark search are still open.
 
 ## The name: Anthorum
 

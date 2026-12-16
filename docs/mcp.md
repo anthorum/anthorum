@@ -1,12 +1,12 @@
-# TyLog MCP server
+# Anthorum MCP server
 
-TyLog exposes a local Model Context Protocol (MCP) server over
+Anthorum exposes a local Model Context Protocol (MCP) server over
 standard input and output. It lets an MCP client search note source text and
-read a note by its TyLog ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
+read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
 
 ## Requirements and launch command
 
-The server requires a valid TyLog vault (including
+The server requires a valid Anthorum vault (including
 `.tylog/settings.json`). From a checkout of this repository, launch it with:
 
 ```sh
@@ -22,23 +22,23 @@ startup to fail.
 
 ## Install without the repo
 
-On Apple Silicon, download `tylog-cli-macos-arm64.tar.gz` and its `.sha256`
+On Apple Silicon, download `anthorum-cli-macos-arm64.tar.gz` and its `.sha256`
 file from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases).
 In the download directory, verify and install them:
 
 ```sh
-shasum -a 256 -c tylog-cli-macos-arm64.tar.gz.sha256
-mkdir -p "$HOME/.local/share/tylog-cli"
-tar xzf tylog-cli-macos-arm64.tar.gz -C "$HOME/.local/share/tylog-cli"
-xattr -d com.apple.quarantine "$HOME/.local/share/tylog-cli/tylog" "$HOME/.local/share/tylog-cli/tylog-engine"
+shasum -a 256 -c anthorum-cli-macos-arm64.tar.gz.sha256
+mkdir -p "$HOME/.local/share/anthorum-cli"
+tar xzf anthorum-cli-macos-arm64.tar.gz -C "$HOME/.local/share/anthorum-cli"
+xattr -d com.apple.quarantine "$HOME/.local/share/anthorum-cli/anthorum" "$HOME/.local/share/anthorum-cli/anthorum-engine"
 ```
 
-On Linux x64 (glibc 2.35 or newer) use `tylog-cli-linux-x64.tar.gz` the same
+On Linux x64 (glibc 2.35 or newer) use `anthorum-cli-linux-x64.tar.gz` the same
 way (`sha256sum -c`, no `xattr` step). On Windows x64, unzip
-`tylog-cli-windows-x64.zip` into a folder such as
-`%LOCALAPPDATA%\tylog-cli` and run `tylog.exe`.
+`anthorum-cli-windows-x64.zip` into a folder such as
+`%LOCALAPPDATA%\anthorum-cli` and run `anthorum.exe`.
 
-Keep the extracted `typst/` directory next to `tylog`; the CLI uses it for
+Keep the extracted `typst/` directory next to `anthorum`; the CLI uses it for
 vault initialization and maintenance. The compiled CLI does not require Dart.
 If the binary has no quarantine attribute, `xattr` reports that it is absent.
 
@@ -50,7 +50,7 @@ for your machine:
 {
   "mcpServers": {
     "tylog": {
-      "command": "/Users/YOU/.local/share/tylog-cli/tylog",
+      "command": "/Users/YOU/.local/share/anthorum-cli/anthorum",
       "args": ["mcp", "/absolute/path/to/vault"]
     }
   }
@@ -95,19 +95,19 @@ an agent reads and of typical results; on a synthetic 300-note vault:
 
 ## Agent skill (no MCP server)
 
-`skills/tylog/SKILL.md` is an Agent Skill that uses the CLI instead of a
+`skills/anthorum/SKILL.md` is an Agent Skill that uses the CLI instead of a
 connected server. Until an agent uses it, it costs only its name and
 description (about 60 tokens) instead of the server's instructions and tool
 list (about 1,600). Each call is
 
 ```sh
-tylog call <vault> <tool> '<json arguments>'
+anthorum call <vault> <tool> '<json arguments>'
 ```
 
 which runs one MCP tool and prints its result (exit code 1 on an error);
-`tylog call <vault>` lists the tools and their arguments. The CLI downloads
-include `skills/tylog/`. For Claude Code, copy that folder to
-`~/.claude/skills/tylog/` (or a project's `.claude/skills/`). The compiled CLI
+`anthorum call <vault>` lists the tools and their arguments. The CLI downloads
+include `skills/anthorum/`. For Claude Code, copy that folder to
+`~/.claude/skills/anthorum/` (or a project's `.claude/skills/`). The compiled CLI
 answers in well under a second; `dart run` from a checkout takes several
 seconds to start each call.
 
@@ -119,7 +119,7 @@ it finishes a piece of work, without being asked. The entry is at most six
 short lines (what was done, why, the decision, the pull request or commit),
 carries `date` and `project`, and never names people or private details.
 `save_conversation` creates the day's daily page from the app's starter page
-when it does not exist, so an entry can be saved before TyLog opens the day.
+when it does not exist, so an entry can be saved before Anthorum opens the day.
 Optional `prs` (https links) and `transcript` (the agent's session transcript
 path) are kept as the entry's `prs` and `transcript` properties (AMS.4).
 
@@ -128,7 +128,7 @@ they end (`.claude/settings.json`, `SessionEnd`). If the transcript has no
 `save_conversation` call, it runs
 
 ```sh
-tylog session-log <vault> --repo <dir> --transcript <file.jsonl> --project-title TyLog
+anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> --project-title TyLog
 ```
 
 which saves an entry listing the commits made on `HEAD` since the session
@@ -148,7 +148,7 @@ Without a vault (for example a cloud session) it does nothing.
 | Tool | Required argument | Result |
 | --- | --- | --- |
 | `search` | `query`: non-empty string; optional `cursor`, `limit` | Case-insensitive search of note source text, sorted by vault-relative path, 25 a page; each match contains `id`, `title`, and `path`. |
-| `get_note` | `id`: non-empty string; optional `cursor` | Returns the source of the note with that TyLog ID, 8,000 characters a page. |
+| `get_note` | `id`: non-empty string; optional `cursor` | Returns the source of the note with that Anthorum ID, 8,000 characters a page. |
 | `backlinks` | `id`: non-empty string; optional `cursor`, `limit` | Returns linking notes as JSON objects with `id`, `title`, and `path`, 25 a page. The target ID must be unique. |
 | `list_tasks` | None; optional `status`, `cursor`, `limit` | Returns tasks as JSON objects (note path, status, dates; empty fields left out), 25 a page; `status` keeps only tasks with that status. |
 | `add_task` | `id`: unique note ID; `text`: non-empty single-line string | Adds a task above the generated entities block in an existing note, and records a decision. Returns the note path and new task ID. |
@@ -166,11 +166,11 @@ Without a vault (for example a cloud session) it does nothing.
 A decision is an owned record of kind `fact` (ADR 0009): `statement`, `reason`, `cites`, `cite_shas` (content hash of each cited file), `source`, `agent`, `recorded_at`. Only the user writes and decides them; each decision is a row in `_system/decisions/facts.jsonl` with the sha256 of the exact text and citations, so an edit takes the record out of memory until it is decided again. `upsert_record` refuses `kind: fact`.
 
 ```bash
-tylog facts <vault> add "Retries stay at 3" --reason "The server rate-limits" \
+anthorum facts <vault> add "Retries stay at 3" --reason "The server rate-limits" \
   --cite berlogabob/TypstSeq:lib/sync/retry.dart#retries --cite note:<id>
-tylog facts <vault> --status all           # proposed, edited, accepted, retracted, superseded
-tylog facts <vault> accept|retract|supersede <fact-id>
-tylog recall <vault> retries --repo berlogabob/TypstSeq
+anthorum facts <vault> --status all           # proposed, edited, accepted, retracted, superseded
+anthorum facts <vault> accept|retract|supersede <fact-id>
+anthorum recall <vault> retries --repo berlogabob/TypstSeq
 ```
 
 The server's instructions ask agents to call `recall` before working on a repository.
@@ -279,7 +279,7 @@ mcp_servers:
 
 Hermes starts local stdio servers as subprocesses. Start a new Hermes session
 or reload its MCP connections after editing the config, then check its startup
-status for the TyLog server and its tools.
+status for the Anthorum server and its tools.
 
 ## References
 

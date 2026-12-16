@@ -678,7 +678,7 @@ void main() {
       addTearDown(
         () => AndroidTreeVaultStorage.safCallTimeout = originalTimeout,
       );
-      const channel = MethodChannel('org.tylog.tylog/saf');
+      const channel = MethodChannel('org.anthorum.app/saf');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
             channel,

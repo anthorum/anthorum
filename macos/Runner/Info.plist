@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>TyLog records audio notes from the microphone only when you tap Record.</string>
+	<string>Anthorum records audio notes from the microphone only when you tap Record.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleExecutable</key>
@@ -34,7 +34,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>org.tylog.typst-source</string>
+			<string>org.anthorum.typst-source</string>
 			<key>UTTypeDescription</key>
 			<string>Typst Document</string>
 			<key>UTTypeConformsTo</key>
@@ -52,9 +52,9 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>org.tylog.share</string>
+			<string>org.anthorum.share</string>
 			<key>UTTypeDescription</key>
-			<string>TyLog share</string>
+			<string>Anthorum share</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>
@@ -79,23 +79,23 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>org.tylog.typst-source</string>
+				<string>org.anthorum.typst-source</string>
 			</array>
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>TyLog share</string>
+			<string>Anthorum share</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>org.tylog.share</string>
+				<string>org.anthorum.share</string>
 			</array>
 		</dict>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>TyLog uses the camera only to scan a pairing code from another of your devices.</string>
+	<string>Anthorum uses the camera only to scan a pairing code from another of your devices.</string>
 </dict>
 </plist>

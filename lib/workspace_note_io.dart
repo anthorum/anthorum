@@ -287,7 +287,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
         mountId: mount.id,
         path: relative,
         baseSha: baseSha,
-        message: 'TyLog: edit $relative',
+        message: 'Anthorum: edit $relative',
         device: deviceId ?? 'unknown',
       );
       _githubPushTimer?.cancel();

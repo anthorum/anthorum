@@ -360,7 +360,7 @@ Future<List<(File, String)>> _newScreenshots(
 /// Sends this device's own new screenshots (from [sources], taken since
 /// [since]) into the one screenshots inbox, `InstantUpload/Screenshots`,
 /// where the screenshots host pulls and processes them with the phone's.
-/// With [config] they go up over the vault's Nextcloud login (TyLog's own
+/// With [config] they go up over the vault's Nextcloud login (Anthorum's own
 /// sync); without one, they are copied into [clientFolder], the local copy
 /// of the inbox a Nextcloud desktop client uploads. A shot already in the
 /// inbox under the same dated name is skipped. Never deletes anything.

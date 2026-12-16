@@ -739,7 +739,7 @@ extension _WorkspaceSync on WorkspaceController {
       syncError =
           conflict.peerId != null || (!cloudReady && peerConfigFor != null)
           ? 'The other device is not reachable, so this conflict cannot be '
-                'resolved yet. Open TyLog on it and try again.'
+                'resolved yet. Open Anthorum on it and try again.'
           : 'Nextcloud is not connected, so conflicts cannot be resolved.';
       status = 'Needs attention';
       notifyListeners();

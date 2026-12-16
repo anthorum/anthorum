@@ -452,7 +452,7 @@ void main() {
     });
   });
 
-  test('real tylog-engine, when TYLOG_ENGINE points at one', () async {
+  test('real anthorum-engine, when TYLOG_ENGINE points at one', () async {
     if (Platform.environment['TYLOG_ENGINE'] == null) {
       markTestSkipped('TYLOG_ENGINE is not set');
       return;
@@ -460,7 +460,7 @@ void main() {
     expect(
       File(Platform.environment['TYLOG_ENGINE']!).existsSync(),
       isTrue,
-      reason: 'TYLOG_ENGINE must point at a built tylog-engine',
+      reason: 'TYLOG_ENGINE must point at a built anthorum-engine',
     );
     final typed = <(String, Map<String, Object?>)>[];
     final real = TylogLanguageServer(

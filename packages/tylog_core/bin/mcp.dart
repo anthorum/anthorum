@@ -199,7 +199,7 @@ const _tools = [
   {
     'name': 'repo_map',
     'description':
-        'Map of a GitHub repository mapped in TyLog: areas and what each '
+        'Map of a GitHub repository mapped in Anthorum: areas and what each '
         'uses, most imported files and their declarations, outside packages. '
         'area: that area\'s files. Without repo: the mapped repositories.',
     'inputSchema': {
@@ -214,14 +214,14 @@ const _tools = [
   {
     'name': 'short_commands',
     'description':
-        'Short commands TyLog extensions offer in the slash menu, with the '
+        'Short commands Anthorum extensions offer in the slash menu, with the '
         'text each writes. To use one, write that text into a line (for '
         'example with daily_append).',
     'inputSchema': {'type': 'object', 'properties': {}},
   },
   {
     'name': 'get_note',
-    'description': 'Read a note by its TyLog ID, 8000 characters a page.',
+    'description': 'Read a note by its Anthorum ID, 8000 characters a page.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -251,7 +251,7 @@ const _tools = [
   },
 ];
 
-/// The tools `tools/list` offers; `tylog call` lists them too.
+/// The tools `tools/list` offers; `anthorum call` lists them too.
 List<Map<String, Object>> get mcpTools => _tools;
 
 /// Protocol versions served statelessly: each request names its version in
@@ -274,7 +274,7 @@ const _metaCapabilities = 'io.modelcontextprotocol/clientCapabilities';
 /// context, so logging does not depend on an agent or a prompt remembering
 /// it. Modern clients read them from `server/discover`, older ones from the
 /// `initialize` reply.
-const mcpInstructions = '''TyLog is the user's journal and thesis work log.
+const mcpInstructions = '''Anthorum is the user's journal and thesis work log.
 
 Work log: when you finish a piece of work (a change, fix, decision, or opened or merged pull request), call save_conversation once with mode "summary", unasked, before the session ends. title: a few words. summary: at most 6 short lines (what, why, decision, link). Also prs, date (YYYY-MM-DD), project (project note ID, found with search), agent and model. Never write personal or family names or other private details.
 
@@ -297,7 +297,7 @@ Future<void> serveMcp(
 ) async {
   if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
       VaultStorageKind.validVault) {
-    throw StateError('TyLog vault marker is missing or invalid');
+    throw StateError('Anthorum vault marker is missing or invalid');
   }
   void error(Object? id, int code, String message, [Object? data]) =>
       output.writeln(
@@ -474,10 +474,10 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
   final args = params['arguments'] as Map;
   if (name == 'remember') {
     // Off during the pilot (ADR 0009): decisions come from the user, through
-    // `tylog facts add`, until the measurement shows agent proposals help.
+    // `anthorum facts add`, until the measurement shows agent proposals help.
     return reply(
       'remember is off during the memory pilot; tell the user the decision '
-      'instead, so they can record it with tylog facts add.',
+      'instead, so they can record it with anthorum facts add.',
       error: true,
     );
   }
@@ -510,7 +510,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
       names.sort();
       return reply(
         names.isEmpty
-            ? 'No repositories are mapped yet. In TyLog, open a note about a '
+            ? 'No repositories are mapped yet. In Anthorum, open a note about a '
                   'GitHub repository and choose Repo map.'
             : 'Mapped repositories:\n${names.map((n) => '- $n').join('\n')}',
       );
@@ -536,7 +536,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
     final kind = args['kind'], id = args['id'], title = args['title'];
     if (kind == factKind && !identical(params['trusted'], _factWrite)) {
       return reply(
-        'Fact records are written only by the user (tylog facts add).',
+        'Fact records are written only by the user (anthorum facts add).',
         error: true,
       );
     }
@@ -1189,7 +1189,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
         for (final part in missing) {
           if (part != dailyPath) await Directory('${root.path}/$part').create();
         }
-        // The app's own starter page, so the day reads as if TyLog opened it.
+        // The app's own starter page, so the day reads as if Anthorum opened it.
         final created = '${emptyDailyTemplate(dailyPath)!}$dailyLine\n';
         guardNoteWrite(dailyPath, utf8.encode(created));
         final daily = File('${root.path}/$dailyPath');
@@ -1361,7 +1361,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
           await FileSystemEntity.type(directory.path, followLinks: false) !=
               FileSystemEntityType.directory) {
         return reply(
-          'No health report found; run tylog vault-health first',
+          'No health report found; run anthorum vault-health first',
           error: true,
         );
       }
@@ -1376,7 +1376,7 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
       }
       if (reports.isEmpty) {
         return reply(
-          'No health report found; run tylog vault-health first',
+          'No health report found; run anthorum vault-health first',
           error: true,
         );
       }

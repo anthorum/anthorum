@@ -3,7 +3,7 @@ import 'package:tylog/review_queue.dart';
 
 void main() {
   const texts = {
-    'missing-note-header': 'No TyLog header, so the app cannot read this page',
+    'missing-note-header': 'No Anthorum header, so the app cannot read this page',
     'auto-entities':
         'Contains an auto-generated entities block that should not be saved in the page',
     'unreadable': 'File cannot be read (bad encoding or permissions)',

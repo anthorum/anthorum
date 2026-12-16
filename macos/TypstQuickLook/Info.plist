@@ -30,7 +30,7 @@
 			<true/>
 			<key>QLSupportedContentTypes</key>
 			<array>
-				<string>org.tylog.typst-source</string>
+				<string>org.anthorum.typst-source</string>
 			</array>
 		</dict>
 	</dict>

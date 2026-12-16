@@ -1,7 +1,7 @@
 # mama / read_article: open the saved article and make the text bigger.
 # Expected to FAIL while Articles belongs to Research and mama has only Family tree on:
 # that failure is the finding (her son saves articles for her).
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: mama_03_read_article
 tags: [persona, mama]
 ---

@@ -67,7 +67,7 @@ impl EngineFiles {
             vault_packages: root.join("_system").join("packages"),
             local,
             system: SystemPackages::new(SystemDownloader::new(concat!(
-                "tylog-engine/",
+                "anthorum-engine/",
                 env!("CARGO_PKG_VERSION")
             ))),
             offline: options.offline,

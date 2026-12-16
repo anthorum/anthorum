@@ -75,7 +75,7 @@ void main() {
     );
     expect(
       await healApplyBlocker(storage, host: 'mac-1', appRunning: () => true),
-      'TyLog is running',
+      'Anthorum is running',
     );
     expect(
       await healApplyBlocker(storage, host: 'mac-1', appRunning: () => false),

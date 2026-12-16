@@ -78,7 +78,7 @@ class BatteryMode extends ChangeNotifier {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  static const channel = MethodChannel('org.tylog.tylog/power');
+  static const channel = MethodChannel('org.anthorum.app/power');
 
   static Future<PowerState?> readPlatformPower() async {
     try {

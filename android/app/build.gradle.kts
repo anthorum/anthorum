@@ -19,15 +19,15 @@ androidComponents.onVariants { variant ->
         variant.buildType != "debug") ||
         (variant.buildType == "debug" && project.findProperty("tylogDebugSuffix") == ".profiletest")
     val label = when {
-        test -> "TyLog Test"
-        variant.buildType == "debug" -> "TyLog Debug"
-        else -> "TyLog"
+        test -> "Anthorum Test"
+        variant.buildType == "debug" -> "Anthorum Debug"
+        else -> "Anthorum"
     }
     variant.manifestPlaceholders.put("appLabel", label)
 }
 
 android {
-    namespace = "org.tylog.tylog"
+    namespace = "org.anthorum.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -38,7 +38,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.tylog.tylog"
+        applicationId = "org.anthorum.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -113,7 +113,7 @@ androidComponents {
         ?.takeIf { it.startsWith(".") && it.length > 1 }
     if (profileSuffix != null) {
         onVariants(selector().withBuildType("profile")) { variant ->
-            variant.applicationId.set("org.tylog.tylog" + profileSuffix)
+            variant.applicationId.set("org.anthorum.app" + profileSuffix)
         }
     }
 }

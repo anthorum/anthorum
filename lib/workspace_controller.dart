@@ -1694,7 +1694,7 @@ String friendlySyncError(Object error) {
     return 'Nextcloud security certificate could not be verified.';
   }
   if (error is FileSystemException) {
-    return 'TyLog could not update the local vault: '
+    return 'Anthorum could not update the local vault: '
         '${error.osError?.message ?? error.message}';
   }
   if (error is FormatException) return 'Sync data could not be read.';

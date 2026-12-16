@@ -1,5 +1,5 @@
 # student_full / export: share the course page as PDF without Typst knowledge.
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: student_full_01_export
 tags: [persona, student_full]
 ---

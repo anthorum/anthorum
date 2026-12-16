@@ -63,7 +63,7 @@ class MaintenancePage extends StatelessWidget {
             AppTile(
               icon: Icons.drive_folder_upload_outlined,
               title: 'Import vault',
-              subtitle: 'Convert a whole vault folder into TyLog notes',
+              subtitle: 'Convert a whole vault folder into Anthorum notes',
               onTap: () => unawaited(settings.onImportVault()),
             ),
             AppTile(

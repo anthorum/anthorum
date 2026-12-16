@@ -530,7 +530,7 @@ class Vault {
         _notePendingWrite(path);
         return;
       }
-      throw ArgumentError('A TyLog note cannot be empty');
+      throw ArgumentError('An Anthorum note cannot be empty');
     }
     if (path.endsWith('.typ') && await storage.exists(path)) {
       final previous = await storage.readBytes(path);

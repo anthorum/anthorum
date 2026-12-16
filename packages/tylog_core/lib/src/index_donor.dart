@@ -104,7 +104,7 @@ class DonorReuse {
 ///
 /// Lives in tylog_core, not the app, so the CLI can publish one too: the
 /// machine that does the expensive Typst inspection is usually the desktop,
-/// and until this moved here `tylog index` scanned a whole vault and published
+/// and until this moved here `anthorum index` scanned a whole vault and published
 /// nothing, leaving every phone to recompile the same notes for itself.
 class IndexDonorStore {
   IndexDonorStore(this.storage);

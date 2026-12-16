@@ -3,7 +3,7 @@
 ## Dev tooling
 
 ### On-device profiling (Android)
-On the P30, use only the isolated `org.tylog.tylog.profiletest` package for device builds and measurements. Never install, uninstall, clear, or launch `org.tylog.tylog` during development; verify its recorded `firstInstallTime` remains unchanged before and after device work. The `.profiletest` app already has a real-vault copy for measurements.
+On the P30, use only the isolated `org.anthorum.app.profiletest` package for device builds and measurements. Never install, uninstall, clear, or launch `org.anthorum.app` (the real app) or `org.tylog.tylog` (the old TyLog, until the owner removes it) during development; verify its recorded `firstInstallTime` remains unchanged before and after device work. The `.profiletest` app already has a real-vault copy for measurements.
 
 For integration tests, prefer `flutter test integration_test/<test_file>.dart -d <device-id> --no-uninstall`. If the test requires a separately installed APK, build with the `.profiletest` suffix and run it with `adb install -r` plus `adb shell am instrument`; do not use `flutter drive` on phones that have the real app, because it can uninstall the production package. Keep profile measurements release-signed when the matching key is available:
 ```bash
@@ -12,7 +12,7 @@ cd android && ./gradlew :app:assembleProfile -PtylogProfileSuffix=.profiletest &
 ```
 Use this APK with DevTools or `integration_test/support/editor_frame_metrics.dart` for Flutter frame timings. `dumpsys gfxinfo` measures platform decor and cannot establish Flutter jank. Never use `svc power stayon` or `flutter drive` for device work.
 
-Cold-start measurements: after `adb install -r` Android relaunches the isolated `.profiletest` app if it was in the foreground, so a following `am start` only reaches the running instance ("intent delivered to currently running top-most instance") and its `TYLOG_STARTUP` marks are not a cold start. Always `adb shell am force-stop org.tylog.tylog.profiletest` and wait a few seconds before `adb shell monkey -p org.tylog.tylog.profiletest 1`; enlarge the log buffer first on noisy phones (`adb logcat -G 16M`).
+Cold-start measurements: after `adb install -r` Android relaunches the isolated `.profiletest` app if it was in the foreground, so a following `am start` only reaches the running instance ("intent delivered to currently running top-most instance") and its `TYLOG_STARTUP` marks are not a cold start. Always `adb shell am force-stop org.anthorum.app.profiletest` and wait a few seconds before `adb shell monkey -p org.anthorum.app.profiletest 1`; enlarge the log buffer first on noisy phones (`adb logcat -G 16M`).
 
 New UI and FigCraft move together: a new or changed screen, sheet or dialog updates its frame in `design/figcraft/specs/` (light and dark), `design/screens.json` and its screen test in the same change, and a new one is listed under `framed` in `design/screen_inventory.json` (`test/design/screen_inventory_test.dart` fails otherwise). Behaviour with no screen of its own (a sync rule, a merge) needs no frame. See `docs/design-system.md` → Design pipeline.
 
@@ -31,7 +31,7 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:47821 claude   # in a new terminal
 Caveat: imaging is lossy — byte-exact recall of long hex/IDs/secrets is imperfect, so keep those as text. Metrics log to `~/.pxpipe/events.jsonl`.
 
 ## Sessions
-`/session:end` (plugin `session@berloga`) closes a session; `/session:continue` resumes. Task list: `docs/plans/activity-plan.md`. Handoffs: `docs/plans/YYYY-MM-DD-<topic>-handoff.md`. Project steps: `.claude/session-end.sh` (graphify before the commit; main fast-forwarded after the push). Work log: log each finished piece of work with TyLog MCP `save_conversation` (mode summary: what, why, decision, PR; `date`, `project`; no personal names). If you don't, the `SessionEnd` hook `.claude/session-log.sh` logs the session's commits and PRs (docs/mcp.md → Work log).
+`/session:end` (plugin `session@berloga`) closes a session; `/session:continue` resumes. Task list: `docs/plans/activity-plan.md`. Handoffs: `docs/plans/YYYY-MM-DD-<topic>-handoff.md`. Project steps: `.claude/session-end.sh` (graphify before the commit; main fast-forwarded after the push). Work log: log each finished piece of work with Anthorum MCP `save_conversation` (mode summary: what, why, decision, PR; `date`, `project`; no personal names). If you don't, the `SessionEnd` hook `.claude/session-log.sh` logs the session's commits and PRs (docs/mcp.md → Work log).
 
 ## graphify
 

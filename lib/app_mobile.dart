@@ -484,7 +484,7 @@ class _TyLogAppState extends State<TyLogApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'TyLog',
+      title: 'Anthorum',
       theme: tyLogTheme(Brightness.light),
       darkTheme: tyLogTheme(Brightness.dark),
       themeMode: _themeMode,
@@ -1008,7 +1008,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _plainLongEditor = false;
   bool get _usePlainLongEditor =>
       note != _timestampCapturePath && _plainLongEditor;
-  static const _shareChannel = MethodChannel('org.tylog.tylog/share');
+  static const _shareChannel = MethodChannel('org.anthorum.app/share');
   bool _handlingShare = false;
   bool _loggingArticles = false;
   (Vault?, String, int)? _articlesLoggedAt;
@@ -1079,7 +1079,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (looksLikeShareFile(path, bytes)) {
           await _openSharedBytes(bytes);
         } else {
-          showSnack(context, 'TyLog opens .tylogshare files only');
+          showSnack(context, 'Anthorum opens .tylogshare files only');
         }
       } on FileSystemException catch (error) {
         if (mounted) showSnack(context, 'Could not open: ${error.message}');
@@ -2287,7 +2287,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context,
       title: title,
       message:
-          'This rewrites $count and cannot be undone from inside TyLog.\n\n'
+          'This rewrites $count and cannot be undone from inside Anthorum.\n\n'
           'A copy of each note as it is now will be written to '
           '.tylog/undo/ first.',
       confirmLabel: confirmLabel,

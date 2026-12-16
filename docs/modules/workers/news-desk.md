@@ -1,10 +1,10 @@
-# News desk contract, schema 1 (TyLog ⇄ news bot)
+# News desk contract, schema 1 (Anthorum ⇄ news bot)
 
-The News desk extension (built-in `news`, off by default) shows a bot's records and sends the user's decisions back. The bot owns its records; TyLog never edits a record file. Every user decision is a new file in the outbox, which the bot reads and applies, then writes the record again. This replaces the advisory `outbox/decisions.jsonl` of [bot vault contract v1](../../plans/2026-11-05-bot-vaults/contract-v1.md) for records in the main vault.
+The News desk extension (built-in `news`, off by default) shows a bot's records and sends the user's decisions back. The bot owns its records; Anthorum never edits a record file. Every user decision is a new file in the outbox, which the bot reads and applies, then writes the record again. This replaces the advisory `outbox/decisions.jsonl` of [bot vault contract v1](../../plans/2026-11-05-bot-vaults/contract-v1.md) for records in the main vault.
 
 ## Records (bot → vault)
 
-Written with MCP `upsert_record` ([docs/mcp.md](../../mcp.md)), owner = the bot's name (`amadora-news`). The record files reach the synced vault one way (rclone copy), so a field the user changes is never written into the file by TyLog.
+Written with MCP `upsert_record` ([docs/mcp.md](../../mcp.md)), owner = the bot's name (`amadora-news`). The record files reach the synced vault one way (rclone copy), so a field the user changes is never written into the file by Anthorum.
 
 `news-item`, `notes/records/news-item/<id>.typ`:
 
@@ -13,7 +13,7 @@ Written with MCP `upsert_record` ([docs/mcp.md](../../mcp.md)), owner = the bot'
 | `status` | `pending`, `queued`, `published`, `skipped` |
 | `source`, `link`, `drafted_at`, `decided_at`, `reason`, `note` | as today |
 | `decided_from` | `telegram` or `tylog`, once decided |
-| `decision_id` | the outbox event the bot applied (TyLog decisions only) |
+| `decision_id` | the outbox event the bot applied (Anthorum decisions only) |
 | `conflict` | set when a later decision lost to an earlier one, e.g. `tylog skip lost to telegram publish` |
 
 `reason` carries `duplicate` or `error` for those skips.
@@ -35,7 +35,7 @@ Written with MCP `upsert_record` ([docs/mcp.md](../../mcp.md)), owner = the bot'
 
 Ids: `channel-<name>` for feeds, `channel-tg-<handle>` for Telegram peers, `channel-<host>` for candidates. Tags go in the `tags` property as a list; the note-level tags stay empty.
 
-## Outbox (TyLog → bot)
+## Outbox (Anthorum → bot)
 
 One JSON file per decision, created once and never rewritten, so two devices never edit the same file:
 
@@ -52,8 +52,8 @@ Corrections: `edit` carries `"text"` (the corrected post without its source line
 
 The Publish button writes `queue` unless the vault setting `_system/news-desk.json` says `{"publish": "now"}` (default `queue`). The bot may still treat `publish` as queue + Undo.
 
-The bot answers a TyLog queue by editing the Telegram draft to say it was queued from TyLog, with an unqueue button.
+The bot answers an Anthorum queue by editing the Telegram draft to say it was queued from Anthorum, with an unqueue button.
 
-Bot rules: every 5 minutes, pull the folder (rclone copy from `TyLogVault/_system/outbox/<owner>/`), handle each unseen `id` once, ignore rows with another schema or an unknown record, never delete outbox files. First decision per draft wins, Telegram or TyLog; a later one is kept as `conflict` on the record. After applying, upsert the record with the new values, `decided_from: tylog` and `decision_id`.
+Bot rules: every 5 minutes, pull the folder (rclone copy from `TyLogVault/_system/outbox/<owner>/`), handle each unseen `id` once, ignore rows with another schema or an unknown record, never delete outbox files. First decision per draft wins, Telegram or Anthorum; a later one is kept as `conflict` on the record. After applying, upsert the record with the new values, `decided_from: tylog` and `decision_id`.
 
-TyLog shows a decision as "waiting for the bot" until the record's `decision_id` equals the event id (or, for a news item, its status is no longer `pending`; `edit` and `reopen` also wait while it is `queued` or `skipped`).
+Anthorum shows a decision as "waiting for the bot" until the record's `decision_id` equals the event id (or, for a news item, its status is no longer `pending`; `edit` and `reopen` also wait while it is `queued` or `skipped`).

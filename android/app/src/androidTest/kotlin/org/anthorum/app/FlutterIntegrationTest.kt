@@ -1,4 +1,4 @@
-package org.tylog.tylog
+package org.anthorum.app
 
 import androidx.test.rule.ActivityTestRule
 import dev.flutter.plugins.integration_test.FlutterTestRunner

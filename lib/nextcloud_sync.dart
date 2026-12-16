@@ -893,19 +893,19 @@ class NextcloudSync {
           (remoteUserCount > 0 ||
               remote.isNotEmpty && !remote.containsKey('_system/tylog.typ'))) {
         throw StateError(
-          'The cloud folder changed and is no longer an empty TyLog vault.',
+          'The cloud folder changed and is no longer an empty Anthorum vault.',
         );
       }
       if (initialMode == InitialSyncMode.downloadRemote &&
           (!remote.containsKey('_system/tylog.typ') || remoteUserCount == 0)) {
         throw StateError(
-          'The cloud folder changed and is not a populated TyLog vault.',
+          'The cloud folder changed and is not a populated Anthorum vault.',
         );
       }
       if (initialMode == InitialSyncMode.safeMerge &&
           remote.isNotEmpty &&
           !remote.containsKey('_system/tylog.typ')) {
-        throw StateError('The cloud folder is not a TyLog vault.');
+        throw StateError('The cloud folder is not an Anthorum vault.');
       }
       if (initialMode == InitialSyncMode.downloadRemote) {
         final local = await inspectLocalSync(vault);

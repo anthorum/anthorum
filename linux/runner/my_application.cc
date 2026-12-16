@@ -22,7 +22,7 @@ struct _MyApplication {
   gboolean start_hidden;
   guint tray_wait_seconds;
   // Paths a second start handed over (a double-clicked .tylogshare), kept
-  // until Dart drains them over `org.tylog.tylog/open` (lib/open_requests.dart).
+  // until Dart drains them over `org.anthorum.app/open` (lib/open_requests.dart).
   GPtrArray* pending_files;
   FlMethodChannel* open_channel;
 };
@@ -90,14 +90,14 @@ static void add_tray_icon(MyApplication* self) {
   } else {
     self->tray = gtk_status_icon_new_from_icon_name(APPLICATION_ID);
   }
-  gtk_status_icon_set_tooltip_text(self->tray, "TyLog");
-  gtk_status_icon_set_title(self->tray, "TyLog");
+  gtk_status_icon_set_tooltip_text(self->tray, "Anthorum");
+  gtk_status_icon_set_title(self->tray, "Anthorum");
 
   self->tray_menu = gtk_menu_new();
   g_object_ref_sink(self->tray_menu);
-  GtkWidget* open = gtk_menu_item_new_with_label("Open TyLog");
+  GtkWidget* open = gtk_menu_item_new_with_label("Open Anthorum");
   g_signal_connect(open, "activate", G_CALLBACK(tray_open_cb), self);
-  GtkWidget* quit = gtk_menu_item_new_with_label("Quit TyLog");
+  GtkWidget* quit = gtk_menu_item_new_with_label("Quit Anthorum");
   g_signal_connect(quit, "activate", G_CALLBACK(tray_quit_cb), self);
   gtk_menu_shell_append(GTK_MENU_SHELL(self->tray_menu), open);
   gtk_menu_shell_append(GTK_MENU_SHELL(self->tray_menu),
@@ -245,11 +245,11 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "TyLog");
+    gtk_header_bar_set_title(header_bar, "Anthorum");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "TyLog");
+    gtk_window_set_title(window, "Anthorum");
   }
 
   gtk_window_set_default_size(window, 1280, 720);
@@ -310,7 +310,7 @@ static void my_application_activate(GApplication* application) {
                                                   "TyLogOpenRequests");
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   self->open_channel = fl_method_channel_new(
-      fl_plugin_registrar_get_messenger(registrar), "org.tylog.tylog/open",
+      fl_plugin_registrar_get_messenger(registrar), "org.anthorum.app/open",
       FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->open_channel,
                                             open_method_cb, self, nullptr);

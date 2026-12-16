@@ -264,7 +264,7 @@ extension _VaultLifecycle on _HomeScreenState {
       message:
           'The vault is copied into app storage and opened from there. '
           'The original folder is left untouched as a backup. '
-          'Uninstalling TyLog deletes app storage, so keep Nextcloud sync on.'
+          'Uninstalling Anthorum deletes app storage, so keep Nextcloud sync on.'
           '${entry.cloud == null ? '\nWarning: this vault has no Nextcloud sync configured.' : ''}',
       confirmLabel: 'Copy and open',
     );
@@ -408,7 +408,7 @@ extension _VaultLifecycle on _HomeScreenState {
             : await AndroidTreeVaultStorage.pick();
         explainAccess = false;
       } catch (error) {
-        if (!await chooseAgain('TyLog could not open this folder: $error')) {
+        if (!await chooseAgain('Anthorum could not open this folder: $error')) {
           return null;
         }
         continue;
@@ -449,14 +449,14 @@ extension _VaultLifecycle on _HomeScreenState {
         inspectionError = error;
       }
       final message = inspectionError != null
-          ? 'TyLog could not inspect this folder: $inspectionError'
+          ? 'Anthorum could not inspect this folder: $inspectionError'
           : requiredUri != null && selection.uri != requiredUri
           ? 'This is a different folder. Select the original vault folder.'
           : inspection!.kind == VaultStorageKind.incompatibleVault
-          ? 'This folder has a malformed or unsupported TyLog vault marker.'
+          ? 'This folder has a malformed or unsupported Anthorum vault marker.'
           : allowEmpty
-          ? 'This folder contains other files. Choose an empty folder or an existing TyLog vault.'
-          : 'This is not the existing TyLog vault. Select its original folder.';
+          ? 'This folder contains other files. Choose an empty folder or an existing Anthorum vault.'
+          : 'This is not the existing Anthorum vault. Select its original folder.';
       if (!await chooseAgain(message)) return null;
     }
     return null;
@@ -467,10 +467,10 @@ extension _VaultLifecycle on _HomeScreenState {
       context,
       title: 'Allow vault folder access',
       message:
-          'TyLog needs access to one folder to read and save your notes. '
+          'Anthorum needs access to one folder to read and save your notes. '
           'An existing synced vault is usually where your sync app stores it. '
           'Android will open its folder picker. Choose your vault, then tap '
-          '“Use this folder”. TyLog cannot access other folders.',
+          '“Use this folder”. Anthorum cannot access other folders.',
       confirmLabel: 'Choose folder',
       barrierDismissible: false,
     );

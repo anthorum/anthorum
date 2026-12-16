@@ -22,7 +22,7 @@ void main() {
     (tester) async {
       final root = Directory.systemTemp.createTempSync('tylog_share_');
       addTearDown(() => root.deleteSync(recursive: true));
-      const channel = MethodChannel('org.tylog.tylog/share');
+      const channel = MethodChannel('org.anthorum.app/share');
       final messenger = tester.binding.defaultBinaryMessenger;
       Map<String, String>? pending;
       messenger.setMockMethodCallHandler(channel, (call) async {

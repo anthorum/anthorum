@@ -6,8 +6,8 @@
         android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/record_audio">
         <intent
-            android:action="org.tylog.tylog.RECORD"
-            android:targetPackage="org.tylog.tylog"
-            android:targetClass="org.tylog.tylog.MainActivity" />
+            android:action="org.anthorum.app.RECORD"
+            android:targetPackage="org.anthorum.app"
+            android:targetClass="org.anthorum.app.MainActivity" />
     </shortcut>
 </shortcuts>

@@ -3,7 +3,7 @@
 # The app is started with adb, not launchApp: on the Huawei P30 (EMUI 10) Maestro's launchApp
 # hangs for 120 s. Only the isolated test package is touched; app data is never cleared.
 set -u
-SERIAL=$1; OUT=$2; PKG=org.tylog.tylog.profiletest
+SERIAL=$1; OUT=$2; PKG=org.anthorum.app.profiletest
 ADB=(~/Library/Android/sdk/platform-tools/adb -s $SERIAL)
 export JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@17} MAESTRO_CLI_NO_ANALYTICS=1
 cd ${0:A:h}; mkdir -p $OUT

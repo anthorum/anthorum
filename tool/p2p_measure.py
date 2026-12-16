@@ -9,8 +9,8 @@ from pathlib import Path
 
 ADB = str(Path.home() / 'Library/Android/sdk/platform-tools/adb')
 SERIAL = 'XPH0219904001750'
-PRODUCTION = 'org.tylog.tylog'
-PACKAGE = 'org.tylog.tylog.profiletest'
+PRODUCTION = 'org.anthorum.app'
+PACKAGE = 'org.anthorum.app.profiletest'
 INSTALL_TIME = '2026-11-05 15:27:02'
 
 
@@ -19,7 +19,7 @@ def adb(*args):
 
 
 def production_install_time():
-    output = adb('dumpsys', 'package', 'org.tylog.tylog')
+    output = adb('dumpsys', 'package', 'org.anthorum.app')
     match = re.search(r'^\s*firstInstallTime=(.+?)\s*$', output, re.M)
     return match.group(1) if match else None
 

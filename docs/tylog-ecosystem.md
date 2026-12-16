@@ -1,6 +1,6 @@
-# TyLog ecosystem
+# Anthorum ecosystem
 
-TyLog keeps the durable knowledge model outside Flutter. A vault is a normal
+Anthorum keeps the durable knowledge model outside Flutter. A vault is a normal
 directory of Typst documents, the metadata contract is public, and the same
 core builds deterministic indexes in the mobile app and repository CLI.
 
@@ -140,9 +140,9 @@ theme), and files outside a vault use `#import "@preview/tylog:0.3.0" as tylog`.
   piped or with `NO_COLOR`; page with `... --color | less -R`.
 - `lsp` is a language server for editors (stdio): go to the linked note,
   backlinks, hover, broken-link warnings, `[[` completion, outline. With
-  `tylog-engine` (packages/tylog_engine) installed beside it, also Typst
+  `anthorum-engine` (packages/tylog_engine) installed beside it, also Typst
   compile errors, completion, hover and definitions; setup per editor in [editors.md](editors.md).
-- `preview` shows a Typst file live in the browser (needs `tylog-engine`);
+- `preview` shows a Typst file live in the browser (needs `anthorum-engine`);
   a click on a page prints `path:line:column` ([editors.md](editors.md)).
 - `dedupe <vault> [--apply]` resolves duplicate note ids: identical imported
   articles are deleted, daily twins merged, id collisions reassigned; dry-run

@@ -57,7 +57,7 @@ EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # exten
 
 
 def reset_vault(persona):
-    run(adb + ["shell", "am", "force-stop", "org.tylog.tylog.profiletest"], check=True)
+    run(adb + ["shell", "am", "force-stop", "org.anthorum.app.profiletest"], check=True)
     run(adb + ["shell", f"find {vault} -mindepth 1 -delete"], check=True, stdout=subprocess.DEVNULL)
     run(adb + ["push", str(ROOT / "test/personas/seed") + "/.", vault + "/"], check=True)
     on = yaml.safe_load((ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8"))["extensions"]

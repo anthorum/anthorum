@@ -66,7 +66,7 @@ void main() {
     );
     expect(
       profileVariant,
-      contains('variant.applicationId.set("org.tylog.tylog" + profileSuffix)'),
+      contains('variant.applicationId.set("org.anthorum.app" + profileSuffix)'),
     );
     expect(profile, isNot(contains('".debug"')));
     expect(profile, isNot(contains('".profiletest"')));
@@ -97,13 +97,13 @@ void main() {
     expect(
       makefile,
       contains(
-        'cd packages/tylog_core && dart compile exe bin/tylog.dart -o "\$(HOME)/.local/bin/tylog.new"',
+        'cd packages/tylog_core && dart compile exe bin/tylog.dart -o "\$(HOME)/.local/bin/anthorum.new"',
       ),
     );
     expect(
       makefile,
       contains(
-        'mv -f "\$(HOME)/.local/bin/tylog.new" "\$(HOME)/.local/bin/tylog"',
+        'mv -f "\$(HOME)/.local/bin/anthorum.new" "\$(HOME)/.local/bin/anthorum"',
       ),
     );
     expect(makefile, contains('launchctl bootout gui/'));

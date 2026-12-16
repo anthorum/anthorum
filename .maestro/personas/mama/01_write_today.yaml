@@ -1,5 +1,5 @@
 # mama / write_today: write two lines on Today (pass: saved, no tech word on the way).
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: mama_01_write_today
 tags: [persona, mama]
 ---

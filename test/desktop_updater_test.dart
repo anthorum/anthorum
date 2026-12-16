@@ -16,26 +16,26 @@ String _release({
   'html_url': 'https://github.com/berlogabob/TypstSeq/releases/tag/$tag',
   'body': body,
   'assets': [
-    {'name': 'tylog-android.apk', 'browser_download_url': 'https://x/apk'},
+    {'name': 'anthorum-android.apk', 'browser_download_url': 'https://x/apk'},
     if (withMacAsset)
       {
-        'name': 'TyLog-macos.zip',
-        'browser_download_url': 'https://x/TyLog-macos.zip',
+        'name': 'Anthorum-macos.zip',
+        'browser_download_url': 'https://x/Anthorum-macos.zip',
       },
     if (withDigestAsset)
       {
-        'name': 'TyLog-macos.zip.sha256',
-        'browser_download_url': 'https://x/TyLog-macos.zip.sha256',
+        'name': 'Anthorum-macos.zip.sha256',
+        'browser_download_url': 'https://x/Anthorum-macos.zip.sha256',
       },
     if (withWindowsAsset)
       {
-        'name': 'TyLog-windows.exe',
-        'browser_download_url': 'https://x/TyLog-windows.exe',
+        'name': 'Anthorum-windows.exe',
+        'browser_download_url': 'https://x/Anthorum-windows.exe',
       },
     if (withWindowsDigestAsset)
       {
-        'name': 'TyLog-windows.exe.sha256',
-        'browser_download_url': 'https://x/TyLog-windows.exe.sha256',
+        'name': 'Anthorum-windows.exe.sha256',
+        'browser_download_url': 'https://x/Anthorum-windows.exe.sha256',
       },
   ],
 });
@@ -69,7 +69,7 @@ void main() {
       expect(info, isNotNull);
       expect(info!.version, '0.1.0+71');
       expect(info.notes, 'Notes here');
-      expect(info.zipUrl, 'https://x/TyLog-macos.zip');
+      expect(info.zipUrl, 'https://x/Anthorum-macos.zip');
     });
 
     test('null when the latest tag is not newer', () {
@@ -90,7 +90,7 @@ void main() {
       expect(info, isNotNull);
       expect(
         info!.zipUrl,
-        'https://github.com/berlogabob/TypstSeq/releases/latest/download/TyLog-macos.zip',
+        'https://github.com/berlogabob/TypstSeq/releases/latest/download/Anthorum-macos.zip',
       );
     });
   });
@@ -105,8 +105,8 @@ void main() {
         currentVersion: '0.1.0+89',
       );
 
-      expect(info!.zipUrl, 'https://x/TyLog-macos.zip');
-      expect(info.digestUrl, 'https://x/TyLog-macos.zip.sha256');
+      expect(info!.zipUrl, 'https://x/Anthorum-macos.zip');
+      expect(info.digestUrl, 'https://x/Anthorum-macos.zip.sha256');
     });
 
     // An older release has the zip but no digest beside it. Falling back to the
@@ -121,7 +121,7 @@ void main() {
       expect(
         info!.digestUrl,
         'https://github.com/berlogabob/TypstSeq/releases/latest/download/'
-        'TyLog-macos.zip.sha256',
+        'Anthorum-macos.zip.sha256',
       );
     });
 
@@ -151,14 +151,14 @@ void main() {
         asset: 'windows',
       );
 
-      expect(info!.zipUrl, 'https://x/TyLog-windows.exe');
-      expect(info.digestUrl, 'https://x/TyLog-windows.exe.sha256');
+      expect(info!.zipUrl, 'https://x/Anthorum-windows.exe');
+      expect(info.digestUrl, 'https://x/Anthorum-windows.exe.sha256');
     });
 
     test('is enabled only for a Windows launcher build', () {
       expect(windowsSelfUpdatable({}, true), isFalse);
       expect(
-        windowsSelfUpdatable({'TYLOG_LAUNCHER': r'C:\TyLog.exe'}, true),
+        windowsSelfUpdatable({'TYLOG_LAUNCHER': r'C:\Anthorum.exe'}, true),
         isTrue,
       );
     });

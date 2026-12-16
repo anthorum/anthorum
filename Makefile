@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-APP_NAME := tylog
+APP_NAME := anthorum
 BRANCH := $(shell git branch --show-current)
 OWNER_REPO ?= berlogabob/TypstSeq
 
@@ -19,7 +19,7 @@ test-once:
 	fi
 
 help:
-	@echo "TyLog release commands"
+	@echo "Anthorum release commands"
 	@echo "  make setup-native  # explicitly prepare typst_flutter native libraries"
 	@echo "  make test-core     # run Flutter-independent core and CLI tests"
 	@echo "  make test-typst    # compile/query the Typst package and format fixture"
@@ -41,7 +41,7 @@ test-core:
 	@cargo clippy --manifest-path packages/tylog_engine/Cargo.toml --all-targets -q -- -D warnings
 	@cargo build --manifest-path packages/tylog_engine/Cargo.toml
 	@cargo test --manifest-path packages/tylog_engine/Cargo.toml
-	@cd packages/tylog_core && TYLOG_ENGINE=$(CURDIR)/packages/tylog_engine/target/debug/tylog-engine dart test
+	@cd packages/tylog_core && TYLOG_ENGINE=$(CURDIR)/packages/tylog_engine/target/debug/anthorum-engine dart test
 	@cd packages/tylog_scan && dart test
 	@cargo test --manifest-path packages/tylog_import_core/Cargo.toml
 	@cargo test --manifest-path packages/typst_flutter/rust/Cargo.toml --lib
@@ -121,8 +121,8 @@ verify-android:
 
 # The real-vault SAF measurement. Needs a profile build and a device whose
 # active vault is android-tree; the test fails loudly otherwise. Always the
-# isolated org.tylog.tylog.profiletest package (AGENTS.md): flutter drive
-# uninstalls the app it runs, so it must never target org.tylog.tylog.
+# isolated org.anthorum.app.profiletest package (AGENTS.md): flutter drive
+# uninstalls the app it runs, so it must never target org.anthorum.app.
 verify-real-vault:
 	@if [ -z "$(ANDROID_DEVICE)" ]; then echo "No Android device attached (adb devices)."; exit 1; fi
 	@flutter drive --profile -PtylogProfileSuffix=.profiletest --driver=test_driver/integration_test.dart \
@@ -134,8 +134,10 @@ build-android:
 
 install-indexer:
 	@mkdir -p "$(HOME)/.local/bin" "$(HOME)/.local/share/tylog/typst"
-	@cd packages/tylog_core && dart compile exe bin/tylog.dart -o "$(HOME)/.local/bin/tylog.new"
-	@mv -f "$(HOME)/.local/bin/tylog.new" "$(HOME)/.local/bin/tylog"
+	@cd packages/tylog_core && dart compile exe bin/tylog.dart -o "$(HOME)/.local/bin/anthorum.new"
+	@mv -f "$(HOME)/.local/bin/anthorum.new" "$(HOME)/.local/bin/anthorum"
+	@# installed jobs and MCP configs still call tylog
+	@ln -sf anthorum "$(HOME)/.local/bin/tylog"
 	@rsync -a --delete typst/ "$(HOME)/.local/share/tylog/typst/"
 	@# macOS refuses the first start of a replaced binary under a job registered
 	@# with the old one ("AMFI: Launch Constraint Violation", W55.T118), so the

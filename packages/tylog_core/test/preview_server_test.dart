@@ -64,7 +64,7 @@ void main() {
       final client = HttpClient();
       addTearDown(client.close);
       final html = await (await client.getUrl(preview.url)).close();
-      expect(await utf8.decoder.bind(html).join(), contains('TyLog preview'));
+      expect(await utf8.decoder.bind(html).join(), contains('Anthorum preview'));
 
       final first = await _get(preview.url.resolve('/pages'));
       expect(

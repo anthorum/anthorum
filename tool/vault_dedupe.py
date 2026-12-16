@@ -103,9 +103,9 @@ def backup_file(vault: str | Path, rel: str | Path, backup_dir: str | Path) -> P
 
 def require_app_closed() -> None:
     if os.environ.get("VAULT_DEDUPE_SKIP_APP_CHECK") == "1": return
-    try: p = subprocess.run(["pgrep", "-x", "TyLog"], text=True, capture_output=True)
-    except OSError as e: raise RuntimeError(f"cannot check TyLog process: {e}")
-    if p.stdout.strip(): raise RuntimeError("TyLog is running; close it before applying")
+    try: p = subprocess.run(["pgrep", "-x", "Anthorum|TyLog"], text=True, capture_output=True)
+    except OSError as e: raise RuntimeError(f"cannot check the Anthorum process: {e}")
+    if p.stdout.strip(): raise RuntimeError("Anthorum is running; close it before applying")
 
 
 def repoint_links(vault: str | Path, mapping: dict[str, str], own_ids: dict[str, str] | None = None, write: bool = True) -> dict[str, int]:

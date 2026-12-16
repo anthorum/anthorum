@@ -282,7 +282,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                 : AppEmptyState.error(
                     title: 'Could not load sync status',
                     hint:
-                        'TyLog could not read the sync state of this vault. '
+                        'Anthorum could not read the sync state of this vault. '
                         'Check the connection and the vault folder, then '
                         'retry.',
                     details: '$loadError',

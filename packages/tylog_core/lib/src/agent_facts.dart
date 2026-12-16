@@ -12,7 +12,7 @@ import 'repo_map.dart';
 const factKind = 'fact';
 
 /// Human decisions on facts, one JSON row per decision, appended only by
-/// `tylog facts` (never by an MCP tool).
+/// `anthorum facts` (never by an MCP tool).
 const factDecisionsPath = '_system/decisions/facts.jsonl';
 
 /// Decisions a human can record on a fact.

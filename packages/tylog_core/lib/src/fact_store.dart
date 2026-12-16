@@ -54,7 +54,7 @@ List<({AgentFact fact, String status})> factsAwaitingDecision(
 ];
 
 /// Appends a human decision row on [fact]'s current content: the same row
-/// `tylog facts accept|retract|supersede` writes.
+/// `anthorum facts accept|retract|supersede` writes.
 Future<void> recordFactDecision(
   VaultStorage storage,
   AgentFact fact,

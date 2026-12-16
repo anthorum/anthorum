@@ -1,6 +1,6 @@
-//! `tylog-engine`: TyLog's own Typst engine.
+//! `anthorum-engine`: Anthorum's own Typst engine.
 //!
-//! Started by `tylog lsp` and `tylog preview` with `--root <dir>`, optionally
+//! Started by `anthorum lsp` and `anthorum preview` with `--root <dir>`, optionally
 //! `--font-path <dir>` (repeatable), `--no-system-fonts`, `--package-path
 //! <dir>` (repeatable, `<namespace>/<name>/<version>` inside) and `--offline`
 //! (packages only from the vault's `_system/packages` and local folders). It
@@ -55,11 +55,11 @@ fn main() {
             "--package-path" => packages.paths.extend(args.next().map(PathBuf::from)),
             "--offline" => packages.offline = true,
             "--version" => {
-                println!("tylog-engine {} (typst 0.15)", env!("CARGO_PKG_VERSION"));
+                println!("anthorum-engine {} (typst 0.15)", env!("CARGO_PKG_VERSION"));
                 return;
             }
             other => {
-                eprintln!("tylog-engine: unknown argument {other}");
+                eprintln!("anthorum-engine: unknown argument {other}");
                 std::process::exit(64);
             }
         }

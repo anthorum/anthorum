@@ -181,7 +181,7 @@ class _DevicesPageState extends State<DevicesPage> {
             children: [
               Text(
                 'Sync this vault directly with your other devices, without '
-                'a server. Both devices must have TyLog open.',
+                'a server. Both devices must have Anthorum open.',
                 style: theme.textTheme.bodyMedium,
               ),
               const ScopeNote('This vault'),

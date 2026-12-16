@@ -1,4 +1,4 @@
-package org.tylog.tylog
+package org.anthorum.app
 
 import android.content.Context
 import android.os.BatteryManager
@@ -8,9 +8,9 @@ import io.flutter.plugin.common.MethodChannel
 
 /// Battery mode (LSP.16b): the Dart side asks for the power state now and then
 /// and drops Typst compiles while the saver is on or the battery is low.
-/// Channel `org.tylog.tylog/power`, method `powerState` -> {saver, level, charging}.
+/// Channel `org.anthorum.app/power`, method `powerState` -> {saver, level, charging}.
 class PowerBridge(private val context: Context, messenger: BinaryMessenger) {
-    private val channel = MethodChannel(messenger, "org.tylog.tylog/power")
+    private val channel = MethodChannel(messenger, "org.anthorum.app/power")
 
     init {
         channel.setMethodCallHandler { call, result ->

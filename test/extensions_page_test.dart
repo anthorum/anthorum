@@ -792,7 +792,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pump();
-    expect(find.textContaining('needs newer TyLog'), findsOneWidget);
+    expect(find.textContaining('needs newer Anthorum'), findsOneWidget);
     expect(find.text('Accept'), findsNothing);
     await tester.tap(find.text('Close').last);
     await tester.pumpAndSettle();
@@ -925,7 +925,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
-      while (!(workspace.mountWarning ?? '').contains('needs newer TyLog')) {
+      while (!(workspace.mountWarning ?? '').contains('needs newer Anthorum')) {
         if (DateTime.now().isAfter(deadline)) break;
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
@@ -937,7 +937,7 @@ void main() {
       find.widgetWithText(ListTile, workspace.mountWarning!),
       findsOneWidget,
     );
-    expect(workspace.mountWarning, contains('needs newer TyLog'));
+    expect(workspace.mountWarning, contains('needs newer Anthorum'));
     expect(workspace.index?.notesByPath['ext/bot/new.typ'], isNull);
     await tester.runAsync(() async {
       await File('${bot.path}/bot-vault.json').writeAsString('{"schema":1}');
@@ -959,7 +959,7 @@ void main() {
     });
   });
 
-  testWidgets('rejects a bot vault requiring a newer TyLog', (tester) async {
+  testWidgets('rejects a bot vault requiring a newer Anthorum', (tester) async {
     // Tall: seven extension switches sit above the Sources section.
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
@@ -995,7 +995,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pump();
-    expect(find.textContaining('needs newer TyLog'), findsOneWidget);
+    expect(find.textContaining('needs newer Anthorum'), findsOneWidget);
     expect(workspace.mounts, isEmpty);
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() async {

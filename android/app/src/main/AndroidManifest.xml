@@ -68,7 +68,7 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST"/>
-                <action android:name="org.tylog.tylog.RECORD"/>
+                <action android:name="org.anthorum.app.RECORD"/>
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
             <intent-filter>

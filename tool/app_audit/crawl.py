@@ -17,7 +17,7 @@ from pathlib import Path
 # adb from PATH (Windows/Linux) or the macOS SDK folder; phone from ANDROID_SERIAL, default the P30
 ADB = [shutil.which("adb") or os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"),
        "-s", os.environ.get("ANDROID_SERIAL", "XPH0219904001750")]
-PKG = "org.tylog.tylog.profiletest"
+PKG = "org.anthorum.app.profiletest"
 RUN = Path(os.environ["RUN_DIR"])
 # P30 by default; an emulator sets SCREEN_W / SCREEN_H (pixels)
 W, H = int(os.environ.get("SCREEN_W", 1080)), int(os.environ.get("SCREEN_H", 2340))

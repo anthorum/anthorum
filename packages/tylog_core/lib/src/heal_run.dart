@@ -57,14 +57,14 @@ Future<String?> readHealer(VaultStorage storage) async {
   }
 }
 
-/// True when a process named TyLog runs (`pgrep -x TyLog`); `TYLOG_HEAL_SKIP_APP_CHECK=1` in [environment] makes it false.
+/// True when a process named TyLog runs (`pgrep -x 'Anthorum|TyLog'`); `TYLOG_HEAL_SKIP_APP_CHECK=1` in [environment] makes it false.
 bool tylogAppRunning({Map<String, String>? environment}) {
   if ((environment ?? Platform.environment)['TYLOG_HEAL_SKIP_APP_CHECK'] ==
       '1') {
     return false;
   }
   try {
-    return (Process.runSync('pgrep', ['-x', 'TyLog']).stdout as String)
+    return (Process.runSync('pgrep', ['-x', 'Anthorum|TyLog']).stdout as String)
         .isNotEmpty;
   } on ProcessException {
     return false;
@@ -81,7 +81,7 @@ Future<String?> healApplyBlocker(
   final claimed = await readHealer(storage);
   if (claimed == null) return 'no healer host claimed';
   if (claimed != host) return 'this host is not the healer host';
-  if (appRunning()) return 'TyLog is running';
+  if (appRunning()) return 'Anthorum is running';
   return null;
 }
 

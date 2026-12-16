@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 ///
 /// - Start-up: the paths arrive as `main` arguments (Windows, Linux).
 /// - macOS: the app delegate buffers `application(_:openFiles:)` and pokes
-///   `filesAvailable` on `org.tylog.tylog/open`; Dart drains `pendingFiles`.
+///   `filesAvailable` on `org.anthorum.app/open`; Dart drains `pendingFiles`.
 /// - Linux, app already running: a second start hands its paths to the
 ///   running copy (GApplication `open`), which uses the same channel.
 /// - Windows, app already running: the second start cannot run (single
@@ -18,7 +18,7 @@ class OpenRequests {
   OpenRequests._();
 
   static final instance = OpenRequests._();
-  static const channel = MethodChannel('org.tylog.tylog/open');
+  static const channel = MethodChannel('org.anthorum.app/open');
 
   final _paths = <String>[];
   final _changes = StreamController<void>.broadcast();
@@ -106,11 +106,11 @@ class OpenRequests {
 
 const openableExtension = '.tylogshare';
 
-/// `%LOCALAPPDATA%\TyLog\open-inbox`, shared with `windows/runner/main.cpp`.
+/// `%LOCALAPPDATA%\Anthorum\open-inbox`, shared with `windows/runner/main.cpp`.
 String? windowsOpenInbox([Map<String, String>? environment]) {
   final local = (environment ?? Platform.environment)['LOCALAPPDATA'];
   if (local == null || local.isEmpty) return null;
-  return '$local\\TyLog\\open-inbox';
+  return '$local\\Anthorum\\open-inbox';
 }
 
 /// The per-user registry file that makes a double-clicked `.tylogshare` open
@@ -121,15 +121,15 @@ String windowsShareTypeRegistry(String launcher) {
     'Windows Registry Editor Version 5.00',
     '',
     r'[HKEY_CURRENT_USER\Software\Classes\.tylogshare]',
-    '@="TyLog.Share"',
+    '@="Anthorum"',
     '',
-    r'[HKEY_CURRENT_USER\Software\Classes\TyLog.Share]',
-    '@="TyLog share"',
+    r'[HKEY_CURRENT_USER\Software\Classes\Anthorum]',
+    '@="Anthorum share"',
     '',
-    r'[HKEY_CURRENT_USER\Software\Classes\TyLog.Share\DefaultIcon]',
+    r'[HKEY_CURRENT_USER\Software\Classes\Anthorum\DefaultIcon]',
     '@="\\"$exe\\",0"',
     '',
-    r'[HKEY_CURRENT_USER\Software\Classes\TyLog.Share\shell\open\command]',
+    r'[HKEY_CURRENT_USER\Software\Classes\Anthorum\shell\open\command]',
     '@="\\"$exe\\" \\"%1\\""',
     '',
   ].join('\r\n');
@@ -141,7 +141,7 @@ Future<void> registerWindowsShareType(String launcher) async {
   try {
     final current = await Process.run('reg', [
       'query',
-      r'HKCU\Software\Classes\TyLog.Share\shell\open\command',
+      r'HKCU\Software\Classes\Anthorum\shell\open\command',
       '/ve',
     ]);
     if (current.exitCode == 0 &&

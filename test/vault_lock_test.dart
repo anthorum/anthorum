@@ -28,7 +28,7 @@ void main() {
     // from the Kotlin source so it cannot drift silently, the same way
     // package_contract_test derives its check from the package.
     final kotlin = File(
-      'android/app/src/main/kotlin/org/tylog/tylog/VaultSyncWorker.kt',
+      'android/app/src/main/kotlin/org/anthorum/app/VaultSyncWorker.kt',
     ).readAsStringSync();
     expect(
       kotlin,

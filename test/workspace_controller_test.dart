@@ -389,7 +389,7 @@ void main() {
     await manifest.writeAsString('{"schema":2}');
     await controller.rebuildIndex();
     expect(controller.index!.notesByPath, isNot(contains('ext/bot/item.typ')));
-    expect(controller.status, contains('needs newer TyLog'));
+    expect(controller.status, contains('needs newer Anthorum'));
     await manifest.writeAsString('{"schema":1}');
     await controller.rebuildIndex();
     expect(controller.index!.notesByPath, contains('ext/bot/item.typ'));
@@ -429,7 +429,7 @@ void main() {
     await manifest.writeAsString('{"schema":2}');
     await controller.refreshIndex(always: true);
     expect(controller.index!.notesByPath, isNot(contains('ext/bot/item.typ')));
-    expect(controller.status, contains('needs newer TyLog'));
+    expect(controller.status, contains('needs newer Anthorum'));
     await manifest.writeAsString('{"schema":1}');
     await controller.refreshIndex(always: true);
     expect(controller.index!.notesByPath, contains('ext/bot/item.typ'));
@@ -2059,7 +2059,7 @@ void main() {
       final previousOverrides = HttpOverrides.current;
       HttpOverrides.global = null;
       addTearDown(() => HttpOverrides.global = previousOverrides);
-      const channel = MethodChannel('org.tylog.tylog/saf');
+      const channel = MethodChannel('org.anthorum.app/saf');
       final calls = <String>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {

@@ -1,5 +1,5 @@
 # student_light / deadline: a task with a date shows under its date, no syntax needed.
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: student_light_02_deadline
 tags: [persona, student_light]
 ---

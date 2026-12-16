@@ -4,6 +4,8 @@ ai_setup_share_sheet_dark.json	missing
 ai_setup_share_sheet_light.json	missing
 document_sheet_dark.json	missing
 document_sheet_light.json	missing
+extension_detail_dark.json	stale
+extension_detail_light.json	stale
 graph_scope_dark.json	missing
 graph_scope_light.json	missing
 group_sheet_dark.json	missing
@@ -34,6 +36,8 @@ scan_review_desktop_stacked_light.json	missing
 scan_review_light.json	stale
 settings_ai_dark.json	stale
 settings_ai_light.json	stale
+settings_commands_dark.json	stale
+settings_commands_light.json	stale
 settings_general_dark.json	stale
 settings_general_light.json	stale
 settings_home_dark.json	stale
@@ -44,10 +48,16 @@ settings_sync_storage_dark.json	missing
 settings_sync_storage_light.json	missing
 share_editor_dark.json	stale
 share_editor_light.json	stale
+share_passphrase_dark.json	stale
+share_passphrase_light.json	stale
+shares_sheet_dark.json	stale
+shares_sheet_light.json	stale
 shares_sheet_space_dark.json	stale
 shares_sheet_space_light.json	stale
 sync_device_sheet_dark.json	missing
 sync_device_sheet_light.json	missing
+sync_devices_page_dark.json	stale
+sync_devices_page_light.json	stale
 sync_overview_page_dark.json	missing
 sync_overview_page_light.json	missing
 vaults_sheet_dark.json	stale
