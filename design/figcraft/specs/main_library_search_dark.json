@@ -196,17 +196,37 @@
      "t": "searchfield",
      "v": "indexing",
      "w": "fill"
+    },
+    {
+     "t": "iconbtn",
+     "v": "bookmark_add_outlined"
+    },
+    {
+     "t": "segmented",
+     "items": [
+      "List",
+      "Tree"
+     ],
+     "icons": [
+      "view_list",
+      "account_tree_outlined"
+     ],
+     "sel": 0,
+     "labels": false,
+     "w": "hug"
     }
-   ]
+   ],
+   "cross": "center",
+   "gap": "s8"
   },
   {
    "t": "row",
-   "name": "Chips and view",
+   "name": "Filters",
    "cross": "center",
    "gap": "s8",
    "pad": [
     0,
-    "s16",
+    0,
     0,
     0
    ],
@@ -225,12 +245,6 @@
      "c": [
       {
        "t": "chip",
-       "v": "Save",
-       "sel": false,
-       "icon": "add"
-      },
-      {
-       "t": "chip",
        "v": "#indexing",
        "sel": false
       },
@@ -245,20 +259,6 @@
        "sel": false
       }
      ]
-    },
-    {
-     "t": "segmented",
-     "items": [
-      "List",
-      "Tree"
-     ],
-     "icons": [
-      "view_list",
-      "account_tree_outlined"
-     ],
-     "sel": 0,
-     "labels": false,
-     "w": "hug"
     }
    ]
   }

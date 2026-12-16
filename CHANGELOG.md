@@ -3,6 +3,25 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Changed
+
+- Plainer words: the capture button is "Add a line with the time", the editor mode menu "Read or edit", a vault with no backup "Only on this device", the More group "This page", and on boards "Add a frame" and "Draw a line between cards".
+- Phones: on a family tree or whiteboard only Add and More stay in the top bar (Add a frame, Draw a line between cards and Print are in More), so the title shows. On a person's page "+ add" is More > Add parent.
+- Task rows show only the fields that have a value; one "more" button sets due date, scheduled, priority or repeat. Library > Tasks puts the project filter at the end of the filter row instead of on a row of its own.
+- Search: Save and the List/Tree switch sit beside the search field; the row under it holds only filters.
+- Library: on a phone the List/Tree switch scrolls with the filters instead of covering the last one, and rows of tabs or filters fade at the edge while there is more to scroll.
+
+### Added
+
+- A line that ends with a deadline in words, such as "Essay on Bauhaus due tomorrow" or "Pay rent by Friday", offers Make task; the task gets that date.
+
+### Fixed
+
+- At large text sizes a task, table or other block inside a page drew its text larger than the text around it.
+- A capture tap right after the app starts no longer does nothing: it waits for Today to open.
+
 ## 0.42.0+219
 
 ### Moving from TyLog

@@ -318,6 +318,7 @@ import 'workspace_controller.dart';
 import 'widgets/banner.dart';
 import 'atlas.dart';
 import 'widgets/atlas_bar.dart';
+import 'due_phrase.dart';
 
 export 'widgets/app_version.dart';
 export 'widgets/date_format.dart';
@@ -348,6 +349,7 @@ part 'app_mobile/p2p_flow.dart';
 part 'app_mobile/shares_flow.dart';
 part 'app_mobile/group_flow.dart';
 part 'app_mobile/review_flow.dart';
+part 'app_mobile/due_offer_flow.dart';
 
 String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
   final usage = equipmentUsage(index)[equipmentId];
@@ -720,6 +722,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// this first so a tap moves the date immediately.
   DateTime? _navDay;
   Timer? _navDebounce;
+  Timer? _dueOfferTimer;
+  final _dueOffered = <String>{};
   int _openGeneration = 0;
 
   double _swipeDx = 0;
@@ -1405,6 +1409,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _shareChannel.setMethodCallHandler(null);
     unawaited(_openRequests?.cancel());
     _previewDebounceTimer?.cancel();
+    _dueOfferTimer?.cancel();
     _batteryMode
       ?..removeListener(_batteryModeChanged)
       ..dispose();
@@ -1441,6 +1446,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _previewDebounceTimer?.cancel();
     _semanticRefreshTimer?.cancel();
     _navDebounce?.cancel();
+    _dueOfferTimer?.cancel();
     workspace.removeListener(_workspaceChanged);
     final semantic = _semantic;
     _semantic = null;
@@ -1985,6 +1991,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (sourceController.text == source) return;
     sourceController.text = source;
     _queueAutosave();
+    _scheduleDueOffer();
   }
 
   void _richEditorError(Object error) {
@@ -3140,7 +3147,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
             if (vault != null && note != null)
               AppSection(
-                title: 'This note',
+                title: 'This page',
                 children: [
                   if (_currentNoteRef() case final current?)
                     tile(

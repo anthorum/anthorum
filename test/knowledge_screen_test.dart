@@ -374,7 +374,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Timestamped capture'));
+    await tester.tap(find.byTooltip('Add a line with the time'));
     expect(captures, 1);
   });
 
@@ -881,36 +881,41 @@ void main() {
     );
   });
 
-  testWidgets('Save, saved searches and List/Tree share one row', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: KnowledgeScreen(
-          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
-          search: (_, _, _) async => const [],
-          problems: const [],
-          onOpenNote: (_) {},
-          savedSearches: const [SavedSearch(name: 'Unread', query: 'x')],
-          onSaveSearch: (_) async {},
+  testWidgets(
+    'Save and List/Tree sit on the field row, saved searches under it',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: KnowledgeScreen(
+            index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+            search: (_, _, _) async => const [],
+            problems: const [],
+            onOpenNote: (_) {},
+            savedSearches: const [SavedSearch(name: 'Unread', query: 'x')],
+            onSaveSearch: (_) async {},
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'dyakov');
-    await tester.pumpAndSettle(const Duration(seconds: 1));
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'dyakov');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
 
-    final save = find.widgetWithText(ActionChip, 'Save');
-    final preset = find.widgetWithText(InputChip, 'Unread');
-    final toggle = find.byType(EntityTreeToggle);
-    expect(save, findsOneWidget);
-    double mid(Finder f) => tester.getCenter(f).dy;
-    expect(mid(preset), moreOrLessEquals(mid(save), epsilon: 1));
-    expect(mid(toggle), moreOrLessEquals(mid(save), epsilon: 1));
-    // One control row under the field, not one row per control.
-    final fieldBottom = tester.getBottomLeft(find.byType(TextField).first).dy;
-    expect(tester.getTopLeft(toggle).dy - fieldBottom, lessThan(kSpace16 * 2));
-  });
+      final save = find.byTooltip('Save search');
+      final preset = find.widgetWithText(InputChip, 'Unread');
+      final toggle = find.byType(EntityTreeToggle);
+      final field = find.byType(TextField).first;
+      expect(save, findsOneWidget);
+      double mid(Finder f) => tester.getCenter(f).dy;
+      // Controls on the field's row (N-014); only filters under it.
+      expect(mid(save), moreOrLessEquals(mid(field), epsilon: kSpace8));
+      expect(mid(toggle), moreOrLessEquals(mid(field), epsilon: kSpace8));
+      final fieldBottom = tester.getBottomLeft(field).dy;
+      expect(
+        tester.getTopLeft(preset).dy - fieldBottom,
+        lessThan(kSpace16 * 2),
+      );
+    },
+  );
 
   testWidgets('an empty tab says where the hits are and shows them (J-004)', (
     tester,

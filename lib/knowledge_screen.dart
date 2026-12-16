@@ -15,6 +15,7 @@ import 'package:tylog_core/search_index.dart';
 import 'widgets/constants.dart';
 import 'widgets/ds/app_search_field.dart';
 import 'widgets/ds/app_tile.dart';
+import 'widgets/ds/edge_fade.dart';
 import 'widgets/ds/library_toolbar.dart';
 import 'widgets/ds/page_header.dart';
 import 'widgets/property_select_chip.dart';
@@ -500,7 +501,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
         actions: [
           if (widget.onCaptureTimestamp != null)
             IconButton(
-              tooltip: 'Timestamped capture',
+              tooltip: 'Add a line with the time',
               icon: const Icon(Icons.more_time),
               onPressed: widget.onCaptureTimestamp,
             ),
@@ -607,17 +608,19 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
 
   /// The Library tab row, one choice at a time, in place of a chip row that
   /// repeated the tabs (design critique 2026-12-15).
-  Widget _kindTabBar() => TabBar(
-    key: const Key('search-kind-tabs'),
-    controller: _kindTabs,
-    isScrollable: true,
-    tabAlignment: TabAlignment.start,
-    onTap: (i) => setState(() => _kind = i == 0 ? null : _kinds[i - 1]),
-    tabs: [
-      const Tab(key: ValueKey('search-kind-All'), text: 'All'),
-      for (final kind in _kinds)
-        Tab(key: ValueKey('search-kind-$kind'), text: kind),
-    ],
+  Widget _kindTabBar() => EdgeFade(
+    child: TabBar(
+      key: const Key('search-kind-tabs'),
+      controller: _kindTabs,
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
+      onTap: (i) => setState(() => _kind = i == 0 ? null : _kinds[i - 1]),
+      tabs: [
+        const Tab(key: ValueKey('search-kind-All'), text: 'All'),
+        for (final kind in _kinds)
+          Tab(key: ValueKey('search-kind-$kind'), text: kind),
+      ],
+    ),
   );
   (List<PkmsSearchResult>, String?)? _shownFor;
   List<PkmsSearchResult> _shownResults = const [];
@@ -773,16 +776,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                           _runSearch(immediate: true);
                         },
                       ),
-                    if (widget.onSaveSearch != null &&
-                        !_presetBusy &&
-                        (query.isNotEmpty ||
-                            selectedTag != null ||
-                            selectedStatus != null))
-                      ActionChip(
-                        avatar: const Icon(Icons.add),
-                        label: const Text('Save'),
-                        onPressed: _saveCurrentSearch,
-                      ),
                     for (final tag in tagSuggestions)
                       LibraryFilterChip(
                         label: '#$tag',
@@ -825,10 +818,16 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                         ),
                       ),
                   ];
-                  // One tight row under the field: active tag, Save, tag
-                  // suggestions and saved searches scroll, the List/Tree
-                  // toggle pinned at its end. With nothing to show there the
-                  // toggle joins the field row: never a row of its own.
+                  final canSave =
+                      widget.onSaveSearch != null &&
+                      !_presetBusy &&
+                      (query.isNotEmpty ||
+                          selectedTag != null ||
+                          selectedStatus != null);
+                  // One toolbar: Save and the List/Tree toggle sit on the
+                  // field's row; the row under it holds only filters (active
+                  // tag, tag suggestions, saved searches), never a control
+                  // (persona night N-014).
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -845,10 +844,15 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                               },
                             ),
                           ),
-                          if (controls.isEmpty) ...[
-                            const SizedBox(width: kSpace8),
-                            toggle,
-                          ],
+                          if (canSave)
+                            IconButton(
+                              key: const Key('search-save'),
+                              tooltip: 'Save search',
+                              icon: const Icon(Icons.bookmark_add_outlined),
+                              onPressed: _saveCurrentSearch,
+                            ),
+                          const SizedBox(width: kSpace8),
+                          toggle,
                         ],
                       ),
                       if (controls.isNotEmpty) ...[
@@ -856,7 +860,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                         FilterChipRow(
                           rowKey: const Key('search-controls'),
                           chips: controls,
-                          trailing: toggle,
                         ),
                       ],
                     ],

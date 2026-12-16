@@ -6,7 +6,7 @@ tags: [persona, student_light]
 - extendedWaitUntil:
     visible: "(?s).*Tab 1 of [0-9].*"
     timeout: 20000
-- tapOn: "Timestamped capture"          # the only tap
+- tapOn: "Add a line with the time"          # the only tap
 - inputText: "Bauhaus started in 1919"
 - hideKeyboard
 - assertVisible: "(?s).*Bauhaus started in 1919.*"

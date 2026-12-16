@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants.dart';
 import 'app_search_field.dart';
+import 'edge_fade.dart';
 
 /// The search-and-filter header shared by every Library tab: an always-visible
 /// search field with a clear button, optional [trailing] sort/group buttons,
@@ -101,26 +102,34 @@ class FilterChipRow extends StatelessWidget {
   final Key? rowKey;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: SingleChildScrollView(
-          key: rowKey,
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final chip in chips)
-                Padding(
-                  padding: const EdgeInsets.only(right: kSpace8),
-                  child: chip,
-                ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    // Phone: the pinned action scrolls after the chips instead of taking
+    // width from them. Pinned, it left 5 dp of the last chip at 1.5x text
+    // (persona night N-001). The fade says the row goes on.
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final row = EdgeFade(
+      child: SingleChildScrollView(
+        key: rowKey,
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final chip in chips)
+              Padding(
+                padding: const EdgeInsets.only(right: kSpace8),
+                child: chip,
+              ),
+            if (narrow) ?trailing,
+          ],
         ),
       ),
-      ?trailing,
-    ],
-  );
+    );
+    return Row(
+      children: [
+        Expanded(child: row),
+        if (!narrow) ?trailing,
+      ],
+    );
+  }
 }
 
 /// One choice in a [LibraryToolbar] chip row. [count] appends "· n" to the

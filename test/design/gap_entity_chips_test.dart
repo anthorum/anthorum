@@ -89,6 +89,7 @@ void main() {
       },
     );
 
+    var addedParent = false;
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -102,6 +103,7 @@ void main() {
               child: EntityHeader(
                 note: northwind,
                 onOpenUrl: (_) {},
+                onAddParent: () => addedParent = true,
                 relationships: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: kSpace12),
                   child: EntityRelationships(
@@ -128,26 +130,9 @@ void main() {
       for (final e in find.byType(ActionChip).evaluate())
         tester.getRect(find.byWidget(e.widget)),
     ]..sort((a, b) => a.top.compareTo(b.top));
-    // The "+ add" the user sees: plain grey, regular weight (not the button's bold blue).
-    final style = tester
-        .widget<RichText>(
-          find
-              .descendant(
-                of: find
-                    .ancestor(
-                      of: find.text('+ add'),
-                      matching: find.byType(TextButton),
-                    )
-                    .first,
-                matching: find.byType(RichText),
-              )
-              .first,
-        )
-        .text
-        .style!;
-    final scheme = Theme.of(tester.element(find.text('+ add'))).colorScheme;
-    expect(style.color, scheme.onSurfaceVariant);
-    expect(style.fontWeight, FontWeight.w400);
+    // Phone: "+ add" is a More entry, so the one-line row is not cut
+    // (persona night N-006).
+    expect(find.text('+ add'), findsNothing);
     // One line that scrolls sideways: every chip shares the row's centre,
     // and the row is one tap target tall (no second row of chips).
     expect(rects.length, greaterThan(2));
@@ -158,5 +143,10 @@ void main() {
       tester.getSize(find.byKey(const Key('entity-chip-row'))).height,
       kMinTapTarget,
     );
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add parent'));
+    await tester.pumpAndSettle();
+    expect(addedParent, isTrue);
   });
 }

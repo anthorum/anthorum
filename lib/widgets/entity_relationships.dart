@@ -191,15 +191,20 @@ class _EntityRelationshipsState extends State<EntityRelationships> {
     final kinds = groups.keys.toList()..sort();
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
+    // Phone: "+ add" lives in the header's More menu (EntityHeader
+    // onAddParent), and "Part of" shows only when there is a parent, so the
+    // one-line header is not cut (persona night N-006).
+    final inlineAdd = MediaQuery.sizeOf(context).width >= 600;
     return Wrap(
       spacing: kSpace8,
       runSpacing: kSpace4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          'Part of',
-          style: theme.textTheme.labelMedium?.copyWith(color: muted),
-        ),
+        if (inlineAdd || note.partOf.isNotEmpty)
+          Text(
+            'Part of',
+            style: theme.textTheme.labelMedium?.copyWith(color: muted),
+          ),
         for (final parentId in note.partOf)
           Builder(
             builder: (context) {
@@ -233,19 +238,20 @@ class _EntityRelationshipsState extends State<EntityRelationships> {
               );
             },
           ),
-        Tooltip(
-          message: 'Add parent',
-          child: TextButton(
-            style: TextButton.styleFrom(
-              minimumSize: const Size(kMinTapTarget, kMinTapTarget),
-            ),
-            onPressed: widget.onAdd,
-            child: Text(
-              '+ add',
-              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+        if (inlineAdd)
+          Tooltip(
+            message: 'Add parent',
+            child: TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(kMinTapTarget, kMinTapTarget),
+              ),
+              onPressed: widget.onAdd,
+              child: Text(
+                '+ add',
+                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+              ),
             ),
           ),
-        ),
         ActionChip(
           label: Text(
             'Contains · ${children.length}',
