@@ -269,10 +269,11 @@ class Vault {
     Set<String>? stale,
     void Function(int complete, int total)? onProgress,
     bool Function()? isCancelled,
+    bool syntaxOnly = false,
   }) async {
     final staleNow = stale ?? Set<String>.of(_staleNotes);
     FlutterTypstInspector? ownedInspector;
-    if (inspector == null) {
+    if (inspector == null && !syntaxOnly) {
       try {
         ownedInspector = await FlutterTypstInspector.create();
         inspector = ownedInspector;
@@ -290,6 +291,7 @@ class Vault {
         hashStale: pendingSyncWrites,
         onProgress: onProgress,
         isCancelled: isCancelled,
+        syntaxOnly: syntaxOnly,
       );
     } finally {
       ownedInspector?.dispose();
@@ -608,4 +610,3 @@ Directory defaultVaultDirectory(
 
   return Directory('${appDocuments.path}/TyLogVault');
 }
-

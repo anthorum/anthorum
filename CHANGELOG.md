@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Added
+
+- Phones: Battery mode (Settings > General) makes the app's checks lighter while the power saver is on or the battery is at 20% or less and unplugged (Automatic), or Always, or Never. Saved notes are read from their text without a Typst compile and compiled once battery mode ends, the split preview waits 2 seconds after typing instead of 0.4, and semantic search catches up later.
+
 ## 0.41.0+218
 
 ### Added

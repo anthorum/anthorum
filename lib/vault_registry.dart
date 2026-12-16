@@ -219,6 +219,7 @@ class VaultRegistry {
     this.readingNightMode = false,
     this.themeMode = 'system',
     this.pdfPaper = 'a4',
+    this.batteryMode = 'auto',
     this.autoUpdate = true,
     this.updateCheckedAt,
     this.screenshotsMode = 'off',
@@ -241,6 +242,10 @@ class VaultRegistry {
   /// this Flutter-free file stays independent of `ThemeMode`.
   String themeMode;
   String pdfPaper;
+
+  /// Phones: 'auto' (low battery or power saver) | 'on' | 'off'; see
+  /// `lib/battery_mode.dart`.
+  String batteryMode;
 
   /// Android: check GitHub for a new release about once a day (on by default).
   bool autoUpdate;
@@ -296,6 +301,7 @@ class VaultRegistry {
     var readingNightMode = false;
     var themeMode = 'system';
     var pdfPaper = 'a4';
+    var batteryMode = 'auto';
     var autoUpdate = true;
     DateTime? updateCheckedAt;
     if (await file.exists()) {
@@ -311,6 +317,10 @@ class VaultRegistry {
       final storedPaper = json['pdfPaper'];
       if (const ['a4', 'us-letter', 'a5', 'us-legal'].contains(storedPaper)) {
         pdfPaper = storedPaper as String;
+      }
+      final storedBattery = json['batteryMode'];
+      if (const ['auto', 'on', 'off'].contains(storedBattery)) {
+        batteryMode = storedBattery as String;
       }
       final parsed = (json['vaults'] as List)
           .map(
@@ -369,6 +379,7 @@ class VaultRegistry {
           readingNightMode: readingNightMode,
           themeMode: themeMode,
           pdfPaper: pdfPaper,
+          batteryMode: batteryMode,
           autoUpdate: autoUpdate,
           updateCheckedAt: updateCheckedAt,
           screenshotsMode:
@@ -664,6 +675,11 @@ class VaultRegistry {
     return save();
   }
 
+  Future<void> setBatteryMode(String mode) {
+    batteryMode = mode;
+    return save();
+  }
+
   Future<void> setAutoUpdate(bool enabled) {
     autoUpdate = enabled;
     return save();
@@ -825,6 +841,7 @@ class VaultRegistry {
         'readingNightMode': readingNightMode,
         'themeMode': themeMode,
         'pdfPaper': pdfPaper,
+        'batteryMode': batteryMode,
         'autoUpdate': autoUpdate,
         if (updateCheckedAt != null)
           'updateCheckedAt': updateCheckedAt!.toUtc().toIso8601String(),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../../battery_mode.dart';
 import '../../login_start.dart';
 import '../constants.dart';
 import '../settings_sheet.dart';
@@ -143,6 +144,37 @@ class _GeneralPageState extends State<GeneralPage> {
           onChanged: _loginBusy
               ? null
               : (on) => unawaited(_setStartAtLogin(on)),
+        ),
+      // Phones only: lighter checks while the battery is low (LSP.16b).
+      if (widget.settings.batteryMode case final battery?)
+        ListenableBuilder(
+          listenable: battery,
+          builder: (context, _) => ListTile(
+            key: const ValueKey('general-battery-mode'),
+            leading: const Icon(Icons.battery_saver_outlined),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Battery mode'),
+                ScopeNote(switch (battery.reason) {
+                  final String reason => 'This device · on now ($reason)',
+                  null => 'This device · light checks on low battery',
+                }),
+              ],
+            ),
+            trailing: DropdownButton<BatteryModeSetting>(
+              value: battery.setting,
+              items: [
+                for (final setting in BatteryModeSetting.values)
+                  DropdownMenuItem(value: setting, child: Text(setting.label)),
+              ],
+              onChanged: (setting) {
+                if (setting == null) return;
+                battery.setting = setting;
+                widget.settings.onBatteryModeChanged?.call(setting);
+              },
+            ),
+          ),
         ),
       ListTile(
         leading: const Icon(Icons.notifications_outlined),
