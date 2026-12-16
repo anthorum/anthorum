@@ -1,9 +1,10 @@
 """W47.6: gold mentions scored by the Studio reranker vs the stored candidate order (the resolver's order at labelling time).
-Private inputs under ~/.tylog/gold; per-mention output ~/.tylog/gold/rerank/ (700). Prints counts only.
+Private inputs under <app folder>/dev/gold (tool/app_paths.py); per-mention output .../gold/rerank/ (700). Prints counts only.
   python3 rerank_eval.py http://desktop-vdsrh2e:8890/v1/rerank"""
 import json, os, sys, unicodedata, urllib.request
 from pathlib import Path
-G = Path.home() / ".tylog/gold"
+import app_paths
+G = app_paths.dev_dir("gold")
 url = sys.argv[1]
 def load(f): return [json.loads(l) for l in open(G / f)]
 def fold(t): return "".join(c for c in unicodedata.normalize("NFKD", t.casefold()) if not unicodedata.combining(c))

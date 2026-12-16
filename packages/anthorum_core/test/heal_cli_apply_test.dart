@@ -26,6 +26,7 @@ void main() {
     final environment = {
       ...Platform.environment,
       'HOME': home.path,
+      'ANTHORUM_APP_DIR': '${home.path}/app',
       'ANTHORUM_REPOSITORY_ROOT': repository.path,
       'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',
     };
@@ -58,7 +59,7 @@ void main() {
       matches(RegExp(r'^applied empty-target 1; cards 0; broken 1 -> 0$')),
     );
     expect(await note.readAsString(), 'See kept now');
-    final backups = Directory('${home.path}/.tylog/backups');
+    final backups = Directory('${home.path}/app/backups');
     final backupFiles = backups
         .listSync(recursive: true)
         .whereType<File>()

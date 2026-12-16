@@ -9,15 +9,15 @@ void main() {
   test('worker key file mirrors saved keys for the Mac scripts', () async {
     final home = await Directory.systemTemp.createTemp('keys-home-');
     addTearDown(() => deleteTempDir(home));
-    final file = File('${home.path}/.tylog/keys.json');
-    await mirrorWorkerKey('studio', 'sk-1', home: home.path);
-    await mirrorWorkerKey('other', 'sk-2', home: home.path);
+    final file = File('${home.path}/keys.json');
+    await mirrorWorkerKey('studio', 'sk-1', supportDir: home.path);
+    await mirrorWorkerKey('other', 'sk-2', supportDir: home.path);
     expect(jsonDecode(file.readAsStringSync()), {
       'studio': 'sk-1',
       'other': 'sk-2',
     });
     expect(file.statSync().modeString(), 'rw-------');
-    await mirrorWorkerKey('studio', null, home: home.path);
+    await mirrorWorkerKey('studio', null, supportDir: home.path);
     expect(jsonDecode(file.readAsStringSync()), {'other': 'sk-2'});
   }, skip: Platform.isWindows ? 'POSIX file modes' : false);
 }

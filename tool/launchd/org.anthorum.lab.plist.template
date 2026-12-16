@@ -12,7 +12,7 @@
   <key>StartInterval</key><integer>1800</integer>
   <key>LowPriorityIO</key><true/>
   <key>ProcessType</key><string>Background</string>
-  <key>StandardOutPath</key><string>@HOME@/Library/Logs/tylog-lab.log</string>
-  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/tylog-lab.log</string>
+  <key>StandardOutPath</key><string>@HOME@/Library/Logs/Anthorum/lab.log</string>
+  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/Anthorum/lab.log</string>
 </dict>
 </plist>

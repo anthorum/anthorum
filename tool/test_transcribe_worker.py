@@ -28,7 +28,7 @@ real_free_memory_bytes = worker._free_memory_bytes
 @pytest.fixture(autouse=True)
 def isolated_state(tmp_path, monkeypatch):
     monkeypatch.setattr(worker.Path, "home", lambda: tmp_path)
-    monkeypatch.setattr(worker, "KEYS_PATH", tmp_path / ".tylog/keys.json")
+    monkeypatch.setattr(worker, "KEYS_PATH", tmp_path / "app/keys.json")
     for name in worker.os.environ:
         if name.startswith("ANTHORUM_KEY_"):
             monkeypatch.delenv(name, raising=False)
@@ -1730,7 +1730,7 @@ def test_heartbeat_content_and_probe_throttling(tmp_path):
     worker.run_once(tmp_path, **{**kwargs, "clock": lambda: now + timedelta(seconds=300)})
     assert len(calls) == 4
     assert json.loads(heartbeat_path.read_text())["last_seen"] == (now + timedelta(seconds=300)).isoformat()
-    state = json.loads((tmp_path / ".tylog-transcribe-state.json").read_text())
+    state = json.loads((worker.app_paths.workers_dir() / "transcribe-state.json").read_text())
     assert state["connection_probes"]["studio"]["result"]["loaded"] == ["ornith"]
 
 

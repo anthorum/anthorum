@@ -20,7 +20,7 @@ Rules:
 - Time: a model slower on the first coding task than the first two candidates (166 s) is stopped
   (`model_bench/skip_slow.sh`).
 - Portuguese: European only. Any Brazilian form counts against a model.
-- Journal text is private: extraction inputs and rows live in `~/.tylog/gold/extract-bench/`.
+- Journal text is private: extraction inputs and rows live in `dev/gold/extract-bench/` in the app folder (`tool/app_paths.py`, docs/app-folders.md).
 
 Write-ups: `2026-11-24-pt-lang-bakeoff.md` (Portuguese, speech; Hy-MT3 translation models 2026-12-01, champion unchanged), `2026-11-25-extract-bakeoff.md` (extraction),
 `model_bench/README.md` (coding). Older single-purpose scripts in `model_bench/` (`run_all.sh`, `run_ctx64.sh`,
