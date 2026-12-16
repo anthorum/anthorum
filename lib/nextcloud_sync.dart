@@ -45,7 +45,7 @@ class NextcloudConfig {
     required this.serverUrl,
     required this.username,
     required this.password,
-    this.remoteFolder = 'Anthorum',
+    this.remoteFolder = 'TyLogVault',
     this.kind = 'nextcloud',
     this.peerId,
   });

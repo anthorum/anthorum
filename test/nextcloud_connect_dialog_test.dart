@@ -91,7 +91,7 @@ void main() {
         expect(saved?.serverUrl, 'https://approved.example');
         expect(saved?.username, 'alice');
         expect(saved?.password, 'secret');
-        expect(saved?.remoteFolder, 'Anthorum');
+        expect(saved?.remoteFolder, 'TyLogVault');
         expect(find.text('Connect Nextcloud'), findsNothing);
       }
       await tester.pumpWidget(const SizedBox());
