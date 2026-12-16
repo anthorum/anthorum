@@ -36,7 +36,8 @@ TEXT = "Explorer äé Ж 1"
 # never pressed: they end the test or touch things outside the made-up vault
 SKIP = re.compile(r"uninstall|sign out|log ?out|disconnect|delete (this )?vault|remove vault|"
                   r"forget (this )?device|reset app|clear all data|factory", re.I)
-VOLATILE = re.compile(r"\d")  # times, dates, counts change between visits of the same screen
+VOLATILE = re.compile(r"\d")
+SAME_KIND = int(opt("--same-kind", "2"))  # rows of a list pressed per kind; the others count as alike  # times, dates, counts change between visits of the same screen
 
 (out / "states").mkdir(parents=True, exist_ok=True)
 cov_file = out / "coverage.json"
@@ -71,7 +72,7 @@ def elements(root):
         name = "field" if edit else VOLATILE.sub("#", label)
         key = f"{cls}|{name}|{(x1 + x2) // 2 // 60}"
         found.append({"key": key, "label": label, "x": (x1 + x2) // 2, "y": (y1 + y2) // 2,
-                      "click": click, "long": long_, "edit": edit})
+                      "click": click, "long": long_, "edit": edit, "shape": f"{cls}|{x1 // 30}|{(x2 - x1) // 30}|{(y2 - y1) // 30}"})
     return found
 
 
@@ -99,6 +100,19 @@ def look():
         (out / "states" / f"{name}.json").write_text(json.dumps(crawl.to_json(root), ensure_ascii=False))
         cov["states"][sig] = {"name": name, "path": None, "tried": {}, "elements": {}}
     state = cov["states"][sig]
+    # rows of a list (same class, column and size) whose first SAME_KIND presses opened the same
+    # kind of screen (a note, a person): the other rows are alike and skipped. A settings list,
+    # where each row opens a different page, is pressed row by row.
+    kinds = {}
+    for e in els:
+        kinds.setdefault(e["shape"], []).append(e["key"])
+    similar = set(state.get("similar", []))
+    for keys in kinds.values():
+        results = [state["tried"][k] for k in keys if k in state["tried"]]
+        if (len(keys) > SAME_KIND + 1 and len(results) >= SAME_KIND
+                and len(set(results)) == 1 and results[0].startswith("->")):
+            similar.update(k for k in keys if k not in state["tried"])
+    state["similar"] = sorted(similar)
     for e in els:
         state["elements"].setdefault(e["key"], e["label"])
         if e["long"]:
@@ -189,8 +203,13 @@ def go(path, target, here):
     return True
 
 
+def alike(state, k):
+    return k.removesuffix("|long").removesuffix("|edit") in state.get("similar", ())
+
+
 def todo(state):
-    return [k for k in state["elements"] if k not in state["tried"] and not SKIP.search(state["elements"][k])]
+    return [k for k in state["elements"] if k not in state["tried"] and not SKIP.search(state["elements"][k])
+            and not alike(state, k)]
 
 
 crawl.adb("logcat", "-c")
@@ -226,6 +245,8 @@ while time.time() < deadline:
         for full in todo(state):  # every untried element; Back brings it here again after a new screen
             if time.time() >= deadline:
                 break
+            if alike(state, full):
+                continue  # its row kind was settled while this visit went on
             key, how = (full.rsplit("|", 1) + ["tap"])[:2] if full.endswith(("|long", "|edit")) else (full, "tap")
             e = next((x for x in els if x["key"] == key), None)
             if e is None:
@@ -277,7 +298,8 @@ while time.time() < deadline:
 
 animations(scales)
 found = sum(len(s["elements"]) for s in cov["states"].values())
-skipped = sum(1 for s in cov["states"].values() for k, v in s["elements"].items() if SKIP.search(v))
+skipped = sum(1 for s in cov["states"].values() for k, v in s["elements"].items()
+              if k not in s["tried"] and (SKIP.search(v) or alike(s, k)))
 tried = sum(len(s["tried"]) for s in cov["states"].values())
 unreached = sum(1 for s in cov["states"].values() if s["path"] is None)
 pct = 100 * tried / max(found - skipped, 1)
@@ -287,7 +309,7 @@ dead = [(s["name"], s["elements"][k]) for s in cov["states"].values()
         for k, v in s["tried"].items() if v == "no change"]
 lines = [f"# Explorer: {pct:.0f}% pressed\n",
          f"{len(cov['states'])} screen states, {found} pressable elements, {tried} tried, "
-         f"{skipped} skipped on purpose, {unreached} states not reachable again, {cov['runs']} runs.\n",
+         f"{skipped} skipped on purpose (risky, or list rows like the first {SAME_KIND}), {unreached} states not reachable again, {cov['runs']} runs.\n",
          f"## Crashes ({len(cov['crashes'])})\n", "| State | Element | Log |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['element']} | {c['log'][0][:120]} |" for c in cov["crashes"]]
 lines += [f"\n## Left the app ({len(cov['left_app'])})\n", "| State | Element | Now in front |", "|---|---|---|"]

@@ -13,7 +13,9 @@ hierarchy/<name>.json from tool/app_audit/crawl.py. Each screen goes in as text:
 labelled or tappable element with its size and place in dp, plus the screenshot. The
 default model, Qwen 4 35B-A3B, reads images (7/7 easy, 4.89/5 hard vision set at the 1-bit
 quant, tool/championship/2026-12-11-qwen4-vision-speed.md on the Studio); --text-only (or
-ANTHORUM_LLM_VISION=0) sends the element list alone, for a text model.
+ANTHORUM_LLM_VISION=0) sends the element list alone, for a text model. --keep keeps the per-screen
+checkpoint, so a later pass over a longer audit_set.txt only sends the new screens (night.py's
+explorer reviews).
 
 Server: ANTHORUM_LLM_URL (default http://localhost:8888/v1), model ANTHORUM_LLM_MODEL (default
 unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S if the server lists it, else any Qwen 4, else its first model), key ANTHORUM_LLM_KEY, else ANTHORUM_KEY_STUDIO, ~/.unsloth_key,
@@ -169,7 +171,7 @@ def main():
     out = run / f"findings-{name}.json"
     out.write_text(json.dumps(findings, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {out} ({len(findings)} findings, {model}, {time.time() - started:.0f} s)")
-    if not failed:
+    if not failed and "--keep" not in sys.argv:  # --keep: a later pass over more screens reuses it
         part.unlink(missing_ok=True)
     if failed:
         sys.exit(f"{len(failed)} of {len(screens)} screens not reviewed: {', '.join(failed)}")
