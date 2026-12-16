@@ -20,12 +20,13 @@ void main() {
   ];
   final personaIds = Persona.loadAll().map((p) => p.id).toSet();
 
-  test('the 13 roles the owner chose are there', () {
+  test('the roles the owner chose are there (13 + explorer)', () {
     expect(roles.map((r) => r.$2['id']).toSet(), {
       'beta_first_day', 'beta_month', 'beta_power', //
       'qa_flows', 'qa_data', 'qa_reach', //
       'design_system', 'design_interaction', 'design_words', //
-      'performance', 'privacy', 'product_owner', 'chaos_monkey',
+      'performance', 'privacy', 'product_owner', 'chaos_monkey', //
+      'explorer',
     });
   });
 
@@ -36,7 +37,7 @@ void main() {
       expect(r['title'], isA<String>(), reason: file);
       expect(r['who'], isA<String>(), reason: file);
       expect(['beta', 'qa', 'design', 'extra'], contains(r['group']));
-      expect(['lens', 'monkey', 'coldstart', 'triage'], contains(r['run']));
+      expect(['lens', 'monkey', 'coldstart', 'triage', 'explore'], contains(r['run']));
       final checks = r['checks'] as YamlList;
       expect(checks, isNotEmpty, reason: file);
       for (final c in checks) {

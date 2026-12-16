@@ -87,6 +87,12 @@ def main():
     for name in ("monkey", "perf"):
         for f in sorted(night.glob(f"r*-{name}.json")):
             extra.append((f.stem, json.loads(f.read_text(encoding="utf-8"))))
+    cov = night / "explore" / "coverage.json"
+    if cov.is_file():
+        c = json.loads(cov.read_text(encoding="utf-8"))
+        extra.append(("explorer", {"summary": f"{c.get('coverage_pct', 0)}% pressed over "
+                                              f"{len(c['states'])} states, {len(c['crashes'])} crashes, "
+                                              f"{len(c['left_app'])} left the app (explore/explore.md)"}))
     (night / "triage.json").write_text(json.dumps({"rounds": n_rounds, "raw": raw, "noise": noise,
                                                    "items": items, "checks": dict(extra)},
                                                   indent=1, ensure_ascii=False), encoding="utf-8")

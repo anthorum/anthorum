@@ -66,11 +66,12 @@ font = None  # the size being tested, set again after a restart
 EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
 
 
-def reset_vault(persona):
+def reset_vault(persona, extensions=None):
     run(adb + ["shell", "am", "force-stop", PKG], check=True)
     run(adb + ["shell", f"find {vault} -mindepth 1 -delete"], check=True, stdout=subprocess.DEVNULL)
     run(adb + ["push", str(ROOT / "test/personas/seed") + "/.", vault + "/"], check=True)
-    on = yaml.safe_load((ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8"))["extensions"]
+    on = extensions if extensions is not None else \
+        yaml.safe_load((ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8"))["extensions"]
     with tempfile.TemporaryDirectory() as tmp:
         choices = Path(tmp) / "extensions.json"
         choices.write_text(json.dumps({"enabled": {e: e in on for e in EXTENSIONS}, "inferred": 1}))
@@ -317,6 +318,14 @@ try:
                             failures += 1
                 write_summary()
         extra = out / f"r{rnd}-extra"
+        if any(r["id"] == "explorer" for r in team) and not done(extra, "explorer") and not (rnd > 1 and late()):
+            # every extension on, a fresh seed vault (its all-content page included); coverage
+            # carries over between rounds in <out>/explore
+            run(adb + ["shell", "settings", "put", "system", "font_scale", fonts[0]])
+            reset_vault("explorer", extensions=EXTENSIONS)
+            minutes = "45" if end is None else str(max(5, min(45, int((end - dt.datetime.now()).total_seconds() // 60))))
+            run(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial, str(out / "explore"), "--minutes", minutes])
+            mark(extra, "explorer")
         for role, check in [("performance", coldstart), ("chaos_monkey", monkey)]:
             if any(r["id"] == role for r in team) and not done(extra, role) and not (rnd > 1 and late()):
                 name = "perf" if role == "performance" else "monkey"
