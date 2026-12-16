@@ -144,4 +144,21 @@ void main() {
     final page = decodePhoto(result.page);
     expect(page.height, greaterThan(page.width));
   });
+
+  test('text bounds: the box around the ink, null on a blank page', () {
+    const w = 200, h = 300;
+    final page = Uint8List(w * h * 4)..fillRange(0, w * h * 4, 235);
+    for (var y = 60; y < 240; y += 6) {
+      for (var x = 40; x < 150; x++) {
+        page.setAll((y * w + x) * 4, [30, 30, 30, 255]);
+      }
+    }
+    final box = textBounds(page, w, h, margin: 0)!;
+    expect(box.$1, closeTo(40 / w, 0.01));
+    expect(box.$2, closeTo(60 / h, 0.01));
+    expect(box.$3, closeTo(150 / w, 0.01));
+    expect(box.$4, closeTo(235 / h, 0.01));
+    final blank = Uint8List(w * h * 4)..fillRange(0, w * h * 4, 235);
+    expect(textBounds(blank, w, h), isNull);
+  });
 }

@@ -40,6 +40,7 @@ class MainActivity : FlutterActivity() {
 
     private lateinit var safBridge: SafBridge
     private lateinit var shareChannel: MethodChannel
+    private lateinit var screenshotsBridge: ScreenshotsBridge
     private lateinit var appUpdater: AppUpdater
     private val pendingShares = java.util.ArrayDeque<Map<String, String>>()
     private val shareWorker = Executors.newSingleThreadExecutor()
@@ -142,6 +143,7 @@ class MainActivity : FlutterActivity() {
         alive = true
         safBridge = SafBridge(this, flutterEngine.dartExecutor.binaryMessenger, activity = this)
         appUpdater = AppUpdater(this, flutterEngine.dartExecutor.binaryMessenger)
+        screenshotsBridge = ScreenshotsBridge(this, flutterEngine.dartExecutor.binaryMessenger, this)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.tylog.tylog/share")
         shareChannel.setMethodCallHandler { call, result ->
             if (call.method == "getPendingShare") result.success(pendingShares.poll())
@@ -161,6 +163,16 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (::screenshotsBridge.isInitialized &&
+            screenshotsBridge.onPermissionResult(requestCode, grantResults)) return
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
     override fun onResume() {
         super.onResume()
         foreground = true
@@ -177,6 +189,7 @@ class MainActivity : FlutterActivity() {
         shareWorker.shutdown()
         if (::safBridge.isInitialized) safBridge.dispose()
         if (::appUpdater.isInitialized) appUpdater.dispose()
+        if (::screenshotsBridge.isInitialized) screenshotsBridge.dispose()
         super.onDestroy()
     }
 }

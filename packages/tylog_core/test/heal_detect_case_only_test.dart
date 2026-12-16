@@ -64,6 +64,18 @@ void main() {
     expect(records, isEmpty);
   });
 
+  test('skips a link that is already exact (two pages share the id)', () async {
+    final records = await run(
+      detectCaseOnly,
+      healCtx(
+        notes: [...notes, healNote('paris-id', 'notes/Paris 2.typ', 'Paris 2')],
+        files: {path: '#tylog.ref-note("paris-id")[label]'},
+        broken: [(path, 'paris-id')],
+      ),
+    );
+    expect(records, isEmpty);
+  });
+
   test('does not claim suffix-id or other target groups', () async {
     final cases = [
       ('paris-id-2', notes, path),

@@ -10,6 +10,8 @@ extension _SharesFlow on _HomeScreenState {
     final space = workspace.shareSpace;
     if (space != null) {
       final source = vaultRegistry?.active.shareSource;
+      const phone = ScreenshotsSource();
+      final autoSend = await readScreenshotsSend(v.storage);
       final reviewed = await countSpaceReviewNotes(v.storage);
       if (!mounted) return;
       await showAppSheet<void>(
@@ -23,12 +25,19 @@ extension _SharesFlow on _HomeScreenState {
           onLive: () => unawaited(
             source == null ? _joinLiveShare(space) : _checkLiveShare(),
           ),
+          onSendScreenshots: () => unawaited(_sendShareScreenshots()),
+          sendNewScreenshots: autoSend.on,
+          onSendNewScreenshotsChanged: phone.available
+              ? (on) => _setSendNewScreenshots(v.storage, on)
+              : null,
           reviewNotes: reviewed,
           onSendReview: () => unawaited(_sendReviewBack(space)),
         ),
       );
       return;
     }
+    final group = await readGroupSpace(v.storage);
+    if (group != null) return _showGroup(group);
     final shares = await listShareRecords(v.storage);
     final recipients = vaultRegistry?.active.shareRecipients ?? const [];
     final hasFamily =
@@ -260,8 +269,30 @@ extension _SharesFlow on _HomeScreenState {
       return;
     }
     final fetched = await service.fetchShare(source);
-    if (fetched.status == LiveShareStatus.updated) {
+    if (fetched.status != LiveShareStatus.unavailable) {
+      // New phone screenshots, when the space sends them by itself.
+      try {
+        await sendNewScreenshots(
+          space: entry.storage,
+          send: (files) => service.sendShareDrops(source, files),
+        );
+      } catch (_) {
+        // The owner switched it off or went offline: the next check retries.
+      }
+    }
+    // Notes the owner's AI finished from screenshots sent earlier.
+    final read = fetched.status == LiveShareStatus.unavailable
+        ? const <String>[]
+        : await service.fetchShareDropResults(source);
+    if (fetched.status == LiveShareStatus.updated || read.isNotEmpty) {
       await workspace.refreshIndex(updateStatus: false, always: true);
+    }
+    if (read.isNotEmpty && mounted) {
+      showSnack(
+        context,
+        '${read.length} ${read.length == 1 ? 'screenshot' : 'screenshots'} '
+        'read by ${source.name}',
+      );
     }
     if (mounted) {
       switch (fetched.status) {
@@ -285,6 +316,55 @@ extension _SharesFlow on _HomeScreenState {
     }
   }
 
+  /// Shared space -> Send screenshots: picks images and sends them to the
+  /// owner's device, whose AI reads them (decision 0059); the notes arrive
+  /// with a later "Check for updates".
+  Future<void> _sendShareScreenshots() async {
+    final source = vaultRegistry?.active.shareSource;
+    if (source == null) return;
+    final picked = await FilePicker.pickFiles(type: FileType.image);
+    if (picked.isEmpty || !mounted) return;
+    await _startP2p(force: true);
+    final service = _p2p;
+    if (service == null || !service.running) {
+      if (mounted) showSnack(context, service?.unavailable ?? 'P2P is off');
+      return;
+    }
+    String message;
+    try {
+      final files = <(String, Uint8List)>[
+        for (final file in picked) (file.name, await file.readAsBytes()),
+      ];
+      final sent = await service.sendShareDrops(source, files);
+      message = sent == 0
+          ? 'Nothing sent: only PNG, JPEG, WebP or HEIC up to 20 MB'
+          : 'Sent $sent to ${source.name}; notes arrive with Check for updates';
+    } on HttpException catch (error) {
+      message = 'Not sent: ${error.message}';
+    } on PeerError catch (error) {
+      message = 'Could not reach ${source.name}: ${error.message}';
+    }
+    if (mounted) showSnack(context, message);
+  }
+
+  /// Shared space -> Send new screenshots: asks for photo access when turned
+  /// on, and starts from now so older screenshots never leave the phone.
+  Future<bool> _setSendNewScreenshots(VaultStorage space, bool on) async {
+    if (on && !await const ScreenshotsSource().requestAccess()) {
+      if (mounted) {
+        showSnack(context, 'TyLog needs photo access to send screenshots');
+      }
+      return false;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final old = await readScreenshotsSend(space);
+    await writeScreenshotsSend(
+      space,
+      ScreenshotsSend(on: on, since: on && !old.on ? now : old.since),
+    );
+    return on;
+  }
+
   /// Vaults -> Open shared file: pick a `.tylogshare`, unlock it, install it
   /// into its shared space and open that space.
   Future<void> _openSharedFile() async {
@@ -300,6 +380,8 @@ extension _SharesFlow on _HomeScreenState {
   Future<void> _openSharedBytes(Uint8List bytes) async {
     final registry = vaultRegistry;
     if (registry == null) return;
+    final group = peekGroupBundle(bytes);
+    if (group != null) return _openGroupBytes(registry, bytes, group);
     // A `.tylogreview` coming back from a reader goes into the open vault.
     final ReviewPackageContents review;
     try {

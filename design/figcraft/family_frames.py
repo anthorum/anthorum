@@ -177,7 +177,7 @@ FRAMES = {
     "w64_family_tree_years": ("family_tree_years", "Main pages", 78, "Family tree by birth year",
                               dict(right=True, years=True), True, None),
     "w64_family_tree_focus": ("family_tree_focus", "Main pages", 80, "Family tree focus",
-                              dict(focus="Reed Ann", up=1, down=2, home=False, back=True), True, None),
+                              dict(focus="Reed Ann", up=3, down=2, home=False), True, None),
     "w64_family_filters": ("family_filters", "Sheets & Dialogs", 68, "Family tree filters",
                            dict(filters=1), False, lambda: [scrim(), sheet(filters_sheet())]),
     "w64_family_card_menu": ("family_card_menu", "Sheets & Dialogs", 70, "Family tree card menu",

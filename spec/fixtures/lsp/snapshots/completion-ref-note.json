@@ -1,0 +1,42 @@
+[
+  {
+    "label": "2026-12-01",
+    "kind": 18,
+    "detail": "daily · daily/2026/12/2026-12-01.typ",
+    "filterText": "2026-12-01 2026-12-01",
+    "sortText": "2026-12-01",
+    "textEdit": {
+      "range": {
+        "start": {
+          "line": 5,
+          "character": 26
+        },
+        "end": {
+          "line": 5,
+          "character": 26
+        }
+      },
+      "newText": "2026-12-01"
+    }
+  },
+  {
+    "label": "Stage Lighting",
+    "kind": 18,
+    "detail": "note · notes/stage-lighting.typ",
+    "filterText": "Stage Lighting stage-lighting",
+    "sortText": "stage lighting",
+    "textEdit": {
+      "range": {
+        "start": {
+          "line": 5,
+          "character": 26
+        },
+        "end": {
+          "line": 5,
+          "character": 26
+        }
+      },
+      "newText": "stage-lighting"
+    }
+  }
+]

@@ -1,0 +1,53 @@
+[
+  {
+    "name": "Stage Lighting",
+    "kind": 15,
+    "range": {
+      "start": {
+        "line": 3,
+        "character": 0
+      },
+      "end": {
+        "line": 3,
+        "character": 16
+      }
+    },
+    "selectionRange": {
+      "start": {
+        "line": 3,
+        "character": 0
+      },
+      "end": {
+        "line": 3,
+        "character": 16
+      }
+    },
+    "children": [
+      {
+        "name": "Fill light",
+        "kind": 15,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 13
+          }
+        },
+        "selectionRange": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 13
+          }
+        },
+        "children": []
+      }
+    ]
+  }
+]

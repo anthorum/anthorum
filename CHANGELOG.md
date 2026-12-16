@@ -3,11 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.41.0+218
 
 ### Added
 
 - Settings > Devices is now a sync overview, like Syncthing's: every vault with the devices it syncs or shares with (or "Only on this device"), and every paired device with its state (synced, changes waiting, last try failed), the vaults it gets and the ones it does not. Devices take tags such as "family", and the tag row filters the overview. Pair a device opens the open vault's pairing page as before.
+- Digitisation: the collection shows how many scans wait, are read, reviewed or skipped, plus the reader's accuracy; Check next walks through the scans to check. Fields you change are marked Corrected and counted. On a wide window the page sits on the left at full height and the fields on the right, like screenshots, and the page zooms with the mouse wheel, pinch or a double click. A button stacks the page above the text, the divider drags, and each device remembers both (screenshots too). Previous and Next (Alt+Left/Right) move between scans without marking them. The page has a Fit menu (page, width, height, 100%, crop to text, center), Rotate, Pin (the next scan keeps the zoom, crop and turn) and a small navigator while zoomed; each scan shows its photo's time.
 - Editors: `tylog lsp` commands `tylog.today`, `tylog.newNote`, `tylog.heal` (all sure fixes in a file at once) and `tylog.export` (PDF), with the app's command names (docs/editors.md).
 - `tylog lsp --syntax-only` for weak machines (no Typst engine, vault features only); the engine reads fonts from `--font-path`, the vault's `_system/fonts`, and can leave system fonts out (`--no-system-fonts`) for the same output everywhere.
 - Editors: dead links offer quick fixes from TyLog's self-healing (the same fixes as `tylog heal`): fix the letter case, point to the renamed note, create the missing note, and more.
@@ -15,26 +16,46 @@ their history is in the commit log and the GitHub release notes.
 - CLI: `tylog lsp`, a language server for TyLog vaults for Helix, Neovim and Emacs: go to the linked note, backlinks as references, hover preview, dead-link warnings as you type, `[[` link completion, heading outline, find a note by title (docs/editors.md).
 - `tylog-engine`, TyLog's own Typst engine (Rust, official Typst 0.15 crates): with it, `tylog lsp` also shows Typst compile errors as you type and offers completion, hover docs and go to definition for Typst code, in any `.typ` file. The CLI downloads ship it next to `tylog`.
 - Boards and family trees: Print now asks for a layout: one page on A4, one page on A3, one page at full size (a poster that a print dialog scales to any paper), or the readable A4 pages as before.
+- News desk: Edit corrects a draft's text, then Save keeps it waiting or Save and publish sends it on. A skipped or Error draft has Reopen and Edit, so good news with a mistake is no longer lost. The bot remembers corrected names and fixes them in its other drafts.
 - macOS, Windows and Linux: Print saves the PDF with a save dialog, then offers Share (AirDrop, Mail, Messages, and Telegram when its share extension is on) on macOS and Windows. Phones keep the share sheet.
 - iPadOS 15: releases include `TyLog-ios15-unsigned.ipa` for iPads that stop at iPadOS 15 (iPad mini 4, iPad Air 2). It is built with Xcode 16.4, installs next to an older TyLog as "TyLog 15", and the release fails if any part of it needs a newer iOS (docs/ios-legacy.md).
+- Digitisation: a Flashlight button on the scanner turns the phone's torch on for dim rooms (it says so when the camera has none).
 
 ### Changed
 
+- Digitisation: the black and white page is made in the background in about a second instead of minutes, and the next scan's is ready before you get to it.
+- One list of problem names for the app, the CLI and the editor: the health report names every problem in plain words, and `tylog lsp` reports dead links with the same `broken-link` code as the Problems screen.
+- Digitisation: the scanner takes photos at 2160p instead of 1080p, so handwriting stays readable on the flat page.
+- Digitisation: the scanner finds a white page on a white desk. Detection follows the page's edges and its slight colour difference from the desk instead of the brightest region, runs off the screen's thread (the preview no longer stutters), takes the page after about half a second held still, and does not take the same sheet again after a save (it waits for a sheet with different content, compared on a tiny copy of the page). Save returns to the camera at once: the photo is decoded once by the phone, and the flat page is made in the background while you take the next one.
+- Digitisation: the scanner also finds a page whose edge is only a faint shadow on a white desk (it compares the strips on both sides of each edge), and the photo check keeps the outline the live view found when its own search does a worse job, so the bottom of the page is no longer cut off. One jumpy frame no longer counts as a new sheet: the same sheet is not taken again.
 - Windows and Linux: TyLog keeps running in the background like on macOS. Closing the window hides it to the tray (Windows notification area; Linux trays such as Xfce's status tray), so sync, the vault watcher and AI processing go on; click the icon to bring the window back, or right-click it for Open TyLog and Quit TyLog. On Linux desktops with no tray (GNOME, Wayland), closing still quits. Linux now runs one copy per session: a second start brings the running window forward.
+- Windows: after a crash TyLog starts again by itself, in the tray if it was there, so sync goes on. A quit from the tray stays a quit, and a crash within the first minute does not restart it.
 - macOS: the menu bar icon is the TyLog app icon instead of the generic book.
 - macOS, Windows and Linux: Settings > General > **Start at login** starts TyLog at login hidden in the tray or menu bar, so sync and AI processing run without opening it (macOS login agent, Windows Run key, Linux XDG autostart).
 - A new vault shows only the core: Today, Journal, Library (Notes, Screenshots, Tasks, Calendar, Audio, Boards) and More. Seven extensions switch on in Settings > Extensions: OpenLabTwin, Digitisation, News desk, Family tree, Research, AI helpers and Developer. Their menus, tabs, Today blocks and commands stay hidden while they are off; search still covers every note. An existing vault turns on, once, the extensions its notes already use (decision 0057, docs/plans/2026-12-15-core-extensions-plan.md).
+- News desk opens on To decide and Channels on To review, whose chip is scrolled into view. Opening a draft shows its text above the decision buttons, so you no longer need Open page to read it.
+- A family tree too big to read on the screen opens on its own person (three generations up, two down) at a readable size. The × on the person's chip shows the whole tree. A tree you left at a readable zoom opens where you left it.
+- Records a bot keeps have no New button and no automatic "No ..." chips, and their databases are titled News items and Channels.
 - Settings > Extensions shows one Installed list: the seven extensions as switches, then every installed pack. A pack can name the extensions it needs (`requires.builtin`, for example a family-tree share needs Family tree): installing it switches them on, and removing the last pack that needs one switches it off again, unless you had it on before (docs/extension-packs.md).
 - A new vault asks what it is for: Journal only (the default), Family, Research, Lab or Everything, and switches on the matching extensions. A shared family tree asks for Family tree, which opening it switches on in the shared space (`requires` in the share manifest, docs/sharing.md).
 - Settings > Extensions > Browse: every extension by category, with search and a detail page (what it adds, what it may touch, Install or Remove). Built-in extensions install by switching on; packs listed in `registry/index.json` install from their GitHub release. The app ships the list and refreshes it from GitHub when Browse opens.
 - Extension developer guide: one entry page (docs/modules/README.md) with the three kinds of extension, what a pack can add and where, the UI budget, check, publish and test steps; the worker contract (docs/modules/WORKERS.md, News desk contract moved beside it); the manifest schema gains `requires`, `commands`, `category`, `homepage` and `permissions`; `tylog pack-validate` prints what a pack requires.
 - OpenLabTwin's Loans on equipment pages, "Out now" and lab refusals now show only with OpenLabTwin on; `/bug`, `/featurerequest` and the GitHub `/done` only with Developer on.
+- Plainer menus for family members (persona audit, 2026-12-15): More drops Problems (it stays in Settings > Maintenance) and lists Review and Processing only with AI helpers on, so a fresh vault's More has 8 entries instead of 11. "New entity" is now "New person or place", "Sync and storage" is "Devices and backup", "Sync not connected" is "Backup not set up". Settings > Maintenance groups its tools under Import and Advanced, each with a line on when to use it; Semantic search shows only with AI helpers on. The Extensions row counts the extensions that are on instead of saying None.
+- With Research off, the Library has no Articles tab, so articles now list under Notes (with their own Articles chip) instead of being reachable only from search.
+- With Family tree on, More > Views has **Family tree**: it opens the tree you changed last, or on first use draws the tree of the person with the most family links, so the tree is two taps from anywhere instead of three (person, More, Family tree).
 
 ### Fixed
 
+- Library > Problems: a year or a month alone (`1863`, `1863-05`) is accepted as a date, so family pages with only a birth year are no longer reported.
+- Library > Problems: a note whose header says `properties: ()` is read normally, no longer "legacy parsing".
+- Library > Problems: notes another device failed to read are read again on this one, instead of staying "legacy parsing" on every device.
+- Notes made from calendar classes (`events/`) are indexed and synced: links to them open and are no longer reported as broken.
+- Self-healing no longer "fixes" a link that is already exact when two pages share one id.
 - Digitisation: the text notes of scans and collections (`scans/`, `collections/`) were left out of the index and of sync. They now show in Library and search, and sync with the photos and records. New ones also carry the TyLog import they need to render.
 - Digitisation: Check page (after a scan or Import photos) could fail before it showed the page or its black-and-white view. Both work again.
 - Search was slow while typing: the first letter matched thousands of words and the query took 9 to 14 seconds on a 14,000-note vault, holding up every later keystroke. It now takes 0.1 to 0.2 s with the same results. After the index changes, the answer no longer waits for the 16 MB search cache to be written (about 2 s), and desktops keep the search index in memory for 10 minutes instead of reloading it after one idle minute.
+- Saved views were sometimes missing when a database was opened again, until the layout was switched.
 - Search: an empty search lists recently opened notes first again, marked "Recent", instead of starting with every item in alphabetical order.
 
 ## 0.40.0+217

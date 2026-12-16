@@ -18,6 +18,7 @@ import 'vault_service.dart';
 import 'open_requests.dart';
 import 'rich_editor.dart' show debugEnableEditorWindow;
 import 'widgets/fold_store.dart';
+import 'widgets/picture_split.dart';
 export 'app_mobile.dart';
 
 void main([List<String> arguments = const []]) {
@@ -57,6 +58,12 @@ void main([List<String> arguments = const []]) {
     getApplicationSupportDirectory()
         .then((dir) => FoldStore.open(File('${dir.path}/fold_state.json')))
         .then((store) => FoldStore.instance = store, onError: (_) => null),
+  );
+  unawaited(
+    getApplicationSupportDirectory().then(
+      (dir) => PictureSplitLayout.load(File('${dir.path}/picture_split.json')),
+      onError: (_) {},
+    ),
   );
   runApp(const TyLogApp());
 }

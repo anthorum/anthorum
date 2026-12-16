@@ -9,6 +9,7 @@ import '../models.dart';
 import 'screenshot_strip.dart';
 import '../controlled_editor.dart' show localTime;
 import 'app_icons.dart';
+import 'picture_split.dart';
 
 /// Section bodies of a screenshot note source: '== Description' and '== Text'
 /// headings; Typst backslash escapes (\- \# \_ \* \\ etc.) are undone.
@@ -77,28 +78,14 @@ class ScreenshotView extends StatelessWidget {
     final details = _detailsChildren(context);
     final body = LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= 720) {
-          return Row(
-            // Full height: the picture is the main item.
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                flex: 2,
-                child: _ScreenshotPicture(
-                  key: const ValueKey('screenshot-picture'),
-                  note: note,
-                  imageResolver: imageResolver,
-                ),
-              ),
-              VerticalDivider(width: 1),
-              Expanded(
-                flex: 3,
-                child: ListView(
-                  padding: EdgeInsets.all(kSpace16),
-                  children: details,
-                ),
-              ),
-            ],
+        if (constraints.maxWidth >= kPictureSplitWidth) {
+          return PictureSplit(
+            picture: _ScreenshotPicture(
+              key: const ValueKey('screenshot-picture'),
+              note: note,
+              imageResolver: imageResolver,
+            ),
+            details: details,
           );
         }
         return Stack(

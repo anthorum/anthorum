@@ -1,5 +1,5 @@
 {
- "name": "Settings Sync and storage \u00b7 Dark",
+ "name": "Settings Devices and backup \u00b7 Dark",
  "page": "Main pages",
  "mode": "dark",
  "source": "lib/widgets/settings/sync_storage_page.dart",
@@ -7,7 +7,7 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Sync and storage",
+   "v": "Devices and backup",
    "leading": "arrow_back"
   }
  ],

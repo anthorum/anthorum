@@ -30,6 +30,10 @@ void main() {
     }
   });
 
+  test('event notes sync', () {
+    expect(isSyncableVaultPath('events/2026/11/f4a45b50b8cb4539.typ'), isTrue);
+  });
+
   test('sync skips git, rag and build folders', () {
     expect(isSyncableVaultPath('projects/thesis/.git/HEAD'), isFalse);
     expect(

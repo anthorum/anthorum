@@ -1,6 +1,6 @@
 import 'package:tylog_core/tylog_core.dart' show Ontology, kCoreOntology;
 
-/// Standard entity kinds offered first in the New entity dropdown.
+/// Standard entity kinds offered first in the New person or place dropdown.
 const List<String> _kinds = <String>[
   'person',
   'place',
@@ -22,7 +22,7 @@ const Set<String> _appKinds = <String>{
   'idea',
 };
 
-/// Kinds offered in the New entity dropdown: the standard entity kinds first
+/// Kinds offered in the New person or place dropdown: the standard entity kinds first
 /// (in this order: person, place, organization, software, event, project,
 /// website, equipment),
 /// then every other kind in [usedKinds] sorted alphabetically. Excludes the
@@ -45,7 +45,7 @@ List<String> entityKindChoices(Iterable<String> usedKinds) {
   return <String>[..._kinds, ...others];
 }
 
-/// Header fields the New entity dialog shows for [kind]: the ontology's
+/// Header fields the New person or place dialog shows for [kind]: the ontology's
 /// fields for the kind, inherited through `is_a`. [registry] is the kind
 /// registry (kinds.json over the domain ontologies); a `fields` list there
 /// replaces the core one. A kind that declares no fields anywhere gets a link.

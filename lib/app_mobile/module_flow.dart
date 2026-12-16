@@ -298,14 +298,25 @@ extension _ModuleFlow on _HomeScreenState {
         return;
       }
     }
+    // An AI setup pack (docs/modules/README.md) has no lessons; the date
+    // picker stays its confirm step and names the servers it brings, since
+    // installing changes where AI tasks send text.
+    final settingsOnly = notes == 0 && pack.aiSettings != null;
+    final servers = [
+      for (final c in (pack.aiSettings?['connections'] as List?) ?? const [])
+        if (c is Map) Uri.tryParse('${c['url']}')?.host ?? '${c['id']}',
+    ];
     final start = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime.now().subtract(const Duration(days: 365)),
       lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
-      helpText:
-          '${pack.name} v${pack.version}: $notes notes, '
-          '${(size / 1e6).toStringAsFixed(1)} MB. First lesson on',
+      helpText: settingsOnly
+          ? '${pack.name} v${pack.version}: AI setup'
+                '${servers.isEmpty ? '' : ', servers ${servers.join(', ')}'}'
+                '. Use from'
+          : '${pack.name} v${pack.version}: $notes notes, '
+                '${(size / 1e6).toStringAsFixed(1)} MB. First lesson on',
       confirmText: installed ? 'Update' : 'Install',
     );
     if (start == null || !mounted) return;
@@ -316,9 +327,10 @@ extension _ModuleFlow on _HomeScreenState {
         () => installModule(v.storage, pack, start, github: github),
       );
       workspace.moduleUpdates.remove(pack.id);
-      message =
-          'Installed ${pack.name}: ${result.written.length} files'
-          '${result.skipped.isEmpty ? '' : ', ${result.skipped.length} kept (edited)'}';
+      message = settingsOnly
+          ? 'Installed ${pack.name}: AI settings updated'
+          : 'Installed ${pack.name}: ${result.written.length} files'
+                '${result.skipped.isEmpty ? '' : ', ${result.skipped.length} kept (edited)'}';
     } catch (error) {
       message = 'Install failed: $error';
     }
