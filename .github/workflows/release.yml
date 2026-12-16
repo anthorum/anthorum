@@ -162,6 +162,7 @@ jobs:
           cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
           cp packages/tylog_engine/target/release/tylog-engine.exe tylog-cli/
           cp -R typst tylog-cli/typst
+          cp -R skills tylog-cli/skills
           (cd tylog-cli && 7z a -tzip ../dist/tylog-cli-windows-x64.zip . > /dev/null)
           (cd dist && sha256sum tylog-cli-windows-x64.zip > tylog-cli-windows-x64.zip.sha256)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -240,6 +241,7 @@ jobs:
           cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
           cp packages/tylog_engine/target/release/tylog-engine tylog-cli/
           cp -R typst tylog-cli/typst
+          cp -R skills tylog-cli/skills
           tar czf tylog-cli-macos-arm64.tar.gz -C tylog-cli .
           shasum -a 256 tylog-cli-macos-arm64.tar.gz > tylog-cli-macos-arm64.tar.gz.sha256
       # Xcode 16.4 on purpose: Xcode 27 cannot deploy to iOS 15, and the owner's
