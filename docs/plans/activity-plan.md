@@ -3716,7 +3716,8 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [ ] GW.2 carriers: the same bundles over P2P (pairing code per member, any member relays), a shared Nextcloud folder and a GitHub repo
 - [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
 - [ ] RV.2 teaching course (owner, 2026-12-15: may teach a class next term): course project with private `prep/` and paperwork Documents (FUC, PUC, reports), `materials/` published by a share with GitHub delivery (students all have GitHub); guard `share: never` on prep notes and paperwork, shown in the share preview and left out
-- [ ] PG.1 graph Scope (vault / project / space); PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
+- [x] PG.1 graph Scope: Filters → Scope (Whole vault, each Document folder with notes, each mounted space `ext/<id>/`); a scope keeps its notes plus notes one link away either direction (`atlasScopes`, `atlasScopePaths`, `filterIndexForAtlas`), counts as a filter, saved in views (`scope` key); frame `graph_scope`
+- [ ] PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
 
 ## Search recents and board print layouts (2026-12-15)
 
@@ -3748,6 +3749,13 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 
+## Sync overview (SO) (2026-12-15)
+
+User (15:34): a P2P manager like Syncthing: vaults and devices, what syncs and what does not, devices, a "family" tag.
+
+- [x] SO.1 Settings > Devices opens `SyncOverviewPage` (`lib/widgets/settings/sync_overview_page.dart`, model `lib/p2p/sync_overview.dart`): vaults with their devices, devices across vaults (node id is app-wide) with state, vaults they get and miss, last sync; device sheet with Sync now (open vault) and tags; tags app-wide in `vaults.json` `deviceTags`; tag filter row. Frames `sync_overview_page`, `sync_device_sheet` (light/dark)
+- [ ] SO.2 tag-based choices: give a tag a vault or a share once (pairing secrets are per vault today, so a tagged device still pairs once per vault)
+- [ ] SO.3 closed vaults: show a vault's peers as online/offline without opening it (needs the node running app-wide)
 ## AI setups as packs (AIP) (2026-12-15)
 
 Andre (15:02): share AI settings as a package too, so mama and papa get the family tree plus settings that process their screenshots on Andre's unsloth machine; a modular library of settings. Plan: [2026-12-15-ai-setup-packs.md](2026-12-15-ai-setup-packs.md); decision openlabtwin 0059.
@@ -3817,3 +3825,11 @@ Andre 23:38: "For our agent memory, should we improve this connection to speed u
 - [x] MCP.5 `tool/mcp_tokens.dart` before/after: list_tasks 43k -> 0.7k tokens a page, setup 1.6k -> 60 tokens with the skill
 - [ ] MCP.6 WebMCP only when TyLog has a web version
 - [ ] MCP.7 keep the vault index in the server between calls (each call scans the vault: about 0.1-0.2 s on 300 notes)
+
+## Persona round 3 fixes (2026-12-15)
+
+Findings from `docs/audits/personas/2026-12-15-round3/report.md` (PR 179).
+
+- [x] J-005 Disconnect deletes the vault's index database (`tylog-<hash>.db` closed and deleted; the shared `tylog.db` is erased in place and compacted when the vault owned it); the dialog says so
+- [x] J-004 Search opened on a tab with no hits says where they are ("1 in Articles · 2 in Tasks") with Show all; frame `library_search_elsewhere`, KnowledgeScreen now framed
+- [x] J-007 Library > Boards leaves family tree boards out (they open from the person's Family tree)

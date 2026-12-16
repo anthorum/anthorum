@@ -72,6 +72,50 @@ void main() {
     },
   );
 
+  test('a disconnected vault leaves no index behind (J-005)', () async {
+    // vault-a owns the shared tylog.db, vault-b gets its own file.
+    final shared = await openDatabaseForVault('vault-a');
+    await shared.commitNodeEdit(
+      node: _node('same-node', 'secret page'),
+      revision: _revision('first-revision', 'secret page'),
+    );
+    await shared.rebuildNodeSearch();
+    final own = await openDatabaseForVault('vault-b');
+    await own.commitNodeEdit(
+      node: _node('same-node', 'other'),
+      revision: _revision('second-revision', 'other'),
+    );
+    await own.close();
+
+    expect(await shared.ownedBy('vault-a'), isTrue);
+    expect(await shared.ownedBy('vault-b'), isFalse);
+    await shared.eraseForNewOwner();
+    expect(await shared.select(shared.nodes).get(), isEmpty);
+    expect(await shared.select(shared.revisions).get(), isEmpty);
+    expect(await shared.ownedBy('vault-a'), isFalse);
+    // The erased database works and can be claimed again, guards included.
+    expect(await shared.claimVault('vault-c'), isTrue);
+    await shared.commitNodeEdit(
+      node: _node('same-node', 'fresh'),
+      revision: _revision('third-revision', 'fresh'),
+    );
+    await expectLater(
+      shared.customStatement('DELETE FROM revisions'),
+      throwsA(anything),
+    );
+    await shared.close();
+    final bytes = await File('${directory.path}/tylog.db').readAsBytes();
+    expect(String.fromCharCodes(bytes).contains('secret page'), isFalse);
+
+    await deleteVaultDatabaseFile('vault-b');
+    final left = await directory
+        .list()
+        .map((entity) => entity.uri.pathSegments.last)
+        .where((name) => name.startsWith('tylog-'))
+        .toList();
+    expect(left, isEmpty);
+  });
+
   test('empty vault ids are rejected before opening a database', () async {
     await expectLater(openDatabaseForVault(''), throwsArgumentError);
   });

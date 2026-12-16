@@ -1088,6 +1088,51 @@ void main() {
     expect(labelRect.right, lessThanOrEqualTo(400));
   });
 
+  testWidgets('a later long link in a timeline list also stays on its time', (
+    tester,
+  ) async {
+    // Phone bug 2026-12-15: every long link after the first chip of a
+    // timeline list dropped whole below its "• 00:30", because the fit
+    // check gave up when an earlier line of the block held a chip.
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const first = 'Linked references start collapsed';
+    const second = 'Android updates itself from GitHub releases';
+    final controller = TyLogEditingController(
+      source:
+          '- 00:25 #tylog.ref-note("a")[$first]\n'
+          '- 00:30 #tylog.ref-note("b")[$second]',
+      onSourceChanged: (_) {},
+      onError: (_) {},
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+        ),
+      ),
+    );
+    await tester.pump();
+    final editable = tester
+        .state<EditableTextState>(find.byType(EditableText).first)
+        .renderEditable;
+    final at = controller.text.indexOf('00:30');
+    final time = editable
+        .getBoxesForSelection(
+          TextSelection(baseOffset: at, extentOffset: at + 5),
+        )
+        .first
+        .toRect()
+        .shift(editable.localToGlobal(Offset.zero));
+    final labelRect = tester.getRect(find.text(second));
+    expect(labelRect.top, lessThan(time.top + 8));
+    expect(labelRect.left, greaterThan(time.right));
+    expect(labelRect.right, lessThanOrEqualTo(400));
+  });
+
   testWidgets('a long read-mode link wraps after the time like text', (
     tester,
   ) async {

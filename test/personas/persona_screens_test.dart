@@ -23,7 +23,12 @@ import 'persona.dart';
 
 Future<void> _emptyStartup() async {}
 
-const _today = 'daily/2026/12/2026-12-15.typ';
+// The day the app opens on. Fixed to a date, the seeded daily stopped being
+// "today" at midnight and the More sheet lost its note entries (the mama
+// budget read 8 instead of the known 9 on 2026-12-16).
+final _todayId = DateTime.now().toIso8601String().substring(0, 10);
+final _today =
+    'daily/${_todayId.substring(0, 4)}/${_todayId.substring(5, 7)}/$_todayId.typ';
 
 String _note(String id, String title, String kind, [String body = '']) =>
     '#import "/_system/tylog.typ" as tylog\n\n'
@@ -33,8 +38,8 @@ String _note(String id, String title, String kind, [String body = '']) =>
 /// Made-up seed data per purpose (no real names: public repo).
 Map<String, (String, String, String, String)> _seed(String purpose) => {
   _today: (
-    '2026-12-15',
-    '2026-12-15',
+    _todayId,
+    _todayId,
     'daily',
     '- 09:10 Walked to the market\n- [ ] Call Lena about Sunday\n',
   ),
