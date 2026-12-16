@@ -169,7 +169,12 @@ class TaskAgendaCache {
               'done' => 'Done',
               'older-done' => 'Older done',
               'cancelled' => 'Cancelled',
-              _ => titles[key] ?? journalTitles[key] ?? key.substring(9),
+              // an upcoming day reads like the Journal's dates, not ISO
+              // (persona night N-016)
+              _ =>
+                titles[key] ??
+                    journalTitles[key] ??
+                    _dayTitle(key.substring(9)),
             },
             List.unmodifiable(buckets[key]!),
             collapsed:
@@ -218,4 +223,9 @@ List<TaskAgendaGroup> filterTaskAgenda(
     }
   }
   return result;
+}
+
+String _dayTitle(String iso) {
+  final day = DateTime.tryParse(iso);
+  return day == null ? iso : humanDate(day);
 }

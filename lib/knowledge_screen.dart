@@ -58,6 +58,7 @@ class KnowledgeScreen extends StatefulWidget {
     this.onNavigate,
     this.recentPaths = const [],
     this.initialKind,
+    this.readSource,
   });
 
   final ValueChanged<int>? onNavigate;
@@ -75,6 +76,9 @@ class KnowledgeScreen extends StatefulWidget {
   final KnowledgeView initialView;
   final String initialQuery;
   final VaultIndex index;
+
+  /// Reads a note's source, so a text match can show the line it found.
+  final Future<String> Function(String path)? readSource;
 
   /// Runs a full-text query. A callback rather than a [PkmsSearchIndex] because
   /// the index itself lives in the worker isolate — shipping it to the UI cost
@@ -1008,12 +1012,12 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
             },
           );
         }
-        return _flatRow(
+        Widget row(String subtitle) => _flatRow(
           divider: i > 1,
           AppTile(
             flat: true,
             icon: iconForKind(result.kind),
-            title: result.title,
+            title: _resultTitle(result),
             subtitle: collisionDetail.isEmpty
                 ? subtitle
                 : '$subtitle · $collisionDetail',
@@ -1026,8 +1030,43 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                   },
           ),
         );
+        final read = widget.readSource;
+        if (read == null ||
+            result.matchedIn != SearchMatch.text ||
+            result.kind == 'file') {
+          return row(subtitle);
+        }
+        // the line that matched, instead of "text, 1 hit" (persona night N-013)
+        final future = _matchLines.putIfAbsent(
+          '${result.path}\u0000$query',
+          () => read(result.path)
+              .then((source) => matchingLine(source, query))
+              .catchError((_) => null),
+        );
+        return FutureBuilder<String?>(
+          future: future,
+          builder: (context, snap) {
+            final line = snap.data;
+            return row(
+              line == null
+                  ? subtitle
+                  : '${labelForKind(result.kind)} · “$line”',
+            );
+          },
+        );
       },
     );
+  }
+
+  final _matchLines = <String, Future<String?>>{};
+
+  /// A daily page's title is its ISO date; show it the way Journal does.
+  String _resultTitle(PkmsSearchResult result) {
+    if (result.kind == 'daily') {
+      final day = DateTime.tryParse(result.title.trim());
+      if (day != null) return humanDate(day);
+    }
+    return result.title;
   }
 
   // Hairline between result rows (no divider above the first one).
