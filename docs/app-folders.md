@@ -1,71 +1,86 @@
 # Where Anthorum keeps files
 
-Rule: your notes live only in the vault. Everything else goes in the system's
-own folders, which a normal user never has to open. Nothing is written loose
-in the home folder.
+On a computer Anthorum works like a portable app: everything lives in **one
+Anthorum folder** that the person picks on the first start (default
+`Documents/Anthorum`). Copying that folder is a full backup; putting it on
+another computer and choosing it there restores everything. Phones keep the
+system's own folders.
 
-| Kind | macOS | Windows | Linux |
-|---|---|---|---|
-| App folder (state) | `~/Library/Application Support/org.anthorum.app` | `%APPDATA%\org.anthorum\Anthorum` | `~/.local/share/org.anthorum.app` (`$XDG_DATA_HOME`) |
-| Cache | `~/Library/Caches/org.anthorum.app` | `%LOCALAPPDATA%\Anthorum\cache` | `~/.cache/anthorum` |
-| Logs | `~/Library/Logs/Anthorum` | `%LOCALAPPDATA%\Anthorum\logs` | `~/.local/state/anthorum` |
-| Installed app (Windows launcher) | | `%LOCALAPPDATA%\Anthorum\app`, `open-inbox` | |
-| CLI binary | `~/.local/bin/anthorum` | install folder | `~/.local/bin/anthorum` |
+```
+Anthorum/
+  System/        settings, vaults.json, database, backups, logs, cache
+  Vault/         the first vault (other vaults can live anywhere)
+```
 
-The app folder is the one Flutter's `getApplicationSupportDirectory` returns,
-so the app, the CLI and the workers agree. Code: `AppPaths` in
-`packages/anthorum_core/lib/src/app_paths.dart`, `tool/app_paths.py` for the
-Python workers and tools. `ANTHORUM_APP_DIR` overrides the app folder (tests).
+The first-start sheet (`lib/widgets/anthorum_home_sheet.dart`, frame
+`anthorum_home`) offers Documents › Anthorum, another folder (Anthorum makes
+its `Anthorum` folder there), or an existing vault (settings still go in
+Documents › Anthorum). A new vault then asks what it is for.
 
-Inside the app folder:
+What stays outside the Anthorum folder, and why:
 
-| Path | What |
-|---|---|
-| `keys.json` | AI keys mirrored for the workers (owner-only, never synced) |
-| `backups/<what>-<stamp>/` | backups from `anthorum heal --apply`, `repair-merges --apply` and repair tools |
-| `workers/` | installed Mac workers (transcribe, enrich), `workers/lab/`, worker state and locks |
-| `typst/` | the CLI's Typst package copy (`ANTHORUM_REPOSITORY_ROOT` for the jobs) |
-| `cluster-state.json` | `anthorum cluster` run history |
-| `dev/` | developer tool output: `gold/`, `asr-bakeoff/`, `heal-parity/`, `persona-night/` (Windows default), `status/` |
-| database, `app_log.jsonl`, `fold_state.json`, `mounts/`, `github-outbox/` | app state (unchanged) |
+| What | Where | Why |
+|---|---|---|
+| The program | wherever it is installed (`%LOCALAPPDATA%\Anthorum\app` with the Windows launcher, `/Applications`) | it is the app, not your data |
+| Pointer to a non-default Anthorum folder | `HKCU\Software\Anthorum\Home` (Windows), `defaults` key `AnthorumHome` of `org.anthorum.app` (macOS), `~/.config/anthorum/home` (Linux) | the app must find the folder before it can read it; absent for the default folder |
+| Worker key mirror `keys.json` | machine folder | plain text: never inside a copy of the Anthorum folder (until the password lock lands, see below) |
+| Developer tooling: installed Mac workers, CLI Typst copy, launchd job state, benchmark and persona output | machine folder | owner-only tools; launchd jobs cannot read `~/Documents` on macOS |
+| Saved passwords | system password store | until the password lock lands |
+| CLI command | `~/.local/bin/anthorum` (macOS, Linux) | the usual place for user commands |
 
-Inside the vault, device-local state lives in the hidden `.anthorum/` folder
-(settings, sync state, conflicts, undo, local history, locks; not synced,
+The machine folder is the OS app folder: `~/Library/Application
+Support/org.anthorum.app` (macOS), `%LOCALAPPDATA%\Anthorum` (Windows),
+`~/.local/share/org.anthorum.app` (Linux). A normal user's machine folder
+stays empty or holds only `keys.json`.
+
+Code: `AppPaths` in `packages/anthorum_core/lib/src/app_paths.dart` (and
+`tool/app_paths.py` for the Python workers) resolves the folders;
+`lib/anthorum_home.dart` points Flutter's app-support and cache folders into
+`System`, so plugins that store files follow, and holds back app-state writes
+until the first-start choice is made. `ANTHORUM_HOME` overrides the Anthorum
+folder and `ANTHORUM_APP_DIR` the `System` folder (tests, launchd jobs).
+
+Inside a vault, device-local state lives in its hidden `.anthorum/` folder
+(sync state, conflicts, undo, local history, locks; not synced,
 `.sync-exclude.lst` keeps it out of the Nextcloud client). It was `.tylog/`:
-opening the vault renames it once per device (`adoptLegacyVaultState`), and
-an exclude file the app wrote before gains the `.anthorum` line (a hand-written one is left alone). A new vault's default folder is
-`Anthorum` (an existing `TyLogVault` is kept).
+opening the vault renames it once per device. A list the app wrote before
+gains the `.anthorum` line; a hand-written one is left alone.
 
-## Old TyLog paths
+## Planned: password levels
+
+1. Saved passwords move into `System/` as one file encrypted with an
+   Anthorum password (age); each computer remembers the unlock key, so the
+   password is typed once per computer or after a restore.
+2. Backup writes one age-encrypted file of the whole Anthorum folder that only
+   that password opens. Notes stay plain files while you work.
+
+## Moving from earlier versions
 
 | Old | New |
 |---|---|
-| `~/.tylog/keys.json` | `keys.json` |
-| `~/.tylog/backups/` | `backups/` (merged) |
-| `~/.tylog/gold`, `asr-bakeoff`, `heal-parity`, `w44-vault`, `status` | `dev/<same name>` |
-| `~/.tylog/worker`, `~/.tylog/lab` | `workers/`, `workers/lab/` (reinstalled by `tool/install_worker.sh`, `tool/install_lab.sh`) |
-| `~/.tylog-cluster-state.json` | `cluster-state.json` |
-| `~/.tylog-enrich-state.json`, `~/.tylog-transcribe-state.json` | `workers/enrich-state.json`, `workers/transcribe-state.json` |
-| `~/.tylog-enrich.lock` | deleted (`workers/enrich.lock` now) |
-| `~/.tylog-screenshots-pull.log` | logs folder, `screenshots-pull.log` |
-| `~/Library/Logs/tylog-*.log` | `~/Library/Logs/Anthorum/*.log` |
+| OS app-support folder (`%APPDATA%\org.anthorum\Anthorum`, `~/Library/Application Support/org.anthorum.app`, `~/.local/share/org.anthorum.app`) | `System/` after the first-start choice (machine-only files stay); app-local vault paths in `vaults.json` follow |
+| `Documents/vaults.json` | `System/vaults.json` |
+| `org.tylog.tylog` / `%APPDATA%\org.tylog\TyLog` | renamed first (`lib/legacy_data.dart`), then as above |
+| `~/.tylog/keys.json` | machine folder `keys.json` |
+| `~/.tylog/backups/` | `System/backups/` (merged) |
+| `~/.tylog/gold`, `asr-bakeoff`, `heal-parity`, `w44-vault`, `status` | machine folder `dev/<same name>` |
+| `~/.tylog/worker`, `~/.tylog/lab` | machine folder `workers/`, `workers/lab/` (reinstalled by `tool/install_worker.sh`, `tool/install_lab.sh`) |
+| `~/.tylog-cluster-state.json` | `System/cluster-state.json` |
+| `~/.tylog-enrich-state.json`, `~/.tylog-transcribe-state.json` | machine folder `workers/` |
+| `~/.tylog-enrich.lock` | deleted |
+| `~/.tylog-screenshots-pull.log` | `System/logs/screenshots-pull.log` |
+| `~/Library/Logs/tylog-*.log` | `~/Library/Logs/Anthorum/*.log` (launchd job logs) |
 | `~/.local/bin/tylog`, `~/.local/share/tylog` | removed by `make install-indexer` (it re-renders the cluster and indexer jobs first) |
-| `org.tylog.tylog` / `%APPDATA%\org.tylog\TyLog` app data | renamed on first start (`lib/legacy_data.dart`) |
 | `<vault>/.tylog/` | `<vault>/.anthorum/` (on vault open) |
 | scheduled task "TyLog persona night" | "Anthorum persona night" (`night_task.ps1 -Install` removes the old one) |
 
-How the move happens:
-
-1. The desktop app, on start, moves everything in the first part of the
-   table that exists (rename, or copy, check size, delete). A target that
-   already exists is kept and the old file stays. The keys move only once
-   `~/.tylog/worker` is gone, because old workers still read them.
-2. `anthorum clean-legacy` lists the same moves and what is left for a
-   person to check; `anthorum clean-legacy --apply` does them.
-3. On the Mac, `make install-indexer` re-renders the installed jobs to the
-   new paths, reinstalls the workers if they were in `~/.tylog/worker`, then
-   removes `~/.local/bin/tylog` and `~/.local/share/tylog`.
-4. `~/.tylog` is deleted only when it is empty.
+How the move happens: the desktop app moves the OS app-support folder into
+`System/` once the Anthorum folder is settled, then the old `~/.tylog` files
+(rename, or copy, check size, delete; an existing target is kept).
+`anthorum clean-legacy` lists the same moves and what is left;
+`--apply` does them. On the Mac, `make install-indexer` re-renders the jobs and
+reinstalls the workers, then removes `~/.local/bin/tylog` and
+`~/.local/share/tylog`. `~/.tylog` is deleted only when empty.
 
 Folders made by hand during development (`persona-night`, `tylog-gliner`,
 `TyLogBackups`, `TypstRAG` on the PC) are not created by the code; move or

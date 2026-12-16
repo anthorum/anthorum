@@ -9,8 +9,8 @@ void main() {
     final screensFile = File('design/screens.json');
     expect(screensFile.existsSync(), isTrue);
 
-    final screens =
-        (jsonDecode(screensFile.readAsStringSync()) as Map).cast<String, Object?>();
+    final screens = (jsonDecode(screensFile.readAsStringSync()) as Map)
+        .cast<String, Object?>();
     final specHashes = <String, String>{};
     final specsDirectory = Directory('design/figcraft/specs');
     for (final entity in specsDirectory.listSync(recursive: true)) {
@@ -18,7 +18,9 @@ void main() {
       final name = entity.uri.pathSegments.last;
       if (!name.endsWith('_light.json')) continue;
       final frame = name.substring(0, name.length - '_light.json'.length);
-      final darkFile = File('${entity.path.substring(0, entity.path.length - '_light.json'.length)}_dark.json');
+      final darkFile = File(
+        '${entity.path.substring(0, entity.path.length - '_light.json'.length)}_dark.json',
+      );
       if (!darkFile.existsSync()) continue;
       Map<String, Object?> readSpec(File file) =>
           (jsonDecode(file.readAsStringSync()) as Map).cast<String, Object?>();
@@ -28,11 +30,13 @@ void main() {
     final violations = checkRatchet(
       screens: screens,
       specHashes: specHashes,
-      readTest: (path) => File(path).existsSync() ? File(path).readAsStringSync() : null,
+      readTest: (path) =>
+          File(path).existsSync() ? File(path).readAsStringSync() : null,
     );
     expect(violations, isEmpty, reason: violations.join('\n'));
 
-    final frames = ((screens['frames'] as Map?) ?? const {}).cast<String, Object?>();
+    final frames = ((screens['frames'] as Map?) ?? const {})
+        .cast<String, Object?>();
     final planned = <String>{
       'graph_structure',
       'graph_timeline_window',
@@ -40,10 +44,17 @@ void main() {
       'review_slm_card',
     };
     expect(frames.keys.toSet(), equals({...specHashes.keys, ...planned}));
-    expect(specHashes, hasLength(124)); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the three sync frames + the two repo map frames + the flowchart and journey boards + the two family tree board frames + the Incoming topic changes frame + the New page type frame + 9 Settings page frames + 5 Settings dialog frames + the Extensions page (EXT.4) + the Incoming decisions frame (AMS.5) + 6 Digitisation frames (DS.4) + 2 News desk peeks + the Update available dialog + 6 family tree view frames (FV.3) + 4 sharing frames (SH.6) + 3 live-share frames (SH.12) + the board print sheet + the reading review marks frame (RT.6) + the review sheet (RT.4) + the purpose sheet and Browse and detail pages (CX.6, CX.7) + the New document sheet (DV.2) + the Document sheet (DV.4) + News desk editing + the desktop scan review and its stacked layout (DS.16, DS.17) + the AI setup share sheet (AIP.4) + the sync overview page and device sheet (SO.1) + the graph Scope filter (PG.1) + the Library search empty-tab frame (J-004) + one extension's own page (EXT.5)
-    expect(frames, hasLength(124));
+    expect(
+      specHashes,
+      hasLength(125),
+    ); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the three sync frames + the two repo map frames + the flowchart and journey boards + the two family tree board frames + the Incoming topic changes frame + the New page type frame + 9 Settings page frames + 5 Settings dialog frames + the Extensions page (EXT.4) + the Incoming decisions frame (AMS.5) + 6 Digitisation frames (DS.4) + 2 News desk peeks + the Update available dialog + 6 family tree view frames (FV.3) + 4 sharing frames (SH.6) + 3 live-share frames (SH.12) + the board print sheet + the reading review marks frame (RT.6) + the review sheet (RT.4) + the purpose sheet and Browse and detail pages (CX.6, CX.7) + the New document sheet (DV.2) + the Document sheet (DV.4) + News desk editing + the desktop scan review and its stacked layout (DS.16, DS.17) + the AI setup share sheet (AIP.4) + the sync overview page and device sheet (SO.1) + the graph Scope filter (PG.1) + the Library search empty-tab frame (J-004) + one extension's own page (EXT.5) + the first-start folder sheet (AF.6)
+    expect(frames, hasLength(125));
     for (final name in planned) {
-      expect((frames[name] as Map)['status'], anyOf('pending', 'covered'), reason: '$name is planned by W60.F1 to W60.F4');
+      expect(
+        (frames[name] as Map)['status'],
+        anyOf('pending', 'covered'),
+        reason: '$name is planned by W60.F1 to W60.F4',
+      );
     }
   });
 }

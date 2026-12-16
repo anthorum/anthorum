@@ -1092,6 +1092,10 @@
       "status": "covered",
       "test": "test/design/vault_purpose_frames_test.dart"
     },
+    "anthorum_home": {
+      "status": "covered",
+      "test": "test/design/anthorum_home_frames_test.dart"
+    },
     "extensions_browse": {
       "status": "covered",
       "test": "test/design/extensions_frames_test.dart"
@@ -1140,7 +1144,7 @@
     }
   },
   "baseline": {
-    "covered": 105,
+    "covered": 106,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1239,6 +1243,7 @@
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
       "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
       "first_run_purpose": "d1df54ec245a6c524426367ed5a9d07fc0ab9b274fa4aa06ac1e3733f491728d",
+      "anthorum_home": "e56a555470c646bde34f55024d8a98259f26f2403e5f869d1707723ef7deb682",
       "extensions_browse": "c8894f728a121e97dad7d1e5f280663d6f3b7fdf743939a8c2c2789b6a3beda0",
       "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",

@@ -1913,6 +1913,24 @@ Future<int> _cleanLegacy(List<String> args) async {
     return 1;
   }
   final moves = legacyMoves(paths);
+  final previous = Directory(paths.previousSupport);
+  if (previous.existsSync() && previous.path != paths.support) {
+    final names = previous
+        .listSync()
+        .map((entry) => entry.uri.pathSegments.lastWhere((p) => p.isNotEmpty))
+        .where(
+          (name) =>
+              paths.previousSupport != paths.machine ||
+              !machineOnly.contains(name),
+        )
+        .toList();
+    if (names.isNotEmpty) {
+      stdout.writeln(
+        'app state in ${previous.path} moves to ${paths.support} '
+        'when the app starts: ${names.join(', ')}',
+      );
+    }
+  }
   if (!apply) {
     for (final move in moves) {
       stdout.writeln(move);
