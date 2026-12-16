@@ -84,3 +84,5 @@ monkey; plus the explorer the owner added the same day. Each has `who`, `checks`
 
 `team_files_test.dart` keeps the files complete. `night_task.ps1` passes `--team` when
 `$Team = $true` in `night-config.ps1`.
+
+Speed of the lens part: night.py sends all of a persona's team roles in one request per screen (`local_review.py <run> team/a+team/b <persona>`), and the findings are split back per role by check ID. `ANTHORUM_LLM_PARALLEL` (default 2) screens go to Studio at once.

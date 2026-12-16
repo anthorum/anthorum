@@ -6,7 +6,9 @@ machines, and there is no Codex quota, so it can run all night.
   uv run --no-project python tool/persona_audit/local_review.py <run-dir> <lens> [persona-id]
 
 <lens> is a file in lenses/ or team/<role-id> for a team role (test/personas/team/, needs
-pyyaml); with a persona id the persona file goes along as context.
+pyyaml); with a persona id the persona file goes along as context. team/a+team/b+... reviews as
+all those roles in one request per screen and writes findings-team-<id>.json for each.
+ANTHORUM_LLM_PARALLEL (default 2) screens are sent at once.
 
 <run-dir> as for dispatch.sh: audit_set.txt (screens/<name>.png per line) and
 hierarchy/<name>.json from tool/app_audit/crawl.py. Each screen goes in as text: every
@@ -23,7 +25,8 @@ keys.json in the app folder (tool/app_paths.py) {"studio": ...}. DP_SCALE: pixel
 Writes <run-dir>/findings-<lens or persona-id>.json for tool/app_audit/merge.py. A screen whose
 reply was cut off or unreadable is named on stderr and makes the exit code 1.
 """
-import base64, json, os, re, sys, time, urllib.request
+import base64, hashlib, json, os, re, sys, threading, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import app_paths  # noqa: E402
@@ -109,15 +112,26 @@ def main():
         # the tested 1-bit quant fits the 16 GB GPU; the bare name loads whichever quant is the default
         model = next((m for m in qwen4 if m.endswith("UD-IQ1_S")), (qwen4 or listed)[0])
     scale = float(os.environ.get("DP_SCALE", "3"))
-    guide = team_guide(lens, persona) if lens.startswith("team/") else \
-        (LENSES / f"{lens}.md").read_text(encoding="utf-8")
+    roles = lens.split("+")  # team/a+team/b: every role in one request per screen, split afterwards
+    batch = len(roles) > 1
+    if batch:
+        import yaml
+        owner = {c["id"].upper(): r.split("/", 1)[1] for r in roles
+                 for c in yaml.safe_load((ROOT / f"test/personas/{r}.yaml").read_text(encoding="utf-8"))["checks"]}
+        guide = ("You review as several team members at once; each finding's criterion is the check ID of "
+                 "the member who would raise it.\n\n" + "\n".join(team_guide(r, persona) for r in roles))
+    else:
+        guide = team_guide(lens, persona) if lens.startswith("team/") else \
+            (LENSES / f"{lens}.md").read_text(encoding="utf-8")
     scale_text = (LENSES / "heuristics.md").read_text(encoding="utf-8").split("|")[0]
     who = ""
     if lens == "persona" or (lens.startswith("team/") and persona):
         who = "\nThe persona file:\n" + (ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8")
     screens = [l.strip() for l in (run / "audit_set.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
     # checkpoint: one line per reviewed screen, so a crash or reboot resumes where it stopped
-    part = run / f".partial-{lens.replace('/', '-') if lens.startswith('team/') else persona or lens}.jsonl"
+    tag = ("team-batch-" + hashlib.sha1(lens.encode()).hexdigest()[:8]) if batch else \
+        (lens.replace('/', '-') if lens.startswith('team/') else persona or lens)
+    part = run / f".partial-{tag}{'-' + persona if batch and persona else ''}.jsonl"
     done = {}
     if part.is_file():
         for line in part.read_text(encoding="utf-8").splitlines():
@@ -127,14 +141,17 @@ def main():
             except (ValueError, KeyError):
                 pass  # a line cut off by the crash: that screen is reviewed again
     findings, failed, started = [], [], time.time()
-    for shot in screens:  # one screen per request: small prompts suit a local model
+    lock = threading.Lock()
+
+    def review(shot):  # one screen per request: small prompts suit a local model
         name = Path(shot).stem
         hier = run / "hierarchy" / f"{name}.json"
         if not hier.is_file():
-            continue
+            return
         if name in done:
-            findings += done[name]
-            continue
+            with lock:
+                findings.extend(done[name])
+            return
         user = [{"type": "text", "text":
                  f"Screen `{name}` of the TyLog phone app, 360 dp wide. Elements, top to bottom:\n"
                  f"{screen_text(hier, scale)}\n\nReturn ONLY a JSON array of findings for this screen "
@@ -144,7 +161,7 @@ def main():
         if vision and png.is_file():
             user.append({"type": "image_url", "image_url": {
                 "url": "data:image/png;base64," + base64.b64encode(png.read_bytes()).decode()}})
-        payload = {"model": model, "temperature": 0.2, "max_tokens": 4000,
+        payload = {"model": model, "temperature": 0.2, "max_tokens": 4000 * (2 if batch else 1),
                    # thinking can spend the whole budget and leave an empty answer
                    "enable_thinking": False, "chat_template_kwargs": {"enable_thinking": False}, "messages": [
             {"role": "system", "content": f"You are a UX/UI auditor. Lens:\n{guide}\n{scale_text}{who}\n"
@@ -157,18 +174,39 @@ def main():
             found = json_array(choice["message"].get("content"))
         except Exception as error:  # a slow or failed screen must not end a night run
             print(f"{name}: NOT REVIEWED: {error}", file=sys.stderr)
-            failed.append(name)
-            continue
+            with lock:
+                failed.append(name)
+            return
         found = [f for f in found if isinstance(f, dict) and str(f.get("severity", 1)) != "0"]
         for f in found:
             f.setdefault("screen", name)
             f.setdefault("screenshot", shot)
-        findings += found
-        with part.open("a", encoding="utf-8") as cp:
-            cp.write(json.dumps({"screen": name, "findings": found}, ensure_ascii=False) + "\n")
-            cp.flush()
-            os.fsync(cp.fileno())
-        print(f"{lens}{'/' + persona if persona else ''} {name}: {len(findings)} so far", flush=True)
+        with lock:
+            findings.extend(found)
+            with part.open("a", encoding="utf-8") as cp:
+                cp.write(json.dumps({"screen": name, "findings": found}, ensure_ascii=False) + "\n")
+                cp.flush()
+                os.fsync(cp.fileno())
+            print(f"{lens}{'/' + persona if persona else ''} {name}: {len(findings)} so far", flush=True)
+
+    # ANTHORUM_LLM_PARALLEL screens at once: the GPU serves a few requests side by side
+    with ThreadPoolExecutor(max(1, int(os.environ.get("ANTHORUM_LLM_PARALLEL", "2")))) as pool:
+        list(pool.map(review, screens))
+    if batch:  # one findings file per role, as if each had run alone: triage reads them the same way
+        per = {r.split("/", 1)[1]: [] for r in roles}
+        for f in findings:
+            # a criterion that is no role's check ID goes to the first role rather than being lost
+            per.get(owner.get(str(f.get("criterion", "")).upper()), per[roles[0].split("/", 1)[1]]).append(f)
+        for rid, items in per.items():
+            (run / f"findings-team-{rid}.json").write_text(json.dumps(items, indent=1, ensure_ascii=False),
+                                                         encoding="utf-8")
+        print(f"wrote findings-team-<role>.json for {len(per)} roles ({len(findings)} findings, {model}, "
+              f"{time.time() - started:.0f} s)")
+        if not failed and "--keep" not in sys.argv:
+            part.unlink(missing_ok=True)
+        if failed:
+            sys.exit(f"{len(failed)} of {len(screens)} screens not reviewed: {', '.join(failed)}")
+        return
     name = lens.replace("/", "-") if lens.startswith("team/") else persona or lens
     out = run / f"findings-{name}.json"
     out.write_text(json.dumps(findings, indent=1, ensure_ascii=False), encoding="utf-8")

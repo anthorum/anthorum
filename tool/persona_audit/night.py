@@ -190,9 +190,11 @@ def play(persona, d):
 
 def steps_for(p):
     """(done-marker, local_review args) for one persona run."""
-    return ([(lens, [lens]) for lens in LENSES] + [("persona", ["persona", p])] +
-            [(f"team-{r['id']}", [f"team/{r['id']}", p]) for r in team
-             if r["run"] == "lens" and p in r.get("personas", [])])
+    roles = [f"team/{r['id']}" for r in team if r["run"] == "lens" and p in r.get("personas", [])]
+    # all of a persona's team roles in one request per screen (local_review.py team/a+team/b):
+    # about 5x fewer model calls than one request per role
+    batch = [("team-batch", ["+".join(roles), p])] if roles else []
+    return [(lens, [lens]) for lens in LENSES] + [("persona", ["persona", p])] + batch
 
 
 def adb_out(*args, timeout=120):
