@@ -9,6 +9,12 @@ their history is in the commit log and the GitHub release notes.
 
 - Anthorum was called TyLog until version 0.41 and now uses a new app ID and the `anthorum` command instead of `tylog`. Desktop data moves on first start; phones install beside TyLog, so sync and reopen the same vault in Anthorum, then sign in to Nextcloud again. Turn off start at login in TyLog first.
 
+### Fixed
+
+- Phones: a long press in Edit mode selects text without opening the keyboard, so the page no longer jumps away from the selection. A tap in the text opens the keyboard to type.
+- Today: every long note link in a timeline stays on its time's line and wraps there; before, only the first one did and the others dropped below the time.
+- Android: web links in notes open in the browser again instead of "Couldn't open https://…" (Android 11 package visibility).
+
 ## 0.41.0+218
 
 ### Added
