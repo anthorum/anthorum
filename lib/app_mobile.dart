@@ -247,6 +247,7 @@ import 'widgets/audio_note_screen.dart';
 import 'widgets/audio_shelf.dart';
 import 'widgets/audio_sheets.dart';
 import 'widgets/settings_sheet.dart';
+import 'widgets/ds/app_empty_state.dart';
 import 'widgets/ds/app_search_field.dart';
 import 'widgets/ds/app_sheet.dart';
 import 'widgets/link_part_sheet.dart';
@@ -3552,9 +3553,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     };
     final content = switch (mode) {
       _ when v == null && _vaultOpening && documentModes.contains(mode) =>
-        // Plain text, no spinner: start-up is short, and an endless
-        // animation would never let widget tests settle.
-        const Center(child: Text('Opening vault...')),
+        // No spinner: start-up is short, and an endless animation would never
+        // let widget tests settle.
+        const AppEmptyState(
+          icon: AppIcons.folderOpen,
+          title: 'Opening vault...',
+          hint: 'Your notes appear in a moment.',
+        ),
       _ when v == null && documentModes.contains(mode) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
