@@ -1,0 +1,279 @@
+{
+ "name": "Library search, hits in other tabs \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/knowledge_screen.dart (empty tab names where the hits are, J-004, 2026-12-15)",
+ "slot": 91,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Library",
+   "actions": [
+    "more_time"
+   ],
+   "leading": "arrow_back"
+  },
+  {
+   "t": "row",
+   "name": "Section tabs",
+   "clip": true,
+   "w": "fill",
+   "c": [
+    {
+     "t": "col",
+     "name": "Tab/All",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "All",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Notes",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Notes",
+       "style": "titleSmall",
+       "color": "primary",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "primary",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Articles",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Articles",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Screenshots",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Screenshots",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Tasks",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Tasks",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Audio",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Audio",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "pad": [
+    "s8",
+    "s16",
+    "s8",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "searchfield",
+     "v": "winter",
+     "w": "fill"
+    },
+    {
+     "t": "segmented",
+     "items": [
+      "List",
+      "Tree"
+     ],
+     "icons": [
+      "view_list",
+      "account_tree_outlined"
+     ],
+     "sel": 0,
+     "labels": false,
+     "w": "hug"
+    }
+   ],
+   "cross": "center",
+   "gap": "s8"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "c": [
+    {
+     "t": "row",
+     "name": "No matches in tab",
+     "gap": "s16",
+     "pad": [
+      "s12",
+      "s16"
+     ],
+     "minH": "tap",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "search_off",
+       "size": "base",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "No matches in Notes",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "maxLines": 1
+        },
+        {
+         "t": "text",
+         "v": "1 in Articles \u00b7 2 in Tasks",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 2
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "Show all",
+       "style": "labelLarge",
+       "color": "primary",
+       "w": "hug"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "bottomnav",
+   "sel": "Library"
+  }
+ ]
+}

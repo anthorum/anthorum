@@ -4,6 +4,7 @@ import 'package:tylog_core/storage.dart';
 import 'package:tylog_core/tylog_core.dart' show InstalledModule;
 
 import 'package:material_ui/material_ui.dart';
+import '../battery_mode.dart';
 import '../workspace_controller.dart';
 import '../github/github_auth.dart' show githubToken;
 import '../ai/ai_settings.dart';
@@ -70,6 +71,8 @@ class SettingsSheet extends StatefulWidget {
     this.readScreenshotsStatus,
     this.pdfPaper = 'a4',
     this.onPdfPaperChanged,
+    this.batteryMode,
+    this.onBatteryModeChanged,
   });
 
   final Map<String, dynamic> calendarSettings;
@@ -94,6 +97,10 @@ class SettingsSheet extends StatefulWidget {
   final Future<String> Function()? readScreenshotsStatus;
   final String pdfPaper;
   final ValueChanged<String>? onPdfPaperChanged;
+
+  /// Phones only (null elsewhere): Settings > General > Battery mode.
+  final BatteryMode? batteryMode;
+  final ValueChanged<BatteryModeSetting>? onBatteryModeChanged;
   final String vaultPath;
   final VaultStorage? storage;
   final WorkspaceController? workspace;

@@ -59,6 +59,7 @@ Future<int> runTylog(List<String> arguments) async {
     'group-sync-open' => _groupSyncOpen(args),
     'review-open' => _reviewOpen(args),
     'mcp' => _mcp(args),
+    'call' => _call(args),
     'lsp' => _lsp(args),
     'preview' => _preview(args),
     'session-log' => _sessionLog(args),
@@ -533,6 +534,49 @@ Future<int> _loans(List<String> args) async {
   for (final row in rows) {
     stdout.writeln(row.join('\t'));
   }
+  return 0;
+}
+
+/// `tylog call`: one MCP tool call without a server, so an agent can use
+/// TyLog through a skill and a shell instead of a connected MCP server.
+Future<int> _call(List<String> args) async {
+  if (args.isEmpty || args.length > 3 || args.first.startsWith('--')) {
+    throw _UsageException("call requires <vault> [tool] ['{json}']");
+  }
+  final root = Directory(args.first).absolute;
+  if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('TyLog vault marker is missing or invalid');
+  }
+  if (args.length == 1) {
+    for (final tool in mcpTools) {
+      final schema = tool['inputSchema'] as Map;
+      final properties = (schema['properties'] as Map).keys.join(', ');
+      stdout.writeln('${tool['name']}($properties): ${tool['description']}');
+    }
+    return 0;
+  }
+  Object? arguments = <String, Object?>{};
+  if (args.length == 3) {
+    try {
+      arguments = jsonDecode(args[2]);
+    } on FormatException {
+      throw _UsageException('call arguments must be a JSON object');
+    }
+    if (arguments is! Map) {
+      throw _UsageException('call arguments must be a JSON object');
+    }
+  }
+  final result =
+      await callMcpTool(root, {'name': args[1], 'arguments': arguments}) as Map;
+  final text = [
+    for (final block in result['content'] as List) (block as Map)['text'],
+  ].join('\n');
+  if (result['isError'] == true) {
+    stderr.writeln('call: $text');
+    return 1;
+  }
+  stdout.writeln(text);
   return 0;
 }
 
@@ -2708,6 +2752,8 @@ Typst package: https://typst.app/universe/package/tylog
 
 Usage:
   tylog mcp <vault>
+  tylog call <vault> <tool> ['{json arguments}']
+    runs one MCP tool once (for scripts and the tylog agent skill); without a tool, lists them
   tylog lsp [--stdio] [--syntax-only] [--offline]
   tylog preview <file.typ> [--port N] [--no-open] [--offline]
     --offline: Typst packages only from the vault's _system/packages and

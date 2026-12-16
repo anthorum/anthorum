@@ -7,7 +7,14 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Phones: Battery mode (Settings > General) makes the app's checks lighter while the power saver is on or the battery is at 20% or less and unplugged (Automatic), or Always, or Never. Saved notes are read from their text without a Typst compile and compiled once battery mode ends, the split preview waits 2 seconds after typing instead of 0.4, and semantic search catches up later.
+- Agents: the `tylog` agent skill (`skills/tylog/SKILL.md`, shipped in the CLI downloads) lets an agent log work, recall decisions and read notes through the shell with `tylog call <vault> <tool> '<json>'`, a new command that runs one MCP tool. Until it is used, the skill costs an agent about 60 tokens instead of the MCP server's 1,600 (docs/mcp.md).
 - Editors and CLI: Typst packages work offline. `tylog lsp` and `tylog preview` find `@preview`/`@local` imports in the vault's `_system/packages` first (where the app keeps them, so they travel with the vault), then in local package folders, and only then download them; `--offline` never downloads and says which package is missing (docs/editors.md).
+
+### Changed
+
+- MCP server: speaks MCP 2026-07-28 (stateless: `server/discover`, the version and client capabilities in every request's `_meta`) and still answers clients that open with `initialize` (2024-11-05 to 2025-11-25). The work-log and memory instructions moved to the `server/discover` reply, kept in `initialize` for older clients, and are 40% shorter.
+- MCP server: long results come in pages. `search`, `list_tasks`, `backlinks` and `incoming_list` return 25 items a page (`limit` up to 100), `get_note` and `health_report` 8,000 characters a page; a last line gives the cursor for the next page. Tasks leave out empty fields and `list_tasks` takes `status`. On a 300-note test vault `list_tasks` went from about 43,000 tokens to 700, `backlinks` from 6,600 to 570, a long note from 8,700 to 2,000 (`tool/mcp_tokens.dart`).
 
 ### Fixed
 
@@ -19,6 +26,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Settings > Devices is now a sync overview, like Syncthing's: every vault with the devices it syncs or shares with (or "Only on this device"), and every paired device with its state (synced, changes waiting, last try failed), the vaults it gets and the ones it does not. Devices take tags such as "family", and the tag row filters the overview. Pair a device opens the open vault's pairing page as before.
 - Digitisation: the collection shows how many scans wait, are read, reviewed or skipped, plus the reader's accuracy; Check next walks through the scans to check. Fields you change are marked Corrected and counted. On a wide window the page sits on the left at full height and the fields on the right, like screenshots, and the page zooms with the mouse wheel, pinch or a double click. A button stacks the page above the text, the divider drags, and each device remembers both (screenshots too). Previous and Next (Alt+Left/Right) move between scans without marking them. The page has a Fit menu (page, width, height, 100%, crop to text, center), Rotate, Pin (the next scan keeps the zoom, crop and turn) and a small navigator while zoomed; each scan shows its photo's time.
 - Editors: `tylog lsp` commands `tylog.today`, `tylog.newNote`, `tylog.heal` (all sure fixes in a file at once) and `tylog.export` (PDF), with the app's command names (docs/editors.md).
 - `tylog lsp --syntax-only` for weak machines (no Typst engine, vault features only); the engine reads fonts from `--font-path`, the vault's `_system/fonts`, and can leave system fonts out (`--no-system-fonts`) for the same output everywhere.
@@ -58,6 +66,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Vaults: Disconnect now deletes the vault's search index from this device (it held page ids and text); the files stay and the index is rebuilt if the vault is added again.
+- Search: a Library tab with no hits says where the hits are ("1 in Articles · 2 in Tasks") and Show all opens them.
+- Library > Boards no longer lists a family tree as an empty board named after the person; the tree stays under the person's Family tree.
 - Library > Problems: a year or a month alone (`1863`, `1863-05`) is accepted as a date, so family pages with only a birth year are no longer reported.
 - Library > Problems: a note whose header says `properties: ()` is read normally, no longer "legacy parsing".
 - Library > Problems: notes another device failed to read are read again on this one, instead of staying "legacy parsing" on every device.

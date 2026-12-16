@@ -1415,6 +1415,52 @@ class TyLogDatabase extends _$TyLogDatabase {
     });
   }
 
+  /// Whether [stableVaultId] has claimed this database.
+  Future<bool> ownedBy(String stableVaultId) async {
+    final owner =
+        await (select(databaseMetadata)
+              ..where((table) => table.key.equals(_vaultOwnerMetadataKey)))
+            .getSingleOrNull();
+    return owner?.value == stableVaultId;
+  }
+
+  /// Erases everything this database holds, owner claim included, and
+  /// compacts the file so deleted pages don't keep old rows. Used when the
+  /// owning vault is disconnected but the connection stays open (the shared
+  /// `tylog.db`); the next vault to claim it starts empty.
+  Future<void> eraseForNewOwner() async {
+    await customStatement('PRAGMA foreign_keys = OFF');
+    try {
+      await transaction(() async {
+        final objects = await customSelect(
+          "SELECT type, name FROM sqlite_master "
+          "WHERE type IN ('trigger', 'view', 'table') "
+          "AND name NOT LIKE 'sqlite_%' "
+          "ORDER BY CASE type WHEN 'trigger' THEN 0 WHEN 'view' THEN 1 "
+          "ELSE 2 END",
+        ).get();
+        for (final row in objects) {
+          final type = row.read<String>('type');
+          final name = row.read<String>('name');
+          // An FTS table drops its shadow tables with it.
+          final exists = await customSelect(
+            'SELECT 1 FROM sqlite_master WHERE name = ?',
+            variables: [Variable.withString(name)],
+          ).getSingleOrNull();
+          if (exists == null) continue;
+          await customStatement(
+            'DROP ${type.toUpperCase()} IF EXISTS "${name.replaceAll('"', '""')}"',
+          );
+        }
+        await migration.onCreate(createMigrator());
+      });
+    } finally {
+      await customStatement('PRAGMA foreign_keys = ON');
+    }
+    await customStatement('VACUUM');
+    await customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
+  }
+
   Future<bool> claimVault(String stableVaultId) async {
     if (stableVaultId.isEmpty) {
       throw ArgumentError.value(stableVaultId, 'stableVaultId');
@@ -1463,6 +1509,19 @@ Future<TyLogDatabase> openDatabaseForVault(String stableVaultId) async {
   return openDatabaseWithFile(
     File('${dir.path}/${_vaultDatabaseName(stableVaultId)}'),
   );
+}
+
+/// Deletes the separate index database of [stableVaultId], if it has one
+/// (the first vault lives in the shared `tylog.db`; see
+/// [TyLogDatabase.eraseForNewOwner]). The connection must be closed first.
+Future<void> deleteVaultDatabaseFile(String stableVaultId) async {
+  if (stableVaultId.isEmpty) return;
+  final dir = await getApplicationSupportDirectory();
+  final base = '${dir.path}/${_vaultDatabaseName(stableVaultId)}';
+  for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+    final file = File('$base$suffix');
+    if (await file.exists()) await file.delete();
+  }
 }
 
 String _vaultDatabaseName(String stableVaultId) =>

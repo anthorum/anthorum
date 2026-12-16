@@ -59,6 +59,7 @@ class AtlasState {
     this.query = '',
     this.windowDays = 45,
     this.depth = 2,
+    this.scope = '',
   });
 
   final String map;
@@ -78,9 +79,17 @@ class AtlasState {
   final int windowDays;
   final int depth;
 
+  /// Graph Scope (PG.1): a folder prefix such as `projects/thesis/` or
+  /// `ext/ux-group/`; the maps show its notes and the notes they link with.
+  /// Empty is the whole vault.
+  final String scope;
+
   /// Filters that change which notes are in the graph.
   int get activeFilters =>
-      hiddenOrigins.length + hiddenKinds.length + (unlinkedOnly ? 1 : 0);
+      hiddenOrigins.length +
+      hiddenKinds.length +
+      (unlinkedOnly ? 1 : 0) +
+      (scope.isEmpty ? 0 : 1);
 
   /// Part of the graph cache key: only what changes the built graph.
   int get graphKey => Object.hash(
@@ -91,6 +100,7 @@ class AtlasState {
     unlinkedOnly,
     windowDays,
     depth,
+    scope,
   );
 
   AtlasState copyWith({
@@ -105,6 +115,7 @@ class AtlasState {
     String? query,
     int? windowDays,
     int? depth,
+    String? scope,
   }) => AtlasState(
     map: map ?? this.map,
     lens: lens ?? this.lens,
@@ -117,7 +128,72 @@ class AtlasState {
     query: query ?? this.query,
     windowDays: windowDays ?? this.windowDays,
     depth: depth ?? this.depth,
+    scope: scope ?? this.scope,
   );
+}
+
+/// One choice in the Scope filter: a Document's folder or a mounted space.
+class AtlasScope {
+  const AtlasScope(this.label, this.prefix);
+  final String label;
+
+  /// Vault path prefix ending in `/`.
+  final String prefix;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AtlasScope && other.label == label && other.prefix == prefix;
+
+  @override
+  int get hashCode => Object.hash(label, prefix);
+}
+
+/// Scopes worth offering: each Document folder ([documents], label and
+/// root) and each mounted space under `ext/<id>/` that holds notes, in that
+/// order; folders without notes are left out.
+List<AtlasScope> atlasScopes(
+  VaultIndex index,
+  List<({String label, String root})> documents, {
+  Map<String, String> spaceNames = const {},
+}) {
+  final paths = index.notesByPath.keys;
+  final result = <AtlasScope>[];
+  final seen = <String>{};
+  for (final d in documents) {
+    final prefix = '${d.root}/';
+    if (!seen.add(prefix)) continue;
+    if (paths.any((p) => p.startsWith(prefix))) {
+      result.add(AtlasScope(d.label, prefix));
+    }
+  }
+  final spaces = <String>{
+    for (final p in paths)
+      if (p.startsWith('ext/') && p.indexOf('/', 4) > 4)
+        p.substring(4, p.indexOf('/', 4)),
+  }.toList()..sort();
+  for (final id in spaces) {
+    final prefix = 'ext/$id/';
+    if (seen.add(prefix)) result.add(AtlasScope(spaceNames[id] ?? id, prefix));
+  }
+  return result;
+}
+
+/// The notes of [scope] and every note one link away from them, either
+/// direction: a Document's graph shows the papers and decisions it cites.
+Set<String> atlasScopePaths(VaultIndex index, String scope) {
+  final inside = {
+    for (final path in index.notesByPath.keys)
+      if (path.startsWith(scope)) path,
+  };
+  final result = {...inside};
+  for (final entry in index.backlinksByTarget.entries) {
+    for (final from in entry.value) {
+      if (inside.contains(entry.key)) result.add(from);
+      if (inside.contains(from)) result.add(entry.key);
+    }
+  }
+  result.retainWhere(index.notesByPath.containsKey);
+  return result;
 }
 
 /// Whether [node] stays at full strength under [query]: true for an empty or
@@ -148,10 +224,19 @@ VaultIndex filterIndexForAtlas(
   AtlasState atlas, {
   String? keep,
 }) {
-  if (atlas.hiddenOrigins.isEmpty && atlas.hiddenKinds.isEmpty) return index;
+  if (atlas.hiddenOrigins.isEmpty &&
+      atlas.hiddenKinds.isEmpty &&
+      atlas.scope.isEmpty) {
+    return index;
+  }
+  final scoped = atlas.scope.isEmpty
+      ? null
+      : atlasScopePaths(index, atlas.scope);
   final notes = {
     for (final entry in index.notesByPath.entries)
-      if (entry.key == keep || _keeps(atlas, entry.value))
+      if (entry.key == keep ||
+          (_keeps(atlas, entry.value) &&
+              (scoped == null || scoped.contains(entry.key))))
         entry.key: entry.value,
   };
   return VaultIndex(

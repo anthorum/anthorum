@@ -126,6 +126,10 @@ class NoteRef {
   final String? contentHash;
 
   final int? modifiedMillis;
+
+  /// Where the metadata came from: 'typst-query', 'project-file', 'no-metadata',
+  /// or a source parse: 'fallback', 'fallback-inspected', 'legacy', and
+  /// 'deferred' (battery mode skipped the compile; re-queried later).
   final String metadataSource;
 
   /// The Typst query's own contribution to the fields that are unions of query

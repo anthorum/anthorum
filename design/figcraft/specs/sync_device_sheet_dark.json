@@ -1,0 +1,104 @@
+{
+ "name": "Sync device sheet \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/settings/sync_overview_page.dart",
+ "slot": 85,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Mama's phone",
+      "sub": "Synced 3 h ago",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "share_outlined",
+          "title": "Journal",
+          "sub": "Gets 1 share from this vault"
+         },
+         {
+          "t": "tile",
+          "lead": "sync",
+          "title": "Family tree",
+          "sub": "Synced 3 h ago \u00b7 syncs when open"
+         },
+         {
+          "t": "tile",
+          "lead": "cloud_off_outlined",
+          "title": "Not on Mama's phone",
+          "sub": "Thesis"
+         },
+         {
+          "t": "section",
+          "v": "Tags"
+         },
+         {
+          "t": "row",
+          "name": "Tag chips",
+          "gap": "s8",
+          "c": [
+           {
+            "t": "chip",
+            "v": "family",
+            "sel": true
+           },
+           {
+            "t": "chip",
+            "v": "lab"
+           }
+          ]
+         },
+         {
+          "t": "spacer",
+          "size": 8
+         },
+         {
+          "t": "input",
+          "label": "New tag"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

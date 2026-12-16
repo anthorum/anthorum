@@ -1,0 +1,309 @@
+{
+ "name": "Graph scope filter \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "size": "phone",
+ "source": "design/figcraft frame graph_local_depth",
+ "slot": 84,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Graph",
+   "actions": [
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Atlas bar",
+   "gap": "s8",
+   "cross": "center",
+   "pad": [
+    0,
+    "s16"
+   ],
+   "w": "fill",
+   "c": [
+    {
+     "t": "chip",
+     "v": "Neighbourhood",
+     "icon": "arrow_drop_down"
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "iconbtn",
+     "v": "search"
+    },
+    {
+     "t": "iconbtn",
+     "v": "filter_list"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Map",
+   "w": "fill",
+   "h": 320,
+   "c": [
+    {
+     "t": "box",
+     "bg": "outlineVariant",
+     "w": 1,
+     "h": 300,
+     "abs": [
+      40,
+      10
+     ],
+     "name": "Axis"
+    },
+    {
+     "t": "box",
+     "w": 16,
+     "h": 16,
+     "circle": true,
+     "bg": "secondaryContainer",
+     "border": "outline",
+     "abs": [
+      32,
+      30
+     ],
+     "name": "Note Scope"
+    },
+    {
+     "t": "text",
+     "v": "Scope",
+     "style": "labelSmall",
+     "color": "onSurface",
+     "abs": [
+      60,
+      30
+     ]
+    },
+    {
+     "t": "box",
+     "w": 16,
+     "h": 16,
+     "circle": true,
+     "bg": "secondaryContainer",
+     "border": "outline",
+     "abs": [
+      32,
+      100
+     ],
+     "name": "Note Bench"
+    },
+    {
+     "t": "text",
+     "v": "Bench",
+     "style": "labelSmall",
+     "color": "onSurface",
+     "abs": [
+      60,
+      100
+     ]
+    },
+    {
+     "t": "box",
+     "w": 16,
+     "h": 16,
+     "circle": true,
+     "bg": "secondaryContainer",
+     "border": "outline",
+     "abs": [
+      32,
+      170
+     ],
+     "name": "Note Lab"
+    },
+    {
+     "t": "text",
+     "v": "Lab",
+     "style": "labelSmall",
+     "color": "onSurface",
+     "abs": [
+      60,
+      170
+     ]
+    },
+    {
+     "t": "box",
+     "w": 16,
+     "h": 16,
+     "circle": true,
+     "bg": "secondaryContainer",
+     "border": "outline",
+     "abs": [
+      32,
+      240
+     ],
+     "name": "Note Shelf"
+    },
+    {
+     "t": "text",
+     "v": "Shelf",
+     "style": "labelSmall",
+     "color": "onSurface",
+     "abs": [
+      60,
+      240
+     ]
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "bottomnav",
+   "sel": "More"
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Filters",
+      "trailing": "Reset",
+      "gap": "s4",
+      "h": 560,
+      "c": [
+       {
+        "t": "section",
+        "v": "Scope",
+        "divider": false
+       },
+       {
+        "t": "row",
+        "name": "Scope chips",
+        "gap": "s8",
+        "wrap": true,
+        "c": [
+         {
+          "t": "chip",
+          "v": "Whole vault"
+         },
+         {
+          "t": "chip",
+          "v": "Dissertation",
+          "sel": true
+         },
+         {
+          "t": "chip",
+          "v": "UX group project"
+         }
+        ]
+       },
+       {
+        "t": "text",
+        "v": "Its notes and the notes they link with.",
+        "style": "bodySmall",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "section",
+        "v": "Depth"
+       },
+       {
+        "t": "segmented",
+        "items": [
+         "1 hop",
+         "2 hops",
+         "3 hops"
+        ],
+        "sel": 1
+       },
+       {
+        "t": "text",
+        "v": "How far from the open note the map reaches.",
+        "style": "bodySmall",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "section",
+        "v": "Origin"
+       },
+       {
+        "t": "row",
+        "name": "Origin chips",
+        "gap": "s8",
+        "wrap": true,
+        "c": [
+         {
+          "t": "chip",
+          "v": "Typed"
+         },
+         {
+          "t": "chip",
+          "v": "Extracted"
+         },
+         {
+          "t": "chip",
+          "v": "Institutional"
+         },
+         {
+          "t": "chip",
+          "v": "Imported"
+         }
+        ]
+       },
+       {
+        "t": "section",
+        "v": "Kind"
+       },
+       {
+        "t": "row",
+        "name": "Kind chips",
+        "gap": "s8",
+        "wrap": true,
+        "c": [
+         {
+          "t": "chip",
+          "v": "article",
+          "count": 12
+         },
+         {
+          "t": "chip",
+          "v": "audio",
+          "count": 3
+         },
+         {
+          "t": "chip",
+          "v": "daily",
+          "count": 40
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

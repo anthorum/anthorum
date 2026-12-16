@@ -463,6 +463,7 @@ Future<VaultIndex> scanVaultStorage(
   Set<String> stale = const {},
   void Function(int complete, int total)? onProgress,
   bool Function()? isCancelled,
+  bool syntaxOnly = false,
 }) async {
   stageMillis?['support-files'] = 0;
   stageMillis?['support-publish'] = 0;
@@ -501,7 +502,11 @@ Future<VaultIndex> scanVaultStorage(
   // inspector is rebuilt so the rest of the pass keeps querying (a wedged
   // native engine holds its lock forever, so nulling alone would strand the
   // whole tail as fallback); a non-recoverable one drops to the source scan.
-  var activeInspector = inspector;
+  //
+  // [syntaxOnly] (battery mode on phones, LSP.16b) compiles nothing: changed
+  // notes get the source parse marked 'deferred', which carries no problem and
+  // is re-queried by the first scan that has an inspector again.
+  var activeInspector = syntaxOnly ? null : inspector;
   var reinspected = 0;
   var failedReinspected = 0;
   var consecutiveTimeouts = 0;
@@ -580,7 +585,8 @@ Future<VaultIndex> scanVaultStorage(
         donorHash != null &&
         donorHash == donatedNote!.contentHash &&
         !(activeInspector != null &&
-            donatedNote.metadataSource == 'fallback-inspected');
+            (donatedNote.metadataSource == 'fallback-inspected' ||
+                donatedNote.metadataSource == 'deferred'));
     final cachedIndex = donated ? donor : previous;
     final cached = cachedIndex?.notesByPath[relative];
     // [stale] carries the paths this process just wrote. SAF reports mtime at
@@ -645,7 +651,8 @@ Future<VaultIndex> scanVaultStorage(
         (matchesDisk &&
             !donated &&
             (cached!.metadataSource == 'fallback' ||
-                cached.metadataSource == 'legacy') &&
+                cached.metadataSource == 'legacy' ||
+                cached.metadataSource == 'deferred') &&
             activeInspector != null &&
             reinspected < maxMetadataReinspectionsPerScan);
     if (retryFailed) failedReinspected++;
@@ -719,7 +726,8 @@ Future<VaultIndex> scanVaultStorage(
       tasks.addAll(reusedTasks);
       if (donated) onDonorReused?.call(reusedTasks.length);
       if (cached.metadataSource != 'typst-query' &&
-          cached.metadataSource != 'project-file') {
+          cached.metadataSource != 'project-file' &&
+          cached.metadataSource != 'deferred') {
         problems.add(_fallbackProblem(relative));
       }
       onProgress?.call(fileIndex + 1, files.length);
@@ -841,7 +849,11 @@ Future<VaultIndex> scanVaultStorage(
               // not a failure, so it must not share a marker with one: the
               // retry below would recompile them every scan forever for an
               // answer that cannot change.
-              metadataSource: inspectionAttempted ? 'no-metadata' : 'fallback',
+              metadataSource: inspectionAttempted
+                  ? 'no-metadata'
+                  : syntaxOnly
+                  ? 'deferred'
+                  : 'fallback',
             )
           : _queriedNote(
               relative,
@@ -856,7 +868,7 @@ Future<VaultIndex> scanVaultStorage(
             ? _fallbackTasks(relative, locateTypstCalls(source))
             : _taskRefs(relative, queried.tasks),
       );
-      if (queried?.note == null) {
+      if (queried?.note == null && !(syntaxOnly && !inspectionAttempted)) {
         problems.add(_fallbackProblem(relative));
       }
     } catch (error) {
