@@ -6,7 +6,7 @@ leaves the machines.
   uv run --no-project --with pyyaml python tool/persona_audit/night.py <adb-serial> <out-dir> \
       [--until HH:MM] [--fonts 1.0,1.5] [--personas mama,student_light,student_full] \
       [--vault /sdcard/Documents/TyLogPersonaVault] [--avd <name> [--gpu host]] \
-      [--team [--roles explorer,...] [--explore-minutes 45]]   (--personas none: team roles only)
+      [--team [--roles explorer,...] [--explore-minutes 45] [--explore-lenses accessibility,design-system]]   (--personas none: team roles only)
 
 Each round = every font x every persona; rounds repeat until --until (local time; default one
 round). The phone's font scale is restored at the end, also after Ctrl-C. Only the .profiletest
@@ -329,6 +329,23 @@ try:
             minutes = opt("--explore-minutes", "45") if end is None else str(max(5, min(45, int((end - dt.datetime.now()).total_seconds() // 60))))
             run(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial, str(out / "explore"), "--minutes", minutes])
             mark(extra, "explorer")
+        ex = out / "explore"
+        if any(r["id"] == "explorer" for r in team) and (ex / "states").is_dir():
+            # the local model reviews every state the explorer reached: menus and sheets no
+            # journey visits. Reviews are kept per screen, so a later round only sends new states.
+            (ex / "hierarchy").mkdir(exist_ok=True)
+            names = sorted(s.stem for s in (ex / "states").glob("*.png") if (ex / "states" / f"{s.stem}.json").is_file())
+            for n in names:
+                shutil.copyfile(ex / "states" / f"{n}.json", ex / "hierarchy" / f"{n}.json")
+            (ex / "audit_set.txt").write_text("".join(f"states/{n}.png\n" for n in names), encoding="utf-8")
+            for lens in [l for l in opt("--explore-lenses", "accessibility,design-system").split(",") if l]:
+                step = f"explore-{lens}"
+                if done(extra, step) or (rnd > 1 and late()):
+                    continue
+                if run(py + [str(ROOT / "tool/persona_audit/local_review.py"), str(ex), lens]).returncode == 0:
+                    mark(extra, step)
+                else:
+                    failures += 1
         for role, check in [("performance", coldstart), ("chaos_monkey", monkey)]:
             if any(r["id"] == role for r in team) and not done(extra, role) and not (rnd > 1 and late()):
                 name = "perf" if role == "performance" else "monkey"
@@ -341,7 +358,7 @@ finally:
     subprocess.run(adb + ["shell", "settings", "put", "system", "font_scale", state["font0"]])
     print(f"font scale restored to {state['font0']}")
     write_summary()
-    if any(r["run"] == "triage" for r in team):
+    if team:  # the fix list, also when --roles left the product owner out
         run(py + [str(ROOT / "tool/persona_audit/triage.py"), str(out)])
 # non-zero tells night_task.ps1 to start again; the steps that failed are retried, the rest skipped
 sys.exit(1 if failures and not late() else 0)

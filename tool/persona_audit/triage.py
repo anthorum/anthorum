@@ -4,7 +4,8 @@ findings. No model: the same problem is the same screen and criterion, so it is 
 
   python3 tool/persona_audit/triage.py <night-dir> [--top 40]
 
-Reads every findings-*.json under <night-dir>/r*-f*/<persona>/, and the chaos monkey and
+Reads every findings-*.json under <night-dir>/r*-f*/<persona>/ and <night-dir>/explore/ (the
+local model on the explorer's states), and the chaos monkey and
 cold-start results (r*-monkey.json, r*-perf.json). Writes <night-dir>/triage.md and triage.json.
 Score = highest severity x (1 + roles that saw it) x (share of rounds it came back in), core
 screens first (PO-CORE). Findings that appear in one round only are listed as noise counts,
@@ -40,8 +41,12 @@ def main():
     groups = defaultdict(lambda: {"roles": set(), "personas": set(), "rounds": set(), "severity": 0,
                                   "count": 0, "evidence": [], "recommendation": ""})
     raw = 0
-    for f in night.glob("r*-f*/*/findings-*.json"):
-        rnd, persona, role = f.parts[-3].split("-f")[0], f.parts[-2], role_of(f)
+    explored = sorted(night.glob("explore/findings-*.json"))  # the local model on the explorer's states
+    for f in sorted(night.glob("r*-f*/*/findings-*.json")) + explored:
+        if f in explored:
+            rnd, persona, role = (rounds or ["r1"])[0], "explorer", "explorer/" + role_of(f)
+        else:
+            rnd, persona, role = f.parts[-3].split("-f")[0], f.parts[-2], role_of(f)
         if role == persona:
             role = "persona"
         try:
