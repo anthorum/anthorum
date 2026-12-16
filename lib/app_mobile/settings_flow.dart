@@ -239,6 +239,12 @@ extension _SettingsFlow on _HomeScreenState {
                   onPdfPaperChanged: (paper) {
                     unawaited(registry?.setPdfPaper(paper) ?? Future.value());
                   },
+                  batteryMode: _batteryMode,
+                  onBatteryModeChanged: (setting) {
+                    unawaited(
+                      registry?.setBatteryMode(setting.name) ?? Future.value(),
+                    );
+                  },
                   themeMode: widget.themeMode,
                   onThemeModeChanged: (mode) {
                     widget.onThemeModeChanged?.call(mode);

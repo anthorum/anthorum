@@ -41,6 +41,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var safBridge: SafBridge
     private lateinit var shareChannel: MethodChannel
     private lateinit var screenshotsBridge: ScreenshotsBridge
+    private lateinit var powerBridge: PowerBridge
     private lateinit var appUpdater: AppUpdater
     private val pendingShares = java.util.ArrayDeque<Map<String, String>>()
     private val shareWorker = Executors.newSingleThreadExecutor()
@@ -144,6 +145,7 @@ class MainActivity : FlutterActivity() {
         safBridge = SafBridge(this, flutterEngine.dartExecutor.binaryMessenger, activity = this)
         appUpdater = AppUpdater(this, flutterEngine.dartExecutor.binaryMessenger)
         screenshotsBridge = ScreenshotsBridge(this, flutterEngine.dartExecutor.binaryMessenger, this)
+        powerBridge = PowerBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.tylog.tylog/share")
         shareChannel.setMethodCallHandler { call, result ->
             if (call.method == "getPendingShare") result.success(pendingShares.poll())
@@ -190,6 +192,7 @@ class MainActivity : FlutterActivity() {
         if (::safBridge.isInitialized) safBridge.dispose()
         if (::appUpdater.isInitialized) appUpdater.dispose()
         if (::screenshotsBridge.isInitialized) screenshotsBridge.dispose()
+        if (::powerBridge.isInitialized) powerBridge.dispose()
         super.onDestroy()
     }
 }

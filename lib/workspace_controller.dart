@@ -354,6 +354,11 @@ class WorkspaceController extends ChangeNotifier {
   final TaskScheduler taskScheduler;
   final bool Function() isComposing;
   final TypstInspector? inspector;
+
+  /// Battery mode (phones, LSP.16b): index scans compile nothing and parse
+  /// changed notes from source; a forced rebuild still compiles. Set by the
+  /// app from [BatteryMode].
+  bool syntaxOnlyScans = false;
   final Future<void> Function(Iterable<TaskRef>) _reconcileTasks;
   final DateTime Function() _now;
   final bool _useForegroundService;

@@ -3795,7 +3795,7 @@ Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and i
 - [x] LSP.15 heal fixes as quick fixes (code actions) in `tylog lsp`
 - [x] LSP.15b one problem-code catalogue for CLI, app and editor (`problem_codes.dart`, guard `problem_codes_test.dart`)
 - [x] LSP.16 `--syntax-only` for `tylog lsp`
-- [ ] LSP.16b battery mode for the app's checks
+- [x] LSP.16b battery mode for the app's checks: phones, Settings > General > Battery mode (Automatic: power saver or ≤20% unplugged; Always; Never). Index scans run syntax-only (`scanVaultStorage(syntaxOnly:)`: changed notes parsed from source as `deferred`, no problem, no donor publish, re-queried by the next full scan), split preview 2 s debounce, semantic refresh waits (`lib/battery_mode.dart`, `PowerBridge.kt`, `AppDelegate.swift`; tests `syntax_only_scan_test.dart`, `battery_mode_test.dart`)
 - [x] LSP.17 fixture snapshot tests for the language server and a sample vault (`spec/fixtures/lsp/`, `lsp_fixtures_test.dart`; the server now reads the vault in sorted order)
 - [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open)
 - [x] LSP.19 guard test: app and engine on the same Typst version

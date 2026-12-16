@@ -78,9 +78,13 @@ class RebuildIndexCommand extends VaultWorkerCommand {
     this.mountPaths = const {},
     this.hashStale,
     this.force = false,
+    this.syntaxOnly = false,
   });
 
   final bool force;
+
+  /// Battery mode: no Typst compile in this pass (see [scanVaultStorage]).
+  final bool syntaxOnly;
   final Map<String, String> mountPaths;
 
   /// The root isolate's pending [Vault.staleNotes] — the worker's own `Vault`
@@ -354,7 +358,8 @@ class _VaultWorker {
           _indexSent = true;
         }
       }
-      _inspector ??= await _createInspector();
+      // Battery mode leaves the native engine unstarted until a full scan.
+      if (!command.syntaxOnly) _inspector ??= await _createInspector();
       // One routine, shared with the background service and the CLI. What used
       // to be inlined here — the index write, the donor publish, the donor
       // problems, the search identity guard, the orphan sweep — is the same
@@ -362,6 +367,7 @@ class _VaultWorker {
       // context and be missing from the others.
       await for (final event in _vault.maintenance.run(
         inspector: _inspector,
+        syntaxOnly: command.syntaxOnly,
         force: command.force,
         deviceId: _boot.deviceId,
         stale: command.stale,

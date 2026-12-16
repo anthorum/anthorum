@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Phones: Battery mode (Settings > General) makes the app's checks lighter while the power saver is on or the battery is at 20% or less and unplugged (Automatic), or Always, or Never. Saved notes are read from their text without a Typst compile and compiled once battery mode ends, the split preview waits 2 seconds after typing instead of 0.4, and semantic search catches up later.
 - Agents: the `tylog` agent skill (`skills/tylog/SKILL.md`, shipped in the CLI downloads) lets an agent log work, recall decisions and read notes through the shell with `tylog call <vault> <tool> '<json>'`, a new command that runs one MCP tool. Until it is used, the skill costs an agent about 60 tokens instead of the MCP server's 1,600 (docs/mcp.md).
 
 ### Changed

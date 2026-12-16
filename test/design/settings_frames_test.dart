@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tylog/battery_mode.dart';
 import 'package:tylog/vault_registry.dart';
 import 'package:tylog/widgets/constants.dart';
 import 'package:tylog/widgets/ds/app_sheet.dart';
@@ -44,8 +45,10 @@ Set<String> _drift(String frame) =>
 SettingsSheet _settings({
   VoidCallback? onManageVaults,
   VoidCallback? onShareAiSetup,
+  BatteryMode? batteryMode,
 }) => SettingsSheet(
   onShareAiSetup: onShareAiSetup,
+  batteryMode: batteryMode,
   calendarSettings: const {
     'feeds': [
       {'id': 'lectures', 'name': 'Lectures', 'kind': 'iade-timetable'},
@@ -154,9 +157,21 @@ void main() {
     });
 
     testWidgets('settings_general ${brightness.name} frame', (tester) async {
-      await _pump(tester, brightness, GeneralPage(settings: _settings()));
-      // The page size menu sits beside the title and its scope note.
-      _expectFrame(tester, 'settings_general', brightness, unordered: {'A4'});
+      // The frame shows the phone's Battery mode row as well.
+      final battery = BatteryMode(readPower: () async => null);
+      addTearDown(battery.dispose);
+      await _pump(
+        tester,
+        brightness,
+        GeneralPage(settings: _settings(batteryMode: battery)),
+      );
+      // The page size and battery menus sit beside their titles and notes.
+      _expectFrame(
+        tester,
+        'settings_general',
+        brightness,
+        unordered: {'A4', 'Automatic'},
+      );
     });
 
     testWidgets('settings_sync_storage ${brightness.name} frame', (
