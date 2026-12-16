@@ -3,7 +3,7 @@
 # wave's rows with worker, state and a rough ETA (median minutes per worker
 # from the run logs; fixed guesses for sonnet/claude rows).
 # Usage: tool/status_table.sh [--notify] [wave]   (default: highest wave dir)
-# --notify also writes ~/.tylog/status/status.md and posts a macOS notification.
+# --notify also writes "$HOME/Library/Application Support/org.anthorum.app/dev/status/status.md" and posts a macOS notification.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 notify=0; [ "${1:-}" = --notify ] && { notify=1; shift; }
@@ -61,7 +61,7 @@ PY
 )
 echo "$out"
 if [ "$notify" = 1 ]; then
-  mkdir -p ~/.tylog/status && echo "$out" > ~/.tylog/status/status.md
+  status_dir="$HOME/Library/Application Support/org.anthorum.app/dev/status"; mkdir -p "$status_dir" && echo "$out" > "$status_dir/status.md"
   summary="$(grep '^SUMMARY' <<<"$out" | cut -c9-); $(grep '^wave .* lane' <<<"$out" | sed 's/^wave [0-9]* //' | tr '\n' ';')"
-  osascript -e "display notification \"$summary\" with title \"TyLog status\" subtitle \"~/.tylog/status/status.md\"" 2>/dev/null
+  osascript -e "display notification \"$summary\" with title \"Anthorum status\" subtitle \"dev/status/status.md\"" 2>/dev/null
 fi

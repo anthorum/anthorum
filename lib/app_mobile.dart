@@ -14,6 +14,7 @@ import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
 
+import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         EnrichArticleTag,
@@ -2801,12 +2802,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _logScreenshotsPull(String line) {
-    // Per machine, beside the screenshots mirror, not in the synced vault.
-    final home =
-        Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
-    if (home == null) return;
+    // Per machine, in the OS log folder, not in the synced vault.
+    final logs = AppPaths.resolve()?.logs;
+    if (logs == null) return;
     try {
-      final log = File('$home/.tylog-screenshots-pull.log');
+      final log = File('$logs/screenshots-pull.log');
+      log.parent.createSync(recursive: true);
       if (log.existsSync() && log.lengthSync() > 1 << 20) log.deleteSync();
       log.writeAsStringSync(
         '${DateTime.now().toUtc().toIso8601String()} $line\n',

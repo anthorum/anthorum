@@ -127,7 +127,8 @@ def test_main_mismatch_private_tsv_and_counts_only_stdout(tmp_path, monkeypatch,
     output = capsys.readouterr().out
     assert 'SECRET NOTE TEXT' not in output
     assert str(vault) not in output
-    report_dir = tmp_path / 'home/.tylog/heal-parity'
+    report_dir = heal_parity.app_paths.dev_dir('heal-parity')
+    assert str(report_dir).startswith(str(tmp_path / 'home'))
     report = report_dir / 'empty-target.tsv'
     assert stat.S_IMODE(report_dir.stat().st_mode) == 0o700
     assert stat.S_IMODE(report.stat().st_mode) == 0o600

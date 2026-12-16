@@ -99,7 +99,7 @@ open once, then records that value. The worker leaves the request file in
 place; use a new timestamp for a new request. This bypasses the time gate but
 still respects the independent `audio.transcribe` and `audio.translate` flags.
 
-Local worker state is JSON at `~/.tylog-transcribe-state.json` by default.
+Local worker state is JSON at `workers/transcribe-state.json` in the app folder by default ([app folders](app-folders.md)).
 Override it with `--state <path>` (or `run_once(..., state_path=...)`). Missing
 or corrupt state is treated as empty. The state stores `last_scheduled_date`
 and `last_process_now`; keep it local and use a separate file per vault.
@@ -170,7 +170,7 @@ For a selected connection with id `X`, the first non-empty key wins:
 2. Environment variable `ANTHORUM_KEY_<X>`, with the id uppercased and each
    non-alphanumeric character replaced by `_` (e.g. `my-server` becomes
    `ANTHORUM_KEY_MY_SERVER`).
-3. The matching id in local `~/.tylog/keys.json`, a JSON object such as
+3. The matching id in local `keys.json` in the app folder ([app folders](app-folders.md)), a JSON object such as
    `{"my-server": "your-api-key"}`. Missing or corrupt files are ignored.
 4. `providers.<connection id>.apiKey` in `~/.pi/agent/models.json`.
 
@@ -410,7 +410,7 @@ scikit-learn is absent.
 A launchd agent (`~/Library/LaunchAgents/org.anthorum.transcribe.plist`, every
 60 s) runs this; its log is `/tmp/tylog-transcribe.log`.
 
-The launchd jobs run the copy in `~/.tylog/worker/`, not the repository: run `tool/install_worker.sh` after
+The launchd jobs run the copy in `workers/` in the app folder (`~/Library/Application Support/org.anthorum.app/workers/`), not the repository: run `tool/install_worker.sh` after
 changing worker code (transcribe and enrich; it copies the modules and reloads both jobs). The repository
 lives under `~/Documents`, a folder macOS protects per program version, so after every `uv` upgrade a job
 started from there blocked on a permission prompt, and hung when the screen was locked.

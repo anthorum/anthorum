@@ -1,8 +1,10 @@
 """Shared bits of the enrich-distillation pilot (docs/plans/activity-plan.md, D0-D3). No note text lives in this repo."""
 import json, os, re, sys, unicodedata
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import app_paths  # noqa: E402
 
-DATA = Path(os.environ.get("DISTILL_DATA", Path.home() / ".tylog/gold/distill"))
+DATA = Path(os.environ.get("DISTILL_DATA", app_paths.dev_dir("gold") / "distill"))
 SYSTEM = ('You read one day of a personal journal and list what it mentions. Reply with JSON only: '
           '{"mentions":[{"surface":str,"type":"person|place|organization|project|event|topic|equipment",'
           '"line":int,"hints":[str]}],"keywords":[str]}. surface is copied exactly from that line; '

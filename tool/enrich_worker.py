@@ -13,6 +13,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+
+import app_paths
 import re
 import sys
 import time
@@ -546,7 +548,7 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
              since_days=90, include_notes=False):
     vault = Path(vault).resolve()
     now = now or datetime.now(timezone.utc)
-    state_path = Path(state_path or Path.home() / ".tylog-enrich-state.json")
+    state_path = Path(state_path or app_paths.workers_dir() / "enrich-state.json")
     state = tw._read_json(state_path)
     task, connections = load_task(vault)
     requested = tw._read_json(vault / "_system/enrich/run-request.json").get("requested_at")
@@ -733,7 +735,7 @@ def main(argv=None):
     parser.add_argument("--limit", type=int, default=20, help="Notes per run (bounds backfill cost)")
     parser.add_argument("--since-days", type=int, default=90,
                         help="Days covered without a process-now request")
-    parser.add_argument("--state", type=Path, default=Path.home() / ".tylog-enrich-state.json")
+    parser.add_argument("--state", type=Path, default=None)
     parser.add_argument("--wait", action="store_true",
                         help="Wait for a running worker instead of exiting (manual backfill)")
     parser.add_argument("--include-notes", action="store_true",
@@ -741,7 +743,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     # One worker per Mac: a manual backfill and the LaunchAgent would
     # otherwise pay the model twice for the same notes.
-    with open(Path.home() / ".tylog-enrich.lock", "w") as lock:
+    args.state = args.state or app_paths.workers_dir() / "enrich-state.json"
+    lock_path = app_paths.workers_dir() / "enrich.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | (0 if args.wait else fcntl.LOCK_NB))
         except BlockingIOError:

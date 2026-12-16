@@ -55,7 +55,7 @@ awk -F'\t' '
 done
 
 # Dead links per group from an index (default: the measuring copy).
-idx="${W44_INDEX:-$HOME/.tylog/w44-vault/_index/index.json}"
+idx="${W44_INDEX:-$HOME/Library/Application Support/org.anthorum.app/dev/w44-vault/_index/index.json}"
 if [[ -f "$idx" ]]; then
   python3 -I tool/dead_links.py "$idx" --json | python3 -I -c '
 import json, sys

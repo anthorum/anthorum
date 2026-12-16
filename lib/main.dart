@@ -26,7 +26,10 @@ export 'app_mobile.dart';
 void main([List<String> arguments = const []]) {
   startupClock.start();
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb) adoptLegacyData();
+  if (!kIsWeb) {
+    adoptLegacyData();
+    unawaited(moveLegacyFiles());
+  }
   // A double-clicked .tylogshare (docs/sharing.md); opened once a vault is.
   unawaited(OpenRequests.instance.start(arguments));
   // Thousands of screenshot thumbnails: the default 100 MB / 1000-image cache
@@ -54,7 +57,9 @@ void main([List<String> arguments = const []]) {
   );
   // P12k bounded editing window: off by default until the on-device keyboard
   // check passes; `--dart-define=ANTHORUM_EDITOR_WINDOW=true` turns it on.
-  debugEnableEditorWindow = const bool.fromEnvironment('ANTHORUM_EDITOR_WINDOW');
+  debugEnableEditorWindow = const bool.fromEnvironment(
+    'ANTHORUM_EDITOR_WINDOW',
+  );
   // ponytail: loaded off the startup path; a picture built before it lands
   // shows unfolded until its note is opened again.
   unawaited(

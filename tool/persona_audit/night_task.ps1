@@ -6,7 +6,8 @@
 # Settings live in night-config.ps1 next to the repo (NOT committed: it names local paths), e.g.
 #   $Serial  = "emulator-5554"
 #   $Avd     = "p30_android10"                  # emulator -list-avds
-#   $OutBase = "C:\Users\me\persona-night"   # outside the vault; one folder per night, reviewed before anything moves
+#   $OutBase = ""                              # empty: %APPDATA%\org.anthorum\Anthorum\dev\persona-night (docs/app-folders.md);
+#                                              # outside the vault, one folder per night, reviewed before anything moves
 #   $Until   = "07:00"
 #   $LlmUrl  = "http://127.0.0.1:8888/v1"       # Studio on the GPU (default), or a CPU server
 #   $LlmModel = ""                              # empty: the 1-bit Qwen 4 Studio lists (UD-IQ1_S)
@@ -31,6 +32,7 @@ $Repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Config = Join-Path (Split-Path $Repo) "night-config.ps1"
 . $Config
 Set-Location $Repo
+if (-not $OutBase) { $OutBase = Join-Path $env:APPDATA "org.anthorum\Anthorum\dev\persona-night" }
 
 if ($Install) {
     $action = New-ScheduledTaskAction -Execute "powershell.exe" `
@@ -40,9 +42,11 @@ if ($Install) {
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
         -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 5) -ExecutionTimeLimit (New-TimeSpan -Hours 12) `
         -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-    Register-ScheduledTask -TaskName "TyLog persona night" -Action $action -Trigger $triggers `
+    Register-ScheduledTask -TaskName "Anthorum persona night" -Action $action -Trigger $triggers `
         -Settings $settings -Force | Out-Null
-    Write-Host "Registered 'TyLog persona night' (at log-on and daily 21:30). Remove: Unregister-ScheduledTask 'TyLog persona night'"
+    # the task's name before the rename
+    Unregister-ScheduledTask -TaskName "TyLog persona night" -Confirm:$false -ErrorAction SilentlyContinue
+    Write-Host "Registered 'Anthorum persona night' (at log-on and daily 21:30). Remove: Unregister-ScheduledTask 'Anthorum persona night'"
     exit 0
 }
 

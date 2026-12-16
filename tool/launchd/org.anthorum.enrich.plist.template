@@ -12,11 +12,11 @@
     <string>python</string>
     <string>@REPO@/tool/enrich_worker.py</string>
     <string>--vault</string>
-    <string>@HOME@/Nextcloud/TyLogVault</string>
+    <string>@VAULT@</string>
     <string>--once</string>
   </array>
   <key>StartInterval</key><integer>300</integer>
-  <key>StandardOutPath</key><string>@HOME@/Library/Logs/tylog-enrich.log</string>
-  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/tylog-enrich.log</string>
+  <key>StandardOutPath</key><string>@HOME@/Library/Logs/Anthorum/enrich.log</string>
+  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/Anthorum/enrich.log</string>
 </dict>
 </plist>
