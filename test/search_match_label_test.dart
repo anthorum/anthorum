@@ -93,7 +93,7 @@ void main() {
     expect(matchingLine(source, 'weimar school'), contains('Weimar'));
     expect(matchingLine(source, 'tylog'), isNull);
     expect(matchingLine(source, 'nothing here'), isNull);
-    final long = 'x' * 120 + ' needle ' + 'y' * 120;
+    final long = '${'x' * 120} needle ${'y' * 120}';
     final cut = matchingLine(long, 'needle')!;
     expect(cut, contains('needle'));
     expect(cut, startsWith('…'));
