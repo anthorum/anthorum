@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/github/github_client.dart';
+import 'package:anthorum/github/github_client.dart';
 
 void main() {
   test(

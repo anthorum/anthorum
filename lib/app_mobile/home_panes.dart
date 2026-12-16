@@ -150,7 +150,7 @@ extension _HomePanes on _HomeScreenState {
     Vault? v,
     String? current,
     DateTime? currentDaily,
-  ) => TyLogRichEditor(
+  ) => AnthorumRichEditor(
     processingJobs: _processingJobs,
     notePath: current,
     boardStorage: v?.storage,
@@ -665,7 +665,7 @@ extension _HomePanes on _HomeScreenState {
                   ),
                   if (mode != 'library')
                     IconButton(
-                      tooltip: 'Timestamped capture',
+                      tooltip: 'Add a line with the time',
                       icon: const Icon(Icons.more_time),
                       onPressed: () => unawaited(_captureTimestamp()),
                     ),
@@ -702,7 +702,7 @@ extension _HomePanes on _HomeScreenState {
                     ),
                   if (documentModes.contains(mode))
                     PopupMenuButton<String>(
-                      tooltip: 'View mode',
+                      tooltip: 'Read or edit',
                       icon: Icon(switch (mode) {
                         'read' => Icons.chrome_reader_mode_outlined,
                         'preview' => Icons.preview_outlined,
@@ -905,6 +905,7 @@ extension _HomePanes on _HomeScreenState {
         if (isEntity)
           EntityHeader(
             note: currentNote,
+            onAddParent: _addParent,
             columns: headerColumns,
             lockedReason: headerLock,
             familyTree:

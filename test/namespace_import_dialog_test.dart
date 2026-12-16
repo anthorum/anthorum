@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog_core/namespace_plan.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum_core/namespace_plan.dart';
 
 void main() {
   testWidgets(

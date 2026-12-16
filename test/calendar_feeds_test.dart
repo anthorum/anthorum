@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:crypto/crypto.dart';
-import 'package:tylog/calendar_feeds.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum/calendar_feeds.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -89,7 +89,7 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(() async {
-      final root = await Directory.systemTemp.createTemp('tylog_events_');
+      final root = await Directory.systemTemp.createTemp('anthorum_events_');
       try {
         final vault = Vault(root);
         await vault.ensureCreated();

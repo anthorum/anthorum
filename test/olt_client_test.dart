@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/olt/olt_client.dart';
+import 'package:anthorum/olt/olt_client.dart';
 
 void main() {
   test('OTP request disables account creation', () async {

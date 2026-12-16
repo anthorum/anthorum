@@ -7,8 +7,8 @@ tags: [audit]
     visible: "(?s).*Tab [1-5] of 5"
     timeout: 20000
 - tapOn: "(?s)Today.*Tab 1 of 5"
-- assertVisible: "Timestamped capture"
-- tapOn: "Timestamped capture"
+- assertVisible: "Add a line with the time"
+- tapOn: "Add a line with the time"
 - inputText: "zz audit flow"
 - assertVisible: "(?s).*zz audit flow.*"
 - hideKeyboard

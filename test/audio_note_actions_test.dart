@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/audio/audio_note_actions.dart';
-import 'package:tylog/audio/audio_note_doc.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/audio/audio_note_actions.dart';
+import 'package:anthorum/audio/audio_note_doc.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/workspace_controller.dart';
 import 'support/temp_dir.dart';
 
 const _audio = NoteRef(

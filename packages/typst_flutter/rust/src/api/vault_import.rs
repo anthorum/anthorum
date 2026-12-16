@@ -28,11 +28,11 @@ pub fn convert_vault_note(
     markdown: String,
 ) -> Option<VaultNoteResult> {
     let dialect = match dialect.as_str() {
-        "obsidian" => tylog_import_core::vault_import::SourceDialect::Obsidian,
-        _ => tylog_import_core::vault_import::SourceDialect::Logseq,
+        "obsidian" => anthorum_import_core::vault_import::SourceDialect::Obsidian,
+        _ => anthorum_import_core::vault_import::SourceDialect::Logseq,
     };
     let note =
-        tylog_import_core::vault_import::convert_vault_note(dialect, &source_rel_path, &markdown)?;
+        anthorum_import_core::vault_import::convert_vault_note(dialect, &source_rel_path, &markdown)?;
 
     Some(VaultNoteResult {
         rel_path: note.rel_path,

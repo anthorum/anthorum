@@ -6,9 +6,9 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/fold_store.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/fold_store.dart';
 import 'support/temp_dir.dart';
 
 final _png = base64Decode(
@@ -69,7 +69,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source: '#image("/assets/x.png", width: 100%)',
             imageResolver: (_) async => tall,
           ),
@@ -96,7 +96,7 @@ void main() {
         () => FoldStore.open(File('${dir.path}/fold_state.json')),
       ))!;
       const source = 'Run\n\n#image("/assets/x.png", width: 100%)\n\nПробежка';
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: source,
         onSourceChanged: (_) {},
         onError: (_) {},
@@ -107,7 +107,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
             ),
@@ -154,7 +154,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source: '#image("/assets/x.png", width: 100%)\n\nПробежка',
             imageResolver: (_) async => tall,
           ),

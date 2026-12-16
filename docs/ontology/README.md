@@ -1,10 +1,10 @@
 # TyLog ontology
 
-Method: Noy & McGuinness, "Ontology Development 101". Code: `packages/tylog_core/lib/src/ontology.dart` (format in its header comment).
+Method: Noy & McGuinness, "Ontology Development 101". Code: `packages/anthorum_core/lib/src/ontology.dart` (format in its header comment).
 
 ## Layers
 - **Core** (`kCoreOntology`, ships with the app): root `thing`; person, organization, place, event, project, website, equipment under it; relation `part_of`. A domain class with no closer core parent says `is_a: thing` to be linkable.
-- **Domain** (one JSON per field of application, in the vault at `_system/settings/ontology/<id>.json`, or as `ontology.json` inside a `.tylogpack`): classes that extend core through `is_a`, and slots with a value type, range, domain and cardinality. Domains: [techlab.json](techlab.json); [smartagri.json](smartagri.json), drafted from SAREF4AGRI v2.1.1 (ETSI TS 103 410-6), each class and slot carrying its source term in `same_as`. `packages/tylog_core/test/second_domain_test.dart` installs it as a pack and checks validation, the `part_of` query, linking and export with no agriculture-specific code.
+- **Domain** (one JSON per field of application, in the vault at `_system/settings/ontology/<id>.json`, or as `ontology.json` inside a `.tylogpack`): classes that extend core through `is_a`, and slots with a value type, range, domain and cardinality. Domains: [techlab.json](techlab.json); [smartagri.json](smartagri.json), drafted from SAREF4AGRI v2.1.1 (ETSI TS 103 410-6), each class and slot carrying its source term in `same_as`. `packages/anthorum_core/test/second_domain_test.dart` installs it as a pack and checks validation, the `part_of` query, linking and export with no agriculture-specific code.
 - **Legacy** `_system/settings/kinds.json`: a bare class map, read as the personal domain.
 
 Kinds stay open: a kind no document lists is still valid. Only declared slots are checked. Violations appear in the app's Problems list with code `ontology`.
@@ -21,10 +21,10 @@ Kinds stay open: a kind no document lists is still valid. Only declared slots ar
 | 7. Instances | entity notes in the vault |
 
 ## IADE places pack
-`packages/tylog_core/tool/olt_places_pack.dart` builds a `.tylogpack` from OpenLabTwin exports: every row of `places` (rooms, cabinets, shelves, with their hierarchy as `part_of`) and every location named in the schedule. Each note carries `evidence` pointing at the rows it came from, and the pack ships the TechLAB ontology. Built 2026-11-23: 51 notes (21 rooms, 2 labs, 27 storage places, 1 building); installs, scans with no ontology problems, all 51 linkable. Not installed in any vault.
+`packages/anthorum_core/tool/olt_places_pack.dart` builds a `.tylogpack` from OpenLabTwin exports: every row of `places` (rooms, cabinets, shelves, with their hierarchy as `part_of`) and every location named in the schedule. Each note carries `evidence` pointing at the rows it came from, and the pack ships the TechLAB ontology. Built 2026-11-23: 51 notes (21 rooms, 2 labs, 27 storage places, 1 building); installs, scans with no ontology problems, all 51 linkable. Not installed in any vault.
 
 ## Competency questions (TechLAB)
-All five are tests in `packages/tylog_core/test/competency_questions_test.dart`.
+All five are tests in `packages/anthorum_core/test/competency_questions_test.dart`.
 1. Where is equipment X? (`location`)
 2. What equipment is in lab L, including its rooms? (`pointingInto`: `location` + transitive `part_of`)
 3. Which bookings use place P on day D? (`places`, `starts_at`)
@@ -34,13 +34,13 @@ All five are tests in `packages/tylog_core/test/competency_questions_test.dart`.
 ## Resolver
 With an ontology, entities of a domain class are link targets under their core kind (a `lab` resolves as a `place`); the worker offers them to the model the same way. The type-preference rule (`EnrichMemory.preferMentionType`) is off in the app. Compare on a gold set:
 
-    dart run bin/tylog.dart eval-links --vault V --gold G.jsonl
-    dart run bin/tylog.dart eval-links --vault V --gold G.jsonl --ontology
+    dart run bin/anthorum.dart eval-links --vault V --gold G.jsonl
+    dart run bin/anthorum.dart eval-links --vault V --gold G.jsonl --ontology
 
 First run, 2026-11-23, 40 sampled mentions with draft labels (13 unverified), real vault with no domain ontology installed: both arms identical (6 linked correct, 0 wrong, 11 review, 23 propose). Second run the same day on 181 draft-labelled mentions (150 more, weighted to daily notes): again identical in both arms and with or without the ledger: 47 linked correct, 1 wrong, 60 review, 73 propose (precision 0.98, coverage 0.27). The labels are drafts; 32 of them come from links already written in the notes, which makes those rows easy. A verified gold set and a vault that uses a domain are needed before any claim.
 
 ## Export
-    dart run bin/tylog.dart export-domain --vault V --id techlab --out DIR
+    dart run bin/anthorum.dart export-domain --vault V --id techlab --out DIR
 
 Writes the domain document, `instances.jsonl`, `decisions.jsonl` (ledger rows about those instances, the examples for a small model) and `techlab.ttl` (OWL in Turtle; open in Protégé). `--id core` exports the built-in classes. The Turtle states no disjointness, so a reasoner infers types from ranges instead of rejecting; closed-world checking is the scanner's job. Reasoner check (needs Java):
 
@@ -49,7 +49,7 @@ Writes the domain document, `instances.jsonl`, `decisions.jsonl` (ledger rows ab
 On 2026-11-23 HermiT found the TechLAB and smart-agriculture fixture exports consistent, with no unsatisfiable classes.
 
 ## Resolver misses and the exact-name rule
-`packages/tylog_core/tool/link_misses.dart` classifies each gold mention by why it was or was not linked. On the 181 draft labels, 75 mentions have a real page; the main loss (25) was a page named exactly as written losing to notes whose titles only contain the word ("Blender" against Blender tutorials). Rule added in `_candidates`: one exact-name page wins over partial matches unless the user already accepted another page for that word.
+`packages/anthorum_core/tool/link_misses.dart` classifies each gold mention by why it was or was not linked. On the 181 draft labels, 75 mentions have a real page; the main loss (25) was a page named exactly as written losing to notes whose titles only contain the word ("Blender" against Blender tutorials). Rule added in `_candidates`: one exact-name page wins over partial matches unless the user already accepted another page for that word.
 
 | | linked correct | linked wrong | review | propose | precision | accuracy |
 |---|---:|---:|---:|---:|---:|---:|
@@ -59,10 +59,10 @@ On 2026-11-23 HermiT found the TechLAB and smart-agriculture fixture exports con
 Caveat: the rule was designed after reading these same rows and the labels are unverified drafts, so this is not a held-out result. It needs a fresh verified sample.
 
 ## Handing a class to a small model
-Code: `packages/tylog_core/lib/src/slm_readiness.dart`. Each ledger decision is about one entity, whose kind gives its class, so the ledger is already tagged by class.
+Code: `packages/anthorum_core/lib/src/slm_readiness.dart`. Each ledger decision is about one entity, whose kind gives its class, so the ledger is already tagged by class.
 
-    dart run bin/tylog.dart slm-readiness --vault V
-    dart run bin/tylog.dart export-domain --vault V --id core --class person --out DIR
+    dart run bin/anthorum.dart slm-readiness --vault V
+    dart run bin/anthorum.dart export-domain --vault V --id core --class person --out DIR
 
 A class is suggested (`slmSuggestions`) at 100 decisions about 20 distinct entities with at least one rejection; both numbers are untuned constants (decisions lowered from 200 on 2026-11-28: person had 22, and 200 would take about five months). Smart agriculture classes confirmed 1:1 with SAREF4AGRI on 2026-11-28. The user's answer is a Decision row (`source: slm`, `item: slm:<class>`). Real vault on 2026-11-23: person 16 decisions, place 5, project 3, organization 2; nothing is ready.
 

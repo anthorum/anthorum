@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/nextcloud_sync/conflict_choice.dart';
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/nextcloud_sync/conflict_choice.dart';
+import 'package:anthorum_core/scanner.dart';
 
 /// The real record that motivated this: on the A24 at 02:47,
 /// `daily/2026-08-21.typ` was local 184 bytes against remote 221 — the remote

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'widgets/constants.dart';
 import 'package:flutter/semantics.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'graph.dart' show colorForSlot;
 import 'widgets/graph_label.dart';

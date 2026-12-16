@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/article_jobs.dart';
+import 'package:anthorum/article_jobs.dart';
 
 void main() {
   test('vanished paths exclude jobs still present', () {

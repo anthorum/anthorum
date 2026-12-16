@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/scan/scan_screens.dart';
-import 'package:tylog/widgets/picture_split.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog_scan/tylog_scan.dart' show RgbaImage, encodeJpeg;
+import 'package:anthorum/scan/scan_screens.dart';
+import 'package:anthorum/widgets/picture_split.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_scan/anthorum_scan.dart' show RgbaImage, encodeJpeg;
 
 import 'support/temp_dir.dart';
 

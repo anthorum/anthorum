@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

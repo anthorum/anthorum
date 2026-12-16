@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/graph.dart' show boundGraphForLayout;
-import 'package:tylog_core/graph.dart'
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/graph.dart' show boundGraphForLayout;
+import 'package:anthorum_core/graph.dart'
     show buildConceptMap, buildNetworkGraph, buildStructureGraph;
-import 'package:tylog_core/tylog_core.dart' show NoteRef, VaultIndex;
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 
 NoteRef _note(String path, {String kind = 'note', List<String> links = const [],
     List<String> tags = const [], Map<String, Object?> properties = const {}}) =>

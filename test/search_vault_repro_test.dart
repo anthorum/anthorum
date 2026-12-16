@@ -1,20 +1,20 @@
 import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/retrieval/hybrid_search.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/retrieval/hybrid_search.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_core/search_index.dart';
 import 'support/temp_dir.dart';
 
 void main() {
   test('real copied vault screenshot keyword paths', () async {
-    final root = await Directory.systemTemp.createTemp('tylog_ocr_search_');
+    final root = await Directory.systemTemp.createTemp('anthorum_ocr_search_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
-    final sample = Platform.environment['TYLOG_SEARCH_SAMPLE'];
+    final sample = Platform.environment['ANTHORUM_SEARCH_SAMPLE'];
     if (sample != null) {
       for (final file in Directory(
         sample,
@@ -31,7 +31,7 @@ void main() {
     }
     final index = await scanVaultStorage(storage, force: true);
     final search = await PkmsSearchIndex.buildStorage(storage, index);
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     for (final note in index.notes) {
       await persistNoteSource(
@@ -64,9 +64,9 @@ void main() {
   });
 
   test('real copied vault does not return unrelated note for Пробежка', () async {
-    final sample = Platform.environment['TYLOG_SEARCH_SAMPLE'];
+    final sample = Platform.environment['ANTHORUM_SEARCH_SAMPLE'];
     if (sample == null) return;
-    final root = await Directory.systemTemp.createTemp('tylog_search_repro_');
+    final root = await Directory.systemTemp.createTemp('anthorum_search_repro_');
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     for (final file

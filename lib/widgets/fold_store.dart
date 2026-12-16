@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:tylog_core/storage.dart' show writeFileAtomic;
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 
 /// What this device shows collapsed (images by asset path; later list
 /// subtrees). View state only: it never touches note source and never syncs.

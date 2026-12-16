@@ -14,10 +14,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/entity_header.dart';
-import 'package:tylog/widgets/whiteboard.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../design/support/frame_digest.dart';
 import '../design/support/screen_compare.dart';
@@ -143,7 +143,7 @@ void main() {
         key: shot,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Whiteboard(board: board, storage: storage, index: index),
         ),
       ),

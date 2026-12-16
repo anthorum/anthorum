@@ -7,7 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/platform_file_actions.dart';
+import 'package:anthorum/platform_file_actions.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/proposed_entities.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/proposed_entities.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -30,7 +30,7 @@ void main() {
       String? created;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Scaffold(
             body: ProposedEntitySheet(
               entity: ProposedEntity(

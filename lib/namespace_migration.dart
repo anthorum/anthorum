@@ -1,9 +1,9 @@
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog_core/namespace_plan.dart';
-import 'package:tylog_core/table.dart' show entityLinks;
-import 'package:tylog_core/values.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/namespace_plan.dart';
+import 'package:anthorum_core/table.dart' show entityLinks;
+import 'package:anthorum_core/values.dart';
 
-export 'package:tylog_core/namespace_plan.dart' show NamespacePlan;
+export 'package:anthorum_core/namespace_plan.dart' show NamespacePlan;
 
 import 'vault.dart';
 

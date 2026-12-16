@@ -153,12 +153,12 @@ void _addRevealTextSpan(
 TextStyle _styleFor(
   BuildContext context,
   TextStyle? base,
-  TyLogBlockStyle block,
+  AnthorumBlockStyle block,
   int headingLevel,
-  TyLogInlineStyle inline,
+  AnthorumInlineStyle inline,
 ) {
   var style = base ?? DefaultTextStyle.of(context).style;
-  if (block == TyLogBlockStyle.heading) {
+  if (block == AnthorumBlockStyle.heading) {
     final textTheme = Theme.of(context).textTheme;
     final headingStyle = switch (headingLevel) {
       1 => textTheme.headlineSmall,
@@ -168,7 +168,7 @@ TextStyle _styleFor(
     };
     style = style.merge(headingStyle);
   }
-  if (block == TyLogBlockStyle.bulletList) {
+  if (block == AnthorumBlockStyle.bulletList) {
     style = style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
   }
   final decorations = <TextDecoration>[
@@ -256,8 +256,8 @@ class _StaticChunkState extends State<_StaticChunk> {
   );
 }
 
-bool _taskHasStrip(TyLogBlock block) {
-  if (block.style != TyLogBlockStyle.taskLine) return false;
+bool _taskHasStrip(AnthorumBlock block) {
+  if (block.style != AnthorumBlockStyle.taskLine) return false;
   final source = block.originalSource;
   final priority = taskField(source, 'priority') ?? 'normal';
   return priority != 'normal' ||
@@ -277,8 +277,8 @@ class _TaskStripFlow extends FlowDelegate {
     required this.origin,
     required super.repaint,
   });
-  final TyLogEditingController controller;
-  final TyLogWindowController? window;
+  final AnthorumEditingController controller;
+  final AnthorumWindowController? window;
   final Map<String, ProcessingJob> failedJobs;
   final RenderEditable? Function() editable;
   final RenderBox? Function() origin;
@@ -297,7 +297,7 @@ class _TaskStripFlow extends FlowDelegate {
     var child = 0;
     for (final range in controller.document._ranges) {
       final block = controller.document.blocks[range.index];
-      if (block.style != TyLogBlockStyle.taskLine) {
+      if (block.style != AnthorumBlockStyle.taskLine) {
         if (failedJobs.containsKey(block.id)) {
           final offset = range.end - (window?.start ?? 0);
           final current = child++;

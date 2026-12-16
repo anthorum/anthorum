@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/app_icons.dart';
-import 'package:tylog/widgets/screenshot_strip.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/app_icons.dart';
+import 'package:anthorum/widgets/screenshot_strip.dart';
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',

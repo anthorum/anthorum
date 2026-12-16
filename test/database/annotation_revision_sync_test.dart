@@ -2,14 +2,14 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/revision_publisher.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/pdf/pdf_reader_store.dart';
+import 'package:anthorum/database/revision_publisher.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/pdf/pdf_reader_store.dart';
 
 void main() {
   test('annotation revision round-trips and rejects divergent parent', () async {
-    final sender = TyLogDatabase(NativeDatabase.memory());
-    final receiver = TyLogDatabase(NativeDatabase.memory());
+    final sender = AnthorumDatabase(NativeDatabase.memory());
+    final receiver = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(sender.close);
     addTearDown(receiver.close);
 

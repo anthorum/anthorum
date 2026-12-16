@@ -144,7 +144,7 @@ fn run() -> Result<(), String> {
     Command::new(executable)
         .args(std::env::args_os().skip(1))
         .current_dir(&target)
-        .env("TYLOG_LAUNCHER", &self_path)
+        .env("ANTHORUM_LAUNCHER", &self_path)
         .spawn()
         .map_err(|error| error.to_string())?;
     Ok(())

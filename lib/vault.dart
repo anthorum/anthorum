@@ -2,21 +2,21 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
-import 'package:tylog_core/safe_file_name.dart';
-import 'package:tylog_core/index_donor.dart';
-import 'package:tylog_core/maintenance.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/scanner.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/vault.dart';
-import 'package:tylog_core/daily_note.dart';
+import 'package:anthorum_core/safe_file_name.dart';
+import 'package:anthorum_core/index_donor.dart';
+import 'package:anthorum_core/maintenance.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/vault.dart';
+import 'package:anthorum_core/daily_note.dart';
 import 'flutter_typst_inspector.dart';
 import 'widgets/date_format.dart';
-import 'tylog_assets.dart';
+import 'anthorum_assets.dart';
 
-export 'package:tylog_core/daily_note.dart';
+export 'package:anthorum_core/daily_note.dart';
 
-export 'package:tylog_core/vault.dart'
+export 'package:anthorum_core/vault.dart'
     show VaultStorageInspection, VaultStorageKind, inspectVaultStorage;
 
 class Vault {
@@ -140,22 +140,22 @@ class Vault {
 
   /// Indexing, validation, search and the orphan sweep — the routine all four
   /// contexts share, and the caches that make a repeat pass cheap. Lives in
-  /// tylog_core so the CLI and the background service run the same steps in the
+  /// anthorum_core so the CLI and the background service run the same steps in the
   /// same order rather than each keeping their own subset.
   late final VaultMaintenance maintenance = VaultMaintenance(storage);
 
-  static const indexPath = TylogVaultPaths.index;
-  static const searchIndexPath = TylogVaultPaths.searchIndex;
-  static const helperPath = TylogVaultPaths.helper;
-  static const themePath = TylogVaultPaths.theme;
-  static const exportPath = TylogVaultPaths.export;
-  static const bibliographyPath = TylogVaultPaths.bibliography;
-  static const zoteroBibPath = TylogVaultPaths.zoteroBib;
-  static const settingsPath = TylogVaultPaths.settings;
-  static const indexDonorsPath = TylogVaultPaths.indexDonors;
+  static const indexPath = AnthorumVaultPaths.index;
+  static const searchIndexPath = AnthorumVaultPaths.searchIndex;
+  static const helperPath = AnthorumVaultPaths.helper;
+  static const themePath = AnthorumVaultPaths.theme;
+  static const exportPath = AnthorumVaultPaths.export;
+  static const bibliographyPath = AnthorumVaultPaths.bibliography;
+  static const zoteroBibPath = AnthorumVaultPaths.zoteroBib;
+  static const settingsPath = AnthorumVaultPaths.settings;
+  static const indexDonorsPath = AnthorumVaultPaths.indexDonors;
 
   Future<void> ensureCreated({bool createIfMissing = true}) async {
-    final bundled = await TylogAssets.load();
+    final bundled = await AnthorumAssets.load();
     await initializeVaultStorage(
       storage,
       managedFiles: bundled.managedVaultFiles,
@@ -170,7 +170,7 @@ class Vault {
   /// Keeps the device-local caches out of a desktop client's upload.
   ///
   /// `_index/` is derived data — the note index, the search index, the tag
-  /// embeddings — and TyLog never syncs it: it is not in `isSyncableVaultPath`.
+  /// embeddings — and Anthorum never syncs it: it is not in `isSyncableVaultPath`.
   Future<void> _writeSyncExcludes() => writeSyncExcludes(storage);
 
   Future<String> todayNote([DateTime? now]) async {
@@ -213,7 +213,7 @@ class Vault {
       await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
       await storage.writeText(
         path,
-        withTylogImport(
+        withAnthorumImport(
           path,
           metadata == null ? source : replaceNoteHeader(source, metadata),
         ),
@@ -227,7 +227,7 @@ class Vault {
   /// Copies each of [paths] as it is right now under `.tylog/undo/<stamp>/`,
   /// and returns that directory.
   ///
-  /// The safety net for bulk rewrites. TyLog has no vault-level undo — the
+  /// The safety net for bulk rewrites. Anthorum has no vault-level undo — the
   /// editor's history is an in-memory stack cleared on every note switch — so
   /// a maintenance pass over 3,351 notes was previously recoverable only from
   /// the server's own versioning.
@@ -548,7 +548,7 @@ class Vault {
       }
       if (!text.contains(noteHeaderMarker)) text = '$template$text';
     }
-    await storage.writeText(path, withTylogImport(path, text));
+    await storage.writeText(path, withAnthorumImport(path, text));
     _staleNotes.add(path);
     _notePendingWrite(path);
   }
@@ -589,7 +589,7 @@ Directory defaultVaultDirectory(
   bool? desktop,
 }) {
   final env = environment ?? Platform.environment;
-  final configured = env['TYLOG_VAULT_DIR']?.trim();
+  final configured = env['ANTHORUM_VAULT_DIR']?.trim();
   if (configured != null && configured.isNotEmpty) return Directory(configured);
 
   final home = env['HOME'];

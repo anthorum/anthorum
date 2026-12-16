@@ -1,5 +1,5 @@
 import 'cosine_search.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum_core/search_index.dart';
 
 class HybridHit {
   const HybridHit({required this.id, required this.score});

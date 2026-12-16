@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
 String localSettingsPath(String sharedPath) =>
     sharedPath.replaceFirst(RegExp(r'\.json$'), '.local.json');

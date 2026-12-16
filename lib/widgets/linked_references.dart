@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart'
     show SynchronousFuture, listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
 
-import 'package:tylog_core/scanner.dart' show PagePart;
+import 'package:anthorum_core/scanner.dart' show PagePart;
 
 import '../controlled_editor.dart' show mentionParts;
 import '../rich_editor.dart' show passageChipLabel;

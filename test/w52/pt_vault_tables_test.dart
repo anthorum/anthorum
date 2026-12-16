@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog_core/table.dart' show loadTypstTable;
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum_core/table.dart' show loadTypstTable;
 
 // Real-vault check: every table in the installed PT course opens in the table
-// view. Run with TYLOG_PT_LESSONS=<vault>/projects/pt-pt-a2b1.
+// view. Run with ANTHORUM_PT_LESSONS=<vault>/projects/pt-pt-a2b1.
 void main() {
-  final dir = Platform.environment['TYLOG_PT_LESSONS'];
+  final dir = Platform.environment['ANTHORUM_PT_LESSONS'];
   test('every PT lesson table opens in the table view', () {
     final failures = <String>[];
     var tables = 0;
@@ -19,7 +19,7 @@ void main() {
             .toList()
           ..sort((a, b) => a.path.compareTo(b.path));
     for (final file in files) {
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: file.readAsStringSync(),
         onSourceChanged: (_) {},
         onError: (_) {},
@@ -41,5 +41,5 @@ void main() {
     print('PT tables: $tables, not opening: ${failures.length}');
     expect(tables, greaterThan(0));
     expect(failures, isEmpty);
-  }, skip: dir == null ? 'TYLOG_PT_LESSONS not set' : false);
+  }, skip: dir == null ? 'ANTHORUM_PT_LESSONS not set' : false);
 }

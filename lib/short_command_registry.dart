@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show ShortCommand, builtInShortCommands, githubIssueMarkers;
 
 /// The open vault's short commands (ADR 0005): built-ins plus installed packs.

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/portable_merge.dart';
+import 'package:anthorum/database/portable_merge.dart';
 
 void main() {
   test('classifies an incoming row with no local key as insert', () {

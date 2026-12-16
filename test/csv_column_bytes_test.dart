@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/table/csv_table_source.dart';
-import 'package:tylog_core/src/storage.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/csv_table_source.dart';
+import 'package:anthorum_core/src/storage.dart';
+import 'package:anthorum_core/table.dart';
 
 // T64: adding, renaming or deleting a column touches only that field; every
 // other byte of the file (BOM, line endings, blank lines, quotes, a missing

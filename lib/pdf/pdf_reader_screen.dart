@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum_core/scanner.dart';
 
-import '../database/tylog_database.dart';
+import '../database/anthorum_database.dart';
 import 'annotation_reattach.dart';
 import 'annotation_migration.dart';
 import 'pdf_extraction.dart';
@@ -35,7 +35,7 @@ class PdfReaderScreen extends StatefulWidget {
   });
   final Uint8List bytes;
   final String path;
-  final TyLogDatabase? database;
+  final AnthorumDatabase? database;
   final String? initialSourceVersionId;
   final int? initialStartOffset;
   final int? initialEndOffset;

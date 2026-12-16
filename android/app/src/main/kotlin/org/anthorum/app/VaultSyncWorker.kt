@@ -62,7 +62,7 @@ class VaultSyncWorker(
                 engine.dartExecutor.executeDartEntrypoint(
                     DartExecutor.DartEntrypoint(
                         loader.findAppBundlePath(),
-                        "package:tylog/vault_service.dart",
+                        "package:anthorum/vault_service.dart",
                         "vaultServiceMain",
                     ),
                     listOf(deadline.toString()),
@@ -75,7 +75,7 @@ class VaultSyncWorker(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Log.w("TyLog", "Background sync failed", e)
+            Log.w("Anthorum", "Background sync failed", e)
             Result.retry()
         } finally {
             bridge.dispose()

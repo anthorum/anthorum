@@ -1,4 +1,4 @@
-# Pinned environment for tool/transcribe_worker.py (org.tylog.transcribe).
+# Pinned environment for tool/transcribe_worker.py (org.anthorum.transcribe).
 # uv venv ~/.tylog/venvs/transcribe --python 3.13 && uv pip install --python ~/.tylog/venvs/transcribe/bin/python -r tool/requirements-transcribe.txt
 # Unpinned 'uv run --with ...' rebuilt a ~875 MB environment per new upstream release: 21 GB of uv cache in a week.
 anyio==4.15.1

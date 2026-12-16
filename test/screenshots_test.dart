@@ -1,23 +1,23 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:drift/native.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/scanner.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/retrieval/note_chunk_sync.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/retrieval/note_chunk_sync.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/month_calendar.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/screenshots_ocr.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/widgets/property_select_chip.dart';
-import 'package:tylog/widgets/screenshot_strip.dart';
-import 'package:tylog/widgets/screenshots_settings.dart';
-import 'package:tylog/widgets/work_surface.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/month_calendar.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/screenshots_ocr.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/property_select_chip.dart';
+import 'package:anthorum/widgets/screenshot_strip.dart';
+import 'package:anthorum/widgets/screenshots_settings.dart';
+import 'package:anthorum/widgets/work_surface.dart';
 import 'support/temp_dir.dart';
 
 const shot = NoteRef(
@@ -286,7 +286,7 @@ void main() {
   test(
     'OCR text and keywords reach FTS and semantic chunks through ordinary notes',
     () async {
-      final db = TyLogDatabase(NativeDatabase.memory());
+      final db = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       const source =
           '#show: tylog.note.with(id: "shot-0123456789abcdef", title: "Saved screen", kind: "screenshot", date: "2026-10-04", properties: (status: "inbox", keywords: ("quasar",)))\nOCR nebula';

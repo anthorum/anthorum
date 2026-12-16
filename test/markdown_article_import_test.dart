@@ -3,9 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/markdown_article_import.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/markdown_article_import.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/storage.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 import 'support/temp_dir.dart';
 

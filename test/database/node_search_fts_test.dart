@@ -1,12 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 void main() {
-  late TyLogDatabase database;
+  late AnthorumDatabase database;
 
-  setUp(() => database = TyLogDatabase(NativeDatabase.memory()));
+  setUp(() => database = AnthorumDatabase(NativeDatabase.memory()));
   tearDown(() => database.close());
 
   test(

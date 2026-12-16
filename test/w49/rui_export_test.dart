@@ -2,7 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/table.dart';
 
 // Opt-in local check on a real Notion export. Prints only file names, column
 // names and detected types. Never print or copy cell values.

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/project_file_guard.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/project_file_guard.dart';
 
 void main() {
   test(

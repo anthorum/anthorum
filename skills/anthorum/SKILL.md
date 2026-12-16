@@ -11,8 +11,8 @@ you use it.
 
 Find the CLI and the vault once per session:
 
-- CLI: `$TYLOG_BIN`, `anthorum` on `PATH`, or `~/.local/share/anthorum-cli/anthorum`.
-- Vault: `$TYLOG_VAULT_DIR`, `~/Nextcloud/TyLogVault` or `~/Documents/TyLogVault`
+- CLI: `$ANTHORUM_BIN`, `anthorum` on `PATH`, or `~/.local/share/anthorum-cli/anthorum`.
+- Vault: `$ANTHORUM_VAULT_DIR`, `~/Nextcloud/TyLogVault` or `~/Documents/TyLogVault`
   (the folder that holds `.tylog/settings.json`).
 
 Every call is `anthorum call <vault> <tool> '<json arguments>'`. It prints the

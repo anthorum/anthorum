@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/platform_file_actions.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/platform_file_actions.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_core/table.dart';
 
 import '../rich_editor.dart';
 import '../widgets/app_icons.dart';
@@ -72,7 +72,7 @@ Future<bool> openTableForAttachment(
 
 Future<bool> openNoteTable(
   BuildContext context,
-  TyLogEditingController controller,
+  AnthorumEditingController controller,
   String protectedId,
   String notePath, {
   bool? desktop,

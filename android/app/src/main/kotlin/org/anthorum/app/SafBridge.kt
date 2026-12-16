@@ -948,7 +948,7 @@ class SafBridge(
     }
 
     private fun writeAtomic(tree: Uri, path: String, bytes: ByteArray) {
-        val source = File.createTempFile("tylog-write-", ".tmp", context.cacheDir)
+        val source = File.createTempFile("anthorum-write-", ".tmp", context.cacheDir)
         try {
             source.writeBytes(bytes)
             writeAtomic(tree, path, source)
@@ -1026,7 +1026,7 @@ class SafBridge(
     }
 
     private fun materialize(uri: Uri): File {
-        val file = File.createTempFile("tylog-materialized-", ".tmp", context.cacheDir)
+        val file = File.createTempFile("anthorum-materialized-", ".tmp", context.cacheDir)
         resolver.openInputStream(uri)?.use { input ->
             FileOutputStream(file).use(input::copyTo)
         } ?: error("Could not materialize document")

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
 enum LegacyImportDialect { logseq, obsidian }
 

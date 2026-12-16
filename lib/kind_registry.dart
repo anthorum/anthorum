@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/tylog_core.dart' show loadOntology;
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/anthorum_core.dart' show loadOntology;
 
 import 'settings_path.dart';
 

@@ -47,7 +47,7 @@ for f in \
   lib/audio/audio_note_actions.dart \
   lib/app_mobile.dart \
   lib/app_mobile/navigation_flow.dart \
-  packages/tylog_core/lib/src/report.dart \
+  packages/anthorum_core/lib/src/report.dart \
   lib/app_mobile/share_flow.dart \
   lib/markdown_article_import.dart; do
   if [ -f "$f" ] && grep -q 'safeNoteFileName' "$f"; then

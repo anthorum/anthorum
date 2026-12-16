@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart' show Ontology, kCoreOntology;
+import 'package:anthorum_core/anthorum_core.dart' show Ontology, kCoreOntology;
 import 'app_icons.dart';
 import '../kind_registry.dart';
 
 /// Note kinds that represent the app's own structural taxonomy (daily
 /// journal, pages, projects, …) rather than a user-defined entity. Defined in
-/// tylog_core next to the validation vocabulary so the two can't drift.
-export 'package:tylog_core/models.dart'
+/// anthorum_core next to the validation vocabulary so the two can't drift.
+export 'package:anthorum_core/models.dart'
     show structuralNoteKinds, entityNoteKinds, standardNoteKinds;
 
 part 'tokens.g.dart';
@@ -41,7 +41,7 @@ const kLightHint = Color(0xFF5F616A);
 /// The app's color scheme for [brightness]. Reading mode's night theme uses the
 /// dark variant of this rather than re-seeding its own scheme, so a brand change
 /// cannot leave one surface behind.
-ColorScheme tyLogColorScheme(Brightness brightness) =>
+ColorScheme anthorumColorScheme(Brightness brightness) =>
     brightness == Brightness.light
     ? applyTokenPalette(
         ColorScheme.fromSeed(
@@ -56,8 +56,8 @@ ColorScheme tyLogColorScheme(Brightness brightness) =>
       );
 
 /// App component defaults; unspecified properties retain Material 3 defaults.
-ThemeData tyLogTheme(Brightness brightness) {
-  final scheme = tyLogColorScheme(brightness);
+ThemeData anthorumTheme(Brightness brightness) {
+  final scheme = anthorumColorScheme(brightness);
   const smallShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(kRadiusSmall)),
   );

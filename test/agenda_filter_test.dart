@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog_core/models.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum_core/models.dart';
 
 TaskRef _task({
   String id = 't1',

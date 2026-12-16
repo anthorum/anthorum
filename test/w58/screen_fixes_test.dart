@@ -1,10 +1,10 @@
 // W58.15b: the differences the render compare found against the approved frames.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/database_controller.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/table/quick_filters.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/database_controller.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/table/quick_filters.dart';
+import 'package:anthorum_core/table.dart';
 
 const _reason =
     "This row holds a merged cell: edit the table's source to delete it.";

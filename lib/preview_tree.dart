@@ -1,4 +1,4 @@
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 /// [source] with ASCII-tree fences replaced by `tylog-tree` calls, for previews only.
 String withTreeBlocks(String source) {

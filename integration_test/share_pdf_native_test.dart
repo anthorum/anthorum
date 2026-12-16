@@ -4,11 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/report.dart';
-import 'package:tylog/tylog_assets.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/report.dart';
+import 'package:anthorum/anthorum_assets.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
 
 class CountingLocalStorage extends LocalVaultStorage {
   CountingLocalStorage(super.root);
@@ -33,7 +33,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('a note compiles to shareable PDF bytes', (_) async {
-    final root = await Directory.systemTemp.createTemp('tylog_share_pdf_');
+    final root = await Directory.systemTemp.createTemp('anthorum_share_pdf_');
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
     await vault.ensureCreated();
@@ -47,7 +47,7 @@ Body text that must end up in the PDF.
     await vault.saveNote('notes/Shared.typ', source);
 
     final files = <String, Uint8List>{};
-    for (final asset in (await TylogAssets.load()).managedVaultFiles.entries) {
+    for (final asset in (await AnthorumAssets.load()).managedVaultFiles.entries) {
       final bytes = await vault.storage.readBytes(asset.key);
       files[asset.key] = bytes;
       // Typst resolves both root-relative and absolute forms, as _typstFiles does.
@@ -68,7 +68,7 @@ Body text that must end up in the PDF.
   });
 
   testWidgets('a report export returns the same bytes it wrote', (_) async {
-    final root = await Directory.systemTemp.createTemp('tylog_share_report_');
+    final root = await Directory.systemTemp.createTemp('anthorum_share_report_');
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
     await vault.ensureCreated();
@@ -100,7 +100,7 @@ Report body that must end up in the PDF.
     _,
   ) async {
     final root = await Directory.systemTemp.createTemp(
-      'tylog_report_requests_',
+      'anthorum_report_requests_',
     );
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
@@ -208,7 +208,7 @@ Report body that must end up in the PDF.
   testWidgets('missing dynamic report dependency fails without vault fallback', (
     _,
   ) async {
-    final root = await Directory.systemTemp.createTemp('tylog_report_missing_');
+    final root = await Directory.systemTemp.createTemp('anthorum_report_missing_');
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
     await vault.ensureCreated();
@@ -247,13 +247,13 @@ Report body that must end up in the PDF.
   });
 
   testWidgets('a note that does not compile fails loudly', (_) async {
-    final root = await Directory.systemTemp.createTemp('tylog_share_bad_');
+    final root = await Directory.systemTemp.createTemp('anthorum_share_bad_');
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
     await vault.ensureCreated();
 
     final files = <String, Uint8List>{};
-    for (final asset in (await TylogAssets.load()).managedVaultFiles.entries) {
+    for (final asset in (await AnthorumAssets.load()).managedVaultFiles.entries) {
       final bytes = await vault.storage.readBytes(asset.key);
       files[asset.key] = bytes;
       files['/${asset.key}'] = bytes;

@@ -1,0 +1,479 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
+import 'package:test/test.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+
+// Invented people only: no real family data in the repository.
+String _person(
+  String id,
+  String title, {
+  String props = '',
+  String tags = '"family-tree", ',
+  String body = '',
+}) =>
+    '''#import "/_system/tylog.typ" as tylog
+
+#show: tylog.note.with(
+  id: "$id",
+  title: "$title",
+  kind: "person",
+  date: none,
+  tags: ($tags),
+  aliases: (),
+  project: none,
+  properties: ($props),
+)
+$body''';
+
+Future<Directory> _dir(String name) async {
+  final dir = await Directory.systemTemp.createTemp(name);
+  addTearDown(() => dir.delete(recursive: true));
+  return dir;
+}
+
+Future<void> _write(Directory root, String path, String content) async {
+  final file = File('${root.path}/$path');
+  await file.parent.create(recursive: true);
+  await file.writeAsString(content);
+}
+
+Future<(LocalVaultStorage, VaultIndex)> _vault() async {
+  final root = await _dir('share-src-');
+  await _write(root, '.tylog/settings.json', '{"version": 1}');
+  await _write(
+    root,
+    'notes/records/person/family-grandma.typ',
+    _person(
+      'family-grandma',
+      'Grandma Example',
+      props: '"born": "1931-02-03", "died": "2001", "email": "gm@example.org",',
+      body:
+          'Met #tylog.ref-note("family-grandpa")[her husband] and '
+          '#tylog.ref-note("diary-1")[Private diary].\n'
+          '#tylog.attachment("assets/photos/grandma.jpg", kind: "image")[Photo]\n',
+    ),
+  );
+  await _write(
+    root,
+    'notes/records/person/family-grandpa.typ',
+    _person('family-grandpa', 'Grandpa Example', props: '"died": "1999",'),
+  );
+  await _write(
+    root,
+    'notes/records/person/family-cousin.typ',
+    _person(
+      'family-cousin',
+      'Cousin Example',
+      props:
+          '"parents": ("family-grandma", ), "born": "1990-05-06", '
+          '"email": "c@example.org", "phone": "123",',
+      body: 'Lives at a private address.\n',
+    ),
+  );
+  await _write(
+    root,
+    'notes/diary-1.typ',
+    _person('diary-1', 'Private diary', tags: '"diary", '),
+  );
+  await _write(root, 'assets/photos/grandma.jpg', 'jpeg-bytes');
+  await _write(root, 'assets/photos/other.jpg', 'not shared');
+  await _write(root, '_system/settings/ontology/family.json', familyPackJson());
+  await _write(
+    root,
+    'boards/family.board.json',
+    jsonEncode({
+      'schema': 2,
+      'id': 'family',
+      'title': 'Family tree',
+      'layout': 'free',
+      'cards': [
+        {'id': 'c1', 'type': 'note', 'ref': 'family-grandma'},
+        {'id': 'c2', 'type': 'note', 'ref': 'diary-1'},
+        {'id': 'c3', 'type': 'text', 'text': 'Notes'},
+      ],
+      'edges': [
+        {'id': 'e1', 'from': 'c1', 'to': 'c2'},
+        {'id': 'e2', 'from': 'c1', 'to': 'c3'},
+      ],
+    }),
+  );
+  final storage = LocalVaultStorage(root);
+  return (storage, await scanVaultStorage(storage));
+}
+
+const _record = ShareRecord(
+  id: 'family-tree',
+  name: 'Family tree',
+  select: ShareSelect(tags: ['family-tree']),
+  boards: ['family'],
+  ontologies: ['family'],
+  dropFields: ['email'],
+);
+
+final _when = DateTime.utc(2026, 12, 15, 10);
+const _owner = '0123456789abcdef0123456789abcdef';
+
+Future<SharePackage> _build(
+  LocalVaultStorage storage,
+  VaultIndex index, [
+  ShareRecord record = _record,
+]) => buildSharePackage(
+  storage,
+  index,
+  record,
+  ownerId: _owner,
+  ownerName: 'Owner',
+  builtAt: _when,
+);
+
+Map<String, String> _texts(Uint8List zip) => {
+  for (final f in ZipDecoder().decodeBytes(zip).files)
+    if (f.isFile) f.name: utf8.decode(f.content, allowMalformed: true),
+};
+
+void main() {
+  test('record round-trips and keeps unknown keys', () {
+    final json = {
+      ..._record.toJson(),
+      'future': {'x': 1},
+    };
+    final back = ShareRecord.fromJson(json);
+    expect(back.toJson(), json);
+    expect(back.password, isTrue);
+    expect(back.sync, 'wifi-charging');
+    expect(
+      () => ShareRecord.fromJson({
+        ...json,
+        'deliveries': ['fax'],
+      }),
+      throwsFormatException,
+    );
+    expect(
+      () => ShareRecord.fromJson({...json, 'id': 'Bad Id'}),
+      throwsFormatException,
+    );
+  });
+
+  test('default living rule: full for family selections', () {
+    expect(
+      ShareRecord.defaultLiving(const ShareSelect(tags: ['family-tree'])),
+      'full',
+    );
+    expect(
+      ShareRecord.defaultLiving(const ShareSelect(tags: ['class-a'])),
+      'limited',
+    );
+  });
+
+  test('builds a package with only the selection, links cut', () async {
+    final (storage, index) = await _vault();
+    final package = await _build(storage, index);
+    final texts = _texts(package.zip);
+
+    expect(texts.keys.toSet(), {
+      'manifest.json',
+      'notes/records/person/family-grandma.typ',
+      'notes/records/person/family-grandpa.typ',
+      'notes/records/person/family-cousin.typ',
+      'assets/photos/grandma.jpg',
+      '_system/settings/ontology/family.json',
+      'boards/family.board.json',
+    });
+    final grandma = texts['notes/records/person/family-grandma.typ']!;
+    expect(grandma, contains('#tylog.ref-note("family-grandpa")[her husband]'));
+    expect(grandma, isNot(contains('diary-1')));
+    expect(grandma, contains('Private diary'));
+    expect(grandma, isNot(contains('gm@example.org')));
+    expect(package.cutLinks, [
+      'notes/records/person/family-grandma.typ -> diary-1',
+    ]);
+    expect(package.droppedFields, {'email': 2});
+
+    final board = jsonDecode(texts['boards/family.board.json']!) as Map;
+    expect([for (final c in board['cards'] as List) c['id']], ['c1', 'c3']);
+    expect([for (final e in board['edges'] as List) e['id']], ['e2']);
+    expect(package.droppedBoardCards, 1);
+
+    final manifest = jsonDecode(texts['manifest.json']!) as Map;
+    expect(manifest['schema'], 2);
+    expect(manifest['kind'], 'share');
+    expect(manifest['version'], 1);
+    expect(manifest['open'], 'boards/family.board.json');
+    expect(package.warnings, isEmpty);
+  });
+
+  test('equal input gives equal bytes', () async {
+    final (storage, index) = await _vault();
+    final a = await _build(storage, index);
+    final b = await _build(storage, index);
+    expect(sha256.convert(a.zip), sha256.convert(b.zip));
+  });
+
+  test(
+    'limited living people keep name, birth year and family links',
+    () async {
+      final (storage, index) = await _vault();
+      final record = ShareRecord.fromJson({
+        ..._record.toJson(),
+        'living': 'limited',
+        'fields': {'drop': []},
+      });
+      final package = await _build(storage, index, record);
+      final texts = _texts(package.zip);
+      final cousin = texts['notes/records/person/family-cousin.typ']!;
+      expect(cousin, contains('"born": "1990"'));
+      expect(cousin, contains('family-grandma'));
+      expect(cousin, isNot(contains('c@example.org')));
+      expect(cousin, isNot(contains('"phone"')));
+      expect(cousin, isNot(contains('private address')));
+      expect(package.plan.limitedPeople, [
+        'notes/records/person/family-cousin.typ',
+      ]);
+      // The dead keep everything that is not dropped.
+      expect(
+        texts['notes/records/person/family-grandma.typ'],
+        contains('gm@example.org'),
+      );
+    },
+  );
+
+  test(
+    'warns, never blocks, when person notes go without a password',
+    () async {
+      final (storage, index) = await _vault();
+      final record = ShareRecord.fromJson({
+        ..._record.toJson(),
+        'password': false,
+        'deliveries': ['file', 'github'],
+      });
+      final package = await _build(storage, index, record);
+      expect(package.warnings, [
+        ShareWarning.personNotesWithoutPassword,
+        ShareWarning.personNotesToGithub,
+      ]);
+      expect(package.zip, isNotEmpty);
+    },
+  );
+
+  test('missing board is reported, empty selection warns', () async {
+    final (storage, index) = await _vault();
+    final record = ShareRecord.fromJson({
+      ..._record.toJson(),
+      'select': {
+        'tags': ['nothing'],
+      },
+      'boards': ['gone'],
+    });
+    final package = await _build(storage, index, record);
+    expect(package.plan.missing, ['boards/gone.board.json']);
+    expect(package.warnings, [ShareWarning.empty, ShareWarning.missingParts]);
+  });
+
+  group('parse', () {
+    Uint8List zipOf(Map<String, List<int>> files, Map<String, Object?> m) {
+      final archive = Archive();
+      final manifest = utf8.encode(jsonEncode(m));
+      archive.addFile(ArchiveFile('manifest.json', manifest.length, manifest));
+      for (final e in files.entries) {
+        archive.addFile(ArchiveFile(e.key, e.value.length, e.value));
+      }
+      return Uint8List.fromList(ZipEncoder().encodeBytes(archive));
+    }
+
+    Map<String, Object?> manifest(Map<String, List<int>> files) => {
+      'schema': 2,
+      'kind': 'share',
+      'id': 'x',
+      'version': 1,
+      'ownerId': _owner,
+      'mode': 'read-only',
+      'files': [
+        for (final e in files.entries)
+          {'path': e.key, 'sha256': sha256.convert(e.value).toString()},
+      ],
+    };
+
+    test('accepts a built package', () async {
+      final (storage, index) = await _vault();
+      final contents = parseSharePackage((await _build(storage, index)).zip);
+      expect(contents.id, 'family-tree');
+      expect(contents.files, hasLength(6));
+      expect(contents.spaceName, '$_owner-family-tree');
+    });
+
+    test('rejects unsafe, app-owned, unlisted and tampered files', () {
+      final ok = {'notes/a.typ': utf8.encode('a')};
+      expect(parseSharePackage(zipOf(ok, manifest(ok))).files, hasLength(1));
+      for (final bad in [
+        '../evil.typ',
+        '_system/settings/ai.json',
+        '.tylog/settings.json',
+        'mine/x.typ',
+      ]) {
+        final files = {bad: utf8.encode('x')};
+        expect(
+          () => parseSharePackage(zipOf(files, manifest(files))),
+          throwsFormatException,
+          reason: bad,
+        );
+      }
+      expect(
+        () => parseSharePackage(
+          zipOf({...ok, 'notes/b.typ': utf8.encode('b')}, manifest(ok)),
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => parseSharePackage(
+          zipOf({'notes/a.typ': utf8.encode('changed')}, manifest(ok)),
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => parseSharePackage(zipOf(ok, {...manifest(ok), 'schema': 1})),
+        throwsFormatException,
+      );
+    });
+
+    test('view/ snapshot files are verified but not installed', () {
+      final files = {
+        'notes/a.typ': utf8.encode('a'),
+        'view/index.html': utf8.encode('<html>'),
+      };
+      final contents = parseSharePackage(zipOf(files, manifest(files)));
+      expect(contents.files.keys, ['notes/a.typ']);
+    });
+  });
+
+  group('install', () {
+    SharePackageContents version(int v, Map<String, String> files) =>
+        SharePackageContents(
+          id: 'family-tree',
+          name: 'Family tree',
+          version: v,
+          owner: 'Owner',
+          ownerId: _owner,
+          builtAt: '2026-12-15T10:00:00.000Z',
+          files: {
+            for (final e in files.entries)
+              e.key: Uint8List.fromList(utf8.encode(e.value)),
+          },
+        );
+
+    test('updates owner files, keeps edits and own notes', () async {
+      final space = LocalVaultStorage(await _dir('share-space-'));
+      final first = await installShare(
+        space,
+        version(1, {
+          'notes/a.typ': 'a1',
+          'notes/b.typ': 'b1',
+          'notes/c.typ': 'c1',
+        }),
+      );
+      expect(first.written, ['notes/a.typ', 'notes/b.typ', 'notes/c.typ']);
+      await space.writeText('mine/comment.typ', 'my note');
+      await space.writeText('notes/b.typ', 'edited here');
+
+      final second = await installShare(
+        space,
+        version(2, {
+          'notes/a.typ': 'a2',
+          'notes/b.typ': 'b2',
+          'notes/d.typ': 'd2',
+        }),
+      );
+      expect(second.written, ['notes/a.typ', 'notes/d.typ']);
+      expect(second.removed, ['notes/c.typ']);
+      expect(second.keptEdited, ['notes/b.typ']);
+      expect(second.previousVersion, 1);
+      expect(await space.readText('notes/a.typ'), 'a2');
+      expect(await space.readText('notes/b.typ'), 'edited here');
+      expect(await space.exists('notes/c.typ'), isFalse);
+      expect(await space.readText('mine/comment.typ'), 'my note');
+
+      final record = (await readShareSpace(space))!;
+      expect(record.version, 2);
+      expect(isSharedPath(record, 'notes/a.typ'), isTrue);
+      expect(isSharedPath(record, 'mine/comment.typ'), isFalse);
+    });
+
+    test('refuses an older version or another share', () async {
+      final space = LocalVaultStorage(await _dir('share-space-'));
+      await installShare(space, version(2, {'notes/a.typ': 'a'}));
+      expect(
+        () => installShare(space, version(2, {'notes/a.typ': 'b'})),
+        throwsStateError,
+      );
+      final other = SharePackageContents(
+        id: 'other',
+        name: 'Other',
+        version: 3,
+        owner: '',
+        ownerId: _owner,
+        builtAt: '',
+        files: const {},
+      );
+      expect(() => installShare(space, other), throwsStateError);
+    });
+
+    test('a built package installs and opens on its board', () async {
+      final (storage, index) = await _vault();
+      final contents = parseSharePackage((await _build(storage, index)).zip);
+      final spaceDir = await _dir('share-space-');
+      final space = LocalVaultStorage(spaceDir);
+      await installShare(space, contents);
+      final spaceIndex = await scanVaultStorage(space);
+      expect(spaceIndex.notes.map((n) => n.id).toSet(), {
+        'family-grandma',
+        'family-grandpa',
+        'family-cousin',
+      });
+      expect((await readShareSpace(space))!.open, 'boards/family.board.json');
+      // A family tree asks for Family tree, which the space switches on.
+      expect(contents.requiresBuiltin, ['family']);
+      expect(await extensionEnabled(space, 'family'), isTrue);
+    });
+  });
+
+  test(
+    'locked packages open for paired devices or with the passphrase',
+    () async {
+      final (storage, index) = await _vault();
+      final zip = (await _build(storage, index)).zip;
+      final device = await AgeIdentity.generate(random: Random(5));
+      final locked = await lockSharePackage(
+        zip,
+        recipients: [device.recipient],
+      );
+      expect(isAgeFile(locked), isTrue);
+      expect(
+        (await readShareFile(locked, identities: [device])).id,
+        'family-tree',
+      );
+      expect(() => readShareFile(locked), throwsA(isA<AgeNoMatch>()));
+
+      final phrase = generateSharePassphrase(random: Random(6));
+      expect(phrase, matches(RegExp(r'^([a-z]{4}-){4}[a-z]{4}$')));
+      final withPhrase = await lockSharePackage(zip, passphrase: phrase);
+      expect(
+        (await readShareFile(withPhrase, passphrase: phrase)).files,
+        hasLength(6),
+      );
+      // An unlocked package still reads.
+      expect((await readShareFile(zip)).id, 'family-tree');
+    },
+  );
+
+  test('owner id is created once', () async {
+    final storage = LocalVaultStorage(await _dir('share-owner-'));
+    final a = await ensureShareOwnerId(storage, random: Random(1));
+    final b = await ensureShareOwnerId(storage, random: Random(2));
+    expect(a, matches(RegExp(r'^[0-9a-f]{32}$')));
+    expect(b, a);
+  });
+}

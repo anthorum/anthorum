@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/import/legacy_import_plan.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/import/legacy_import_plan.dart';
+import 'package:anthorum_core/storage.dart';
 
 class _Storage extends VaultStorage {
   _Storage(this.entries);

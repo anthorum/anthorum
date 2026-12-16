@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:tylog_core/tylog_core.dart' show TypstProject, VaultStorage;
+import 'package:anthorum_core/anthorum_core.dart' show TypstProject, VaultStorage;
 
 import 'project_build.dart';
 

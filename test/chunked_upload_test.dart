@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync/chunked_upload.dart';
+import 'package:anthorum/nextcloud_sync/chunked_upload.dart';
 
 void main() {
   late HttpServer server;

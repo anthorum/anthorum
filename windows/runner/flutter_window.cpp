@@ -14,7 +14,7 @@ constexpr UINT kTrayCallbackMessage = WM_APP + 1;
 constexpr UINT kMenuOpen = 1;
 constexpr UINT kMenuQuit = 2;
 
-// Asks Windows to start TyLog again after a crash, so sync and the workers do
+// Asks Windows to start Anthorum again after a crash, so sync and the workers do
 // not stay off unnoticed. Windows does it only when the app ran for a minute,
 // so a crash at start cannot loop. A quit, a forced stop, a hang, an update or
 // a reboot does not restart it.

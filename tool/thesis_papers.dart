@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:tylog/bibliography.dart';
-import 'package:tylog/thesis/paper_pages.dart';
+import 'package:anthorum/bibliography.dart';
+import 'package:anthorum/thesis/paper_pages.dart';
 
 Future<void> main(List<String> args) async {
   final options = _arguments(args);

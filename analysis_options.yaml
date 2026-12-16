@@ -14,7 +14,7 @@ analyzer:
     - build/**
     # Standalone benchmark challenges reference code their candidate must create.
     - tool/championship/model_bench/tasks/**/hidden/**
-    - packages/tylog_core/test/**
+    - packages/anthorum_core/test/**
     - packages/typst_flutter/.native-build*/**
     - packages/typst_flutter/rust/target/**
     - android/**

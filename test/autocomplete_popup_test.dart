@@ -2,18 +2,18 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'dart:io';
-import 'package:tylog/calendar_feeds.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/workspace_controller.dart';
-import 'package:tylog/task_scheduler.dart';
+import 'package:anthorum/calendar_feeds.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum/task_scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/editor_autocomplete.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/editor_autocomplete.dart';
 import 'support/temp_dir.dart';
 
 void main() {
   testWidgets('/task palette entry keeps /todo as an alias', (tester) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -23,7 +23,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -49,7 +49,7 @@ void main() {
   testWidgets('Add to note stays first and visible when the dock scrolls', (
     tester,
   ) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -59,7 +59,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -80,7 +80,7 @@ void main() {
   ) async {
     final first = Completer<List<MentionSuggestion>>();
     final second = Completer<List<MentionSuggestion>>();
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -90,7 +90,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             onInsert: () async {},
             onMentionQuery: (query, _) =>
@@ -118,7 +118,7 @@ void main() {
     '@fixit is debounced and IME notifications do not restart the lookup',
     (tester) async {
       final calls = <String>[];
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '',
         onSourceChanged: (_) {},
         onError: (e) => fail('$e'),
@@ -128,7 +128,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
               onMentionQuery: (query, _) async {
@@ -164,7 +164,7 @@ void main() {
     'mention rows, popup bounds and keyboard selection survive a narrower query',
     (tester) async {
       final pending = Completer<List<MentionSuggestion>>();
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '',
         onSourceChanged: (_) {},
         onError: (e) => fail('$e'),
@@ -174,7 +174,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
               onMentionQuery: (query, _) async => query == 'f'
@@ -233,7 +233,7 @@ void main() {
     'failed or stalled query releases loading and a later query still works',
     (tester) async {
       final stalled = Completer<List<MentionSuggestion>>();
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: '',
         onSourceChanged: (_) {},
         onError: (e) => fail('$e'),
@@ -243,7 +243,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TyLogRichEditor(
+            body: AnthorumRichEditor(
               controller: controller,
               onInsert: () async {},
               onMentionQuery: (query, _) {
@@ -284,7 +284,7 @@ void main() {
     tester.view.physicalSize = const Size(400, 360);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -294,7 +294,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             onInsert: () async {},
             onMentionQuery: (_, _) async => const [
@@ -341,7 +341,7 @@ void main() {
   testWidgets('rendered popup stays clear of a multiline query caret', (
     tester,
   ) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -351,7 +351,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             onInsert: () async {},
             onMentionQuery: (_, _) async => const [
@@ -392,7 +392,7 @@ void main() {
   testWidgets('selecting a future class twice creates one note and links it', (
     tester,
   ) async {
-    final root = Directory.systemTemp.createTempSync('tylog_future_mention_');
+    final root = Directory.systemTemp.createTempSync('anthorum_future_mention_');
     addTearDown(() => deleteTempDir(root));
     final vault = Vault(root);
     final workspace = WorkspaceController(taskScheduler: TaskScheduler());
@@ -409,7 +409,7 @@ void main() {
       'rooms': '020',
     });
     workspace.feedEvents = [event];
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -420,7 +420,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             onInsert: () async {},
             onMentionQuery: (query, _) async => [

@@ -7,12 +7,12 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/revision_publisher.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/pdf/pdf_extraction.dart';
-import 'package:tylog/pdf/pdf_reader_store.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum/database/revision_publisher.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/pdf/pdf_extraction.dart';
+import 'package:anthorum/pdf/pdf_reader_store.dart';
+import 'package:anthorum/vault.dart';
 import '../support/temp_dir.dart';
 
 final _env = Platform.environment;
@@ -26,7 +26,7 @@ void main() {
   test(
     'annotation revisions converge through the real account',
     () async {
-      final folder = 'TyLogP19Scratch-${DateTime.now().millisecondsSinceEpoch}';
+      final folder = 'AnthorumP19Scratch-${DateTime.now().millisecondsSinceEpoch}';
       final config = NextcloudConfig(
         serverUrl: _env['NC_URL']!,
         username: _env['NC_USER']!,
@@ -35,12 +35,12 @@ void main() {
       );
       addTearDown(() => _deleteRemote(config, folder));
 
-      Future<(Vault, TyLogDatabase, PdfExtraction)> device() async {
-        final dir = await Directory.systemTemp.createTemp('tylog_p19_');
+      Future<(Vault, AnthorumDatabase, PdfExtraction)> device() async {
+        final dir = await Directory.systemTemp.createTemp('anthorum_p19_');
         addTearDown(() => deleteTempDir(dir));
         final vault = Vault(dir);
         await vault.ensureCreated();
-        final db = TyLogDatabase(NativeDatabase.memory());
+        final db = AnthorumDatabase(NativeDatabase.memory());
         addTearDown(db.close);
         final pdf = await persistPdfReaderExtraction(
           database: db,
@@ -55,7 +55,7 @@ void main() {
       // receive every envelope, acknowledge.
       Future<List<RevisionReceiveResult>> syncPass(
         Vault vault,
-        TyLogDatabase db,
+        AnthorumDatabase db,
       ) async {
         final publisher = RevisionPublisher(db);
         final ids = await publisher.materialize(
@@ -83,7 +83,7 @@ void main() {
         return received;
       }
 
-      Future<Set<String>> quotes(TyLogDatabase db, PdfExtraction pdf) => db
+      Future<Set<String>> quotes(AnthorumDatabase db, PdfExtraction pdf) => db
           .annotationsFor(pdf.sourceVersionId)
           .then((rows) => {for (final row in rows) row.quote});
 

@@ -52,7 +52,7 @@ fi
 
 while IFS= read -r library; do
   [ -n "$library" ] || continue
-  if strings -a "$library" | grep -q 'TYLOG_P2P_HARNESS_BUILD_MARKER'; then
+  if strings -a "$library" | grep -q 'ANTHORUM_P2P_HARNESS_BUILD_MARKER'; then
     echo "FAIL: P2P harness feature found in shipped library: $library" >&2
     status=1
   fi

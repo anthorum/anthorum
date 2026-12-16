@@ -163,7 +163,7 @@ Highlights, comments, tags and entity links made on any note, chapter or shared 
 #metadata("{\"schema\":1,\"id\":\"a-20261215-k3x9q2\",\"target\":\"chapter-01\",\"kind\":\"comment\",\"quote\":\"…\",\"prefix\":\"…\",\"suffix\":\"…\",\"comment\":\"…\"}") <tylog-annotation>
 ```
 
-followed by a readable line (the quote, the tag or link, the comment). JSON fields: `id`, `target` (note or project-file id), `kind` (`highlight`, `comment`, `tag`, `entity`), `quote`, `prefix`/`suffix` (up to 32 characters, used to find the span again; the best-matching occurrence wins, a tie is left unanchored), optional `comment`, `color`, `tag`, `entity` (note id), `author`, `created`, `resolved`. Code: `packages/tylog_core/lib/src/annotations.dart`. Reviews installed from a review package live under `notes/reviews/from-<reviewer>-<share>/` (see docs/sharing.md, Review back).
+followed by a readable line (the quote, the tag or link, the comment). JSON fields: `id`, `target` (note or project-file id), `kind` (`highlight`, `comment`, `tag`, `entity`), `quote`, `prefix`/`suffix` (up to 32 characters, used to find the span again; the best-matching occurrence wins, a tie is left unanchored), optional `comment`, `color`, `tag`, `entity` (note id), `author`, `created`, `resolved`. Code: `packages/anthorum_core/lib/src/annotations.dart`. Reviews installed from a review package live under `notes/reviews/from-<reviewer>-<share>/` (see docs/sharing.md, Review back).
 
 ### Generated Related block
 
@@ -401,7 +401,7 @@ folder), optional `description`, `style`, `bibliography`. New document copies
 the folder (without `template.json`) to `projects/<slug>/` and adds a
 Document entry. An extension pack ships its templates the same way, as
 `templates/<pack id>/`, installed and removed with the pack. Code:
-`packages/tylog_core/lib/src/document_templates.dart`.
+`packages/anthorum_core/lib/src/document_templates.dart`.
 
 A Final build checks citations: every `@key` or `#cite(<key>)` in the
 project's `.typ` files (labels the files define, comments and raw text left
@@ -413,7 +413,7 @@ file's `#include` lines in order, then `.typ` files under a `chapters` folder
 it does not include; words leave out code lines, comments, raw blocks, labels
 and references (`typstWordCount`); the Inbox is every line of a daily page
 with `#tylog.tag("<slug of the name>")` or `#tylog.tag("<root folder>")`.
-Code: `packages/tylog_core/lib/src/document_status.dart`.
+Code: `packages/anthorum_core/lib/src/document_status.dart`.
 
 Inside a root, a `.typ` file with an Anthorum header is a normal note (paper pages
 are). A `.typ` file without a header is a project file: indexed with an id from

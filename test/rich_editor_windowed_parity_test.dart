@@ -1,4 +1,4 @@
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 import 'rich_editor_test.dart' as base;
 

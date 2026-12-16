@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 /// Editing+parsing systemic audit harness (synthetic edits are a required regression gate).
 /// Run: `flutter test test/roundtrip_audit_test.dart --tags audit -r expanded`.
@@ -23,15 +23,15 @@ String _firstDiff(String a, String b) {
       'got="${_esc(b.substring((i - 8).clamp(0, i), (i + 8).clamp(0, b.length)))}"';
 }
 
-/// Block start offsets in visibleText, mirroring TyLogDocument._ranges
+/// Block start offsets in visibleText, mirroring AnthorumDocument._ranges
 /// (blocks spaced by exactly two newlines).
-List<({int start, int end, TyLogBlockStyle style})> _ranges(TyLogDocument d) {
-  final out = <({int start, int end, TyLogBlockStyle style})>[];
+List<({int start, int end, AnthorumBlockStyle style})> _ranges(AnthorumDocument d) {
+  final out = <({int start, int end, AnthorumBlockStyle style})>[];
   var cursor = 0;
   for (final b in d.blocks) {
     final end = cursor + b.visibleText.length;
     out.add((start: cursor, end: end, style: b.style));
-    // Mirrors TyLogDocument.gapAfter: consecutive semantic blocks (a run of
+    // Mirrors AnthorumDocument.gapAfter: consecutive semantic blocks (a run of
     // tasks, say) are one newline apart, not two.
     final separator = b.separator;
     cursor =
@@ -80,8 +80,8 @@ void main() {
 
   void checkIdentity(String label, String source) {
     try {
-      final d = TyLogDocument.parse(source);
-      final round = TyLogDocument.parse(
+      final d = AnthorumDocument.parse(source);
+      final round = AnthorumDocument.parse(
         d.toSource(validate: false),
       ).visibleText;
       if (round != d.visibleText) {
@@ -96,7 +96,7 @@ void main() {
   // START, type-x at block END, type-x at block START-of-text.
   void checkEdits(String label, String source) {
     final errors = <Object>[];
-    TyLogEditingController make() => TyLogEditingController(
+    AnthorumEditingController make() => AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: errors.add,
@@ -182,7 +182,7 @@ void main() {
   // reaches the serializer. This is the one probe that does — and it is the
   // regression that was silently rewriting `  - b` to `- - b` on every save.
   test('a nested list keeps its indentation and marker kinds', () {
-    final document = TyLogDocument.parse('- a\n  - b\n    + c\n  1. d');
+    final document = AnthorumDocument.parse('- a\n  - b\n    + c\n  1. d');
     // Indentation survives, and an ordered marker stays ordered instead of
     // being flattened to a bullet by the block's first-line style.
     expect(document.visibleText, '• a\n  • b\n    1. c\n  2. d');
@@ -195,7 +195,7 @@ void main() {
   // marker line followed by bare continuation lines. Those must not sprout
   // bullets they never had — 6152 such lines across 457 imported notes.
   test('a continuation line is not turned into a list item', () {
-    final document = TyLogDocument.parse(
+    final document = AnthorumDocument.parse(
       '- item one\ncontinued here\n- item two',
     );
     expect(document.visibleText, '• item one\ncontinued here\n• item two');
@@ -210,7 +210,7 @@ void main() {
     // `-` on its own is a marker with nothing after it. It used to fall out of
     // the marker group (which required a trailing space) and render as the
     // literal text "-" behind a bullet: "• -".
-    expect(TyLogDocument.parse('- a\n-').visibleText, '• a\n• ');
+    expect(AnthorumDocument.parse('- a\n-').visibleText, '• a\n• ');
   });
 
   test('AUDIT: serialize/parse identity + edit safety', () {

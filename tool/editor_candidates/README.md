@@ -15,8 +15,8 @@ the driver JSON there (including failed runs). It pins Super Editor
 `0.3.0-dev.52` or Flutter Quill `11.5.1`; transitive dependencies are resolved by
 pub and recorded in the generated lockfile. Sources have `.template` extensions
 because they belong to that isolated package, not TyLog's analyzer context.
-The generated application ID is `org.tylog.probe.tylogEditorProbe` on macOS and
-`org.tylog.probe.tylog_editor_probe` on Android; neither accesses the production
+The generated application ID is `org.anthorum.probe.anthorumEditorProbe` on macOS and
+`org.anthorum.probe.anthorum_editor_probe` on Android; neither accesses the production
 vault. Android runs are optional and unmeasured.
 
 The default diagnostic uses 900 rows with a bold first phrase, appends a

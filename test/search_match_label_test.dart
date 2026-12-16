@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/search_match_label.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum/search_match_label.dart';
+import 'package:anthorum_core/search_index.dart';
 
 void main() {
   PkmsSearchResult result({

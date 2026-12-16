@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart' show TextSelection;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
-TyLogEditingController _controller(String source, List<Object> errors) =>
-    TyLogEditingController(
+AnthorumEditingController _controller(String source, List<Object> errors) =>
+    AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: errors.add,
@@ -25,7 +25,7 @@ void main() {
     // The editor also leaves an empty paragraph after a block to type in.
     expect(source, startsWith('Above\n\n#pagebreak()\n\n'));
     expect(source, endsWith('Below'));
-    expect(TyLogDocument.parse(source).toSource(), source);
+    expect(AnthorumDocument.parse(source).toSource(), source);
   });
 
   test('an inline snippet stays inside the paragraph', () {
@@ -43,7 +43,7 @@ void main() {
     expect(errors, isEmpty);
     final source = c.document.toSource();
     expect(source, 'Text#footnote[Note]');
-    expect(TyLogDocument.parse(source).toSource(), source);
+    expect(AnthorumDocument.parse(source).toSource(), source);
   });
 
   test('Blocks is listed in the Insert menu', () {

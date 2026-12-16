@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart' show isOpenLoan;
+import 'package:anthorum_core/anthorum_core.dart' show isOpenLoan;
 import '../models.dart';
 import 'task_chip_strip.dart';
 import 'task_fields.dart';
@@ -137,13 +137,34 @@ class _TaskRowState extends State<TaskRow> {
         : null,
   );
 
+  // Only fields with a value show (persona night N-012: empty flag, clock
+  // and repeat icons took a row under every task). The strip's one "more"
+  // chip sets the others.
   Widget _strip() => Builder(
     builder: (context) => TaskChipStrip(
       task: task,
-      showEmpty: onSetField != null && !widget.compact,
-      onCommand: (field) {
+      showFieldsMenu: onSetField != null && !widget.compact,
+      onCommand: (field) async {
         final box = context.findRenderObject()! as RenderBox;
-        _field(context, field, box.localToGlobal(Offset.zero) & box.size);
+        final anchor = box.localToGlobal(Offset.zero) & box.size;
+        if (field != 'fields') return _field(context, field, anchor);
+        final overlay =
+            Overlay.of(context).context.findRenderObject()! as RenderBox;
+        final picked = await showMenu<String>(
+          context: context,
+          position: RelativeRect.fromRect(anchor, Offset.zero & overlay.size),
+          items: [
+            if (task.due == null)
+              const PopupMenuItem(value: 'due', child: Text('Due date')),
+            if (task.scheduled == null)
+              const PopupMenuItem(value: 'scheduled', child: Text('Scheduled')),
+            if (task.priority == 'normal')
+              const PopupMenuItem(value: 'priority', child: Text('Priority')),
+            if (task.recurrence == null)
+              const PopupMenuItem(value: 'repeat', child: Text('Repeat')),
+          ],
+        );
+        if (picked != null && context.mounted) _field(context, picked, anchor);
       },
     ),
   );

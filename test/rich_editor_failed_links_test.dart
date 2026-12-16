@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/processing_jobs.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/widgets/failed_article_row.dart';
+import 'package:anthorum/processing_jobs.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/failed_article_row.dart';
 
 import 'support/temp_dir.dart';
 
@@ -46,7 +46,7 @@ void main() {
     final jobs = ProcessingJobs();
     addTearDown(jobs.dispose);
     await jobs.refresh(vault.storage);
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -56,7 +56,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             onInsert: () async {},
             processingJobs: jobs,

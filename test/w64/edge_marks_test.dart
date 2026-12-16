@@ -3,7 +3,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/edge_marks.dart';
+import 'package:anthorum/widgets/edge_marks.dart';
 
 void expectPointsNear(List<Offset> actual, List<Offset> expected) {
   expect(actual, hasLength(expected.length));

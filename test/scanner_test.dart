@@ -1,16 +1,16 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
   test(
     'v5 scanner extracts Typst metadata, backlinks, dates, files, and tasks',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_scanner_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_scanner_');
       addTearDown(() => deleteTempDir(dir));
       await Directory('${dir.path}/notes').create(recursive: true);
       await File('${dir.path}/notes/A.typ').writeAsString(
@@ -70,7 +70,7 @@ void main() {
   });
 
   test('broken Typst body does not block backlinks', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_broken_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_broken_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/notes').create(recursive: true);
     await File('${dir.path}/notes/A.typ').writeAsString(
@@ -88,7 +88,7 @@ void main() {
   });
 
   test('legacy source:: URLs are not registered as note links', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_srclink_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_srclink_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/articles').create(recursive: true);
     await File('${dir.path}/articles/Auto.typ').writeAsString(
@@ -123,7 +123,7 @@ source:: [[real-id]]
   test(
     'cached URL outgoing links do not produce broken-link problems',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_srccache_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_srccache_');
       addTearDown(() => deleteTempDir(dir));
       await Directory('${dir.path}/articles').create(recursive: true);
       await File('${dir.path}/articles/A.typ').writeAsString(
@@ -151,7 +151,7 @@ source:: [[real-id]]
   );
 
   test('escaped source:: wiki links resolve or stay silent', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_escsrc_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_escsrc_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/articles').create(recursive: true);
     // The importer escapes Typst markup, so a Logseq `source:: [[habr.com]]`
@@ -187,7 +187,7 @@ source:: \\[\\[3dnews.ru\\]\\]
   });
 
   test('cached escaped-garbage link targets stay silent too', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_escache_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_escache_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/articles').create(recursive: true);
     await File('${dir.path}/articles/A.typ').writeAsString(
@@ -232,7 +232,7 @@ More prose that Typst now reads as raw text.
   });
 
   test('stranded SAF write temps are recovered into missing notes', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_stranded_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_stranded_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/articles').create(recursive: true);
     const content =
@@ -422,7 +422,7 @@ Text "#tylog.tag(\"ignored\")"
   });
 
   test('forced rebuild can be cancelled without a partial index', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_cancel_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_cancel_');
     addTearDown(() => deleteTempDir(dir));
     await Directory('${dir.path}/notes').create(recursive: true);
     await File(

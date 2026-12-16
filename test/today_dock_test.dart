@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart' show kMotionDock;
-import 'package:tylog/widgets/today_dock.dart';
+import 'package:anthorum/widgets/constants.dart' show kMotionDock;
+import 'package:anthorum/widgets/today_dock.dart';
 
 void main() {
   const sections = <TodaySection, String>{

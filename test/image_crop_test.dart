@@ -6,11 +6,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/image_crop.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/tylog_assets.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/image_crop.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/anthorum_assets.dart';
+import 'package:anthorum_core/storage.dart';
 import 'support/temp_dir.dart';
 
 Future<Uint8List> _png({int width = 120, int height = 60}) async {
@@ -29,13 +29,13 @@ Future<Uint8List> _png({int width = 120, int height = 60}) async {
   return data!.buffer.asUint8List();
 }
 
-TyLogEditingController _controller(
+AnthorumEditingController _controller(
   String source, {
   Future<Uint8List?> Function(String)? read,
   Future<String> Function(String, Uint8List)? write,
   ValueChanged<Object>? onError,
 }) {
-  final controller = TyLogEditingController(
+  final controller = AnthorumEditingController(
     source: source,
     onSourceChanged: (_) {},
     onProtectedTap: (_) {},
@@ -69,12 +69,12 @@ Future<String> Function(String, Uint8List) _trackCropWrites(
 
 Future<void> _editor(
   WidgetTester tester,
-  TyLogEditingController controller,
+  AnthorumEditingController controller,
 ) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+        body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
       ),
     ),
   );
@@ -320,7 +320,7 @@ void main() {
             form.replaceAll(path, next),
           );
           expect(controller.document.toSource(), expected);
-          expect(TyLogDocument.parse(expected).toSource(), expected);
+          expect(AnthorumDocument.parse(expected).toSource(), expected);
           expect(controller.value.composing, TextRange.empty);
           controller.undo();
           expect(controller.document.toSource(), source);
@@ -360,10 +360,10 @@ void main() {
   test(
     'cropped PNG asset is reused and rewritten source compiles with real Typst',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_crop_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_crop_');
       addTearDown(() => deleteTempDir(dir));
       final storage = LocalVaultStorage(dir);
-      final assets = await TylogAssets.load();
+      final assets = await AnthorumAssets.load();
       for (final entry in assets.managedVaultFiles.entries) {
         await storage.writeBytes(entry.key, entry.value);
       }
@@ -407,7 +407,7 @@ void main() {
   test(
     'crop chain saves beside original and rejects a content-prefix collision',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_crop_chain_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_crop_chain_');
       addTearDown(() => deleteTempDir(dir));
       final storage = LocalVaultStorage(dir);
       final original = await _png();
@@ -445,7 +445,7 @@ void main() {
       'toolbar crop $action keeps original safe and undo restores source',
       (tester) async {
         final dir = await tester.runAsync(
-          () => Directory.systemTemp.createTemp('tylog_crop_widget_'),
+          () => Directory.systemTemp.createTemp('anthorum_crop_widget_'),
         );
         final storage = LocalVaultStorage(dir!);
         final original = (await tester.runAsync(_png))!;

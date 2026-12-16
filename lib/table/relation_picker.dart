@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'record_peek.dart' show PickRelation;
 import '../widgets/constants.dart';

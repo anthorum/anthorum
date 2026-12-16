@@ -5,7 +5,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 /// Metadata parsing/scanner audit harness (report-only; skips without opt-in vault).
 /// Runs the real `typst` metadata query over the vault via the CLI inspector
@@ -78,7 +78,7 @@ void main() {
             )
             .timeout(const Duration(seconds: 30));
         sw.stop();
-        final meta = decodeTylogMetadataRecords(records);
+        final meta = decodeAnthorumMetadataRecords(records);
         if (meta.note != null) {
           query++;
           final props = meta.note!['properties'];

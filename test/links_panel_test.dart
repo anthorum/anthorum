@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/widgets/links_panel.dart';
-import 'package:tylog_core/tylog_core.dart' show LinkStatus;
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/widgets/links_panel.dart';
+import 'package:anthorum_core/anthorum_core.dart' show LinkStatus;
 
 const _links = ['Berta', 'Carl', 'Dora', 'Emil'];
 const _statuses = {

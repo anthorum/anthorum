@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 void main() {
   testWidgets('a Typst comment line is drawn small and faint, text intact', (
     tester,
   ) async {
-    final c = TyLogEditingController(
+    final c = AnthorumEditingController(
       source: 'text\n\n// tylog:auto-entities\n== Mentions\n',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),

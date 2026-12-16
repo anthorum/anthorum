@@ -4,7 +4,7 @@ import 'app_icons.dart';
 import 'ds/app_sheet.dart';
 
 /// What a new vault is for (CX.6): one tap picks which extensions start on
-/// (`vaultPurposes` in tylog_core). Closing the sheet keeps Journal only;
+/// (`vaultPurposes` in anthorum_core). Closing the sheet keeps Journal only;
 /// Settings > Extensions changes it later.
 class VaultPurposeSheet extends StatelessWidget {
   const VaultPurposeSheet({super.key});

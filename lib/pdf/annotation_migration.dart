@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum_core/scanner.dart';
 
 Passage passageFromAnnotation(
   AnnotationData annotation,

@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:tylog/ai/ai_settings.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/ai/ai_settings.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import '../support/temp_dir.dart';
 
 class _FailingReadStorage extends LocalVaultStorage {
@@ -25,7 +25,7 @@ void main() {
     'writeAiSettings does not overwrite the file when reading it fails',
     () async {
       FlutterSecureStorage.setMockInitialValues({});
-      final dir = await Directory.systemTemp.createTemp('tylog_ai_write_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_ai_write_');
       addTearDown(() => deleteTempDir(dir));
       final storage = _FailingReadStorage(dir);
 

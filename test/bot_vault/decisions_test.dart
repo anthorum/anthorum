@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/bot_vault/decisions.dart';
+import 'package:anthorum/bot_vault/decisions.dart';
 
 void main() {
   late Directory root;

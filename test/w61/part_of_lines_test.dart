@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/metadata_lines.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/metadata_lines.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../w48/typst_compile.dart';
 

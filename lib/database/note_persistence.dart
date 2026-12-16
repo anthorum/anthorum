@@ -2,15 +2,15 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
-import 'package:tylog_core/scanner.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/storage.dart';
 
-import 'tylog_database.dart';
+import 'anthorum_database.dart';
 
 // Publication grouping is device-local metadata; received revisions have no
 // mapping. Keep it durable so an offline outbox still coalesces after restart.
 Future<List<RevisionData>> noteRevisionEnvelope(
-  TyLogDatabase database,
+  AnthorumDatabase database,
   RevisionData revision,
 ) async {
   final mapping =
@@ -33,7 +33,7 @@ Future<List<RevisionData>> noteRevisionEnvelope(
 typedef NotePersistenceResult = ({NodeData node, RevisionData revision});
 
 Future<String?> persistedNoteSourceForPath(
-  TyLogDatabase database,
+  AnthorumDatabase database,
   String path,
 ) async {
   validateVaultPath(path);
@@ -59,7 +59,7 @@ Future<String?> persistedNoteSourceForPath(
 /// keep its identity when its header changed. Only unpublished local heads may
 /// coalesce; published revisions and their parent chains stay immutable.
 Future<NotePersistenceResult> persistNoteSource({
-  required TyLogDatabase database,
+  required AnthorumDatabase database,
   required String path,
   required String source,
   int? updatedAtMs,

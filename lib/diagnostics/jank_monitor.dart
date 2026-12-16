@@ -10,19 +10,19 @@ bool _started = false;
 
 void startJankMonitor({bool force = false}) {
   if (_started ||
-      !(kProfileMode || force || const bool.fromEnvironment('TYLOG_JANK'))) {
+      !(kProfileMode || force || const bool.fromEnvironment('ANTHORUM_JANK'))) {
     return;
   }
   _started = true;
   final sinceStart = Stopwatch()..start();
   final sinceTick = Stopwatch()..start();
-  jankSink('TYLOG_JANK start');
+  jankSink('ANTHORUM_JANK start');
 
   SchedulerBinding.instance.addTimingsCallback((timings) {
     for (final timing in timings) {
       if (timing.totalSpan > const Duration(milliseconds: 100)) {
         jankSink(
-          'TYLOG_JANK frame build=${timing.buildDuration.inMilliseconds}ms '
+          'ANTHORUM_JANK frame build=${timing.buildDuration.inMilliseconds}ms '
           'raster=${timing.rasterDuration.inMilliseconds}ms '
           'total=${timing.totalSpan.inMilliseconds}ms '
           't=${sinceStart.elapsedMilliseconds}ms',
@@ -36,7 +36,7 @@ void startJankMonitor({bool force = false}) {
     sinceTick.reset();
     if (elapsed > const Duration(milliseconds: 250)) {
       jankSink(
-        'TYLOG_JANK stall isolate=${elapsed.inMilliseconds}ms '
+        'ANTHORUM_JANK stall isolate=${elapsed.inMilliseconds}ms '
         't=${sinceStart.elapsedMilliseconds}ms',
       );
     }

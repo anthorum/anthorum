@@ -1,5 +1,5 @@
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/values.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/values.dart';
 
 /// The daily-note reading-log line for [safeTitle] (already Typst-escaped).
 /// [rating] null = finished, a number string '1'..'5' = stars, anything else

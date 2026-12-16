@@ -34,9 +34,9 @@ DateTime? nextTaskReminder(TaskRef task, DateTime now) {
 /// Checks each task's non-empty `recurrence` field for a valid RRULE.
 ///
 /// This mirrors the `PkmsProblem` construction pattern used by
-/// `validatePkmsStorage` in `tylog_core`, but lives in the app layer: the
+/// `validatePkmsStorage` in `anthorum_core`, but lives in the app layer: the
 /// `rrule` package that can parse/validate recurrence strings is an app
-/// dependency only, and `tylog_core` must not gain a new dependency just for
+/// dependency only, and `anthorum_core` must not gain a new dependency just for
 /// this check.
 List<PkmsProblem> validateTaskRecurrences(Iterable<TaskRef> tasks) {
   final problems = <PkmsProblem>[];

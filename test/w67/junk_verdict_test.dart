@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/reading_mode.dart';
+import 'package:anthorum/widgets/reading_mode.dart';
 
 void main() {
   testWidgets('the rating sheet offers Junk and still returns shit', (

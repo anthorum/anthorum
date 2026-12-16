@@ -1,1 +1,1 @@
-export 'package:tylog_core/models.dart';
+export 'package:anthorum_core/models.dart';

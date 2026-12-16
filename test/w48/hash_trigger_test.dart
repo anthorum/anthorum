@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/editor_autocomplete.dart';
+import 'package:anthorum/editor_autocomplete.dart';
 
 void main() {
   group('detectTrigger tag triggers', () {

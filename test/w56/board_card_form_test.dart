@@ -1,10 +1,10 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/database_board.dart';
-import 'package:tylog/widgets/ds/property_pill.dart';
-import 'package:tylog/widgets/ds/record_card.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/database_board.dart';
+import 'package:anthorum/widgets/ds/property_pill.dart';
+import 'package:anthorum/widgets/ds/record_card.dart';
+import 'package:anthorum_core/table.dart';
 
 const _name = TableColumn('Name', ColumnType.text);
 const _role = TableColumn(

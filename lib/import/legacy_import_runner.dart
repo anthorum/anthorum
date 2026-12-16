@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/import/legacy_import_plan.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/import/legacy_import_plan.dart';
+import 'package:anthorum_core/storage.dart';
 
 typedef LegacyNodeConverter =
     Future<({NodeData node, RevisionData revision, String targetPath})?>
@@ -26,7 +26,7 @@ class LegacyImportRunner {
     this.shouldCancel,
   });
 
-  final TyLogDatabase database;
+  final AnthorumDatabase database;
   final VaultStorage storage;
   final LegacyImportManifest manifest;
   final LegacyNodeConverter converter;

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/pdf/paper_link.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/scanner.dart' show Passage;
+import 'package:anthorum/pdf/paper_link.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/scanner.dart' show Passage;
 
 void main() {
   const pdfPath = 'projects/thesis/articles/a.pdf';

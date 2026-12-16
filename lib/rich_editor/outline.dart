@@ -11,7 +11,7 @@ class OutlineLine {
     required this.blockIndex,
   });
 
-  /// Offset of the line start in [TyLogDocument.visibleText].
+  /// Offset of the line start in [AnthorumDocument.visibleText].
   final int start;
 
   /// Offset just after the line text, excluding its newline.
@@ -32,11 +32,11 @@ class OutlineLine {
 String? _outlineKey;
 List<OutlineLine> _outlineLines = const [];
 
-List<OutlineLine> outlineOf(TyLogDocument document) {
+List<OutlineLine> outlineOf(AnthorumDocument document) {
   final visible = document.visibleText;
   final key = StringBuffer(visible);
   for (final block in document.blocks) {
-    if (block.style == TyLogBlockStyle.taskLine) {
+    if (block.style == AnthorumBlockStyle.taskLine) {
       key.write('\u0000${_leadingWhitespace(block.originalSource)}');
     }
   }
@@ -62,9 +62,9 @@ List<OutlineLine> outlineOf(TyLogDocument document) {
         : null;
     final style = blockIndex == null ? null : document.blocks[blockIndex].style;
     final text = visible.substring(start, end);
-    final depth = style == TyLogBlockStyle.bulletList
+    final depth = style == AnthorumBlockStyle.bulletList
         ? _leadingWhitespace(text) ~/ 2
-        : style == TyLogBlockStyle.taskLine
+        : style == AnthorumBlockStyle.taskLine
         ? _leadingWhitespace(document.blocks[blockIndex!].originalSource) ~/ 2
         : 0;
     lines.add(
@@ -134,7 +134,7 @@ Map<int, TextRange> subtreeRanges(List<OutlineLine> lines) {
 }
 
 List<TextRange> hiddenRanges(
-  TyLogDocument document,
+  AnthorumDocument document,
   Set<int> foldedParentLineStarts,
 ) {
   final subtrees = subtreeRanges(outlineOf(document));

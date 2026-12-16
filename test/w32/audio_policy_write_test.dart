@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/audio/processing_policy.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/audio/processing_policy.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import '../support/temp_dir.dart';
 
 class _FailingReadStorage extends LocalVaultStorage {
@@ -24,7 +24,7 @@ void main() {
     'writeAudioPolicy does not overwrite the file when reading it fails',
     () async {
       final dir = await Directory.systemTemp.createTemp(
-        'tylog_audio_policy_write_',
+        'anthorum_audio_policy_write_',
       );
       addTearDown(() => deleteTempDir(dir));
       final storage = _FailingReadStorage(dir);

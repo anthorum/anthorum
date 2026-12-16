@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/board_pdf.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/board_pdf.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
   const board = Board(

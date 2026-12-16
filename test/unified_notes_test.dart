@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/ds/app_tile.dart';
-import 'package:tylog/widgets/work_surface.dart';
-import 'package:tylog_core/models.dart';
+import 'package:anthorum/widgets/ds/app_tile.dart';
+import 'package:anthorum/widgets/work_surface.dart';
+import 'package:anthorum_core/models.dart';
 
 NoteRef _note(String id, String kind) => NoteRef(
   id: id,

@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/scanner.dart';
 
 /// Refuses one delete, to prove the sweep does not give up on the rest.
 class _RefusingStorage extends LocalVaultStorage {
@@ -22,7 +22,7 @@ void main() {
   late Directory root;
 
   setUp(() async {
-    root = await Directory.systemTemp.createTemp('tylog_sweep_');
+    root = await Directory.systemTemp.createTemp('anthorum_sweep_');
   });
   tearDown(() => root.delete(recursive: true));
 

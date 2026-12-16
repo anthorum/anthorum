@@ -1,7 +1,7 @@
 # Anthorum Module Pack (`.tylogpack`) v1
 
 A data-only zip. Nothing in a pack executes. Implementation:
-`packages/tylog_core/lib/src/module_pack.dart`; app flow: Settings -> Install module
+`packages/anthorum_core/lib/src/module_pack.dart`; app flow: Settings -> Install module
 (`lib/app_mobile/module_flow.dart`). Reference pack: [tylog-pack-pt-pt](https://github.com/berlogabob/tylog-pack-pt-pt) `tools/pack.py`.
 
 ## Layout
@@ -44,4 +44,4 @@ The install record retains `unit`; old records default to `"tasks"`.
   before decoding audio, falls back if missing/invalid, and never writes them.
 - Stable note/task ids; never reuse an id across packs.
 - Upgrade/uninstall only touch files still identical to what was installed.
-- Validate: `dart run packages/tylog_core/bin/tylog.dart pack-validate x.tylogpack`
+- Validate: `dart run packages/anthorum_core/bin/anthorum.dart pack-validate x.tylogpack`

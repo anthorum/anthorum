@@ -12,7 +12,7 @@ const ALPN: &[u8] = b"tylog/scratch/1";
 // accidentally as one of the normal prebuilt libraries.
 #[cfg(feature = "p2p-harness")]
 #[unsafe(no_mangle)]
-pub static TYLOG_P2P_HARNESS_BUILD_MARKER: &[u8] = b"TYLOG_P2P_HARNESS_BUILD_MARKER";
+pub static ANTHORUM_P2P_HARNESS_BUILD_MARKER: &[u8] = b"ANTHORUM_P2P_HARNESS_BUILD_MARKER";
 
 /// Serves only the supplied scratch text, once, for at most five minutes.
 #[cfg(feature = "p2p-harness")]

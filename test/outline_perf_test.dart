@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/widgets/fold_store.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/widgets/fold_store.dart';
 import 'support/temp_dir.dart';
 
 /// Typing rebuilds the editor's span on every keystroke, so outline work for
@@ -27,7 +27,7 @@ void main() {
         '  - #tylog.task(id: "t$i", text: "task $i", status: "todo", priority: "normal")',
       ],
     ].join('\n');
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -38,7 +38,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );

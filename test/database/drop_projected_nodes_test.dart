@@ -1,6 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 NodeData _node(String id) => NodeData(
   id: id,
@@ -14,7 +14,7 @@ NodeData _node(String id) => NodeData(
 
 void main() {
   test('cleanup keeps nodes that edges or import mappings still use', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await db.projectNodes([
       _node('dup-free'),

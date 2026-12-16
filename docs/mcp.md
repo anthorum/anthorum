@@ -10,7 +10,7 @@ The server requires a valid Anthorum vault (including
 `.tylog/settings.json`). From a checkout of this repository, launch it with:
 
 ```sh
-dart run /absolute/path/to/TypstSeq/packages/tylog_core/bin/tylog.dart \
+dart run /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart \
   mcp /absolute/path/to/vault
 ```
 
@@ -134,10 +134,10 @@ anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> --project-ti
 which saves an entry listing the commits made on `HEAD` since the session
 started (at most eight), their `Decision:` trailers and the pull request links
 the agent wrote. Lines that mention family words are left out. The hook finds
-the vault in `$TYLOG_VAULT_DIR`, `~/Nextcloud/TyLogVault`, a Nextcloud folder
+the vault in `$ANTHORUM_VAULT_DIR`, `~/Nextcloud/TyLogVault`, a Nextcloud folder
 in `~/Library/CloudStorage` or `~/Documents/TyLogVault`, and the CLI in
-`$TYLOG_BIN`, `tylog` on `PATH` or `~/.local/bin/tylog` (falling back to
-`dart run` on this checkout). `$TYLOG_PROJECT` sets the project note ID.
+`$ANTHORUM_BIN`, `anthorum` on `PATH` or `~/.local/bin/anthorum` (falling back to
+`dart run` on this checkout). `$ANTHORUM_PROJECT` sets the project note ID.
 The entry keeps the transcript path and the PR links as properties. When the
 agent did log the session, the hook adds the transcript path and any missing PR
 links to the notes its `save_conversation` calls wrote instead.
@@ -233,7 +233,7 @@ vault paths with absolute local paths:
 
 ```sh
 claude mcp add --transport stdio --scope user tylog -- \
-  dart run /absolute/path/to/TypstSeq/packages/tylog_core/bin/tylog.dart \
+  dart run /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart \
   mcp /absolute/path/to/vault
 ```
 
@@ -249,7 +249,7 @@ the first time Claude Code uses them.
       "command": "dart",
       "args": [
         "run",
-        "/absolute/path/to/TypstSeq/packages/tylog_core/bin/tylog.dart",
+        "/absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart",
         "mcp",
         "/absolute/path/to/vault"
       ]
@@ -272,7 +272,7 @@ mcp_servers:
     command: dart
     args:
       - run
-      - /absolute/path/to/TypstSeq/packages/tylog_core/bin/tylog.dart
+      - /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart
       - mcp
       - /absolute/path/to/vault
 ```

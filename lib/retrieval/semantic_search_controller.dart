@@ -5,7 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../database/tylog_database.dart';
+import '../database/anthorum_database.dart';
 import 'cosine_search.dart';
 import 'embedding_jobs.dart';
 import 'hybrid_search.dart';
@@ -57,7 +57,7 @@ class SemanticSearchController extends ChangeNotifier {
        _queryFactory = queryEmbedderFactory,
        _providedStore = modelStore;
 
-  final TyLogDatabase db;
+  final AnthorumDatabase db;
   final Directory modelRoot;
   final SemanticEmbedderFactory? _passageFactory;
   final SemanticEmbedderFactory? _queryFactory;

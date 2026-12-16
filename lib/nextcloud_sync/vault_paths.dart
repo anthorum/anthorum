@@ -56,7 +56,7 @@ bool isMachineRevisionPath(String path) =>
 bool isRegenerableCachePath(String path) =>
     path.startsWith('_system/index/') && path.endsWith('.json');
 
-// The leftover predicates and the sweep itself now live in tylog_core, beside
+// The leftover predicates and the sweep itself now live in anthorum_core, beside
 // the maintenance routine that runs them, so the CLI sweeps too. Notes kept
 // there: a `.tmp` that outlives its rename is dead weight nothing will ever
 // look at again (three were sitting in the live vault, the oldest three weeks

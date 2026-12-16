@@ -7,25 +7,25 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/graph.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/graph.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 // Opt-in, read-only backup rehearsal. Never calls app startup, sync or sharing.
 const _sampleCount = int.fromEnvironment('P22_SAMPLES', defaultValue: 100);
 
 // Android has no host env and adb cannot create app-owned dirs: with
 // P22_HANDSHAKE the app creates its external dir, prints P22_READY, and waits
-// for the host to push the vault as <dir>/TyLog plus a .done marker.
+// for the host to push the vault as <dir>/Anthorum plus a .done marker.
 const _handshake = bool.fromEnvironment('P22_HANDSHAKE');
 
 Future<String?> _resolveGraphRoot() async {
   if (!_handshake) {
-    final root = Platform.environment['TYLOG_PRIVATE_GRAPH_ROOT'];
+    final root = Platform.environment['ANTHORUM_PRIVATE_GRAPH_ROOT'];
     return root != null && Platform.environment.containsKey('FLUTTER_TEST')
         ? root
         : null;
@@ -48,7 +48,7 @@ void main() {
     (tester) async {
       final root = await _resolveGraphRoot();
       if (root == null) {
-        throw StateError('Set TYLOG_PRIVATE_GRAPH_ROOT and FLUTTER_TEST.');
+        throw StateError('Set ANTHORUM_PRIVATE_GRAPH_ROOT and FLUTTER_TEST.');
       }
       final storage = _ReadOnlyStorage(LocalVaultStorage(Directory(root)));
       final scan = Stopwatch()..start();
@@ -56,7 +56,7 @@ void main() {
       scan.stop();
       expect(index.notesByPath.length > 1, isTrue);
 
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       final closed = Completer<void>();
       await tester.pumpWidget(
         MaterialApp(
@@ -170,7 +170,7 @@ void main() {
       }
     },
     skip:
-        (Platform.environment['TYLOG_PRIVATE_GRAPH_ROOT'] ?? '').isEmpty &&
+        (Platform.environment['ANTHORUM_PRIVATE_GRAPH_ROOT'] ?? '').isEmpty &&
         !_handshake,
   );
 }

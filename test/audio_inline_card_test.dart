@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/widgets/audio_note_screen.dart';
-import 'package:tylog/widgets/audio_inline_card.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/widgets/audio_note_screen.dart';
+import 'package:anthorum/widgets/audio_inline_card.dart';
 
 void main() {
   testWidgets('sidecar peaks skip loading audio and codec backfill', (
@@ -37,20 +37,20 @@ void main() {
   });
 
   bars();
-  tearDown(() => TyLogEditingController.audioBuilder = null);
+  tearDown(() => AnthorumEditingController.audioBuilder = null);
 
   testWidgets('audio attachment renders through audioBuilder, with or without /', (
     tester,
   ) async {
     final seen = <String>[];
-    TyLogEditingController.audioBuilder = (path, label) {
+    AnthorumEditingController.audioBuilder = (path, label) {
       seen.add(path);
       return Text('CARD $label');
     };
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source:
                 '#tylog.attachment("/assets/audio/a.m4a", kind: "audio")[a.m4a]\n\n'
                 '#tylog.attachment("assets/audio/b.mp3", kind: "audio")[b.mp3]',
@@ -77,7 +77,7 @@ void bars() {
   });
 
   test('audio inserts as its own block, splitting the paragraph', () {
-    final c = TyLogEditingController(
+    final c = AnthorumEditingController(
       source: 'before after',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),

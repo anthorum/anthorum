@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'constants.dart';
 import 'app_icons.dart';
@@ -11,7 +11,7 @@ import 'dialogs.dart';
 import 'proposed_entities.dart';
 
 export 'proposed_entities.dart' show ProposedMention;
-export 'package:tylog_core/tylog_core.dart'
+export 'package:anthorum_core/anthorum_core.dart'
     show
         ProposedEntity,
         loadAllEnrichMentions,

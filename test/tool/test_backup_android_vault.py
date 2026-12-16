@@ -165,14 +165,14 @@ class TestLocalHashes(unittest.TestCase):
         """Compute hashes for local files."""
         with tempfile.TemporaryDirectory() as tmpdir:
             vault_path = Path(tmpdir) / "vault"
-            tylog_path = vault_path / "TyLog"
-            tylog_path.mkdir(parents=True)
+            anthorum_path = vault_path / "TyLog"
+            anthorum_path.mkdir(parents=True)
 
             # Create test files
-            file1 = tylog_path / "file1.db"
+            file1 = anthorum_path / "file1.db"
             file1.write_bytes(b"content1")
 
-            file2 = tylog_path / "file2.txt"
+            file2 = anthorum_path / "file2.txt"
             file2.write_bytes(b"content2")
 
             result = backup_android_vault.compute_local_hashes(vault_path, "/sdcard/TyLog")
@@ -189,10 +189,10 @@ class TestLocalHashes(unittest.TestCase):
         """Handle files with spaces in names."""
         with tempfile.TemporaryDirectory() as tmpdir:
             vault_path = Path(tmpdir) / "vault"
-            tylog_path = vault_path / "TyLog"
-            tylog_path.mkdir(parents=True)
+            anthorum_path = vault_path / "TyLog"
+            anthorum_path.mkdir(parents=True)
 
-            file_with_spaces = tylog_path / "my file.db"
+            file_with_spaces = anthorum_path / "my file.db"
             file_with_spaces.write_bytes(b"content")
 
             result = backup_android_vault.compute_local_hashes(vault_path, "/sdcard/TyLog")
@@ -203,10 +203,10 @@ class TestLocalHashes(unittest.TestCase):
         """Handle nested directory structures."""
         with tempfile.TemporaryDirectory() as tmpdir:
             vault_path = Path(tmpdir) / "vault"
-            tylog_path = vault_path / "TyLog" / "subdir"
-            tylog_path.mkdir(parents=True)
+            anthorum_path = vault_path / "TyLog" / "subdir"
+            anthorum_path.mkdir(parents=True)
 
-            file1 = tylog_path / "nested.db"
+            file1 = anthorum_path / "nested.db"
             file1.write_bytes(b"nested_content")
 
             result = backup_android_vault.compute_local_hashes(vault_path, "/sdcard/TyLog")
@@ -396,11 +396,11 @@ class TestEdgeCases(unittest.TestCase):
         """Truncated local file during backup should be detected."""
         with tempfile.TemporaryDirectory() as tmpdir:
             vault_path = Path(tmpdir) / "vault"
-            tylog_path = vault_path / "TyLog"
-            tylog_path.mkdir(parents=True)
+            anthorum_path = vault_path / "TyLog"
+            anthorum_path.mkdir(parents=True)
 
             # Create a truncated file
-            file1 = tylog_path / "file1.db"
+            file1 = anthorum_path / "file1.db"
             file1.write_bytes(b"partial")
 
             # Simulate before manifest with larger file

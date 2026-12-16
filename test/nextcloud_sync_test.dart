@@ -6,17 +6,17 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/revision_publisher.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/revision_publisher.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/nextcloud_sync/chunked_upload.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/vault_registry.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/nextcloud_sync/chunked_upload.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/vault_registry.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -145,7 +145,7 @@ void main() {
         await NextcloudSync(_config(server)).sync(vault);
         await vault.saveNote(path, source('zzprobe'));
         if (legacy) {
-          final db = TyLogDatabase(NativeDatabase.memory());
+          final db = AnthorumDatabase(NativeDatabase.memory());
           addTearDown(db.close);
           for (final (index, text) in ['z', 'zz', 'zzprobe'].indexed) {
             await persistNoteSource(
@@ -198,7 +198,7 @@ void main() {
       await NextcloudSync(_config(server)).sync(vault);
       await NextcloudSync(_config(server)).sync(vault);
 
-      final peer = TyLogDatabase(NativeDatabase.memory());
+      final peer = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(peer.close);
       for (final (index, text) in [source('- one\n- two'), peerText].indexed) {
         await persistNoteSource(
@@ -686,7 +686,7 @@ void main() {
   test(
     '20 autosaves materialize one revision and upload once per push',
     () async {
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       final remote = <String, _MutableRemoteFile>{};
       final uploads = <Map<String, Object?>>[];
@@ -971,7 +971,7 @@ void main() {
         ),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('tylog_lazy_daily_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_lazy_daily_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -1329,7 +1329,7 @@ void main() {
     'offline revision conflicts retain envelopes until a successful download',
     () async {
       final root = await Directory.systemTemp.createTemp(
-        'tylog_revision_evidence_',
+        'anthorum_revision_evidence_',
       );
       addTearDown(() => deleteTempDir(root));
       final vault = Vault(root);
@@ -1747,7 +1747,7 @@ void main() {
         omitPutEtag: omitPutEtag,
         onAfterPut: onAfterPut,
       );
-      final dir = await Directory.systemTemp.createTemp('tylog_seamless_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_seamless_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -2431,7 +2431,7 @@ void main() {
           '_system/workers/mac.json': _remoteText('{"heartbeat":1}'),
         };
         final server = await _mutableWebDavServer(remote);
-        final root = await Directory.systemTemp.createTemp('tylog_heartbeat_');
+        final root = await Directory.systemTemp.createTemp('anthorum_heartbeat_');
         addTearDown(() async {
           await server.close(force: true);
           await root.delete(recursive: true);
@@ -2674,7 +2674,7 @@ void main() {
   test('uploads skip the reindex, including content uploads', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_selfupload_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_selfupload_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -2868,7 +2868,7 @@ void main() {
   test(
     'setup inspection distinguishes local and remote vault states',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_preflight_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_preflight_');
       final remote = <String, _MutableRemoteFile>{};
       final server = await _mutableWebDavServer(remote);
       final missingServer = await _missingWebDavServer();
@@ -2927,10 +2927,10 @@ void main() {
         return (vault: vault, dir: dir, starter: starter);
       }
 
-      final empty = await freshVault('tylog_initial_empty_');
+      final empty = await freshVault('anthorum_initial_empty_');
       final emptyRemote = <String, _MutableRemoteFile>{};
       final emptyServer = await _mutableWebDavServer(emptyRemote);
-      final localOnly = await freshVault('tylog_initial_upload_');
+      final localOnly = await freshVault('anthorum_initial_upload_');
       await localOnly.vault.storage.writeText('notes/local.typ', 'local note');
       final uploadRemote = <String, _MutableRemoteFile>{
         '_system/tylog.typ': _remoteBytes(
@@ -2938,7 +2938,7 @@ void main() {
         ),
       };
       final uploadServer = await _mutableWebDavServer(uploadRemote);
-      final cloudOnly = await freshVault('tylog_initial_download_');
+      final cloudOnly = await freshVault('anthorum_initial_download_');
       final helper = await cloudOnly.vault.storage.readBytes(
         '_system/tylog.typ',
       );
@@ -2947,7 +2947,7 @@ void main() {
         'notes/cloud.typ': _remoteText('cloud note'),
       };
       final downloadServer = await _mutableWebDavServer(downloadRemote);
-      final both = await freshVault('tylog_initial_merge_');
+      final both = await freshVault('anthorum_initial_merge_');
       await both.vault.storage.writeText('notes/local.typ', 'local only');
       await both.vault.storage.writeText('notes/both.typ', 'local version');
       final mergeHelper = await both.vault.storage.readBytes(
@@ -3031,7 +3031,7 @@ void main() {
         ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_cadence_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_cadence_');
     final storage = _CheckpointCountingStorage(dir);
     final vault = Vault.withStorage(storage);
     addTearDown(() async {
@@ -3080,7 +3080,7 @@ void main() {
       // checkpoint/resume path is what gets exercised.
       NextcloudSync.connectionRetryDelays = const [];
       final changed = <String>[];
-      final dir = await Directory.systemTemp.createTemp('tylog_checkpoint_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_checkpoint_');
       final storage = _CheckpointCountingStorage(dir);
       final vault = Vault.withStorage(storage);
       addTearDown(() async {
@@ -3126,7 +3126,7 @@ void main() {
     // so nothing conflicts and the second sync is genuinely steady-state.
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_dirty_gate_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_dirty_gate_');
     final storage = _CheckpointCountingStorage(dir);
     final vault = Vault.withStorage(storage);
     addTearDown(() async {
@@ -3167,7 +3167,7 @@ void main() {
       };
       final metrics = _WebDavMetrics();
       final server = await _mutableWebDavServer(remote, metrics: metrics);
-      final dir = await Directory.systemTemp.createTemp('tylog_shortcut_noop_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_shortcut_noop_');
       final storage = _CheckpointCountingStorage(dir);
       final vault = Vault.withStorage(storage);
       addTearDown(() async {
@@ -3227,7 +3227,7 @@ void main() {
       final metrics = _WebDavMetrics();
       final server = await _mutableWebDavServer(remote, metrics: metrics);
       final dir = await Directory.systemTemp.createTemp(
-        'tylog_shortcut_remote_change_',
+        'anthorum_shortcut_remote_change_',
       );
       final vault = Vault(dir);
       addTearDown(() async {
@@ -3267,7 +3267,7 @@ void main() {
       final metrics = _WebDavMetrics();
       final server = await _mutableWebDavServer(remote, metrics: metrics);
       final dir = await Directory.systemTemp.createTemp(
-        'tylog_shortcut_local_change_',
+        'anthorum_shortcut_local_change_',
       );
       final vault = Vault(dir);
       addTearDown(() async {
@@ -3306,7 +3306,7 @@ void main() {
       };
       final metrics = _WebDavMetrics();
       final server = await _mutableWebDavServer(remote, metrics: metrics);
-      final dir = await Directory.systemTemp.createTemp('tylog_outside_write_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_outside_write_');
       final vault = Vault(dir);
       addTearDown(() async {
         await server.close(force: true);
@@ -3348,7 +3348,7 @@ void main() {
         '_system/reading/a7b7c8e38457f660.json': _remoteText(body),
       };
       final server = await _mutableWebDavServer(remote, gzipGets: true);
-      final dir = await Directory.systemTemp.createTemp('tylog_gzip_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_gzip_');
       final vault = Vault(dir);
       addTearDown(() async {
         await server.close(force: true);
@@ -3407,7 +3407,7 @@ void main() {
       remote,
       lockGetOnce: 'notes/locked.typ',
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_locked_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_locked_');
     final vault = Vault(dir);
     addTearDown(() async {
       await server.close(force: true);
@@ -3442,7 +3442,7 @@ void main() {
       lockGetOnce: 'notes/locked.typ',
       lockStatus: 502,
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_locked_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_locked_');
     final vault = Vault(dir);
     addTearDown(() async {
       await server.close(force: true);
@@ -3485,7 +3485,7 @@ void main() {
           return false;
         },
       );
-      final dir = await Directory.systemTemp.createTemp('tylog_windows_name_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_windows_name_');
       final vault = Vault(dir);
       addTearDown(() async {
         await server.close(force: true);
@@ -3520,7 +3520,7 @@ void main() {
       'notes/cloud.typ': _remoteText('cloud note'),
     };
     final server = await _mutableWebDavServer(remote, interruptMkcolOnce: true);
-    final dir = await Directory.systemTemp.createTemp('tylog_mkcol_abort_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_mkcol_abort_');
     final vault = Vault(dir);
     addTearDown(() async {
       await server.close(force: true);
@@ -3550,7 +3550,7 @@ void main() {
         interruptGetOnce: 'notes/3.typ',
         getCounts: gets,
       );
-      final dir = await Directory.systemTemp.createTemp('tylog_transient_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_transient_');
       final vault = Vault(dir);
       addTearDown(() async {
         await server.close(force: true);
@@ -3580,7 +3580,7 @@ void main() {
         serveArchive: true,
         metrics: metrics,
       );
-      final dir = await Directory.systemTemp.createTemp('tylog_resume_zip_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_resume_zip_');
       final vault = Vault(dir);
       addTearDown(() async {
         await server.close(force: true);
@@ -3612,7 +3612,7 @@ void main() {
 
   test('legacy state upgrades and a different remote resets cursors', () async {
     final server = await _webDavServer(remoteContent: 'remote note');
-    final dir = await Directory.systemTemp.createTemp('tylog_state_remote_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_state_remote_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -3647,7 +3647,7 @@ void main() {
       // it says which server its cursors describe. The pass now rewrites it, so
       // the ambiguity lasts one pass rather than until something else changes.
       final server = await _webDavServer(remoteContent: 'remote note');
-      final dir = await Directory.systemTemp.createTemp('tylog_legacy_bind_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_legacy_bind_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -3680,7 +3680,7 @@ void main() {
   test('article requests upload and worker status downloads', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_job_sync_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_job_sync_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -3764,7 +3764,7 @@ void main() {
   test('empty remote note is repaired from the local note', () async {
     final uploads = <Map<String, Object?>>[];
     final server = await _webDavServer(uploads: uploads);
-    final dir = await Directory.systemTemp.createTemp('tylog_empty_remote_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_empty_remote_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -3807,7 +3807,7 @@ void main() {
       remoteContent: 'same note',
       remoteModified: DateTime.utc(2025),
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_same_content_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_same_content_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -3862,7 +3862,7 @@ void main() {
           '</d:prop></d:propstat>'
           '</d:response></d:multistatus>',
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_exif_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_exif_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -3921,7 +3921,7 @@ void main() {
 
   test('legacy identical and empty conflict copies are cleaned', () async {
     final server = await _webDavServer(remoteContent: 'keep note');
-    final dir = await Directory.systemTemp.createTemp('tylog_old_conflicts_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_old_conflicts_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -3952,7 +3952,7 @@ void main() {
       remoteModified: DateTime.utc(2020),
       putStatus: HttpStatus.preconditionFailed,
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_precondition_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_precondition_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -3998,7 +3998,7 @@ void main() {
     'corrupt sync state preserves differing local and remote copies',
     () async {
       final server = await _webDavServer(remoteContent: 'remote note');
-      final dir = await Directory.systemTemp.createTemp('tylog_corrupt_state_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_corrupt_state_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -4037,7 +4037,7 @@ void main() {
     'corrupt sync state repairs identical copies without conflict',
     () async {
       final server = await _webDavServer(remoteContent: 'same note');
-      final dir = await Directory.systemTemp.createTemp('tylog_corrupt_same_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_corrupt_same_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -4071,7 +4071,7 @@ void main() {
   }.entries) {
     test('invalid sync state (${state.key}) enters recovery', () async {
       final server = await _webDavServer();
-      final dir = await Directory.systemTemp.createTemp('tylog_bad_schema_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_bad_schema_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -4104,7 +4104,7 @@ void main() {
         remoteContent: 'remote note',
       );
       final dir = await Directory.systemTemp.createTemp(
-        'tylog_retry_recovery_',
+        'anthorum_retry_recovery_',
       );
       HttpServer? healthy;
       addTearDown(() async {
@@ -4153,7 +4153,7 @@ void main() {
       ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_recovery_sides_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_recovery_sides_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4175,7 +4175,7 @@ void main() {
 
   test('invalid remote metadata reports a WebDAV protocol error', () async {
     final server = await _webDavServer(remoteModifiedValue: 'not-a-date');
-    final dir = await Directory.systemTemp.createTemp('tylog_bad_propfind_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_bad_propfind_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4202,7 +4202,7 @@ void main() {
     NextcloudSync.propfindBodyTimeout = const Duration(milliseconds: 100);
     addTearDown(() => NextcloudSync.propfindBodyTimeout = originalTimeout);
     final server = await _webDavServer(propfindStalled: true);
-    final dir = await Directory.systemTemp.createTemp('tylog_propfind_stall_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_propfind_stall_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4219,7 +4219,7 @@ void main() {
       propfindStatus: HttpStatus.ok,
       propfindBody: '<html>login</html>',
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_html_propfind_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_html_propfind_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4256,7 +4256,7 @@ void main() {
         ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_sync_stages_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_sync_stages_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4339,7 +4339,7 @@ void main() {
         ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_trace_volume_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_trace_volume_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4392,7 +4392,7 @@ void main() {
         ),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('tylog_remotedel_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_remotedel_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -4431,7 +4431,7 @@ void main() {
   test('a mass remote wipe is restored, never mirrored locally', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_remotewipe_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_remotewipe_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4470,7 +4470,7 @@ void main() {
 
   test('sync trace is bounded and never blocks synchronization', () async {
     final server = await _webDavServer(remoteContent: 'remote note');
-    final dir = await Directory.systemTemp.createTemp('tylog_trace_limit_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_trace_limit_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4504,7 +4504,7 @@ void main() {
 
   test('touching unchanged content does not create a conflict', () async {
     final server = await _webDavServer(remoteContent: 'same note');
-    final dir = await Directory.systemTemp.createTemp('tylog_touch_only_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_touch_only_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4530,7 +4530,7 @@ void main() {
         remoteContent: 'remote changed',
         etag: '"remote-2"',
       );
-      final dir = await Directory.systemTemp.createTemp('tylog_etag_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_etag_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -4552,7 +4552,7 @@ void main() {
   test('fresh upload is followed by a remote edit download', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_two_way_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_two_way_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4584,7 +4584,7 @@ void main() {
   test('unquoted PUT etag does not cause a ping-pong download', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote, unquotedPutEtag: true);
-    final dir = await Directory.systemTemp.createTemp('tylog_pingpong_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_pingpong_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4607,7 +4607,7 @@ void main() {
 
   test('sync does not depend on a local index cache', () async {
     final server = await _webDavServer(remoteContent: 'remote note');
-    final dir = await Directory.systemTemp.createTemp('tylog_no_index_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_no_index_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4628,7 +4628,7 @@ void main() {
       interrupted: true,
       remoteContent: 'remote note',
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_broken_remote_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_broken_remote_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4660,7 +4660,7 @@ void main() {
       truncatedChunked: true,
       remoteContent: 'full remote note content',
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_truncated_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_truncated_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4683,7 +4683,7 @@ void main() {
   test('local deletion removes an unchanged remote file', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_delete_remote_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_delete_remote_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4703,7 +4703,7 @@ void main() {
   test('empty local vault listing cannot wipe remote files', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_empty_local_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_empty_local_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4736,7 +4736,7 @@ void main() {
   test('unchanged files are not re-hashed on the next sync', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_fastpath_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_fastpath_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4761,7 +4761,7 @@ void main() {
     final remote = <String, _MutableRemoteFile>{};
     final uploads = <Map<String, Object?>>[];
     final server = await _mutableWebDavServer(remote, uploads: uploads);
-    final dir = await Directory.systemTemp.createTemp('tylog_midwrite_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_midwrite_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4798,7 +4798,7 @@ void main() {
   test('mass local disappearance does not wipe remote files', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_mass_delete_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_mass_delete_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4835,7 +4835,7 @@ void main() {
     () async {
       final remote = <String, _MutableRemoteFile>{};
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('tylog_delete_local_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_delete_local_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -4870,7 +4870,7 @@ void main() {
   test('remote edit cannot replace a note edited during sync', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_edit_guard_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_edit_guard_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4896,7 +4896,7 @@ void main() {
   test('delete versus edit creates a structured conflict', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_delete_conflict_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_delete_conflict_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4929,7 +4929,7 @@ void main() {
   test('HTTP 412 during remote deletion becomes a conflict', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote, rejectDelete: true);
-    final dir = await Directory.systemTemp.createTemp('tylog_delete_412_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_delete_412_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4960,7 +4960,7 @@ void main() {
       ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_binary_conflict_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_binary_conflict_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4994,7 +4994,7 @@ void main() {
       ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_live_conflict_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_live_conflict_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5031,7 +5031,7 @@ void main() {
       donor: _remoteText('{"schema":4}'),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_donor_prune_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_donor_prune_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5065,7 +5065,7 @@ void main() {
       donor: _remoteText('{"schema":4,"from":"desktop"}'),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_donor_del_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_donor_del_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5096,7 +5096,7 @@ void main() {
       donor: _remoteText('{"schema":4,"from":"desktop"}'),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_donor_stuck_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_donor_stuck_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5126,7 +5126,7 @@ void main() {
       donor: _remoteText('{"schema":4,"from":"peer"}'),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_donor_first_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_donor_first_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5162,7 +5162,7 @@ void main() {
         ),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('tylog_ff_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_ff_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -5293,7 +5293,7 @@ void main() {
         'notes/live.typ': _remoteText('remote note'),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('tylog_converge_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_converge_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -5364,7 +5364,7 @@ void main() {
         );
       },
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_put_race_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_put_race_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5399,7 +5399,7 @@ void main() {
       'notes/peer.typ': _remoteText('from a peer\n'),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_dl_stale_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_dl_stale_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5428,7 +5428,7 @@ void main() {
       'notes/a.typ': _remoteText('#let x = 1 // aaaa\n'),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_same_second_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_same_second_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5472,7 +5472,7 @@ void main() {
         'notes/fine.typ': _remoteText('remote fine'),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('tylog_pending_ok_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_pending_ok_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -5517,7 +5517,7 @@ void main() {
         'notes/live.typ': _remoteText('remote note'),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('tylog_moved_remote_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_moved_remote_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -5607,7 +5607,7 @@ void main() {
         ),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('tylog_gone_remote_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_gone_remote_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -5660,7 +5660,7 @@ void main() {
       };
       final server = await _mutableWebDavServer(remote);
       final dir = await Directory.systemTemp.createTemp(
-        'tylog_orphan_conflict_',
+        'anthorum_orphan_conflict_',
       );
       addTearDown(() async {
         await server.close(force: true);
@@ -5703,7 +5703,7 @@ void main() {
     };
     final metrics = _WebDavMetrics();
     final server = await _mutableWebDavServer(remote, metrics: metrics);
-    final dir = await Directory.systemTemp.createTemp('tylog_resolve_probe_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_resolve_probe_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5732,7 +5732,7 @@ void main() {
 
   test('createSyncConflict replaces an existing unresolved record for the '
       'same path instead of stacking', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_dedupe_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_dedupe_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -5759,7 +5759,7 @@ void main() {
 
   test('concurrent conflict writes keep one record per path', () async {
     final dir = await Directory.systemTemp.createTemp(
-      'tylog_concurrent_conflict_',
+      'anthorum_concurrent_conflict_',
     );
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
@@ -5794,7 +5794,7 @@ void main() {
 
   test('loadSyncConflicts deletes records for excluded sync paths', () async {
     final dir = await Directory.systemTemp.createTemp(
-      'tylog_excluded_conflicts_',
+      'anthorum_excluded_conflicts_',
     );
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
@@ -5842,7 +5842,7 @@ void main() {
   test(
     'loadSyncConflicts self-heals a record whose snapshots are identical',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_selfheal_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_selfheal_');
       addTearDown(() => deleteTempDir(dir));
       final vault = Vault(dir);
       await vault.ensureCreated();
@@ -5910,7 +5910,7 @@ void main() {
       ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('tylog_deadlock_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_deadlock_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5972,7 +5972,7 @@ void main() {
         includeChecksums: true,
         metrics: metrics,
       );
-      final dir = await Directory.systemTemp.createTemp('tylog_local_rename_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_local_rename_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -6077,7 +6077,7 @@ void main() {
       includeChecksums: true,
       metrics: metrics,
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_remote_rename_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_remote_rename_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -6106,7 +6106,7 @@ void main() {
   test('both sides already renamed is completed idempotently', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote, includeChecksums: true);
-    final dir = await Directory.systemTemp.createTemp('tylog_both_rename_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_both_rename_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -6133,7 +6133,7 @@ void main() {
     final remote = <String, _MutableRemoteFile>{};
     final metrics = _WebDavMetrics();
     final server = await _mutableWebDavServer(remote, metrics: metrics);
-    final dir = await Directory.systemTemp.createTemp('tylog_ambiguous_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_ambiguous_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -6172,7 +6172,7 @@ void main() {
     final remote = <String, _MutableRemoteFile>{};
     final metrics = _WebDavMetrics();
     final server = await _mutableWebDavServer(remote, metrics: metrics);
-    final dir = await Directory.systemTemp.createTemp('tylog_copy_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_copy_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -6201,7 +6201,7 @@ void main() {
     final remote = <String, _MutableRemoteFile>{};
     final metrics = _WebDavMetrics();
     final server = await _mutableWebDavServer(remote, metrics: metrics);
-    final dir = await Directory.systemTemp.createTemp('tylog_rename_edit_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_rename_edit_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -6233,7 +6233,7 @@ void main() {
       rejectMove: true,
       metrics: metrics,
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_move_race_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_move_race_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -6259,7 +6259,7 @@ void main() {
   });
 
   test('remote checksums avoid equality GETs', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_checksum_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_checksum_');
     final vault = Vault(dir);
     await vault.ensureCreated();
     await vault.storage.writeText('notes/same.typ', 'same note');
@@ -6305,7 +6305,7 @@ void main() {
         uploads: uploads,
       );
       final dir = await Directory.systemTemp.createTemp(
-        'tylog_checksum_repair_',
+        'anthorum_checksum_repair_',
       );
       addTearDown(() async {
         await server.close(force: true);
@@ -6353,7 +6353,7 @@ void main() {
       lowercaseChecksums: true,
       uploads: uploads,
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_checksum_guard_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_checksum_guard_');
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -6384,7 +6384,7 @@ void main() {
       final metrics = _WebDavMetrics();
       final server = await _mutableWebDavServer(remote, metrics: metrics);
       final dir = await Directory.systemTemp.createTemp(
-        'tylog_shortcut_reuse_',
+        'anthorum_shortcut_reuse_',
       );
       final storage = _ListCountingStorage(dir);
       final vault = Vault.withStorage(storage);
@@ -6429,7 +6429,7 @@ void main() {
           uploads: uploads,
           transferDelay: const Duration(milliseconds: 40),
         );
-        final dir = await Directory.systemTemp.createTemp('tylog_cancel_');
+        final dir = await Directory.systemTemp.createTemp('anthorum_cancel_');
         addTearDown(() async {
           await server.close(force: true);
           await dir.delete(recursive: true);
@@ -6494,7 +6494,7 @@ void main() {
         transferDelay: const Duration(milliseconds: 40),
         metrics: metrics,
       );
-      final dir = await Directory.systemTemp.createTemp('tylog_parallel_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_parallel_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -6533,7 +6533,7 @@ void main() {
       archiveChunkDelay: const Duration(milliseconds: 550),
     );
     final dir = await Directory.systemTemp.createTemp(
-      'tylog_archive_progress_',
+      'anthorum_archive_progress_',
     );
     final vault = Vault(dir);
     addTearDown(() async {
@@ -6569,7 +6569,7 @@ void main() {
       serveArchive: true,
       metrics: metrics,
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_archive_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_archive_');
     final vault = Vault(dir);
     addTearDown(() async {
       await server.close(force: true);
@@ -6596,7 +6596,7 @@ void main() {
     final metrics = _WebDavMetrics();
     final server = await _mutableWebDavServer(remote, metrics: metrics);
     final dir = await Directory.systemTemp.createTemp(
-      'tylog_archive_fallback_',
+      'anthorum_archive_fallback_',
     );
     final vault = Vault(dir);
     addTearDown(() async {
@@ -6624,7 +6624,7 @@ void main() {
       serveArchive: true,
       changeSnapshotAfterArchive: true,
     );
-    final dir = await Directory.systemTemp.createTemp('tylog_archive_race_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_archive_race_');
     final vault = Vault(dir);
     addTearDown(() async {
       await server.close(force: true);
@@ -6657,7 +6657,7 @@ void main() {
       }
       await request.response.close();
     });
-    final dir = await Directory.systemTemp.createTemp('tylog_nested_remote_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_nested_remote_');
     addTearDown(() => deleteTempDir(dir));
     final config = NextcloudConfig(
       serverUrl: 'http://${server.address.address}:${server.port}',
@@ -6713,7 +6713,7 @@ void main() {
       }
       await request.response.close();
     });
-    final dir = await Directory.systemTemp.createTemp('tylog_concurrent_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_concurrent_');
     addTearDown(() => deleteTempDir(dir));
     final vault = Vault(dir);
     await vault.ensureCreated();
@@ -6742,7 +6742,7 @@ void main() {
         'notes/a.typ': _remoteText('note a'),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('tylog_poll_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_poll_');
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);

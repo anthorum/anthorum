@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/vault_service.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/vault_service.dart';
+import 'package:anthorum_core/storage.dart';
 
 void main() {
   late Directory directory;
@@ -11,7 +11,7 @@ void main() {
   final now = DateTime.utc(2026, 10, 16);
 
   setUp(() async {
-    directory = await Directory.systemTemp.createTemp('tylog_service_');
+    directory = await Directory.systemTemp.createTemp('anthorum_service_');
     storage = LocalVaultStorage(directory);
   });
   tearDown(() => directory.delete(recursive: true));

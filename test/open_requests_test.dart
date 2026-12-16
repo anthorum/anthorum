@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/open_requests.dart';
+import 'package:anthorum/open_requests.dart';
 
 void main() {
   test('open requests keep each path once and skip flags', () async {

@@ -253,7 +253,7 @@ Small models need a large context window (32k or more) to call the tool.
 
 ## Links from your day log
 
-Settings > AI > Links lets a model read your day notes and find the people, places, projects and topics you mention; Anthorum then decides which of your pages each one means. Choose the server, model and when it runs: off, a few minutes after you stop writing, or every night at 03:00. A second server can take over when the first is down. It needs the worker on your Mac (`tool/launchd/org.tylog.enrich.plist.template (render with tool/launchd/install.sh)`); days older than 90 are only read when you ask.
+Settings > AI > Links lets a model read your day notes and find the people, places, projects and topics you mention; Anthorum then decides which of your pages each one means. Choose the server, model and when it runs: off, a few minutes after you stop writing, or every night at 03:00. A second server can take over when the first is down. It needs the worker on your Mac (`tool/launchd/org.anthorum.enrich.plist.template (render with tool/launchd/install.sh)`); days older than 90 are only read when you ask.
 
 Your own text is never changed without you. What Anthorum is sure about goes into a block at the end of the day, `// tylog:auto-entities` with `== Mentions`, as links and as tags you already use. Under the day note a Mentions strip shows:
 

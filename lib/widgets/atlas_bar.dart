@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/graph.dart' show NoteOrigin;
+import 'package:anthorum_core/graph.dart' show NoteOrigin;
 
 import '../atlas.dart';
 import '../atlas_views.dart';

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/table_entry.dart';
+import 'package:anthorum/table/table_entry.dart';
 
 import 'fake_table_source.dart';
 

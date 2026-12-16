@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:tylog_core/tylog_core.dart' show Mount;
+import 'package:anthorum_core/anthorum_core.dart' show Mount;
 import 'package:crypto/crypto.dart';
 
 import 'github_client.dart';

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart' show ShortCommand;
+import 'package:anthorum_core/anthorum_core.dart' show ShortCommand;
 
 import '../../short_command_registry.dart';
 import 'settings_page.dart';

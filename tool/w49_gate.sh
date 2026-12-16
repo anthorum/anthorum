@@ -1,8 +1,8 @@
 #!/bin/bash
 # Gates for Wave 49 tasks (run by tool/wave_loop.sh 49, outside the codex sandbox).
-#   tf-core <test>    test-first, tylog_core: analyze clean, the test FAILS on an
+#   tf-core <test>    test-first, anthorum_core: analyze clean, the test FAILS on an
 #                     assertion or the UnimplementedError stub, and it compiles
-#   core <test>...    tylog_core: analyze clean, the given tests pass
+#   core <test>...    anthorum_core: analyze clean, the given tests pass
 #   tf <test>         test-first, app: same rule as tf-core with flutter
 #   app <test>...     app: analyze clean; given tests + test/w49 + test/w48 +
 #                     rich_editor_test pass
@@ -34,10 +34,10 @@ fails_first() {
 
 case "$mode" in
   tf-core)
-    (cd packages/tylog_core && dart analyze lib test) || exit 1
-    (cd packages/tylog_core && fails_first dart test "$@") ;;
+    (cd packages/anthorum_core && dart analyze lib test) || exit 1
+    (cd packages/anthorum_core && fails_first dart test "$@") ;;
   core)
-    (cd packages/tylog_core && dart analyze lib test && dart test "$@") ;;
+    (cd packages/anthorum_core && dart analyze lib test && dart test "$@") ;;
   tf)
     flutter analyze lib test || exit 1
     fails_first flutter test "$@" ;;

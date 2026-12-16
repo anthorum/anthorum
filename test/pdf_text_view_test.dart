@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/pdf/pdf_extraction.dart';
-import 'package:tylog/pdf/pdf_text_view.dart';
+import 'package:anthorum/pdf/pdf_extraction.dart';
+import 'package:anthorum/pdf/pdf_text_view.dart';
 
 void main() {
   const page = PdfTextPage(

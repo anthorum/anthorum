@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/graph.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/graph.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 // ---------------------------------------------------------------------------
 // WCAG 2.1 relative luminance / contrast ratio, applied to the app's
@@ -45,8 +45,8 @@ void main() {
   // components need at least 3:1 against adjacent colors.
   const kMinNonTextContrast = 3.0;
 
-  final lightScheme = tyLogColorScheme(Brightness.light);
-  final darkScheme = tyLogColorScheme(Brightness.dark);
+  final lightScheme = anthorumColorScheme(Brightness.light);
+  final darkScheme = anthorumColorScheme(Brightness.dark);
 
   test('warningColor clears 3:1 non-text contrast on both themes', () {
     expect(
@@ -76,7 +76,7 @@ void main() {
 
   test('text colours clear 4.5:1 on every surface they sit on', () {
     for (final brightness in Brightness.values) {
-      final theme = tyLogTheme(brightness);
+      final theme = anthorumTheme(brightness);
       final scheme = theme.colorScheme;
       // Material 3 defaults when the theme sets no colour of its own.
       final surfaces = {

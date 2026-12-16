@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/retrieval/semantic_model.dart';
-import 'package:tylog/retrieval/semantic_search_controller.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/retrieval/semantic_model.dart';
+import 'package:anthorum/retrieval/semantic_search_controller.dart';
 
 List<int> _vector(double x, double y) =>
     Float32List.fromList([x, y]).buffer.asUint8List().toList(growable: false);
@@ -15,7 +15,7 @@ List<int> _vector(double x, double y) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('not-installed models do not produce vector results', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     final root = await Directory.systemTemp.createTemp('semantic-test-');
     addTearDown(() async {
       await db.close();
@@ -44,7 +44,7 @@ void main() {
   });
 
   test('indexes notes and maps vector hits to their paths', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     final root = await Directory.systemTemp.createTemp('semantic-test-');
     addTearDown(() async {
       await db.close();
@@ -104,7 +104,7 @@ void main() {
   });
 
   test('resync reads only changed notes and drops deleted ones', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     final root = await Directory.systemTemp.createTemp('semantic-test-');
     addTearDown(() async {
       await db.close();

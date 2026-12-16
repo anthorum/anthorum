@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/picture_viewer.dart';
+import 'package:anthorum/widgets/picture_viewer.dart';
 
 void main() {
   const viewport = Size(400, 400);

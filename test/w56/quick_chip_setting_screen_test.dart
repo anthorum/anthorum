@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/database_controller.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/table/database_view_store.dart';
-import 'package:tylog/widgets/ds/record_card.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/database_controller.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/table/database_view_store.dart';
+import 'package:anthorum/widgets/ds/record_card.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/table.dart';
 
 final _now = DateTime.utc(2026, 12, 2);
 

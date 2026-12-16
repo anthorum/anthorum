@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 
-import 'package:tylog_core/maintenance.dart';
+import 'package:anthorum_core/maintenance.dart';
 
 import 'nextcloud_sync.dart';
 import 'scanner.dart';

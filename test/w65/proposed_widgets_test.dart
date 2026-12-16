@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog/widgets/proposed_entities.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum/widgets/proposed_entities.dart';
 
 void main() {
   testWidgets('card shows the proposal and handles create and reject', (

@@ -1,4 +1,4 @@
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show TypstProject, VaultStorage, kTypstProjectsPath, parseTypstProjects;
 
 /// The vault's Typst projects; empty when there is no readable manifest.

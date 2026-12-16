@@ -11,9 +11,6 @@
    "v": "Byron family",
    "actions": [
     "add",
-    "crop_square",
-    "link",
-    "print",
     "more_vert"
    ]
   }

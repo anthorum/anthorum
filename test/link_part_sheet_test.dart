@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/ds/app_sheet.dart';
-import 'package:tylog/widgets/link_part_sheet.dart';
-import 'package:tylog_core/scanner.dart' show PagePart, Passage;
+import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/widgets/link_part_sheet.dart';
+import 'package:anthorum_core/scanner.dart' show PagePart, Passage;
 
 void main() {
   Future<(PagePart?,)?> pick(WidgetTester tester, String choice) async {

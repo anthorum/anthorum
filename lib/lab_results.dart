@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 // shortcut: one notifier for all vaults; move into WorkspaceController for multi-vault use.
 final labResultsNotifier = ValueNotifier<Map<String, LabResult>>(const {});

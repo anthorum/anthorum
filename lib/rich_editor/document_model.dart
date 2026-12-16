@@ -63,7 +63,7 @@ const Map<String, List<MagicAction>> kMagicActionGroups = {
   ],
 };
 
-enum TyLogBlockStyle {
+enum AnthorumBlockStyle {
   paragraph,
   heading,
   bulletList,
@@ -72,9 +72,9 @@ enum TyLogBlockStyle {
   taskLine,
 }
 
-/// Sentinel distinguishing "leave [TyLogInlineStyle.highlight] unchanged"
-/// from "set it to null" in [TyLogInlineStyle.copyWith] and the plumbing
-/// that forwards through [TyLogDocument.toggle] / `_styleBlock`.
+/// Sentinel distinguishing "leave [AnthorumInlineStyle.highlight] unchanged"
+/// from "set it to null" in [AnthorumInlineStyle.copyWith] and the plumbing
+/// that forwards through [AnthorumDocument.toggle] / `_styleBlock`.
 const Object _unsetHighlight = Object();
 
 /// Verbatim Typst fill expressions for the four toolbar palette swatches.
@@ -127,8 +127,8 @@ const List<(String, String)> kHighlightChoices = [
 Color highlightSwatchColor(String fill) =>
     fill == kHighlightNone ? Colors.transparent : _paletteColor(fill);
 
-class TyLogInlineStyle {
-  const TyLogInlineStyle({
+class AnthorumInlineStyle {
+  const AnthorumInlineStyle({
     this.bold = false,
     this.italic = false,
     this.strike = false,
@@ -151,7 +151,7 @@ class TyLogInlineStyle {
   /// the verbatim Typst fill expression passed to `#highlight(fill: ...)`.
   final String? highlight;
 
-  TyLogInlineStyle copyWith({
+  AnthorumInlineStyle copyWith({
     bool? bold,
     bool? italic,
     bool? strike,
@@ -159,7 +159,7 @@ class TyLogInlineStyle {
     bool? mono,
     int? fence,
     Object? highlight = _unsetHighlight,
-  }) => TyLogInlineStyle(
+  }) => AnthorumInlineStyle(
     bold: bold ?? this.bold,
     italic: italic ?? this.italic,
     strike: strike ?? this.strike,
@@ -173,7 +173,7 @@ class TyLogInlineStyle {
 
   @override
   bool operator ==(Object other) =>
-      other is TyLogInlineStyle &&
+      other is AnthorumInlineStyle &&
       bold == other.bold &&
       italic == other.italic &&
       strike == other.strike &&
@@ -187,34 +187,34 @@ class TyLogInlineStyle {
       Object.hash(bold, italic, strike, underline, mono, fence, highlight);
 }
 
-class TyLogInline {
-  TyLogInline.text(this.text, {this.style = const TyLogInlineStyle()})
+class AnthorumInline {
+  AnthorumInline.text(this.text, {this.style = const AnthorumInlineStyle()})
     : source = null,
       label = null,
       id = null;
 
-  TyLogInline.atom({
+  AnthorumInline.atom({
     required this.source,
     required this.label,
     required this.id,
   }) : text = _object,
-       style = const TyLogInlineStyle();
+       style = const AnthorumInlineStyle();
 
   String text;
-  TyLogInlineStyle style;
+  AnthorumInlineStyle style;
   final String? source;
   final String? label;
   final String? id;
 
   bool get isAtom => source != null;
 
-  TyLogInline copy() => isAtom
-      ? TyLogInline.atom(source: source!, label: label!, id: id!)
-      : TyLogInline.text(text, style: style);
+  AnthorumInline copy() => isAtom
+      ? AnthorumInline.atom(source: source!, label: label!, id: id!)
+      : AnthorumInline.text(text, style: style);
 }
 
-class TyLogBlock {
-  TyLogBlock({
+class AnthorumBlock {
+  AnthorumBlock({
     required this.id,
     required this.style,
     required this.parts,
@@ -226,8 +226,8 @@ class TyLogBlock {
   });
 
   final String id;
-  TyLogBlockStyle style;
-  List<TyLogInline> parts;
+  AnthorumBlockStyle style;
+  List<AnthorumInline> parts;
   final String originalSource;
   String separator;
   bool dirty;
@@ -236,11 +236,11 @@ class TyLogBlock {
   /// Number of leading `=` for a heading block (1-6); meaningless otherwise.
   int headingLevel;
 
-  bool get isProtected => style == TyLogBlockStyle.protected;
+  bool get isProtected => style == AnthorumBlockStyle.protected;
   String get visibleText =>
       isProtected ? _object : parts.map((part) => part.text).join();
 
-  TyLogBlock copy() => TyLogBlock(
+  AnthorumBlock copy() => AnthorumBlock(
     id: id,
     style: style,
     parts: parts.map((part) => part.copy()).toList(),
@@ -252,13 +252,13 @@ class TyLogBlock {
   );
 }
 
-class TyLogDocument {
-  TyLogDocument._({required this.prefix, required this.blocks});
+class AnthorumDocument {
+  AnthorumDocument._({required this.prefix, required this.blocks});
 
   String prefix;
-  List<TyLogBlock> blocks;
+  List<AnthorumBlock> blocks;
 
-  static TyLogDocument parse(String source) {
+  static AnthorumDocument parse(String source) {
     final managedImport = RegExp(
       r'^#import "/_system/tylog\.typ" as tylog(?:\r?\n(?:[ \t]*\r?\n)*|$)',
     ).matchAsPrefix(source);
@@ -270,10 +270,10 @@ class TyLogDocument {
     return _parseBody(source);
   }
 
-  static TyLogDocument _parseBody(String source) {
+  static AnthorumDocument _parseBody(String source) {
     final parsed = parseControlledTypst(source);
     if (parsed.blocks.isEmpty) {
-      return TyLogDocument._(prefix: source, blocks: []);
+      return AnthorumDocument._(prefix: source, blocks: []);
     }
 
     var first = 0;
@@ -289,7 +289,7 @@ class TyLogDocument {
           : source.length;
     }
 
-    final blocks = <TyLogBlock>[];
+    final blocks = <AnthorumBlock>[];
     for (var i = first; i < parsed.blocks.length; i++) {
       var block = parsed.blocks[i];
       if (block.kind == ControlledBlockKind.task) {
@@ -323,13 +323,13 @@ class TyLogDocument {
       }
       blocks.add(_parseBlock(block, separator, i));
     }
-    return TyLogDocument._(
+    return AnthorumDocument._(
       prefix: source.substring(0, prefixEnd),
       blocks: blocks,
     );
   }
 
-  TyLogDocument copy() => TyLogDocument._(
+  AnthorumDocument copy() => AnthorumDocument._(
     prefix: prefix,
     blocks: blocks.map((block) => block.copy()).toList(),
   );
@@ -413,7 +413,7 @@ class TyLogDocument {
     int start,
     int end,
     String replacement, {
-    TyLogInlineStyle? insertionStyle,
+    AnthorumInlineStyle? insertionStyle,
   }) {
     if (start < 0 || end < start || end > visibleText.length) {
       throw RangeError.range(end, start, visibleText.length);
@@ -441,7 +441,7 @@ class TyLogDocument {
         0,
         block.visibleText.length,
       );
-      if (block.style == TyLogBlockStyle.taskLine) {
+      if (block.style == AnthorumBlockStyle.taskLine) {
         if (replacement.contains('\n')) {
           throw const FormatException('Task text is a single line.');
         }
@@ -488,7 +488,7 @@ class TyLogDocument {
     final last = endHit?.index ?? blocks.length - 1;
     final ranges = _ranges;
     for (var i = first; i <= last && i < blocks.length; i++) {
-      if (blocks[i].style != TyLogBlockStyle.taskLine) continue;
+      if (blocks[i].style != AnthorumBlockStyle.taskLine) continue;
       final range = ranges[i];
       final fullyCovered = range.start >= start && range.end <= end;
       if (!isPureDeletion || !fullyCovered) {
@@ -514,16 +514,16 @@ class TyLogDocument {
     final units = <_Unit>[
       for (var i = first; i <= last; i++) ...[
         ..._units(blocks[i].parts),
-        if (i < last) ..._units([TyLogInline.text(gapAfter(i))]),
+        if (i < last) ..._units([AnthorumInline.text(gapAfter(i))]),
       ],
     ];
     units.replaceRange(
       start - affectedStart,
       end - affectedStart,
-      _units([TyLogInline.text(replacement)]),
+      _units([AnthorumInline.text(replacement)]),
     );
     final value = String.fromCharCodes(units.map((u) => u.code));
-    final replacements = <TyLogBlock>[];
+    final replacements = <AnthorumBlock>[];
     final segments = value.isEmpty ? const <String>[] : value.split('\n\n');
     var offset = 0;
     for (var i = 0; i < segments.length; i++) {
@@ -583,7 +583,7 @@ class TyLogDocument {
 
   int setBlockStyle(
     int offset,
-    TyLogBlockStyle style, {
+    AnthorumBlockStyle style, {
     int headingLevel = 1,
     int listIndent = 0,
     String splitSeparator = '\n\n',
@@ -609,25 +609,25 @@ class TyLogDocument {
     if (after.isNotEmpty && after.first.code == 10) after.removeAt(0);
 
     final togglingList =
-        (style == TyLogBlockStyle.bulletList ||
-            style == TyLogBlockStyle.numberedList) &&
+        (style == AnthorumBlockStyle.bulletList ||
+            style == AnthorumBlockStyle.numberedList) &&
         block.style == style;
     final togglingHeading =
-        style == TyLogBlockStyle.heading &&
-        block.style == TyLogBlockStyle.heading &&
+        style == AnthorumBlockStyle.heading &&
+        block.style == AnthorumBlockStyle.heading &&
         block.headingLevel == headingLevel;
     final targetStyle = togglingList || togglingHeading
-        ? TyLogBlockStyle.paragraph
+        ? AnthorumBlockStyle.paragraph
         : style;
     var removedPrefix = 0;
-    if (block.style == TyLogBlockStyle.bulletList &&
+    if (block.style == AnthorumBlockStyle.bulletList &&
         line.length >= 2 &&
         line[0].code == 0x2022 &&
         line[1].code == 32) {
       line.removeRange(0, 2);
       removedPrefix = 2;
     }
-    if (block.style == TyLogBlockStyle.numberedList) {
+    if (block.style == AnthorumBlockStyle.numberedList) {
       final match = RegExp(
         r'^\d+\.\s',
       ).matchAsPrefix(String.fromCharCodes(line.map((unit) => unit.code)));
@@ -636,7 +636,7 @@ class TyLogDocument {
         removedPrefix = match.end;
       }
     }
-    if (block.style == TyLogBlockStyle.taskLine &&
+    if (block.style == AnthorumBlockStyle.taskLine &&
         line.length >= 2 &&
         const {0x2610, 0x25D0, 0x2611, 0x2612}.contains(line[0].code) &&
         line[1].code == 32) {
@@ -644,9 +644,9 @@ class TyLogDocument {
       removedPrefix = 2;
     }
     var insertedPrefix = 0;
-    if (targetStyle == TyLogBlockStyle.bulletList) {
+    if (targetStyle == AnthorumBlockStyle.bulletList) {
       final inherited = line.isEmpty
-          ? const TyLogInlineStyle()
+          ? const AnthorumInlineStyle()
           : line.first.style;
       line.insertAll(0, [
         for (var i = 0; i < listIndent; i++) _Unit(32, inherited, null),
@@ -656,9 +656,9 @@ class TyLogDocument {
         _Unit(32, inherited, null),
       ]);
       insertedPrefix = listIndent + 2;
-    } else if (targetStyle == TyLogBlockStyle.numberedList) {
+    } else if (targetStyle == AnthorumBlockStyle.numberedList) {
       final inherited = line.isEmpty
-          ? const TyLogInlineStyle()
+          ? const AnthorumInlineStyle()
           : line.first.style;
       const prefix = '1. ';
       line.insertAll(0, [
@@ -667,7 +667,7 @@ class TyLogDocument {
       insertedPrefix = prefix.length;
     }
 
-    final replacements = <TyLogBlock>[];
+    final replacements = <AnthorumBlock>[];
     if (before.isNotEmpty) replacements.add(_blockFrom(block, before));
     final target = _blockFrom(
       block,
@@ -692,10 +692,10 @@ class TyLogDocument {
   /// counterpart of [setBlockStyle] (which stays single-line for collapsed
   /// carets and is pinned by existing tests). One list block per source
   /// block: `\n\n` separators survive as block boundaries. Only list styles.
-  int setBlockStyleRange(int start, int end, TyLogBlockStyle style) {
+  int setBlockStyleRange(int start, int end, AnthorumBlockStyle style) {
     assert(
-      style == TyLogBlockStyle.bulletList ||
-          style == TyLogBlockStyle.numberedList,
+      style == AnthorumBlockStyle.bulletList ||
+          style == AnthorumBlockStyle.numberedList,
     );
     if (blocks.isEmpty) blocks = [_newParagraph('', 0, separator: '')];
     final startHit = _blockAt(start, preferPrevious: true);
@@ -734,14 +734,14 @@ class TyLogDocument {
       if (before.isNotEmpty && before.last.code == 10) before.removeLast();
       if (after.isNotEmpty && after.first.code == 10) after.removeAt(0);
       final targetStyle = block.style == style
-          ? TyLogBlockStyle.paragraph
+          ? AnthorumBlockStyle.paragraph
           : style;
       final restyled = _restyleSegmentLines(
         segment,
         from: block.style,
         to: targetStyle,
       );
-      final replacements = <TyLogBlock>[];
+      final replacements = <AnthorumBlock>[];
       if (before.isNotEmpty) replacements.add(_blockFrom(block, before));
       replacements.add(_blockFrom(block, restyled, style: targetStyle));
       if (after.isNotEmpty) replacements.add(_blockFrom(block, after));
@@ -770,8 +770,8 @@ class TyLogDocument {
   /// every line of [segment] (same per-line rules as [setBlockStyle]).
   List<_Unit> _restyleSegmentLines(
     List<_Unit> segment, {
-    required TyLogBlockStyle from,
-    required TyLogBlockStyle to,
+    required AnthorumBlockStyle from,
+    required AnthorumBlockStyle to,
   }) {
     final lines = <List<_Unit>>[[]];
     for (final unit in segment) {
@@ -784,31 +784,31 @@ class TyLogDocument {
     final result = <_Unit>[];
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
-      if (from == TyLogBlockStyle.bulletList &&
+      if (from == AnthorumBlockStyle.bulletList &&
           line.length >= 2 &&
           line[0].code == 0x2022 &&
           line[1].code == 32) {
         line.removeRange(0, 2);
-      } else if (from == TyLogBlockStyle.numberedList) {
+      } else if (from == AnthorumBlockStyle.numberedList) {
         final match = RegExp(
           r'^\d+\.\s',
         ).matchAsPrefix(String.fromCharCodes(line.map((unit) => unit.code)));
         if (match != null) line.removeRange(0, match.end);
-      } else if (from == TyLogBlockStyle.taskLine &&
+      } else if (from == AnthorumBlockStyle.taskLine &&
           line.length >= 2 &&
           const {0x2610, 0x25D0, 0x2611, 0x2612}.contains(line[0].code) &&
           line[1].code == 32) {
         line.removeRange(0, 2);
       }
       final inherited = line.isEmpty
-          ? const TyLogInlineStyle()
+          ? const AnthorumInlineStyle()
           : line.first.style;
-      if (to == TyLogBlockStyle.bulletList) {
+      if (to == AnthorumBlockStyle.bulletList) {
         line.insertAll(0, [
           _Unit(0x2022, inherited, null),
           _Unit(32, inherited, null),
         ]);
-      } else if (to == TyLogBlockStyle.numberedList) {
+      } else if (to == AnthorumBlockStyle.numberedList) {
         line.insertAll(0, [
           for (final code in '${i + 1}. '.codeUnits)
             _Unit(code, inherited, null),
@@ -829,7 +829,7 @@ class TyLogDocument {
           : null;
       // Keep the block's id: open screens (table view) save to it again.
       final replacement = single != null
-          ? TyLogBlock(
+          ? AnthorumBlock(
               id: blocks[index].id,
               style: single.style,
               parts: single.parts,
@@ -839,9 +839,9 @@ class TyLogDocument {
               protectedLabel: single.protectedLabel,
               headingLevel: single.headingLevel,
             )
-          : TyLogBlock(
+          : AnthorumBlock(
               id: blocks[index].id,
-              style: TyLogBlockStyle.protected,
+              style: AnthorumBlockStyle.protected,
               parts: const [],
               originalSource: source,
               separator: blocks[index].separator,
@@ -854,7 +854,7 @@ class TyLogDocument {
     for (final block in blocks) {
       final part = block.parts.indexWhere((part) => part.id == id);
       if (part < 0) continue;
-      block.parts[part] = TyLogInline.atom(
+      block.parts[part] = AnthorumInline.atom(
         source: source,
         label: _atomLabel(source),
         id: id,
@@ -875,8 +875,8 @@ class TyLogDocument {
       final hit = _blockAt(selection.start, preferPrevious: true);
       if (hit != null) {
         final block = blocks[hit.index];
-        if (block.style == TyLogBlockStyle.bulletList ||
-            block.style == TyLogBlockStyle.numberedList) {
+        if (block.style == AnthorumBlockStyle.bulletList ||
+            block.style == AnthorumBlockStyle.numberedList) {
           final local = selection.start - hit.start;
           final lineStart = local == 0
               ? 0
@@ -898,8 +898,8 @@ class TyLogDocument {
           r'\S*://\S*$',
         ).hasMatch(visibleText.substring(0, insertion.start));
     _replaceWithParts(insertion, [
-      if (pad) TyLogInline.text(' '),
-      TyLogInline.atom(
+      if (pad) AnthorumInline.text(' '),
+      AnthorumInline.atom(
         source: source,
         label: label,
         id: 'atom-${DateTime.now().microsecondsSinceEpoch}',
@@ -910,7 +910,7 @@ class TyLogDocument {
 
   int insertImage(TextRange selection, String source) {
     final hit = _blockAt(selection.start, preferPrevious: true);
-    if (hit != null && blocks[hit.index].style != TyLogBlockStyle.paragraph) {
+    if (hit != null && blocks[hit.index].style != AnthorumBlockStyle.paragraph) {
       return insertSource(selection, source, label: _atomLabel(source));
     }
     replace(selection.start, selection.end, '');
@@ -923,7 +923,7 @@ class TyLogDocument {
     image.parts = image.parts
         .map(
           (part) => part.isAtom
-              ? TyLogInline.atom(
+              ? AnthorumInline.atom(
                   source: part.source,
                   label: part.label,
                   id: 'image-${DateTime.now().microsecondsSinceEpoch}',
@@ -940,7 +940,7 @@ class TyLogDocument {
     final local = (selection.start - currentHit.start).clamp(0, units.length);
     final before = _parts(units.sublist(0, local));
     final after = _parts(units.sublist(local));
-    final replacements = <TyLogBlock>[
+    final replacements = <AnthorumBlock>[
       if (before.isNotEmpty)
         _newParagraph('', 0, separator: '\n\n')..parts = before,
       image,
@@ -974,7 +974,7 @@ class TyLogDocument {
     final oldPath = _imageAtomPath(part.source!);
     if (oldPath == null) return;
     final alone =
-        block.style == TyLogBlockStyle.paragraph &&
+        block.style == AnthorumBlockStyle.paragraph &&
         block.parts.where((part) => part.text.trim().isNotEmpty).length == 1;
     if (move != 0) {
       final next = index + move;
@@ -983,7 +983,7 @@ class TyLogDocument {
       // Move those into the separator before swapping, so EOF whitespace stays at EOF.
       for (final position in [index, next]) {
         final current = blocks[position];
-        if (current.style != TyLogBlockStyle.paragraph) continue;
+        if (current.style != AnthorumBlockStyle.paragraph) continue;
         final raw = current.dirty
             ? _serializeBlock(current)
             : current.originalSource;
@@ -991,7 +991,7 @@ class TyLogDocument {
         if (tail == null) continue;
         final units = _units(current.parts);
         units.removeRange(units.length - tail.group(0)!.length, units.length);
-        blocks[position] = TyLogBlock(
+        blocks[position] = AnthorumBlock(
           id: current.id,
           style: current.style,
           parts: _parts(units),
@@ -1059,7 +1059,7 @@ class TyLogDocument {
         if (delete && oldAtoms[oldIndex].id == id) {
           oldIndex++;
         }
-        rebuilt.parts[i] = TyLogInline.atom(
+        rebuilt.parts[i] = AnthorumInline.atom(
           source: item.source,
           label: item.label,
           id: oldAtoms[oldIndex++].id,
@@ -1082,12 +1082,12 @@ class TyLogDocument {
     // (the multiline convert-to-tasks flow); tables/equations stay one block.
     if (replacements.length != 1 &&
         !replacements.every(
-          (block) => block.style == TyLogBlockStyle.taskLine,
+          (block) => block.style == AnthorumBlockStyle.taskLine,
         )) {
       throw const FormatException('Magic block must contain one Typst block.');
     }
     final count = replacements.length;
-    final isTask = replacements.last.style == TyLogBlockStyle.taskLine;
+    final isTask = replacements.last.style == AnthorumBlockStyle.taskLine;
     if (blocks.isEmpty) {
       blocks = [...replacements, _newParagraph('', count, separator: '')];
       return isTask ? _ranges[count - 1].end : 3;
@@ -1175,7 +1175,7 @@ class TyLogDocument {
     final hit = _blockAt(offset, preferPrevious: true);
     if (hit == null) return offset;
     final block = blocks[hit.index];
-    if (block.style != TyLogBlockStyle.paragraph) return offset;
+    if (block.style != AnthorumBlockStyle.paragraph) return offset;
     final units = _units(block.parts);
     final local = (offset - hit.start).clamp(0, units.length);
     var start = local;
@@ -1196,7 +1196,7 @@ class TyLogDocument {
     final after = units.sublist(end);
     if (before.isNotEmpty) before.removeLast();
     if (after.isNotEmpty) after.removeAt(0);
-    final task = TyLogDocument.parse(
+    final task = AnthorumDocument.parse(
       taskSnippet(
         id: id,
         text: String.fromCharCodes(line.map((unit) => unit.code)),
@@ -1257,12 +1257,12 @@ class TyLogDocument {
       return offset;
     }
     final block = blocks[hit.index];
-    if (block.style == TyLogBlockStyle.taskLine) {
+    if (block.style == AnthorumBlockStyle.taskLine) {
       final content = block.visibleText.length > 2
           ? block.visibleText.substring(2)
           : '';
       if (content.isEmpty) {
-        return setBlockStyle(offset, TyLogBlockStyle.paragraph);
+        return setBlockStyle(offset, AnthorumBlockStyle.paragraph);
       }
       // Same body as the protected trailing-edge branch above: a task line
       // never splits, Enter anywhere in it opens a fresh paragraph after it.
@@ -1277,7 +1277,7 @@ class TyLogDocument {
       block.separator = '\n\n';
       return _ranges[hit.index + 1].start;
     }
-    if (block.style == TyLogBlockStyle.bulletList) {
+    if (block.style == AnthorumBlockStyle.bulletList) {
       final units = _units(block.parts);
       final local = (offset - hit.start).clamp(0, units.length);
       var start = local;
@@ -1305,13 +1305,13 @@ class TyLogDocument {
           replace(hit.start + start, hit.start + start + 2, '');
           return offset - 2;
         }
-        return setBlockStyle(offset, TyLogBlockStyle.paragraph);
+        return setBlockStyle(offset, AnthorumBlockStyle.paragraph);
       }
       final insertion = '\n${' ' * indent}• ';
       replace(offset, offset, insertion);
       return offset + insertion.length;
     }
-    if (block.style == TyLogBlockStyle.numberedList) {
+    if (block.style == AnthorumBlockStyle.numberedList) {
       final units = _units(block.parts);
       final local = (offset - hit.start).clamp(0, units.length);
       var start = local;
@@ -1334,7 +1334,7 @@ class TyLogDocument {
           replace(hit.start + start, hit.start + start + 2, '');
           return offset - 2;
         }
-        return setBlockStyle(offset, TyLogBlockStyle.paragraph);
+        return setBlockStyle(offset, AnthorumBlockStyle.paragraph);
       }
       final nextNumber = (int.tryParse(match?.group(1) ?? '0') ?? 0) + 1;
       final insertion = '\n${' ' * indent}$nextNumber. ';
@@ -1347,7 +1347,7 @@ class TyLogDocument {
       _renumberBlock(_blockAt(offset, preferPrevious: true)?.index);
       return offset + insertion.length;
     }
-    if (block.style != TyLogBlockStyle.heading) {
+    if (block.style != AnthorumBlockStyle.heading) {
       replace(offset, offset, '\n');
       return offset + 1;
     }
@@ -1357,7 +1357,7 @@ class TyLogDocument {
     final paragraph = _blockFrom(
       block,
       units.sublist(local),
-      style: TyLogBlockStyle.paragraph,
+      style: AnthorumBlockStyle.paragraph,
     );
     heading.separator = '\n\n';
     paragraph.separator = block.separator;
@@ -1377,17 +1377,17 @@ class TyLogDocument {
     final cur = blocks[index];
     final joinOffset = _ranges[index - 1].end;
     final glyph = switch (prev.style) {
-      TyLogBlockStyle.bulletList => '\n• ',
-      TyLogBlockStyle.numberedList => '\n0. ',
+      AnthorumBlockStyle.bulletList => '\n• ',
+      AnthorumBlockStyle.numberedList => '\n0. ',
       // A heading is a single line — join the text directly onto it
       // (`= Titlebody`) rather than with a `\n`, which would re-parse as a
       // separate paragraph and fail the round-trip.
-      TyLogBlockStyle.heading => '',
+      AnthorumBlockStyle.heading => '',
       _ => '\n',
     };
     final merged = [
       ...prev.parts,
-      TyLogInline.text(glyph),
+      AnthorumInline.text(glyph),
       ...cur.parts.map((part) => part.copy()),
     ];
     // Drop a trailing newline-only tail (the last block often carries the
@@ -1400,7 +1400,7 @@ class TyLogDocument {
       if (trimmed.isEmpty) {
         merged.removeLast();
       } else {
-        merged[merged.length - 1] = TyLogInline.text(
+        merged[merged.length - 1] = AnthorumInline.text(
           trimmed,
           style: last.style,
         );
@@ -1411,7 +1411,7 @@ class TyLogDocument {
     prev.dirty = true;
     if (index == blocks.length - 1) prev.separator = cur.separator;
     blocks.removeAt(index);
-    if (prev.style == TyLogBlockStyle.numberedList) _renumberBlock(index - 1);
+    if (prev.style == AnthorumBlockStyle.numberedList) _renumberBlock(index - 1);
     return joinOffset + glyph.length;
   }
 
@@ -1421,17 +1421,17 @@ class TyLogDocument {
   void _renumberBlock(int? index) {
     if (index == null || index < 0 || index >= blocks.length) return;
     final block = blocks[index];
-    if (block.style != TyLogBlockStyle.numberedList) return;
+    if (block.style != AnthorumBlockStyle.numberedList) return;
     final parsed = parseControlledTypst(_serializeBlock(block));
     if (parsed.blocks.length != 1) return;
     final rebuilt = _parseBlock(parsed.blocks.first, block.separator, index);
-    if (rebuilt.style != TyLogBlockStyle.numberedList) return;
+    if (rebuilt.style != AnthorumBlockStyle.numberedList) return;
     block
       ..parts = rebuilt.parts
       ..dirty = true;
   }
 
-  void _replaceWithParts(TextRange selection, List<TyLogInline> inserted) {
+  void _replaceWithParts(TextRange selection, List<AnthorumInline> inserted) {
     final hit = _blockAt(selection.start, preferPrevious: true);
     if (hit == null || blocks[hit.index].isProtected) return;
     final block = blocks[hit.index];
@@ -1454,7 +1454,7 @@ class TyLogDocument {
       ..dirty = true;
   }
 
-  List<TyLogInline>? _inlineFragment(TextRange selection) {
+  List<AnthorumInline>? _inlineFragment(TextRange selection) {
     if (!selection.isValid || selection.isCollapsed) return null;
     final start = _blockAt(selection.start, preferPrevious: true);
     final end = _blockAt(selection.end, preferPrevious: true);
@@ -1490,12 +1490,12 @@ class TyLogDocument {
             orElse: () => blocks.last,
           );
     // Empty task continuations stay editable, but their gaps must not accumulate at EOF.
-    if (lastContent?.style == TyLogBlockStyle.taskLine &&
+    if (lastContent?.style == AnthorumBlockStyle.taskLine &&
         source.endsWith('\n')) {
       source = '${source.trimRight()}\n';
     }
     if (validate) {
-      final reparsed = TyLogDocument.parse(source);
+      final reparsed = AnthorumDocument.parse(source);
       // Accept-and-tolerate: a reparse that differs from the live model ONLY in
       // block-structure newlines — a trailing blank line, or a 3+ newline run
       // Typst collapses back to one paragraph break — is a benign
@@ -1528,8 +1528,8 @@ class TyLogDocument {
     if (hit == null) return null;
     final block = blocks[hit.index];
     if (block.isProtected ||
-        (block.style != TyLogBlockStyle.bulletList &&
-            block.style != TyLogBlockStyle.numberedList)) {
+        (block.style != AnthorumBlockStyle.bulletList &&
+            block.style != AnthorumBlockStyle.numberedList)) {
       return null;
     }
     final text = block.visibleText;
@@ -1606,8 +1606,8 @@ class _AutocompleteState {
 class _Unit {
   const _Unit(this.code, this.style, this.atom);
   final int code;
-  final TyLogInlineStyle style;
-  final TyLogInline? atom;
+  final AnthorumInlineStyle style;
+  final AnthorumInline? atom;
 }
 
 class _BlockRange {
@@ -1626,14 +1626,14 @@ class _Replacement {
 
 class _Snapshot {
   const _Snapshot(this.document, this.value);
-  final TyLogDocument document;
+  final AnthorumDocument document;
   final TextEditingValue value;
 }
 
 class _RichClipboard {
   const _RichClipboard(this.plain, this.parts);
   final String plain;
-  final List<TyLogInline>? parts;
+  final List<AnthorumInline>? parts;
 }
 
 bool magicActionMatches(MagicAction action, String query) {
@@ -1652,7 +1652,7 @@ bool magicActionMatches(MagicAction action, String query) {
 /// source, ignoring newlines. One linear pass with no per-character allocation:
 /// it runs on every save/sync round-trip of the open note, where building two
 /// per-character lists stalled the UI on long notes.
-bool sameStyledText(TyLogDocument a, TyLogDocument b) {
+bool sameStyledText(AnthorumDocument a, AnthorumDocument b) {
   final pa = [for (final block in a.blocks) ...block.parts];
   final pb = [for (final block in b.blocks) ...block.parts];
   var ia = 0, ja = 0, ib = 0, jb = 0;

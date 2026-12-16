@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show queryNeedles, containsAnyNeedle;
 
 import '../models.dart';

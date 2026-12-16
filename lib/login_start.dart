@@ -1,12 +1,12 @@
 import 'dart:io';
 
-/// Start TyLog when the user logs in, hidden in the tray / menu bar, so
+/// Start Anthorum when the user logs in, hidden in the tray / menu bar, so
 /// sync, the vault watcher and AI processing run without opening a window.
 ///
 /// Each desktop keeps the setting in its own OS place, so there is nothing
 /// to store in the vault and the OS settings show the same state:
 /// - macOS: `~/Library/LaunchAgents/org.anthorum.app.login.plist`, which runs
-///   `open -a TyLog.app --args --hidden` at login;
+///   `open -a Anthorum.app --args --hidden` at login;
 /// - Windows: the `TyLog` value under
 ///   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`;
 /// - Linux: `~/.config/autostart/org.anthorum.app.desktop` (XDG autostart,
@@ -98,9 +98,9 @@ class LoginStart {
       return;
     }
     if (Platform.isWindows) {
-      // The single-file TyLog-windows.exe unpacks the app and passes its own
-      // path as TYLOG_LAUNCHER: start that, as the Start menu does.
-      final launcher = _environment['TYLOG_LAUNCHER'];
+      // The single-file Anthorum-windows.exe unpacks the app and passes its own
+      // path as ANTHORUM_LAUNCHER: start that, as the Start menu does.
+      final launcher = _environment['ANTHORUM_LAUNCHER'];
       final exe = launcher != null && launcher.isNotEmpty
           ? launcher
           : _executable;
@@ -136,7 +136,7 @@ const macLoginAgentLabel = 'org.anthorum.app.login';
 const windowsRunKey = r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
 const windowsRunValueName = 'Anthorum';
 
-/// `/Applications/TyLog.app` from `/Applications/TyLog.app/Contents/MacOS/x`.
+/// `/Applications/Anthorum.app` from `/Applications/Anthorum.app/Contents/MacOS/x`.
 String macAppBundle(String executable) {
   final marker = executable.lastIndexOf('.app/');
   return marker < 0 ? executable : executable.substring(0, marker + 4);

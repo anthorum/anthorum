@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
-import 'package:tylog_core/scanner.dart' show unescapeMarkup;
-import 'package:tylog_core/values.dart';
+import 'package:anthorum_core/scanner.dart' show unescapeMarkup;
+import 'package:anthorum_core/values.dart';
 
 enum ControlledBlockKind {
   heading,
@@ -465,7 +465,7 @@ int? _balancedParenEnd(String source, int open) {
 
 /// A [MagicRequest.value] of this means "remove the highlight" for
 /// [MagicAction.highlight] — distinct from a null/empty value, which applies
-/// Typst's default fill (see `TyLogEditingController.applyMagic` and
+/// Typst's default fill (see `AnthorumEditingController.applyMagic` and
 /// [applyMagicEdit] below). Lives here rather than in `document_model.dart`
 /// because it's a `MagicRequest.value` protocol constant, arguably its home
 /// either way — `rich_editor.dart` imports this file, so `document_model.dart`
