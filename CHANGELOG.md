@@ -3,7 +3,9 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.43.0+221
+
+Coming from TyLog or Anthorum 0.42.0? Installed TyLog copies do not update by themselves: follow **Moving from TyLog** under 0.42.0 once. On Android, 0.42.0 said "P2P is not included in this build"; this release fixes that, so pair devices again after installing.
 
 ### Changed
 
@@ -22,14 +24,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Android: peer-to-peer sync works again. In 0.42.0 Settings > Devices said "P2P is not included in this build", because the native library still exported its start-up hook under TyLog's old app ID, so Anthorum could not find it after the rename. A test now checks that every native hook matches the Android class that calls it.
 - At large text sizes a task, table or other block inside a page drew its text larger than the text around it.
 - A capture tap right after the app starts no longer does nothing: it waits for Today to open.
-
-## 0.42.1+220
-
-### Fixed
-
-- Android: peer-to-peer sync works again. In 0.42.0 Settings > Devices said "P2P is not included in this build", because the native library still exported its start-up hook under TyLog's old app ID, so Anthorum could not find it after the rename. A test now checks that every native hook matches the Android class that calls it.
 
 ## 0.42.0+219
 
