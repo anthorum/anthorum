@@ -42,6 +42,7 @@ export 'app_search_field.dart';
 export 'app_section.dart';
 export 'app_sheet.dart';
 export 'app_tile.dart';
+export 'edge_fade.dart';
 export 'field_type_icons.dart';
 export 'library_toolbar.dart';
 export 'page_header.dart';

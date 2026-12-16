@@ -65,6 +65,11 @@ void main() {
         ),
       ),
     );
+    // Phone: Print sits in More, so the board title keeps its room (N-005).
+    if (size.width < 600) {
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.byKey(const ValueKey('board-print')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey(layout)));
@@ -97,17 +102,27 @@ void main() {
     expect(compiled, isNot(contains('fit:')));
   });
 
-  testWidgets('Print stays on the phone toolbar; Paste and Delete overflow', (
-    tester,
-  ) async {
-    final shared = await printOn(tester, const Size(360, 800));
-    expect(utf8.decode(shared!.$2.sublist(0, 4)), '%PDF');
-    expect(find.byTooltip('Paste'), findsNothing);
-    await tester.tap(find.byTooltip('More'));
-    await tester.pumpAndSettle();
-    expect(find.text('Paste'), findsOneWidget);
-    expect(find.text('Delete selected card'), findsOneWidget);
-  });
+  testWidgets(
+    'phone toolbar keeps Add and More; Print, Paste, Delete in More',
+    (tester) async {
+      final shared = await printOn(tester, const Size(360, 800));
+      expect(utf8.decode(shared!.$2.sublist(0, 4)), '%PDF');
+      for (final tip in ['Paste', 'Add a frame', 'Draw a line between cards']) {
+        expect(find.byTooltip(tip), findsNothing);
+      }
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      for (final item in [
+        'Add a frame',
+        'Draw a line between cards',
+        'Print or export PDF',
+        'Paste',
+        'Delete selected card',
+      ]) {
+        expect(find.text(item), findsOneWidget);
+      }
+    },
+  );
 
   for (final brightness in Brightness.values) {
     testWidgets('board_print_sheet ${brightness.name} frame', (tester) async {
@@ -130,11 +145,14 @@ void main() {
         showAppSheet<void>(page, builder: (_) => const BoardPrintSheet()),
       );
       await tester.pumpAndSettle();
-      final spec = (jsonDecode(
-        File(
-          'design/figcraft/specs/board_print_sheet_${brightness.name}.json',
-        ).readAsStringSync(),
-      ) as Map).cast<String, Object?>();
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/board_print_sheet_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
       final result = compareScreen(
         tester,
         frameDigest(spec),

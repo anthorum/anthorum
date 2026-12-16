@@ -1414,7 +1414,7 @@ void main() {
   for (final view in ['Read', 'Preview', 'Source', 'Split']) {
     testWidgets('$view system back restores editor', (tester) async {
       final home = await _mountToday(tester, const Size(400, 800));
-      await tester.tap(find.byTooltip('View mode'));
+      await tester.tap(find.byTooltip('Read or edit'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(view).last);
       await tester.pumpAndSettle();
@@ -1465,7 +1465,7 @@ void main() {
   ) async {
     final home = await _mountToday(tester, const Size(400, 800));
     for (final view in ['Source', 'Split']) {
-      await tester.tap(find.byTooltip('View mode'));
+      await tester.tap(find.byTooltip('Read or edit'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(view).last);
       await tester.pumpAndSettle();

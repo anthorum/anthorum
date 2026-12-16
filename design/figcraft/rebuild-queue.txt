@@ -2,6 +2,8 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 ai_setup_share_sheet_dark.json	missing
 ai_setup_share_sheet_light.json	missing
+db_reverse_list_sheet_dark.json	stale
+db_reverse_list_sheet_light.json	stale
 document_sheet_dark.json	missing
 document_sheet_light.json	missing
 extension_detail_dark.json	stale
@@ -12,6 +14,12 @@ group_sheet_dark.json	missing
 group_sheet_light.json	missing
 library_search_elsewhere_dark.json	missing
 library_search_elsewhere_light.json	missing
+main_entity_page_dark.json	stale
+main_entity_page_light.json	stale
+main_entity_page_reverse_dark.json	stale
+main_entity_page_reverse_light.json	stale
+main_library_search_dark.json	stale
+main_library_search_light.json	stale
 main_more_sheet_dark.json	stale
 main_more_sheet_light.json	stale
 new_document_sheet_dark.json	missing
@@ -62,5 +70,21 @@ sync_overview_page_dark.json	missing
 sync_overview_page_light.json	missing
 vaults_sheet_dark.json	stale
 vaults_sheet_light.json	stale
+w64_family_card_menu_dark.json	stale
+w64_family_card_menu_light.json	stale
+w64_family_filters_dark.json	stale
+w64_family_filters_light.json	stale
+w64_family_path_dark.json	stale
+w64_family_path_light.json	stale
+w64_family_tree_board_dark.json	stale
+w64_family_tree_board_light.json	stale
+w64_family_tree_board_zoom_dark.json	stale
+w64_family_tree_board_zoom_light.json	stale
 w64_family_tree_focus_dark.json	stale
 w64_family_tree_focus_light.json	stale
+w64_family_tree_right_dark.json	stale
+w64_family_tree_right_light.json	stale
+w64_family_tree_years_dark.json	stale
+w64_family_tree_years_light.json	stale
+w64_whiteboard_dark.json	stale
+w64_whiteboard_light.json	stale

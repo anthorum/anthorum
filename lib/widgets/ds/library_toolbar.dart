@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants.dart';
 import 'app_search_field.dart';
+import 'edge_fade.dart';
 
 /// The search-and-filter header shared by every Library tab: an always-visible
 /// search field with a clear button, optional [trailing] sort/group buttons,
@@ -47,7 +48,14 @@ class LibraryToolbar extends StatelessWidget {
         chipsTrailing.isEmpty) {
       return const SizedBox.shrink();
     }
-    final pinned = [if (!showSearch) ...trailing, ...chipsTrailing];
+    // Phone: the view toggle and table button scroll after the chips instead
+    // of taking width from them; pinned, they left 5 dp of the last chip at
+    // 1.5x text (persona night N-001). Sort and group stay pinned.
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final pinned = [
+      if (!showSearch) ...trailing,
+      if (!narrow) ...chipsTrailing,
+    ];
     // No chips: the pinned controls join the search row instead of standing
     // alone on a row of their own.
     final pinnedOnField = showSearch && chips.isEmpty;
@@ -75,7 +83,7 @@ class LibraryToolbar extends StatelessWidget {
           if (!pinnedOnField &&
               (chips.isNotEmpty || chipsTrailing.isNotEmpty || !showSearch))
             FilterChipRow(
-              chips: chips,
+              chips: [...chips, if (narrow) ...chipsTrailing],
               rowKey: filtersKey,
               trailing: pinned.isEmpty
                   ? null
@@ -104,17 +112,20 @@ class FilterChipRow extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: SingleChildScrollView(
-          key: rowKey,
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final chip in chips)
-                Padding(
-                  padding: const EdgeInsets.only(right: kSpace8),
-                  child: chip,
-                ),
-            ],
+        // The fade says the row goes on past the edge (N-001, N-007).
+        child: EdgeFade(
+          child: SingleChildScrollView(
+            key: rowKey,
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final chip in chips)
+                  Padding(
+                    padding: const EdgeInsets.only(right: kSpace8),
+                    child: chip,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

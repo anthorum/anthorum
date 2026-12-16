@@ -6,9 +6,11 @@ tags: [persona, student_light]
 - extendedWaitUntil:
     visible: "(?s).*Tab 1 of [0-9].*"
     timeout: 20000
-- tapOn: "Timestamped capture"
+- tapOn: "Add a line with the time"
 - inputText: "Essay on Bauhaus due tomorrow"
 - hideKeyboard
+# The app offers to make the line a task (persona night N-003).
+- tapOn: "Make task"
 - takeScreenshot: student_light_02_typed
 - tapOn: "(?s)Library.*Tab 3 of [0-9]"
 - tapOn: "(?s)Tasks.*Tab [0-9] of [0-9]"

@@ -69,7 +69,7 @@ class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform
 }
 
 Future<void> setViewMode(WidgetTester tester, String mode) async {
-  await tester.tap(find.byTooltip('View mode'));
+  await tester.tap(find.byTooltip('Read or edit'));
   await tester.pumpAndSettle();
   await tester.tap(find.text(mode).last);
   await tester.pump();
@@ -880,7 +880,7 @@ void main() {
         tester
             .widgetList<AppSection>(find.byType(AppSection))
             .map((s) => s.title),
-        ['Switch', 'Create', 'This note', 'Views'],
+        ['Switch', 'Create', 'This page', 'Views'],
       );
       expect(
         tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
@@ -919,7 +919,10 @@ void main() {
       expect(find.text('New page'), findsOneWidget);
       await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AlertDialog, 'New person or place'), findsOneWidget);
+      expect(
+        find.widgetWithText(AlertDialog, 'New person or place'),
+        findsOneWidget,
+      );
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -2060,7 +2063,7 @@ void main() {
     // Search is a top-bar icon now (part of Library), not a nav item.
     expect(find.text('Search'), findsNothing);
     expect(find.byKey(const Key('page-header-search')), findsOneWidget);
-    expect(find.byTooltip('View mode'), findsOneWidget);
+    expect(find.byTooltip('Read or edit'), findsOneWidget);
     expect(find.text('More'), findsOneWidget);
     expect(find.byType(Drawer), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
@@ -2238,7 +2241,7 @@ void main() {
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       '= Heading\n\n#strong[Visible text]\n\n#custom()[Secret]',
     );
-    expect(find.byTooltip('View mode'), findsOneWidget);
+    expect(find.byTooltip('Read or edit'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -2248,7 +2251,7 @@ void main() {
     await tester.pumpWidget(const TyLogApp());
     await tester.pump();
     await _openEditorVault(tester);
-    await tester.tap(find.byTooltip('View mode'));
+    await tester.tap(find.byTooltip('Read or edit'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(PopupMenuItem<String>, 'Split'), findsOneWidget);
     await tester.tap(find.text('Split'));
@@ -2257,7 +2260,7 @@ void main() {
     expect(home.mode, 'split');
     expect(
       find.descendant(
-        of: find.byTooltip('View mode'),
+        of: find.byTooltip('Read or edit'),
         matching: find.byIcon(Icons.vertical_split),
       ),
       findsOneWidget,
@@ -2271,8 +2274,8 @@ void main() {
     await tester.pumpWidget(const TyLogApp());
     await tester.pump();
     await _openEditorVault(tester);
-    expect(find.byTooltip('View mode'), findsOneWidget);
-    await tester.tap(find.byTooltip('View mode'));
+    expect(find.byTooltip('Read or edit'), findsOneWidget);
+    await tester.tap(find.byTooltip('Read or edit'));
     await tester.pumpAndSettle();
     expect(find.byType(PopupMenuItem<String>), findsNWidgets(5));
     for (final icon in [
@@ -2305,7 +2308,7 @@ void main() {
     await tester.tap(find.text('Read').last);
     await tester.pump();
     expect(find.byType(SelectionArea), findsWidgets);
-    expect(find.byTooltip('View mode'), findsNothing);
+    expect(find.byTooltip('Read or edit'), findsNothing);
     await tester.tap(find.byType(BackButton));
     await tester.pump();
 
@@ -2371,7 +2374,7 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Read'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.byTooltip('View mode'), findsNothing);
+    expect(find.byTooltip('Read or edit'), findsNothing);
     expect(find.byType(BackButton), findsOneWidget);
     expect(find.byTooltip('Reading settings'), findsOneWidget);
     expect(find.text('Agenda'), findsNothing);
@@ -2533,7 +2536,7 @@ void main() {
           widget is IconButton &&
           const {
             'Nextcloud Desktop',
-            'Backup not set up',
+            'Only on this device',
             'Syncing…',
             'Sync paused',
             'Needs attention',
@@ -3438,8 +3441,8 @@ void main() {
       home.primaryDestination = 2;
       home.workspace.notifyListeners();
       await tester.pump();
-      expect(find.byTooltip('Timestamped capture'), findsOneWidget);
-      await tester.tap(find.byTooltip('Timestamped capture'));
+      expect(find.byTooltip('Add a line with the time'), findsOneWidget);
+      await tester.tap(find.byTooltip('Add a line with the time'));
       await tester.pump();
       await tester.pump();
       expect(home.workspace.note, await vault.todayNote(DateTime.now()));
@@ -3459,6 +3462,59 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('a line with a deadline in words offers Make task (N-003)', (
+    tester,
+  ) async {
+    final storage = _FailingStorage();
+    final vault = Vault.withStorage(storage);
+    await tester.runAsync(() => vault.ensureCreated());
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+    );
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.vault = vault;
+    home.workspace.notifyListeners();
+    await tester.pump();
+    await tester.tap(find.byTooltip('Add a line with the time'));
+    await tester.pump();
+    await tester.pump();
+    final editor = find.byKey(const Key('rich-journal-editor'));
+    final String text = home.richController.text;
+    await tester.enterText(
+      editor,
+      '${text.substring(0, text.length - 1)}Essay on Bauhaus due tomorrow\n',
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump();
+    expect(find.text('Make task'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500)); // snack slides in
+    await tester.tap(find.text('Make task'));
+    // The task ID comes from the vault (real I/O).
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+      if ('${home.richController.document.toSource()}'.contains(
+        '#tylog.task(',
+      )) {
+        break;
+      }
+    }
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final day =
+        '${tomorrow.year}-${tomorrow.month.toString().padLeft(2, '0')}-'
+        '${tomorrow.day.toString().padLeft(2, '0')}';
+    final String source = home.richController.document.toSource();
+    expect(source, contains('#tylog.task('));
+    expect(source, contains('text: "Essay on Bauhaus"'));
+    expect(source, contains('due: "$day"'));
+    expect(source, isNot(contains('due tomorrow')));
+    await tester.pumpWidget(const SizedBox());
+  });
 
   for (final choice in ['Save as article', 'Add link to today']) {
     testWidgets('Android share sheet: $choice', (tester) async {
@@ -3568,7 +3624,7 @@ void main() {
             tester.view.viewInsets = const FakeViewPadding(bottom: 300);
             await tester.pump(const Duration(milliseconds: 300));
           }
-          await tester.tap(find.byTooltip('Timestamped capture'));
+          await tester.tap(find.byTooltip('Add a line with the time'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
           await tester.pump(const Duration(milliseconds: 500));
@@ -3605,7 +3661,7 @@ void main() {
     home.workspace.vault = vault;
     home.workspace.replaceNote(path, template);
     await tester.pump();
-    await tester.tap(find.byTooltip('Timestamped capture'));
+    await tester.tap(find.byTooltip('Add a line with the time'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     final saved = await storage.readText(path);
@@ -3659,7 +3715,7 @@ void main() {
     await tester.pump();
     final rich = find.byKey(const Key('rich-journal-editor'));
     await tester.enterText(rich, 'Unsaved daily text');
-    await tester.tap(find.byTooltip('Timestamped capture'));
+    await tester.tap(find.byTooltip('Add a line with the time'));
     await tester.pump();
     await tester.pump();
     expect(
@@ -4441,7 +4497,7 @@ void main() {
     Future<void> saveNamed(String name, String query) async {
       await tester.enterText(find.byType(TextField).first, query);
       await tester.pump();
-      await tester.tap(find.widgetWithText(ActionChip, 'Save'));
+      await tester.tap(find.byTooltip('Save search'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, name);
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
@@ -4490,12 +4546,12 @@ void main() {
     );
     await tester.enterText(find.byType(TextField).first, 'two');
     await tester.pump();
-    await tester.tap(find.widgetWithText(ActionChip, 'Save'));
+    await tester.tap(find.byTooltip('Save search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Second');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pump();
-    expect(find.widgetWithText(ActionChip, 'Save'), findsNothing);
+    expect(find.byTooltip('Save search'), findsNothing);
     await tester.longPress(find.text('First'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
@@ -4503,7 +4559,7 @@ void main() {
     expect(deletes, 0);
     release.complete();
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ActionChip, 'Save'), findsOneWidget);
+    expect(find.byTooltip('Save search'), findsOneWidget);
   });
 
   testWidgets('saved search deletes from its chip without long-press', (

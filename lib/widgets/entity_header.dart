@@ -168,9 +168,14 @@ class EntityHeader extends StatefulWidget {
     this.resolveLink,
     this.pickRelation,
     this.familyTree,
+    this.onAddParent,
   });
 
   final FamilyTreeHost? familyTree;
+
+  /// Adds a "Part of" parent. On a phone it is a More entry, because the
+  /// relationship row's own "+ add" was cut off (persona night N-006).
+  final VoidCallback? onAddParent;
 
   /// Opens the one metadata editor (`key:: value` lines).
   final VoidCallback? onEditDetails;
@@ -259,7 +264,14 @@ class _EntityHeaderState extends State<EntityHeader> {
     required String? calendarUrl,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final narrow = MediaQuery.sizeOf(context).width < 600;
     final menu = <PopupMenuEntry<VoidCallback>>[
+      if (narrow && widget.onAddParent != null)
+        PopupMenuItem(
+          key: const Key('entity-add-parent'),
+          value: widget.onAddParent!,
+          child: const Text('Add parent'),
+        ),
       if (onOpenBoard != null)
         PopupMenuItem(
           key: const Key('entity-board-button'),

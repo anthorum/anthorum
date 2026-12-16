@@ -898,7 +898,7 @@ Body
         home: Whiteboard(board: board, storage: storage, index: null),
       ),
     );
-    await tester.tap(find.byTooltip('Connect'));
+    await tester.tap(find.byTooltip('Draw a line between cards'));
     await tester.pump();
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('connect-a'))),
@@ -1078,7 +1078,7 @@ Body
         ),
       ),
     );
-    await tester.tap(find.byTooltip('Frame'));
+    await tester.tap(find.byTooltip('Add a frame'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(find.byType(TextField), 'Ideas');

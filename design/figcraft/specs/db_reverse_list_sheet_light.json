@@ -100,14 +100,6 @@
        ]
       },
       {
-       "t": "text",
-       "v": "+ add",
-       "style": "bodyMedium",
-       "color": "onSurfaceVariant",
-       "w": "hug",
-       "name": "Add"
-      },
-      {
        "t": "row",
        "name": "Chip",
        "h": 32,

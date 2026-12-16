@@ -3835,3 +3835,20 @@ Findings from `docs/audits/personas/2026-12-15-round3/report.md` (PR 179).
 - [x] J-005 Disconnect deletes the vault's index database (`tylog-<hash>.db` closed and deleted; the shared `tylog.db` is erased in place and compacted when the vault owned it); the dialog says so
 - [x] J-004 Search opened on a tab with no hits says where they are ("1 in Articles · 2 in Tasks") with Show all; frame `library_search_elsewhere`, KnowledgeScreen now framed
 - [x] J-007 Library > Boards leaves family tree boards out (they open from the person's Family tree)
+
+## Persona night fixes (2026-12-16)
+
+Findings from `docs/audits/personas/2026-12-15-night/report.md` (PR 201). N-004, N-010, N-013, N-015 and N-016 are fixed in the persona thread's own PR.
+
+- [x] N-001 Library chip row: on a phone the List/Tree toggle (and Open database) scroll after the chips instead of taking width from them; a fade marks a row that goes on (`EdgeFade`)
+- [x] N-002 Articles list under Notes without the Research extension (PR 189, `unified_notes_test`); `mama_03_read_article` opens the article from Notes
+- [x] N-003 A line that ends with a deadline in words ("Essay on Bauhaus due tomorrow") offers Make task; the task gets the date (`lib/due_phrase.dart`); `student_light_02_deadline` taps it
+- [x] N-005 Family tree and whiteboard on a phone: Add and More only; Add a frame, Draw a line between cards and Print move to More (frames `w64_*`)
+- [x] N-006 Person page header on a phone: "+ add" is More > Add parent, and "Part of" shows only with a parent (frames `main_entity_page*`, `db_reverse_list_sheet`)
+- [x] N-007 Library and Search tab rows fade at the edge while more tabs lie past it
+- [x] N-008 Tasks, tables and other widgets inside a page no longer scale their text twice at large text sizes (the paragraph already scales them)
+- [x] N-009 Plain names: Add a line with the time, Read or edit, Only on this device, Add a frame, Draw a line between cards
+- [ ] N-011 The capture button waits for Today to finish opening instead of dropping the tap, and says so if it still cannot. Phone check: tap capture right after a cold start
+- [x] N-012 Task rows show only fields with a value; one "more" chip sets the others (also fixes mama's `overflow library/tasks` finding)
+- [x] N-014 Search: Save and List/Tree on the field's row, only filters under it; Library > Tasks: the project filter is a folder button at the chip row's end
+- [x] N-017 More: "This note" is now "This page"

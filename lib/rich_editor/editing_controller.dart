@@ -2090,7 +2090,12 @@ class TyLogEditingController extends TextEditingController {
       return WidgetSpan(
         alignment: alignment ?? PlaceholderAlignment.bottom,
         baseline: baseline,
-        child: isHidden ? const SizedBox.shrink() : child,
+        // The paragraph already scales a WidgetSpan by the text scale; text
+        // inside it must not scale again (persona night N-008: a task in
+        // Journal at 1.5x drew its text at 2.25x).
+        child: isHidden
+            ? const SizedBox.shrink()
+            : MediaQuery.withNoTextScaling(child: child),
       );
     }
 

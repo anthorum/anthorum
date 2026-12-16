@@ -135,7 +135,10 @@ void main() {
         );
         await tester.pump();
         final rects = [
-          for (final field in ['priority', 'due', 'scheduled', 'repeat'])
+          for (final field
+              in filled
+                  ? ['priority', 'due', 'scheduled', 'repeat']
+                  : ['fields'])
             tester.getRect(find.byKey(Key('task-chip-t-$field'))),
         ];
         expect(rects.map((r) => r.top).toSet(), hasLength(1));
@@ -143,17 +146,19 @@ void main() {
           expect(rect.width, greaterThanOrEqualTo(48));
           expect(rect.height, greaterThanOrEqualTo(48));
         }
-        for (final (icon, label) in [
-          (AppIcons.calendarDate, 'Due'),
-          (AppIcons.schedule, 'Scheduled'),
-        ]) {
-          expect(tester.widget<Icon>(find.byIcon(icon)).size, 16);
-          expect(
-            find.byWidgetPredicate(
-              (w) => w is Tooltip && (w.message?.startsWith(label) ?? false),
-            ),
-            findsOneWidget,
-          );
+        if (filled) {
+          for (final (icon, label) in [
+            (AppIcons.calendarDate, 'Due'),
+            (AppIcons.schedule, 'Scheduled'),
+          ]) {
+            expect(tester.widget<Icon>(find.byIcon(icon)).size, 16);
+            expect(
+              find.byWidgetPredicate(
+                (w) => w is Tooltip && (w.message?.startsWith(label) ?? false),
+              ),
+              findsOneWidget,
+            );
+          }
         }
         if (filled) {
           expect(
@@ -163,10 +168,10 @@ void main() {
             ).colorScheme.error,
           );
         } else {
-          expect(find.byIcon(Icons.flag_outlined), findsOneWidget);
-          expect(find.byTooltip('Due'), findsOneWidget);
-          expect(find.byTooltip('Scheduled'), findsOneWidget);
-          expect(find.byTooltip('Repeat'), findsOneWidget);
+          // Unset fields show no icon, only the one "more" chip (N-012).
+          expect(find.byIcon(Icons.flag_outlined), findsNothing);
+          expect(find.byTooltip('Due'), findsNothing);
+          expect(find.byTooltip('Date, priority, repeat'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       }
@@ -207,7 +212,7 @@ void main() {
         if (field == 'status') {
           await tester.longPress(find.byTooltip('Task status'));
         } else {
-          await tester.tap(find.byKey(Key('task-chip-t-$field')));
+          await openTaskField(tester, 't', field);
         }
         await tester.pumpAndSettle();
         if (field == 'due' || field == 'scheduled') {
@@ -367,7 +372,7 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.byKey(Key('task-chip-t-$field')));
+        await openTaskField(tester, 't', field);
         await tester.pumpAndSettle();
         final popup = find
             .ancestor(
@@ -391,7 +396,7 @@ void main() {
         expect(
           rect.bottom,
           lessThanOrEqualTo(
-            tester.getTopLeft(find.byKey(Key('task-chip-t-$field'))).dy,
+            tester.getTopLeft(find.byKey(const Key('task-chip-t-fields'))).dy,
           ),
         );
         expect(
@@ -615,8 +620,10 @@ void main() {
         expect(tester.takeException(), isNull);
         return;
       }
-      await tester.ensureVisible(find.byKey(const Key('task-chip-t-priority')));
-      await tester.tap(find.byKey(const Key('task-chip-t-priority')));
+      // Unset fields show no icon (N-012); the row's menu sets them.
+      expect(find.byKey(const Key('task-chip-t-priority')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('task-chip-t-fields')));
+      await openTaskField(tester, 't', 'priority');
       await tester.pumpAndSettle();
       await tester.tap(find.text('urgent'));
       await tester.pumpAndSettle();
@@ -634,4 +641,26 @@ class _JournalStorage implements VaultStorage {
   Future<String> readText(String path) async => source;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Opens [field]'s popup: its chip when set, else through the strip's
+/// "more" chip (unset fields show no icon, persona night N-012).
+Future<void> openTaskField(WidgetTester tester, String id, String field) async {
+  final chip = find.byKey(Key('task-chip-$id-$field'));
+  if (chip.evaluate().isNotEmpty) {
+    await tester.tap(chip);
+    return;
+  }
+  await tester.tap(find.byKey(Key('task-chip-$id-fields')));
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.text(
+      const {
+        'due': 'Due date',
+        'scheduled': 'Scheduled',
+        'priority': 'Priority',
+        'repeat': 'Repeat',
+      }[field]!,
+    ),
+  );
 }

@@ -309,7 +309,14 @@ The one chip row: a horizontally scrolling row of `LibraryFilterChip`s (one chip
 = `LibraryFilterChip`, everywhere) with an optional `trailing` pinned at the
 right. `LibraryToolbar` uses it; `LibraryToolbar(showSearch: false)` drops the
 search field (it lives behind the `PageHeader` search icon) and moves its sort
-and group buttons into the row's trailing slot.
+and group buttons into the row's trailing slot. Under 600 dp wide the trailing
+controls scroll after the chips instead of staying pinned, so they never cover
+the last chip; the row's end fades while more lies past it.
+
+### `EdgeFade`
+Wraps a horizontal scroller (a chip row, a scrollable `TabBar`) and fades its
+trailing edge into the surface while more of it lies past that edge, so a
+cut-off chip or tab reads as "scroll for more". It ignores taps.
 
 ### `PageHeader`
 The top bar of every main page: optional icon, title with an optional ` · count`
