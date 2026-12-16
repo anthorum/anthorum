@@ -91,6 +91,11 @@
       "gap": "s8",
       "c": [
        {
+        "t": "text",
+        "v": "The new library opens on Monday, with longer evening hours.",
+        "style": "bodyLarge"
+       },
+       {
         "t": "row",
         "name": "Decisions",
         "gap": "s8",
@@ -125,6 +130,12 @@
           "kind": "outlined",
           "v": "Error",
           "icon": "report_outlined"
+         },
+         {
+          "t": "button",
+          "kind": "outlined",
+          "v": "Edit",
+          "icon": "edit_outlined"
          }
         ]
        },

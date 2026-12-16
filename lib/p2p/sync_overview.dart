@@ -1,0 +1,201 @@
+import '../vault_registry.dart';
+import 'peer_entry.dart';
+
+/// How a device is linked to one vault.
+enum DeviceLinkKind {
+  /// Paired for P2P sync: both sides read and write the whole vault.
+  sync,
+
+  /// Gets this vault's live shares (only the packages it was given).
+  shareTo,
+
+  /// This vault is a shared space fetched from that device.
+  shareFrom,
+}
+
+/// One vault as seen from one device.
+class DeviceLink {
+  const DeviceLink({
+    required this.vaultId,
+    required this.vaultName,
+    required this.kind,
+    this.active = false,
+    this.lastSyncAt,
+    this.route,
+    this.pending = 0,
+    this.error,
+    this.shares = const [],
+  });
+
+  final String vaultId;
+  final String vaultName;
+  final DeviceLinkKind kind;
+
+  /// The vault open on this device: the only one whose P2P node runs.
+  final bool active;
+  final DateTime? lastSyncAt;
+  final String? route;
+
+  /// Changes on this device the other one has not taken yet (open vault only).
+  final int pending;
+
+  /// The last sync failure with this device (open vault only).
+  final String? error;
+
+  /// For [DeviceLinkKind.shareTo]: the share ids the device may fetch.
+  final List<String> shares;
+}
+
+/// A device paired with any vault on this one, across all vaults. The P2P
+/// node key is app-wide, so one node id is one device everywhere.
+class OverviewDevice {
+  const OverviewDevice({
+    required this.nodeId,
+    required this.name,
+    required this.tags,
+    required this.links,
+    required this.missing,
+  });
+
+  final String nodeId;
+  final String name;
+  final List<String> tags;
+  final List<DeviceLink> links;
+
+  /// Vaults on this device that the other one does not get.
+  final List<String> missing;
+
+  DateTime? get lastSeen {
+    DateTime? latest;
+    for (final link in links) {
+      final at = link.lastSyncAt;
+      if (at != null && (latest == null || at.isAfter(latest))) latest = at;
+    }
+    return latest;
+  }
+
+  String? get error => links.map((link) => link.error).nonNulls.firstOrNull;
+  int get pending => links.fold(0, (sum, link) => sum + link.pending);
+  bool get syncsOpenVault =>
+      links.any((link) => link.active && link.kind == DeviceLinkKind.sync);
+}
+
+/// One vault and who it reaches.
+class OverviewVault {
+  const OverviewVault({
+    required this.id,
+    required this.name,
+    required this.active,
+    required this.syncDevices,
+    required this.shareDevices,
+    this.sharedFrom,
+    this.cloud = false,
+  });
+
+  final String id;
+  final String name;
+  final bool active;
+  final List<String> syncDevices;
+  final List<String> shareDevices;
+  final String? sharedFrom;
+
+  /// Also syncs through Nextcloud/WebDAV.
+  final bool cloud;
+
+  bool get onlyHere =>
+      syncDevices.isEmpty &&
+      shareDevices.isEmpty &&
+      sharedFrom == null &&
+      !cloud;
+}
+
+/// The Syncthing-style picture: every vault with the devices it reaches, and
+/// every device with the vaults it gets and does not get.
+class SyncOverview {
+  const SyncOverview({required this.vaults, required this.devices});
+
+  final List<OverviewVault> vaults;
+  final List<OverviewDevice> devices;
+
+  /// Every tag in use, sorted, for the filter row.
+  List<String> get tags =>
+      ({for (final device in devices) ...device.tags}.toList()..sort());
+
+  /// [pending] and [errors] are keyed by node id and describe the open vault
+  /// only: other vaults are closed, so their state is their last sync time.
+  factory SyncOverview.build(
+    List<VaultEntry> entries, {
+    required String activeId,
+    Map<String, List<String>> tags = const {},
+    Map<String, int> pending = const {},
+    Map<String, String> errors = const {},
+  }) {
+    final names = <String, String>{};
+    final links = <String, List<DeviceLink>>{};
+    final vaults = <OverviewVault>[];
+    void add(PeerEntry peer, VaultEntry vault, DeviceLinkKind kind) {
+      final active = vault.id == activeId;
+      names.putIfAbsent(peer.nodeId, () => peer.name);
+      (links[peer.nodeId] ??= []).add(
+        DeviceLink(
+          vaultId: vault.id,
+          vaultName: vault.name,
+          kind: kind,
+          active: active,
+          lastSyncAt: peer.lastSyncAt,
+          route: peer.lastRoute,
+          pending: active && kind == DeviceLinkKind.sync
+              ? pending[peer.nodeId] ?? 0
+              : 0,
+          error: active ? errors[peer.nodeId] : null,
+          shares: peer.shares,
+        ),
+      );
+    }
+
+    for (final vault in entries) {
+      for (final peer in vault.peers) {
+        add(peer, vault, DeviceLinkKind.sync);
+      }
+      for (final peer in vault.shareRecipients) {
+        add(peer, vault, DeviceLinkKind.shareTo);
+      }
+      final source = vault.shareSource;
+      if (source != null) add(source, vault, DeviceLinkKind.shareFrom);
+      vaults.add(
+        OverviewVault(
+          id: vault.id,
+          name: vault.name,
+          active: vault.id == activeId,
+          syncDevices: [for (final peer in vault.peers) peer.name],
+          shareDevices: [for (final peer in vault.shareRecipients) peer.name],
+          sharedFrom: source?.name,
+          cloud: vault.cloud != null,
+        ),
+      );
+    }
+    final devices = [
+      for (final MapEntry(key: id, value: deviceLinks) in links.entries)
+        OverviewDevice(
+          nodeId: id,
+          name: names[id]!,
+          tags: tags[id] ?? const [],
+          links: deviceLinks,
+          missing: [
+            for (final vault in entries)
+              if (!deviceLinks.any((link) => link.vaultId == vault.id))
+                vault.name,
+          ],
+        ),
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return SyncOverview(vaults: vaults, devices: devices);
+  }
+}
+
+/// A tag as stored: lower case, no leading `#`, spaces as dashes.
+String normalizeDeviceTag(String raw) => raw
+    .trim()
+    .replaceFirst(RegExp(r'^#+'), '')
+    .trim()
+    .toLowerCase()
+    .replaceAll(RegExp(r'\s+'), '-');

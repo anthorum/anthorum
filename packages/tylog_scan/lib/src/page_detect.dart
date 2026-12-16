@@ -45,6 +45,8 @@ class PageDetection {
 const detectionSide = 320;
 
 const _thetaBins = 180; // 1 degree
+const _shortlist = 4;
+const _roughList = 40;
 const _voteSpread = 6; // degrees either side of an edge's own direction
 
 /// Finds a sheet of paper in a small grey frame. Null when no clear page is
@@ -122,24 +124,66 @@ PageDetection detectPageDetailed(
       if (quad != null) candidates.add(quad);
     }
   }
-  final region = _regionQuad(gray, width, height);
-  if (region != null) candidates.add(region);
+  // Bright-region outlines: luma, and Cb either way round (paper is usually
+  // a little bluer than a desk, sometimes less).
+  for (final plane in [gray, if (chroma.isNotEmpty) chroma.first]) {
+    final smooth = _boxBlur(plane, width, height, 2);
+    for (final flip in [false, if (!identical(plane, gray)) true]) {
+      final region = _regionQuad(
+        flip ? _inverted(smooth) : smooth,
+        width,
+        height,
+      );
+      if (region != null) candidates.add(region);
+    }
+  }
 
-  Quad? best;
-  var bestScore = 0.0;
-  for (final quad in candidates) {
+  // The last frame's outline is a candidate too: settled onto this frame
+  // it tracks the page even when this frame's lines are weak.
+  if (previous != null) candidates.add(previous);
+
+  double scoreOf(Quad quad, {int pass = 2}) {
     final area = quad.area / frameArea;
-    if (area < 0.12 || area > 0.985) continue;
-    final support = _support(edges, quad);
-    if (support == null) continue;
+    if (area < 0.12 || area > 0.985) return 0;
+    // Pass 0: thin edges only, every other pixel, a weak side still counts;
+    // pass 1: with the strip test, every third pixel; pass 2: strict.
+    final support = _support(
+      edges,
+      quad,
+      soft: pass < 2,
+      strips: pass > 0,
+      stride: const [2, 3, 1][pass],
+    );
+    if (support == null) return 0;
     var score = support * (0.6 + 0.4 * math.sqrt(area));
     if (previous != null) {
       final drift = quad.driftFrom(previous, width, height);
       if (drift < 0.06) score *= 1.15 - drift * 2.5;
     }
-    if (score > bestScore) {
-      bestScore = score;
-      best = quad;
+    return score;
+  }
+
+  // Narrow down cheaply (edges only), then with the strip test, settle the
+  // few left onto the frame's faint sides, and judge strictly.
+  List<(double, Quad)> rank(Iterable<Quad> quads, int pass) =>
+      [for (final quad in quads) (scoreOf(quad, pass: pass), quad)]
+        ..sort((x, y) => y.$1.compareTo(x.$1));
+  final rough = rank(candidates, 0);
+  final ranked = rank([
+    for (final (score, quad) in rough.take(_roughList))
+      if (score > 0) quad,
+  ], 1);
+  Quad? best;
+  var bestScore = 0.0;
+  for (final (soft, quad) in ranked.take(_shortlist)) {
+    if (soft <= 0) break;
+    final settled = _settle(edges, quad, reach: 5);
+    for (final q in [quad, settled]) {
+      final score = scoreOf(q);
+      if (score > bestScore) {
+        bestScore = score;
+        best = q;
+      }
     }
   }
   if (best == null || bestScore < 0.42) {
@@ -147,6 +191,30 @@ PageDetection detectPageDetailed(
   }
   return PageDetection(_refine(edges, best), bestScore, candidates.length);
 }
+
+/// How well [quad] sits on the frame's edges, 0..1 (0: a side has too
+/// little support), on the same scale as [PageDetection.score]. Used to
+/// check an outline found elsewhere, such as the live view's.
+double outlineScore(
+  Uint8List gray,
+  int width,
+  int height,
+  Quad quad, {
+  Uint8List? cb,
+  Uint8List? cr,
+}) {
+  final n = width * height;
+  if (gray.length != n) return 0;
+  final edges = _EdgeMap.compute(gray, width, height, [
+    if (cb != null && cb.length == n) cb,
+    if (cr != null && cr.length == n) cr,
+  ]);
+  final area = quad.area / n;
+  final support = _support(edges, quad);
+  if (support == null) return 0;
+  return support * (0.6 + 0.4 * math.sqrt(area));
+}
+
 
 /// Sharpens [quad] (in [frame]'s pixels, usually scaled up from a
 /// [detectPage] result on a smaller copy) by refitting each side to the
@@ -174,6 +242,8 @@ class _EdgeMap {
     this.mag,
     this.edge,
     this.low,
+    this.planes,
+    this.noise,
   );
 
   final int width;
@@ -183,6 +253,11 @@ class _EdgeMap {
   final Uint16List mag; // |gx| + |gy|
   final Uint8List edge; // thinned edge pixels
   final int low; // weakest gradient that counts as an edge
+
+  /// Each channel minus its wide blur (no lamp falloff), for the strip
+  /// test in [_stripSign], and each channel's pixel noise.
+  final List<Int16List> planes;
+  final List<double> noise;
 
   /// Gradient units after each channel is scaled to its own noise: a
   /// pixel counts as an edge at [_unit], twice its channel's median
@@ -268,7 +343,36 @@ class _EdgeMap {
         if (m >= mag[n1] && m > mag[n2]) edge[i] = 1;
       }
     }
-    return _EdgeMap(w, h, gx, gy, mag, edge, low);
+    final planes = <Int16List>[];
+    final noise = <double>[];
+    for (var c = 0; c < channels.length; c++) {
+      final ch = channels[c];
+      final wide = _boxBlur(ch, w, h, 10);
+      final plane = Int16List(n);
+      for (var i = 0; i < n; i++) {
+        plane[i] = ch[i] - wide[i];
+      }
+      planes.add(plane);
+      // Pixel noise: the median step between horizontal neighbours.
+      final steps = Int32List(256);
+      var count = 0;
+      for (var y = 0; y < h; y += 2) {
+        for (var x = 0; x < w - 1; x++) {
+          steps[(ch[y * w + x + 1] - ch[y * w + x]).abs()]++;
+          count++;
+        }
+      }
+      var seen = 0, median = 0;
+      for (var v = 0; v < 256; v++) {
+        seen += steps[v];
+        if (seen * 2 >= count) {
+          median = v;
+          break;
+        }
+      }
+      noise.add(math.max(c == 0 ? 1.5 : 0.6, median * 1.2));
+    }
+    return _EdgeMap(w, h, gx, gy, mag, edge, low, planes, noise);
   }
 }
 
@@ -291,6 +395,70 @@ Uint8List _blur3(Uint8List src, int w, int h) {
   }
   return out;
 }
+
+Uint8List _boxBlur(Uint8List src, int w, int h, int r) {
+  final tmp = Uint8List(src.length), out = Uint8List(src.length);
+  for (var y = 0; y < h; y++) {
+    final row = y * w;
+    var sum = 0, count = 0;
+    for (var x = -r; x < w; x++) {
+      final add = x + r;
+      if (add < w) {
+        sum += src[row + add];
+        count++;
+      }
+      final drop = x - r - 1;
+      if (drop >= 0) {
+        sum -= src[row + drop];
+        count--;
+      }
+      if (x >= 0) tmp[row + x] = sum ~/ count;
+    }
+  }
+  for (var x = 0; x < w; x++) {
+    var sum = 0, count = 0;
+    for (var y = -r; y < h; y++) {
+      final add = y + r;
+      if (add < h) {
+        sum += tmp[add * w + x];
+        count++;
+      }
+      final drop = y - r - 1;
+      if (drop >= 0) {
+        sum -= tmp[drop * w + x];
+        count--;
+      }
+      if (y >= 0) out[y * w + x] = sum ~/ count;
+    }
+  }
+  return out;
+}
+
+/// The strip test in channel [c]: the mean of a short strip just inside
+/// the side minus one just outside, in the channel's noise units. A faint
+/// step (paper on a desk of nearly the same colour) shows here when no
+/// single pixel clears the edge threshold. +1 / -1 for a clear step either
+/// way, 0 for none.
+int _stripSign(_EdgeMap e, int c, double px, double py, double nx, double ny) {
+  final plane = e.planes[c];
+  var inner = 0, outer = 0, count = 0;
+  for (var o = 2; o <= 5; o++) {
+    final xi = (px + nx * o).round(), yi = (py + ny * o).round();
+    final xo = (px - nx * o).round(), yo = (py - ny * o).round();
+    if (xi < 0 || yi < 0 || xi >= e.width || yi >= e.height) continue;
+    if (xo < 0 || yo < 0 || xo >= e.width || yo >= e.height) continue;
+    inner += plane[yi * e.width + xi];
+    outer += plane[yo * e.width + xo];
+    count++;
+  }
+  if (count < 3) return 0;
+  final d = (inner - outer) / count / e.noise[c];
+  if (d > _stripThreshold) return 1;
+  if (d < -_stripThreshold) return -1;
+  return 0;
+}
+
+const _stripThreshold = 1.6;
 
 // ---------------------------------------------------------------- lines ---
 
@@ -511,15 +679,47 @@ Quad? _framedQuad(List<Pt> corners, int w, int h) {
 /// when the support stops short of a corner. Null when a side has too
 /// little support. The result is the mean side support, pulled down by the
 /// weakest side.
-double? _support(_EdgeMap e, Quad quad) {
+double? _support(
+  _EdgeMap e,
+  Quad quad, {
+  bool soft = false,
+  bool strips = true,
+  int stride = 1,
+}) {
   final pts = quad.points;
   final cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
   final cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
   var total = 0.0, weakest = 1.0;
   for (var s = 0; s < 4; s++) {
-    final a = pts[s], b = pts[(s + 1) % 4];
+    final side = _sideSupport(
+      e,
+      pts[s],
+      pts[(s + 1) % 4],
+      cx,
+      cy,
+      strips: strips,
+      stride: stride,
+    );
+    if (side < 0.25 && !soft) return null;
+    total += side;
+    weakest = math.min(weakest, side);
+  }
+  return (total / 4) * (0.5 + 0.5 * weakest);
+}
+
+/// One side's support (see [_support]), its normal pointing at ([cx], [cy]).
+double _sideSupport(
+  _EdgeMap e,
+  Pt a,
+  Pt b,
+  double cx,
+  double cy, {
+  bool strips = true,
+  int stride = 1,
+}) {
+  {
     final len = a.distanceTo(b);
-    if (len < 8) return null;
+    if (len < 8) return 0;
     var nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
     // Point the normal at the outline's centre.
     final mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -527,15 +727,21 @@ double? _support(_EdgeMap e, Quad quad) {
       nx = -nx;
       ny = -ny;
     }
-    final steps = len.floor();
+    final steps = math.max(8, len ~/ stride);
     // Skip the very ends: corners are often rounded, shadowed or cut off.
     final from = (steps * 0.04).floor(), to = steps - from;
     // Signs along the side: +1 brighter (or bluer...) inside, -1 the other
-    // way, 0 no edge.
-    final signs = Int8List(to - from + 1);
+    // way, 0 no edge. One row from the thin edges, one per channel from the
+    // strip test; the side counts the best of them.
+    final count = to - from + 1;
+    final planes = strips ? e.planes.length : 0;
+    final sources = [for (var c = 0; c <= planes; c++) Int8List(count)];
     for (var k = from; k <= to; k++) {
       final t = k / steps;
       final px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t;
+      for (var c = 0; c < planes; c++) {
+        sources[c + 1][k - from] = _stripSign(e, c, px, py, nx, ny);
+      }
       var bestMag = 0, bestI = -1;
       for (final o in const [0.0, -1.0, 1.0, -2.0, 2.0]) {
         final x = (px + nx * o).round(), y = (py + ny * o).round();
@@ -550,43 +756,96 @@ double? _support(_EdgeMap e, Quad quad) {
         bestI = i;
       }
       if (bestI < 0) continue;
-      signs[k - from] = e.gx[bestI] * nx + e.gy[bestI] * ny > 0 ? 1 : -1;
+      sources[0][k - from] = e.gx[bestI] * nx + e.gy[bestI] * ny > 0 ? 1 : -1;
     }
-    var sum = 0;
-    for (final v in signs) {
-      sum += v;
-    }
-    final major = sum >= 0 ? 1 : -1;
-    double netOf(int start, int end) {
-      var n = 0;
-      for (var k = start; k < end; k++) {
-        n += signs[k] * major;
-      }
-      return end > start ? math.max(0, n) / (end - start) : 0;
-    }
-
-    final count = signs.length;
-    final net = netOf(0, count);
     // Both ends must be edge too: a side that stops short of a corner means
     // the corner is not the page's (a desk edge crossing the sides, say).
     final window = math.max(3, (count * 0.07).round());
-    double hitsOf(int start, int end) {
-      var n = 0;
-      for (var k = start; k < end; k++) {
-        n += signs[k].abs();
+    var side = 0.0;
+    for (final signs in sources) {
+      var sum = 0;
+      for (final v in signs) {
+        sum += v;
       }
-      return n / (end - start);
-    }
+      final major = sum >= 0 ? 1 : -1;
+      final net = math.max(0, sum * major) / count;
+      double hitsOf(int start, int end) {
+        var n = 0;
+        for (var k = start; k < end; k++) {
+          n += signs[k].abs();
+        }
+        return n / (end - start);
+      }
 
-    // Corners are busy (tabs, covers, shadows), so the ends count any edge
-    // along the side, whichever way it steps; a bare desk has none.
-    final ends = math.min(hitsOf(0, window), hitsOf(count - window, count));
-    final side = net * math.min(1.0, 0.5 + ends);
-    if (side < 0.25) return null;
-    total += side;
-    weakest = math.min(weakest, side);
+      // Corners are busy (tabs, covers, shadows), so the ends count any
+      // edge along the side, whichever way it steps; a bare desk has none.
+      final ends = math.min(hitsOf(0, window), hitsOf(count - window, count));
+      final value = net * math.min(1.0, 0.5 + ends);
+      if (value > side) side = value;
+    }
+    return side;
   }
-  return (total / 4) * (0.5 + 0.5 * weakest);
+}
+
+/// Nudges each side of [quad] (both ends by up to [reach] px along its
+/// normal) to where it sits best on the frame's edges and colour steps,
+/// then rebuilds the corners. Line candidates come from 1-degree Hough
+/// bins and region outlines from extreme pixels; this lands them on the
+/// page's faint real sides.
+Quad _settle(_EdgeMap e, Quad quad, {int reach = 3, int step = 1}) {
+  final pts = quad.points;
+  final cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
+  final cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+  final lines = <_Line>[];
+  for (var s = 0; s < 4; s++) {
+    final a = pts[s], b = pts[(s + 1) % 4];
+    final len = a.distanceTo(b);
+    if (len < 8) return quad;
+    final nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+    // Coordinate descent on the two ends' offsets: coarse, then fine.
+    var da = 0, db = 0;
+    double at(int oa, int ob) => _sideSupport(
+      e,
+      Pt(a.x + nx * oa, a.y + ny * oa),
+      Pt(b.x + nx * ob, b.y + ny * ob),
+      cx,
+      cy,
+    );
+    var best = at(0, 0);
+    for (final move in [step * 2, step]) {
+      var improved = true;
+      while (improved) {
+        improved = false;
+        for (final (ma, mb) in [(move, 0), (-move, 0), (0, move), (0, -move)]) {
+          final oa = da + ma, ob = db + mb;
+          if (oa.abs() > reach || ob.abs() > reach) continue;
+          final v = at(oa, ob);
+          if (v > best + 1e-9) {
+            best = v;
+            da = oa;
+            db = ob;
+            improved = true;
+          }
+        }
+      }
+    }
+    final bestA = Pt(a.x + nx * da, a.y + ny * da);
+    final bestB = Pt(b.x + nx * db, b.y + ny * db);
+    lines.add(_lineThrough(bestA, bestB));
+  }
+  final corners = <Pt>[];
+  for (var s = 0; s < 4; s++) {
+    final p = _intersect(lines[(s + 3) % 4], lines[s]);
+    if (p == null || p.distanceTo(pts[s]) > 4 * reach + 2) return quad;
+    corners.add(
+      Pt(
+        p.x.clamp(0, e.width - 1).toDouble(),
+        p.y.clamp(0, e.height - 1).toDouble(),
+      ),
+    );
+  }
+  final out = Quad(corners[0], corners[1], corners[2], corners[3]);
+  return out.isConvex ? out : quad;
 }
 
 // ------------------------------------------------------------ refinement ---
@@ -738,6 +997,14 @@ Quad? _regionQuad(Uint8List gray, int width, int height) {
   final fill = bestSize / quad.area;
   if (fill < 0.85 || fill > 1.15) return null;
   return quad;
+}
+
+Uint8List _inverted(Uint8List src) {
+  final out = Uint8List(src.length);
+  for (var i = 0; i < src.length; i++) {
+    out[i] = 255 - src[i];
+  }
+  return out;
 }
 
 void _grow(

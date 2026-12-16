@@ -53,6 +53,15 @@ List<QuickFilter> quickFilters(TableData data, DateTime now) {
   ).length;
   if (recentCount > 0) filters.add(QuickFilter.recent(recentCount));
 
+  // Nobody can fill a missing field of records someone else keeps.
+  if (records > 0 &&
+      [
+        for (var i = 0; i < data.rows.length; i++)
+          if (!data.fixedRows.containsKey(i)) i,
+      ].every(data.isLocked)) {
+    return filters;
+  }
+
   var fieldCount = 0;
   for (final column in data.columns.skip(1)) {
     if (column.readOnly || column.type == ColumnType.checkbox) continue;

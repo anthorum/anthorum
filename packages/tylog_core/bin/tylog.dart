@@ -51,9 +51,12 @@ Future<int> runTylog(List<String> arguments) async {
     'show' => _show(args),
     'pack-build' => _packBuild(args),
     'pack-validate' => _packValidate(args),
+    'ai-pack' => _aiPack(args),
     'share-build' => _shareBuild(args),
     'share-open' => _shareOpen(args),
     'review-build' => _reviewBuild(args),
+    'group-sync-build' => _groupSyncBuild(args),
+    'group-sync-open' => _groupSyncOpen(args),
     'review-open' => _reviewOpen(args),
     'mcp' => _mcp(args),
     'lsp' => _lsp(args),
@@ -1435,6 +1438,59 @@ Future<int> _packBuild(List<String> args) async {
   return 0;
 }
 
+/// Cuts a piece of the vault's AI settings into an AI setup pack
+/// (ai_pack.dart): server addresses and task routing only, never keys.
+Future<int> _aiPack(List<String> args) async {
+  const usage =
+      'ai-pack <vault> <id> <name> <out.tylogpack> '
+      '[--connections a,b] [--tasks screenshots,transcribe] [--version V]';
+  if (args.length < 4) throw _UsageException(usage);
+  final options = <String, String>{};
+  for (var i = 4; i < args.length; i++) {
+    if (const {'--connections', '--tasks', '--version'}.contains(args[i]) &&
+        i + 1 < args.length) {
+      options[args[i]] = args[++i];
+    } else {
+      throw _UsageException(usage);
+    }
+  }
+  Set<String>? list(String key) =>
+      options[key]?.split(',').map((s) => s.trim()).toSet();
+  final storage = LocalVaultStorage(Directory(args[0]).absolute);
+  final path = await storage.exists(aiSettingsLocalFile)
+      ? aiSettingsLocalFile
+      : aiSettingsFile;
+  if (!await storage.exists(path)) {
+    stderr.writeln('No AI settings in this vault ($aiSettingsFile)');
+    return 1;
+  }
+  final piece = aiSettingsPieceFrom(
+    Map<String, Object?>.from(jsonDecode(await storage.readText(path)) as Map),
+    connections: list('--connections'),
+    tasks: list('--tasks'),
+  );
+  if (piece.isEmpty) {
+    stderr.writeln('Nothing to share: no matching servers or tasks');
+    return 1;
+  }
+  final bytes = buildAiSettingsPack(
+    id: args[1],
+    name: args[2],
+    version: options['--version'] ?? '1.0.0',
+    piece: piece,
+  );
+  ModulePack.parse({
+    for (final f in ZipDecoder().decodeBytes(bytes))
+      if (f.isFile) f.name: f.content,
+  });
+  await File(args[3]).writeAsBytes(bytes);
+  stdout.writeln(
+    '${args[1]}: ${(piece['connections'] as List?)?.length ?? 0} servers, '
+    'tasks ${((piece['tasks'] as Map?)?.keys ?? const []).join(', ')}',
+  );
+  return 0;
+}
+
 /// Builds a `.tylogshare` from the vault's `_system/shares/<id>.json`
 /// (docs/sharing.md). Reads the vault; writes only the owner id on first use
 /// and, unless --dry-run, the record's new version.
@@ -1594,6 +1650,57 @@ Future<int> _reviewBuild(List<String> args) async {
   await File(args[1]).writeAsBytes(package.zip);
   stdout.writeln('${package.paths.length} review notes -> ${args[1]}');
   return 0;
+}
+
+/// Builds a `.tylogsync` of a member's edits in a group space (GW.1).
+Future<int> _groupSyncBuild(List<String> args) async {
+  if (args.length != 3) {
+    throw _UsageException(
+      'group-sync-build <space-dir> <member-id> <out.tylogsync>',
+    );
+  }
+  try {
+    final bundle = await buildGroupBundle(
+      LocalVaultStorage(Directory(args[0]).absolute),
+      memberId: args[1],
+      now: DateTime.now(),
+    );
+    await File(args[2]).writeAsBytes(bundle.zip);
+    stdout.writeln('${bundle.changes.length} changes -> ${args[2]}');
+    return 0;
+  } on StateError catch (error) {
+    stderr.writeln(error.message);
+    return 1;
+  }
+}
+
+/// Applies a `.tylogsync` to a group space: new changes once, keep-both copies
+/// where both sides edited.
+Future<int> _groupSyncOpen(List<String> args) async {
+  if (args.length != 2) {
+    throw _UsageException('group-sync-open <file.tylogsync> <space-dir>');
+  }
+  try {
+    final result = await applyGroupBundle(
+      LocalVaultStorage(Directory(args[1]).absolute),
+      await File(args[0]).readAsBytes(),
+      now: DateTime.now(),
+    );
+    stdout.writeln(
+      '${result.applied.length} applied, ${result.skipped.length} already here, '
+      '${result.kept.length} kept both',
+    );
+    for (final copy in result.kept) {
+      stdout.writeln('  kept both: $copy');
+    }
+    return 0;
+  } on FormatException catch (error) {
+    stderr.writeln('invalid: ${error.message}');
+    return 1;
+  } on StateError catch (error) {
+    stderr.writeln(error.message);
+    return 1;
+  }
 }
 
 /// Installs a `.tylogreview` into the owner's vault under `notes/reviews/from-…/`.
@@ -2612,10 +2719,14 @@ Usage:
     prints a note in the terminal (pipe to `less -R` for paging)
   tylog pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
   tylog pack-validate <file.tylogpack>
+  tylog ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]
+    shares AI settings (server addresses and task routing, never keys) as a pack
   tylog share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]
   tylog share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]
   tylog review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>
   tylog review-open <file.tylogreview> <vault>
+  tylog group-sync-build <space-dir> <member-id> <out.tylogsync>
+  tylog group-sync-open <file.tylogsync> <space-dir>
   tylog cluster-diff --vault <dir> --from YYYY-MM-DD --to YYYY-MM-DD
   tylog eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]
   tylog eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]

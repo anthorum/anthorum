@@ -109,12 +109,16 @@ The identity (private key) stays in the OS keystore, never in a vault or package
 A file is a snapshot; live updates keep a shared space current without sending files again (`lib/p2p/live_share.dart`, `P2pService`).
 
 - **Invite**: in the Share editor, Live updates shows a one-time code (the P2P pairing code, single use, 10 minutes). The owner sends it, for example in the chat where the file went. On the recipient's device, the shared space's Shares sheet offers Get live updates; pasting the code pairs the two devices for this share only.
-- **What a recipient reaches**: recipients are kept under the vault's `shareRecipients` in `vaults.json`, never under `peers`, with their own keystore secret. On the owner's P2P server they reach only `GET`/`HEAD /tylog-share/<id>` for their shares; the vault, the notify hook and other shares answer 403. They are not sync peers and nothing goes back to the owner.
+- **What a recipient reaches**: recipients are kept under the vault's `shareRecipients` in `vaults.json`, never under `peers`, with their own keystore secret. On the owner's P2P server they reach only `GET`/`HEAD /tylog-share/<id>` for their shares; the vault, the notify hook and other shares answer 403. They are not sync peers and nothing goes back to the owner, except screenshots when the owner turns on Family AI below.
 - **Serving**: the owner's device keeps the newest package in `.tylog/shares-out/` (device-local, never synced) with a digest of its content. When a recipient asks, the owner's device rebuilds the package from the current notes; a changed digest becomes the next version, an unchanged one is served as it is. `HEAD` answers the version in `x-tylog-share-version`, so a check costs one small request. The tunnel is encrypted, so live packages travel unlocked.
 - **Fetching**: the recipient asks when the shared space opens and from Shares → Check for updates; a newer version is downloaded and installed with the same rules as a file (edited files and `mine/` stay). The P2P node on the recipient runs only for the check.
 - **Both online**: the owner's app must be running with the vault open for a check to reach it; otherwise the recipient keeps the version it has and tries again next time. Background checks on Wi-Fi and charging (the `sync` default) are SH.14.
 
 This replaces the earlier idea of serving the shared space as a vault synced by the engine: one package endpoint needs no second vault served, no read-only sync mode and no change to the engine. Read-only DAV for other peers exists too (`VaultDavServer.readOnly`).
+
+## Family AI (screenshots read on the owner's machine)
+
+Decision 0059, plan `docs/plans/2026-12-15-ai-setup-packs.md`. The share editor's "Read their screenshots" switch (`"ai_help": ["screenshots"]` in the share record, off by default) lets that share's live recipients `PUT /tylog-drop/<share>/<file>` an image (PNG, JPEG, WebP, HEIC, up to 20 MB) to the owner's device. It lands in `_system/drops/<share>/<recipient>/` and syncs to the machine with the AI server, where `tool/drop_worker.py` reads it with `tasks.screenshots` and that machine's own key and writes a note to `_system/drops-out/<share>/<recipient>/`. The recipient's "Check for updates" fetches `GET /tylog-drop/<share>/results` and keeps new notes in the space's `mine/screenshots/`. On Android, "Send new screenshots" in the shared space sends screenshots added since it was turned on, on Wi-Fi, at every update check (photo access asked when switched on). Other shares, vault peers and every other path answer 403; nothing reaches the owner's own notes.
 
 ## Review back
 
@@ -122,6 +126,23 @@ A recipient who reviews (a supervisor reading a thesis share) highlights and com
 
 In the app (RT.4): the shared space's Shares sheet shows **Send review back** once the reader has marked something; it asks the reader's name once (kept in `mine/reviewer.json`, the id is the name as lowercase letters, digits and dashes) and hands the file to the share sheet or save dialog. The owner opens it with Vaults → **Open shared file** (the same entry reads `.tylogshare` and `.tylogreview`) while their own vault is open. Reading mode's **Review** button (with the count of open marks) lists the owner's own marks and each reviewer's, with Resolve or Reopen per row and Make task (a task on today's page); resolving rewrites only that annotation's line in the note that holds it (`setAnnotationResolved`). Code: `lib/widgets/review_sheet.dart`, `lib/app_mobile/review_flow.dart`, `lib/app_mobile/shares_flow.dart`.
 
+## Group spaces
+
+A group space (GW.1) is a small vault that several people edit, for class group work. Shares stay one-way; the group space is the two-way tool. Each member reaches the others with whatever they have: P2P, an offline file, Nextcloud or GitHub (owner's choice 2026-12-15: every transport, picked per member, because not everyone has GitHub or Nextcloud). Every transport carries the same `.tylogsync` bundle.
+
+- `_system/group.json`: `schema 1`, `id`, `name`, `members` (`id`, `name`, `transports` from `p2p`, `file`, `nextcloud`, `github`). Created by `createGroupSpace`, which takes the files already there as agreed.
+- `_system/group/state.json`: the last agreed SHA-256 of every file that travels (everything but `_system/`, `outputs/`, dot folders and `build/`; the group record itself travels). A member's pending changes are the files whose digest differs from it.
+- A change: `path`, `base` (digest it was made from, null for new), `digest` (null for deleted), `author`, `at`; its `id` hashes path, base, digest and author, so the same change by two routes is the same id. `_system/group/applied.json` holds the ids seen; a repeat is skipped.
+- `.tylogsync` ZIP: `manifest.json` (`schema 1`, `kind: tylogsync`, `space`, `from`, `builtAt`, `changes`) and `files/<path>` for every change that is not a delete (checked against its digest). Building one takes the sent changes as agreed.
+- Applying: a file still at the change's base takes the new text (or is deleted); a file that already has the new text is only recorded; a file that changed here too keeps both: the incoming text is written as `<name> (from <member>).typ` beside it and listed in `_system/group/conflicts.json`, and that copy never travels back. A delete of a file edited here keeps the edit.
+- A bundle of another space is refused. Send each bundle to every member (relaying through a member is later work).
+
+An **invite** (`buildGroupInvite`, manifest `invite: true` and `name`) carries every file of the space as new; `joinGroupSpace` starts an empty vault from it (the record exactly as sent), adds the joiner as a member (that edit travels with their first bundle) and keeps their member id in `_system/group/me.json`, which never travels. `peekGroupBundle` reads a bundle's space, name and sender without applying it. `groupCopies` lists keep-both copies; `resolveGroupCopy` keeps yours (the copy goes) or takes theirs (its text replaces the file, an edit that travels next time).
+
+In the app (GW.1b): Vaults → **New group space** (name, your name) makes an app-storage vault with you as the first member. In a group space, **Shares** opens the group sheet: **Send changes** (count of pending changes, a `.tylogsync` to hand to the share sheet or save), **Invite** (the whole space as a file for a new member), the members with how each one syncs, and **Kept both** rows (tap: Keep mine or Take theirs). Vaults → **Open shared file** also reads a `.tylogsync`: changes go into the space they belong to; an invite to a space this device has not joined asks your name and opens it as a new vault. Code: `lib/group_spaces.dart`, `lib/app_mobile/group_flow.dart`, `lib/widgets/group_sheet.dart`.
+
+CLI: `tylog group-sync-build <space-dir> <member-id> <out.tylogsync>`, `tylog group-sync-open <file.tylogsync> <space-dir>`. Code: `packages/tylog_core/lib/src/group_space.dart`.
+
 ## Conflicts
 
-Read-only shares cannot conflict: the owner's version wins and recipients' notes live in `mine/`. Two-way shares are not in this phase.
+Read-only shares cannot conflict: the owner's version wins and recipients' notes live in `mine/`. Group spaces keep both versions (above).

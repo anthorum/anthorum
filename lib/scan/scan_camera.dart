@@ -31,6 +31,9 @@ abstract class ScanCamera {
 
   /// A full photo (JPEG), upright as the device stores it.
   Future<Uint8List> takePicture();
+
+  /// Turns the flashlight on or off; false when the camera has none.
+  Future<bool> setTorch(bool on);
   Future<void> dispose();
 }
 
@@ -57,7 +60,8 @@ class PluginScanCamera implements ScanCamera {
     );
     final controller = CameraController(
       back,
-      ResolutionPreset.veryHigh,
+      // 2160p: at 1080p a page is ~800 px wide, below the flat page's 1240 px.
+      ResolutionPreset.ultraHigh,
       enableAudio: false,
       imageFormatGroup: Platform.isIOS
           ? ImageFormatGroup.bgra8888
@@ -165,6 +169,18 @@ class PluginScanCamera implements ScanCamera {
       return await file.readAsBytes();
     } finally {
       await _startStream();
+    }
+  }
+
+  @override
+  Future<bool> setTorch(bool on) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return false;
+    try {
+      await controller.setFlashMode(on ? FlashMode.torch : FlashMode.off);
+      return true;
+    } on CameraException {
+      return false;
     }
   }
 

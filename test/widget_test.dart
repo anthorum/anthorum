@@ -888,16 +888,14 @@ void main() {
           'Vaults',
           'Settings',
           'New page',
-          'New entity',
+          'New person or place',
           'Add to favorites',
           'Context',
           'Share as PDF',
           'Delete page…',
+          // Review and Processing come with AI helpers; Problems is in
+          // Settings > Maintenance (persona audit F-020).
           'Graph',
-          'Review',
-          'Processing',
-          // Problems left Search's menu when Search joined Library.
-          'Problems',
         ],
       );
       for (final label in [
@@ -919,9 +917,9 @@ void main() {
         );
       }
       expect(find.text('New page'), findsOneWidget);
-      await tester.tap(find.text('New entity'));
+      await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AlertDialog, 'New entity'), findsOneWidget);
+      expect(find.widgetWithText(AlertDialog, 'New person or place'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -961,7 +959,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('New entity writes the chosen kind icon to kinds.json', (
+  testWidgets('New person or place writes the chosen kind icon to kinds.json', (
     tester,
   ) async {
     final previous = kindRegistry.value;
@@ -1009,7 +1007,7 @@ void main() {
     );
     expect(
       tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
-      ['Vaults', 'Settings', 'New page', 'New entity', 'Graph'],
+      ['Vaults', 'Settings', 'New page', 'New person or place', 'Graph'],
     );
     await tester.pumpWidget(const SizedBox());
   });
@@ -2152,14 +2150,14 @@ void main() {
       [
         'General',
         'Calendars',
-        'Sync and storage',
+        'Devices and backup',
         'Extensions',
         'Maintenance',
         'About',
       ],
     );
 
-    await tester.tap(find.text('Sync and storage'));
+    await tester.tap(find.text('Devices and backup'));
     await tester.pumpAndSettle();
     expect(find.text('Local folder'), findsOneWidget);
     expect(find.text('Sync'), findsOneWidget);
@@ -2176,10 +2174,11 @@ void main() {
       'Clean up imported notes',
       'Import vault',
       'Modules',
-      'Semantic search',
     ]) {
       expect(find.text(title), findsOneWidget);
     }
+    // Semantic search needs AI helpers (persona audit F-010).
+    expect(find.text('Semantic search'), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -2534,7 +2533,7 @@ void main() {
           widget is IconButton &&
           const {
             'Nextcloud Desktop',
-            'Sync not connected',
+            'Backup not set up',
             'Syncing…',
             'Sync paused',
             'Needs attention',
@@ -3707,7 +3706,7 @@ void main() {
       );
       await tester.tap(find.byTooltip('Add parent'));
       await tester.pumpAndSettle();
-      expect(find.text('New entity'), findsOneWidget);
+      expect(find.text('New person or place'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('University'),
         100,

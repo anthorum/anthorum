@@ -1,0 +1,127 @@
+{
+ "name": "Sync overview \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_overview_page.dart",
+ "slot": 96,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Sync overview",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    "s8"
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "name": "Intro",
+     "pad": "s8",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "What syncs with which device. A vault syncs with its devices while it is open in TyLog on both.",
+       "style": "bodyMedium",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Tag filter",
+     "pad": [
+      0,
+      "s8"
+     ],
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 3,
+       "sel": true
+      },
+      {
+       "t": "chip",
+       "v": "family",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Devices",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "name": "Device",
+     "lead": "devices_outlined",
+     "title": "MacBook Air",
+     "sub": "Synced 1 h ago \u00b7 via relay\nJournal"
+    },
+    {
+     "t": "tile",
+     "name": "Device",
+     "lead": "devices_outlined",
+     "title": "Mama's phone",
+     "sub": "Synced 3 h ago\n#family \u00b7 Journal (shared), Family tree"
+    },
+    {
+     "t": "tile",
+     "name": "Device",
+     "lead": "devices_outlined",
+     "title": "Pixel 8",
+     "sub": "2 changes waiting\nJournal, Family tree"
+    },
+    {
+     "t": "section",
+     "v": "Vaults"
+    },
+    {
+     "t": "tile",
+     "name": "Vault",
+     "lead": "folder_outlined",
+     "title": "Journal",
+     "sub": "Open \u00b7 Syncs with MacBook Air, Pixel 8 \u00b7 Shares to 1 device"
+    },
+    {
+     "t": "tile",
+     "name": "Vault",
+     "lead": "folder_outlined",
+     "title": "Family tree",
+     "sub": "Syncs with Mama's phone, Pixel 8"
+    },
+    {
+     "t": "tile",
+     "name": "Vault",
+     "lead": "folder_outlined",
+     "title": "Thesis",
+     "sub": "Only on this device"
+    },
+    {
+     "t": "row",
+     "name": "Pair",
+     "pad": "s8",
+     "c": [
+      {
+       "t": "button",
+       "v": "Pair a device",
+       "kind": "tonal",
+       "icon": "add"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

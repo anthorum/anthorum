@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Stage Lighting",
+    "kind": 1,
+    "containerName": "note",
+    "location": {
+      "uri": "vault:///notes/stage-lighting.typ",
+      "range": {
+        "start": {
+          "line": 0,
+          "character": 0
+        },
+        "end": {
+          "line": 0,
+          "character": 0
+        }
+      }
+    }
+  }
+]

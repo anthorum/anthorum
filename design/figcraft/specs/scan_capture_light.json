@@ -12,6 +12,10 @@
    "trail": [
     {
      "t": "iconbtn",
+     "v": "flashlight_off_outlined"
+    },
+    {
+     "t": "iconbtn",
      "v": "motion_photos_auto_outlined"
     }
    ]

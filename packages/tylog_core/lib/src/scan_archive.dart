@@ -277,6 +277,115 @@ class ScanReading {
   }
 }
 
+/// The loan-form fields compared for the reader's accuracy figure.
+const scanCheckedFields = [
+  'out_on',
+  'back_on',
+  'name',
+  'student_number',
+  'course',
+  'lines',
+];
+
+/// Which of the reader's fields a person changed when reviewing a scan.
+class ScanCorrections {
+  const ScanCorrections({required this.checked, this.changed = const []});
+
+  /// Fields that had a value on either side.
+  final int checked;
+  final List<String> changed;
+
+  int get right => checked - changed.length;
+
+  Map<String, Object?> toJson() => {'checked': checked, 'changed': changed};
+
+  static ScanCorrections? fromJson(Object? json) {
+    if (json is! Map || json['checked'] is! int) return null;
+    final changed = json['changed'];
+    return ScanCorrections(
+      checked: json['checked'] as int,
+      changed: [if (changed is List) ...changed.whereType<String>()],
+    );
+  }
+}
+
+/// One field as compared text: trimmed, case and spacing ignored; item
+/// lines as `qty text` per line.
+String scanFieldText(Object? value) {
+  if (value is List) {
+    return [
+      for (final line in value)
+        if (line is Map && line['text'] is String)
+          '${line['qty'] is num ? line['qty'] : 1} ${scanFieldText(line['text'])}',
+    ].join('\n');
+  }
+  if (value == null) return '';
+  return '$value'.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+}
+
+ScanCorrections scanCorrections(
+  Map<String, Object?> read,
+  Map<String, Object?> reviewed,
+) {
+  var checked = 0;
+  final changed = <String>[];
+  for (final key in scanCheckedFields) {
+    final a = scanFieldText(read[key]), b = scanFieldText(reviewed[key]);
+    if (a.isEmpty && b.isEmpty) continue;
+    checked++;
+    if (a != b) changed.add(key);
+  }
+  return ScanCorrections(checked: checked, changed: changed);
+}
+
+/// Totals over reviewed scans that kept their corrections.
+class ScanAccuracy {
+  const ScanAccuracy({
+    this.scans = 0,
+    this.checked = 0,
+    this.right = 0,
+    this.perfect = 0,
+    this.byField = const {},
+  });
+
+  /// Reviewed scans with a correction record.
+  final int scans;
+  final int checked;
+  final int right;
+
+  /// Scans the person did not change at all.
+  final int perfect;
+
+  /// Field -> how many times a person changed it.
+  final Map<String, int> byField;
+
+  /// Share of fields the reader got right, 0..1; null before any review.
+  double? get share => checked == 0 ? null : right / checked;
+
+  static ScanAccuracy of(Iterable<ScanRecord> records) {
+    var scans = 0, checked = 0, right = 0, perfect = 0;
+    final byField = <String, int>{};
+    for (final record in records) {
+      final c = ScanCorrections.fromJson(record.extra['corrections']);
+      if (c == null || record.skip != null) continue;
+      scans++;
+      checked += c.checked;
+      right += c.right;
+      if (c.changed.isEmpty) perfect++;
+      for (final key in c.changed) {
+        byField[key] = (byField[key] ?? 0) + 1;
+      }
+    }
+    return ScanAccuracy(
+      scans: scans,
+      checked: checked,
+      right: right,
+      perfect: perfect,
+      byField: byField,
+    );
+  }
+}
+
 /// Read and write scans in a vault.
 class ScanArchive {
   ScanArchive(this.storage, {DateTime Function()? clock, this.random})
@@ -433,14 +542,20 @@ class ScanArchive {
     return out;
   }
 
-  /// A person checked the fields: they become the record's fields.
+  /// A person checked the fields: they become the record's fields. With
+  /// the reader's fields ([read]), which ones the person changed is kept
+  /// under `corrections` for the reader's accuracy figure.
   Future<ScanRecord> review(
     ScanRecord record, {
     required Map<String, Object?> fields,
     String? text,
+    Map<String, Object?>? read,
   }) async {
     if (record.status == ScanStatus.sent) {
       throw StateError('a sent scan is changed in openlabtwin, not here');
+    }
+    if (read != null) {
+      record.extra['corrections'] = scanCorrections(read, fields).toJson();
     }
     record
       ..fields = Map.of(fields)

@@ -8,10 +8,14 @@
     "AiPage": [
       "settings_ai"
     ],
+    "AiSetupShareSheet": [
+      "ai_setup_share_sheet"
+    ],
     "AtlasBar": [
       "graph_structure",
       "graph_timeline_window",
-      "graph_local_depth"
+      "graph_local_depth",
+      "graph_scope"
     ],
     "BlockPaletteSheet": [
       "w67_block_palette"
@@ -91,6 +95,9 @@
     "DocumentSheet": [
       "document_sheet"
     ],
+    "GroupSheet": [
+      "group_sheet"
+    ],
     "NewCollectionDialog": [
       "scan_new_collection"
     ],
@@ -113,7 +120,9 @@
       "review_sheet"
     ],
     "ScanReviewScreen": [
-      "scan_review"
+      "scan_review",
+      "scan_review_desktop",
+      "scan_review_desktop_stacked"
     ],
     "SettingsSheet": [
       "settings_home"
@@ -183,6 +192,12 @@
     ],
     "_RichCellDialog": [
       "db_typst_rich_cell"
+    ],
+    "SyncOverviewPage": [
+      "sync_overview_page"
+    ],
+    "SyncDeviceSheet": [
+      "sync_device_sheet"
     ]
   },
   "parts": {

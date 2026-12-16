@@ -41,7 +41,11 @@ Set<String> _drift(String frame) =>
         .cast<String>()
         .toSet();
 
-SettingsSheet _settings({VoidCallback? onManageVaults}) => SettingsSheet(
+SettingsSheet _settings({
+  VoidCallback? onManageVaults,
+  VoidCallback? onShareAiSetup,
+}) => SettingsSheet(
+  onShareAiSetup: onShareAiSetup,
   calendarSettings: const {
     'feeds': [
       {'id': 'lectures', 'name': 'Lectures', 'kind': 'iade-timetable'},
@@ -163,7 +167,11 @@ void main() {
     });
 
     testWidgets('settings_ai ${brightness.name} frame', (tester) async {
-      await _pump(tester, brightness, AiPage(settings: _settings()));
+      await _pump(
+        tester,
+        brightness,
+        AiPage(settings: _settings(onShareAiSetup: () {})),
+      );
       _expectFrame(tester, 'settings_ai', brightness);
     });
 
@@ -226,6 +234,7 @@ void main() {
                     onForgetVault: (_) {},
                     onDeleteVault: (_) {},
                     onOpenSharedFile: () {},
+                    onNewGroupSpace: () {},
                     sharedSubtitles: const {
                       'family': 'Shared by Ana · read-only · version 3',
                     },

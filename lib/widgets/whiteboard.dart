@@ -681,7 +681,8 @@ class _WhiteboardState extends State<Whiteboard> {
       onHome: focus == home
           ? null
           : () => setFamilyView(familyView.copyWith(focus: () => home)),
-      onBack: familyBack.isEmpty
+      // Back to the home person is what Home already does.
+      onBack: familyBack.isEmpty || (familyBack.last == home && focus != home)
           ? null
           : () => setFamilyView(
               familyView.copyWith(focus: () => familyBack.removeLast()),
@@ -772,9 +773,48 @@ class _WhiteboardState extends State<Whiteboard> {
         ..scaleByDouble(v.zoom.toDouble(), v.zoom.toDouble(), 1, 1),
     );
     transform.addListener(viewportChanged);
-    if (v.x == 0 && v.y == 0 && v.zoom == 1 && board.cards.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => fitNeverViewed());
+    final neverViewed = v.x == 0 && v.y == 0 && v.zoom == 1;
+    // A view the user left at a readable size is kept.
+    if (board.cards.isNotEmpty &&
+        (neverViewed || (family != null && v.zoom < readableZoom))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!openFamilyReadable() && neverViewed) fitNeverViewed();
+      });
     }
+  }
+
+  /// The smallest zoom a card's name can be read at.
+  static const readableZoom = 0.7;
+
+  ({double minX, double minY, double maxX, double maxY, double fit}) _fit() {
+    final cs = board.cards;
+    final minX = cs.map((c) => c.x).reduce(math.min).toDouble();
+    final minY = cs.map((c) => c.y).reduce(math.min).toDouble();
+    final maxX = cs.map((c) => c.x + c.w).reduce(math.max).toDouble();
+    final maxY = cs.map((c) => c.y + c.h).reduce(math.max).toDouble();
+    return (
+      minX: minX,
+      minY: minY,
+      maxX: maxX,
+      maxY: maxY,
+      fit: math.min(
+        (size.width - 2 * _fitPad) / (maxX - minX),
+        (size.height - 2 * _fitPad) / (maxY - minY),
+      ),
+    );
+  }
+
+  static const _fitPad = 16.0;
+
+  /// A family tree too big to read when fitted opens on its own person
+  /// instead (FV.6); the whole tree is one tap away. False when it fits.
+  bool openFamilyReadable() {
+    if (!mounted || size.isEmpty || family == null) return false;
+    final home = widget.board.scopeEntity!;
+    if (!board.cards.any((c) => c.id == home)) return false;
+    if (_fit().fit >= readableZoom) return false;
+    setFamilyView(familyView.copyWith(focus: () => home), remember: false);
+    return true;
   }
 
   /// A generated board is saved with the default viewport; open it on its cards.
@@ -782,10 +822,7 @@ class _WhiteboardState extends State<Whiteboard> {
     if (!mounted || size.isEmpty) return;
     final cs = board.cards;
     if (cs.isEmpty) return;
-    final minX = cs.map((c) => c.x).reduce(math.min).toDouble();
-    final minY = cs.map((c) => c.y).reduce(math.min).toDouble();
-    final maxX = cs.map((c) => c.x + c.w).reduce(math.max).toDouble();
-    final maxY = cs.map((c) => c.y + c.h).reduce(math.max).toDouble();
+    final (:minX, :minY, :maxX, :maxY, :fit) = _fit();
     if (minX >= 0 && minY >= 0 && maxX <= size.width && maxY <= size.height) {
       if (force) {
         transform.value = Matrix4.identity()
@@ -793,11 +830,33 @@ class _WhiteboardState extends State<Whiteboard> {
       }
       return;
     }
-    const pad = 16.0;
-    final fit = math.min(
-      (size.width - 2 * pad) / (maxX - minX),
-      (size.height - 2 * pad) / (maxY - minY),
-    );
+    const pad = _fitPad;
+    final focused = cs.where((c) => c.id == familyView.focus).firstOrNull;
+    if (focused != null && fit < readableZoom) {
+      // Names stay readable: centre the person, never past the tree's edges.
+      const z = readableZoom;
+      double place(double min, double max, double centre, double room) {
+        final span = (max - min) * z;
+        if (span <= room - 2 * pad) return (room - span) / 2 - min * z;
+        return (room / 2 - centre * z).clamp(
+          room - pad - max * z,
+          pad - min * z,
+        );
+      }
+
+      final top = (maxY - minY) * z <= size.height - 2 * pad
+          ? pad - minY * z
+          : place(minY, maxY, focused.y + focused.h / 2, size.height);
+      transform.value = Matrix4.identity()
+        ..translateByDouble(
+          place(minX, maxX, focused.x + focused.w / 2, size.width) - origin * z,
+          top - origin * z,
+          0,
+          1,
+        )
+        ..scaleByDouble(z, z, z, 1);
+      return;
+    }
     // A family tree is read as a whole and opens fitted down to the pinch
     // limit; other boards keep cards readable (0.25).
     final floor =

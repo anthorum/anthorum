@@ -490,6 +490,9 @@ Future<List<HealRecord>> detectCaseOnly(HealContext context) async {
     final folded = problem.target.toLowerCase();
     // case_only means one id; only its id is used below.
     final note = context.names.byId[context.names.byFolded[folded]!.single]!;
+    // Two pages with one id: the link is already exact, and only a new id on
+    // one of them helps.
+    if (note.id == problem.target) continue;
     final source = await context.text(problem.path);
     final groups = <String, List<HealEdit>>{};
     for (final call in context.calls(source)) {
