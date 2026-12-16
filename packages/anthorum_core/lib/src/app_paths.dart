@@ -431,14 +431,23 @@ void _move(String from, String to) {
 }
 
 /// Whether [support] holds anything a person's use of Anthorum wrote. 0.43.0
-/// opened its database before the first-start choice, so a `System` folder
-/// with only `tylog.db` files in it was made by the app, not chosen.
+/// opened its database (and logged a screenshot pass) before the first-start
+/// choice, so a `System` folder with only `tylog.db` files and
+/// `logs/screenshots-pull.log` in it was made by the app, not chosen.
 bool homeFolderInUse(String support) {
   final dir = Directory(support);
   if (!dir.existsSync()) return false;
   for (final child in dir.listSync(followLinks: false)) {
     final name = child.uri.pathSegments.lastWhere((p) => p.isNotEmpty);
-    if (!_databaseFile.hasMatch(name)) return true;
+    if (_databaseFile.hasMatch(name)) continue;
+    // 0.43.0 also logged its screenshot pass 20 s after start.
+    if (name == 'logs' && child is Directory) {
+      final logs = child.listSync(followLinks: false);
+      if (logs.every((log) => log.path.endsWith('screenshots-pull.log'))) {
+        continue;
+      }
+    }
+    return true;
   }
   return false;
 }

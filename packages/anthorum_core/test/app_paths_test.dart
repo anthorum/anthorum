@@ -105,7 +105,13 @@ void main() {
       ..createSync(recursive: true)
       ..writeAsStringSync('new');
     File('${paths.support}/tylog.db-wal').writeAsStringSync('w');
+    File('${paths.support}/logs/screenshots-pull.log')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('pass');
     expect(homeFolderInUse(paths.support), isFalse);
+    File('${paths.support}/logs/app.log').writeAsStringSync('x');
+    expect(homeFolderInUse(paths.support), isTrue);
+    File('${paths.support}/logs/app.log').deleteSync();
     File('${paths.machine}/tylog.db')
       ..createSync(recursive: true)
       ..writeAsStringSync('the old index and revisions');

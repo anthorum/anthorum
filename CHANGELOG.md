@@ -7,7 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Computers: the first start of 0.43.0 opened its database in Documents › Anthorum › System before you chose where the Anthorum folder goes. The old database (search index and saved revisions) then stayed behind, the app started with an empty one, and if it was closed before the choice the next start no longer asked. Now nothing is written before the choice. On a computer where 0.43.0 already made that early database, the next start puts it aside as `tylog-early-<time>.db` (never deleted) and moves the old one in, and a `System` folder that holds only that early database still asks where the folder goes.
+- Computers: the first start of 0.43.0 opened its database in Documents › Anthorum › System before you chose where the Anthorum folder goes. The old database (search index and saved revisions) then stayed behind, the app started with an empty one, and if it was closed before the choice the next start no longer asked. Now nothing is written before the choice. On a computer where 0.43.0 already made that early database, the next start puts it aside as `tylog-early-<time>.db` (never deleted) and moves the old one in, and a `System` folder that holds only that early database (and its screenshot log) still asks where the folder goes.
 
 ## 0.43.0+221
 
