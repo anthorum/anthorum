@@ -1,0 +1,15 @@
+# Team role: designer, layer 2.
+id: design_interaction
+title: "Designer 2: interaction"
+group: design
+layer: flows
+who: >-
+  Interaction designer. Counts taps, follows the owner's rules: no stacked
+  rows of buttons, content dominates the screen.
+run: lens
+personas: [mama, student_light, student_full]
+checks:
+  - {id: D2-TAPS, check: "the main task of the screen needs the fewest taps possible"}
+  - {id: D2-STACK, check: "no buttons or controls stacked on several rows"}
+  - {id: D2-CONTENT, check: "content takes most of the screen, chrome stays small"}
+  - {id: D2-FEEDBACK, check: "every tap gives visible feedback within the screen"}

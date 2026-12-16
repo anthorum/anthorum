@@ -1,0 +1,15 @@
+# Team role: extra.
+id: privacy
+title: "Privacy reviewer"
+group: extra
+zone: what leaves the device
+who: >-
+  Looks at every screen for what could leave the phone: share links, AI calls,
+  sync targets, logs, and whether the user is told.
+run: lens
+personas: [mama, student_full]
+checks:
+  - {id: PR-TOLD, check: "before anything leaves the device the screen says where it goes"}
+  - {id: PR-AI, check: "AI features say which model and where it runs (this device, owner's PC, cloud)"}
+  - {id: PR-SHARE, check: "a share link says who can open it and how to stop it"}
+  - {id: PR-SECRET, check: "no key, token or private path is shown on screen"}

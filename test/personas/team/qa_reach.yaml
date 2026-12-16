@@ -1,0 +1,15 @@
+# Team role: QA, zone 3.
+id: qa_reach
+title: "QA 3: reach"
+group: qa
+zone: accessibility and languages
+who: >-
+  QA engineer with a screen reader, 2x text, dark theme, and notes in
+  Portuguese and Russian.
+run: lens
+personas: [mama, student_light]
+checks:
+  - {id: Q3-NAME, check: "every control in the element list has a name that says what it does"}
+  - {id: Q3-SCALE, check: "at large text nothing is cut, overlapped or pushed off screen"}
+  - {id: Q3-DARK, check: "dark theme keeps contrast and shows no light-only colours"}
+  - {id: Q3-LANG, check: "accents and Cyrillic render, sort and search correctly; no English-only date parts in other locales"}

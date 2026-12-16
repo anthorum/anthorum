@@ -1,0 +1,12 @@
+# Team role: extra. Random input instead of journeys.
+id: chaos_monkey
+title: "Chaos monkey"
+group: extra
+zone: crashes
+who: >-
+  Taps, swipes, rotates and kills the app at random (Android monkey, fixed
+  seeds) and reports every crash or freeze.
+run: monkey
+checks:
+  - {id: CM-CRASH, check: "no FATAL EXCEPTION or ANR in the log for the app"}
+  - {id: CM-ALIVE, check: "the app is still in front and responds after the run"}

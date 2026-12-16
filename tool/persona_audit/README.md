@@ -65,3 +65,22 @@ per persona go to a real person when possible.
 1. Copy a persona file, fill every field, keep names made up.
 2. `flutter test test/personas/`; put real findings you are not fixing now in `known_findings`.
 3. Add its Maestro flows (layer 2) and run its lens (layer 3) on the next device run.
+
+## Team roles
+
+Beside the personas (who uses the app), `test/personas/team/<id>.yaml` holds the test team (who
+checks it), chosen by the owner on 2026-12-16: 3 beta testers by experience (first day, one
+month, power user), 3 QA by zone (flows, data, reach), 3 designers by layer (system,
+interaction, words), and a performance engineer, privacy reviewer, product owner and chaos
+monkey; plus the explorer the owner added the same day. Each has `who`, `checks` (IDs the reviewer cites) and `run`:
+
+| run | What happens in `night.py --team` |
+|---|---|
+| lens | `local_review.py <run> team/<id> <persona>` reviews the screens of each persona in its `personas` list; the role's who and checks are the lens |
+| coldstart | three cold starts per round (`am start -W`), `r<n>-perf.json`; P-COLD over 2.5 s, P-DRIFT 20% slower than the best earlier round |
+| monkey | Android monkey on the `.profiletest` app only, seed 1000+round, 1500 events, `r<n>-monkey.json` with crash and ANR lines; needs `--vault`, which resets the junk it types |
+| explore | `explorer.py <serial> <night>/explore` once per round, every extension on, fresh seed vault (with `notes/all-content.typ`, every kind of block): presses every button, menu entry and list item, long-presses, types, selects and formats in every text field; coverage is kept between rounds in `coverage.json` until 100%; `explore.md` lists crashes, taps that left the app and presses that changed nothing (owner, 2026-12-16). Then the local model reviews every state it reached with `--explore-lenses` (default `accessibility,design-system`), into `explore/findings-<lens>.json`, which triage ranks with the rest |
+| triage | `triage.py <night>` at the end: one fix list (`triage.md`) grouped by screen and criterion, ranked by severity x roles x rounds, core screens first; one-round findings counted as noise |
+
+`team_files_test.dart` keeps the files complete. `night_task.ps1` passes `--team` when
+`$Team = $true` in `night-config.ps1`.

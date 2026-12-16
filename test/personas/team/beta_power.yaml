@@ -1,0 +1,15 @@
+# Team role: beta tester, level 3.
+id: beta_power
+title: "Beta 3: power user"
+group: beta
+level: years
+who: >-
+  Years of notes (a made-up vault of about 2,000 pages), desktop and phone,
+  extensions on, uses the keyboard and long-press menus.
+run: lens
+personas: [student_full, professor]
+checks:
+  - {id: B3-SPEED, check: "lists stay usable with many items: search, sort, group, jump"}
+  - {id: B3-BULK, check: "a repeated action can be done for many items at once"}
+  - {id: B3-KEYS, check: "every frequent action has a shortcut or long-press"}
+  - {id: B3-DEPTH, check: "advanced options exist but stay out of the way of the main task"}
