@@ -45,15 +45,14 @@ void main() {
   });
 
   test('an old sync-exclude file gains .anthorum once', () async {
-    File(
-      '${root.path}/.sync-exclude.lst',
-    ).writeAsStringSync('_index\n.tylog\n');
+    const old = '\n# Written by TyLog. Device-local caches.\n_index\n.tylog\n';
+    File('${root.path}/.sync-exclude.lst').writeAsStringSync(old);
     final storage = LocalVaultStorage(root);
     await writeSyncExcludes(storage);
     await writeSyncExcludes(storage);
     expect(
       File('${root.path}/.sync-exclude.lst').readAsStringSync(),
-      '_index\n.tylog\n.anthorum\n',
+      '$old.anthorum\n',
     );
   });
 }

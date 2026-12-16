@@ -304,9 +304,15 @@ _index
 ''';
   try {
     if (await storage.exists(path)) {
-      // Files written before the rename list only `.tylog`.
+      // A list the app wrote before the rename names only `.tylog`; a list
+      // the user wrote is theirs and stays as it is.
       final existing = await storage.readText(path);
-      if (!existing.split(RegExp(r'\r?\n')).contains(vaultStateDir)) {
+      final ours =
+          existing.startsWith('\n# Written by TyLog.') ||
+          existing.startsWith('# Written by TyLog.') ||
+          existing.startsWith('\n# Written by Anthorum.') ||
+          existing.startsWith('# Written by Anthorum.');
+      if (ours && !existing.split(RegExp(r'\r?\n')).contains(vaultStateDir)) {
         final end = existing.endsWith('\n') ? '' : '\n';
         await storage.writeText(path, '$existing$end$vaultStateDir\n');
       }

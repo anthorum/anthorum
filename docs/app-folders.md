@@ -33,7 +33,7 @@ Inside the vault, device-local state lives in the hidden `.anthorum/` folder
 (settings, sync state, conflicts, undo, local history, locks; not synced,
 `.sync-exclude.lst` keeps it out of the Nextcloud client). It was `.tylog/`:
 opening the vault renames it once per device (`adoptLegacyVaultState`), and
-an old exclude file gains the `.anthorum` line. A new vault's default folder is
+an exclude file the app wrote before gains the `.anthorum` line (a hand-written one is left alone). A new vault's default folder is
 `Anthorum` (an existing `TyLogVault` is kept).
 
 ## Old TyLog paths
