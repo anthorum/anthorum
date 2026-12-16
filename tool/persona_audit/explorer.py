@@ -130,18 +130,10 @@ def crashed():
     return lines
 
 
-def launch():
-    """Open the app while a screen dump is already running. On the P30 (Android 10), once the home
-    screen was the last window dumped, an app opened with no dump running gives "null root node" on
-    every later dump, also after a restart (seen 2026-12-16)."""
-    crawl.adb("shell", "(uiautomator dump /sdcard/audit_launch.xml >/dev/null 2>&1 &); sleep 0.4; "
-              f"monkey -p {crawl.PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 2")
-
-
 def relaunch():
     crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(1)
-    launch()
+    crawl.launch()
     unreadable = 0
     for _ in range(30):  # until the app is in front and the vault is open ("Opening vault..." gone)
         time.sleep(1)
@@ -153,7 +145,7 @@ def relaunch():
                 raise
             crawl.adb("shell", "input", "keyevent", "3")  # home, then open the app again
             time.sleep(1)
-            launch()
+            crawl.launch()
             continue
         said = " ".join((n.get("content-desc") or n.get("text") or "") for n in nodes)
         if (any(n.get("package") == crawl.PKG for n in nodes)

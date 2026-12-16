@@ -106,10 +106,21 @@ for f in sorted((HERE / persona).glob(f"{prefix}*.yaml")):
     assert head["appId"] == crawl.PKG
     crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(3)
+    crawl.close_others()
     if "launcher" not in crawl.front().lower():
         sys.exit(f"REFUSED: {crawl.front()} is in front; press home first")
-    crawl.adb("shell", "monkey", "-p", crawl.PKG, "-c", "android.intent.category.LAUNCHER", "1")
-    t0, taps, failed = time.time(), 0, None
+    for attempt in range(4):  # until the screen can be read (crawl.launch)
+        t0, taps, failed = time.time(), 0, None
+        crawl.launch()
+        try:
+            crawl.dump()
+            break
+        except SystemExit:
+            if attempt == 3:
+                raise
+            crawl.adb("shell", "input", "keyevent", "3")
+            crawl.adb("shell", "am", "force-stop", crawl.PKG)
+            time.sleep(3)
     for i, s in enumerate(steps, 1):
         cmd, arg = next(iter(s.items())) if isinstance(s, dict) else (s, None)
         try:

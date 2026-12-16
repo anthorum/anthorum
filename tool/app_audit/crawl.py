@@ -49,6 +49,25 @@ def dump():
     sys.exit(f"dump failed: {out.strip()[:200]}")
 
 
+def close_others():
+    """Back out of another app's screen (the system file picker) left on top of the app's own task:
+    it survives a force-stop of the app, and opening the app would only show it again."""
+    for _ in range(6):
+        if front() == PKG or "launcher" in front().lower():
+            return
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(1)
+
+
+def launch():
+    """Open the app while a screen dump is already running. On the P30 (Android 10), once the home
+    screen was the last window dumped, an app opened with no dump running gives "null root node" on
+    every later dump, also after a restart (seen 2026-12-16)."""
+    close_others()
+    adb("shell", "(uiautomator dump /sdcard/audit_launch.xml >/dev/null 2>&1 &); sleep 0.4; "
+              f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 2")
+
+
 def to_json(n):
     a = n.attrib
     return {"attributes": {"bounds": a.get("bounds", ""), "text": a.get("text", ""),
