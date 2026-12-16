@@ -194,12 +194,14 @@ class _SettingsSheetState extends State<SettingsSheet> {
   /// helpers extension on (CX.3). Without a workspace (no vault) all show.
   List<SettingsSearchEntry> get _entries {
     final workspace = widget.workspace;
-    if (workspace == null || workspace.shows(Surface.settingsAi)) {
-      return settingsSearchEntries;
-    }
+    if (workspace == null) return settingsSearchEntries;
+    final on = workspace.enabledExtensions.value;
+    final ai = workspace.shows(Surface.settingsAi);
     return [
       for (final entry in settingsSearchEntries)
-        if (entry.path != 'AI' && !entry.path.startsWith('AI ›')) entry,
+        if ((ai || (entry.path != 'AI' && !entry.path.startsWith('AI ›'))) &&
+            (entry.extension == null || on.contains(entry.extension)))
+          entry,
     ];
   }
 

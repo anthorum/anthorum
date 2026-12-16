@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        ShortCommand,
         Mount,
         MountSource,
         InstalledModule,
@@ -15,6 +16,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         setNewsPublishMode;
 
 import '../../bot_vault/decisions.dart';
+import '../../short_command_registry.dart';
 import '../../workspace_controller.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
@@ -37,9 +39,15 @@ class ExtensionsPage extends StatefulWidget {
     this.onUpdateModule,
     this.onInstallPack,
     this.githubSignIn,
+    this.only,
   });
 
   final WorkspaceController? workspace;
+
+  /// One extension's own page (its switch, settings, sources and short
+  /// commands) instead of the Installed list. Each extension's settings live
+  /// on its page, never at the bottom of the shared list (owner, 2026-12-16).
+  final String? only;
   final Future<String?> Function()? pickDirectory;
   final Future<void> Function(InstalledModule)? onUpdateModule;
 
@@ -504,6 +512,18 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         ),
       );
 
+  void _open(Widget page) =>
+      Navigator.push<void>(context, MaterialPageRoute(builder: (_) => page));
+
+  Widget _extensionSwitch(String id, Set<String> enabled) => Switch(
+    key: ValueKey('extensions-$id-switch'),
+    value: enabled.contains(id),
+    onChanged: widget.workspace?.vault == null || _busy
+        ? null
+        : (value) =>
+              _run(() => widget.workspace!.setExtensionEnabled(id, value)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final workspace = widget.workspace;
@@ -511,17 +531,15 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
       listenable: Listenable.merge([?workspace, ?workspace?.enabledExtensions]),
       builder: (context, _) {
         final enabled = workspace?.enabledExtensions.value ?? const {};
-        final oltOn = enabled.contains('olt');
-        final newsOn = enabled.contains('news');
-        // GitHub sources, folders and bot vaults are Developer tools; a
-        // vault that already has one keeps seeing it.
-        final sourcesOn =
-            enabled.contains('dev') || (workspace?.mounts.isNotEmpty ?? false);
+        if (widget.only case final id?) {
+          return _extensionPage(id, enabled);
+        }
         return SettingsPage(
           title: 'Extensions',
           children: [
-            // One Installed list (CX.5): first-party extensions as
-            // switches, then every pack, so nothing is split by origin.
+            // One Installed list (CX.5): first-party extensions, then every
+            // pack. A row opens the extension's own page with its settings;
+            // the switch turns it on or off.
             AppSection(
               title: 'Installed',
               divider: false,
@@ -532,65 +550,46 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                   title: 'Browse extensions',
                   subtitle: 'Find more and see what each one adds',
                   chevron: true,
-                  onTap: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ExtensionsBrowsePage(
-                        workspace: workspace,
-                        onInstallPack: widget.onInstallPack,
-                      ),
+                  onTap: () => _open(
+                    ExtensionsBrowsePage(
+                      workspace: workspace,
+                      onInstallPack: widget.onInstallPack,
                     ),
                   ),
                 ),
                 // Every first-party extension, off in a new vault (CX.2).
                 for (final MapEntry(key: id, value: name)
                     in optionalBuiltInExtensions.entries)
-                  SwitchListTile(
+                  AppTile(
                     key: ValueKey('extensions-$id'),
-                    secondary: Icon(extensionIcons[id], size: kIcon),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: kSpace8,
+                    icon: extensionIcons[id] ?? Icons.extension_outlined,
+                    title: name,
+                    subtitle: builtInExtensionSummaries[id] ?? '',
+                    trailing: _extensionSwitch(id, enabled),
+                    onTap: () => _open(
+                      ExtensionsPage(
+                        workspace: workspace,
+                        pickDirectory: widget.pickDirectory,
+                        onInstallPack: widget.onInstallPack,
+                        githubSignIn: widget.githubSignIn,
+                        only: id,
+                      ),
                     ),
-                    title: Text(name),
-                    subtitle: Text(builtInExtensionSummaries[id] ?? ''),
-                    value: enabled.contains(id),
-                    onChanged: workspace?.vault == null || _busy
-                        ? null
-                        : (value) => _run(
-                            () => workspace!.setExtensionEnabled(id, value),
-                          ),
-                  ),
-                if (newsOn)
-                  SwitchListTile(
-                    key: const ValueKey('extensions-news-publish-now'),
-                    contentPadding: const EdgeInsets.only(
-                      left: kSpace24 + kSpace24,
-                      right: kSpace8,
-                    ),
-                    title: const Text('Publish posts at once'),
-                    subtitle: const Text(
-                      'Off: Publish puts the draft in the bot\'s queue',
-                    ),
-                    value: _publishNow,
-                    onChanged: _busy
-                        ? null
-                        : (value) => _run(() async {
-                            await setNewsPublishMode(
-                              workspace!.vault!.storage,
-                              value ? 'now' : 'queue',
-                            );
-                            if (mounted) setState(() => _publishNow = value);
-                          }),
                   ),
                 // Every installed pack: from GitHub, or made on this vault
-                // (Meu português has no GitHub source; EXT.1).
+                // (Meu português has no GitHub source; EXT.1). Its row opens
+                // the pack's short commands.
                 for (final module in _modules)
                   AppTile(
+                    key: ValueKey('extensions-pack-${module.id}'),
                     icon: Icons.school_outlined,
                     title: module.name,
                     subtitle:
                         'Version ${module.version} · ${module.github ?? 'personal'}'
                         '${module.updateAvailableVersion == null ? '' : ' · ${module.updateAvailableVersion} available'}',
+                    onTap: () => _open(
+                      CommandsPage(extension: module.id, title: module.name),
+                    ),
                     // An icon, not a text button: a phone keeps the
                     // pack's name readable.
                     trailing:
@@ -608,114 +607,163 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                           )
                         : null,
                   ),
-                AppTile(
-                  key: const ValueKey('extensions-short-commands'),
-                  icon: Icons.keyboard_outlined,
-                  title: 'Short commands',
-                  subtitle: 'What / offers in a note, per extension',
-                  onTap: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(builder: (_) => const CommandsPage()),
-                  ),
-                ),
               ],
             ),
-            if (sourcesOn || oltOn)
-              AppSection(
-                title: 'Sources',
-                children: [
-                  if (workspace?.mountWarning case final warning?)
-                    AppTile(icon: AppIcons.warning, title: warning),
-                  if (sourcesOn)
-                    (widget.githubSignIn ??
-                        (onChanged) => GitHubSignIn(onChanged: onChanged))(
-                      () => setState(_permissions.clear),
-                    ),
-                  if (oltOn) const OltSection(),
-                  if (workspace != null && sourcesOn)
-                    for (final mount in workspace.mounts)
-                      if (mount.source.kind == 'github')
-                        _githubMount(workspace, mount)
-                      else
-                        AppTile(
-                          icon: Icons.extension_outlined,
-                          title: mount.name,
-                          onTap:
-                              mount.source.extra['botVault'] == true && !_busy
-                              ? () => _showBotItems(mount)
-                              : null,
-                          subtitle:
-                              '${mount.source.path ?? mount.source.repo ?? mount.source.kind} · '
-                              '${workspace.index?.notes.where((note) => note.path.startsWith('ext/${mount.id}/')).length ?? 0} notes'
-                              '${_lastRefresh == null ? '' : ' · ${shortStamp(_lastRefresh!.toIso8601String())}'}',
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (mount.source.extra['botVault'] == true)
-                                IconButton(
-                                  tooltip: 'Refresh ${mount.name}',
-                                  icon: const Icon(Icons.refresh),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _run(() async {
-                                          await workspace.reloadMounts();
-                                          await checkBotManifest(
-                                            mount.source.path!,
-                                          );
-                                        }),
-                                ),
-                              IconButton(
-                                tooltip: 'Remove ${mount.name}',
-                                icon: const Icon(AppIcons.delete),
-                                onPressed: _busy ? null : () => _remove(mount),
-                              ),
-                            ],
-                          ),
-                        ),
-                  if (sourcesOn &&
-                      (Platform.isLinux ||
-                          Platform.isMacOS ||
-                          Platform.isWindows))
-                    AppTile(
-                      icon: Icons.smart_toy_outlined,
-                      title: 'Add bot vault',
-                      onTap: workspace == null || _busy
-                          ? null
-                          : () => _addFolder(bot: true),
-                    ),
-                  if (sourcesOn &&
-                      (Platform.isLinux ||
-                          Platform.isMacOS ||
-                          Platform.isWindows))
-                    AppTile(
-                      icon: Icons.create_new_folder_outlined,
-                      title: 'Add folder',
-                      onTap: workspace == null || _busy ? null : _addFolder,
-                    ),
-                  if (sourcesOn)
-                    AppTile(
-                      icon: Icons.code,
-                      title: 'Add GitHub repo',
-                      onTap: workspace == null || _busy ? null : _addGitHub,
-                    ),
-                  if (sourcesOn)
-                    AppTile(
-                      icon: Icons.refresh,
-                      title: 'Refresh',
-                      onTap: workspace == null || _busy
-                          ? null
-                          : () => _run(() async {
-                              await workspace.reloadMounts();
-                              if (mounted) {
-                                setState(() => _lastRefresh = DateTime.now());
-                              }
-                            }),
-                    ),
-                ],
-              ),
           ],
         );
       },
     );
   }
+
+  /// One extension's page: on/off, its own settings, then its short
+  /// commands. OpenLabTwin's sign-in, News desk's publish mode and bot
+  /// vaults, and Developer's GitHub sources live here only.
+  Widget _extensionPage(String id, Set<String> enabled) {
+    final workspace = widget.workspace;
+    final mounts = workspace?.mounts ?? const <Mount>[];
+    bool isBot(Mount m) => m.source.extra['botVault'] == true;
+    final desktop = Platform.isLinux || Platform.isMacOS || Platform.isWindows;
+    // Settings show while the extension is on, or while it still has
+    // sources (a bot vault or repo added before it was switched off).
+    final hasSources =
+        (id == 'dev' && mounts.any((m) => !isBot(m))) ||
+        (id == 'news' && mounts.any(isBot));
+    final settings = <Widget>[
+      if (workspace?.mountWarning case final warning?
+          when id == 'dev' || id == 'news')
+        AppTile(icon: AppIcons.warning, title: warning),
+      if (id == 'olt') const OltSection(),
+      if (id == 'news') ...[
+        SwitchListTile(
+          key: const ValueKey('extensions-news-publish-now'),
+          contentPadding: const EdgeInsets.symmetric(horizontal: kSpace8),
+          secondary: const Icon(Icons.send_outlined, size: kIcon),
+          title: const Text('Publish posts at once'),
+          subtitle: const Text(
+            'Off: Publish puts the draft in the bot\'s queue',
+          ),
+          value: _publishNow,
+          onChanged: _busy || workspace?.vault == null
+              ? null
+              : (value) => _run(() async {
+                  await setNewsPublishMode(
+                    workspace!.vault!.storage,
+                    value ? 'now' : 'queue',
+                  );
+                  if (mounted) setState(() => _publishNow = value);
+                }),
+        ),
+        for (final mount in mounts)
+          if (isBot(mount)) _folderMount(workspace!, mount),
+        if (desktop)
+          AppTile(
+            icon: Icons.smart_toy_outlined,
+            title: 'Add bot vault',
+            onTap: workspace == null || _busy
+                ? null
+                : () => _addFolder(bot: true),
+          ),
+      ],
+      if (id == 'dev') ...[
+        (widget.githubSignIn ??
+            (onChanged) => GitHubSignIn(onChanged: onChanged))(
+          () => setState(_permissions.clear),
+        ),
+        for (final mount in mounts)
+          if (mount.source.kind == 'github')
+            _githubMount(workspace!, mount)
+          else if (!isBot(mount))
+            _folderMount(workspace!, mount),
+        if (desktop)
+          AppTile(
+            icon: Icons.create_new_folder_outlined,
+            title: 'Add folder',
+            onTap: workspace == null || _busy ? null : _addFolder,
+          ),
+        AppTile(
+          icon: Icons.code,
+          title: 'Add GitHub repo',
+          onTap: workspace == null || _busy ? null : _addGitHub,
+        ),
+      ],
+      if (hasSources)
+        AppTile(
+          icon: Icons.refresh,
+          title: 'Refresh',
+          onTap: workspace == null || _busy
+              ? null
+              : () => _run(() async {
+                  await workspace.reloadMounts();
+                  if (mounted) setState(() => _lastRefresh = DateTime.now());
+                }),
+        ),
+    ];
+    final showSettings = enabled.contains(id) || hasSources;
+    return SettingsPage(
+      title: optionalBuiltInExtensions[id] ?? id,
+      children: [
+        AppSection(
+          title: 'Extension',
+          divider: false,
+          children: [
+            AppTile(
+              key: ValueKey('extensions-$id'),
+              icon: extensionIcons[id] ?? Icons.extension_outlined,
+              title: enabled.contains(id) ? 'On' : 'Off',
+              subtitle: builtInExtensionSummaries[id] ?? '',
+              trailing: _extensionSwitch(id, enabled),
+            ),
+          ],
+        ),
+        if (showSettings && settings.isNotEmpty)
+          AppSection(title: 'Settings', children: settings),
+        ValueListenableBuilder<List<ShortCommand>>(
+          valueListenable: shortCommandRegistry,
+          builder: (context, commands, _) {
+            final own = commandsOf(id, commands);
+            return own.isEmpty
+                ? const SizedBox.shrink()
+                : AppSection(
+                    title: 'Short commands',
+                    children: [for (final c in own) commandTile(c)],
+                  );
+          },
+        ),
+      ],
+    );
+  }
+
+  /// A folder or bot vault source: its path, note count, refresh, remove.
+  Widget _folderMount(WorkspaceController workspace, Mount mount) => AppTile(
+    icon: Icons.extension_outlined,
+    title: mount.name,
+    onTap: mount.source.extra['botVault'] == true && !_busy
+        ? () => _showBotItems(mount)
+        : null,
+    subtitle:
+        '${mount.source.path ?? mount.source.repo ?? mount.source.kind} · '
+        '${workspace.index?.notes.where((note) => note.path.startsWith('ext/${mount.id}/')).length ?? 0} notes'
+        '${_lastRefresh == null ? '' : ' · ${shortStamp(_lastRefresh!.toIso8601String())}'}',
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (mount.source.extra['botVault'] == true)
+          IconButton(
+            tooltip: 'Refresh ${mount.name}',
+            icon: const Icon(Icons.refresh),
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                    await workspace.reloadMounts();
+                    await checkBotManifest(mount.source.path!);
+                  }),
+          ),
+        IconButton(
+          tooltip: 'Remove ${mount.name}',
+          icon: const Icon(AppIcons.delete),
+          onPressed: _busy ? null : () => _remove(mount),
+        ),
+      ],
+    ),
+  );
 }

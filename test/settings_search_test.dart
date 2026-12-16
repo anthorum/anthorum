@@ -57,10 +57,23 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(ExtensionsPage), findsOneWidget);
-    // OpenLabTwin is optional: the page shows its switch, and its sign-in
-    // section only once it is on.
-    expect(find.widgetWithText(SwitchListTile, 'OpenLabTwin'), findsOneWidget);
+    // OpenLabTwin's own page: its switch, and its sign-in section only once
+    // it is on.
+    expect(
+      find.byKey(const ValueKey('extensions-olt-switch')),
+      findsOneWidget,
+    );
     expect(find.byType(ExpansionTile), findsNothing);
+  });
+
+  testWidgets('News desk settings live on the News desk page', (tester) async {
+    await pumpSettings(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('settings-search')),
+      'publish',
+    );
+    await tester.pump();
+    expect(find.text('Extensions › News desk'), findsOneWidget);
   });
 
   testWidgets("searching OCR opens Screenshots", (tester) async {

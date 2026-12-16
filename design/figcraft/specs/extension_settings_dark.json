@@ -1,0 +1,83 @@
+{
+ "name": "Settings Extension page \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/extensions_page.dart",
+ "slot": 99,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Developer",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "section",
+     "v": "Extension",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "name": "Developer switch",
+     "lead": "code",
+     "title": "On",
+     "sub": "GitHub sources, repo maps, agent memory",
+     "trail": [
+      {
+       "t": "switch",
+       "on": true
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Settings"
+    },
+    {
+     "t": "tile",
+     "lead": "account_circle_outlined",
+     "title": "Sign in with GitHub"
+    },
+    {
+     "t": "tile",
+     "name": "GitHub source",
+     "lead": "extension_outlined",
+     "title": "owner/field-notes",
+     "sub": "main \u00b7 2cfd2a0 \u00b7 12 Dec 08:03 \u00b7 0 pending",
+     "trail": [
+      {
+       "t": "iconbtn",
+       "v": "refresh",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "iconbtn",
+       "v": "more_vert",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "code",
+     "title": "Add GitHub repo"
+    },
+    {
+     "t": "tile",
+     "lead": "refresh",
+     "title": "Refresh"
+    }
+   ]
+  }
+ ]
+}

@@ -219,20 +219,20 @@ void main() {
       expect(find.text('Meu português'), findsOneWidget);
       expect(find.text('Version 1 · personal'), findsOneWidget);
       expect(find.text('Installed'), findsOneWidget);
-      // OpenLabTwin starts off: no section of its own under Sources.
+      // OpenLabTwin starts off; its sign-in lives on its own page.
       expect(find.text('OpenLabTwin'), findsOneWidget);
-      expect(
-        tester
-            .widget<SwitchListTile>(
-              find.byKey(const ValueKey('extensions-olt')),
-            )
-            .value,
-        isFalse,
+      Switch oltSwitch() => tester.widget<Switch>(
+        find.byKey(const ValueKey('extensions-olt-switch')),
       );
+      expect(oltSwitch().value, isFalse);
       expect(find.byType(ExpansionTile), findsNothing);
+      // Nothing of an extension's own sits at the bottom of the list.
+      expect(find.text('Publish posts at once'), findsNothing);
+      expect(find.text('Short commands'), findsNothing);
+      expect(find.text('Sources'), findsNothing);
 
       await tester.runAsync(() async {
-        await tester.tap(find.byKey(const ValueKey('extensions-olt')));
+        await tester.tap(find.byKey(const ValueKey('extensions-olt-switch')));
         for (
           var i = 0;
           i < 200 && !workspace.enabledExtensions.value.contains('olt');
@@ -243,15 +243,15 @@ void main() {
       });
       await tester.pump();
       expect(workspace.enabledExtensions.value, {'olt'});
-      expect(
-        tester
-            .widget<SwitchListTile>(
-              find.byKey(const ValueKey('extensions-olt')),
-            )
-            .value,
-        isTrue,
-      );
+      expect(oltSwitch().value, isTrue);
+      expect(find.byType(ExpansionTile), findsNothing);
+      // The row opens OpenLabTwin's page, which holds its sign-in.
+      await tester.tap(find.text('OpenLabTwin'));
+      await tester.pumpAndSettle();
       expect(find.byType(ExpansionTile), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       final saved = await tester.runAsync(
         () => File(
           '${root.path}/vault/_system/settings/extensions.json',
@@ -322,6 +322,7 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
       await workspace.addMount(
         Mount(
           id: 'repo',
@@ -337,7 +338,9 @@ void main() {
       );
     });
     await tester.pumpWidget(
-      MaterialApp(home: ExtensionsPage(workspace: workspace)),
+      MaterialApp(
+        home: ExtensionsPage(workspace: workspace, only: 'dev'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('owner/research-materials'), findsOneWidget);
@@ -374,6 +377,7 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
       expect(workspace.vault, isNotNull, reason: workspace.status);
       await storage.writeText(
         '_system/modules/course.json',
@@ -433,6 +437,7 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
       await workspace.addMount(
         Mount(
           id: 'repo',
@@ -490,6 +495,7 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
       await workspace.addMount(
         Mount(
           id: 'repo',
@@ -500,7 +506,9 @@ void main() {
       );
     });
     await tester.pumpWidget(
-      MaterialApp(home: ExtensionsPage(workspace: workspace)),
+      MaterialApp(
+        home: ExtensionsPage(workspace: workspace, only: 'dev'),
+      ),
     );
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -508,7 +516,11 @@ void main() {
     await tester.pump();
     // Editing and Push now sit in the source's menu, not in rows of their
     // own (EXT.4).
-    await tester.scrollUntilVisible(find.byTooltip('More for Repo'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.byTooltip('More for Repo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
@@ -558,7 +570,11 @@ void main() {
     // The toggle keeps the page busy until its rescan ends, so the menu stays
     // disabled until then; tapping earlier hung slow Linux CI (CI1).
     await _waitIdle(tester, 'Refresh Repo');
-    await tester.scrollUntilVisible(find.byTooltip('More for Repo'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.byTooltip('More for Repo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
@@ -611,6 +627,7 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
       await workspace.addMount(
         Mount(
           id: 'repo',
@@ -621,13 +638,19 @@ void main() {
       );
     });
     await tester.pumpWidget(
-      MaterialApp(home: ExtensionsPage(workspace: workspace)),
+      MaterialApp(
+        home: ExtensionsPage(workspace: workspace, only: 'dev'),
+      ),
     );
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pump();
-    await tester.scrollUntilVisible(find.byTooltip('More for Repo'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.byTooltip('More for Repo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
@@ -685,10 +708,12 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
     });
     await tester.pumpWidget(
       MaterialApp(
         home: ExtensionsPage(
+          only: 'news',
           workspace: workspace,
           pickDirectory: () async => bot.path,
         ),
@@ -761,10 +786,12 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
     });
     await tester.pumpWidget(
       MaterialApp(
         home: ExtensionsPage(
+          only: 'news',
           workspace: workspace,
           pickDirectory: () async => bot.path,
         ),
@@ -888,10 +915,12 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
     });
     await tester.pumpWidget(
       MaterialApp(
         home: ExtensionsPage(
+          only: 'news',
           workspace: workspace,
           pickDirectory: () async => bot.path,
         ),
@@ -907,7 +936,11 @@ void main() {
     });
     await tester.pump();
     await tester.runAsync(() async {
-      await tester.scrollUntilVisible(find.byTooltip('Refresh Bot'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Refresh Bot'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
@@ -921,7 +954,11 @@ void main() {
     });
     await _waitIdle(tester, 'Refresh Bot');
     await tester.runAsync(() async {
-      await tester.scrollUntilVisible(find.byTooltip('Refresh Bot'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Refresh Bot'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
@@ -941,7 +978,11 @@ void main() {
     expect(workspace.index?.notesByPath['ext/bot/new.typ'], isNull);
     await tester.runAsync(() async {
       await File('${bot.path}/bot-vault.json').writeAsString('{"schema":1}');
-      await tester.scrollUntilVisible(find.byTooltip('Refresh Bot'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Refresh Bot'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump();
       await tester.tap(find.byTooltip('Refresh Bot'));
       final deadline = DateTime.now().add(const Duration(seconds: 10));
@@ -981,10 +1022,12 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
     });
     await tester.pumpWidget(
       MaterialApp(
         home: ExtensionsPage(
+          only: 'news',
           workspace: workspace,
           pickDirectory: () async => root.path,
         ),
@@ -1032,11 +1075,13 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
       await workspace.refreshIndex(always: true);
     });
     await tester.pumpWidget(
       MaterialApp(
         home: ExtensionsPage(
+          only: 'dev',
           workspace: workspace,
           pickDirectory: () async {
             if (!pickerCalled.isCompleted) pickerCalled.complete();
@@ -1114,11 +1159,18 @@ void main() {
       );
       // Sources are Developer tools (CX.3).
       await workspace.setExtensionEnabled('dev', true);
+      await workspace.setExtensionEnabled('news', true);
     });
     await tester.pumpWidget(
-      MaterialApp(home: ExtensionsPage(workspace: workspace)),
+      MaterialApp(
+        home: ExtensionsPage(workspace: workspace, only: 'dev'),
+      ),
     );
-    await tester.scrollUntilVisible(find.text('Add GitHub repo'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Add GitHub repo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump();
     await tester.runAsync(() => tester.tap(find.text('Add GitHub repo')));
     await tester.pump();

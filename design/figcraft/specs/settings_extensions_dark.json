@@ -132,50 +132,6 @@
      "lead": "school_outlined",
      "title": "Meu portugu\u00eas",
      "sub": "Version 1 \u00b7 personal"
-    },
-    {
-     "t": "tile",
-     "lead": "keyboard_outlined",
-     "title": "Short commands",
-     "sub": "What / offers in a note, per extension"
-    },
-    {
-     "t": "section",
-     "v": "Sources"
-    },
-    {
-     "t": "tile",
-     "lead": "account_circle_outlined",
-     "title": "Sign in with GitHub"
-    },
-    {
-     "t": "tile",
-     "name": "GitHub source",
-     "lead": "extension_outlined",
-     "title": "owner/field-notes",
-     "sub": "main \u00b7 2cfd2a0 \u00b7 12 Dec 08:03 \u00b7 0 pending",
-     "trail": [
-      {
-       "t": "iconbtn",
-       "v": "refresh",
-       "color": "onSurfaceVariant"
-      },
-      {
-       "t": "iconbtn",
-       "v": "more_vert",
-       "color": "onSurfaceVariant"
-      }
-     ]
-    },
-    {
-     "t": "tile",
-     "lead": "code",
-     "title": "Add GitHub repo"
-    },
-    {
-     "t": "tile",
-     "lead": "refresh",
-     "title": "Refresh"
     }
    ]
   }
