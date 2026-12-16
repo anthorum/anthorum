@@ -5,6 +5,15 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Agents: the `tylog` agent skill (`skills/tylog/SKILL.md`, shipped in the CLI downloads) lets an agent log work, recall decisions and read notes through the shell with `tylog call <vault> <tool> '<json>'`, a new command that runs one MCP tool. Until it is used, the skill costs an agent about 60 tokens instead of the MCP server's 1,600 (docs/mcp.md).
+
+### Changed
+
+- MCP server: speaks MCP 2026-07-28 (stateless: `server/discover`, the version and client capabilities in every request's `_meta`) and still answers clients that open with `initialize` (2024-11-05 to 2025-11-25). The work-log and memory instructions moved to the `server/discover` reply, kept in `initialize` for older clients, and are 40% shorter.
+- MCP server: long results come in pages. `search`, `list_tasks`, `backlinks` and `incoming_list` return 25 items a page (`limit` up to 100), `get_note` and `health_report` 8,000 characters a page; a last line gives the cursor for the next page. Tasks leave out empty fields and `list_tasks` takes `status`. On a 300-note test vault `list_tasks` went from about 43,000 tokens to 700, `backlinks` from 6,600 to 570, a long note from 8,700 to 2,000 (`tool/mcp_tokens.dart`).
+
 ### Fixed
 
 - Phones: a long press in Edit mode selects text without opening the keyboard, so the page no longer jumps away from the selection. A tap in the text opens the keyboard to type.

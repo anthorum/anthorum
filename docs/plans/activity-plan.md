@@ -3814,6 +3814,18 @@ Andre 15:43: "on macbook tylog are running in background with icon of book ... o
 - [x] BG.5 Settings > General > Start at login (Andre 15:48 "lets add run on system start option too"): Mac LaunchAgent (`open -a ... --args --hidden`), Windows HKCU Run, Linux XDG autostart; `--hidden` keeps the window in the tray (`lib/login_start.dart`)
 - [ ] BG.4 device check: Windows PC (close, tray, quit, second start, login start), TechLAB-01 Xfce, Mac menu bar icon and login start
 
+## Faster, cheaper TyLog MCP (2026-12-16)
+
+Andre 23:38: "For our agent memory, should we improve this connection to speed up and use less tokens? ... Move the server to the July 2026 spec ... Limit long results and offer them in pages. Skip Code Mode, A2A and ACP for now." Research: https://claude.ai/artifact/Uy1RFKcVK2cdGpTYirnCBN.
+
+- [x] MCP.1 MCP 2026-07-28: `server/discover`, per-request `_meta` version and capabilities, `resultType`, `-32022` for other versions; `initialize` kept for 2024-11-05 to 2025-11-25 clients
+- [x] MCP.2 work-log and memory instructions moved to `server/discover` (still in `initialize`), 40% shorter (ADR 0006 update)
+- [x] MCP.3 pages: 25 items (`limit` up to 100) for search, list_tasks, backlinks, incoming_list; 8,000 characters for get_note, health_report; cursor in a last text block; compact task JSON; `list_tasks` `status`
+- [x] MCP.4 `tylog call <vault> <tool> '<json>'` and the `tylog` agent skill (`skills/tylog/SKILL.md`, in the CLI downloads)
+- [x] MCP.5 `tool/mcp_tokens.dart` before/after: list_tasks 43k -> 0.7k tokens a page, setup 1.6k -> 60 tokens with the skill
+- [ ] MCP.6 WebMCP only when TyLog has a web version
+- [ ] MCP.7 keep the vault index in the server between calls (each call scans the vault: about 0.1-0.2 s on 300 notes)
+
 ## Persona round 3 fixes (2026-12-15)
 
 Findings from `docs/audits/personas/2026-12-15-round3/report.md` (PR 179).
