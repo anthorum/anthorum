@@ -3867,3 +3867,13 @@ Owner: TyLog-prefixed folders all over the PC and Mac drives. Layout and moves: 
 - [x] AF.3 One-time move on app start and `anthorum clean-legacy [--apply]`; `make install-indexer` re-renders the jobs and drops `~/.local/bin/tylog`, `~/.local/share/tylog`
 - [ ] AF.4 Vault `.tylog/` becomes `.anthorum/` (one-time rename per device, SAF too) and a new vault's default folder is no longer `TyLogVault`
 - [ ] AF.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`
+
+## Website anthorum.org (WEB) (2026-12-16)
+
+Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen. we can use github pages? ... main page (landing) blog for updates. maybe as we have for flowgroove show roadmap kanban". Plain Hugo in `site/`, own layouts (no theme), GitHub Pages from this repo; see [../website.md](../website.md).
+
+- [x] WEB.1 landing page, blog with the first post (TyLog is now Anthorum), roadmap board from `site/data/roadmap.yaml`
+- [x] WEB.2 `site.yml` workflow: Hugo build on PRs, publish to Pages on main
+- [ ] WEB.3 owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
+- [ ] WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
+- [ ] WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault

@@ -4,6 +4,8 @@ Anthorum is a local-first, Typst-first journal and research workspace for Androi
 
 Anthorum was called TyLog until version 0.41. It has a new app ID, so install it by hand once: on desktop it takes over TyLog's local data on first start (quit TyLog first); on phones it installs beside TyLog, so sync TyLog, then open the same vault folder in Anthorum and sign in to Nextcloud again. Vaults and notes are unchanged, and notes still use the `tylog` Typst package.
 
+Website: [anthorum.org](https://anthorum.org) (landing page, blog, roadmap; source in `site/`, see [docs/website.md](docs/website.md)).
+
 Anthorum is also a small ecosystem: a versioned Typst package defines semantics,
 `anthorum_core` provides Flutter-independent indexing and validation, the
 repository CLI supports headless vault work, and the Flutter app supplies the
@@ -104,6 +106,7 @@ Anthorum is released under the [MIT License](LICENSE). `packages/typst_flutter` 
 - [CLI vs Tinymist: comparison and plan](docs/research/2026-12-15-tinymist-comparison.md)
 - [Name and logo (brand note)](docs/brand/name-and-logo.md)
 - [Comparison with InkyCap, Logseq, Obsidian, Zettlr and article drafts](docs/research/2026-12-15-pkm-comparison.md)
+- [Website anthorum.org: blog, roadmap, publishing](docs/website.md)
 - [Changelog](CHANGELOG.md)
 - [Implementation status](PLAN.md)
 - [Activity plan (live tracker)](docs/plans/activity-plan.md)
