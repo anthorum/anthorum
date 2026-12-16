@@ -106,4 +106,38 @@ extension _P2pFlow on _HomeScreenState {
       await _stopP2p();
     }
   }
+
+  /// Every vault and paired device on one screen (Settings > Devices).
+  Future<void> _showSyncOverview() async {
+    final registry = vaultRegistry;
+    if (registry == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SyncOverviewPage(
+          load: () async {
+            final opened = workspace.vault;
+            return SyncOverview.build(
+              registry.entries,
+              activeId: registry.activeId,
+              tags: registry.deviceTags,
+              pending: {
+                if (opened != null)
+                  for (final peer in registry.active.peers)
+                    peer.nodeId: opened
+                        .pendingSyncWritesFor(peer.nodeId)
+                        .length,
+              },
+              errors: workspace.peerSyncErrors,
+            );
+          },
+          onSetTags: registry.setDeviceTags,
+          onPair: workspace.vault == null ? null : _showDevices,
+          onSyncNow: (nodeId) async {
+            await _startP2p();
+            return await _p2p?.syncWith(nodeId) ?? false;
+          },
+        ),
+      ),
+    );
+  }
 }

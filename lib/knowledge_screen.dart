@@ -652,6 +652,24 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
     ];
   }
 
+  /// With a tab chosen and nothing in it: where the other hits are, as
+  /// "1 in Articles · 2 in Tasks"; null when the whole search is empty.
+  String? _matchesElsewhere() {
+    final kind = _kind;
+    if (kind == null || _results.isEmpty) return null;
+    final parts = <String>[];
+    var placed = 0;
+    for (final other in _kinds) {
+      if (other == kind) continue;
+      final n = _results.where((r) => _ofKind(r, other)).length;
+      placed += n;
+      if (n > 0) parts.add('$n in $other');
+    }
+    final rest = _results.length - placed;
+    if (rest > 0) parts.add('$rest more in All');
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
   Widget _search() {
     final shown = _shown;
     final tagCounts = _tagCountsOf(widget.index);
@@ -923,6 +941,27 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
               key: ValueKey('search-pending'),
               leading: LoadingIndicator(size: kSpace16, strokeWidth: 2),
               title: Text('Searching…'),
+            );
+          }
+          final elsewhere = _isSearchReady ? _matchesElsewhere() : null;
+          if (elsewhere != null) {
+            // The tab Search opened on is a filter, not the scope: say where
+            // the hits are and show them all (J-004).
+            return ListTile(
+              key: const ValueKey('search-elsewhere'),
+              leading: const Icon(Icons.search_off),
+              title: Text('No matches in $_kind'),
+              subtitle: Text(elsewhere),
+              trailing: Text(
+                'Show all',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              onTap: () => setState(() {
+                _kind = null;
+                _kindTabs.index = 0;
+              }),
             );
           }
           return ListTile(

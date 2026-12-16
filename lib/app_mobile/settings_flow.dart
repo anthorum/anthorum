@@ -264,7 +264,7 @@ extension _SettingsFlow on _HomeScreenState {
                   },
                   onDevices: () {
                     _closeSettings(context);
-                    unawaited(_showDevices());
+                    unawaited(_showSyncOverview());
                   },
                   onShares: () {
                     _closeSettings(context);
