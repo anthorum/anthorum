@@ -1,0 +1,146 @@
+package org.tylog.tylog
+
+import android.Manifest
+import android.app.Activity
+import android.content.ContentUris
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.provider.MediaStore
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
+
+/// Family AI (decision 0059, AIP.7b): a shared space can send the phone's new
+/// screenshots to the owner's AI by itself. This bridge only reads: it lists
+/// images in a Screenshots folder added after a time, and says whether the
+/// phone is on Wi-Fi. Channel `org.tylog.tylog/screenshots`.
+class ScreenshotsBridge(
+    private val context: Context,
+    messenger: BinaryMessenger,
+    private val activity: Activity,
+) {
+    companion object {
+        const val REQUEST_CODE = 4711
+        const val MAX_BYTES = 20 * 1024 * 1024
+    }
+
+    private val channel = MethodChannel(messenger, "org.tylog.tylog/screenshots")
+    private val worker = Executors.newSingleThreadExecutor()
+    private var pendingAccess: MethodChannel.Result? = null
+
+    private val permission =
+        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES
+        else Manifest.permission.READ_EXTERNAL_STORAGE
+
+    init {
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "hasAccess" -> result.success(hasAccess())
+                "requestAccess" -> requestAccess(result)
+                "onWifi" -> result.success(onWifi())
+                "newScreenshots" -> {
+                    val since = (call.argument<Number>("since") ?: 0).toLong()
+                    val limit = (call.argument<Number>("limit") ?: 20).toInt()
+                    worker.execute {
+                        val found = try {
+                            newScreenshots(since, limit)
+                        } catch (e: Exception) {
+                            activity.runOnUiThread { result.error("read", e.message, null) }
+                            return@execute
+                        }
+                        activity.runOnUiThread { result.success(found) }
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun hasAccess() =
+        context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestAccess(result: MethodChannel.Result) {
+        if (hasAccess()) {
+            result.success(true)
+            return
+        }
+        pendingAccess?.success(false)
+        pendingAccess = result
+        activity.requestPermissions(arrayOf(permission), REQUEST_CODE)
+    }
+
+    /// From MainActivity.onRequestPermissionsResult; true when handled.
+    fun onPermissionResult(requestCode: Int, grants: IntArray): Boolean {
+        if (requestCode != REQUEST_CODE) return false
+        val granted = grants.isNotEmpty() && grants[0] == PackageManager.PERMISSION_GRANTED
+        pendingAccess?.success(granted)
+        pendingAccess = null
+        return true
+    }
+
+    private fun onWifi(): Boolean {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+    }
+
+    /// Images in a folder named Screenshots added after [since] (ms), oldest
+    /// first: name, added (ms) and bytes; files over 20 MB are skipped.
+    private fun newScreenshots(since: Long, limit: Int): List<Map<String, Any>> {
+        if (!hasAccess()) return emptyList()
+        val columns = mutableListOf(
+            MediaStore.Images.Media._ID,
+            MediaStore.Images.Media.DISPLAY_NAME,
+            MediaStore.Images.Media.DATE_ADDED,
+            MediaStore.Images.Media.SIZE,
+        )
+        val folder = if (Build.VERSION.SDK_INT >= 29) {
+            columns.add(MediaStore.Images.Media.RELATIVE_PATH)
+            "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?"
+        } else {
+            @Suppress("DEPRECATION")
+            columns.add(MediaStore.Images.Media.DATA)
+            @Suppress("DEPRECATION")
+            "${MediaStore.Images.Media.DATA} LIKE ?"
+        }
+        val selection = "$folder AND ${MediaStore.Images.Media.DATE_ADDED} > ?"
+        val args = arrayOf("%Screenshots%", (since / 1000).toString())
+        val found = mutableListOf<Map<String, Any>>()
+        context.contentResolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            columns.toTypedArray(),
+            selection,
+            args,
+            "${MediaStore.Images.Media.DATE_ADDED} ASC",
+        )?.use { cursor ->
+            val id = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+            val name = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
+            val added = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
+            val size = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
+            while (cursor.moveToNext() && found.size < limit) {
+                if (cursor.getLong(size) > MAX_BYTES) continue
+                val uri = ContentUris.withAppendedId(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cursor.getLong(id))
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: continue
+                found.add(mapOf(
+                    "name" to (cursor.getString(name) ?: "screenshot.png"),
+                    "added" to cursor.getLong(added) * 1000,
+                    "bytes" to bytes,
+                ))
+            }
+        }
+        return found
+    }
+
+    fun dispose() {
+        channel.setMethodCallHandler(null)
+        worker.shutdown()
+        pendingAccess?.success(false)
+        pendingAccess = null
+    }
+}

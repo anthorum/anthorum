@@ -92,6 +92,11 @@ import 'package:tylog_core/safe_file_name.dart' show safeNoteFileName;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'ai/ai_settings.dart';
+import 'package:tylog_core/tylog_core.dart'
+    show aiSettingsPieceFrom, buildAiSettingsPack;
+import 'settings_path.dart' show settingsPathFor;
+import 'screenshots_auto_send.dart';
+import 'widgets/ai_setup_share_sheet.dart';
 import 'article_jobs.dart';
 import 'bibliography.dart';
 import 'thesis/paper_pages.dart';

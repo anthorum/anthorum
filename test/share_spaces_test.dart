@@ -289,4 +289,131 @@ void main() {
       expect(await call('PUT', '${VaultDavServer.sharePath}family'), 405);
     },
   );
+
+  test(
+    'family AI: a recipient sends screenshots and fetches the notes',
+    () async {
+      final (storage, index) = await _vault();
+      final support = await _dir('share-drop-support-');
+      final registry = VaultRegistry(
+        File('${support.path}/vaults.json'),
+        [],
+        '',
+      );
+      final record = newShareRecord(
+        name: 'Family',
+        tags: const ['family-tree'],
+        password: false,
+      );
+      final built = await buildShareFile(
+        storage,
+        index,
+        record,
+        now: DateTime.utc(2026, 12, 15),
+      );
+      final opened = await openSharedPackage(
+        registry,
+        await readShareFile(built.bytes),
+        supportDirectory: support,
+      );
+      var readsScreenshots = false;
+      final server = VaultDavServer(
+        storage: storage,
+        authorize: (user, password) => password == 'secret',
+        shareAccess: (user) => user == 'mama' ? {record.id} : null,
+        onDrop: (share, user, name, bytes) async {
+          if (!readsScreenshots) return false;
+          return await saveDrop(
+                storage,
+                share: share,
+                recipient: user,
+                name: name,
+                bytes: bytes,
+              ) !=
+              null;
+        },
+        dropResults: (share, user) =>
+            readDropResults(storage, share: share, recipient: user),
+      );
+      final port = await server.start();
+      addTearDown(server.close);
+      final base = 'http://127.0.0.1:$port';
+      final png = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+
+      Future<int> send(List<(String, Uint8List)> files) => sendLiveShareDrops(
+        space: opened.entry.storage,
+        baseUrl: base,
+        user: 'mama',
+        password: 'secret',
+        files: files,
+      );
+
+      // Off until the owner switches it on for this share.
+      await expectLater(
+        send([('Screenshot_1.png', png)]),
+        throwsA(isA<HttpException>()),
+      );
+      readsScreenshots = true;
+      expect(
+        await send([
+          ('Screenshot_1.png', png),
+          ('../evil.png', png),
+          ('a.sh', png),
+        ]),
+        1,
+      );
+      final dropped = '$dropsDir/${record.id}/mama/Screenshot_1.png';
+      expect(await storage.readBytes(dropped), png);
+      expect(
+        await pendingDrops(storage, share: record.id, recipient: 'mama'),
+        1,
+      );
+
+      // The AI machine wrote a note; the recipient fetches it into mine/.
+      await storage.createDirectory('$dropsOutDir/${record.id}/mama');
+      await storage.writeText(
+        '$dropsOutDir/${record.id}/mama/Screenshot_1.typ',
+        'note text',
+      );
+      expect(
+        await pendingDrops(storage, share: record.id, recipient: 'mama'),
+        0,
+      );
+      Future<List<String>> fetch() => fetchLiveShareDropResults(
+        space: opened.entry.storage,
+        baseUrl: base,
+        user: 'mama',
+        password: 'secret',
+      );
+      expect(await fetch(), ['$dropResultsDir/Screenshot_1.typ']);
+      expect(
+        await opened.entry.storage.readText('$dropResultsDir/Screenshot_1.typ'),
+        'note text',
+      );
+      expect(await fetch(), isEmpty);
+
+      // Another share, or a vault peer, gets nothing.
+      final client = HttpClient();
+      addTearDown(client.close);
+      Future<int> call(String user, String path) async {
+        final request = await client.getUrl(Uri.parse('$base$path'));
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Basic ${base64Encode(utf8.encode('$user:secret'))}',
+        );
+        final response = await request.close();
+        await response.drain<void>();
+        return response.statusCode;
+      }
+
+      expect(
+        await call('mama', '${VaultDavServer.dropPath}other/results'),
+        403,
+      );
+      expect(
+        await call('peer', '${VaultDavServer.dropPath}${record.id}/results'),
+        403,
+      );
+    },
+  );
 }

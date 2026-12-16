@@ -83,6 +83,23 @@ Extensions > Short commands and the MCP server list them.
 ]
 ```
 
+### AI setups
+
+A pack may carry `settings/ai.json`, a piece of the vault's AI settings:
+`connections` (servers by `id` and `url`, with optional `label`, `kind`,
+`cloud`) and `tasks` (per task only its routing fields: `quality`, `model`,
+`connection`, `mode`, `time`, `host`, `priority`, `fallback_connection`,
+`slm`). Keys never travel: a login or query in a URL, or a field or value
+that looks like a key, token or password, rejects the pack. Install merges
+the piece into `_system/settings/ai.json` (or `ai.local.json` when the device
+keeps its own) and stores every replaced value in the install record under
+`aiSettings`; uninstall restores them unless they were changed by hand since.
+`tylog ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b]
+[--tasks screenshots]` builds one from a vault; in the app, Settings > AI >
+Share as setup does the same. Plan and the family route
+(processing on the owner's machine over the share link):
+`docs/plans/2026-12-15-ai-setup-packs.md`.
+
 ## Install record
 
 The app stores one record at `_system/modules/<id>.json`. `files` maps each

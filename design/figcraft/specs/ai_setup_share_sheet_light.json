@@ -1,0 +1,179 @@
+{
+ "name": "AI setup share sheet \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/ai_setup_share_sheet.dart",
+ "slot": 78,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Share AI setup",
+      "sub": "Servers and task choices as a pack. Keys stay here.",
+      "gap": 0,
+      "trailing": {
+       "t": "button",
+       "v": "Share",
+       "kind": "filled"
+      },
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "input",
+          "label": "Name",
+          "v": "Screenshots on Andre's PC"
+         },
+         {
+          "t": "col",
+          "gap": 0,
+          "c": [
+           {
+            "t": "section",
+            "v": "Servers"
+           },
+           {
+            "t": "row",
+            "name": "Checkbox row",
+            "minH": 56,
+            "gap": "s16",
+            "cross": "center",
+            "c": [
+             {
+              "t": "col",
+              "name": "Text",
+              "w": "fill",
+              "gap": 0,
+              "c": [
+               {
+                "t": "text",
+                "v": "Studio PC",
+                "style": "bodyLarge",
+                "color": "onSurface",
+                "w": "fill"
+               },
+               {
+                "t": "text",
+                "v": "desktop-pc",
+                "style": "bodyMedium",
+                "color": "onSurfaceVariant",
+                "w": "fill"
+               }
+              ]
+             },
+             {
+              "t": "checkbox",
+              "on": true
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "col",
+          "gap": 0,
+          "c": [
+           {
+            "t": "section",
+            "v": "Tasks"
+           },
+           {
+            "t": "row",
+            "name": "Checkbox row",
+            "minH": 48,
+            "gap": "s16",
+            "cross": "center",
+            "c": [
+             {
+              "t": "col",
+              "name": "Text",
+              "w": "fill",
+              "gap": 0,
+              "c": [
+               {
+                "t": "text",
+                "v": "Screenshots",
+                "style": "bodyLarge",
+                "color": "onSurface",
+                "w": "fill"
+               }
+              ]
+             },
+             {
+              "t": "checkbox",
+              "on": true
+             }
+            ]
+           },
+           {
+            "t": "row",
+            "name": "Checkbox row",
+            "minH": 48,
+            "gap": "s16",
+            "cross": "center",
+            "c": [
+             {
+              "t": "col",
+              "name": "Text",
+              "w": "fill",
+              "gap": 0,
+              "c": [
+               {
+                "t": "text",
+                "v": "Transcription",
+                "style": "bodyLarge",
+                "color": "onSurface",
+                "w": "fill"
+               }
+              ]
+             },
+             {
+              "t": "checkbox",
+              "on": true
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
