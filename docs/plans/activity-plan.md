@@ -3628,6 +3628,8 @@ Choices: recipients view read-only and add their own notes (`mine/`); file and l
 - [ ] SH.10 recipient comments under `mine/` survive updates
 - [ ] SH.11 device test: P30 `.profiletest` 0.40.0 done 2026-12-15 for an unencrypted CLI-made package through Vaults > Open shared file (space created, 3 people readable, read-only bar, deleted again); left: Mac/PC export from the app, a password, Windows open, opening from a messenger or file manager
 - [ ] SH.21 (P30) a share without a board opens on an empty Today page with "Start writing…": open the first shared note or a list instead; the bar reads "extension · shared by", drop "extension"
+- [ ] SH.22 (thesis share for the supervisor, 2026-12-16) shares carry non-note files a shared note needs (`.bib`, images, included `.typ` files) and a whole Typst project (a Document from `typst-projects.json`: root, main, chapters, template, bibliography), so a thesis compiles in the recipient's space; today only indexed notes travel, and the review protocol had to embed its references in the note
+- [ ] SH.23 optional PDF fallback in every package: the share editor's "Add a PDF copy" switch compiles each shared note or Document into `view/<name>.pdf` (and `view/index.html` linking them), so a reader without Anthorum can still read it; the importer already ignores `view/`
 - [x] SH.12 live updates over P2P: the owner's device serves the newest package (`/tylog-share/<id>`, rebuilt when the content digest changes), recipients join with a one-time code and fetch only newer versions; no second vault served (docs/sharing.md → Live updates)
 - [x] SH.13 read-only peers: DAV refuses PUT/DELETE/MOVE/MKCOL/PROPPATCH (`readOnly`); share recipients reach only their packages
 - [ ] SH.14 sync timing per share (default Wi-Fi + charging): check on opening the space and Check for updates done; left: background checks on Wi-Fi + charging
@@ -3851,6 +3853,7 @@ Findings from `docs/audits/personas/2026-12-15-night/report.md` (PR 201). N-004,
 - [x] N-008 Tasks, tables and other widgets inside a page no longer scale their text twice at large text sizes (the paragraph already scales them)
 - [x] N-009 Plain names: Add a line with the time, Read or edit, Only on this device, Add a frame, Draw a line between cards
 - [ ] N-011 The capture button waits for Today to finish opening instead of dropping the tap, and says so if it still cannot. Phone check: tap capture right after a cold start
+- [x] N-011b (persona explorer 2026-12-16, 6 of 6 starts on the PC emulator): start-up showed "Choose a vault folder to continue" until the vault opened, and a capture tap then did nothing (`vault == null`). Now the empty editor says "Opening vault..." until start-up finishes, and capture waits for it (up to 20 s), then says "Open a vault first." if there is still none. Phone check stays with N-011.
 - [x] N-012 Task rows show only fields with a value; one "more" chip sets the others (also fixes mama's `overflow library/tasks` finding)
 - [x] N-014 Search: Save and List/Tree on the field's row, only filters under it; Library > Tasks: the project filter is a folder button at the chip row's end
 - [x] N-017 More: "This note" is now "This page"

@@ -798,6 +798,24 @@ void main() {
   );
 
   testWidgets(
+    'start-up shows Opening vault, not Choose vault, until the vault is open',
+    (tester) async {
+      final opening = Completer<void>();
+      await tester.pumpWidget(
+        MaterialApp(home: HomeScreen(startup: () => opening.future)),
+      );
+      await tester.pump();
+      expect(find.text('Choose a vault folder to continue'), findsNothing);
+      expect(find.text('Opening vault...'), findsOneWidget);
+      opening.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Opening vault...'), findsNothing);
+      expect(find.text('Choose a vault folder to continue'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
     'cancelled vault setup offers Choose vault instead of an editor',
     (tester) async {
       await tester.pumpWidget(
@@ -2069,9 +2087,11 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byKey(const Key('quick-capture')), findsNothing);
     expect(find.byTooltip('Quick actions'), findsNothing);
-    // Until a vault opens, writing is replaced by folder setup.
+    // While start-up is still opening the vault there is no editor and no
+    // "Choose vault" (it flashed on every start, persona explorer 2026-12-16).
     expect(find.byKey(const Key('rich-journal-editor')), findsNothing);
-    expect(find.text('Choose vault'), findsOneWidget);
+    expect(find.text('Choose vault'), findsNothing);
+    expect(find.text('Opening vault...'), findsOneWidget);
   });
 
   testWidgets('graph mode switches reuse cached graphs for the same revision', (
@@ -3010,7 +3030,9 @@ void main() {
     controller.replaceNote('notes/current.typ', '');
     home.sourceController.text = '';
     await tester.pump();
-    final editor = tester.widget<AnthorumRichEditor>(find.byType(AnthorumRichEditor));
+    final editor = tester.widget<AnthorumRichEditor>(
+      find.byType(AnthorumRichEditor),
+    );
     editor.controller.loadSource('');
     editor.controller.applyMagic(
       const MagicRequest(
