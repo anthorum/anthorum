@@ -26,7 +26,7 @@
     },
     {
      "t": "text",
-     "v": "This vault",
+     "v": "Vault: Journal",
      "style": "bodySmall",
      "color": "onSurfaceVariant"
     }
@@ -57,7 +57,7 @@
    "c": [
     {
      "t": "text",
-     "v": "Pair a device",
+     "v": "Pair a device with Journal",
      "style": "titleMedium"
     },
     {

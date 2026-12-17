@@ -22,10 +22,14 @@ class DevicesPage extends StatefulWidget {
   const DevicesPage({
     super.key,
     required this.service,
+    required this.vaultName,
     this.peerErrors = const {},
   });
 
   final P2pService service;
+
+  /// The open vault, which pairing adds the device to.
+  final String vaultName;
 
   /// Last sync failure per peer node id (from the workspace).
   final Map<String, String> peerErrors;
@@ -184,7 +188,7 @@ class _DevicesPageState extends State<DevicesPage> {
                 'a server. Both devices must have Anthorum open.',
                 style: theme.textTheme.bodyMedium,
               ),
-              const ScopeNote('This vault'),
+              ScopeNote('Vault: ${widget.vaultName}'),
               if (unavailable != null) ...[
                 const SizedBox(height: kSpace8),
                 Text(
@@ -211,7 +215,10 @@ class _DevicesPageState extends State<DevicesPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Pair a device', style: theme.textTheme.titleMedium),
+                Text(
+                  'Pair a device with ${widget.vaultName}',
+                  style: theme.textTheme.titleMedium,
+                ),
                 const SizedBox(height: kSpace8),
                 Text(
                   canScan

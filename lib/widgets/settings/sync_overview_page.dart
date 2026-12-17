@@ -23,6 +23,7 @@ class SyncOverviewPage extends StatefulWidget {
     required this.onSetTags,
     this.onPair,
     this.onSyncNow,
+    this.onRemove,
   });
 
   final Future<SyncOverview> Function() load;
@@ -33,6 +34,9 @@ class SyncOverviewPage extends StatefulWidget {
 
   /// Syncs the open vault with one device now; returns false on failure.
   final Future<bool> Function(String nodeId)? onSyncNow;
+
+  /// Unpairs a device from every vault it syncs; null hides Remove device.
+  final Future<void> Function(String nodeId)? onRemove;
 
   @override
   State<SyncOverviewPage> createState() => _SyncOverviewPageState();
@@ -68,6 +72,9 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
         onSyncNow: widget.onSyncNow == null || !device.syncsOpenVault
             ? null
             : () => widget.onSyncNow!(device.nodeId),
+        onRemove: widget.onRemove == null
+            ? null
+            : () => widget.onRemove!(device.nodeId),
       ),
     );
     await _reload();
@@ -249,7 +256,7 @@ String syncAgo(DateTime at) {
 }
 
 /// One device: each vault it gets with its state, the vaults it does not get,
-/// its tags, and Sync now for the open vault.
+/// its tags, Sync now for the open vault, and Remove device.
 class SyncDeviceSheet extends StatefulWidget {
   const SyncDeviceSheet({
     super.key,
@@ -257,12 +264,17 @@ class SyncDeviceSheet extends StatefulWidget {
     required this.knownTags,
     required this.onSetTags,
     this.onSyncNow,
+    this.onRemove,
   });
 
   final OverviewDevice device;
   final List<String> knownTags;
   final Future<void> Function(List<String> tags) onSetTags;
   final Future<bool> Function()? onSyncNow;
+
+  /// Unpairs the device from every vault it syncs; shown only when it syncs
+  /// one.
+  final Future<void> Function()? onRemove;
 
   @override
   State<SyncDeviceSheet> createState() => _SyncDeviceSheetState();
@@ -318,6 +330,14 @@ class _SyncDeviceSheetState extends State<SyncDeviceSheet> {
     );
   }
 
+  Future<void> _remove() async {
+    setState(() => _syncing = true);
+    await widget.onRemove!();
+    if (!mounted) return;
+    showSnack(context, 'Removed ${widget.device.name}');
+    Navigator.of(context).pop();
+  }
+
   static String _linkState(DeviceLink link) {
     switch (link.kind) {
       case DeviceLinkKind.shareTo:
@@ -341,6 +361,10 @@ class _SyncDeviceSheetState extends State<SyncDeviceSheet> {
   @override
   Widget build(BuildContext context) {
     final device = widget.device;
+    final synced = [
+      for (final link in device.links)
+        if (link.kind == DeviceLinkKind.sync) link.vaultName,
+    ];
     return AppSheet(
       title: device.name,
       subtitle: deviceState(device),
@@ -365,6 +389,14 @@ class _SyncDeviceSheetState extends State<SyncDeviceSheet> {
             title: 'Sync now',
             enabled: !_syncing,
             onTap: () => unawaited(_syncNow()),
+          ),
+        if (widget.onRemove != null && synced.isNotEmpty)
+          AppTile(
+            icon: AppIcons.delete,
+            title: 'Remove device',
+            subtitle: 'Stops syncing ${synced.join(', ')} with it',
+            enabled: !_syncing,
+            onTap: () => unawaited(_remove()),
           ),
         AppSection(
           title: 'Tags',
