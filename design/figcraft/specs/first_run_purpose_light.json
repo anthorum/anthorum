@@ -66,6 +66,12 @@
          },
          {
           "t": "tile",
+          "lead": "document_scanner_outlined",
+          "title": "Archive",
+          "sub": "Adds scanning paper into collections"
+         },
+         {
+          "t": "tile",
           "lead": "science_outlined",
           "title": "Lab",
           "sub": "Adds lab loans and scanning"
