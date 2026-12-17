@@ -72,6 +72,12 @@
          },
          {
           "t": "tile",
+          "lead": "document_scanner_outlined",
+          "title": "Digitisation",
+          "sub": "Adds scanning paper into collections"
+         },
+         {
+          "t": "tile",
           "lead": "apps",
           "title": "Everything",
           "sub": "All seven extensions"

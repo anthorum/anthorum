@@ -14,6 +14,12 @@ class VaultPurposeSheet extends StatelessWidget {
     ('family', AppIcons.family, 'Family', 'Adds the family tree'),
     ('research', AppIcons.research, 'Research', 'Adds papers and citations'),
     ('lab', Icons.science_outlined, 'Lab', 'Adds lab loans and scanning'),
+    (
+      'digitisation',
+      AppIcons.scan,
+      'Digitisation',
+      'Adds scanning paper into collections',
+    ),
     ('everything', Icons.apps, 'Everything', 'All seven extensions'),
   ];
 

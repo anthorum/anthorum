@@ -196,6 +196,7 @@ const vaultPurposes = <String, Set<String>>{
   'family': {'family'},
   'research': {'research'},
   'lab': {'olt', 'scan'},
+  'digitisation': {'scan'},
   'everything': {'olt', 'scan', 'news', 'family', 'research', 'ai', 'dev'},
 };
 

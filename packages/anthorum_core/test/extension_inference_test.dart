@@ -63,6 +63,7 @@ void main() {
   test('a vault purpose switches on its extensions once', () async {
     expect(vaultPurposes['everything'], optionalBuiltInExtensions.keys.toSet());
     expect(vaultPurposes['journal'], isEmpty);
+    expect(vaultPurposes['digitisation'], {'scan'});
     final root = await Directory.systemTemp.createTemp('ext-purpose');
     addTearDown(() => root.delete(recursive: true));
     final storage = LocalVaultStorage(root);

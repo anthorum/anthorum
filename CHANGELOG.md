@@ -12,6 +12,7 @@ their history is in the commit log and the GitHub release notes.
 - Digitisation: auto capture no longer stalls on forms that share one print (loan forms): a hand over the page for about a second, or the sheet moved away, counts as the next sheet. Putting the same sheet back after covering it can take it twice; Skip > Duplicate in review.
 - Digitisation: hands-free scanning for a phone on a stand. The capture button at the top now picks By hand, Auto capture, or Hands-free (3 s or 5 s): the page is taken when it holds still, the check screen counts down and saves it by itself while you change the sheet; touch the screen to stop the countdown and adjust. The camera rests while a page is checked and looks for pages 4 times a second instead of 7, so the phone warms up less.
 - Digitisation: a collection can be any paper form with its own fields. Scan the empty form first; the PC reader drafts the form's fields from it (`form-ocr scan-fields`), then reads every filled form with them. Review shows one input per field (a list field takes one item per line), and each field is a property of the scan's note. The new Table button opens the collection as a table: one row per form, a column per field, with sort, filter and group.
+- A new vault can be for Digitisation: "What is this vault for?" now offers it, and it switches on scanning paper into collections without the lab tools.
 
 ### Changed
 
