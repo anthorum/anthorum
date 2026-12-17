@@ -15,6 +15,7 @@ import '../nextcloud_sync.dart';
 import '../vault.dart';
 import 'live_share.dart';
 import 'peer_entry.dart';
+import 'serial_runner.dart';
 import 'vault_dav_server.dart';
 
 /// P2P sync for the open vault: serves it to paired devices through the iroh
@@ -89,7 +90,12 @@ class P2pService extends ChangeNotifier {
   String? get nodeId => _nodeId;
   bool get running => _nodeId != null;
 
-  Future<void> start() async {
+  /// Start and stop of the one native node, across every service.
+  static final _lifecycle = SerialRunner();
+
+  Future<void> start() => _lifecycle.run(_start);
+
+  Future<void> _start() async {
     if (running) return;
     try {
       if (Platform.isAndroid) {
@@ -189,7 +195,9 @@ class P2pService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> stop() async {
+  Future<void> stop() => _lifecycle.run(_stop);
+
+  Future<void> _stop() async {
     for (final timer in _servedTimers.values) {
       timer.cancel();
     }
