@@ -1,0 +1,143 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: family_tree
+title: "Family tree"
+thing: "a person in a family tree"
+why: "see who is related to whom at a glance, instead of scrolling a flat list"
+flows:
+  - id: FTT-SCOPE-TREE
+    verb: scope
+    why: "the screen must say whose tree it is, since one account can hold several"
+    expect: "Ann Reed family tree"
+    on: [w64_family_tree_board, w64_family_card_menu, w64_family_filters]
+  - id: FTT-ADD-PERSON
+    verb: add
+    why: "the add icon carries no text, so the label a person looks for is Add"
+    expect: "Add"
+    on: [w64_family_tree_board, w64_family_card_menu]
+  - id: FTT-OPEN-PERSON
+    verb: view
+    why: "tapping a name opens that person's card"
+    expect: "Ada Lovelace"
+    on: [w64_family_tree_board, w64_family_card_menu]
+  - id: FTT-VIEW-TAB
+    verb: view
+    why: "the person screen can show the tree or the list of people"
+    expect: "Family tree"
+    on: [w64_person_family_tree]
+  - id: FTT-VIEW-PEOPLE
+    verb: view
+    why: "the same people are also listed as rows"
+    expect: "People"
+    on: [w64_person_family_tree]
+  - id: FTT-VIEW-PARENTS
+    verb: view
+    why: "a person's parents sit under a Parents heading"
+    expect: "Parents"
+    on: [w64_person_family_tree]
+  - id: FTT-VIEW-SPOUSE
+    verb: view
+    why: "the partner is labelled Spouse, not just another name"
+    expect: "Spouse"
+    on: [w64_person_family_tree]
+  - id: FTT-VIEW-DATES
+    verb: view
+    why: "a person's life span is shown as Born and Died"
+    expect: "Born"
+    on: [w64_person_family_tree]
+  - id: FTT-VIEW-DEATH
+    verb: view
+    why: "the death year tells you whether the person is still living"
+    expect: "Died"
+    on: [w64_person_family_tree]
+  - id: FTT-ACT-FOCUS
+    verb: act
+    why: "a card can be centred so the tree recentres on that person"
+    expect: "Focus here"
+    on: [w64_family_card_menu]
+  - id: FTT-ACT-RELATION
+    verb: act
+    why: "the question a person asks when they see two names side by side"
+    expect: "How are we related to Reed Ann?"
+    on: [w64_family_card_menu]
+  - id: FTT-EDIT-PERSON
+    verb: edit
+    why: "the menu icon carries no text, so the label a person looks for is Edit"
+    expect: "Edit"
+    on: [w64_person_family_tree, w64_family_card_menu]
+  - id: FTT-RENAME
+    verb: edit
+    why: "two people with the same name must be told apart"
+    expect: "Rename"
+    on: [w64_person_family_tree, w64_family_card_menu]
+  - id: FTT-REMOVE
+    verb: remove
+    why: "wherever a person is shown and opened, they can be removed there"
+    expect: "Remove from tree"
+    on: [w64_person_family_tree, w64_family_card_menu]
+  - id: FTT-REMOVE-ASK
+    verb: undo
+    why: "removing a person cuts their links; it asks first or offers Undo"
+    expect: "Undo"
+    on: [w64_family_card_menu]
+  - id: FTT-FILTER-SIDE
+    verb: act
+    why: "fading one side of the tree makes a single branch readable"
+    expect: "Side"
+    on: [w64_family_filters]
+  - id: FTT-FILTER-SURNAME
+    verb: act
+    why: "a surname is the common way to pick out one branch"
+    expect: "Surname"
+    on: [w64_family_filters]
+  - id: FTT-FILTER-SURNAME-VALUE
+    verb: act
+    why: "tapping one surname shows only that branch"
+    expect: "Reed"
+    on: [w64_family_filters]
+  - id: FTT-FILTER-UNSURE
+    verb: act
+    why: "people whose link is unknown are hidden by default and must be asked for"
+    expect: "Show unsure people"
+    on: [w64_family_filters]
+  - id: FTT-FILTER-BORN
+    verb: act
+    why: "a birth-year range narrows the tree to one generation"
+    expect: "1931 – 2019"
+    on: [w64_family_filters]
+  - id: FTT-RESET
+    verb: undo
+    why: "a filter that hides people must be undone in one tap"
+    expect: "Reset"
+    on: [w64_family_filters]
+  - id: FTT-FILTER-HINT-SIDE
+    verb: view
+    why: "fading is not deleting, and the screen has to say so"
+    expect: "Others fade but keep their place."
+    on: [w64_family_filters]
+  - id: FTT-FILTER-HINT-BORN
+    verb: view
+    why: "a date filter must not silently drop people with no birth year"
+    expect: "People without a birth year stay visible."
+    on: [w64_family_filters]
+  - id: FTT-EMPTY
+    verb: empty
+    why: "an empty tree must say so, not show a blank board"
+    expect: "No people in this tree yet"
+    on: [w64_family_tree_board]
+  - id: FTT-ERROR
+    verb: error
+    why: "a failed load must be visible, not mistaken for an empty tree"
+    expect: "Could not load the family tree"
+    on: [w64_family_tree_board]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  FTT-SCOPE-TREE: missing
+  FTT-ADD-PERSON: unframed
+  FTT-OPEN-PERSON: missing
+  FTT-EDIT-PERSON: missing
+  FTT-RENAME: missing
+  FTT-REMOVE: missing
+  FTT-REMOVE-ASK: missing
+  FTT-EMPTY: unframed
+  FTT-ERROR: missing

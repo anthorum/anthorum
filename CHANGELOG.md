@@ -15,6 +15,7 @@ their history is in the commit log and the GitHub release notes.
 - Digitisation: auto capture no longer stalls on forms that share one print (loan forms): a hand over the page for about a second, or the sheet moved away, counts as the next sheet. Putting the same sheet back after covering it can take it twice; Skip > Duplicate in review.
 - Digitisation: hands-free scanning for a phone on a stand. The capture button at the top now picks By hand, Auto capture, or Hands-free (3 s or 5 s): the page is taken when it holds still, the check screen counts down and saves it by itself while you change the sheet; touch the screen to stop the countdown and adjust. The camera rests while a page is checked and looks for pages 4 times a second instead of 7, so the phone warms up less.
 - Digitisation: a collection can be any paper form with its own fields. Scan the empty form first; the PC reader drafts the form's fields from it (`form-ocr scan-fields`), then reads every filled form with them. Review shows one input per field (a list field takes one item per line), and each field is a property of the scan's note. The new Table button opens the collection as a table: one row per form, a column per field, with sort, filter and group.
+- Devices: a pairing code now names the vault it adds a device to ("Adds a device to …" under the code). Scanning or pasting it asks first: "Join Family tree?" names both vaults and their note counts, and warns when this device's vault already has notes under another name, so a phone no longer joins the wrong vault by surprise. Both devices need this version for the question; older codes still pair without it.
 
 ### Changed
 
@@ -23,6 +24,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Sync: vault settings files (`_system/settings/*.json`: extensions, AI, calendars, kinds and the rest) no longer stop on "both copies changed". They merge key by key: a setting changed on one device keeps that change, a removed one stays removed, list items added on either side stay, and a value both devices changed differently keeps this device's choice. An extension on in either copy stays on, so two vaults made apart and then paired sync their extension choices.
+- Devices: closing and quickly reopening Pair a device, or switching vaults, could leave P2P saying "P2P node is not running": a late stop of the previous vault switched off the node the new page had just started, so showing a code failed and the other device could not connect. Starts and stops of P2P now run one at a time.
 - Devices: a device can now be removed from Settings › Devices, where you see it, not only from the pairing page. Open the device and choose Remove device; it stops syncing every vault it got. The pairing page now names the vault the device will join, so a device is no longer paired with the wrong vault by mistake.
 - Computers: on a wide window the note keeps a comfortable reading width instead of running across the whole screen. Ctrl+B, Ctrl+I and Ctrl+U (⌘ on a Mac) make text bold, italic and underlined, and the toolbar tooltips name these shortcuts. Right-click the highlight button for colours.
 - Computers: sheets such as Choose note now have a Close button, since a mouse can't drag them down. Escape and clicking outside still close them too.

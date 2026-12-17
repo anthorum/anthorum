@@ -1,0 +1,184 @@
+{
+ "name": "Whiteboard card removed \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "slot": 106,
+ "source": "lib/widgets/whiteboard.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Byron family",
+   "actions": [
+    "add",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surfaceContainerLowest",
+   "h": 688,
+   "c": []
+  }
+ ],
+ "overlay": [
+  {
+   "x": 16,
+   "y": 112,
+   "node": {
+    "t": "col",
+    "name": "Card Byron",
+    "w": 150,
+    "gap": "s4",
+    "pad": "s12",
+    "bg": "surfaceContainerLow",
+    "border": "outlineVariant",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Lord Byron",
+      "style": "titleSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "1788\u20131824",
+      "style": "bodySmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 194,
+   "y": 112,
+   "node": {
+    "t": "col",
+    "name": "Card Milbanke",
+    "w": 150,
+    "gap": "s4",
+    "pad": "s12",
+    "bg": "surfaceContainerLow",
+    "border": "outlineVariant",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Annabella Milbanke",
+      "style": "titleSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "1792\u20131860",
+      "style": "bodySmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 166,
+   "y": 146,
+   "node": {
+    "t": "box",
+    "w": 28,
+    "h": 2,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 158,
+   "y": 94,
+   "node": {
+    "t": "text",
+    "v": "married",
+    "style": "labelSmall",
+    "color": "onSurfaceVariant",
+    "w": "hug"
+   }
+  },
+  {
+   "x": 180,
+   "y": 148,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 92,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 176,
+   "y": 236,
+   "node": {
+    "t": "box",
+    "w": 10,
+    "h": 10,
+    "bg": "outline",
+    "radius": "full"
+   }
+  },
+  {
+   "x": 180,
+   "y": 246,
+   "node": {
+    "t": "box",
+    "w": 2,
+    "h": 46,
+    "bg": "outline"
+   }
+  },
+  {
+   "x": 173,
+   "y": 282,
+   "node": {
+    "t": "icon",
+    "v": "arrow_downward",
+    "size": "inline",
+    "color": "outline"
+   }
+  },
+  {
+   "x": 105,
+   "y": 300,
+   "node": {
+    "t": "col",
+    "name": "Card Ada",
+    "w": 150,
+    "gap": "s4",
+    "pad": "s12",
+    "bg": "surfaceContainerLow",
+    "border": "outlineVariant",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Ada Lovelace",
+      "style": "titleSmall",
+      "color": "onSurface"
+     },
+     {
+      "t": "text",
+      "v": "1815\u20131852",
+      "style": "bodySmall",
+      "color": "onSurfaceVariant"
+     }
+    ]
+   }
+  },
+  {
+   "x": 16,
+   "y": 708,
+   "node": {
+    "t": "snackbar",
+    "v": "Removed card",
+    "action": "Undo",
+    "w": 328
+   }
+  }
+ ]
+}

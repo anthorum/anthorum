@@ -230,3 +230,129 @@ List<_Entry>? _entries(List<String> lines) {
   }
   return entries;
 }
+
+/// Merges two copies of a vault settings file (`_system/settings/*.json`)
+/// key by key, so two devices that each changed a different setting, or two
+/// vaults paired for the first time, sync without a "both copies changed"
+/// stop.
+///
+/// With [base] (the copy both sides last agreed on) the side that changed a
+/// value wins and a key one side removed stays removed. Lists keep every item
+/// either side added and drop the ones either side removed. A value both
+/// sides changed differently keeps this device's choice, except an
+/// extension switched on in either copy of `extensions.json`, which stays on.
+/// Returns null for other files and for copies that aren't JSON objects.
+Uint8List? mergeSettingsJson({
+  required List<int> local,
+  required List<int> remote,
+  required String path,
+  List<int>? base,
+}) {
+  if (!path.startsWith('_system/settings/') || !path.endsWith('.json')) {
+    return null;
+  }
+  Map<String, dynamic>? read(List<int>? bytes) {
+    if (bytes == null) return null;
+    try {
+      final json = jsonDecode(utf8.decode(bytes));
+      return json is Map<String, dynamic> ? json : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  final mine = read(local);
+  final theirs = read(remote);
+  if (mine == null || theirs == null) return null;
+  final extensions = path == '_system/settings/extensions.json';
+  final merged = _mergeJson(
+    read(base),
+    mine,
+    theirs,
+    hasBase: base != null && read(base) != null,
+    keyPath: const [],
+    bothChanged: (keyPath, a, b) =>
+        extensions &&
+            keyPath.length == 2 &&
+            keyPath.first == 'enabled' &&
+            a is bool &&
+            b is bool
+        ? a || b
+        : a,
+  );
+  return Uint8List.fromList(
+    utf8.encode('${const JsonEncoder.withIndent('  ').convert(merged)}\n'),
+  );
+}
+
+bool _sameJson(Object? a, Object? b) =>
+    jsonEncode(_sorted(a)) == jsonEncode(_sorted(b));
+
+Object? _sorted(Object? value) {
+  if (value is Map) {
+    final keys = value.keys.cast<String>().toList()..sort();
+    return {for (final key in keys) key: _sorted(value[key])};
+  }
+  if (value is List) return value.map(_sorted).toList();
+  return value;
+}
+
+Object? _mergeJson(
+  Object? base,
+  Object? a,
+  Object? b, {
+  required bool hasBase,
+  required List<String> keyPath,
+  required Object? Function(List<String> keyPath, Object? a, Object? b)
+  bothChanged,
+}) {
+  if (_sameJson(a, b)) return a;
+  if (hasBase && _sameJson(a, base)) return b;
+  if (hasBase && _sameJson(b, base)) return a;
+  if (a is Map && b is Map) {
+    final before = hasBase && base is Map ? base : null;
+    final result = <String, dynamic>{};
+    for (final key in {...a.keys, ...b.keys}.cast<String>()) {
+      final inA = a.containsKey(key);
+      final inB = b.containsKey(key);
+      final inBase = before?.containsKey(key) ?? false;
+      if (inA && inB) {
+        result[key] = _mergeJson(
+          before?[key],
+          a[key],
+          b[key],
+          hasBase: inBase,
+          keyPath: [...keyPath, key],
+          bothChanged: bothChanged,
+        );
+      } else {
+        final value = inA ? a[key] : b[key];
+        // Removed on the other side: stays removed unless this side changed
+        // it since, then the change is kept.
+        if (inBase && _sameJson(value, before![key])) continue;
+        result[key] = value;
+      }
+    }
+    return result;
+  }
+  if (a is List && b is List) {
+    final removed = <String>{};
+    if (hasBase && base is List) {
+      final inA = a.map((e) => jsonEncode(_sorted(e))).toSet();
+      final inB = b.map((e) => jsonEncode(_sorted(e))).toSet();
+      for (final item in base) {
+        final key = jsonEncode(_sorted(item));
+        if (!inA.contains(key) || !inB.contains(key)) removed.add(key);
+      }
+    }
+    final seen = <String>{};
+    final result = <Object?>[];
+    for (final item in [...a, ...b]) {
+      final key = jsonEncode(_sorted(item));
+      if (removed.contains(key) || !seen.add(key)) continue;
+      result.add(item);
+    }
+    return result;
+  }
+  return bothChanged(keyPath, a, b);
+}

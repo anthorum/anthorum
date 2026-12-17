@@ -117,6 +117,9 @@
     "PageCheckScreen": [
       "scan_page_check"
     ],
+    "PairConfirmSheet": [
+      "pair_confirm_sheet"
+    ],
     "ReadingMode": [
       "reading_review"
     ],
@@ -258,7 +261,6 @@
     "UnifiedBoard": "lib/widgets/unified_board.dart",
     "VoronoiView": "lib/voronoi_view.dart",
     "_ArticlesShelf": "lib/widgets/work_surface.dart",
-    "_ConnectionEditor": "lib/widgets/ai_connections_settings.dart",
     "_DuplicatesPage": "lib/widgets/settings/maintenance_page.dart",
     "_PairingScanner": "lib/widgets/settings/devices_page.dart",
     "_PdfPasswordDialog": "lib/pdf/pdf_reader_screen.dart",
@@ -266,6 +268,6 @@
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 23
+    "unframed": 22
   }
 }

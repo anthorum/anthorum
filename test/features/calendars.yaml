@@ -1,0 +1,88 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: calendars
+title: "Calendars"
+thing: "a calendar feed that brings events in from outside the app"
+why: "see my timetable and family events next to my notes without retyping them"
+flows:
+  - id: CAL-ADD
+    verb: add
+    why: "an external calendar is only worth adding if you can point it at a feed"
+    expect: "Add calendar"
+    on: [settings_calendars, calendar_editor]
+  - id: CAL-SOURCE
+    verb: edit
+    why: "the feed address is what makes the calendar work, and a broken one must be fixable in place"
+    expect: "ICS URL"
+    on: [calendar_editor]
+  - id: CAL-SCOPE
+    verb: scope
+    why: "editing changes one calendar only, so the screen must say which one you are in"
+    expect: "Edit calendar"
+    on: [calendar_editor]
+  - id: CAL-LIST
+    verb: view
+    why: "each calendar says what it is and when it was last refreshed"
+    expect: "Refreshed 12 Dec 08:00"
+    on: [settings_calendars, calendar_editor]
+  - id: CAL-OPEN
+    verb: view
+    why: "tapping a calendar must open it for editing, not just show its name"
+    expect: "Edit Lectures"
+    on: [settings_calendars]
+  - id: CAL-EDIT-NAME
+    verb: edit
+    why: "a feed URL is unreadable to a person; the calendar needs a name you recognise"
+    expect: "Name"
+    on: [calendar_editor]
+  - id: CAL-EDIT-HOURS
+    verb: edit
+    why: "you decide how far ahead of now the calendar pulls in"
+    expect: "Refresh hours"
+    on: [calendar_editor]
+  - id: CAL-SAVE
+    verb: act
+    why: "nothing changes until you confirm it, and a person looks for that button"
+    expect: "Save"
+    on: [calendar_editor, iade_calendar_dialog]
+  - id: CAL-IADE-OPEN
+    verb: view
+    why: "an IADE timetable is special enough to open its own picker instead of a plain URL field"
+    expect: "IADE calendars"
+    on: [iade_calendar_dialog]
+  - id: CAL-IADE-PICK
+    verb: edit
+    why: "a university timetable is not all-or-nothing; you choose which parts to import"
+    expect: "My classes"
+    on: [iade_calendar_dialog]
+  - id: CAL-REFRESH
+    verb: act
+    why: "a stale timetable must be pullable on demand, not only by waiting"
+    expect: "Refresh now"
+    on: [settings_calendars, calendar_editor]
+  - id: CAL-REMOVE
+    verb: remove
+    why: "the delete affordance is an icon with no label; a person looks for words"
+    expect: "Remove Lectures"
+    on: [settings_calendars, calendar_editor]
+  - id: CAL-REMOVE-ASK
+    verb: undo
+    why: "removing stops the feed and loses the events, so it asks first or offers Undo"
+    expect: "Undo"
+    on: [settings_calendars_removed]
+  - id: CAL-EMPTY
+    verb: empty
+    why: "a fresh install must say what is missing and what to do about it"
+    expect: "No calendars configured"
+    on: [settings_calendars]
+  - id: CAL-ERROR
+    verb: error
+    why: "a feed that cannot be reached must say so where the calendar is shown"
+    expect: "Error: 404 Not Found"
+    on: [settings_calendars, calendar_editor]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  CAL-OPEN: missing
+  CAL-REFRESH: missing
+  CAL-REMOVE: unframed
+  CAL-EMPTY: unframed

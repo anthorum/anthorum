@@ -3918,6 +3918,15 @@ Andre 13:21: "there is no option to delete on phone. we need to add more roles f
 
 - [x] FT.1 Devices overview: Remove device in the device sheet (every vault it syncs); pairing page names the vault (frames `sync_device_sheet`, `sync_devices_page`)
 - [x] FT.2 Role `feature_tester` (run `features`, in CI): `test/features/<id>.yaml` maps written from the human checklist (add, view, edit, remove, undo, empty, error), checked against the FigCraft frames by `feature_map_test.dart`; `known_gaps` ratchet (`missing` / `unframed`); `index.yaml` lists 22 features
-- [ ] FT.3 Devices gaps: Rename device, Undo after Remove (missing); Sync now, empty state, error state unframed
-- [ ] FT.4 Maps for the other 21 features (draft on PC Qwen 4, owner skims), gaps fixed through FigCraft + code
+- [ ] FT.3 Devices gaps: Rename device (missing; the ask before Remove is done in RM.1); Sync now, empty state, error state unframed
+- [x] FT.4a Maps for the other 21 features drafted by PC Qwen 4 (471 flows, 178 gaps; first sort by the screen's source file: 160 missing, 18 unframed)
+- [x] FT.4b Gaps sorted by PC Qwen 4, checked by Claude (`test/features/gap-sort.md`): 98 missing (2 of them Devices), 82 unframed, 3 closed
+- [ ] FT.4c Check the missing ones on the running app (Undo after remove first), then fix through FigCraft + code
 - [ ] FT.5 Device layer: Qwen reviews the explorer's real screenshots against each map (frames can miss actions inside menus)
+
+## Undo and ask on removals (RM) (2026-12-17)
+
+Owner 15:31 said yes to fixing the missing Undo / "are you sure?" steps before the release; 15:36 chose both waves, two PRs. One rule (docs/design-system.md → Removing): put back exactly → remove at once + `showUndoSnack`; can't → ask first (`lib/widgets/remove_asks.dart`).
+
+- [x] RM.1 Wave 1, removals that exist: Undo for calendars (`settings_calendars_removed`), whiteboard cards and links (`w64_whiteboard_removed`), built-in extensions switched off (`extension_detail_off`); ask before removing a device (`sync_device_remove_dialog`, was no ask); framed the existing asks for the lock (`anthorum_password_remove`), AI server, page and vault delete (`server_delete_dialog`, `page_delete_dialog`, `vault_delete_dialog`); 9 known_gaps closed
+- [ ] RM.2 Wave 2, removals that are missing: scans, news stories and channels, journal tasks, shares, then entity, family tree person, library item, Nextcloud disconnect, short commands, with Undo or an ask

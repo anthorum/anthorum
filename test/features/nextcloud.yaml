@@ -1,0 +1,123 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: nextcloud
+title: "Nextcloud sync"
+thing: "a Nextcloud account connection"
+why: "sync this vault to my own server instead of a third-party service"
+flows:
+  - id: NC-OPEN
+    verb: act
+    why: "the Sync row is where a person goes to turn sync on"
+    expect: "Sync"
+    on: [settings_sync_storage]
+  - id: NC-ADD
+    verb: add
+    why: "connecting an account is what turns sync on for this device"
+    expect: "Connect Nextcloud"
+    on: [nextcloud_connect, sync_dashboard_page]
+  - id: NC-SETUP-ENTRY
+    verb: add
+    why: "a vault that has never synced must offer a way to start, not just an empty state"
+    expect: "Set up"
+    on: [sync_dashboard_page]
+  - id: NC-SCOPE
+    verb: scope
+    why: "the connection syncs one folder of one vault, created inside your Nextcloud files; the screen must say which"
+    expect: "Remote folder"
+    on: [nextcloud_connect]
+  - id: NC-SCOPE-DASH
+    verb: scope
+    why: "a person needs to know this device is not syncing anything yet and what that leaves them"
+    expect: "Only on this device"
+    on: [sync_dashboard_page]
+  - id: NC-VIEW-LAST-SYNC
+    verb: view
+    why: "each connection says when it last synced"
+    expect: "Nextcloud · synced 2 min ago"
+    on: [settings_sync_storage]
+  - id: NC-VIEW-NOT-SETUP
+    verb: view
+    why: "the dashboard must say the account is not connected, not just show nothing"
+    expect: "Nextcloud not configured"
+    on: [sync_dashboard_page]
+  - id: NC-VIEW-PATH
+    verb: view
+    why: "a person wants to see which folder and whether it can be written to"
+    expect: "Permission and safe writes verified"
+    on: [sync_dashboard_page]
+  - id: NC-OFFLINE-STILL-LOCAL
+    verb: view
+    why: "after disconnecting, a person needs to know the local copy is untouched"
+    expect: "Local folder remains available offline."
+    on: [sync_dashboard_page]
+  - id: NC-EDIT-SERVER
+    verb: edit
+    why: "the server address can change or be wrong; it must be editable, not read-only"
+    expect: "Server URL"
+    on: [nextcloud_connect]
+  - id: NC-EDIT-PASS
+    verb: edit
+    why: "app passwords replace the account password and can be revoked; a person must be able to swap them"
+    expect: "Password or app password"
+    on: [nextcloud_connect]
+  - id: NC-SIGN-IN-BROWSER
+    verb: act
+    why: "browser sign-in avoids typing a password into the app"
+    expect: "Sign in with browser"
+    on: [nextcloud_connect]
+  - id: NC-SIGN-IN-PASSWORD
+    verb: act
+    expect: "Login"
+    on: [nextcloud_connect]
+  - id: NC-CHECK-FOLDER
+    verb: act
+    why: "before syncing, a person wants the folder checked instead of guessing"
+    expect: "Check folder"
+    on: [nextcloud_connect]
+  - id: NC-SYNC-NOW
+    verb: act
+    why: "after changing settings or after a failure a person wants to push now, not wait for the next tick"
+    expect: "Sync now"
+    on: [nextcloud_connect, sync_dashboard_page]
+  - id: NC-REMOVE
+    verb: remove
+    why: "disconnecting stops sync; wherever the account is shown and opened, it can be removed there"
+    expect: "Disconnect Nextcloud"
+    on: [nextcloud_connect, sync_dashboard_page]
+  - id: NC-REMOVE-ASK
+    verb: undo
+    why: "removing stops sync; it asks first or offers Undo"
+    expect: "Undo"
+    on: [nextcloud_connect]
+  - id: NC-EMPTY-NOT-SETUP
+    verb: empty
+    why: "an unconnected vault must say so and offer the way in, not look broken"
+    expect: "Connect Nextcloud to sync this vault."
+    on: [sync_dashboard_page]
+  - id: NC-EMPTY-EVENTS
+    verb: empty
+    why: "a fresh connection has no history yet; the log must say that instead of looking empty by accident"
+    expect: "No sync events recorded"
+    on: [sync_dashboard_page]
+  - id: NC-ERROR
+    verb: error
+    why: "a failed sync must be visible where a person looks for sync status, not only inside the log"
+    expect: "Last try failed"
+    on: [settings_sync_storage, sync_dashboard_page]
+  - id: NC-RETRY
+    verb: act
+    why: "after a failure a person wants one button to try again"
+    expect: "Retry"
+    on: [sync_dashboard_page]
+  - id: NC-SHARE-DIAG
+    verb: act
+    why: "when sync fails, a person needs the trace in hand before asking for help"
+    expect: "Share diagnostics"
+    on: [sync_dashboard_page]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  NC-SYNC-NOW: unframed
+  NC-REMOVE: missing
+  NC-REMOVE-ASK: missing
+  NC-ERROR: unframed
+  NC-RETRY: unframed

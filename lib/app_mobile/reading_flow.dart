@@ -229,17 +229,10 @@ extension _ReadingFlow on _HomeScreenState {
     final linking = {
       ...?index?.backlinksByTarget[ref.path],
     }.where((path) => path != ref.path).length;
-    final confirmed = await showConfirmDialog(
+    final confirmed = await confirmDeletePage(
       context,
-      title: 'Delete page?',
-      message: [
-        '"${ref.title}" will be removed from the vault.',
-        if (linking > 0)
-          '$linking ${linking == 1 ? 'page links' : 'pages link'} to it; '
-              'those links will no longer open anything.',
-      ].join(' '),
-      confirmLabel: 'Delete',
-      destructive: true,
+      ref.title,
+      linking: linking,
     );
     if (!confirmed || !mounted) return;
     if (note == ref.path && !await _openToday()) {

@@ -1,4 +1,5 @@
-// frames: settings_folder_lock, anthorum_password_set, anthorum_password_unlock
+// frames: settings_folder_lock, anthorum_password_set, anthorum_password_unlock,
+// anthorum_password_remove
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -125,6 +126,13 @@ void main() {
     ) async {
       await _dialog(tester, brightness, setAnthorumPasswordDialog());
       _expectFrame(tester, 'anthorum_password_set', brightness);
+    });
+
+    testWidgets('anthorum_password_remove ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _dialog(tester, brightness, removeAnthorumPasswordDialog());
+      _expectFrame(tester, 'anthorum_password_remove', brightness);
     });
 
     testWidgets('anthorum_password_unlock ${brightness.name} frame', (

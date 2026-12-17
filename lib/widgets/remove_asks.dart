@@ -1,0 +1,63 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'dialogs.dart';
+
+// Every "are you sure?" before a removal lives here, so the wording stays one
+// pattern and each ask has its FigCraft frame
+// (test/design/remove_asks_frames_test.dart). The rule (docs/design-system.md
+// → Removing): a removal that can be put back exactly happens at once and
+// offers Undo (`showUndoSnack`); one that can't asks first, here.
+
+/// Unpairing can't be undone: the device has to pair again.
+Future<bool> confirmRemoveDevice(
+  BuildContext context,
+  String name,
+  List<String> synced,
+) => showConfirmDialog(
+  context,
+  title: 'Remove $name?',
+  message:
+      'Stops syncing ${synced.join(', ')} with it. '
+      'To sync again, pair it again.',
+  confirmLabel: 'Remove',
+  destructive: true,
+);
+
+/// A local AI server: its tasks fall back to their defaults.
+Future<bool> confirmDeleteServer(BuildContext context) => showConfirmDialog(
+  context,
+  title: 'Delete server?',
+  message: 'Tasks using this server will return to their defaults.',
+  confirmLabel: 'Delete',
+  destructive: true,
+);
+
+/// A page: says how many pages link to it, since those links stop working.
+Future<bool> confirmDeletePage(
+  BuildContext context,
+  String title, {
+  int linking = 0,
+}) => showConfirmDialog(
+  context,
+  title: 'Delete page?',
+  message: [
+    '"$title" will be removed from the vault.',
+    if (linking > 0)
+      '$linking ${linking == 1 ? 'page links' : 'pages link'} to it; '
+          'those links will no longer open anything.',
+  ].join(' '),
+  confirmLabel: 'Delete',
+  destructive: true,
+);
+
+/// The first of two asks before a vault and its files are deleted for good.
+Future<bool> confirmDeleteVault(BuildContext context, String name) =>
+    showConfirmDialog(
+      context,
+      title: 'Delete vault and files?',
+      message:
+          'This permanently deletes all notes, pages, assets, metadata, and '
+          'sync state in $name. There is no recovery.',
+      confirmLabel: 'Delete permanently',
+      destructive: true,
+    );

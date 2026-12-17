@@ -140,6 +140,7 @@ import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
 import 'p2p/p2p_node.dart';
 import 'p2p/p2p_service.dart';
+import 'p2p/serial_runner.dart';
 import 'widgets/settings/devices_page.dart';
 import 'p2p/sync_overview.dart';
 import 'widgets/settings/sync_overview_page.dart';
@@ -232,6 +233,7 @@ import 'widgets/linked_references.dart';
 import 'widgets/entity_timeline.dart';
 import 'widgets/entity_relationships.dart';
 import 'widgets/dialogs.dart';
+import 'widgets/remove_asks.dart';
 import 'widgets/editor_panel.dart';
 import 'widgets/journal_feed.dart';
 import 'widgets/links_panel.dart';
@@ -611,6 +613,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// P2P services of the closed vaults that have paired devices, by vault id.
   final _p2pClosed = <String, P2pService>{};
   Timer? _p2pClosedTimer;
+  final _p2pSteps = SerialRunner();
   Timer? _p2pTimer;
   Timer? _p2pRescanTimer;
   // Launch lands in the journal editor with today's file open.

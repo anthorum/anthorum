@@ -1,0 +1,196 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: databases
+title: "Databases: rows, fields, views"
+thing: "a database of structured records"
+why: "keep people, papers and tasks as rows you can filter, sort and reuse, not as loose notes"
+flows:
+  - id: DB-ADD-DB
+    verb: add
+    why: "a new database starts empty and has to be reachable from the library"
+    expect: "New"
+    on: [main_library_databases, db_board]
+  - id: DB-SCOPE-SHELF
+    verb: scope
+    why: "a database sits on a shelf of the library and you should see which one"
+    expect: "Knowledge"
+    on: [main_library_databases]
+  - id: DB-SEARCH
+    verb: act
+    why: "finding a database or a row by name should be one tap away"
+    expect: "Search"
+    on: [main_library_databases]
+  - id: DB-ADD-FIELD
+    verb: add
+    why: "the fields a row has are what makes it a record, not just a note"
+    expect: "Add field"
+    on: [db_add_field]
+  - id: DB-ADD-FIELD-TYPE
+    verb: add
+    why: "the type decides what can be entered and how the value is shown"
+    expect: "Text"
+    on: [db_add_field]
+  - id: DB-ADD-FIELD-OPTIONS
+    verb: edit
+    why: "a Select field needs its choices before anyone can pick one"
+    expect: "Options (comma separated)"
+    on: [db_add_field]
+  - id: DB-SCOPE-COUNT
+    verb: scope
+    why: "the screen must say which database you are in and how many rows it holds"
+    expect: "People · 89"
+    on: [db_add_field, db_peek_sheet, db_display_sheet, db_board, db_bulk_bar]
+  - id: DB-VIEW-LAYOUT
+    verb: view
+    why: "the same rows can be read as cards, a table or a board"
+    expect: "Board"
+    on: [db_add_field, db_peek_sheet, db_display_sheet, db_bulk_bar]
+  - id: DB-VIEW-ROWS
+    verb: view
+    why: "each row is a card you can scan and tap"
+    expect: "Mara Voss"
+    on: [db_add_field, db_peek_sheet, db_display_sheet, db_bulk_bar]
+  - id: DB-VIEW-BOARD-COLUMN
+    verb: view
+    why: "the board groups rows by a field value and shows how many are in each column"
+    expect: "Northwind Labs"
+    on: [db_board]
+  - id: DB-VIEW-PEEK
+    verb: view
+    why: "you can read a row's fields without leaving the list"
+    expect: "Last contact"
+    on: [db_peek_sheet]
+  - id: DB-VIEW-PEEK-PREV
+    verb: act
+    why: "stepping back through rows should not close the peek"
+    expect: "Previous"
+    on: [db_peek_sheet]
+  - id: DB-VIEW-PEEK-NEXT
+    verb: act
+    why: "stepping forward through rows should not close the peek"
+    expect: "Next"
+    on: [db_peek_sheet]
+  - id: DB-VIEW-OPEN-PAGE
+    verb: view
+    why: "the full page for a row is where editing and links live"
+    expect: "Open page"
+    on: [db_peek_sheet]
+  - id: DB-EDIT-LAYOUT
+    verb: edit
+    why: "you choose which fields the screen shows, not just how they look"
+    expect: "Fields"
+    on: [db_display_sheet]
+  - id: DB-SCOPE-FILTER
+    verb: scope
+    why: "a filter narrows which rows are in view and the screen must say which"
+    expect: "Role is Engineer"
+    on: [db_display_sheet]
+  - id: DB-EDIT-FILTER
+    verb: edit
+    why: "changing the filter has to be possible from the same place you see it"
+    expect: "Filter"
+    on: [db_display_sheet]
+  - id: DB-EDIT-SORT-GROUP
+    verb: edit
+    why: "ordering and grouping are how a list becomes usable"
+    expect: "Sort and group"
+    on: [db_display_sheet]
+  - id: DB-VIEW-SAVE
+    verb: add
+    why: "a layout you liked should be reusable, not rebuilt every time"
+    expect: "Save as view"
+    on: [db_display_sheet]
+  - id: DB-VIEW-APPLY
+    verb: view
+    why: "a saved view must be reachable again later"
+    expect: "Saved views"
+    on: [main_library_databases]
+  - id: DB-EDIT-ROW
+    verb: edit
+    why: "changing one value in one row should be possible from the row itself"
+    expect: "Edit row"
+    on: [db_peek_sheet]
+  - id: DB-EDIT-FIELD
+    verb: edit
+    why: "renaming or retyping a field after it exists must not mean starting over"
+    expect: "Edit field"
+    on: [db_display_sheet]
+  - id: DB-ACT-SELECT
+    verb: act
+    why: "bulk actions need a selection first and the bar must say how many"
+    expect: "3 selected"
+    on: [db_bulk_bar]
+  - id: DB-BULK-CLEAR
+    verb: act
+    why: "you must be able to leave selection mode without acting"
+    expect: "Close"
+    on: [db_bulk_bar]
+  - id: DB-EDIT-SET-FIELD
+    verb: edit
+    why: "fixing the same field on many rows at once is the point of bulk editing"
+    expect: "Set field"
+    on: [db_bulk_bar]
+  - id: DB-ADD-TAG
+    verb: add
+    why: "tags are how you group records across databases"
+    expect: "Add tag"
+    on: [db_bulk_bar]
+  - id: DB-SCOPE-MOVE
+    verb: scope
+    why: "moving rows changes which database they live in, so it must be explicit"
+    expect: "Move under"
+    on: [db_bulk_bar]
+  - id: DB-ACT-MERGE
+    verb: act
+    why: "merging duplicates is destructive and needs a clear confirmation"
+    expect: "Merge"
+    on: [db_bulk_bar]
+  - id: DB-REMOVE-ROW
+    verb: remove
+    why: "deleting a row should be possible from the row and in bulk"
+    expect: "Delete"
+    on: [db_peek_sheet, db_bulk_bar]
+  - id: DB-REMOVE-FIELD
+    verb: remove
+    why: "a field you no longer need should be removable without deleting the database"
+    expect: "Remove field"
+    on: [db_display_sheet]
+  - id: DB-REMOVE-DB
+    verb: remove
+    why: "deleting a database from the library must be possible from the library"
+    expect: "Delete database"
+    on: [main_library_databases]
+  - id: DB-UNDO-REMOVE
+    verb: undo
+    why: "removing rows or merging duplicates is destructive; it asks first or offers Undo"
+    expect: "Undo"
+    on: [db_bulk_bar]
+  - id: DB-EMPTY
+    verb: empty
+    why: "an empty database must say so instead of showing a blank screen"
+    expect: "No records"
+    on: [db_board]
+  - id: DB-ERROR-SAVE
+    verb: error
+    why: "saving a field or a bulk change can fail and the screen must say so"
+    expect: "Could not save the field."
+    on: [db_add_field, db_bulk_bar]
+  - id: DB-ERROR-LOAD
+    verb: error
+    why: "the library can fail to load and you should not be left guessing"
+    expect: "Couldn't load"
+    on: [main_library_databases]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  DB-SEARCH: unframed
+  DB-VIEW-APPLY: missing
+  DB-EDIT-ROW: missing
+  DB-EDIT-FIELD: unframed
+  DB-BULK-CLEAR: missing
+  DB-REMOVE-ROW: unframed
+  DB-REMOVE-FIELD: unframed
+  DB-REMOVE-DB: unframed
+  DB-UNDO-REMOVE: unframed
+  DB-EMPTY: unframed
+  DB-ERROR-SAVE: unframed
+  DB-ERROR-LOAD: unframed

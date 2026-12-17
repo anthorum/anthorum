@@ -1,0 +1,87 @@
+{
+ "name": "Extension switched off \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/extensions_browse_page.dart",
+ "slot": 109,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Family tree",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "lead": "family_restroom_outlined",
+     "title": "Family tree",
+     "sub": "Anthorum \u00b7 Built in"
+    },
+    {
+     "t": "text",
+     "v": "Family tree views on people",
+     "style": "bodyLarge"
+    },
+    {
+     "t": "button",
+     "kind": "filled",
+     "v": "Install"
+    },
+    {
+     "t": "section",
+     "v": "Adds"
+    },
+    {
+     "t": "tile",
+     "name": "Adds line",
+     "lead": "add_circle_outline",
+     "title": "Family tree on a person's page"
+    },
+    {
+     "t": "tile",
+     "name": "Adds line",
+     "lead": "add_circle_outline",
+     "title": "Print the tree on one page"
+    },
+    {
+     "t": "tile",
+     "name": "Adds line",
+     "lead": "add_circle_outline",
+     "title": "Share the family tree"
+    },
+    {
+     "t": "section",
+     "v": "Can"
+    },
+    {
+     "t": "tile",
+     "name": "Can line",
+     "lead": "lock_open_outlined",
+     "title": "Reads people in this vault"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 16,
+   "y": 708,
+   "node": {
+    "t": "snackbar",
+    "v": "Switched off Family tree",
+    "action": "Undo",
+    "w": 328
+   }
+  }
+ ]
+}

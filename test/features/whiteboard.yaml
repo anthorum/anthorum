@@ -1,0 +1,119 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: whiteboard
+title: "Whiteboard and diagrams"
+thing: "a board of nodes and edges"
+why: "draw who or what relates to what, without writing it out as prose"
+flows:
+  - id: WB-ADD
+    verb: add
+    why: "a board is built by dropping nodes onto it, so the + must be reachable from anywhere on the canvas"
+    expect: "Add"
+    on: [w64_whiteboard, diagram_flowchart]
+  - id: WB-ADD-FROM-NOTE
+    verb: add
+    why: "a mermaid fence already describes the map; turning it into a board is what makes it movable and editable"
+    expect: "Convert to board"
+    on: [w64_note_mermaid_fence]
+  - id: WB-SCOPE
+    verb: scope
+    why: "a board hangs off one note or subject, and the screen must say which one it came from"
+    expect: "Family notes"
+    on: [w64_note_mermaid_fence]
+  - id: WB-VIEW-BOARD
+    verb: view
+    why: "opening a board shows its title, so you know which map you are looking at"
+    expect: "Byron family"
+    on: [w64_whiteboard]
+  - id: WB-VIEW-FLOW
+    verb: view
+    why: "a flowchart is read from the top down, and its name says what question it answers"
+    expect: "Login flow"
+    on: [diagram_flowchart]
+  - id: WB-EDGE-LABELS
+    verb: view
+    why: "an arrow alone does not say how things are related; the edge must carry a word"
+    expect: "married"
+    on: [w64_whiteboard]
+  - id: WB-BRANCHES
+    verb: view
+    why: "every decision shows both ways out, so a reader knows where each answer goes"
+    expect: "Yes"
+    on: [diagram_flowchart]
+  - id: WB-NODE-FIELDS
+    verb: view
+    why: "tapping a node shows the fields it holds, so you know what to fill in"
+    expect: "name: text"
+    on: [w64_whiteboard]
+  - id: WB-CARDINALITY
+    verb: view
+    why: "the board says how many nodes may hang off one, which makes a wrong link visible"
+    expect: "1 to many"
+    on: [w64_whiteboard]
+  - id: WB-EDIT-EDGE
+    verb: edit
+    why: "arrows and edge words are part of the meaning, so they must be changeable by tapping the line itself"
+    expect: "Tap an edge to change its arrows and label"
+    on: [w64_whiteboard]
+  - id: WB-RENAME-NODE
+    verb: edit
+    why: "two nodes of the same kind must be told apart by name"
+    expect: "Rename"
+    on: [w64_whiteboard]
+  - id: WB-EDIT-NODE
+    verb: edit
+    why: "a wrong date or parent is fixed by opening the node, not by redrawing it"
+    expect: "Edit node"
+    on: [w64_whiteboard]
+  - id: WB-REMOVE-NODE
+    verb: remove
+    why: "a stray node or edge must be removable wherever it is shown"
+    expect: "Delete selected card"
+    on: [w64_whiteboard, diagram_flowchart]
+  - id: WB-UNDO-REMOVE
+    verb: undo
+    why: "removing a node takes its edges with it; the board asks first or offers Undo"
+    expect: "Undo"
+    on: [w64_whiteboard_removed]
+  - id: WB-EMPTY
+    verb: empty
+    why: "a new board is blank and must say so instead of looking broken"
+    expect: "This whiteboard is empty"
+    on: [w64_whiteboard]
+  - id: WB-ERROR-MERMAID
+    verb: error
+    why: "a fence that cannot be parsed must say so rather than silently drawing nothing"
+    expect: "Can't read this diagram"
+    on: [w64_note_mermaid_fence]
+  - id: WB-ACT-PREVIEW
+    verb: act
+    why: "a fence is code; you want to see the drawing it makes before converting it"
+    expect: "Preview"
+    on: [w64_note_mermaid_fence]
+  - id: WB-ACT-PRINT
+    verb: act
+    why: "a flowchart is worth having on paper for a meeting"
+    expect: "Print"
+    on: [diagram_flowchart]
+  - id: WB-ACT-LINK
+    verb: act
+    why: "send the diagram to someone without exporting an image first"
+    expect: "Copy link"
+    on: [diagram_flowchart]
+  - id: WB-ACT-ZOOM
+    verb: act
+    why: "a big map is unreadable at full size and must be fitted to the screen"
+    expect: "Fit to screen"
+    on: [diagram_flowchart]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  WB-ADD: unframed
+  WB-RENAME-NODE: unframed
+  WB-EDIT-NODE: missing
+  WB-REMOVE-NODE: unframed
+  WB-EMPTY: unframed
+  WB-ERROR-MERMAID: missing
+  WB-ACT-PREVIEW: missing
+  WB-ACT-PRINT: unframed
+  WB-ACT-LINK: missing
+  WB-ACT-ZOOM: missing

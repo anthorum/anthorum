@@ -7,7 +7,7 @@ import '../../p2p/sync_overview.dart';
 import '../../sync_notices.dart';
 import '../app_icons.dart';
 import '../constants.dart';
-import '../dialogs.dart';
+import '../remove_asks.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
 import '../snack.dart';
@@ -108,15 +108,10 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
   }
 
   Future<void> _remove() async {
-    final sure = await showConfirmDialog(
-      context,
-      title: 'Remove $_name?',
-      message:
-          'It stops syncing with this device. Its notes stay on it. Pair it '
-          'again to sync once more.',
-      confirmLabel: 'Remove',
-      destructive: true,
-    );
+    final sure = await confirmRemoveDevice(context, _name, [
+      for (final link in device.links)
+        if (link.kind == DeviceLinkKind.sync) link.vaultName,
+    ]);
     if (!sure || !mounted) return;
     setState(() => _busy = true);
     await actions.remove!(device.nodeId);

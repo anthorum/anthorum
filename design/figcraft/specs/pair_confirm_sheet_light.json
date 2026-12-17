@@ -1,0 +1,92 @@
+{
+ "name": "Pair confirm sheet \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/settings/pair_confirm_sheet.dart",
+ "slot": 102,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Join Family tree?",
+      "sub": "On the other device \u00b7 120 notes",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": "s12",
+        "c": [
+         {
+          "t": "text",
+          "v": "This device's vault Thesis (840 notes) and Family tree will become one: every note goes both ways.",
+          "style": "bodyMedium",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "text",
+          "v": "Thesis already has notes and another name. To keep them apart, cancel, make a new empty vault here and pair from it.",
+          "style": "bodyMedium",
+          "color": "error",
+          "w": "fill"
+         },
+         {
+          "t": "row",
+          "name": "Actions",
+          "gap": "s8",
+          "main": "end",
+          "cross": "center",
+          "w": "fill",
+          "c": [
+           {
+            "t": "button",
+            "v": "Cancel",
+            "kind": "text"
+           },
+           {
+            "t": "button",
+            "v": "Pair Thesis",
+            "kind": "filled"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

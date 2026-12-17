@@ -1,0 +1,140 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: library
+title: "Library and search"
+thing: "an item in the vault"
+why: "find one of everything I have stored, without remembering where it was"
+flows:
+  - id: LIB-OPEN
+    verb: view
+    why: "the library is the door to everything stored; it must be reachable and say what is inside"
+    expect: "Library"
+    on: [main_library_sections]
+  - id: LIB-SCOPE-SECTION
+    verb: scope
+    why: "a person opens the library to get one kind of thing, not all of it at once"
+    expect: "Notes"
+    on: [main_library_sections]
+  - id: LIB-VIEW-RECENT
+    verb: view
+    why: "most days a person wants the last few things they touched, not the whole pile"
+    expect: "Recent"
+    on: [main_library_sections]
+  - id: LIB-VIEW-FAVORITES
+    verb: view
+    why: "things kept on purpose should be reachable without hunting for them again"
+    expect: "Favorites"
+    on: [main_library_sections]
+  - id: LIB-ITEM-META
+    verb: view
+    why: "a row must say what kind of thing it is and when it last changed, or the list is unreadable"
+    expect: "paper · edited yesterday"
+    on: [main_library_sections]
+  - id: LIB-ITEM-OPEN
+    verb: view
+    why: "tapping a row opens the item itself; the row must look tappable"
+    expect: "Sparse retrieval revisited"
+    on: [main_library_sections]
+  - id: LIB-ADD
+    verb: add
+    why: "a person adds something new from where they are, not only after opening a section"
+    expect: "New"
+    on: [main_library_sections]
+  - id: LIB-SEARCH-OPEN
+    verb: act
+    why: "searching is the main way in; it must be reachable from the library itself"
+    expect: "Search"
+    on: [main_library_sections]
+  - id: LIB-SCOPE-ALL
+    verb: scope
+    why: "search starts over everything, and the screen must say that it does"
+    expect: "All"
+    on: [main_library_search]
+  - id: LIB-SCOPE-FILTER
+    verb: scope
+    why: "a person narrows results to one kind of item instead of reading every match"
+    expect: "Articles"
+    on: [main_library_search]
+  - id: LIB-SEARCH-TYPE
+    verb: act
+    why: "what is typed must show up in the field and start matching while it is typed"
+    expect: "indexing"
+    on: [main_library_search]
+  - id: LIB-RESULT-WHY
+    verb: view
+    why: "a result that matched only by luck looks like noise; the screen must say why it matched"
+    expect: "Matched in text"
+    on: [main_library_search]
+  - id: LIB-RESULT-SNIPPET
+    verb: view
+    why: "a person decides from one line of context, not from a title alone"
+    expect: "…a plain inverted index is enough for indexing a vault of this size…"
+    on: [main_library_search]
+  - id: LIB-RESULT-OPEN
+    verb: view
+    why: "tapping a result opens the item; results must look tappable"
+    expect: "Ines Okafor"
+    on: [main_library_search]
+  - id: LIB-SAVE-FROM-SEARCH
+    verb: act
+    why: "a person wants to keep what they found, not re-find it next week"
+    expect: "Bookmark"
+    on: [main_library_search]
+  - id: LIB-NO-MATCH
+    verb: empty
+    why: "an empty result must say so plainly instead of looking like a broken screen"
+    expect: "No matches in Notes"
+    on: [library_search_elsewhere]
+  - id: LIB-NO-MATCH-ELSEWHERE
+    verb: view
+    why: "when nothing is here, a person wants to know where it might be"
+    expect: "1 in Articles · 2 in Tasks"
+    on: [library_search_elsewhere]
+  - id: LIB-SHOW-ALL
+    verb: act
+    why: "the counts point somewhere; that somewhere must be one tap away"
+    expect: "Show all"
+    on: [library_search_elsewhere]
+  - id: LIB-TOGGLE-LIST
+    verb: act
+    why: "a person reads the vault as a flat list, and can switch back to it from anywhere items are shown"
+    expect: "List"
+    on: [main_library_sections, main_library_search]
+  - id: LIB-TOGGLE-TREE
+    verb: act
+    why: "a person wants to see how things nest, not only what is newest"
+    expect: "Tree"
+    on: [main_library_sections, main_library_search]
+  - id: LIB-EDIT-ITEM
+    verb: edit
+    why: "changing one item should not mean hunting for it again inside its section"
+    expect: "Edit"
+    on: [main_library_sections]
+  - id: LIB-REMOVE-ITEM
+    verb: remove
+    why: "a person prunes the library from where they see the thing, not only inside it"
+    expect: "Remove"
+    on: [main_library_sections]
+  - id: LIB-REMOVE-ASK
+    verb: undo
+    why: "removing takes an item out of the library; it must ask first or offer Undo"
+    expect: "Delete page?"
+    on: [page_delete_dialog]
+  - id: LIB-EMPTY-LIBRARY
+    verb: empty
+    why: "a brand new vault is not an error; the screen must say what to do instead"
+    expect: "No items yet"
+    on: [main_library_sections]
+  - id: LIB-ERROR-INDEX
+    verb: error
+    why: "if indexing fails, search looks empty and lies about it"
+    expect: "Index refresh failed"
+    on: [main_library_search]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  LIB-SEARCH-OPEN: unframed
+  LIB-SAVE-FROM-SEARCH: missing
+  LIB-EDIT-ITEM: unframed
+  LIB-REMOVE-ITEM: missing
+  LIB-EMPTY-LIBRARY: missing
+  LIB-ERROR-INDEX: unframed

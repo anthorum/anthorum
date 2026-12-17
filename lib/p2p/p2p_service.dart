@@ -15,7 +15,9 @@ import '../nextcloud_sync.dart';
 import '../vault.dart';
 import 'live_share.dart';
 import 'p2p_node.dart';
+import 'pairing_code.dart';
 import 'peer_entry.dart';
+import 'serial_runner.dart';
 import 'vault_dav_server.dart';
 
 /// P2P sync for one vault (the open one, or a closed one syncing in the
@@ -109,7 +111,12 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   @override
   Iterable<String> get allowedPeers => _allowed();
 
-  Future<void> start() async {
+  /// Start and stop of the one native node, across every service.
+  static final _lifecycle = SerialRunner();
+
+  Future<void> start() => _lifecycle.run(_start);
+
+  Future<void> _start() async {
     if (running) return;
     for (final peer in peers()) {
       _secrets[peer.nodeId] =
@@ -195,7 +202,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     notifyListeners();
   }
 
-  Future<void> stop() async {
+  Future<void> stop() => _lifecycle.run(_stop);
+
+  Future<void> _stop() async {
     for (final timer in _servedTimers.values) {
       timer.cancel();
     }
@@ -213,10 +222,12 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     return code;
   }
 
-  /// Pairs with the device that showed [code].
+  /// Pairs with the device that showed [code] (a node code, or one that
+  /// also names the vault: [PairingCode]).
   Future<PeerEntry> pair(String code) async {
-    final peer = await native.p2pPair(code.trim());
-    return _addPeer(peer.nodeId, peer.name, _secretFor(code.trim()));
+    final node = PairingCode.parse(code).node;
+    final peer = await native.p2pPair(node);
+    return _addPeer(peer.nodeId, peer.name, _secretFor(node));
   }
 
   @override
@@ -321,10 +332,11 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// On a shared space: joins the owner's live updates with the code the
   /// owner's device showed. The owner is not a sync peer of this space.
   Future<PeerEntry> joinShare(String code) async {
-    final peer = await native.p2pPair(code.trim());
+    final node = PairingCode.parse(code).node;
+    final peer = await native.p2pPair(node);
     await _secure.write(
       key: _shareSecretKey(peer.nodeId),
-      value: _secretFor(code.trim()),
+      value: _secretFor(node),
     );
     return PeerEntry(
       nodeId: peer.nodeId,

@@ -1,11 +1,25 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+anthorum_password_remove_dark.json	missing
+anthorum_password_remove_light.json	missing
+extension_detail_off_dark.json	missing
+extension_detail_off_light.json	missing
 first_run_purpose_dark.json	stale
 first_run_purpose_light.json	stale
 keep_syncing_dialog_dark.json	missing
 keep_syncing_dialog_light.json	missing
+page_delete_dialog_dark.json	missing
+page_delete_dialog_light.json	missing
+pair_confirm_sheet_dark.json	missing
+pair_confirm_sheet_light.json	missing
+server_delete_dialog_dark.json	missing
+server_delete_dialog_light.json	missing
+settings_calendars_removed_dark.json	missing
+settings_calendars_removed_light.json	missing
 sync_device_page_dark.json	missing
 sync_device_page_light.json	missing
+sync_device_remove_dialog_dark.json	missing
+sync_device_remove_dialog_light.json	missing
 sync_devices_page_dark.json	missing
 sync_devices_page_light.json	missing
 sync_give_vault_sheet_dark.json	missing
@@ -24,3 +38,7 @@ sync_vault_offer_sheet_dark.json	missing
 sync_vault_offer_sheet_light.json	missing
 sync_vault_page_dark.json	missing
 sync_vault_page_light.json	missing
+vault_delete_dialog_dark.json	missing
+vault_delete_dialog_light.json	missing
+w64_whiteboard_removed_dark.json	missing
+w64_whiteboard_removed_light.json	missing

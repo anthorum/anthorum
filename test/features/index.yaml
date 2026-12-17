@@ -3,24 +3,24 @@
 # step. Frames are where the feature shows (design/screens.json keys).
 features:
   - {id: devices, title: "Devices (peer-to-peer sync)", mapped: true}
-  - {id: vaults, title: "Vaults: create, open, rename, remove", frames: [vaults_sheet, first_run_purpose, anthorum_home]}
-  - {id: journal, title: "Journal and Today", frames: [main_today, main_journal, today_a_sheet, today_b_dock, today_c_agenda]}
-  - {id: notes, title: "Notes and editing", frames: [main_note_page, note_editing_dock, note_editing_more, new_document_sheet]}
-  - {id: library, title: "Library and search", frames: [main_library_sections, main_library_search, library_search_elsewhere]}
-  - {id: entities, title: "Entity pages and links", frames: [main_entity_page, main_entity_page_reverse]}
-  - {id: databases, title: "Databases: rows, fields, views", frames: [main_library_databases, db_add_field, db_peek_sheet, db_display_sheet, db_board, db_bulk_bar]}
-  - {id: nextcloud, title: "Nextcloud sync", frames: [settings_sync_storage, nextcloud_connect, sync_dashboard_page]}
-  - {id: conflicts, title: "Sync conflicts", frames: [sync_conflict_resolve, sync_conflict_resolve_peer]}
-  - {id: sharing, title: "Sharing and shared spaces", frames: [shares_sheet, share_editor, share_invite, share_join]}
-  - {id: calendars, title: "Calendars", frames: [settings_calendars, calendar_editor, iade_calendar_dialog]}
-  - {id: extensions, title: "Extensions and marketplace", frames: [settings_extensions, extensions_browse, extension_detail, extension_settings]}
-  - {id: scanner, title: "Scanner and collections", frames: [scan_collections, scan_collection, scan_capture, scan_review, scan_new_collection]}
-  - {id: family_tree, title: "Family tree", frames: [w64_family_tree_board, w64_person_family_tree, w64_family_card_menu, w64_family_filters]}
-  - {id: whiteboard, title: "Whiteboard and diagrams", frames: [w64_whiteboard, diagram_flowchart, w64_note_mermaid_fence]}
-  - {id: graph, title: "Graph", frames: [graph_structure, graph_timeline_window, graph_scope]}
-  - {id: news, title: "News desk", frames: [news_peek, news_peek_edit, channel_peek]}
-  - {id: documents, title: "Documents, groups and review", frames: [document_sheet, group_sheet, review_sheet, reading_review]}
-  - {id: ai, title: "AI setup", frames: [settings_ai, ai_setup_share_sheet, review_slm_card]}
-  - {id: lock, title: "Password and folder lock", frames: [settings_folder_lock, anthorum_password_set, anthorum_password_unlock]}
-  - {id: updates, title: "Updates", frames: [settings_about, update_available_dialog]}
-  - {id: settings, title: "General settings and maintenance", frames: [settings_home, settings_general, settings_maintenance, settings_commands]}
+  - {id: vaults, title: "Vaults: create, open, rename, remove", frames: [vaults_sheet, first_run_purpose, anthorum_home], mapped: true}
+  - {id: journal, title: "Journal and Today", frames: [main_today, main_journal, today_a_sheet, today_b_dock, today_c_agenda], mapped: true}
+  - {id: notes, title: "Notes and editing", frames: [main_note_page, note_editing_dock, note_editing_more, new_document_sheet], mapped: true}
+  - {id: library, title: "Library and search", frames: [main_library_sections, main_library_search, library_search_elsewhere], mapped: true}
+  - {id: entities, title: "Entity pages and links", frames: [main_entity_page, main_entity_page_reverse], mapped: true}
+  - {id: databases, title: "Databases: rows, fields, views", frames: [main_library_databases, db_add_field, db_peek_sheet, db_display_sheet, db_board, db_bulk_bar], mapped: true}
+  - {id: nextcloud, title: "Nextcloud sync", frames: [settings_sync_storage, nextcloud_connect, sync_dashboard_page], mapped: true}
+  - {id: conflicts, title: "Sync conflicts", frames: [sync_conflict_resolve, sync_conflict_resolve_peer], mapped: true}
+  - {id: sharing, title: "Sharing and shared spaces", frames: [shares_sheet, share_editor, share_invite, share_join], mapped: true}
+  - {id: calendars, title: "Calendars", frames: [settings_calendars, calendar_editor, iade_calendar_dialog], mapped: true}
+  - {id: extensions, title: "Extensions and marketplace", frames: [settings_extensions, extensions_browse, extension_detail, extension_settings], mapped: true}
+  - {id: scanner, title: "Scanner and collections", frames: [scan_collections, scan_collection, scan_capture, scan_review, scan_new_collection], mapped: true}
+  - {id: family_tree, title: "Family tree", frames: [w64_family_tree_board, w64_person_family_tree, w64_family_card_menu, w64_family_filters], mapped: true}
+  - {id: whiteboard, title: "Whiteboard and diagrams", frames: [w64_whiteboard, diagram_flowchart, w64_note_mermaid_fence], mapped: true}
+  - {id: graph, title: "Graph", frames: [graph_structure, graph_timeline_window, graph_scope], mapped: true}
+  - {id: news, title: "News desk", frames: [news_peek, news_peek_edit, channel_peek], mapped: true}
+  - {id: documents, title: "Documents, groups and review", frames: [document_sheet, group_sheet, review_sheet, reading_review], mapped: true}
+  - {id: ai, title: "AI setup", frames: [settings_ai, ai_setup_share_sheet, review_slm_card], mapped: true}
+  - {id: lock, title: "Password and folder lock", frames: [settings_folder_lock, anthorum_password_set, anthorum_password_unlock], mapped: true}
+  - {id: updates, title: "Updates", frames: [settings_about, update_available_dialog], mapped: true}
+  - {id: settings, title: "General settings and maintenance", frames: [settings_home, settings_general, settings_maintenance, settings_commands], mapped: true}

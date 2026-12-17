@@ -8,8 +8,11 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:typst_flutter/typst_flutter.dart' show PeerError;
 
 import '../../p2p/p2p_service.dart';
+import '../../p2p/pairing_code.dart';
+import '../ds/app_sheet.dart';
 import '../constants.dart';
 import '../snack.dart';
+import 'pair_confirm_sheet.dart';
 import 'scope_note.dart';
 import 'settings_page.dart';
 
@@ -19,6 +22,7 @@ class DevicesPage extends StatefulWidget {
     super.key,
     required this.service,
     required this.vaultName,
+    this.noteCount,
     this.peerErrors = const {},
   });
 
@@ -26,6 +30,10 @@ class DevicesPage extends StatefulWidget {
 
   /// The open vault, which pairing adds the device to.
   final String vaultName;
+
+  /// Notes in the open vault, shown with a pairing code and used to warn
+  /// before pairing it with a different vault; null when not indexed yet.
+  final int? noteCount;
 
   /// Last sync failure per peer node id (from the workspace).
   final Map<String, String> peerErrors;
@@ -87,7 +95,11 @@ class _DevicesPageState extends State<DevicesPage> {
   }
 
   Future<void> _showCode() => _run(() async {
-    final code = await service.pairingCode();
+    final code = PairingCode(
+      await service.pairingCode(),
+      vaultName: widget.vaultName,
+      noteCount: widget.noteCount,
+    ).encode();
     _codeExpiry?.cancel();
     _codeExpiry = Timer(codeLifetime, () {
       if (!mounted) return;
@@ -106,7 +118,26 @@ class _DevicesPageState extends State<DevicesPage> {
     await _pair();
   }
 
-  Future<void> _pair() => _run(() async {
+  Future<void> _pair() async {
+    final code = PairingCode.parse(_code.text);
+    final theirs = code.vaultName;
+    if (theirs != null) {
+      final ok = await showAppSheet<bool>(
+        context,
+        isScrollControlled: true,
+        builder: (_) => PairConfirmSheet(
+          theirVault: theirs,
+          theirNotes: code.noteCount,
+          myVault: widget.vaultName,
+          myNotes: widget.noteCount,
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    await _pairNow();
+  }
+
+  Future<void> _pairNow() => _run(() async {
     final peer = await service.pair(_code.text.trim());
     _code.clear();
     if (mounted) showSnack(context, 'Paired with ${peer.name}');
@@ -178,6 +209,10 @@ class _DevicesPageState extends State<DevicesPage> {
                     ),
                   ),
                   const SizedBox(height: kSpace8),
+                  Text(
+                    'Adds a device to ${widget.vaultName}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
                   SelectableText(
                     _shownCode!,
                     style: theme.textTheme.bodyMedium?.copyWith(
