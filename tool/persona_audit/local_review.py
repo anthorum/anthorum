@@ -93,10 +93,19 @@ def team_guide(lens: str, persona: str | None) -> str:
             f"| ID | Check |\n|---|---|\n{rows}\n")
 
 
+DEVICE = "the Anthorum phone app, 360 dp wide"
+
+
 def json_array(text: str):
-    """The findings array; ValueError when the reply holds none, so it never counts as "no findings"."""
+    """The findings array; ValueError when the reply holds none, so it never counts as "no findings".
+    A Windows path quoted from the screen arrives with single backslashes, which JSON refuses
+    ("Invalid escape", desktop round 2026-12-17): lone backslashes are doubled and read again."""
     text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
-    return json.loads(text[text.index("["): text.rindex("]") + 1])
+    body = text[text.index("["): text.rindex("]") + 1]
+    try:
+        return json.loads(body)
+    except json.JSONDecodeError:
+        return json.loads(re.sub(r'\\(["\\/bfnrtu])|\\', lambda m: m.group(0) if m.group(1) else "\\\\", body))
 
 
 def main():
@@ -112,6 +121,10 @@ def main():
         # the tested 1-bit quant fits the 16 GB GPU; the bare name loads whichever quant is the default
         model = next((m for m in qwen4 if m.endswith("UD-IQ1_S")), (qwen4 or listed)[0])
     scale = float(os.environ.get("DP_SCALE", "3"))
+    # what the reviewer is told it is looking at: desktop_round.py sets ANTHORUM_REVIEW_DEVICE, or a
+    # desktop reviewer flags a wide window for not being a 360 dp phone (desktop round 2026-12-17)
+    global DEVICE
+    DEVICE = os.environ.get("ANTHORUM_REVIEW_DEVICE", "the Anthorum phone app, 360 dp wide")
     roles = lens.split("+")  # team/a+team/b: every role in one request per screen, split afterwards
     batch = len(roles) > 1
     if batch:
@@ -153,7 +166,7 @@ def main():
                 findings.extend(done[name])
             return
         user = [{"type": "text", "text":
-                 f"Screen `{name}` of the TyLog phone app, 360 dp wide. Elements, top to bottom:\n"
+                 f"Screen `{name}` of {DEVICE}. Elements, top to bottom:\n"
                  f"{screen_text(hier, scale)}\n\nReturn ONLY a JSON array of findings for this screen "
                  f"(empty array if none), each: {SCHEMA}\nReport only real violations with severity >= 1. "
                  "Sizes and labels are measured; colours are unknown unless an image is attached."}]

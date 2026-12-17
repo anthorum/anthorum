@@ -12,7 +12,7 @@ desktop app with current and new fleet roles"). One round:
 
   uv run --no-project --with pywinauto --with pillow --with pyyaml python \
       tool/persona_audit/desktop_round.py <Anthorum.exe> <out-dir> [--explore-minutes 30] \
-      [--skip explore,sync,review] [--fresh]
+      [--skip explore,sync,review] [--fresh] [--size 1280x800] [--redo-review]
 
 <Anthorum.exe>: the installed app's exe (run directly, not through the launcher, so the copy never
 self-updates) or a local `flutter build windows` one. The real app can stay open and syncing: the
@@ -56,7 +56,8 @@ if "explore" not in skip:
     (vault / "_system/settings/extensions.json").write_text(
         json.dumps({"enabled": {e: True for e in EXTENSIONS}, "inferred": 1}), encoding="utf-8")
     run(py + [str(ROOT / "tool/persona_audit/explorer.py"), "desktop", str(ex), "--exe", exe,
-              "--home", str(home), "--vault", str(vault), "--minutes", minutes])
+              "--home", str(home), "--vault", str(vault), "--minutes", minutes,
+              "--size", opt("--size", "1280x800")])
 
 # 2. two-device sync tester
 if "sync" not in skip:
@@ -64,6 +65,10 @@ if "sync" not in skip:
 
 # 3. Qwen 4 reviews the explorer's states
 if "review" not in skip:
+    if "--redo-review" in sys.argv:  # review the same screens again (a better prompt), not only new ones
+        for old in list(ex.glob(".partial-*.jsonl")) + [f for f in ex.glob("findings-*.json")
+                                                        if f.name != "findings-team-sync_tester.json"]:
+            old.unlink()
     (ex / "hierarchy").mkdir(exist_ok=True)
     names = sorted(s.stem for s in (ex / "states").glob("*.json") if (ex / "states" / f"{s.stem}.png").is_file())
     for n in names:
@@ -73,7 +78,11 @@ if "review" not in skip:
         scale = ctypes.windll.user32.GetDpiForSystem() / 96
     except (AttributeError, OSError):
         scale = 1.0
-    env = dict(os.environ, DP_SCALE=f"{scale:g}")
+    w, h = (int(v) for v in opt("--size", "1280x800").split("x"))
+    env = dict(os.environ, DP_SCALE=f"{scale:g}", ANTHORUM_REVIEW_DEVICE=(
+        f"the Anthorum desktop app on Windows, a {w / scale:.0f}x{h / scale:.0f} dp window used with mouse "
+        "and keyboard (the title bar, its System menu and window buttons belong to Windows, not the app; "
+        "the window title names the test copy)"))
     roles = [yaml.safe_load(f.read_text(encoding="utf-8")) for f in sorted((ROOT / "test/personas/team").glob("*.yaml"))]
     lens_roles = [f"team/{r['id']}" for r in roles if r["run"] == "lens"]
     # a few roles per request: one request per screen for all 12 makes replies long enough to be cut off
