@@ -22,6 +22,7 @@ import 'support/screen_compare.dart';
 // frame: extensions_browse
 // frame: extension_detail
 // frame: extension_settings
+// frame: extension_detail_off
 
 /// Settings > Extensions against its FigCraft frame (EXT.4): a personal pack,
 /// OpenLabTwin off, one GitHub source on one line (made-up repository).
@@ -33,6 +34,16 @@ Map<String, Object?> _spec(String frame, Brightness brightness) =>
             )
             as Map)
         .cast<String, Object?>();
+
+/// Lets real file I/O started in the fake zone finish, frame by frame.
+Future<void> _settle(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 200 && !done(); i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+}
 
 void main() {
   for (final (frame, only) in [
@@ -218,6 +229,52 @@ void main() {
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
+      await closeWorkspace(tester, root, workspace);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('extension_detail_off ${brightness.name} frame', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final (root, workspace) = await openWorkspace(tester);
+      await tester.runAsync(
+        () => workspace.setExtensionEnabled('family', true),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: ExtensionDetailPage(
+            entry: registry.firstWhere((e) => e.id == 'family'),
+            workspace: workspace,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('extension-remove')));
+      await _settle(
+        tester,
+        () => !workspace.enabledExtensions.value.contains('family'),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(workspace.enabledExtensions.value, isNot(contains('family')));
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec('extension_detail_off', brightness)),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      await tester.tap(find.text('Undo'));
+      await _settle(
+        tester,
+        () => workspace.enabledExtensions.value.contains('family'),
+      );
+      await tester.pumpAndSettle();
+      expect(workspace.enabledExtensions.value, contains('family'));
+      await tester.pump(const Duration(seconds: 5));
       await closeWorkspace(tester, root, workspace);
     });
   }

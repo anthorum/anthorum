@@ -1169,10 +1169,42 @@
     "note_editing_more": {
       "status": "covered",
       "test": "test/design/editor_dock_frames_test.dart"
+    },
+    "settings_calendars_removed": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "w64_whiteboard_removed": {
+      "status": "covered",
+      "test": "test/w64/whiteboard_undo_test.dart"
+    },
+    "extension_detail_off": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
+    "sync_device_remove_dialog": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "anthorum_password_remove": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "server_delete_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "page_delete_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "vault_delete_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 113,
+    "covered": 121,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1288,7 +1320,15 @@
       "sync_dashboard_page": "2128df0c53e7b13b9ed2bfcd25a8b21ff92f1d3ba6e6a4ad1ffc093d57410b0f",
       "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
       "note_editing_dock_desktop": "98472b4d6a5fdce578b56b1319d7f3a52875b0e8ac95e5227675effcd35bb523",
-      "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5"
+      "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
+      "settings_calendars_removed": "98145ab5891d042fd833c25f3221061a99ac413fbd8292118f0dc2acfddf4cf9",
+      "w64_whiteboard_removed": "2765f4bdfa5502ec16c664082226f33edbcb3fcbcde601124c8fb9e3f3a6dd49",
+      "extension_detail_off": "ff255e2665f6e89f70c0cc5443a2db89a74b927fa1e4d43941c6889403304956",
+      "sync_device_remove_dialog": "2cbdcfbc1c0aca4f79bb4bbd8d4217e056d3c35e7ddec85af7e835cf4593e28b",
+      "anthorum_password_remove": "2eb07d66017226d3c3e74006ae6743dbb87c938c0f9b714b40b3049c0b71d686",
+      "server_delete_dialog": "a71a8811d5a6805c2c8c928049b730285c4505c6f7e627de33863135ea21b053",
+      "page_delete_dialog": "723828166976e1541663c648d83032f125aafc76137e06da374a2ceae641cd81",
+      "vault_delete_dialog": "51f977d60f8c76e6c4cd1433a9bb622ef2647c69f4c9e880582fa8b820082296"
     }
   }
 }

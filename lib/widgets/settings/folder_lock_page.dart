@@ -82,16 +82,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
   Future<void> _removePassword() async {
     var wrong = false;
     while (mounted) {
-      final password = await _ask(
-        AnthorumPasswordDialog(
-          title: 'Remove Anthorum password',
-          message:
-              'Saved passwords then stay on this computer only; a copy of '
-              'the folder no longer carries them.',
-          action: 'Remove',
-          wrong: wrong,
-        ),
-      );
+      final password = await _ask(removeAnthorumPasswordDialog(wrong: wrong));
       if (password == null) return;
       if (await FolderSecrets.turnOff(password)) {
         if (mounted) {

@@ -119,7 +119,7 @@ flows:
     verb: undo
     why: "removing takes an item out of the library; it must ask first or offer Undo"
     expect: "Delete page?"
-    on: [main_library_sections]
+    on: [page_delete_dialog]
   - id: LIB-EMPTY-LIBRARY
     verb: empty
     why: "a brand new vault is not an error; the screen must say what to do instead"
@@ -136,6 +136,5 @@ known_gaps:
   LIB-SAVE-FROM-SEARCH: missing
   LIB-EDIT-ITEM: unframed
   LIB-REMOVE-ITEM: missing
-  LIB-REMOVE-ASK: unframed
   LIB-EMPTY-LIBRARY: missing
   LIB-ERROR-INDEX: unframed

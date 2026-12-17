@@ -158,6 +158,18 @@ colour ("Recent").
 `showSnack(context, message, action:, duration:, bottomInset:)` is the only way to show a
 snackbar. `bottomInset` floats it clear of a button at the bottom edge (`kSnackAboveFab`). Pass `duration` only when the user must act elsewhere before it goes.
 
+### Removing
+Every removal follows one rule, so a person never loses something by one tap:
+
+| The thing can be... | Do | Helper |
+|---|---|---|
+| put back exactly (a calendar in a list not yet saved, a whiteboard card, a built-in extension switched off) | remove at once, then a snackbar `Removed <name>` with **Undo** | `showUndoSnack(context, message, onUndo)` (lib/widgets/snack.dart) |
+| not put back (files deleted, a device unpaired, a server's tasks reset) | ask first: `<Verb> <name>?`, say what is lost, red primary named for the action | `confirm…` in lib/widgets/remove_asks.dart (`showConfirmDialog(destructive: true)`) |
+
+New asks go in `remove_asks.dart` with a frame in `test/design/remove_asks_frames_test.dart`; an Undo
+gets a `<screen>_removed` frame showing the snackbar. The feature maps (`test/features/*.yaml`,
+verb `undo`) check both.
+
 ### `showConfirmDialog`
 Every yes/no question. Dismiss is "Cancel" on the left; the primary is a filled
 button named after the action. `destructive: true` colours it as an error.

@@ -7,8 +7,8 @@ import '../ai/api_keys.dart';
 import '../ai/connection_probe.dart' as connection_probe;
 import '../ai/provider_presets.dart';
 import 'ds/app_sheet.dart';
-import 'dialogs.dart';
 import 'constants.dart';
+import 'remove_asks.dart';
 
 typedef ServerProbe =
     Future<connection_probe.ProbeResult> Function(
@@ -276,13 +276,7 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Delete server?',
-      message: 'Tasks using this server will return to their defaults.',
-      confirmLabel: 'Delete',
-      destructive: true,
-    );
+    final confirmed = await confirmDeleteServer(context);
     if (!mounted || confirmed != true) return;
     widget.onDelete!();
     Navigator.pop(context);
