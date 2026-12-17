@@ -3786,6 +3786,8 @@ Andre (15:02): share AI settings as a package too, so mama and papa get the fami
 - [ ] SN.3 device check: P30 notification during a 113-photo Archive sync, the battery prompt, Windows and Mac notices
 - [x] SO.3 closed vaults keep syncing: one app-wide `P2pNode` (`lib/p2p/p2p_node.dart`) owns the iroh node and routes each tunnel request to the vault whose pair secret it carries; a background `P2pService` per closed vault with peers serves it and syncs headless (`NextcloudSync` + `VaultLock` 'service', handover to the UI), every 2 min desktop / 5 min phone (`test/p2p/p2p_node_routing_test.dart`)
 - [ ] SO.3b device check: Mac + Windows paired in two vaults, edit the closed one on Windows, see it arrive on the Mac without opening it
+- [x] SO.4 dashboard rework (owner 2026-12-17: "dashboard like Syncthing, by vault and by device, tap a card to edit, notification area"): activity card, device/vault cards (list on phone, grids side by side from 840 px, owner's pick), SyncDevicePage (Sync now, Give a vault, Rename, Pause, Remove, tags), SyncVaultPage (devices, Add device, Pause), Add device = pairing (+ in the app bar), online check via `P2pNode.peerRoute`, pause in `vaults.json` (`pausedDevices`, `pausedVaults`)
+- [ ] SO.4b device check: pause on the PC stops the phone syncing; rename survives restart; online dot matches reality on one router with no internet
 
 ## Editor language server (LSP) (2026-12-15)
 

@@ -1,9 +1,9 @@
 {
- "name": "Give a vault sheet \u00b7 Light",
+ "name": "Give a vault sheet · Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/widgets/settings/sync_overview_page.dart",
- "slot": 86,
+ "slot": 92,
  "top": [],
  "body": [],
  "overlay": [

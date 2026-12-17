@@ -1,9 +1,9 @@
 {
- "name": "Vault offer sheet \u00b7 Light",
+ "name": "Vault offer sheet · Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/widgets/settings/sync_overview_page.dart",
- "slot": 88,
+ "slot": 94,
  "top": [],
  "body": [],
  "overlay": [

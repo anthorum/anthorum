@@ -10,7 +10,13 @@ import 'vault_storage.dart';
 /// notification read it.
 @immutable
 class SyncActivityState {
-  const SyncActivityState({this.vault, this.label, this.error});
+  const SyncActivityState({
+    this.vault,
+    this.label,
+    this.error,
+    this.running = const {},
+    this.failed = const {},
+  });
 
   /// The vault the [label] is about; null when nothing syncs.
   final String? vault;
@@ -20,6 +26,13 @@ class SyncActivityState {
 
   /// The last failure, kept until a sync of that vault succeeds.
   final String? error;
+
+  /// Every vault syncing now, with what it is doing (the dashboard's
+  /// activity area lists them all).
+  final Map<String, String> running;
+
+  /// Vaults whose last sync failed, with the failure.
+  final Map<String, String> failed;
 
   bool get busy => label != null;
 
@@ -35,10 +48,18 @@ class SyncActivityState {
       other is SyncActivityState &&
       other.vault == vault &&
       other.label == label &&
-      other.error == error;
+      other.error == error &&
+      mapEquals(other.running, running) &&
+      mapEquals(other.failed, failed);
 
   @override
-  int get hashCode => Object.hash(vault, label, error);
+  int get hashCode => Object.hash(
+    vault,
+    label,
+    error,
+    Object.hashAllUnordered(running.entries.map((e) => '${e.key}=${e.value}')),
+    Object.hashAllUnordered(failed.keys),
+  );
 }
 
 class SyncActivity extends ValueNotifier<SyncActivityState> {
@@ -74,6 +95,8 @@ class SyncActivity extends ValueNotifier<SyncActivityState> {
       vault: vault,
       label: _busy[vault],
       error: _errors.values.lastOrNull,
+      running: Map.unmodifiable(_busy),
+      failed: Map.unmodifiable(_errors),
     );
   }
 }

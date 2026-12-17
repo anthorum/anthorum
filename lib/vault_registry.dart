@@ -231,6 +231,8 @@ class VaultRegistry {
     this.deviceTags = const {},
     this.vaultOffers = const [],
     this.keepSyncingAsked = false,
+    this.pausedDevices = const [],
+    this.pausedVaults = const [],
     this.loadWarning,
     String? deviceId,
   }) : deviceId = deviceId ?? newDeviceId();
@@ -276,6 +278,12 @@ class VaultRegistry {
 
   /// Android: the one-time "Keep Anthorum syncing" battery prompt was shown.
   bool keepSyncingAsked;
+
+  /// Paired devices whose P2P sync is paused, by node id (in every vault).
+  List<String> pausedDevices;
+
+  /// Vaults whose P2P sync is paused, by vault id.
+  List<String> pausedVaults;
 
   /// Stable per-install identifier, used to name this device's reading-state
   /// file inside the vault (`_system/reading/<deviceId>.json`).
@@ -418,6 +426,8 @@ class VaultRegistry {
               const {},
           deviceTags: _deviceTags(json['deviceTags']),
           keepSyncingAsked: json['keepSyncingAsked'] == true,
+          pausedDevices: _strings(json['pausedDevices']),
+          pausedVaults: _strings(json['pausedVaults']),
           vaultOffers: json['vaultOffers'] is List
               ? (json['vaultOffers'] as List)
                     .map(PendingVaultOffer.fromJson)
@@ -765,6 +775,45 @@ class VaultRegistry {
     return save();
   }
 
+  /// Pauses or resumes one device's P2P sync in every vault.
+  Future<void> setDevicePaused(String nodeId, bool paused) {
+    pausedDevices = [
+      for (final id in pausedDevices)
+        if (id != nodeId) id,
+      if (paused) nodeId,
+    ];
+    return save();
+  }
+
+  /// Pauses or resumes one vault's P2P sync with all its devices.
+  Future<void> setVaultPaused(String vaultId, bool paused) {
+    pausedVaults = [
+      for (final id in pausedVaults)
+        if (id != vaultId) id,
+      if (paused) vaultId,
+    ];
+    return save();
+  }
+
+  /// Renames a paired device on this one, in every vault it is linked to.
+  Future<void> renameDevice(String nodeId, String name) {
+    PeerEntry renamed(PeerEntry peer) =>
+        peer.nodeId == nodeId ? peer.copyWith(name: name) : peer;
+    for (var i = 0; i < entries.length; i++) {
+      final entry = entries[i];
+      final source = entry.shareSource;
+      entries[i] = entry.copyWith(
+        peers: entry.peers.map(renamed).toList(),
+        shareRecipients: entry.shareRecipients.map(renamed).toList(),
+        shareSource: source == null ? null : renamed(source),
+      );
+    }
+    return save();
+  }
+
+  static List<String> _strings(Object? json) =>
+      json is List ? json.whereType<String>().toList() : const [];
+
   static Map<String, List<String>> _deviceTags(Object? json) => json is Map
       ? {
           for (final MapEntry(:key, :value) in json.entries)
@@ -917,6 +966,8 @@ class VaultRegistry {
         'shelfPrefs': shelfPrefs,
         if (deviceTags.isNotEmpty) 'deviceTags': deviceTags,
         if (keepSyncingAsked) 'keepSyncingAsked': true,
+        if (pausedDevices.isNotEmpty) 'pausedDevices': pausedDevices,
+        if (pausedVaults.isNotEmpty) 'pausedVaults': pausedVaults,
         if (vaultOffers.isNotEmpty)
           'vaultOffers': vaultOffers.map((offer) => offer.toJson()).toList(),
         'vaults': entries.map((entry) => entry.toJson()).toList(),

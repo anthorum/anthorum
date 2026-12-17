@@ -199,10 +199,9 @@
     ],
     "SyncOverviewPage": [
       "sync_overview_page",
-      "sync_overview_tag"
-    ],
-    "SyncDeviceSheet": [
-      "sync_device_sheet"
+      "sync_overview_tag",
+      "sync_overview_vaults",
+      "sync_overview_wide"
     ],
     "GiveVaultSheet": [
       "sync_give_vault_sheet"
@@ -222,6 +221,15 @@
     ],
     "SyncDashboardScreen": [
       "sync_dashboard_page"
+    ],
+    "SyncDevicePage": [
+      "sync_device_page"
+    ],
+    "SyncVaultPage": [
+      "sync_vault_page"
+    ],
+    "RenameDeviceDialog": [
+      "sync_rename_dialog"
     ]
   },
   "parts": {

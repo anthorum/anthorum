@@ -1,0 +1,89 @@
+{
+ "name": "Sync vault page · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_detail_pages.dart",
+ "slot": 112,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Journal",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "name": "Status",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "Open · synced 4 min ago",
+       "style": "bodyLarge",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Devices",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "name": "Device",
+     "lead": "devices_outlined",
+     "title": "MacBook Air",
+     "sub": "Synced 1 h ago · via relay"
+    },
+    {
+     "t": "tile",
+     "name": "Device",
+     "lead": "devices_outlined",
+     "title": "Mama's phone",
+     "sub": "Gets 1 share from this vault"
+    },
+    {
+     "t": "tile",
+     "name": "Device",
+     "lead": "devices_outlined",
+     "title": "Pixel 8",
+     "sub": "2 changes waiting"
+    },
+    {
+     "t": "tile",
+     "name": "Add",
+     "lead": "add",
+     "title": "Add device",
+     "sub": "Show or scan a pairing code"
+    },
+    {
+     "t": "section",
+     "v": "Vault"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "sync_problem_outlined",
+     "title": "Pause syncing",
+     "sub": "Stops syncing with every device until you resume"
+    }
+   ]
+  }
+ ]
+}

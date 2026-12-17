@@ -143,7 +143,7 @@ extension _SyncFlow on _HomeScreenState {
           onResolve: _resolveSyncConflict,
           onResolveAll: _resolveAllSyncConflicts,
           onCopyDiagnostics: _copySyncDiagnostics,
-          onDevices: _showDevices,
+          onDevices: _showSyncOverview,
         ),
       ),
     );

@@ -27,7 +27,9 @@ extension _P2pFlow on _HomeScreenState {
       return;
     }
     await _stopP2p();
-    if (!force && entry.peers.isEmpty && entry.shareRecipients.isEmpty) {
+    if (!force &&
+        ((entry.peers.isEmpty && entry.shareRecipients.isEmpty) ||
+            registry.pausedVaults.contains(entry.id))) {
       return;
     }
     late final P2pService service;
@@ -43,6 +45,7 @@ extension _P2pFlow on _HomeScreenState {
       onPeerWrote: (_) => _queueP2pRescan(),
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
       onOffer: _receiveVaultOffer,
+      isPaused: _devicePaused,
       recipients: () => registry.entries
           .firstWhere((item) => item.id == entry.id, orElse: () => entry)
           .shareRecipients,
@@ -95,8 +98,11 @@ extension _P2pFlow on _HomeScreenState {
     if (!mounted || service == null) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            DevicesPage(service: service, peerErrors: workspace.peerSyncErrors),
+        builder: (_) => DevicesPage(
+          service: service,
+          vaultName: vaultRegistry?.active.name ?? 'this vault',
+          peerErrors: workspace.peerSyncErrors,
+        ),
       ),
     );
     // Pairing opened the node; keep it only if a device is now paired.
@@ -115,6 +121,8 @@ extension _P2pFlow on _HomeScreenState {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SyncOverviewPage(
+          thisDevice: P2pNode.instance.deviceName,
+          activity: SyncActivity.instance,
           load: () async {
             final opened = workspace.vault;
             return SyncOverview.build(
@@ -130,19 +138,79 @@ extension _P2pFlow on _HomeScreenState {
               },
               errors: workspace.peerSyncErrors,
               offers: registry.vaultOffers,
+              pausedDevices: registry.pausedDevices,
+              pausedVaults: registry.pausedVaults,
             );
           },
-          onGiveVault: _giveVault,
-          onAnswerOffer: _answerVaultOffer,
-          onSetTags: registry.setDeviceTags,
-          onPair: workspace.vault == null ? null : _showDevices,
-          onSyncNow: (nodeId) async {
-            await _startP2p();
-            return await _p2p?.syncWith(nodeId) ?? false;
-          },
+          actions: SyncActions(
+            setTags: registry.setDeviceTags,
+            addDevice: workspace.vault == null ? null : _showDevices,
+            syncNow: (nodeId) async {
+              await _startP2p();
+              return await _p2p?.syncWith(nodeId) ?? false;
+            },
+            giveVault: _giveVault,
+            answerOffer: _answerVaultOffer,
+            remove: _removeDevice,
+            rename: registry.renameDevice,
+            pauseDevice: (nodeId, paused) async {
+              await registry.setDevicePaused(nodeId, paused);
+              P2pNode.instance.refreshAllowed();
+              if (!paused) {
+                for (final service in _p2pServices) {
+                  unawaited(service.syncAll());
+                }
+              }
+            },
+            pauseVault: (vaultId, paused) async {
+              await registry.setVaultPaused(vaultId, paused);
+              if (vaultId == registry.activeId) {
+                if (paused) {
+                  await _stopP2p();
+                } else {
+                  await _startP2p();
+                }
+              }
+              await _syncClosedP2p();
+            },
+            probe: (nodeId) async {
+              // The node runs only while some vault has devices.
+              if (!P2pNode.instance.running) return 'offline';
+              return P2pNode.instance.peerRoute(nodeId);
+            },
+          ),
         ),
       ),
     );
+  }
+
+  bool _devicePaused(String nodeId) =>
+      vaultRegistry?.pausedDevices.contains(nodeId) ?? false;
+
+  /// Unpairs a device from every vault it syncs. The open vault goes through
+  /// the running node so its keystore secret and port close too.
+  Future<void> _removeDevice(String nodeId) async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    for (final entry in [...registry.entries]) {
+      if (!entry.peers.any((peer) => peer.nodeId == nodeId)) continue;
+      final service = entry.id == registry.activeId
+          ? _p2p
+          : _p2pClosed[entry.id];
+      if (service != null) {
+        await service.removePeer(nodeId);
+      } else {
+        await registry.setPeers(entry.id, [
+          for (final peer in entry.peers)
+            if (peer.nodeId != nodeId) peer,
+        ]);
+        await P2pService.forgetSecret(entry.id, nodeId);
+      }
+    }
+    if (registry.pausedDevices.contains(nodeId)) {
+      await registry.setDevicePaused(nodeId, false);
+    }
+    await registry.setDeviceTags(nodeId, const []);
   }
 
   /// How often closed vaults sync with their devices. Slower on phones,
@@ -162,6 +230,7 @@ extension _P2pFlow on _HomeScreenState {
       for (final entry in registry.entries)
         if (entry.id != registry.activeId &&
             entry.shareSource == null &&
+            !registry.pausedVaults.contains(entry.id) &&
             (entry.peers.isNotEmpty || entry.shareRecipients.isNotEmpty))
           entry.id: entry,
     };
@@ -185,6 +254,7 @@ extension _P2pFlow on _HomeScreenState {
         syncPeer: (config) => _syncClosedVault(entry, vault, config),
         onPeerAsked: (id) => unawaited(service.syncWith(id)),
         onOffer: _receiveVaultOffer,
+        isPaused: _devicePaused,
         recipients: () => registry.entries
             .firstWhere((item) => item.id == entry.id, orElse: () => entry)
             .shareRecipients,

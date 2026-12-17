@@ -1,0 +1,237 @@
+{
+ "name": "Sync overview vaults · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/sync_overview_page.dart",
+ "slot": 107,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "leading": "arrow_back",
+   "actions": [
+    "add"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Activity",
+     "bg": "surfaceContainerHighest",
+     "border": "none",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "autorenew",
+         "color": "tertiary"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Syncing",
+           "style": "titleSmall"
+          },
+          {
+           "t": "text",
+           "v": "Family tree · Syncing 40/113",
+           "style": "bodyMedium"
+          },
+          {
+           "t": "text",
+           "v": "This device: Studio PC · 2 of 3 devices online",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Tag filter",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 3,
+       "sel": true
+      },
+      {
+       "t": "chip",
+       "v": "family",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "t": "segmented",
+     "items": [
+      "Devices · 3",
+      "Vaults · 3"
+     ],
+     "icons": [
+      "devices_outlined",
+      "folder_outlined"
+     ],
+     "sel": 1,
+     "w": "fill"
+    },
+    {
+     "t": "card",
+     "name": "Vault",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "folder_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Journal",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Open · synced 4 min ago",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "text",
+           "v": "MacBook Air, Pixel 8 · shares to 1 device",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Vault",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "folder_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Family tree",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Syncing 40/113",
+           "style": "bodyMedium",
+           "color": "tertiary"
+          },
+          {
+           "t": "text",
+           "v": "Mama's phone, Pixel 8",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Vault",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "folder_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Thesis",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Only on this device",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

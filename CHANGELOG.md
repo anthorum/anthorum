@@ -7,6 +7,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Settings > Devices is a sync dashboard: an activity card (what syncs now, progress, failures, devices online), device and vault cards (a list on phones, two card grids side by side on wide screens), and a page per device (Sync now, Give a vault, Rename, Pause, Remove, tags) and per vault (its devices, Add device, Pause). Pairing is the + (Add device) button; the pairing page no longer lists devices.
+
 - Digitisation: the Scan screen has a Zoom button (1×, 2×, 3×, as far as the camera goes; the title shows the level). On phones with a telephoto lens, such as the Nothing Phone (3), the phone switches to that lens at its optical level, so you can hold the phone higher, out of its own shadow, and still get a sharp page.
 - Digitisation: a page on a clipboard or a darker board is found as the page, not the board, and the band under the clip is left out (it was saved as a grey strip).
 - Digitisation: auto capture no longer stalls on forms that share one print (loan forms): a hand over the page for about a second, or the sheet moved away, counts as the next sheet. Putting the same sheet back after covering it can take it twice; Skip > Duplicate in review.

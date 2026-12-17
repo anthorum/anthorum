@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
+import 'package:anthorum/sync_notices.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
@@ -32,7 +34,10 @@ final _offer = PendingVaultOffer(
   offeredAt: DateTime.utc(2026, 12, 15, 15),
 );
 
-SyncOverview overview({List<PendingVaultOffer> offers = const []}) {
+SyncOverview overview({
+  List<PendingVaultOffer> offers = const [],
+  List<String> pausedDevices = const [],
+}) {
   final now = DateTime.now().toUtc();
   final paired = now.subtract(const Duration(days: 9));
   PeerEntry peer(
@@ -92,7 +97,70 @@ SyncOverview overview({List<PendingVaultOffer> offers = const []}) {
     },
     pending: const {'pixel': 2},
     offers: offers,
+    pausedDevices: pausedDevices,
   );
+}
+
+/// Mac via relay, Mama's phone on the same router, Pixel offline.
+const _routes = {'mac': 'relay', 'mama': 'lan', 'pixel': 'offline'};
+
+SyncActions _actions({
+  List<(String, List<String>)>? given,
+  List<String>? log,
+}) => SyncActions(
+  setTags: (id, tags) async => log?.add('tags $id ${tags.join(',')}'),
+  addDevice: () async => log?.add('add'),
+  syncNow: (_) async => true,
+  giveVault: (vault, nodes) async {
+    given?.add((vault, nodes));
+    return nodes.length;
+  },
+  answerOffer: (_, _) async {},
+  remove: (id) async => log?.add('remove $id'),
+  rename: (id, name) async => log?.add('rename $id $name'),
+  pauseDevice: (id, paused) async => log?.add('pause $id $paused'),
+  pauseVault: (id, paused) async => log?.add('pause vault $id $paused'),
+  probe: (id) async => _routes[id] ?? 'offline',
+);
+
+ValueNotifier<SyncActivityState> _syncing() => ValueNotifier(
+  const SyncActivityState(
+    vault: 'Family tree',
+    label: 'Syncing 40/113',
+    running: {'Family tree': 'Syncing 40/113'},
+  ),
+);
+
+Widget _dashboard(
+  Brightness brightness, {
+  SyncOverview Function()? load,
+  SyncActions? actions,
+  ValueListenable<SyncActivityState>? activity,
+}) => MaterialApp(
+  theme: anthorumTheme(brightness),
+  home: SyncOverviewPage(
+    load: () async => (load ?? overview)(),
+    actions: actions ?? _actions(),
+    activity: activity,
+    thisDevice: 'Studio PC',
+  ),
+);
+
+void _check(
+  WidgetTester tester,
+  String frame,
+  Brightness brightness, {
+  Set<String> unordered = const {},
+  Set<String> knownDrift = const {},
+}) {
+  final result = compareScreen(
+    tester,
+    frameDigest(_spec(frame, brightness)),
+    brightness: brightness,
+    unordered: unordered,
+    knownDrift: knownDrift,
+  );
+  expect(result.ok, isTrue, reason: result.toString());
 }
 
 Future<BuildContext> _blank(WidgetTester tester, Brightness brightness) async {
@@ -111,8 +179,8 @@ Future<BuildContext> _blank(WidgetTester tester, Brightness brightness) async {
   return page;
 }
 
-Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(360, 800);
+Future<void> _phone(WidgetTester tester, {double height = 800}) async {
+  tester.view.physicalSize = Size(360, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
@@ -181,37 +249,70 @@ void main() {
     expect(registry.vaultOffers, isEmpty);
   });
 
+  test('pauses and renames round-trip through vaults.json', () async {
+    final dir = await Directory.systemTemp.createTemp('pause');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/vaults.json');
+    final now = DateTime.utc(2026, 12, 17);
+    final registry = VaultRegistry(file, [
+      VaultEntry(
+        id: 'a',
+        name: 'A',
+        path: '/a',
+        peers: [PeerEntry(nodeId: 'n1', name: 'Old', pairedAt: now)],
+      ),
+    ], 'a');
+    await registry.setDevicePaused('n1', true);
+    await registry.setVaultPaused('a', true);
+    await registry.renameDevice('n1', 'Kitchen tablet');
+    var json = jsonDecode(await file.readAsString()) as Map;
+    expect(json['pausedDevices'], ['n1']);
+    expect(json['pausedVaults'], ['a']);
+    expect(json['vaults'].single['peers'].single['name'], 'Kitchen tablet');
+    await registry.setDevicePaused('n1', false);
+    json = jsonDecode(await file.readAsString()) as Map;
+    expect(json, isNot(contains('pausedDevices')));
+    final paused = overview(pausedDevices: ['pixel']).devices[2];
+    expect(deviceStatus(paused, null), 'Paused');
+    final data = overview();
+    expect(deviceStatus(data.devices[0], 'relay'), 'Online · via relay');
+    expect(
+      deviceStatus(data.devices[2], 'offline'),
+      'Offline · 2 changes waiting',
+    );
+  });
+
   for (final brightness in Brightness.values) {
+    testWidgets('sync_overview_page ${brightness.name} frame', (tester) async {
+      await _phone(tester);
+      await tester.pumpWidget(_dashboard(brightness));
+      await tester.pumpAndSettle();
+      _check(tester, 'sync_overview_page', brightness);
+
+      // The tag filter keeps the family devices and the vaults they get.
+      await tester.tap(find.text('family · 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pixel 8'), findsNothing);
+      expect(find.text("Mama's phone"), findsOneWidget);
+    });
+
     testWidgets('sync_overview_tag ${brightness.name} frame', (tester) async {
       await _phone(tester);
       final given = <(String, List<String>)>[];
       await tester.pumpWidget(
-        MaterialApp(
-          theme: anthorumTheme(brightness),
-          home: SyncOverviewPage(
-            load: () async => overview(offers: [_offer]),
-            onSetTags: (_, _) async {},
-            onPair: () async {},
-            onGiveVault: (vault, nodes) async {
-              given.add((vault, nodes));
-              return nodes.length;
-            },
-            onAnswerOffer: (_, _) async {},
-          ),
+        _dashboard(
+          brightness,
+          load: () => overview(offers: [_offer]),
+          actions: _actions(given: given),
         ),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('family · 1'));
       await tester.pumpAndSettle();
-      final result = compareScreen(
-        tester,
-        frameDigest(_spec('sync_overview_tag', brightness)),
-        brightness: brightness,
-      );
-      expect(result.ok, isTrue, reason: result.toString());
+      _check(tester, 'sync_overview_tag', brightness);
 
       // Give a vault: Thesis goes to the one family device lacking it.
-      await tester.tap(find.text('Give a vault'));
+      await tester.tap(find.text('Give a vault to family'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Thesis').last);
       await tester.pumpAndSettle();
@@ -219,25 +320,172 @@ void main() {
       expect(given.single.$2, ['mama']);
     });
 
+    testWidgets('sync_overview_vaults ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _phone(tester);
+      final activity = _syncing();
+      addTearDown(activity.dispose);
+      await tester.pumpWidget(_dashboard(brightness, activity: activity));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vaults · 3'));
+      await tester.pumpAndSettle();
+      _check(tester, 'sync_overview_vaults', brightness);
+
+      // A finished sync clears the activity card.
+      activity.value = const SyncActivityState();
+      await tester.pump();
+      expect(find.text('Up to date'), findsOneWidget);
+      expect(find.text('Family tree · Syncing 40/113'), findsNothing);
+    });
+
+    testWidgets('sync_overview_wide ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final activity = _syncing();
+      addTearDown(activity.dispose);
+      await tester.pumpWidget(_dashboard(brightness, activity: activity));
+      await tester.pumpAndSettle();
+      // Two columns of card grids: reading order crosses the columns, so
+      // the cards' texts are matched without order.
+      final cards =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/sync_overview_wide_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      _check(
+        tester,
+        'sync_overview_wide',
+        brightness,
+        unordered: {
+          for (final text in frameDigest(cards).texts)
+            if (!text.text.startsWith('This device') &&
+                text.style != 'titleSmall')
+              text.text,
+        }..removeAll({'Devices', 'All', 'family'}),
+        // "Journal" is both a vault card and the Mac's detail line.
+        knownDrift: const {'Journal'},
+      );
+      expect(find.byType(SegmentedButton<bool>), findsNothing);
+    });
+
+    testWidgets('sync_device_page ${brightness.name} frame', (tester) async {
+      await _phone(tester, height: 1200);
+      final log = <String>[];
+      final data = overview();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: SyncDevicePage(
+            device: data.devices[1],
+            data: data,
+            actions: _actions(log: log),
+            route: 'lan',
+            knownTags: const ['family', 'lab'],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _check(tester, 'sync_device_page', brightness);
+      expect(find.text('Sync now'), findsNothing);
+
+      await tester.tap(find.text('lab'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '#Kitchen tablet');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pause syncing'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resume syncing'), findsOneWidget);
+      expect(find.text('Paused'), findsOneWidget);
+
+      await tester.tap(find.text('Rename'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Mama tablet');
+      await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mama tablet'), findsOneWidget);
+      expect(log, [
+        'tags mama family,lab',
+        'tags mama family,kitchen-tablet,lab',
+        'pause mama true',
+        'rename mama Mama tablet',
+      ]);
+    });
+
+    testWidgets('sync_vault_page ${brightness.name} frame', (tester) async {
+      await _phone(tester);
+      final log = <String>[];
+      final data = overview();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: SyncVaultPage(
+            vault: data.vaults.first,
+            data: data,
+            actions: _actions(log: log),
+            online: _routes,
+            knownTags: const ['family'],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _check(tester, 'sync_vault_page', brightness);
+      await tester.tap(find.text('Add device'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pause syncing'));
+      await tester.pumpAndSettle();
+      expect(log, ['add', 'pause vault journal true']);
+      expect(find.text('Paused'), findsOneWidget);
+    });
+
+    testWidgets('sync_rename_dialog ${brightness.name} frame', (tester) async {
+      await _phone(tester);
+      final page = await _blank(tester, brightness);
+      final name = showDialog<String>(
+        context: page,
+        builder: (_) => const RenameDeviceDialog(name: "Mama's phone"),
+      );
+      await tester.pumpAndSettle();
+      _check(
+        tester,
+        'sync_rename_dialog',
+        brightness,
+        unordered: const {'Cancel'},
+      );
+      await tester.enterText(find.byType(TextField), '  Kitchen tablet ');
+      await tester.tap(find.text('Rename'));
+      await tester.pumpAndSettle();
+      expect(await name, 'Kitchen tablet');
+    });
+
     testWidgets('sync_give_vault_sheet ${brightness.name} frame', (
       tester,
     ) async {
       await _phone(tester);
       final page = await _blank(tester, brightness);
+      final data = overview();
       unawaited(
         showAppSheet<String>(
           page,
           isScrollControlled: true,
-          builder: (_) => GiveVaultSheet(data: overview(), tag: 'family'),
+          builder: (_) => GiveVaultSheet(
+            data: data,
+            targets: [
+              for (final device in data.devices)
+                if (device.tags.contains('family')) device,
+            ],
+            title: 'Give a vault to family',
+            everyone: 'Every family device has it',
+          ),
         ),
       );
       await tester.pumpAndSettle();
-      final result = compareScreen(
-        tester,
-        frameDigest(_spec('sync_give_vault_sheet', brightness)),
-        brightness: brightness,
-      );
-      expect(result.ok, isTrue, reason: result.toString());
+      _check(tester, 'sync_give_vault_sheet', brightness);
     });
 
     testWidgets('sync_vault_offer_sheet ${brightness.name} frame', (
@@ -250,89 +498,10 @@ void main() {
         builder: (_) => VaultOfferSheet(offer: _offer),
       );
       await tester.pumpAndSettle();
-      final result = compareScreen(
-        tester,
-        frameDigest(_spec('sync_vault_offer_sheet', brightness)),
-        brightness: brightness,
-      );
-      expect(result.ok, isTrue, reason: result.toString());
+      _check(tester, 'sync_vault_offer_sheet', brightness);
       await tester.tap(find.text('Accept'));
       await tester.pumpAndSettle();
       expect(await answer, isTrue);
-    });
-
-    testWidgets('sync_overview_page ${brightness.name} frame', (tester) async {
-      await _phone(tester);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: anthorumTheme(brightness),
-          home: SyncOverviewPage(
-            load: () async => overview(),
-            onSetTags: (_, _) async {},
-            onPair: () async {},
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final result = compareScreen(
-        tester,
-        frameDigest(_spec('sync_overview_page', brightness)),
-        brightness: brightness,
-      );
-      expect(result.ok, isTrue, reason: result.toString());
-
-      // The tag filter keeps the family devices and the vaults they get.
-      await tester.tap(find.text('family · 1'));
-      await tester.pumpAndSettle();
-      expect(find.text('Pixel 8'), findsNothing);
-      expect(find.text("Mama's phone"), findsOneWidget);
-      expect(find.text('Thesis'), findsNothing);
-    });
-
-    testWidgets('sync_device_sheet ${brightness.name} frame', (tester) async {
-      await _phone(tester);
-      late BuildContext page;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: anthorumTheme(brightness),
-          home: Builder(
-            builder: (context) {
-              page = context;
-              return const Scaffold();
-            },
-          ),
-        ),
-      );
-      final saved = <List<String>>[];
-      unawaited(
-        showAppSheet<void>(
-          page,
-          isScrollControlled: true,
-          builder: (_) => SyncDeviceSheet(
-            device: overview().devices[1],
-            knownTags: const ['family', 'lab'],
-            onSetTags: (tags) async => saved.add(tags),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final result = compareScreen(
-        tester,
-        frameDigest(_spec('sync_device_sheet', brightness)),
-        brightness: brightness,
-      );
-      expect(result.ok, isTrue, reason: result.toString());
-      expect(find.text('Sync now'), findsNothing);
-
-      await tester.tap(find.text('lab'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '#Kitchen tablet');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      expect(saved, [
-        ['family', 'lab'],
-        ['family', 'kitchen-tablet', 'lab'],
-      ]);
     });
   }
 }

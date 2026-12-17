@@ -56,6 +56,7 @@ class OverviewDevice {
     required this.tags,
     required this.links,
     required this.missing,
+    this.paused = false,
   });
 
   final String nodeId;
@@ -65,6 +66,9 @@ class OverviewDevice {
 
   /// Vaults on this device that the other one does not get.
   final List<String> missing;
+
+  /// Sync with this device is paused (in every vault).
+  final bool paused;
 
   DateTime? get lastSeen {
     DateTime? latest;
@@ -91,6 +95,8 @@ class OverviewVault {
     required this.shareDevices,
     this.sharedFrom,
     this.cloud = false,
+    this.paused = false,
+    this.deviceIds = const [],
   });
 
   final String id;
@@ -102,6 +108,12 @@ class OverviewVault {
 
   /// Also syncs through Nextcloud/WebDAV.
   final bool cloud;
+
+  /// P2P sync of this vault is paused.
+  final bool paused;
+
+  /// Node ids of every device linked to this vault (sync, share or source).
+  final List<String> deviceIds;
 
   bool get onlyHere =>
       syncDevices.isEmpty &&
@@ -136,6 +148,22 @@ class SyncOverview {
         device,
   ];
 
+  /// The latest sync of [vaultId] with any device.
+  DateTime? lastSyncOf(String vaultId) {
+    DateTime? latest;
+    for (final device in devices) {
+      for (final link in device.links) {
+        final at = link.lastSyncAt;
+        if (link.vaultId == vaultId &&
+            at != null &&
+            (latest == null || at.isAfter(latest))) {
+          latest = at;
+        }
+      }
+    }
+    return latest;
+  }
+
   /// Every tag in use, sorted, for the filter row.
   List<String> get tags =>
       ({for (final device in devices) ...device.tags}.toList()..sort());
@@ -149,6 +177,8 @@ class SyncOverview {
     Map<String, int> pending = const {},
     Map<String, String> errors = const {},
     List<PendingVaultOffer> offers = const [],
+    List<String> pausedDevices = const [],
+    List<String> pausedVaults = const [],
   }) {
     final names = <String, String>{};
     final links = <String, List<DeviceLink>>{};
@@ -191,6 +221,12 @@ class SyncOverview {
           shareDevices: [for (final peer in vault.shareRecipients) peer.name],
           sharedFrom: source?.name,
           cloud: vault.cloud != null,
+          paused: pausedVaults.contains(vault.id),
+          deviceIds: {
+            for (final peer in vault.peers) peer.nodeId,
+            for (final peer in vault.shareRecipients) peer.nodeId,
+            ?source?.nodeId,
+          }.toList(),
         ),
       );
     }
@@ -206,6 +242,7 @@ class SyncOverview {
               if (!deviceLinks.any((link) => link.vaultId == vault.id))
                 vault.name,
           ],
+          paused: pausedDevices.contains(id),
         ),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return SyncOverview(vaults: vaults, devices: devices, offers: offers);

@@ -42,6 +42,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     this.saveRecipients,
     this.sharePackage,
     this.onOffer,
+    this.isPaused,
     P2pNode? node,
   }) : node = node ?? P2pNode.instance;
 
@@ -66,6 +67,11 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   /// A peer asked this device to sync with it now.
   final void Function(String peerId)? onPeerAsked;
+
+  /// A paused device: not let through the tunnel and not synced with.
+  final bool Function(String peerId)? isPaused;
+
+  bool _paused(String peerId) => isPaused?.call(peerId) ?? false;
 
   /// Devices that fetch this vault's live shares (docs/sharing.md); they get
   /// their share packages and nothing else.
@@ -229,8 +235,10 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   /// Node ids allowed to connect: paired devices and share recipients.
   List<String> _allowed() => {
-    for (final peer in peers()) peer.nodeId,
-    for (final recipient in _recipients()) recipient.nodeId,
+    for (final peer in peers())
+      if (!_paused(peer.nodeId)) peer.nodeId,
+    for (final recipient in _recipients())
+      if (!_paused(recipient.nodeId)) recipient.nodeId,
   }.toList();
 
   /// Null for a device paired with the vault (it may sync everything), the
@@ -519,6 +527,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   Future<void> syncAll() async {
     if (!running) return;
     for (final peer in peers()) {
+      if (_paused(peer.nodeId)) continue;
       try {
         if (_leads(peer.nodeId)) {
           await syncWith(peer.nodeId);
@@ -535,6 +544,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   }
 
   Future<bool> syncWith(String peerId) async {
+    if (_paused(peerId)) return false;
     final config = await peerConfig(peerId);
     // A sync against a peer that dropped off the network used to sit for
     // ~49 s on its first request (the loopback port accepts; the tunnel

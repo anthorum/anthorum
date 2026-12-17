@@ -88,6 +88,20 @@ class P2pNode {
     return code;
   }
 
+  /// This device's name, as other devices see it after pairing.
+  String get deviceName => _deviceName();
+
+  /// How [peerId] is reachable right now: `lan`, `direct`, `relay`, or
+  /// `offline` (also while the node is off). Connects if needed, briefly.
+  Future<String> peerRoute(String peerId) async {
+    if (!running) return 'offline';
+    try {
+      return await native.p2pPeerRoute(peerId);
+    } catch (_) {
+      return 'offline';
+    }
+  }
+
   /// A loopback port that reaches [peerId]'s node.
   Future<int> openPort(String peerId) async =>
       _openPorts[peerId] ??= await native.p2pOpenPeerPort(peerId);

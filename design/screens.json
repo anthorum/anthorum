@@ -1124,10 +1124,6 @@
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
-    "sync_device_sheet": {
-      "status": "covered",
-      "test": "test/design/sync_overview_frames_test.dart"
-    },
     "graph_scope": {
       "status": "covered",
       "test": "test/design/atlas_depth_frames_test.dart",
@@ -1185,10 +1181,30 @@
     "keep_syncing_dialog": {
       "status": "covered",
       "test": "test/sync_notices_test.dart"
+    },
+    "sync_overview_vaults": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_overview_wide": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_device_page": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_vault_page": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_rename_dialog": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 117,
+    "covered": 121,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1230,7 +1246,7 @@
       "w64_whiteboard_desktop": "e468fe29f2c3f68e91f3beaca579dea422d04277eb6bb7812ac431b0daa35235",
       "w64_whiteboard": "6d5c2322b57f2c1a9703f9a3a27f8f0533a9eb909960db29f9fc85fc8f9a32a1",
       "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
-      "sync_devices_page": "12d740cfc87cfbe4576ad494815482d6287e575df5c1997a4b04c5516ac6dde6",
+      "sync_devices_page": "1b7c599fdbdbcaafe17507e71d6b1e112882a4aa57d6c4b8c5473c40a10c4c5c",
       "sync_conflict_resolve": "ab575cf4f38028631df2a2e5327ec714247fdeff7ae94bb4c174441d3dd37783",
       "sync_conflict_resolve_peer": "1fdd1422fdc3327c90bf4acfbd1b704014a487ac7ebaea9cd5d17f0a6a6c4ff4",
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
@@ -1294,8 +1310,7 @@
       "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
       "group_sheet": "e4b49b7bda887be0ca5ee1758a8fdc35788554aff9a0023eb8c90da915725e6b",
       "ai_setup_share_sheet": "10088aed726d4d9a62c239bb25496fcac3038cc92fbc986983a08c8a6d717dec",
-      "sync_overview_page": "84de1f4be46c1377f6374ce7c83a1ef8f8638425d403914f3f4cb64f04ba2cd3",
-      "sync_device_sheet": "044fda2ede1b403b02b5124a66f2343a204075ec2d4b0a2fde8d8fc7a0539474",
+      "sync_overview_page": "6731c65e92f08e3617e8b7861cf8c057a9d1050621e5993c447b8b75d5ca7290",
       "graph_scope": "8e2671b8bbd6fd90e7588bf312685ebd1a6a3d7051cecc36a51f5f98dec442d3",
       "library_search_elsewhere": "a7034b6aba586396e7b4535e3d5d69391c5a1671a98a38aa10a3fcf894111ae2",
       "settings_folder_lock": "e4adf0142002cac3cad2b5cd56f25ad8254619bc7d4a4292411bd726ef5347c2",
@@ -1305,10 +1320,15 @@
       "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
       "note_editing_dock_desktop": "98472b4d6a5fdce578b56b1319d7f3a52875b0e8ac95e5227675effcd35bb523",
       "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
-      "sync_overview_tag": "061990c83d1cd80e8a43b5ec5a326f4d99b2b7bfceeb453aafc7af3089089c14",
-      "sync_give_vault_sheet": "eca934ac493243ab913624fc3eb46a1ad1c6adac9723a141b2d783cde90ce6a9",
-      "sync_vault_offer_sheet": "30087ebe5e07b1528a9f8e0037ad460426989a7e1f13291e46fe5c30003195c0",
-      "keep_syncing_dialog": "54c5df30a1d6f7f09c9489a0a16c2f05becdf5f3c9e3f1e76c22a55071b5a1f0"
+      "sync_overview_tag": "7dde8ee157aa949aaa459d6e71708f0db74eebe660333d3bddbf82d08e0c6380",
+      "sync_give_vault_sheet": "36f28a5930a710fc265edab197157ef9d0309031473793a5c2ff2878a7a40293",
+      "sync_vault_offer_sheet": "b32f72ba149628f9ecbfe2b888ff8ba8df28167ba9b43b7dd200f34f8dbdeca7",
+      "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
+      "sync_overview_vaults": "968e495bf81bfe44b93f8b17e7c4921d70cb58bb4342c1e30490a820126ea48d",
+      "sync_overview_wide": "ba439e7bb388bba6586bc61e6d68935a67ac079c63eaccbb68056881970b922d",
+      "sync_device_page": "f3f30c2fe0232ed0758e6390545c3c9f2b8621de368b1cbcd469caeb7b61e3ce",
+      "sync_vault_page": "69d2703b0e0deadd96f3e2c3ed8e04ba16bfcb102f2296638b28db82ca5ab9ea",
+      "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e"
     }
   }
 }

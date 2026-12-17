@@ -1,9 +1,9 @@
 {
- "name": "Keep Anthorum syncing \u00b7 Dark",
+ "name": "Keep Anthorum syncing · Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
  "source": "lib/widgets/background_sync_notice.dart",
- "slot": 91,
+ "slot": 97,
  "top": [],
  "body": [],
  "overlay": [

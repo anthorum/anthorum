@@ -138,6 +138,7 @@ import 'mobile_share_intake.dart';
 import 'models.dart';
 import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
+import 'p2p/p2p_node.dart';
 import 'p2p/p2p_service.dart';
 import 'widgets/settings/devices_page.dart';
 import 'p2p/sync_overview.dart';

@@ -90,7 +90,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: anthorumTheme(brightness),
-          home: DevicesPage(service: service),
+          home: DevicesPage(service: service, vaultName: 'Journal'),
         ),
       );
       await tester.pumpAndSettle();
