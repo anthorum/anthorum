@@ -29,8 +29,12 @@ abstract class ScanCamera {
   /// second.
   Stream<GrayFrame> get frames;
 
-  /// A full photo (JPEG), upright as the device stores it.
+  /// A full photo (JPEG), upright as the device stores it. The camera then
+  /// rests (no preview, no frames) until [resume]: the page is checked on
+  /// another screen, and a phone on a stand warms up less.
   Future<Uint8List> takePicture();
+
+  Future<void> resume();
 
   /// Turns the flashlight on or off; false when the camera has none.
   Future<bool> setTorch(bool on);
@@ -86,7 +90,9 @@ class PluginScanCamera implements ScanCamera {
     _streaming = true;
     await controller.startImageStream((image) {
       final now = DateTime.now();
-      if (now.difference(_last) < const Duration(milliseconds: 150)) return;
+      // About 4 frames a second is enough to find a still page; more only
+      // heats the phone (each frame starts a detection isolate).
+      if (now.difference(_last) < const Duration(milliseconds: 250)) return;
       _last = now;
       _frames.add(_small(image, controller.description.sensorOrientation));
     });
@@ -172,12 +178,25 @@ class PluginScanCamera implements ScanCamera {
       await controller.stopImageStream();
       _streaming = false;
     }
+    final file = await controller.takePicture();
     try {
-      final file = await controller.takePicture();
-      return await file.readAsBytes();
-    } finally {
-      await _startStream();
+      await controller.pausePreview();
+    } on CameraException {
+      // Rest is a saving, not a must.
     }
+    return file.readAsBytes();
+  }
+
+  @override
+  Future<void> resume() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      if (controller.value.isPreviewPaused) await controller.resumePreview();
+    } on CameraException {
+      // The stream below still brings the page back.
+    }
+    await _startStream();
   }
 
   @override

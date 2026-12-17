@@ -585,9 +585,32 @@ class CaptureScreen extends StatefulWidget {
   State<CaptureScreen> createState() => _CaptureScreenState();
 }
 
+/// How the Scan screen takes pages: by hand, when the page holds still,
+/// or hands-free (phone on a stand): taken when still, then saved after a
+/// short countdown unless you touch the check screen, while you change
+/// the sheet.
+enum CaptureMode { manual, auto, handsFree3, handsFree5 }
+
+extension on CaptureMode {
+  Duration? get countdown => switch (this) {
+    CaptureMode.handsFree3 => const Duration(seconds: 3),
+    CaptureMode.handsFree5 => const Duration(seconds: 5),
+    _ => null,
+  };
+  String get label => switch (this) {
+    CaptureMode.manual => 'By hand',
+    CaptureMode.auto => 'Auto capture',
+    CaptureMode.handsFree3 => 'Hands-free, 3 s',
+    CaptureMode.handsFree5 => 'Hands-free, 5 s',
+  };
+}
+
 class _CaptureScreenState extends State<CaptureScreen> {
+  /// Kept while the app runs: the next session starts the same way.
+  static CaptureMode _lastMode = CaptureMode.auto;
+
   StreamSubscription<GrayFrame>? _frames;
-  final _live = AutoCapture();
+  var _live = AutoCapture();
   double? _frameAspect;
   bool _detecting = false;
   bool _torch = false;
@@ -595,7 +618,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
   double _zoom = 1;
   late int _saved = widget.initialSaved;
   bool _busy = false;
-  bool _auto = true;
+  CaptureMode _mode = _lastMode;
+  bool get _auto => _mode != CaptureMode.manual;
   Object? _error;
 
   @override
@@ -645,20 +669,30 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _busy = true);
     final hint = _live.previous ?? _live.shown, hintAspect = _frameAspect;
     _live.taken();
+    final countdown = _mode.countdown;
     try {
       final photo = await widget.camera.takePicture();
       if (!mounted) return;
       final pending = await Navigator.push<PendingScan>(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              PageCheckScreen(photo: photo, hint: hint, hintAspect: hintAspect),
+          builder: (_) => PageCheckScreen(
+            photo: photo,
+            hint: hint,
+            hintAspect: hintAspect,
+            autoSave: countdown,
+          ),
         ),
       );
       if (pending != null) unawaited(_store(pending));
+      // Hands-free: the sheet was changed during the countdown, unseen by
+      // the camera, so the next steady page is a new one.
+      if (countdown != null && pending != null) _live = AutoCapture();
     } catch (error) {
       if (mounted) showSnack(context, 'Could not take the page: $error');
     } finally {
+      // The camera rests while the page is checked (less heat).
+      await widget.camera.resume();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -734,12 +768,26 @@ class _CaptureScreenState extends State<CaptureScreen> {
             selectedIcon: const Icon(Icons.flashlight_on_outlined),
             onPressed: _error == null ? _toggleTorch : null,
           ),
-          IconButton(
-            tooltip: _auto ? 'Auto capture on' : 'Auto capture off',
-            isSelected: _auto,
-            icon: const Icon(Icons.motion_photos_off_outlined),
-            selectedIcon: const Icon(Icons.motion_photos_auto_outlined),
-            onPressed: () => setState(() => _auto = !_auto),
+          PopupMenuButton<CaptureMode>(
+            tooltip: _mode.label,
+            initialValue: _mode,
+            icon: Icon(switch (_mode) {
+              CaptureMode.manual => Icons.motion_photos_off_outlined,
+              CaptureMode.auto => Icons.motion_photos_auto_outlined,
+              _ => Icons.timer_outlined,
+            }),
+            onSelected: (mode) => setState(() {
+              _mode = _lastMode = mode;
+              _live = AutoCapture();
+            }),
+            itemBuilder: (_) => [
+              for (final mode in CaptureMode.values)
+                CheckedPopupMenuItem(
+                  value: mode,
+                  checked: mode == _mode,
+                  child: Text(mode.label),
+                ),
+            ],
           ),
         ],
       ),
@@ -829,9 +877,14 @@ class PageCheckScreen extends StatefulWidget {
     required this.photo,
     this.hint,
     this.hintAspect,
+    this.autoSave,
   });
 
   final Uint8List photo;
+
+  /// Hands-free: save the found page after this long unless the screen is
+  /// touched first. Null waits for Save.
+  final Duration? autoSave;
 
   /// The live view's outline just before the photo (frame-relative) and the
   /// live frame's width / height: the photo check starts from it.
@@ -873,11 +926,42 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
   Uint8List? _preview;
   int? _dragging;
   Object? _error;
+  Timer? _countdown;
+  int _secondsLeft = 0;
 
   @override
   void initState() {
     super.initState();
     unawaited(_detect());
+  }
+
+  @override
+  void dispose() {
+    _countdown?.cancel();
+    super.dispose();
+  }
+
+  void _startCountdown() {
+    final wait = widget.autoSave;
+    if (wait == null || !_found) return;
+    _secondsLeft = wait.inSeconds;
+    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return timer.cancel();
+      if (_secondsLeft <= 1) {
+        timer.cancel();
+        _save();
+      } else {
+        setState(() => _secondsLeft--);
+      }
+    });
+  }
+
+  /// Any touch means the page needs a look: wait for Save.
+  void _stopCountdown() {
+    if (_countdown == null) return;
+    _countdown!.cancel();
+    _countdown = null;
+    setState(() => _secondsLeft = 0);
   }
 
   Future<void> _detect() async {
@@ -897,6 +981,7 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
         _width = width;
         _height = height;
       });
+      _startCountdown();
     } catch (error) {
       if (mounted) setState(() => _error = error);
     }
@@ -992,9 +1077,20 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _stopCountdown(),
+    child: _scaffold(context),
+  );
+
+  Widget _scaffold(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(_found ? 'Check page' : 'Mark the page'),
+      title: Text(
+        _countdown != null
+            ? 'Saving in $_secondsLeft s · touch to adjust'
+            : _found
+            ? 'Check page'
+            : 'Mark the page',
+      ),
       actions: [
         IconButton(
           tooltip: 'Black and white',

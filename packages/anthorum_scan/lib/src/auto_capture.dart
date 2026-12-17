@@ -64,7 +64,7 @@ double signatureMatch(Float32List a, Float32List b) {
 /// Outlines are frame-relative (0..1 on both axes).
 class AutoCapture {
   /// Frames in a row whose outline moves less than [steadyDrift] before the
-  /// page is taken: about half a second at the camera's frame rate. Loose
+  /// page is taken: under a second at 4 frames a second. Loose
   /// enough for a hand-held phone.
   static const steadyFrames = 3;
   static const steadyDrift = 0.025;
