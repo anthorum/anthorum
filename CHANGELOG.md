@@ -21,7 +21,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Sync: two vaults made apart and then paired no longer stop on their extension choices (`_system/settings/extensions.json`, "both copies changed"). The copies merge: an extension on in either stays on, and after that the side that switched one wins.
+- Sync: vault settings files (`_system/settings/*.json`: extensions, AI, calendars, kinds and the rest) no longer stop on "both copies changed". They merge key by key: a setting changed on one device keeps that change, a removed one stays removed, list items added on either side stay, and a value both devices changed differently keeps this device's choice. An extension on in either copy stays on, so two vaults made apart and then paired sync their extension choices.
 - Devices: closing and quickly reopening Pair a device, or switching vaults, could leave P2P saying "P2P node is not running": a late stop of the previous vault switched off the node the new page had just started, so showing a code failed and the other device could not connect. Starts and stops of P2P now run one at a time.
 - Devices: a device can now be removed from Settings › Devices, where you see it, not only from the pairing page. Open the device and choose Remove device; it stops syncing every vault it got. The pairing page now names the vault the device will join, so a device is no longer paired with the wrong vault by mistake.
 - Computers: on a wide window the note keeps a comfortable reading width instead of running across the whole screen. Ctrl+B, Ctrl+I and Ctrl+U (⌘ on a Mac) make text bold, italic and underlined, and the toolbar tooltips name these shortcuts. Right-click the highlight button for colours.

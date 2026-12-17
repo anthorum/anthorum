@@ -1474,7 +1474,7 @@ extension _PathSync on NextcloudSync {
 }
 
 /// A copy both sides changed, merged where the file type has a safe rule:
-/// notes that only gained lines, and a vault's extension choices.
+/// notes that only gained lines, and vault settings files (key by key).
 Uint8List? _mergeBothChanged({
   required List<int> local,
   required List<int> remote,
@@ -1482,4 +1482,4 @@ Uint8List? _mergeBothChanged({
   List<int>? base,
 }) =>
     mergeAddedLines(local: local, remote: remote, path: path, base: base) ??
-    mergeExtensionChoices(local: local, remote: remote, path: path, base: base);
+    mergeSettingsJson(local: local, remote: remote, path: path, base: base);
