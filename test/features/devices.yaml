@@ -1,0 +1,78 @@
+# Feature map: what a person expects to do with a feature, written from
+# human logic BEFORE looking at the code (owner, 2026-12-17). The test then
+# checks the FigCraft frames, which the frame tests keep equal to the real UI.
+# A missing action fails, even when the code is consistent without it.
+id: devices
+title: Devices (peer-to-peer sync)
+thing: a paired device
+why: sync a vault with my other devices without a server
+flows:
+  - id: DEV-ADD
+    verb: add
+    why: the dashboard's + opens pairing; a vault's page offers it too
+    expect: Add device
+    on: [sync_vault_page, sync_devices_page]
+  - id: DEV-SCOPE
+    verb: scope
+    why: pairing joins the device to one vault; the screen must say which
+    expect: Pair a device with Journal
+    on: [sync_devices_page]
+  - id: DEV-VIEW
+    verb: view
+    why: each device says whether it is online and what it gets
+    expect: Online · on this network
+    on: [sync_overview_page, sync_device_page]
+  - id: DEV-LAST-SYNC
+    verb: view
+    why: a vault's page says when each device last synced it
+    expect: Synced 1 h ago
+    on: [sync_vault_page]
+  - id: DEV-OPEN
+    verb: view
+    why: tapping a device shows every vault it gets and the ones it does not
+    expect: Not on Mama's phone
+    on: [sync_device_page]
+  - id: DEV-EDIT-TAGS
+    verb: edit
+    expect: New tag
+    on: [sync_device_page]
+  - id: DEV-RENAME
+    verb: edit
+    why: two phones of the same model must be told apart
+    expect: Rename
+    on: [sync_device_page, sync_rename_dialog]
+  - id: DEV-PAUSE
+    verb: act
+    why: stop syncing a device for a while without unpairing it
+    expect: Pause syncing
+    on: [sync_device_page]
+  - id: DEV-SYNC-NOW
+    verb: act
+    expect: Sync now
+    on: [sync_device_page]
+  - id: DEV-REMOVE
+    verb: remove
+    why: wherever a device is opened, it can be removed there
+    expect: Remove device
+    on: [sync_device_page]
+  - id: DEV-REMOVE-ASK
+    verb: undo
+    why: removing stops sync; it asks first or offers Undo
+    expect: Remove Mama's phone?
+    on: [sync_device_page]
+  - id: DEV-EMPTY
+    verb: empty
+    expect: No paired devices yet
+    on: [sync_overview_page]
+  - id: DEV-ERROR
+    verb: error
+    expect: Last try failed
+    on: [sync_overview_page]
+# Known gaps: a ratchet like persona known_findings. `missing` = the app
+# lacks it; `unframed` = the app has it but no FigCraft frame shows it.
+# Fixing one fails the test until its line is removed here.
+known_gaps:
+  DEV-SYNC-NOW: unframed
+  DEV-REMOVE-ASK: unframed
+  DEV-EMPTY: unframed
+  DEV-ERROR: unframed

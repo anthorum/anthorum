@@ -3911,3 +3911,13 @@ From the desktop persona round (PC `persona-night\2026-12-17-desktop\triage.md`,
 - [x] DP.3 Formatting dock: about five tools and a More menu (desktop: Undo, H1, Bold, Italic, Bulleted; phone keeps Indent/Outdent for W48.15), frames `note_editing_dock`, `note_editing_dock_desktop`, `note_editing_more`
 - [x] DP.4 M3 tokens: shape scale 4/8/12/16/28 + full (buttons stadium, dialogs and sheets 28, menus 4), elevation levels, motion durations and easing in tokens.json and the generator
 - [ ] DP.5 Sweep the code literals onto the new elevation and motion tokens (Codex on the Mac), review (Qwen on the PC); Mac FigCraft rebuild (`build.py all --save`) for the token change
+
+## Feature tester: expected flows first (FT) (2026-12-17)
+
+Andre 13:21: "there is no option to delete on phone. we need to add more roles for test. feature tester. we need to have a list of all features we have. and have user flow on how to use it ... we should go first with feature and human logic to create map-flow of expected events. after check it. not checking what we have."
+
+- [x] FT.1 Devices overview: Remove device in the device sheet (every vault it syncs); pairing page names the vault (frames `sync_device_sheet`, `sync_devices_page`)
+- [x] FT.2 Role `feature_tester` (run `features`, in CI): `test/features/<id>.yaml` maps written from the human checklist (add, view, edit, remove, undo, empty, error), checked against the FigCraft frames by `feature_map_test.dart`; `known_gaps` ratchet (`missing` / `unframed`); `index.yaml` lists 22 features
+- [ ] FT.3 Devices gaps: Rename device, Undo after Remove (missing); Sync now, empty state, error state unframed
+- [ ] FT.4 Maps for the other 21 features (draft on PC Qwen 4, owner skims), gaps fixed through FigCraft + code
+- [ ] FT.5 Device layer: Qwen reviews the explorer's real screenshots against each map (frames can miss actions inside menus)

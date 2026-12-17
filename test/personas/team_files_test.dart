@@ -21,7 +21,7 @@ void main() {
   final personaIds = Persona.loadAll().map((p) => p.id).toSet();
 
   test(
-    'the roles the owner chose are there (13 + explorer + sync tester + supervisor)',
+    'the roles the owner chose are there (13 + explorer + sync tester + supervisor + feature tester)',
     () {
       expect(roles.map((r) => r.$2['id']).toSet(), {
         'beta_first_day', 'beta_month', 'beta_power', //
@@ -31,6 +31,8 @@ void main() {
         'explorer',
         // owner 2026-12-16/17: two devices, the desktop app, a supervisor
         'sync_tester', 'supervisor',
+        // owner 2026-12-17: expected flows first, then the app
+        'feature_tester',
       });
     },
   );
@@ -49,6 +51,7 @@ void main() {
         'triage',
         'explore',
         'sync',
+        'features',
       ], contains(r['run']));
       final runsOn = (r['runs_on'] as YamlList).cast<String>();
       expect(runsOn, isNotEmpty, reason: file);

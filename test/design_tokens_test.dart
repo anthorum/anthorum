@@ -86,14 +86,46 @@ void main() {
     );
   });
 
-  test('animation durations use motion tokens', () {
+  test('elevation and easing use Material 3 tokens', () {
+    // Also catches a literal inside a ternary or a WidgetStatePropertyAll.
+    final elevation = RegExp(
+      r'\belevation\s*:[^,;]*?(?<![\w.])\.?\d|'
+      r'\b\w*[Ee]levation\w*\s*=\s*\.?\d',
+    );
+    final easing = RegExp(r'\bCurves\.');
+    expect(elevation.hasMatch('elevation: 2'), isTrue);
+    expect(elevation.hasMatch('double elevation = 2'), isTrue);
+    expect(elevation.hasMatch('elevation: on ? kElevation4 : 0,'), isTrue);
+    expect(elevation.hasMatch('elevation: WidgetStatePropertyAll(6)'), isTrue);
+    expect(elevation.hasMatch('elevation: kElevation2, width: 4'), isFalse);
+    expect(easing.hasMatch('curve: Curves.easeOut'), isTrue);
+    expect(easing.hasMatch('curve: kEasingStandard'), isFalse);
     expect(
       offenders(
-        RegExp(
-          r'duration:\s*const Duration\(milliseconds:\s*(?:50|100|150|200|250|300|350|400|450|500|550|600)\)',
-        ),
-        where: (path) => !isConstants(path),
+        elevation,
+        where: (path) => !isFile(path, 'widgets/tokens.g.dart'),
       ),
+      isEmpty,
+      reason: 'use kElevation0 … kElevation5 for the component role',
+    );
+    expect(offenders(easing), isEmpty, reason: 'use a kEasing* token');
+  });
+
+  test('animation durations use motion tokens', () {
+    // Behaviour durations (snackbars) are in seconds, so any literal
+    // millisecond `duration:` argument is an animation.
+    final literal = RegExp(
+      r'\b(?:duration|\w+Duration)\s*:\s*(?:const\s+)?'
+      r'Duration\s*\(\s*milliseconds\s*:\s*\d',
+    );
+    expect(
+      literal.hasMatch('reverseDuration: Duration(\n  milliseconds: 123)'),
+      isTrue,
+    );
+    expect(literal.hasMatch('duration: kMotionDock'), isFalse);
+    expect(literal.hasMatch('duration: const Duration(seconds: 6)'), isFalse);
+    expect(
+      offenders(literal, where: (path) => !isConstants(path)),
       isEmpty,
       reason:
           'use a role (kMotionDock, kMotionStatus, kMotionGraphZoom) or a '

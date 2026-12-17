@@ -825,7 +825,7 @@ def m_sheet(e, n, parent, pdir):
              **({"h": "fill", "clip": True} if n.get("h") else {})}]
     if n.get("footer"):  # pinned below the content, 16 above it
         kids.append({"t": "col", "name": "Footer", "pad": ["s16", 0, 0, 0], "c": n["footer"]})
-    d = {"name": n.get("name", "Sheet"), **({"h": n["h"]} if n.get("h") else {}), "bg": "surfaceContainerLow", "radius": ["large", "large", 0, 0],
+    d = {"name": n.get("name", "Sheet"), **({"h": n["h"]} if n.get("h") else {}), "bg": "surfaceContainerLow", "radius": ["extraLarge", "extraLarge", 0, 0],
          "pad": n.get("pad", ["s12", "s16", "s24", "s16"]), "gap": "s12", "c": kids,
          "w": n.get("w", "fill" if pdir == "v" else "hug")}
     return m_container("v")(e, d, parent, pdir)
@@ -844,7 +844,7 @@ def m_dialog(e, n, parent, pdir):
     acts.append({"t": "button", "kind": "danger" if n.get("destructive") else "filled", "v": n["action"],
                  "name": "Action"})
     kids.append({"t": "row", "name": "Actions", "main": "max", "gap": "s8", "pad": ["s8", 0, 0, 0], "c": acts})
-    d = {"name": n.get("name", "Dialog"), "bg": "surfaceContainerHigh", "radius": "large", "pad": "s24",
+    d = {"name": n.get("name", "Dialog"), "bg": "surfaceContainerHigh", "radius": "extraLarge", "pad": "s24",
          "gap": "s16", "c": kids, "w": n.get("w", "fill")}
     return m_container("v")(e, d, parent, pdir)
 

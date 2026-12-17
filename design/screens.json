@@ -1178,10 +1178,6 @@
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
-    "keep_syncing_dialog": {
-      "status": "covered",
-      "test": "test/sync_notices_test.dart"
-    },
     "sync_overview_vaults": {
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
@@ -1201,6 +1197,10 @@
     "sync_rename_dialog": {
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "keep_syncing_dialog": {
+      "status": "covered",
+      "test": "test/sync_notices_test.dart"
     }
   },
   "baseline": {
@@ -1271,7 +1271,7 @@
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "7b297c649ef1d4e1962c18e4f0c7c3bd4a6b5b9d298cd44afeb3864ff0917029",
-      "github_sign_in_code": "b62695d7e3370ae79be9a44cde9878f6fc8d746ae773b9a42f7a983ce794d918",
+      "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
       "settings_extensions": "eddc1ebbe53eb2869b020249aeaf066777971203aa93cadbc15f637b73ac043a",
       "extension_settings": "fe64197a40d7759c91997b5ef24dbb75a28e3fffa42198975e84a591a2554de1",
       "scan_collections": "6d226c5e23128689b336a772257db6b2ad001d388d3a9efbe201136cfe84da64",
@@ -1323,12 +1323,12 @@
       "sync_overview_tag": "7dde8ee157aa949aaa459d6e71708f0db74eebe660333d3bddbf82d08e0c6380",
       "sync_give_vault_sheet": "36f28a5930a710fc265edab197157ef9d0309031473793a5c2ff2878a7a40293",
       "sync_vault_offer_sheet": "b32f72ba149628f9ecbfe2b888ff8ba8df28167ba9b43b7dd200f34f8dbdeca7",
-      "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
       "sync_overview_vaults": "968e495bf81bfe44b93f8b17e7c4921d70cb58bb4342c1e30490a820126ea48d",
       "sync_overview_wide": "ba439e7bb388bba6586bc61e6d68935a67ac079c63eaccbb68056881970b922d",
       "sync_device_page": "f3f30c2fe0232ed0758e6390545c3c9f2b8621de368b1cbcd469caeb7b61e3ce",
       "sync_vault_page": "69d2703b0e0deadd96f3e2c3ed8e04ba16bfcb102f2296638b28db82ca5ab9ea",
-      "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e"
+      "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e",
+      "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72"
     }
   }
 }
