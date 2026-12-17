@@ -2,6 +2,8 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 first_run_purpose_dark.json	stale
 first_run_purpose_light.json	stale
+pair_confirm_sheet_dark.json	missing
+pair_confirm_sheet_light.json	missing
 sync_device_sheet_dark.json	stale
 sync_device_sheet_light.json	stale
 sync_devices_page_dark.json	stale

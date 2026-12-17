@@ -1169,10 +1169,14 @@
     "note_editing_more": {
       "status": "covered",
       "test": "test/design/editor_dock_frames_test.dart"
+    },
+    "pair_confirm_sheet": {
+      "status": "covered",
+      "test": "test/design/pair_confirm_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 113,
+    "covered": 114,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1288,7 +1292,8 @@
       "sync_dashboard_page": "2128df0c53e7b13b9ed2bfcd25a8b21ff92f1d3ba6e6a4ad1ffc093d57410b0f",
       "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
       "note_editing_dock_desktop": "98472b4d6a5fdce578b56b1319d7f3a52875b0e8ac95e5227675effcd35bb523",
-      "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5"
+      "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
+      "pair_confirm_sheet": "9089b7bab4008733f9e699d5abcb9514ca100ccf27ca696ba1685d325021a460"
     }
   }
 }
