@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/metadata_lines.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog_core/tylog_core.dart' show partOfWritesLinks;
+import 'package:anthorum/metadata_lines.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum_core/anthorum_core.dart' show partOfWritesLinks;
 
 const _iade = NoteRef(
   id: '20260715-001621-iade',

@@ -2,10 +2,10 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/github/github_client.dart';
-import 'package:tylog/github/send_issue.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum/github/send_issue.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 class FakeGithub extends GitHubClient {
   int creates = 0;
@@ -98,16 +98,16 @@ void main() {
   });
   test('migrates an unambiguous legacy recovery key', () async {
     final hash = sha256.convert(utf8.encode(issue.text));
-    await vault.storage.createDirectory('.tylog');
+    await vault.storage.createDirectory('.anthorum');
     await vault.storage.writeText(
-      '.tylog/github-issues.json',
+      '.anthorum/github-issues.json',
       jsonEncode({'a/b|tylog-issue: log.typ#$hash': 42}),
     );
     await send();
     expect(client.creates, 0);
     expect(source, contains('tylog-issue-gh": 42'));
     final data =
-        jsonDecode(await vault.storage.readText('.tylog/github-issues.json'))
+        jsonDecode(await vault.storage.readText('.anthorum/github-issues.json'))
             as Map;
     expect(data.keys.single, contains(':1:1'));
   });

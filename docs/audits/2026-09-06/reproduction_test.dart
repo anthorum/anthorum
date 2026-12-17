@@ -2,26 +2,26 @@
 // ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
 // Audit probes: expected to fail on release 0.4.4+99.
 // Run explicitly with flutter test; uses temporary/in-memory vaults only.
-import 'package:tylog/models.dart';
-import 'package:tylog/vault_worker.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/vault_worker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/widgets/work_surface.dart';
-import 'package:tylog/knowledge_screen.dart';
-import 'package:tylog/saved_searches.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/work_surface.dart';
+import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/saved_searches.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 Future<void> _waitUntil(
   bool Function() condition, {
@@ -40,7 +40,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('AUDIT disposing worker terminates its active command', () async {
-    final dir = await Directory.systemTemp.createTemp('tylog_audit_worker_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_audit_worker_');
     addTearDown(() => dir.delete(recursive: true));
     await Vault(dir).ensureCreated();
     final worker = await VaultWorkerClient.spawn(

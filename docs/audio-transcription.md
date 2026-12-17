@@ -1,6 +1,6 @@
 # Audio transcription worker contract
 
-TyLog queues transcription requests as vault files, following the article-job
+Anthorum queues transcription requests as vault files, following the article-job
 pattern. A worker reads the audio and updates the existing `kind: audio` note.
 
 ## Job file
@@ -99,7 +99,7 @@ open once, then records that value. The worker leaves the request file in
 place; use a new timestamp for a new request. This bypasses the time gate but
 still respects the independent `audio.transcribe` and `audio.translate` flags.
 
-Local worker state is JSON at `~/.tylog-transcribe-state.json` by default.
+Local worker state is JSON at `workers/transcribe-state.json` in the app folder by default ([app folders](app-folders.md)).
 Override it with `--state <path>` (or `run_once(..., state_path=...)`). Missing
 or corrupt state is treated as empty. The state stores `last_scheduled_date`
 and `last_process_now`; keep it local and use a separate file per vault.
@@ -163,14 +163,14 @@ The CLI has no model override unless `--model` is supplied.
 
 Translation uses the URL of the connection whose `id` matches
 `tasks.translate.connection`; an unknown selected connection fails the job.
-For a selected connection, its URL takes precedence over `TYLOG_LLM_URL`.
+For a selected connection, its URL takes precedence over `ANTHORUM_LLM_URL`.
 For a selected connection with id `X`, the first non-empty key wins:
 
-1. Environment variable `TYLOG_LLM_KEY`.
-2. Environment variable `TYLOG_KEY_<X>`, with the id uppercased and each
+1. Environment variable `ANTHORUM_LLM_KEY`.
+2. Environment variable `ANTHORUM_KEY_<X>`, with the id uppercased and each
    non-alphanumeric character replaced by `_` (e.g. `my-server` becomes
-   `TYLOG_KEY_MY_SERVER`).
-3. The matching id in local `~/.tylog/keys.json`, a JSON object such as
+   `ANTHORUM_KEY_MY_SERVER`).
+3. The matching id in local `keys.json` in the app folder ([app folders](app-folders.md)), a JSON object such as
    `{"my-server": "your-api-key"}`. Missing or corrupt files are ignored.
 4. `providers.<connection id>.apiKey` in `~/.pi/agent/models.json`.
 
@@ -178,12 +178,12 @@ Translation and heartbeat probes use the same key lookup. Keys are never
 logged or written to jobs, heartbeat, or worker state. Tests can override the
 worker's module-level `KEYS_PATH`. Keys in `ai.json` are not used.
 Without a selected connection, the existing
-`TYLOG_LLM_URL` / `providers.studio.baseUrl` fallback applies.
+`ANTHORUM_LLM_URL` / `providers.studio.baseUrl` fallback applies.
 
-Translation model precedence is `TYLOG_LLM_MODEL`, then
+Translation model precedence is `ANTHORUM_LLM_MODEL`, then
 `tasks.translate.model` (both used directly), then automatic selection with
 the quality profile as the preferred ID: `fast: ollama/ornith-1.5:9b`,
-`balanced` and `best: ollama/ornith-1.5:35b`. `TYLOG_LLM_PREFER` overrides
+`balanced` and `best: ollama/ornith-1.5:35b`. `ANTHORUM_LLM_PREFER` overrides
 that profile. Missing or unknown quality defaults to the 35b preference.
 Automatic selection/loading follows the rules below; without `ai.json`,
 translation retains its existing environment and Studio behavior.
@@ -338,10 +338,10 @@ library; no extra translation dependency is needed:
 
 | Environment variable | Meaning |
 | --- | --- |
-| `TYLOG_LLM_URL` | API base URL, including its API prefix, e.g. `http://localhost:1234/v1`. |
-| `TYLOG_LLM_KEY` | API key sent as a Bearer token. |
-| `TYLOG_LLM_MODEL` | Explicit chat model ID, used exactly as supplied; overrides automatic selection. |
-| `TYLOG_LLM_PREFER` | Preferred chat model ID during automatic selection; overrides the settings profile, otherwise defaults to `ollama/ornith-1.5:35b`. |
+| `ANTHORUM_LLM_URL` | API base URL, including its API prefix, e.g. `http://localhost:1234/v1`. |
+| `ANTHORUM_LLM_KEY` | API key sent as a Bearer token. |
+| `ANTHORUM_LLM_MODEL` | Explicit chat model ID, used exactly as supplied; overrides automatic selection. |
+| `ANTHORUM_LLM_PREFER` | Preferred chat model ID during automatic selection; overrides the settings profile, otherwise defaults to `ollama/ornith-1.5:35b`. |
 
 Automatic selection first uses a loaded model whose ID exactly matches the
 preferred ID, then a loaded model whose ID contains `ornith` (case-insensitive).
@@ -407,10 +407,10 @@ Run the worker tests with `uv run --with pytest --with faster-whisper
 Clustering tests inject embeddings and never download a model; they skip when
 scikit-learn is absent.
 
-A launchd agent (`~/Library/LaunchAgents/org.tylog.transcribe.plist`, every
+A launchd agent (`~/Library/LaunchAgents/org.anthorum.transcribe.plist`, every
 60 s) runs this; its log is `/tmp/tylog-transcribe.log`.
 
-The launchd jobs run the copy in `~/.tylog/worker/`, not the repository: run `tool/install_worker.sh` after
+The launchd jobs run the copy in `workers/` in the app folder (`~/Library/Application Support/org.anthorum.app/workers/`), not the repository: run `tool/install_worker.sh` after
 changing worker code (transcribe and enrich; it copies the modules and reloads both jobs). The repository
 lives under `~/Documents`, a folder macOS protects per program version, so after every `uv` upgrade a job
 started from there blocked on a permission prompt, and hung when the screen was locked.

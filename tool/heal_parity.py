@@ -3,6 +3,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import app_paths  # noqa: E402
 
 DETECTORS = ['empty-target', 'journal-date', 'literal-code', 'case-only', 'md-path', 'anchor', 'redirect',
              'same-name', 'create-page', 'needs-import', 'drop-link']
@@ -105,11 +106,10 @@ def main(argv=None):
         with open(os.path.join(vault, rel), encoding='utf-8') as fh:
             return fh.read()
 
-    home = Path(os.path.expanduser('~'))
-    report_dir = home / '.tylog' / 'heal-parity'
+    report_dir = app_paths.dev_dir('heal-parity')
     os.makedirs(report_dir, mode=0o700, exist_ok=True)
     os.chmod(report_dir, 0o700)
-    cli = shlex.split(os.environ.get('TYLOG_HEAL_CLI', 'dart run bin/tylog.dart'))
+    cli = shlex.split(os.environ.get('ANTHORUM_HEAL_CLI', 'dart run bin/anthorum.dart'))
     detectors = DETECTORS if args.metrics else [args.detector]
     stats = []
     for detector in detectors:
@@ -117,7 +117,7 @@ def main(argv=None):
         out_path = os.path.join(temp, 'out.json')
         try:
             proc = subprocess.run(cli + ['heal', vault, '--only', detector, '--json', out_path],
-                                  cwd=os.path.join(os.path.dirname(__file__), '..', 'packages', 'tylog_core'),
+                                  cwd=os.path.join(os.path.dirname(__file__), '..', 'packages', 'anthorum_core'),
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
             if proc.returncode:
                 print('refused')
@@ -193,7 +193,7 @@ def _compile_regressions(vault, records, report_dir):
         for record in records:
             for edit in record.get('edits') or []:
                 touched.setdefault(edit['path'], []).append((edit.get('before', ''), edit.get('after', '')))
-        custom = os.environ.get('TYLOG_HEAL_TYPST')
+        custom = os.environ.get('ANTHORUM_HEAL_TYPST')
         command = shlex.split(custom) if custom else ['typst', 'compile']
         regressions = 0
         for number, (rel, edits) in enumerate(touched.items()):

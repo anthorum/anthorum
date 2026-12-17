@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'constants.dart';
 import 'ds/app_sheet.dart';
@@ -153,14 +153,27 @@ class FamilyToolbar extends StatelessWidget {
         for (var n = 0; n <= (max < value ? value : max); n++)
           PopupMenuItem(value: n, child: Text('$n')),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kSpace4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: kIconSmall),
-            Text('$value'),
-          ],
+      // a full 48 dp target that says what the number is, not a bare "3"
+      // (persona night N-010)
+      child: Semantics(
+        label:
+            '${icon == Icons.north ? 'Generations up' : 'Generations down'}: $value',
+        excludeSemantics: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: kMinTapTarget,
+            minHeight: kMinTapTarget,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kSpace4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: kIconSmall),
+                Text('$value'),
+              ],
+            ),
+          ),
         ),
       ),
     );

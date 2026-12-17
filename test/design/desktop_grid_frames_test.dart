@@ -5,13 +5,13 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/database_controller.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/table/database_view_store.dart';
-import 'package:tylog/table/display_sheet.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/database_controller.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/table/database_view_store.dart';
+import 'package:anthorum/table/display_sheet.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/table.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -258,10 +258,10 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: spec['size'] == 'desktop'
-                ? tyLogTheme(
+                ? anthorumTheme(
                     brightness,
                   ).copyWith(platform: TargetPlatform.macOS)
-                : tyLogTheme(brightness),
+                : anthorumTheme(brightness),
             home: Scaffold(
               body: SafeArea(
                 child: DatabaseScreen(

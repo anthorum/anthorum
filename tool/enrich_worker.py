@@ -13,6 +13,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+
+import app_paths
 import re
 import sys
 import time
@@ -428,7 +430,7 @@ def make_chat(task, connections):
     chosen = [next(c for c in connections if c["id"] == identifier)
               for identifier in order if identifier and any(c["id"] == identifier for c in connections)]
     if not chosen and not task.get("connection") and not task.get("priority"):
-        chosen = [None]  # legacy default: TYLOG_LLM_URL or the pi "studio" provider
+        chosen = [None]  # legacy default: ANTHORUM_LLM_URL or the pi "studio" provider
     if not chosen:
         raise ValueError(f"Unknown enrich connection: {task.get('connection')}")
 
@@ -449,7 +451,7 @@ def make_chat(task, connections):
             if key:
                 headers["Authorization"] = f"Bearer {key}"
             try:
-                model = os.environ.get("TYLOG_LLM_MODEL") or (
+                model = os.environ.get("ANTHORUM_LLM_MODEL") or (
                     task.get("model") if connection is chosen[0] else task.get("fallback_model"))
                 loaded = tw.probe_connection(base, key)["loaded"]
                 if not model:
@@ -546,7 +548,7 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
              since_days=90, include_notes=False):
     vault = Path(vault).resolve()
     now = now or datetime.now(timezone.utc)
-    state_path = Path(state_path or Path.home() / ".tylog-enrich-state.json")
+    state_path = Path(state_path or app_paths.workers_dir() / "enrich-state.json")
     state = tw._read_json(state_path)
     task, connections = load_task(vault)
     requested = tw._read_json(vault / "_system/enrich/run-request.json").get("requested_at")
@@ -650,7 +652,7 @@ LINK_DAYS = 7  # the automatic link collector looks this far back
 
 
 def _unescape(text):
-    """Same as unescapeMarkup in tylog_core: job ids must agree with the app's."""
+    """Same as unescapeMarkup in anthorum_core: job ids must agree with the app's."""
     return re.sub(r"\\([\\#$*_`<>@\[\]~=\-+/])", r"\1", text)
 
 
@@ -733,7 +735,7 @@ def main(argv=None):
     parser.add_argument("--limit", type=int, default=20, help="Notes per run (bounds backfill cost)")
     parser.add_argument("--since-days", type=int, default=90,
                         help="Days covered without a process-now request")
-    parser.add_argument("--state", type=Path, default=Path.home() / ".tylog-enrich-state.json")
+    parser.add_argument("--state", type=Path, default=None)
     parser.add_argument("--wait", action="store_true",
                         help="Wait for a running worker instead of exiting (manual backfill)")
     parser.add_argument("--include-notes", action="store_true",
@@ -741,7 +743,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     # One worker per Mac: a manual backfill and the LaunchAgent would
     # otherwise pay the model twice for the same notes.
-    with open(Path.home() / ".tylog-enrich.lock", "w") as lock:
+    args.state = args.state or app_paths.workers_dir() / "enrich-state.json"
+    lock_path = app_paths.workers_dir() / "enrich.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | (0 if args.wait else fcntl.LOCK_NB))
         except BlockingIOError:

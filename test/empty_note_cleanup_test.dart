@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/storage.dart';
 import 'support/temp_dir.dart';
 
 /// Fails `readText` for one path, to prove a bad read never authorises a
@@ -29,7 +29,7 @@ void main() {
   late Vault vault;
 
   setUp(() async {
-    final dir = await Directory.systemTemp.createTemp('tylog_empty_note_');
+    final dir = await Directory.systemTemp.createTemp('anthorum_empty_note_');
     addTearDown(() => deleteTempDir(dir));
     storage = _UnreadableStorage(dir);
     vault = Vault.withStorage(storage);
@@ -48,7 +48,7 @@ void main() {
         r'\- 08:06 '
         '\n';
     await storage.writeText(stray, original);
-    await storage.writeText('.tylog/undo', 'blocks the snapshot directory');
+    await storage.writeText('.anthorum/undo', 'blocks the snapshot directory');
     await expectLater(
       vault.saveNote(stray, '${emptyDailyTemplate(stray)}$original'),
       throwsA(isA<FileSystemException>()),

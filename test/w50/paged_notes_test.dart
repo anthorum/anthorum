@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/paged_notes.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog_core/models.dart';
+import 'package:anthorum/database/paged_notes.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum_core/models.dart';
 
 void main() {
   const summary = NodeSummary(

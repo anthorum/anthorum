@@ -24,7 +24,13 @@ class SettingsSearchEntry {
     required this.path,
     required this.routeName,
     required this.builder,
+    this.extension,
   });
+
+  /// The extension whose page this is: search lists it only while that
+  /// extension is on, so main Settings never shows lab or bot items in a
+  /// vault that does not use them.
+  final String? extension;
 
   final String title;
   final String keywords;
@@ -50,7 +56,7 @@ Widget _general(
 const settingsSearchEntries = <SettingsSearchEntry>[
   SettingsSearchEntry(
     title: 'General',
-    keywords: 'appearance theme paper size reminders pdf',
+    keywords: 'appearance theme paper size reminders pdf battery power saver',
     path: 'General',
     routeName: '$kSettingsRoute/page',
     builder: _general,
@@ -71,14 +77,15 @@ const settingsSearchEntries = <SettingsSearchEntry>[
   ),
   SettingsSearchEntry(
     title: 'Devices and backup',
-    keywords: 'sync nextcloud vault folder storage',
+    keywords:
+        'sync nextcloud vault folder storage password lock encrypted backup restore',
     path: 'Devices and backup',
     routeName: '$kSettingsRoute/page',
     builder: _sync,
   ),
   SettingsSearchEntry(
     title: 'Extensions',
-    keywords: 'mounts folder github repositories',
+    keywords: 'packs browse install mounts folder github repositories',
     path: 'Extensions',
     routeName: '$kSettingsRoute/page',
     builder: _extensions,
@@ -102,7 +109,24 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     keywords: 'olt lab booking places staff account login',
     path: 'Extensions › OpenLabTwin',
     routeName: '$kSettingsRoute/page',
-    builder: _extensions,
+    builder: _olt,
+    extension: 'olt',
+  ),
+  SettingsSearchEntry(
+    title: 'News desk',
+    keywords: 'amadora bot vault publish posts queue channels news',
+    path: 'Extensions › News desk',
+    routeName: '$kSettingsRoute/page',
+    builder: _news,
+    extension: 'news',
+  ),
+  SettingsSearchEntry(
+    title: 'Developer',
+    keywords: 'github sign in repositories sources folders mounts push',
+    path: 'Extensions › Developer',
+    routeName: '$kSettingsRoute/page',
+    builder: _dev,
+    extension: 'dev',
   ),
   SettingsSearchEntry(
     title: 'Servers',
@@ -163,6 +187,27 @@ Widget _extensions(
   onUpdateModule: s.onUpdateModule,
   onInstallPack: s.onInstallPack,
 );
+Widget _extensionPage(SettingsSheet s, String id) => ExtensionsPage(
+  workspace: s.workspace,
+  onUpdateModule: s.onUpdateModule,
+  onInstallPack: s.onInstallPack,
+  only: id,
+);
+Widget _olt(
+  SettingsSheet s, {
+  ValueChanged<String>? onPaperChanged,
+  ValueChanged<ThemeMode>? onThemeChanged,
+}) => _extensionPage(s, 'olt');
+Widget _news(
+  SettingsSheet s, {
+  ValueChanged<String>? onPaperChanged,
+  ValueChanged<ThemeMode>? onThemeChanged,
+}) => _extensionPage(s, 'news');
+Widget _dev(
+  SettingsSheet s, {
+  ValueChanged<String>? onPaperChanged,
+  ValueChanged<ThemeMode>? onThemeChanged,
+}) => _extensionPage(s, 'dev');
 Widget _about(
   SettingsSheet s, {
   ValueChanged<String>? onPaperChanged,

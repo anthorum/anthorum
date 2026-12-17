@@ -171,6 +171,7 @@ extension _WorkspaceIndex on WorkspaceController {
         force: force,
         stale: stale,
         hashStale: opened.pendingSyncWrites,
+        syntaxOnly: syntaxOnlyScans && !force,
       ),
     )) {
       // Vault closed (or swapped) under us — the events belong to nothing now.
@@ -298,6 +299,7 @@ extension _WorkspaceIndex on WorkspaceController {
       final built = await opened.rebuildIndex(
         inspector: inspector,
         force: force,
+        syntaxOnly: syntaxOnlyScans && !force,
         deviceId: deviceId,
         isCancelled: () => _disposed || (showProgress && cancelRebuild),
         // Throttled here rather than in the callback so both paths tick at the
@@ -467,7 +469,7 @@ extension _WorkspaceIndex on WorkspaceController {
       isCancelled: isCancelled,
     );
     // Surface unparseable task recurrence rules (rrule lives in the app layer,
-    // not tylog_core) into the same Problems report the UI already shows.
+    // not anthorum_core) into the same Problems report the UI already shows.
     report.problems.addAll(validateTaskRecurrences(built.tasks));
     opened.maintenance.stageMillis['validate'] = timer.elapsedMilliseconds;
     final search = await opened.maintenance.buildSearch(

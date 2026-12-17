@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Isolated synthetic evaluation; never installs the TyLog production package.
+# Isolated synthetic evaluation; never installs the Anthorum production package.
 set -euo pipefail
 engine="${1:?Usage: run.sh super_editor|flutter_quill DEVICE_ID [flutter drive flags]}"
 device="${2:?Supply macos or an adb device ID}"
@@ -13,10 +13,10 @@ sources="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$sources/../.." && pwd)"
 probe="$(mktemp -d "${TMPDIR:-/tmp}/tylog-editor-probe.XXXXXX")"
 printf 'Synthetic probe and results: %s\n' "$probe"
-flutter create --platforms=macos,android --project-name=tylog_editor_probe \
-  --org=org.tylog.probe --no-pub "$probe"
+flutter create --platforms=macos,android --project-name=anthorum_editor_probe \
+  --org=org.anthorum.probe --no-pub "$probe"
 cat > "$probe/pubspec.yaml" <<YAML
-name: tylog_editor_probe
+name: anthorum_editor_probe
 publish_to: none
 environment:
   sdk: ^3.12.2

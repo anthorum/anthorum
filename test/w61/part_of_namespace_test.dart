@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/namespace_migration.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog_core/namespace_plan.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum/namespace_migration.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_core/namespace_plan.dart';
+import 'package:anthorum_core/anthorum_core.dart'
     show NoteRef, partOfWritesLinks;
 
 import '../support/temp_dir.dart';

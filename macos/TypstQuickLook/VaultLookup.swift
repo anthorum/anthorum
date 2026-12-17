@@ -1,60 +1,41 @@
 import Foundation
 
-/// Mirrors the subset of `lib/vault_registry.dart`'s `vaults.json` schema this
-/// extension needs: local-path vault roots only (the only kind that exists on
-/// macOS).
-private struct VaultsFile: Decodable {
-    struct Vault: Decodable {
-        struct Storage: Decodable {
-            let kind: String
-            let path: String?
-        }
-        let storage: Storage
-    }
-    let vaults: [Vault]
-}
-
 enum VaultLookup {
-    /// Finds the vault root directory containing `fileURL`, by reading the
-    /// same `~/Documents/vaults.json` the host app writes
-    /// (`VaultRegistry.save()`). Falls back to the file's own directory when
-    /// no registered vault contains it (single-file preview: sibling
-    /// `#include`/`#image` references outside that directory won't resolve).
+    /// The vault root containing `fileURL`: the nearest folder at or above
+    /// it that has `.anthorum`, `.tylog` or `_system` (the same rule as
+    /// `anthorum-engine thumbnail`). Falls back to the file's own folder
+    /// (single-file preview: sibling `#include`/`#image` references outside
+    /// it won't resolve). The registry `vaults.json` is not read: it moved
+    /// into the Anthorum folder's `System`, which an extension can't locate.
     static func resolveRoot(for fileURL: URL) -> URL {
-        let documents = FileManager.default.urls(
-            for: .documentDirectory, in: .userDomainMask
-        ).first
-        let vaultsFile = documents?.appendingPathComponent("vaults.json")
-
-        let filePath = fileURL.resolvingSymlinksInPath().path
-        var bestMatch: String?
-
-        if let vaultsFile,
-            let data = try? Data(contentsOf: vaultsFile),
-            let parsed = try? JSONDecoder().decode(VaultsFile.self, from: data)
-        {
-            for vault in parsed.vaults where vault.storage.kind == "local-path" {
-                guard let path = vault.storage.path, !path.isEmpty else { continue }
-                let root = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
-                guard filePath == root || filePath.hasPrefix(root + "/") else { continue }
-                if bestMatch == nil || root.count > bestMatch!.count {
-                    bestMatch = root
+        let start = fileURL.resolvingSymlinksInPath().deletingLastPathComponent()
+        var dir = start
+        while dir.path != "/" && !dir.path.isEmpty {
+            for marker in [".anthorum", ".tylog", "_system"] {
+                var isDirectory: ObjCBool = false
+                if FileManager.default.fileExists(
+                    atPath: dir.appendingPathComponent(marker).path, isDirectory: &isDirectory),
+                    isDirectory.boolValue
+                {
+                    return dir
                 }
             }
+            dir = dir.deletingLastPathComponent()
         }
-
-        if let bestMatch {
-            return URL(fileURLWithPath: bestMatch, isDirectory: true)
-        }
-        return fileURL.deletingLastPathComponent()
+        return start
     }
 
     /// Reads every file under `root` into `[relativePath: bytes]`, mirroring
     /// `lib/report.dart`'s `exportReportPdfStorage`: skip `_index/`,
-    /// `.tylog/` and `.tmp` files, brute-force include everything else
+    /// `.anthorum/` and `.tmp` files, brute-force include everything else
     /// (vendored `@preview/...` packages under `_system/packages/` come along
     /// for free — no separate package resolution needed).
-    static func readAllFiles(root: URL) -> [(path: String, bytes: Data)] {
+    ///
+    /// `include` narrows it by relative path (the thumbnail reads only
+    /// `_system/` and the note's own folder, so Finder stays quick).
+    static func readAllFiles(
+        root: URL, include: (String) -> Bool = { _ in true }
+    ) -> [(path: String, bytes: Data)] {
         let enumerator = FileManager.default.enumerator(
             at: root,
             includingPropertiesForKeys: [.isDirectoryKey],
@@ -76,14 +57,14 @@ enum VaultLookup {
                 if relative.hasPrefix(rootPath + "/") {
                     relative = String(relative.dropFirst(rootPath.count + 1))
                 }
-                // "_system/index/" is TylogVaultPaths.indexDonors: per-device index
+                // "_system/index/" is AnthorumVaultPaths.indexDonors: per-device index
                 // caches, megabytes each, never a compile input.
                 if relative.hasPrefix("_index/") || relative.hasPrefix("_system/index/")
-                    || relative.hasPrefix(".tylog/") || relative.hasSuffix(".tmp")
+                    || relative.hasPrefix(".anthorum/") || relative.hasPrefix(".tylog/") || relative.hasSuffix(".tmp")
                 {
                     continue
                 }
-                guard let bytes = try? Data(contentsOf: url) else { continue }
+                guard include(relative), let bytes = try? Data(contentsOf: url) else { continue }
                 files.append((path: relative, bytes: bytes))
             }
         }

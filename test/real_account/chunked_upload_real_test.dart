@@ -7,7 +7,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync/chunked_upload.dart';
+import 'package:anthorum/nextcloud_sync/chunked_upload.dart';
 
 final _env = Platform.environment;
 final _configured = [

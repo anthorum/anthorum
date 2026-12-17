@@ -3,13 +3,13 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/workspace_controller.dart';
 import 'support/temp_dir.dart';
 
 class _CountingStorage extends LocalVaultStorage {
@@ -64,7 +64,7 @@ void main() {
       final root = await Directory.systemTemp.createTemp('tylog-create-io-');
       addTearDown(() => deleteTempDir(root));
       final storage = _CountingStorage(root);
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _Inspector(),

@@ -1,0 +1,62 @@
+/* Colours from design/tokens/tokens.json (the app's palette). */
+:root {
+  --primary: #266489; --on-primary: #fff; --primary-container: #C9E6FF;
+  --tertiary-container: #EADDFF; --surface: #F8FAFC; --on-surface: #181C20;
+  --muted: #50606E; --card: #fff; --line: #DDE3EA;
+  --font: system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #95CDF7; --on-primary: #00344E; --primary-container: #004B6F;
+    --tertiary-container: #4C4162; --surface: #101417; --on-surface: #E0E3E8;
+    --muted: #B7C9D9; --card: #181C20; --line: #2C3238;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--on-surface); font: 17px/1.6 var(--font); }
+a { color: var(--primary); }
+main { max-width: 1100px; margin: 0 auto; padding: 0 20px 48px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 1100px; margin: 0 auto; padding: 16px 20px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: inherit; text-decoration: none; font-size: 1.15rem; }
+.top nav { display: flex; gap: 18px; flex-wrap: wrap; }
+.top nav a { color: inherit; text-decoration: none; opacity: .8; }
+.top nav a:hover, .top nav a[aria-current] { opacity: 1; color: var(--primary); }
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; text-align: center; padding: 24px 20px; }
+
+.hero { text-align: center; padding: 48px 0 32px; }
+.hero h1 { font-size: 3rem; margin: 12px 0 0; letter-spacing: -.02em; }
+.tagline { font-size: 1.35rem; color: var(--primary); margin: 4px 0 16px; font-weight: 600; }
+.lead { max-width: 620px; margin: 0 auto; font-size: 1.1rem; }
+.platforms { color: var(--muted); font-size: .95rem; }
+.buttons { display: flex; gap: 12px; justify-content: center; margin: 24px 0 8px; }
+.btn { display: inline-block; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--primary); text-decoration: none; font-weight: 600; }
+.btn.primary { background: var(--primary); color: var(--on-primary); }
+
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 24px 0 40px; }
+.feature, .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.feature h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.feature p { margin: 0; color: var(--muted); }
+
+.prose { max-width: 720px; margin: 0 auto; }
+.prose h1 { font-size: 2.1rem; line-height: 1.2; margin: 32px 0 8px; }
+.prose img { max-width: 100%; height: auto; border-radius: 10px; }
+.prose code { font-size: .9em; background: var(--primary-container); padding: 1px 5px; border-radius: 5px; }
+.prose pre { overflow-x: auto; padding: 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.prose pre code { background: none; padding: 0; }
+.meta, .post-item time { color: var(--muted); font-size: .9rem; }
+.latest { max-width: 720px; margin: 24px auto 0; }
+.post-item { border-top: 1px solid var(--line); padding: 14px 0; }
+.post-item h3 { margin: 2px 0 4px; }
+.post-item p { margin: 0; color: var(--muted); }
+
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 24px; align-items: start; }
+.column { background: color-mix(in srgb, var(--primary-container) 35%, transparent); border-radius: 16px; padding: 12px; }
+.column h2 { font-size: 1.05rem; margin: 4px 6px 8px; display: flex; justify-content: space-between; }
+.count { color: var(--muted); font-weight: 400; }
+.col-note { margin: 0 6px 10px; font-size: .85rem; color: var(--muted); }
+.card { margin-bottom: 10px; padding: 12px 14px; }
+.card h3 { font-size: .98rem; margin: 0; }
+.card h3 a { color: inherit; }
+.card p { margin: 4px 0 0; font-size: .9rem; color: var(--muted); line-height: 1.45; }
+.tag { display: inline-block; margin-top: 8px; font-size: .78rem; padding: 1px 8px; border-radius: 999px; background: var(--tertiary-container); }

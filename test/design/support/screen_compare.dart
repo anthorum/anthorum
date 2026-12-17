@@ -1,7 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 import 'frame_digest.dart';
 
@@ -53,7 +53,7 @@ final _palette = <String, Color Function(ColorScheme)>{
 
 ScreenCompare compareScreen(WidgetTester tester, FrameDigest digest,
     {Brightness brightness = Brightness.light, Set<String> knownDrift = const {}, Set<String> unordered = const {}}) {
-  final scheme = tyLogColorScheme(brightness);
+  final scheme = anthorumColorScheme(brightness);
   final found = [
     ...tester.elementList(find.byType(RichText)),
     ...tester.elementList(find.byType(EditableText)),

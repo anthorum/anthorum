@@ -15,7 +15,7 @@ journeys:
     pass: [lines are saved in today's page, search finds them in 2 taps or fewer, no tech word on the way]
   - id: read_article
     goal: Read an article her son saved for her
-    steps: [Library, Articles, open the article, make the text bigger, go back]
+    steps: [Library, open the article from Notes, make the text bigger, go back]
     pass: [article opens in 2 taps from Library, text size control is visible without a menu, Back returns to the list]
   - id: family_relative
     goal: Find a cousin in the family tree and add a memory about her
@@ -36,5 +36,4 @@ lens: >-
 known_findings:
   - 'budget more_entries: 9 > 6'
   - 'overflow library/audio: RenderFlex'
-  - 'overflow library/tasks: RenderFlex'
   - 'tap-target library/calendar: targets under 48 dp'

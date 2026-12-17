@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/table_grid.dart';
-import 'package:tylog/widgets/ds/ds.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/table_grid.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
+import 'package:anthorum_core/table.dart';
 
 const _labColumn = TableColumn(
   'lab',
@@ -12,7 +12,7 @@ const _labColumn = TableColumn(
 );
 
 Widget _app(Widget body) => MaterialApp(
-  theme: tyLogTheme(Brightness.light),
+  theme: anthorumTheme(Brightness.light),
   home: Scaffold(body: body),
 );
 

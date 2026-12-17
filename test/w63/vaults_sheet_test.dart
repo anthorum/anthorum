@@ -2,8 +2,8 @@
 // menu entry must reach exactly its own callback.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/widgets/vaults_sheet.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/vaults_sheet.dart';
 
 const _active = VaultEntry(id: 'a', name: 'Active', path: '/v/a');
 const _tree = VaultEntry(

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/graph.dart' show NoteOrigin;
+import 'package:anthorum_core/graph.dart' show NoteOrigin;
 
 import '../atlas.dart';
 import '../atlas_views.dart';
@@ -30,6 +30,7 @@ class AtlasBar extends StatefulWidget {
     this.onSaveView,
     this.onApplyView,
     this.onDeleteView,
+    this.scopes = const [],
   });
 
   final AtlasState atlas;
@@ -47,6 +48,10 @@ class AtlasBar extends StatefulWidget {
   final ValueChanged<String>? onSaveView;
   final ValueChanged<AtlasView>? onApplyView;
   final ValueChanged<AtlasView>? onDeleteView;
+
+  /// Documents and spaces the graph can be narrowed to (PG.1); none hides
+  /// the Scope section.
+  final List<AtlasScope> scopes;
 
   @override
   State<AtlasBar> createState() => _AtlasBarState();
@@ -258,11 +263,40 @@ class _AtlasBarState extends State<AtlasBar> {
                         hiddenKinds: const {},
                         showSuggestions: true,
                         unlinkedOnly: false,
+                        scope: '',
                       ),
                     ),
                     child: const Text('Reset'),
                   ),
             children: [
+              if (widget.scopes.isNotEmpty) ...[
+                _SectionTitle('Scope'),
+                Wrap(
+                  spacing: kSpace8,
+                  runSpacing: kSpace8,
+                  children: [
+                    LibraryFilterChip(
+                      label: 'Whole vault',
+                      selected: state.scope.isEmpty,
+                      onSelected: (_) => set(state.copyWith(scope: '')),
+                    ),
+                    for (final scope in widget.scopes)
+                      LibraryFilterChip(
+                        label: scope.label,
+                        selected: state.scope == scope.prefix,
+                        onSelected: (_) =>
+                            set(state.copyWith(scope: scope.prefix)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: kSpace4),
+                Text(
+                  'Its notes and the notes they link with.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               if (state.map == 'timeline') ...[
                 _SectionTitle('Window'),
                 SegmentedButton<int>(

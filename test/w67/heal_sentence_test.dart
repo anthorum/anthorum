@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/heal_cards.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/heal_cards.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 HealRecord _record(
   String detector, {

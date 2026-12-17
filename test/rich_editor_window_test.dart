@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 const _header = '#show: tylog.note.with(id: "w", title: "Window")\n';
 
@@ -15,8 +15,8 @@ String _doc(int paragraphs) =>
           : 'Para $i plain text.',
     ).join('\n\n');
 
-TyLogEditingController _main(String source, [List<String>? saved]) =>
-    TyLogEditingController(
+AnthorumEditingController _main(String source, [List<String>? saved]) =>
+    AnthorumEditingController(
       source: source,
       onSourceChanged: (s) => saved?.add(s),
       onError: (error) => fail('$error'),
@@ -43,7 +43,7 @@ void main() {
   test('window covers only blocks around the caret', () {
     final main = _main(_doc(60));
     addTearDown(main.dispose);
-    final window = TyLogWindowController(main);
+    final window = AnthorumWindowController(main);
     addTearDown(window.dispose);
     // No caret yet: the window opens at the top, like the plain field.
     expect(window.start, 0);
@@ -57,7 +57,7 @@ void main() {
     final direct = _main(_doc(60));
     addTearDown(viaWindow.dispose);
     addTearDown(direct.dispose);
-    final window = TyLogWindowController(viaWindow);
+    final window = AnthorumWindowController(viaWindow);
     addTearDown(window.dispose);
 
     // Caret into the middle of the document, then a mix of edits: typing,
@@ -96,7 +96,7 @@ void main() {
   test('moving the caret far away recenters the window', () {
     final main = _main(_doc(60));
     addTearDown(main.dispose);
-    final window = TyLogWindowController(main);
+    final window = AnthorumWindowController(main);
     addTearDown(window.dispose);
     final revisions = window.windowRevision.value;
     main.selection = TextSelection.collapsed(offset: main.text.length);
@@ -112,7 +112,7 @@ void main() {
   test('an active composition never recenters the window', () {
     final main = _main(_doc(60));
     addTearDown(main.dispose);
-    final window = TyLogWindowController(main);
+    final window = AnthorumWindowController(main);
     addTearDown(window.dispose);
     main.selection = TextSelection.collapsed(offset: main.text.length);
     final (start, end) = (window.start, window.end);
@@ -137,7 +137,7 @@ void main() {
   test('a selection spanning the document expands the window', () {
     final main = _main(_doc(40));
     addTearDown(main.dispose);
-    final window = TyLogWindowController(main);
+    final window = AnthorumWindowController(main);
     addTearDown(window.dispose);
     main.selection = TextSelection(
       baseOffset: 0,
@@ -151,7 +151,7 @@ void main() {
   test('undo through the model keeps the window consistent', () {
     final main = _main(_doc(40));
     addTearDown(main.dispose);
-    final window = TyLogWindowController(main);
+    final window = AnthorumWindowController(main);
     addTearDown(window.dispose);
     main.selection = TextSelection.collapsed(offset: main.text.length);
     final before = main.text;
@@ -168,7 +168,7 @@ void main() {
     addTearDown(main.dispose);
     expect(main.document.blocks.length, lessThanOrEqualTo(2));
     main.selection = TextSelection.collapsed(offset: main.text.length);
-    final window = TyLogWindowController(main);
+    final window = AnthorumWindowController(main);
     addTearDown(window.dispose);
     expect(window.text.length, lessThan(main.text.length ~/ 20));
     final direct = _main(
@@ -187,7 +187,7 @@ void main() {
     final main = _main(_doc(20));
     addTearDown(main.dispose);
     main.selection = TextSelection.collapsed(offset: main.text.length);
-    final window = TyLogWindowController(main);
+    final window = AnthorumWindowController(main);
     addTearDown(window.dispose);
     for (var i = 0; i < 200; i++) {
       final text = '${main.text}\nframe-$i';
@@ -202,17 +202,17 @@ void main() {
 
   test('long lines split into units at spaces', () {
     final text = List.filled(200, 'word').join(' ');
-    final breaks = TyLogWindowController.softBreaks(text, 0, text.length);
+    final breaks = AnthorumWindowController.softBreaks(text, 0, text.length);
     expect(breaks, hasLength(text.length ~/ kWindowUnitChars));
     for (final (k, b) in breaks.indexed) {
       expect(text[b - 1], ' ');
       expect(b - (k + 1) * kWindowUnitChars, inInclusiveRange(1, 6));
     }
     final at = breaks.lastIndexWhere((b) => b <= 700);
-    expect(TyLogWindowController.unitStart(text, 700), breaks[at]);
-    expect(TyLogWindowController.unitEnd(text, 700), breaks[at + 1]);
-    expect(TyLogWindowController.unitStart(text, 5), 0);
-    expect(TyLogWindowController.unitEnd(text, 990), text.length);
+    expect(AnthorumWindowController.unitStart(text, 700), breaks[at]);
+    expect(AnthorumWindowController.unitEnd(text, 700), breaks[at + 1]);
+    expect(AnthorumWindowController.unitStart(text, 5), 0);
+    expect(AnthorumWindowController.unitEnd(text, 990), text.length);
   });
 
   test('a long growing paragraph keeps the window bounded', () {
@@ -225,7 +225,7 @@ void main() {
       offset: viaWindow.text.length,
     );
     direct.selection = TextSelection.collapsed(offset: direct.text.length);
-    final window = TyLogWindowController(viaWindow);
+    final window = AnthorumWindowController(viaWindow);
     addTearDown(window.dispose);
     for (var i = 0; i < 300; i++) {
       final insert = i % 5 == 4 ? ' ' : 'x';

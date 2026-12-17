@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/vault_registry.dart';
+import 'package:anthorum/vault_registry.dart';
 import '../tool/p2p6/open_vault.dart';
 
 void main() {

@@ -86,7 +86,7 @@ fn observe_route(conn: Connection) {
         loop {
             let route = route_of(&conn);
             if route != previous {
-                println!("TYLOG_P2P_ROUTE peer={peer} route={route}");
+                println!("ANTHORUM_P2P_ROUTE peer={peer} route={route}");
                 previous = route;
             }
             tokio::select! {
@@ -249,7 +249,7 @@ pub(crate) fn encode_code(addr: &EndpointAddr, secret: &[u8; 16]) -> String {
 }
 
 pub(crate) fn decode_code(code: &str) -> Result<(EndpointAddr, [u8; 16]), PeerError> {
-    let bad = || fail(PeerErrorKind::PairingRefused, "Not a TyLog pairing code");
+    let bad = || fail(PeerErrorKind::PairingRefused, "Not an Anthorum pairing code");
     let code: String = code.chars().filter(|c| !c.is_whitespace()).collect();
     let body = code
         .get(..CODE_PREFIX.len())

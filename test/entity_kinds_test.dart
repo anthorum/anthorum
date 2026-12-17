@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/entity_kinds.dart';
+import 'package:anthorum/entity_kinds.dart';
 
 void main() {
   test('entityKindChoices returns the standard kinds by default', () {

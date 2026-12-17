@@ -4,18 +4,19 @@ import 'dart:io';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/ds/app_sheet.dart';
-import 'package:tylog/widgets/settings/about_page.dart';
-import 'package:tylog/widgets/settings/ai_page.dart';
-import 'package:tylog/widgets/settings/calendars_page.dart';
-import 'package:tylog/widgets/settings/commands_page.dart';
-import 'package:tylog/widgets/settings/general_page.dart';
-import 'package:tylog/widgets/settings/maintenance_page.dart';
-import 'package:tylog/widgets/settings/sync_storage_page.dart';
-import 'package:tylog/widgets/settings_sheet.dart';
-import 'package:tylog/widgets/vaults_sheet.dart';
+import 'package:anthorum/battery_mode.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/widgets/settings/about_page.dart';
+import 'package:anthorum/widgets/settings/ai_page.dart';
+import 'package:anthorum/widgets/settings/calendars_page.dart';
+import 'package:anthorum/widgets/settings/commands_page.dart';
+import 'package:anthorum/widgets/settings/general_page.dart';
+import 'package:anthorum/widgets/settings/maintenance_page.dart';
+import 'package:anthorum/widgets/settings/sync_storage_page.dart';
+import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/vaults_sheet.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -44,8 +45,10 @@ Set<String> _drift(String frame) =>
 SettingsSheet _settings({
   VoidCallback? onManageVaults,
   VoidCallback? onShareAiSetup,
+  BatteryMode? batteryMode,
 }) => SettingsSheet(
   onShareAiSetup: onShareAiSetup,
+  batteryMode: batteryMode,
   calendarSettings: const {
     'feeds': [
       {'id': 'lectures', 'name': 'Lectures', 'kind': 'iade-timetable'},
@@ -69,6 +72,7 @@ SettingsSheet _settings({
   onNextcloud: () {},
   onDevices: () {},
   onShares: () {},
+  folderLock: true,
   vaultCount: 2,
   themeMode: ThemeMode.system,
   onThemeModeChanged: (_) {},
@@ -95,13 +99,13 @@ const _vaults = [
   VaultEntry(
     id: 'thesis',
     name: 'Thesis',
-    path: '/data/user/0/org.tylog.tylog/files/vaults/thesis',
+    path: '/data/user/0/org.anthorum.app/files/vaults/thesis',
     storageKind: 'app-local',
   ),
   VaultEntry(
     id: 'family',
     name: 'Family tree',
-    path: '/data/user/0/org.tylog.tylog/files/vaults/family',
+    path: '/data/user/0/org.anthorum.app/files/vaults/family',
     storageKind: 'app-local',
   ),
 ];
@@ -115,7 +119,7 @@ Future<void> _pump(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(theme: tyLogTheme(brightness), home: home),
+    MaterialApp(theme: anthorumTheme(brightness), home: home),
   );
   await tester.pumpAndSettle();
 }
@@ -154,9 +158,21 @@ void main() {
     });
 
     testWidgets('settings_general ${brightness.name} frame', (tester) async {
-      await _pump(tester, brightness, GeneralPage(settings: _settings()));
-      // The page size menu sits beside the title and its scope note.
-      _expectFrame(tester, 'settings_general', brightness, unordered: {'A4'});
+      // The frame shows the phone's Battery mode row as well.
+      final battery = BatteryMode(readPower: () async => null);
+      addTearDown(battery.dispose);
+      await _pump(
+        tester,
+        brightness,
+        GeneralPage(settings: _settings(batteryMode: battery)),
+      );
+      // The page size and battery menus sit beside their titles and notes.
+      _expectFrame(
+        tester,
+        'settings_general',
+        brightness,
+        unordered: {'A4', 'Automatic'},
+      );
     });
 
     testWidgets('settings_sync_storage ${brightness.name} frame', (

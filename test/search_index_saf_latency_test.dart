@@ -2,16 +2,16 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
   test(
     'buildStorage parallelizes cold reads instead of awaiting them serially',
     () async {
-      final dir = await Directory.systemTemp.createTemp('tylog_saf_latency_');
+      final dir = await Directory.systemTemp.createTemp('anthorum_saf_latency_');
       addTearDown(() => deleteTempDir(dir));
       final notesDir = await Directory('${dir.path}/notes').create();
       const noteCount = 1500;

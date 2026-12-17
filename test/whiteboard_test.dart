@@ -6,11 +6,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/entity_header.dart';
-import 'package:tylog/widgets/whiteboard.dart';
-import 'package:tylog/widgets/entity_board.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum/widgets/entity_board.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/temp_dir.dart';
 
@@ -258,6 +258,55 @@ Body
     }
     expect(find.text('Research map'), findsOneWidget);
     expect(find.text('free · 2 cards'), findsOneWidget);
+  });
+
+  testWidgets('Library Boards leaves family trees out (J-007)', (tester) async {
+    const person = NoteRef(
+      id: 'ana',
+      path: 'ana.typ',
+      title: 'Ana',
+      kind: 'person',
+      outgoingLinks: [],
+    );
+    const index = VaultIndex(
+      notesByPath: {'ana.typ': person},
+      backlinksByTarget: {},
+    );
+    await tester.runAsync(
+      () => writeBoard(
+        storage,
+        const Board(id: 'listed', title: 'Research map', layout: 'free'),
+      ),
+    );
+    await tester.runAsync(
+      () => writeBoard(
+        storage,
+        const Board(
+          id: 'family-ana',
+          title: 'Ana family tree',
+          layout: 'free',
+          scopeEntity: 'ana',
+          cards: [BoardCard(id: 'ana', type: 'person', text: 'Ana')],
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BoardsTab(storage: storage, index: index),
+        ),
+      ),
+    );
+    for (
+      var i = 0;
+      i < 30 && find.text('Research map').evaluate().isEmpty;
+      i++
+    ) {
+      await settleIo(tester);
+    }
+    expect(find.text('Research map'), findsOneWidget);
+    expect(find.text('Ana'), findsNothing);
+    expect(find.textContaining('0 tasks'), findsNothing);
   });
 
   testWidgets('Library opens each board layout in its matching editor', (
@@ -849,7 +898,7 @@ Body
         home: Whiteboard(board: board, storage: storage, index: null),
       ),
     );
-    await tester.tap(find.byTooltip('Connect'));
+    await tester.tap(find.byTooltip('Draw a line between cards'));
     await tester.pump();
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('connect-a'))),
@@ -884,6 +933,8 @@ Body
     }
     expect(saved?.edges, hasLength(1));
     expect(saved!.cards.first.x, greaterThan(40));
+    // screen readers hear the cards' names, not their ids (persona night N-010)
+    expect(find.bySemanticsLabel('Link from A to B'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('edge-${saved.edges.single.id}')));
     await tester.pumpAndSettle();
     // The edge sheet scrolls; Delete edge sits below a 600 px test window.
@@ -1027,7 +1078,7 @@ Body
         ),
       ),
     );
-    await tester.tap(find.byTooltip('Frame'));
+    await tester.tap(find.byTooltip('Add a frame'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(find.byType(TextField), 'Ideas');

@@ -1,5 +1,5 @@
 # mama / write_today (next day): find the line by one word (pass: found in 2 taps or fewer from Library).
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: mama_02_find_again
 tags: [persona, mama]
 ---
@@ -10,8 +10,8 @@ tags: [persona, mama]
 - tapOn: "Search"                       # tap 1
 - inputText: "Tea"                      # typing is not a tap
 - extendedWaitUntil:
-    visible: "(?s).*text, [0-9]+ hits?.*" # the row shows the date and the hit count, not the line
+    visible: "(?s).*Tea with Lena.*"    # the row shows the matching line (PR 202, N-013)
     timeout: 10000
 - takeScreenshot: mama_02_search_hit
-- tapOn: "(?s).*text, [0-9]+ hits?.*"   # tap 2: opens the day
+- tapOn: "(?s).*Tea with Lena.*"       # tap 2: opens the day
 - assertVisible: "(?s).*Tea with Lena by the sea.*"

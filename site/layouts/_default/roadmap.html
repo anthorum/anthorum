@@ -1,0 +1,23 @@
+{{ define "main" }}
+<section class="prose">
+  <h1>{{ .Title }}</h1>
+  {{ .Content }}
+</section>
+{{ with site.Data.roadmap }}
+<div class="board">
+  {{ range .columns }}
+  <section class="column">
+    <h2>{{ .name }} <span class="count">{{ len .cards }}</span></h2>
+    {{ with .note }}<p class="col-note">{{ . }}</p>{{ end }}
+    {{ range .cards }}
+    <div class="card">
+      <h3>{{ if .link }}<a href="{{ if hasPrefix .link "http" }}{{ .link }}{{ else }}{{ .link | relURL }}{{ end }}">{{ .title }}</a>{{ else }}{{ .title }}{{ end }}</h3>
+      {{ with .text }}<p>{{ . }}</p>{{ end }}
+      {{ with .version }}<span class="tag">{{ . }}</span>{{ end }}
+    </div>
+    {{ end }}
+  </section>
+  {{ end }}
+</div>
+{{ end }}
+{{ end }}

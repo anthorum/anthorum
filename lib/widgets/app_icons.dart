@@ -32,6 +32,7 @@ import 'package:material_ui/material_ui.dart';
 /// sync -> sync_outlined
 /// syncOk -> cloud_done_outlined
 /// syncOff -> cloud_off_outlined
+/// savedHere -> offline_pin_outlined
 /// syncBusy -> autorenew
 /// syncPaused -> sync_problem_outlined
 /// syncReady -> cloud_sync_outlined
@@ -82,6 +83,11 @@ class AppIcons {
   static const IconData sync = Icons.sync_outlined;
   static const IconData syncOk = Icons.cloud_done_outlined;
   static const IconData syncOff = Icons.cloud_off_outlined;
+
+  /// The header's sync state when no sync is set up: the notes are safe on
+  /// this device, not broken (a struck-out cloud read as an error to the
+  /// persona roles, 2026-12-16).
+  static const IconData savedHere = Icons.offline_pin_outlined;
   static const IconData syncBusy = Icons.autorenew;
   static const IconData syncPaused = Icons.sync_problem_outlined;
   static const IconData syncReady = Icons.cloud_sync_outlined;

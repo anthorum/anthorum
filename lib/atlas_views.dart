@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:tylog_core/graph.dart' show GraphEdgeKind;
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/tylog_core.dart' show NoteOrigin;
+import 'package:anthorum_core/graph.dart' show GraphEdgeKind;
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/anthorum_core.dart' show NoteOrigin;
 
 import 'atlas.dart';
 
@@ -92,6 +92,7 @@ const _known = {
   'unlinked_only',
   'window_days',
   'depth',
+  'scope',
   'focus',
 };
 
@@ -132,6 +133,9 @@ AtlasView? _decode(Object? item) {
           ? item['window_days'] as int
           : 45,
       depth: atlasDepths.contains(item['depth']) ? item['depth'] as int : 2,
+      scope: item['scope'] is String && _safeScope(item['scope'] as String)
+          ? item['scope'] as String
+          : '',
     ),
   );
 }
@@ -152,6 +156,13 @@ Map<String, Object?> _encode(AtlasView view) {
     // Defaults are left out so older files and readers see no change.
     if (state.windowDays != 45) 'window_days': state.windowDays,
     if (state.depth != 2) 'depth': state.depth,
+    if (state.scope.isNotEmpty) 'scope': state.scope,
     'focus': ?view.focusId,
   };
 }
+
+/// A saved scope is a relative folder prefix ending in `/`.
+bool _safeScope(String scope) =>
+    scope.endsWith('/') &&
+    !scope.startsWith('/') &&
+    !scope.split('/').contains('..');

@@ -3,12 +3,12 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/desktop_updater.dart';
+import 'package:anthorum/desktop_updater.dart';
 
 void main() {
   const stableDigestUrl =
       'https://github.com/berlogabob/TypstSeq/releases/latest/download/'
-      'TyLog-macos.zip.sha256';
+      'Anthorum-macos.zip.sha256';
   final digest = sha256.convert(utf8.encode('downloaded bytes')).toString();
 
   test('parses the selected asset digest and ignores malformed values', () {
@@ -17,7 +17,7 @@ void main() {
         'tag_name': 'v2.0.0',
         'assets': [
           {'name': 'other.zip', 'digest': 'sha256:${'a' * 64}'},
-          {'name': 'TyLog-macos.zip', 'digest': value},
+          {'name': 'Anthorum-macos.zip', 'digest': value},
         ],
       }),
       currentVersion: '1.0.0',

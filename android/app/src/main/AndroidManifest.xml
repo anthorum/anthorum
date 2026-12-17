@@ -58,7 +58,7 @@
                 <data android:mimeType="application/*"/>
                 <data android:mimeType="text/*"/>
             </intent-filter>
-            <!-- Open with TyLog: messengers hand a received .tylogshare over as
+            <!-- Open with Anthorum: messengers hand a received .tylogshare over as
                  an octet-stream content URI (docs/sharing.md). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -69,7 +69,7 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST"/>
-                <action android:name="org.tylog.tylog.RECORD"/>
+                <action android:name="org.anthorum.app.RECORD"/>
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
             <intent-filter>
@@ -84,7 +84,7 @@
             </intent-filter>
         </receiver>
         <service
-            android:name=".TyLogVoiceInteractionService"
+            android:name=".AnthorumVoiceInteractionService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
             <meta-data
@@ -95,13 +95,13 @@
             </intent-filter>
         </service>
         <service
-            android:name=".TyLogSessionService"
+            android:name=".AnthorumSessionService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
         <!-- Named by voice_interaction_service.xml only: no RecognitionService
              intent filter, or TyLog would be offered as a voice-input app. -->
         <service
-            android:name=".TyLogRecognitionService"
+            android:name=".AnthorumRecognitionService"
             android:exported="true" />
         <service
             android:name=".RecordTile"

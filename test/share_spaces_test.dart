@@ -3,11 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/p2p/live_share.dart';
-import 'package:tylog/p2p/vault_dav_server.dart';
-import 'package:tylog/share_spaces.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/p2p/live_share.dart';
+import 'package:anthorum/p2p/vault_dav_server.dart';
+import 'package:anthorum/share_spaces.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 // Invented people only: no real family data in the repository.
 String _person(String id, String title, {String props = ''}) =>
@@ -40,7 +40,7 @@ Future<void> _write(Directory root, String path, String content) async {
 
 Future<(LocalVaultStorage, VaultIndex)> _vault() async {
   final root = await _dir('share-app-src-');
-  await _write(root, '.tylog/settings.json', '{"version": 1}');
+  await _write(root, '.anthorum/settings.json', '{"version": 1}');
   await _write(
     root,
     'notes/records/person/family-a.typ',

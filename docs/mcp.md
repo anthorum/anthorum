@@ -1,16 +1,16 @@
-# TyLog MCP server
+# Anthorum MCP server
 
-TyLog exposes a local Model Context Protocol (MCP) server over
+Anthorum exposes a local Model Context Protocol (MCP) server over
 standard input and output. It lets an MCP client search note source text and
-read a note by its TyLog ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
+read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
 
 ## Requirements and launch command
 
-The server requires a valid TyLog vault (including
-`.tylog/settings.json`). From a checkout of this repository, launch it with:
+The server requires a valid Anthorum vault (including
+`.anthorum/settings.json`). From a checkout of this repository, launch it with:
 
 ```sh
-dart run /absolute/path/to/TypstSeq/packages/tylog_core/bin/tylog.dart \
+dart run /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart \
   mcp /absolute/path/to/vault
 ```
 
@@ -22,23 +22,28 @@ startup to fail.
 
 ## Install without the repo
 
-On Apple Silicon, download `tylog-cli-macos-arm64.tar.gz` and its `.sha256`
+The desktop app (0.44 and later) installs the CLI by itself: it keeps it in
+Anthorum › System › bin and makes `anthorum` a terminal command
+(docs/app-folders.md → Command line). Use the downloads below only on a
+computer without the app.
+
+On Apple Silicon, download `anthorum-cli-macos-arm64.tar.gz` and its `.sha256`
 file from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases).
 In the download directory, verify and install them:
 
 ```sh
-shasum -a 256 -c tylog-cli-macos-arm64.tar.gz.sha256
-mkdir -p "$HOME/.local/share/tylog-cli"
-tar xzf tylog-cli-macos-arm64.tar.gz -C "$HOME/.local/share/tylog-cli"
-xattr -d com.apple.quarantine "$HOME/.local/share/tylog-cli/tylog" "$HOME/.local/share/tylog-cli/tylog-engine"
+shasum -a 256 -c anthorum-cli-macos-arm64.tar.gz.sha256
+mkdir -p "$HOME/.local/share/anthorum-cli"
+tar xzf anthorum-cli-macos-arm64.tar.gz -C "$HOME/.local/share/anthorum-cli"
+xattr -d com.apple.quarantine "$HOME/.local/share/anthorum-cli/anthorum" "$HOME/.local/share/anthorum-cli/anthorum-engine"
 ```
 
-On Linux x64 (glibc 2.35 or newer) use `tylog-cli-linux-x64.tar.gz` the same
+On Linux x64 (glibc 2.35 or newer) use `anthorum-cli-linux-x64.tar.gz` the same
 way (`sha256sum -c`, no `xattr` step). On Windows x64, unzip
-`tylog-cli-windows-x64.zip` into a folder such as
-`%LOCALAPPDATA%\tylog-cli` and run `tylog.exe`.
+`anthorum-cli-windows-x64.zip` into a folder such as
+`%LOCALAPPDATA%\anthorum-cli` and run `anthorum.exe`.
 
-Keep the extracted `typst/` directory next to `tylog`; the CLI uses it for
+Keep the extracted `typst/` directory next to `anthorum`; the CLI uses it for
 vault initialization and maintenance. The compiled CLI does not require Dart.
 If the binary has no quarantine attribute, `xattr` reports that it is absent.
 
@@ -50,22 +55,76 @@ for your machine:
 {
   "mcpServers": {
     "tylog": {
-      "command": "/Users/YOU/.local/share/tylog-cli/tylog",
+      "command": "/Users/YOU/.local/share/anthorum-cli/anthorum",
       "args": ["mcp", "/absolute/path/to/vault"]
     }
   }
 }
 ```
 
+## Protocol versions
+
+The server speaks MCP 2026-07-28, which has no handshake: every request
+carries `io.modelcontextprotocol/protocolVersion` and
+`io.modelcontextprotocol/clientCapabilities` in `params._meta`, and every
+result has `resultType` and the server's name in `_meta`. `server/discover`
+returns the supported versions, the capabilities and the server
+`instructions`. A request naming another version gets error `-32022` with the
+supported list; a missing `clientCapabilities` gets `-32602`.
+
+Clients that still open with `initialize` (2024-11-05, 2025-03-26,
+2025-06-18, 2025-11-25) are served as before, and `initialize` returns the
+same `instructions`. Only stdio is offered, so there are no sessions or HTTP
+headers to handle.
+
+## Pages
+
+`search`, `list_tasks`, `backlinks` and `incoming_list` return 25 items a page
+(`limit`: 1-100); `get_note` and `health_report` return 8,000 characters a
+page, cut at a line end. When there is more, the result has a second text
+block such as `Showing 1-25 of 602. Next page: cursor "…"`; call the tool again
+with the same arguments and that `cursor`. The first block is always the page
+itself (a JSON array for lists), so a one-page result looks as it did before.
+
+`tool/mcp_tokens.dart` measures the cost (bytes, about tokens, ms) of the setup
+an agent reads and of typical results; on a synthetic 300-note vault:
+
+| What | Before (tokens) | After (tokens) |
+| --- | ---: | ---: |
+| instructions | 306 | 178 |
+| tools/list (15 tools) | 1,322 | 1,405 |
+| `list_tasks` | 42,735 | 681 (page 1 of 24) |
+| `backlinks` of a hub note | 6,592 | 565 (page 1 of 12) |
+| `get_note`, long note | 8,653 | 2,015 (page 1 of 5) |
+| `search` | 1,089 (50 matches) | 548 (25) |
+
+## Agent skill (no MCP server)
+
+`skills/anthorum/SKILL.md` is an Agent Skill that uses the CLI instead of a
+connected server. Until an agent uses it, it costs only its name and
+description (about 60 tokens) instead of the server's instructions and tool
+list (about 1,600). Each call is
+
+```sh
+anthorum call <vault> <tool> '<json arguments>'
+```
+
+which runs one MCP tool and prints its result (exit code 1 on an error);
+`anthorum call <vault>` lists the tools and their arguments. The CLI downloads
+include `skills/anthorum/`. For Claude Code, copy that folder to
+`~/.claude/skills/anthorum/` (or a project's `.claude/skills/`). The compiled CLI
+answers in well under a second; `dart run` from a checkout takes several
+seconds to start each call.
+
 ## Work log
 
-On `initialize` the server sends `instructions` (MCP 2025-03-26): every
-connected agent is asked to call `save_conversation` with mode `summary` when
+The server's `instructions` (in `server/discover`, and in `initialize` for
+older clients) ask every connected agent is asked to call `save_conversation` with mode `summary` when
 it finishes a piece of work, without being asked. The entry is at most six
 short lines (what was done, why, the decision, the pull request or commit),
 carries `date` and `project`, and never names people or private details.
 `save_conversation` creates the day's daily page from the app's starter page
-when it does not exist, so an entry can be saved before TyLog opens the day.
+when it does not exist, so an entry can be saved before Anthorum opens the day.
 Optional `prs` (https links) and `transcript` (the agent's session transcript
 path) are kept as the entry's `prs` and `transcript` properties (AMS.4).
 
@@ -74,16 +133,16 @@ they end (`.claude/settings.json`, `SessionEnd`). If the transcript has no
 `save_conversation` call, it runs
 
 ```sh
-tylog session-log <vault> --repo <dir> --transcript <file.jsonl> --project-title TyLog
+anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> --project-title TyLog
 ```
 
 which saves an entry listing the commits made on `HEAD` since the session
 started (at most eight), their `Decision:` trailers and the pull request links
 the agent wrote. Lines that mention family words are left out. The hook finds
-the vault in `$TYLOG_VAULT_DIR`, `~/Nextcloud/TyLogVault`, a Nextcloud folder
+the vault in `$ANTHORUM_VAULT_DIR`, `~/Nextcloud/TyLogVault`, a Nextcloud folder
 in `~/Library/CloudStorage` or `~/Documents/TyLogVault`, and the CLI in
-`$TYLOG_BIN`, `tylog` on `PATH` or `~/.local/bin/tylog` (falling back to
-`dart run` on this checkout). `$TYLOG_PROJECT` sets the project note ID.
+`$ANTHORUM_BIN`, `anthorum` on `PATH` or `~/.local/bin/anthorum` (falling back to
+`dart run` on this checkout). `$ANTHORUM_PROJECT` sets the project note ID.
 The entry keeps the transcript path and the PR links as properties. When the
 agent did log the session, the hook adds the transcript path and any missing PR
 links to the notes its `save_conversation` calls wrote instead.
@@ -93,33 +152,33 @@ Without a vault (for example a cloud session) it does nothing.
 
 | Tool | Required argument | Result |
 | --- | --- | --- |
-| `search` | `query`: non-empty string | Case-insensitive search of note source text. Returns up to 50 matches sorted by vault-relative path; each match contains `id`, `title`, and `path`. |
-| `get_note` | `id`: non-empty string | Returns the complete source of the note with that TyLog ID. |
-| `backlinks` | `id`: non-empty string | Returns linking notes as JSON objects with `id`, `title`, and `path`. The target ID must be unique. |
-| `list_tasks` | None | Returns tasks as JSON objects, including their note paths, statuses, and dates. |
+| `search` | `query`: non-empty string; optional `cursor`, `limit` | Case-insensitive search of note source text, sorted by vault-relative path, 25 a page; each match contains `id`, `title`, and `path`. |
+| `get_note` | `id`: non-empty string; optional `cursor` | Returns the source of the note with that Anthorum ID, 8,000 characters a page. |
+| `backlinks` | `id`: non-empty string; optional `cursor`, `limit` | Returns linking notes as JSON objects with `id`, `title`, and `path`, 25 a page. The target ID must be unique. |
+| `list_tasks` | None; optional `status`, `cursor`, `limit` | Returns tasks as JSON objects (note path, status, dates; empty fields left out), 25 a page; `status` keeps only tasks with that status. |
 | `add_task` | `id`: unique note ID; `text`: non-empty single-line string | Adds a task above the generated entities block in an existing note, and records a decision. Returns the note path and new task ID. |
 | `edit_note` | `id`: unique note ID; `mode`: `append` or `replace_section`; `text`: Markdown; `heading` (for `replace_section`) | Appends text at the end of the note, or replaces the body of the section with that heading (text matched case-insensitively, up to the next heading of the same or higher level; added at the end when missing). Always above the generated entities block; the note header can't change. Records a decision. Returns `path` and `id`. |
 | `daily_append` | `date`: YYYY-MM-DD; `text`: non-empty single-line string | Appends literal text above the generated entities block in the existing canonical daily note, and records a decision. Returns the note path. |
-| `incoming_list` | None | Returns vault notes with new attention, sorted by path, with `id`, `title`, `path`, `kind`, and `date` (which may be null). |
+| `incoming_list` | None; optional `cursor`, `limit` | Returns vault notes with new attention, sorted by path, 25 a page, with `id`, `title`, `path`, `kind`, and `date` (left out when there is none). |
 | `propose_mention` | `id`: unique daily note ID; `surface`: non-empty single-line text; `type`: person, place, organization, project, or event; `line`: 1-based line number | Queues a mention present on that line in the Incoming suggestions sidecar and records a decision. Returns the note and proposal paths. |
 | `repo_map` | None; optional `repo` (`owner/name` or a GitHub URL), `area`, `budget` (200-40000 characters, default 6000) | Without `repo`, lists repositories mapped in the app (`_system/derived/repo-map@1/`). With `repo`, a plain overview: what changed since the previous pin (when there was one), areas and what each imports, the most imported files with their declarations, outside packages. With `area`, that area's files and declarations. |
 | `recall` | None; optional `query`, `repo` (`owner/name`), `budget` (500-40000 characters, default 6000) | Agent memory, read only (ADR 0009): decisions the user accepted that match every query word, with reason and each citation labelled `same` (cited source byte-identical to when it was decided), `changed` (re-check against the code), `missing` (file, declaration or note gone) or `unchecked` (no map); then how many wait for a decision, the repository's decision records (`docs/adr`, `docs/decisions`) from its map, matching notes, and the repo map overview for `repo`. `remember` is off during the pilot. |
 | `short_commands` | None | Returns the extensions' short commands (ADR 0005) as JSON objects with `name`, `help`, `writes`, optional `example`, and `extension`. Built-ins plus installed packs. To use one, write its `writes` text into a line, for example with `daily_append`. |
-| `health_report` | Optional `refresh`: boolean | Returns the latest dated report from `_system/health/` as JSON. Set `refresh` to `true` to scan the vault and generate a fresh report. |
+| `health_report` | Optional `refresh`: boolean, `cursor` | Returns the latest dated report from `_system/health/` as JSON, 8,000 characters a page. Set `refresh` to `true` to scan the vault and generate a fresh report. |
 
 ### Agent memory decisions
 
 A decision is an owned record of kind `fact` (ADR 0009): `statement`, `reason`, `cites`, `cite_shas` (content hash of each cited file), `source`, `agent`, `recorded_at`. Only the user writes and decides them; each decision is a row in `_system/decisions/facts.jsonl` with the sha256 of the exact text and citations, so an edit takes the record out of memory until it is decided again. `upsert_record` refuses `kind: fact`.
 
 ```bash
-tylog facts <vault> add "Retries stay at 3" --reason "The server rate-limits" \
+anthorum facts <vault> add "Retries stay at 3" --reason "The server rate-limits" \
   --cite berlogabob/TypstSeq:lib/sync/retry.dart#retries --cite note:<id>
-tylog facts <vault> --status all           # proposed, edited, accepted, retracted, superseded
-tylog facts <vault> accept|retract|supersede <fact-id>
-tylog recall <vault> retries --repo berlogabob/TypstSeq
+anthorum facts <vault> --status all           # proposed, edited, accepted, retracted, superseded
+anthorum facts <vault> accept|retract|supersede <fact-id>
+anthorum recall <vault> retries --repo berlogabob/TypstSeq
 ```
 
-The server's `initialize` instructions ask agents to call `recall` before working on a repository.
+The server's instructions ask agents to call `recall` before working on a repository.
 
 ### `upsert_record`
 
@@ -179,7 +238,7 @@ vault paths with absolute local paths:
 
 ```sh
 claude mcp add --transport stdio --scope user tylog -- \
-  dart run /absolute/path/to/TypstSeq/packages/tylog_core/bin/tylog.dart \
+  dart run /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart \
   mcp /absolute/path/to/vault
 ```
 
@@ -195,7 +254,7 @@ the first time Claude Code uses them.
       "command": "dart",
       "args": [
         "run",
-        "/absolute/path/to/TypstSeq/packages/tylog_core/bin/tylog.dart",
+        "/absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart",
         "mcp",
         "/absolute/path/to/vault"
       ]
@@ -218,14 +277,14 @@ mcp_servers:
     command: dart
     args:
       - run
-      - /absolute/path/to/TypstSeq/packages/tylog_core/bin/tylog.dart
+      - /absolute/path/to/TypstSeq/packages/anthorum_core/bin/anthorum.dart
       - mcp
       - /absolute/path/to/vault
 ```
 
 Hermes starts local stdio servers as subprocesses. Start a new Hermes session
 or reload its MCP connections after editing the config, then check its startup
-status for the TyLog server and its tools.
+status for the Anthorum server and its tools.
 
 ## References
 

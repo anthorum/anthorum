@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'app_mobile.dart';
 import 'diagnostics/app_log.dart';
@@ -16,6 +16,9 @@ import 'diagnostics/view_metrics_trace.dart';
 // ignore: unused_import
 import 'vault_service.dart';
 import 'open_requests.dart';
+import 'anthorum_home.dart';
+import 'cli_setup.dart';
+import 'legacy_data.dart';
 import 'rich_editor.dart' show debugEnableEditorWindow;
 import 'widgets/fold_store.dart';
 import 'widgets/picture_split.dart';
@@ -24,6 +27,12 @@ export 'app_mobile.dart';
 void main([List<String> arguments = const []]) {
   startupClock.start();
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb) {
+    adoptLegacyData();
+    prepareAnthorumHome();
+    unawaited(appSupportDirectory().then((_) => moveLegacyFiles()));
+    unawaited(installBundledCli());
+  }
   // A double-clicked .tylogshare (docs/sharing.md); opened once a vault is.
   unawaited(OpenRequests.instance.start(arguments));
   // Thousands of screenshot thumbnails: the default 100 MB / 1000-image cache
@@ -44,26 +53,28 @@ void main([List<String> arguments = const []]) {
   startViewMetricsTrace();
   // Errors before the folder resolves keep only the default reporting.
   unawaited(
-    getApplicationSupportDirectory().then(
+    appSupportDirectory().then(
       (dir) => installAppLog(File('${dir.path}/app_log.jsonl')),
       onError: (_) {},
     ),
   );
   // P12k bounded editing window: off by default until the on-device keyboard
-  // check passes; `--dart-define=TYLOG_EDITOR_WINDOW=true` turns it on.
-  debugEnableEditorWindow = const bool.fromEnvironment('TYLOG_EDITOR_WINDOW');
+  // check passes; `--dart-define=ANTHORUM_EDITOR_WINDOW=true` turns it on.
+  debugEnableEditorWindow = const bool.fromEnvironment(
+    'ANTHORUM_EDITOR_WINDOW',
+  );
   // ponytail: loaded off the startup path; a picture built before it lands
   // shows unfolded until its note is opened again.
   unawaited(
-    getApplicationSupportDirectory()
+    appSupportDirectory()
         .then((dir) => FoldStore.open(File('${dir.path}/fold_state.json')))
         .then((store) => FoldStore.instance = store, onError: (_) => null),
   );
   unawaited(
-    getApplicationSupportDirectory().then(
+    appSupportDirectory().then(
       (dir) => PictureSplitLayout.load(File('${dir.path}/picture_split.json')),
       onError: (_) {},
     ),
   );
-  runApp(const TyLogApp());
+  runApp(const AnthorumApp());
 }

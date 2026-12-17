@@ -1,18 +1,57 @@
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/app_icons.dart';
+import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/knowledge_screen.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/saved_searches.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/widgets/calendar_tab.dart';
-import 'package:tylog/widgets/journal_feed.dart';
-import 'package:tylog/widgets/task_row.dart';
-import 'package:tylog/widgets/work_surface.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/saved_searches.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/calendar_tab.dart';
+import 'package:anthorum/widgets/journal_feed.dart';
+import 'package:anthorum/widgets/task_row.dart';
+import 'package:anthorum/widgets/work_surface.dart';
+import 'package:anthorum_core/search_index.dart';
 
 void main() {
+  testWidgets('the status box is named after its task for screen readers', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    for (final (status, checked) in [('todo', false), ('done', true)]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TaskRow(
+              task: TaskRef(
+                id: 't',
+                notePath: 't.typ',
+                text: 'Essay on Bauhaus',
+                status: status,
+              ),
+              onOpenPath: (_) {},
+              onSetStatus: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(IconButton).first),
+        matchesSemantics(
+          label: 'Essay on Bauhaus',
+          hasCheckedState: true,
+          isChecked: checked,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+    }
+    handle.dispose();
+  });
+
   Future<void> openDock(WidgetTester t, String name) async {
     await t.tap(find.byKey(ValueKey('today-dock-$name')));
     await t.pumpAndSettle();
@@ -96,7 +135,10 @@ void main() {
         );
         await tester.pump();
         final rects = [
-          for (final field in ['priority', 'due', 'scheduled', 'repeat'])
+          for (final field
+              in filled
+                  ? ['priority', 'due', 'scheduled', 'repeat']
+                  : ['fields'])
             tester.getRect(find.byKey(Key('task-chip-t-$field'))),
         ];
         expect(rects.map((r) => r.top).toSet(), hasLength(1));
@@ -104,17 +146,19 @@ void main() {
           expect(rect.width, greaterThanOrEqualTo(48));
           expect(rect.height, greaterThanOrEqualTo(48));
         }
-        for (final (icon, label) in [
-          (AppIcons.calendarDate, 'Due'),
-          (AppIcons.schedule, 'Scheduled'),
-        ]) {
-          expect(tester.widget<Icon>(find.byIcon(icon)).size, 16);
-          expect(
-            find.byWidgetPredicate(
-              (w) => w is Tooltip && (w.message?.startsWith(label) ?? false),
-            ),
-            findsOneWidget,
-          );
+        if (filled) {
+          for (final (icon, label) in [
+            (AppIcons.calendarDate, 'Due'),
+            (AppIcons.schedule, 'Scheduled'),
+          ]) {
+            expect(tester.widget<Icon>(find.byIcon(icon)).size, 16);
+            expect(
+              find.byWidgetPredicate(
+                (w) => w is Tooltip && (w.message?.startsWith(label) ?? false),
+              ),
+              findsOneWidget,
+            );
+          }
         }
         if (filled) {
           expect(
@@ -124,10 +168,10 @@ void main() {
             ).colorScheme.error,
           );
         } else {
-          expect(find.byIcon(Icons.flag_outlined), findsOneWidget);
-          expect(find.byTooltip('Due'), findsOneWidget);
-          expect(find.byTooltip('Scheduled'), findsOneWidget);
-          expect(find.byTooltip('Repeat'), findsOneWidget);
+          // Unset fields show no icon, only the one "more" chip (N-012).
+          expect(find.byIcon(Icons.flag_outlined), findsNothing);
+          expect(find.byTooltip('Due'), findsNothing);
+          expect(find.byTooltip('Date, priority, repeat'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       }
@@ -168,7 +212,7 @@ void main() {
         if (field == 'status') {
           await tester.longPress(find.byTooltip('Task status'));
         } else {
-          await tester.tap(find.byKey(Key('task-chip-t-$field')));
+          await openTaskField(tester, 't', field);
         }
         await tester.pumpAndSettle();
         if (field == 'due' || field == 'scheduled') {
@@ -328,7 +372,7 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.byKey(Key('task-chip-t-$field')));
+        await openTaskField(tester, 't', field);
         await tester.pumpAndSettle();
         final popup = find
             .ancestor(
@@ -352,7 +396,7 @@ void main() {
         expect(
           rect.bottom,
           lessThanOrEqualTo(
-            tester.getTopLeft(find.byKey(Key('task-chip-t-$field'))).dy,
+            tester.getTopLeft(find.byKey(const Key('task-chip-t-fields'))).dy,
           ),
         );
         expect(
@@ -576,8 +620,10 @@ void main() {
         expect(tester.takeException(), isNull);
         return;
       }
-      await tester.ensureVisible(find.byKey(const Key('task-chip-t-priority')));
-      await tester.tap(find.byKey(const Key('task-chip-t-priority')));
+      // Unset fields show no icon (N-012); the row's menu sets them.
+      expect(find.byKey(const Key('task-chip-t-priority')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('task-chip-t-fields')));
+      await openTaskField(tester, 't', 'priority');
       await tester.pumpAndSettle();
       await tester.tap(find.text('urgent'));
       await tester.pumpAndSettle();
@@ -595,4 +641,26 @@ class _JournalStorage implements VaultStorage {
   Future<String> readText(String path) async => source;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Opens [field]'s popup: its chip when set, else through the strip's
+/// "more" chip (unset fields show no icon, persona night N-012).
+Future<void> openTaskField(WidgetTester tester, String id, String field) async {
+  final chip = find.byKey(Key('task-chip-$id-$field'));
+  if (chip.evaluate().isNotEmpty) {
+    await tester.tap(chip);
+    return;
+  }
+  await tester.tap(find.byKey(Key('task-chip-$id-fields')));
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.text(
+      const {
+        'due': 'Due date',
+        'scheduled': 'Scheduled',
+        'priority': 'Priority',
+        'repeat': 'Repeat',
+      }[field]!,
+    ),
+  );
 }

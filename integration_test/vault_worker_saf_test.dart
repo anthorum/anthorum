@@ -4,12 +4,12 @@ import 'dart:isolate';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/vault_storage.dart';
 
 /// The one Phase-1 assumption with no desktop equivalent.
 ///
 /// On Android the vault lives behind the Storage Access Framework, and every
-/// read goes over the `org.tylog.tylog/saf` `MethodChannel` into `SafBridge.kt`.
+/// read goes over the `org.anthorum.app/saf` `MethodChannel` into `SafBridge.kt`.
 /// A `MethodChannel` is bound to the isolate that created it, so the worker can
 /// only reach SafBridge via `BackgroundIsolateBinaryMessenger.ensureInitialized`
 /// — and if that did not work, the whole worker design would be desktop-only and

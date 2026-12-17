@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/entity_relationships.dart';
-import 'package:tylog/widgets/linked_references.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/entity_relationships.dart';
+import 'package:anthorum/widgets/linked_references.dart';
 
 const shot = NoteRef(
   id: 'shot-1',

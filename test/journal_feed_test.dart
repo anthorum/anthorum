@@ -2,7 +2,7 @@
 // normal boot path (`VaultRegistry.load()` -> `Vault.ensureCreated()` ->
 // `WorkspaceController.openVault()` -> background `rebuildIndex()`), because
 // `_JournalFeed` is private to lib/app_mobile.dart and can only be reached by
-// driving the full `TyLogApp()` into journal mode.
+// driving the full `AnthorumApp()` into journal mode.
 //
 // That real vault I/O is genuine dart:io work, and the default `flutter test`
 // binding (`AutomatedTestWidgetsFlutterBinding`) runs each test inside a
@@ -30,12 +30,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/widgets/journal_feed.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/journal_feed.dart';
 import 'support/read_link.dart';
 import 'support/temp_dir.dart';
 
@@ -92,14 +92,14 @@ class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform
 /// Points `getApplicationDocumentsDirectory()` at a fresh temp directory,
 /// creates a real vault there (via the app's own [Vault] API) with one
 /// `daily/...` note per entry in [dailies], and registers it as the active
-/// vault so `TyLogApp()` opens straight into it — the same mechanism
+/// vault so `AnthorumApp()` opens straight into it — the same mechanism
 /// `test/vault_registry_test.dart` uses to make path_provider work headless.
 /// A non-empty map value is appended after the day's default (heading-only)
 /// template so tests can control how tall a given day renders.
 Future<Directory> seedJournalVault(
   List<MapEntry<DateTime, String>> dailies,
 ) async {
-  final base = await Directory.systemTemp.createTemp('tylog_journal_feed_');
+  final base = await Directory.systemTemp.createTemp('anthorum_journal_feed_');
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
         _pathProviderChannel,
@@ -175,17 +175,17 @@ Future<void> pumpUntilFound(
 /// `_selectDestination` and friends), so it is retried until day cards show.
 Future<void> openJournal(WidgetTester tester) async {
   final deadline = DateTime.now().add(const Duration(seconds: 30));
-  while (find.byType(TyLogReadView).evaluate().isEmpty &&
+  while (find.byType(AnthorumReadView).evaluate().isEmpty &&
       DateTime.now().isBefore(deadline)) {
     await tester.tap(find.text('Journal').last, warnIfMissed: false);
     await tester.pumpAndSettle();
     final retryAt = DateTime.now().add(const Duration(seconds: 2));
-    while (find.byType(TyLogReadView).evaluate().isEmpty &&
+    while (find.byType(AnthorumReadView).evaluate().isEmpty &&
         DateTime.now().isBefore(retryAt)) {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
-  await pumpUntilFound(tester, find.byType(TyLogReadView));
+  await pumpUntilFound(tester, find.byType(AnthorumReadView));
 }
 
 void main() {
@@ -213,7 +213,7 @@ void main() {
       home: JournalFeed(vault: vault, index: index, onOpenPath: (_) {}),
     );
     await tester.pumpWidget(app(first));
-    await pumpUntilFound(tester, find.byType(TyLogReadView));
+    await pumpUntilFound(tester, find.byType(AnthorumReadView));
     await tester.pumpWidget(app(first));
     await tester.pump();
     expect(first.reads, 1);
@@ -280,7 +280,7 @@ void main() {
   testWidgets('journal read failure offers Retry and reloads the day', (
     tester,
   ) async {
-    final root = await Directory.systemTemp.createTemp('tylog_journal_retry_');
+    final root = await Directory.systemTemp.createTemp('anthorum_journal_retry_');
     addTearDown(() => deleteTempDir(root));
     final vault = Vault(root);
     const path = 'daily/2026-10-08.typ';
@@ -356,7 +356,7 @@ void main() {
   testWidgets('journal lists only real pages; a day\'s events stay collapsed', (
     tester,
   ) async {
-    final root = await Directory.systemTemp.createTemp('tylog_journal_events_');
+    final root = await Directory.systemTemp.createTemp('anthorum_journal_events_');
     addTearDown(() => deleteTempDir(root));
     final vault = Vault(root);
     final now = DateTime.now();
@@ -425,7 +425,7 @@ void main() {
   testWidgets('journal atom tap wins while its background still opens', (
     tester,
   ) async {
-    final base = await Directory.systemTemp.createTemp('tylog_journal_card_');
+    final base = await Directory.systemTemp.createTemp('anthorum_journal_card_');
     addTearDown(() => deleteTempDir(base));
     final vault = Vault(Directory('${base.path}/vault'));
     final day = DateTime(2026, 8, 4);
@@ -533,7 +533,7 @@ void main() {
   });
 
   testWidgets('journal table tap opens the day page', (tester) async {
-    final base = await Directory.systemTemp.createTemp('tylog_journal_card_');
+    final base = await Directory.systemTemp.createTemp('anthorum_journal_card_');
     addTearDown(() => deleteTempDir(base));
     final vault = Vault(Directory('${base.path}/vault'));
     final day = DateTime(2026, 8, 4);
@@ -584,11 +584,11 @@ void main() {
     ]);
     addTearDown(() => teardownJournalVault(base));
 
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await openJournal(tester);
 
-    expect(find.byType(TyLogReadView), findsOneWidget);
+    expect(find.byType(AnthorumReadView), findsOneWidget);
     expect(find.text(humanDate(days[0])), findsOneWidget);
     expect(find.text(humanDate(days[4])), findsNothing);
     // The loader sentinel row exists below the fold but is deliberately NOT
@@ -600,7 +600,7 @@ void main() {
   // NOTE deliberately absent: a per-trigger "+1 day per scroll" widget test.
   // Under LiveTestWidgetsFlutterBinding the lazy list disposes far rows and
   // relayouts shift the clamped position between pumps, so counting built
-  // TyLogReadViews per trigger is non-deterministic (verified empirically:
+  // AnthorumReadViews per trigger is non-deterministic (verified empirically:
   // the window state itself grows exactly once per near-bottom trigger —
   // the extent latch in _JournalFeedState._onScroll — but the built-widget
   // count at assert time depends on viewport geometry). The load-everything
@@ -620,14 +620,14 @@ void main() {
       ]);
       addTearDown(() => teardownJournalVault(base));
 
-      await tester.pumpWidget(const TyLogApp());
+      await tester.pumpWidget(const AnthorumApp());
       await tester.pumpAndSettle();
       await openJournal(tester);
       expect(find.text('Start writing…'), findsOneWidget);
       // The bootstrap growth needs a second day card; give it the same wait.
       final second = DateTime.now().add(const Duration(seconds: 10));
       int renderedDays() =>
-          find.byType(TyLogReadView).evaluate().length +
+          find.byType(AnthorumReadView).evaluate().length +
           find.text('Start writing…').evaluate().length;
       while (renderedDays() < 2 && DateTime.now().isBefore(second)) {
         await tester.pump(const Duration(milliseconds: 100));

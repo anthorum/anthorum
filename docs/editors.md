@@ -1,6 +1,6 @@
-# TyLog in your editor (`tylog lsp`)
+# Anthorum in your editor (`anthorum lsp`)
 
-`tylog lsp` is a language server for TyLog vaults. It knows the notes around
+`anthorum lsp` is a language server for Anthorum vaults. It knows the notes around
 the file you edit, which a Typst language server cannot:
 
 | Feature | What you get |
@@ -9,7 +9,7 @@ the file you edit, which a Typst language server cannot:
 | References | On a link: every note that links to the same target. Anywhere else: the backlinks of the current note |
 | Hover | Title, kind, backlink count and the first lines of the linked note |
 | Diagnostics | Dead links (warning) and links that match more than one note (information), as you type; saving a new note clears them |
-| Quick fixes | On a dead link, the vault's self-healing fixes (the same as `tylog heal` and the app's Fix): fix the letter case, link to the renamed note, create the missing note, and more |
+| Quick fixes | On a dead link, the vault's self-healing fixes (the same as `anthorum heal` and the app's Fix): fix the letter case, link to the renamed note, create the missing note, and more |
 | Completion | Inside `ref-note("` the note ids; after `[[` a full `#tylog.ref-note("id")[Title]` link |
 | Outline | Headings as a nested outline (code samples skipped) |
 | Workspace symbols | Find a note by title, id or alias |
@@ -17,9 +17,9 @@ the file you edit, which a Typst language server cannot:
 
 It reads source only (no Typst compile), so it starts at once on large vaults.
 The vault root is the nearest folder above the workspace with
-`.tylog/settings.json` or `_system/tylog.typ`.
+`.anthorum/settings.json` (`.tylog/settings.json` in a vault no new version has opened yet) or `_system/tylog.typ`.
 
-With TyLog's own Typst engine, `tylog-engine`, installed beside `tylog`,
+With Anthorum's own Typst engine, `anthorum-engine`, installed beside `tylog`,
 the same server also does the Typst language:
 
 | Feature | What you get |
@@ -31,14 +31,14 @@ the same server also does the Typst language:
 
 The engine is a small Rust program on the official Typst crates (Typst
 0.15); it reads packages from the local cache and downloads `@preview`
-ones on first use. `tylog lsp` finds it through `TYLOG_ENGINE`, then next to
-the `tylog` executable, then on the `PATH`; without it the vault features
+ones on first use. `anthorum lsp` finds it through `ANTHORUM_ENGINE`, then next to
+the `anthorum` executable, then on the `PATH`; without it the vault features
 still work. The CLI downloads (macOS arm64, Linux x64, Windows x64) ship
-it next to `tylog`; keep the two files together. To build it yourself:
+it next to `anthorum`; keep the two files together. To build it yourself:
 
 ```sh
-cargo build --release --manifest-path packages/tylog_engine/Cargo.toml
-cp packages/tylog_engine/target/release/tylog-engine "$(dirname "$(command -v tylog)")/"
+cargo build --release --manifest-path packages/anthorum_engine/Cargo.toml
+cp packages/anthorum_engine/target/release/anthorum-engine "$(dirname "$(command -v anthorum)")/"
 ```
 
 Why we build our own and what comes next:
@@ -49,48 +49,64 @@ check that `tylog` is on your `PATH`.
 
 ## Live preview
 
-`tylog preview notes/today.typ` opens the file in your browser and redraws it
+`anthorum preview notes/today.typ` opens the file in your browser and redraws it
 when a file in the project changes; a broken edit keeps the last good pages
 and shows the error on top. Click a word on a page and the terminal prints
 its place in the source (`path:line:column`). `--port N` picks the port,
 `--no-open` only prints the address.
 
-From the editor, run the `tylog.preview` command: the preview follows what
+From the editor, run the `anthorum.preview` command: the preview follows what
 you type (no save needed) and a click on a page moves the editor's cursor to
 that place in the source.
 
 - Helix: `:lsp-workspace-command tylog.preview`
-- Neovim: `:lua vim.lsp.buf.execute_command({ command = 'tylog.preview', arguments = { vim.uri_from_bufnr(0) } })`
-- Emacs (lsp-mode): `M-x lsp-execute-command` and pick `tylog.preview`
+- Neovim: `:lua vim.lsp.buf.execute_command({ command = 'anthorum.preview', arguments = { vim.uri_from_bufnr(0) } })`
+- Emacs (lsp-mode): `M-x lsp-execute-command` and pick `anthorum.preview`
 
-Both need `tylog-engine`.
+Both need `anthorum-engine`.
 
 ## Commands
 
-Run them the same way as `tylog.preview` (Helix `:lsp-workspace-command`,
+Run them the same way as `anthorum.preview` (Helix `:lsp-workspace-command`,
 Neovim `vim.lsp.buf.execute_command`, Emacs `lsp-execute-command`). They have
 the same names as the app's short commands.
 
 | Command | Arguments | What it does |
 |---|---|---|
-| `tylog.today` | none | Opens today's daily page (`daily/YYYY/MM/YYYY-MM-DD.typ`), starting it when it is new. |
-| `tylog.newNote` | title (optional) | Starts a note in `notes/` with a new id and opens it. |
-| `tylog.heal` | file URI (optional) | Applies every sure fix for the file's dead links at once; the editor makes the change, so you can undo it. |
-| `tylog.export` | file URI (optional) | Writes the PDF next to the file (needs `tylog-engine`). |
-| `tylog.preview` | file URI (optional) | Live preview in the browser (above). |
+| `anthorum.today` | none | Opens today's daily page (`daily/YYYY/MM/YYYY-MM-DD.typ`), starting it when it is new. |
+| `anthorum.newNote` | title (optional) | Starts a note in `notes/` with a new id and opens it. |
+| `anthorum.heal` | file URI (optional) | Applies every sure fix for the file's dead links at once; the editor makes the change, so you can undo it. |
+| `anthorum.export` | file URI (optional) | Writes the PDF next to the file (needs `anthorum-engine`). |
+| `anthorum.preview` | file URI (optional) | Live preview in the browser (above). |
 
 Without a file argument a command uses the file you opened last. An existing
 page is never overwritten.
 
+## Packages offline
+
+`#import "@preview/name:version"` (or `@local/...`) is found, in order:
+
+1. in the vault's `_system/packages/<name>/<version>/`, the folder the app
+   already vendors packages into (the namespace is ignored, as in the app);
+2. in `anthorum-engine --package-path <dir>` folders (`<namespace>/<name>/<version>`
+   inside, the layout of Typst's own package folders);
+3. in Typst's data and cache package folders;
+4. downloaded from Typst Universe into the cache, unless offline.
+
+`anthorum lsp --offline` and `anthorum preview <file> --offline` (engine flag
+`--offline`) never download: a missing package is reported as an error that
+says so. Put a package in `_system/packages` to have it on every device the
+vault syncs to, with no network.
+
 ## Weak machines and fonts
 
-- `tylog lsp --syntax-only` does not start the engine: no compiles, a few MB
+- `anthorum lsp --syntax-only` does not start the engine: no compiles, a few MB
   of memory instead of hundreds, for old laptops or work on battery. Vault
   features (links, backlinks, quick fixes, outline) stay; Typst errors,
   completion and preview go.
 - The engine uses fonts from `--font-path` folders first, then the vault's
   `_system/fonts`, then Typst's embedded fonts, then the system's.
-  `tylog-engine --no-system-fonts` leaves the system's out, so output is the
+  `anthorum-engine --no-system-fonts` leaves the system's out, so output is the
   same on every machine (the engine's own tests run that way).
 
 ## Helix
@@ -99,12 +115,12 @@ page is never overwritten.
 
 ```toml
 [language-server.tylog]
-command = "tylog"
+command = "anthorum"
 args = ["lsp"]
 
 [[language]]
 name = "typst"
-language-servers = ["tylog"]  # add another Typst server here if you use one
+language-servers = ["anthorum"]  # add another Typst server here if you use one
 ```
 
 ## Neovim (0.11 or newer)
@@ -113,7 +129,7 @@ language-servers = ["tylog"]  # add another Typst server here if you use one
 vim.lsp.config('tylog', {
   cmd = { 'tylog', 'lsp' },
   filetypes = { 'typst' },
-  root_markers = { '.tylog', '_system' },
+  root_markers = { '.anthorum', '.tylog', '_system' },
 })
 vim.lsp.enable('tylog')
 ```
@@ -123,7 +139,7 @@ vim.lsp.enable('tylog')
 ```elisp
 (with-eval-after-load 'lsp-mode
   (lsp-register-client
-   (make-lsp-client :new-connection (lsp-stdio-connection '("tylog" "lsp"))
+   (make-lsp-client :new-connection (lsp-stdio-connection '("anthorum" "lsp"))
                     :activation-fn (lsp-activate-on "typst")
                     :add-on? t
                     :server-id 'tylog)))

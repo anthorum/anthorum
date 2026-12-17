@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/proposed_entities.dart';
+import 'package:anthorum/widgets/proposed_entities.dart';
 
 void main() {
   group('proposalPlainLine', () {

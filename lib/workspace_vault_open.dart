@@ -124,7 +124,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       if (_disposed || generation != _vaultGeneration) return;
       final loadedFiles = <String, Uint8List>{};
       for (final asset
-          in (await TylogAssets.load()).managedVaultFiles.entries) {
+          in (await AnthorumAssets.load()).managedVaultFiles.entries) {
         if (_disposed || generation != _vaultGeneration) return;
         final bytes = await opened.storage.readBytes(asset.key);
         loadedFiles[asset.key] = bytes;

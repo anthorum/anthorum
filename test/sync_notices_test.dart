@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/sync_notices.dart';
-import 'package:tylog/widgets/background_sync_notice.dart';
-import 'package:tylog/widgets/constants.dart';
+import 'package:anthorum/sync_notices.dart';
+import 'package:anthorum/widgets/background_sync_notice.dart';
+import 'package:anthorum/widgets/constants.dart';
 
 import 'design/support/frame_digest.dart';
 import 'design/support/screen_compare.dart';
@@ -94,7 +94,7 @@ void main() {
       late BuildContext page;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Builder(
             builder: (context) {
               page = context;

@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/task_fields.dart';
-import 'package:tylog_core/scanner.dart';
+import 'package:anthorum/widgets/task_fields.dart';
+import 'package:anthorum_core/scanner.dart';
 
 void main() {
   const source = '''

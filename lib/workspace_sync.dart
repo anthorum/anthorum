@@ -102,7 +102,7 @@ extension _WorkspaceSync on WorkspaceController {
   }
 
   Future<
-    ({TyLogDatabase? database, RevisionPublisher? publisher, List<String> ids})?
+    ({AnthorumDatabase? database, RevisionPublisher? publisher, List<String> ids})?
   >
   _materializeRevisions(Vault opened, int generation) async {
     final activeEntry = entry;
@@ -127,7 +127,7 @@ extension _WorkspaceSync on WorkspaceController {
   Future<Set<String>?> _ingestRevisions(
     Vault opened,
     int generation,
-    TyLogDatabase? revisionDatabase,
+    AnthorumDatabase? revisionDatabase,
   ) async {
     final revisionConflicts = <String>{};
     if (revisionDatabase != null) {
@@ -775,7 +775,7 @@ extension _WorkspaceSync on WorkspaceController {
       syncError =
           conflict.peerId != null || (!cloudReady && peerConfigFor != null)
           ? 'The other device is not reachable, so this conflict cannot be '
-                'resolved yet. Open TyLog on it and try again.'
+                'resolved yet. Open Anthorum on it and try again.'
           : 'Nextcloud is not connected, so conflicts cannot be resolved.';
       status = 'Needs attention';
       notifyListeners();

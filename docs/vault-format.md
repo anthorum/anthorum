@@ -1,4 +1,4 @@
-# TyLog vault format
+# Anthorum vault format
 
 **Contract version: 1**
 
@@ -6,14 +6,14 @@
 
 **Last reviewed: 2026-11-05**
 
-This document defines the portable, on-disk contract for a TyLog vault. It is
+This document defines the portable, on-disk contract for an Anthorum vault. It is
 the reference for external article producers, bots, importers, and other
 programs that read or write vault files. The app implementation remains the
 compatibility authority; this document does not promise that every app build
 supports every optional field described here.
 
 Contract version 1 describes the current format. It is not the vault marker
-version stored in `.tylog/settings.json`, nor the private cache/index schema
+version stored in `.anthorum/settings.json`, nor the private cache/index schema
 version. A producer should preserve fields it does not understand and must not
 infer that an absent optional field means an empty value.
 
@@ -22,7 +22,7 @@ infer that an absent optional field means an empty value.
 - Keep all paths relative to the vault root, use `/` separators, and reject
   absolute paths, `..` traversal, and paths that escape the vault.
 - A `.typ` note is valid Typst source. Write complete valid source and compile
-  it with the TyLog package before publishing it.
+  it with the `tylog` package before publishing it.
 - Preserve unknown named properties and unknown JSON keys when modifying a
   file. Prefer changing only the intended header property or task call.
 - Treat `_index/` and most `_system/` data as derived or app-owned. Do not edit
@@ -34,7 +34,11 @@ infer that an absent optional field means an empty value.
 
 ## Vault paths
 
-The root contains `.tylog/settings.json`, the marker that identifies a TyLog
+Before the rename this folder was `.tylog/`; the app and the CLI rename it to
+`.anthorum/` once per device when they open the vault (files already in
+`.anthorum/` win), and still skip `.tylog/` wherever they skip `.anthorum/`.
+
+The root contains `.anthorum/settings.json`, the marker that identifies an Anthorum
 vault. Its `version` is an app compatibility gate, not this document's
 contract version. Do not create or change this marker to advertise a format
 revision.
@@ -52,13 +56,13 @@ Common user data paths:
 
 Paths and filenames are not identities. A note's `id` is its stable identity;
 renaming or moving a note should preserve that id and update references as
-needed. The app may also keep dot-prefixed local state such as `.tylog/undo/`
-and `.tylog/revision_prune.stamp`; those are not portable note data.
+needed. The app may also keep dot-prefixed local state such as `.anthorum/undo/`
+and `.anthorum/revision_prune.stamp`; those are not portable note data.
 
 ## Note source and header
 
 Notes are UTF-8 Typst `.typ` files. The managed header is a Typst show rule
-using `tylog.note` from the TyLog package. `id` and `title` are recommended;
+using `tylog.note` from the `tylog` package. `id` and `title` are recommended;
 the app can parse legacy/headerless files, but external producers should emit
 the managed form.
 
@@ -163,7 +167,7 @@ Highlights, comments, tags and entity links made on any note, chapter or shared 
 #metadata("{\"schema\":1,\"id\":\"a-20261215-k3x9q2\",\"target\":\"chapter-01\",\"kind\":\"comment\",\"quote\":\"…\",\"prefix\":\"…\",\"suffix\":\"…\",\"comment\":\"…\"}") <tylog-annotation>
 ```
 
-followed by a readable line (the quote, the tag or link, the comment). JSON fields: `id`, `target` (note or project-file id), `kind` (`highlight`, `comment`, `tag`, `entity`), `quote`, `prefix`/`suffix` (up to 32 characters, used to find the span again; the best-matching occurrence wins, a tie is left unanchored), optional `comment`, `color`, `tag`, `entity` (note id), `author`, `created`, `resolved`. Code: `packages/tylog_core/lib/src/annotations.dart`. Reviews installed from a review package live under `notes/reviews/from-<reviewer>-<share>/` (see docs/sharing.md, Review back).
+followed by a readable line (the quote, the tag or link, the comment). JSON fields: `id`, `target` (note or project-file id), `kind` (`highlight`, `comment`, `tag`, `entity`), `quote`, `prefix`/`suffix` (up to 32 characters, used to find the span again; the best-matching occurrence wins, a tie is left unanchored), optional `comment`, `color`, `tag`, `entity` (note id), `author`, `created`, `resolved`. Code: `packages/anthorum_core/lib/src/annotations.dart`. Reviews installed from a review package live under `notes/reviews/from-<reviewer>-<share>/` (see docs/sharing.md, Review back).
 
 ### Generated Related block
 
@@ -235,7 +239,7 @@ sidecars. It is not a general-purpose place for producer-owned records.
 
 | Path | Role / ownership |
 | --- | --- |
-| `_system/tylog.typ` | TyLog Typst package/helper used when compiling notes. |
+| `_system/tylog.typ` | Anthorum Typst package/helper used when compiling notes. |
 | `_system/theme.typ`, `_system/export.typ` | Optional presentation and export helpers. |
 | `_system/bibliography.yml`, `_system/zotero.bib` | Citation data when present. |
 | `_system/settings/ai.json` | Shared AI task settings; must not contain secrets. |
@@ -254,12 +258,12 @@ There may be additional app- or feature-specific files under `_system/`.
 Unknown files must be preserved. Do not copy a cache or private settings file
 from another vault as if it were canonical content.
 
-## `.tylog/vault.lock`
+## `.anthorum/vault.lock`
 
 A device-local lock that lets one process at a time run a sync and reindex pass
 on a vault. It is JSON with `owner`, `millis` (when it was taken) and
 `expiresAt` (when the holder says it will be done). The app takes it as `ui`,
-`ui-resolve` or `service` (the background sync worker). It lives in `.tylog/`,
+`ui-resolve` or `service` (the background sync worker). It lives in `.anthorum/`,
 which never syncs.
 
 There is no heartbeat. A lock whose `expiresAt` has passed is treated as free
@@ -298,10 +302,10 @@ notes, Import vault, Modules, Semantic search (plus a Latest health report tile
 when a report exists). Some of them can rewrite many notes in one pass.
 
 Migrate entity types and Clean up imported notes show how many notes will
-change, then copy each of those notes to `.tylog/undo/<stamp>/` first; if the
+change, then copy each of those notes to `.anthorum/undo/<stamp>/` first; if the
 copy fails, nothing is rewritten. Migrate namespace titles also copies the
 affected notes before applying. The app has no one-tap undo: restoring means
-copying files back from `.tylog/undo/` by hand (see
+copying files back from `.anthorum/undo/` by hand (see
 [USER_MANUAL.md](../USER_MANUAL.md#backup-and-troubleshooting)). Back up the
 whole vault before running any of them, especially Relink vault and Import
 vault.
@@ -401,7 +405,7 @@ folder), optional `description`, `style`, `bibliography`. New document copies
 the folder (without `template.json`) to `projects/<slug>/` and adds a
 Document entry. An extension pack ships its templates the same way, as
 `templates/<pack id>/`, installed and removed with the pack. Code:
-`packages/tylog_core/lib/src/document_templates.dart`.
+`packages/anthorum_core/lib/src/document_templates.dart`.
 
 A Final build checks citations: every `@key` or `#cite(<key>)` in the
 project's `.typ` files (labels the files define, comments and raw text left
@@ -413,18 +417,18 @@ file's `#include` lines in order, then `.typ` files under a `chapters` folder
 it does not include; words leave out code lines, comments, raw blocks, labels
 and references (`typstWordCount`); the Inbox is every line of a daily page
 with `#tylog.tag("<slug of the name>")` or `#tylog.tag("<root folder>")`.
-Code: `packages/tylog_core/lib/src/document_status.dart`.
+Code: `packages/anthorum_core/lib/src/document_status.dart`.
 
-Inside a root, a `.typ` file with a TyLog header is a normal note (paper pages
+Inside a root, a `.typ` file with an Anthorum header is a normal note (paper pages
 are). A `.typ` file without a header is a project file: indexed with an id from
 its relative path, title from its first `= heading` or the file stem, kind
 `chapter` under `chapters/`, otherwise `typst-file`; it raises no header
-problems and TyLog never writes TyLog headers or `tylog.*` calls into it.
+problems and Anthorum never writes Anthorum headers or `tylog.*` calls into it.
 
 The app builds the main file with `--input final=true` for Final; output goes
 to `outputs/thesis/thesis-draft.pdf` / `thesis-final.pdf`. `#draft[...]`
 comes from the project's own template (`#let draft(body) = ...`), not from
-TyLog.
+Anthorum.
 
 Sync skips any path segment `.git`, `.rag` or `build` vault-wide.
 
@@ -449,7 +453,7 @@ the individual source notes.
 | Decision JSONL | Yes, append-only | Append one valid row per decision. |
 | Enrichment sidecars and health reports | Derived snapshots | Read as hints/evidence; preserve unknown data; do not use as note authority. |
 | `_index/` caches | No | Ignore or rebuild; never author them. |
-| `.tylog/` local operational state | Usually device-local | Leave untouched unless implementing the owning app feature. |
+| `.anthorum/` local operational state | Usually device-local | Leave untouched unless implementing the owning app feature. |
 
 The article pipeline and bots should pin to this document's contract version
 and preserve unknown fields. They should write only files they own, validate
@@ -458,6 +462,6 @@ a side effect of creating an article.
 
 ## Bot vault handoff
 
-A bot vault is a separate directory mounted by TyLog, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). TyLog mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a). Workers that write owned records into the main vault and read decisions from `_system/outbox/<owner>/` follow [modules/WORKERS.md](modules/WORKERS.md).
+A bot vault is a separate directory mounted by Anthorum, with `bot-vault.json` containing integer `schema: 1`. Its producer-owned Typst notes use the managed note format above. The Amadora schema-1 producer convention, including stable item and source IDs, advisory outbox JSONL records, ownership, and current interoperability limits, is specified in [bot vault contract v1](plans/2026-11-05-bot-vaults/contract-v1.md). Anthorum mounts and displays these notes read-only, never edits them, and appends advisory accept, reject or dismiss decisions to the bot outbox (P6a). Workers that write owned records into the main vault and read decisions from `_system/outbox/<owner>/` follow [modules/WORKERS.md](modules/WORKERS.md).
 
 Records written over MCP live in `notes/records/<kind>/` and carry an `owner` property. Only that owner may change them.

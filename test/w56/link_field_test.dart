@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog/widgets/ds/ds.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
 
 const _orgs = TableColumn(
   'organization',
@@ -14,7 +14,7 @@ const _multi = TableColumn('tags', ColumnType.multiSelect, label: 'Tags');
 const _value = '[[o1|Acme]], [[o2|Beta, Inc.]]';
 
 Widget _app(Widget body) => MaterialApp(
-  theme: tyLogTheme(Brightness.light),
+  theme: anthorumTheme(Brightness.light),
   home: Scaffold(body: body),
 );
 

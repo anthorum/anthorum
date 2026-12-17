@@ -11,10 +11,11 @@ import 'saved_searches.dart';
 import 'retrieval/cosine_search.dart';
 import 'retrieval/hybrid_search.dart';
 import 'scanner.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum_core/search_index.dart';
 import 'widgets/constants.dart';
 import 'widgets/ds/app_search_field.dart';
 import 'widgets/ds/app_tile.dart';
+import 'widgets/ds/edge_fade.dart';
 import 'widgets/ds/library_toolbar.dart';
 import 'widgets/ds/page_header.dart';
 import 'widgets/property_select_chip.dart';
@@ -58,6 +59,7 @@ class KnowledgeScreen extends StatefulWidget {
     this.onNavigate,
     this.recentPaths = const [],
     this.initialKind,
+    this.readSource,
   });
 
   final ValueChanged<int>? onNavigate;
@@ -75,6 +77,9 @@ class KnowledgeScreen extends StatefulWidget {
   final KnowledgeView initialView;
   final String initialQuery;
   final VaultIndex index;
+
+  /// Reads a note's source, so a text match can show the line it found.
+  final Future<String> Function(String path)? readSource;
 
   /// Runs a full-text query. A callback rather than a [PkmsSearchIndex] because
   /// the index itself lives in the worker isolate — shipping it to the UI cost
@@ -500,7 +505,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
         actions: [
           if (widget.onCaptureTimestamp != null)
             IconButton(
-              tooltip: 'Timestamped capture',
+              tooltip: 'Add a line with the time',
               icon: const Icon(Icons.more_time),
               onPressed: widget.onCaptureTimestamp,
             ),
@@ -607,17 +612,19 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
 
   /// The Library tab row, one choice at a time, in place of a chip row that
   /// repeated the tabs (design critique 2026-12-15).
-  Widget _kindTabBar() => TabBar(
-    key: const Key('search-kind-tabs'),
-    controller: _kindTabs,
-    isScrollable: true,
-    tabAlignment: TabAlignment.start,
-    onTap: (i) => setState(() => _kind = i == 0 ? null : _kinds[i - 1]),
-    tabs: [
-      const Tab(key: ValueKey('search-kind-All'), text: 'All'),
-      for (final kind in _kinds)
-        Tab(key: ValueKey('search-kind-$kind'), text: kind),
-    ],
+  Widget _kindTabBar() => EdgeFade(
+    child: TabBar(
+      key: const Key('search-kind-tabs'),
+      controller: _kindTabs,
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
+      onTap: (i) => setState(() => _kind = i == 0 ? null : _kinds[i - 1]),
+      tabs: [
+        const Tab(key: ValueKey('search-kind-All'), text: 'All'),
+        for (final kind in _kinds)
+          Tab(key: ValueKey('search-kind-$kind'), text: kind),
+      ],
+    ),
   );
   (List<PkmsSearchResult>, String?)? _shownFor;
   List<PkmsSearchResult> _shownResults = const [];
@@ -650,6 +657,24 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
       for (final r in _results)
         if (_ofKind(r, kind)) r,
     ];
+  }
+
+  /// With a tab chosen and nothing in it: where the other hits are, as
+  /// "1 in Articles · 2 in Tasks"; null when the whole search is empty.
+  String? _matchesElsewhere() {
+    final kind = _kind;
+    if (kind == null || _results.isEmpty) return null;
+    final parts = <String>[];
+    var placed = 0;
+    for (final other in _kinds) {
+      if (other == kind) continue;
+      final n = _results.where((r) => _ofKind(r, other)).length;
+      placed += n;
+      if (n > 0) parts.add('$n in $other');
+    }
+    final rest = _results.length - placed;
+    if (rest > 0) parts.add('$rest more in All');
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   Widget _search() {
@@ -755,16 +780,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                           _runSearch(immediate: true);
                         },
                       ),
-                    if (widget.onSaveSearch != null &&
-                        !_presetBusy &&
-                        (query.isNotEmpty ||
-                            selectedTag != null ||
-                            selectedStatus != null))
-                      ActionChip(
-                        avatar: const Icon(Icons.add),
-                        label: const Text('Save'),
-                        onPressed: _saveCurrentSearch,
-                      ),
                     for (final tag in tagSuggestions)
                       LibraryFilterChip(
                         label: '#$tag',
@@ -807,10 +822,16 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                         ),
                       ),
                   ];
-                  // One tight row under the field: active tag, Save, tag
-                  // suggestions and saved searches scroll, the List/Tree
-                  // toggle pinned at its end. With nothing to show there the
-                  // toggle joins the field row: never a row of its own.
+                  final canSave =
+                      widget.onSaveSearch != null &&
+                      !_presetBusy &&
+                      (query.isNotEmpty ||
+                          selectedTag != null ||
+                          selectedStatus != null);
+                  // One toolbar: Save and the List/Tree toggle sit on the
+                  // field's row; the row under it holds only filters (active
+                  // tag, tag suggestions, saved searches), never a control
+                  // (persona night N-014).
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -827,10 +848,15 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                               },
                             ),
                           ),
-                          if (controls.isEmpty) ...[
-                            const SizedBox(width: kSpace8),
-                            toggle,
-                          ],
+                          if (canSave)
+                            IconButton(
+                              key: const Key('search-save'),
+                              tooltip: 'Save search',
+                              icon: const Icon(Icons.bookmark_add_outlined),
+                              onPressed: _saveCurrentSearch,
+                            ),
+                          const SizedBox(width: kSpace8),
+                          toggle,
                         ],
                       ),
                       if (controls.isNotEmpty) ...[
@@ -838,7 +864,6 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                         FilterChipRow(
                           rowKey: const Key('search-controls'),
                           chips: controls,
-                          trailing: toggle,
                         ),
                       ],
                     ],
@@ -925,6 +950,27 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
               title: Text('Searching…'),
             );
           }
+          final elsewhere = _isSearchReady ? _matchesElsewhere() : null;
+          if (elsewhere != null) {
+            // The tab Search opened on is a filter, not the scope: say where
+            // the hits are and show them all (J-004).
+            return ListTile(
+              key: const ValueKey('search-elsewhere'),
+              leading: const Icon(Icons.search_off),
+              title: Text('No matches in $_kind'),
+              subtitle: Text(elsewhere),
+              trailing: Text(
+                'Show all',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              onTap: () => setState(() {
+                _kind = null;
+                _kindTabs.index = 0;
+              }),
+            );
+          }
           return ListTile(
             leading: Icon(
               _isSearchReady ? Icons.search_off : Icons.hourglass_top,
@@ -969,12 +1015,12 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
             },
           );
         }
-        return _flatRow(
+        Widget row(String subtitle) => _flatRow(
           divider: i > 1,
           AppTile(
             flat: true,
             icon: iconForKind(result.kind),
-            title: result.title,
+            title: _resultTitle(result),
             subtitle: collisionDetail.isEmpty
                 ? subtitle
                 : '$subtitle · $collisionDetail',
@@ -987,8 +1033,43 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                   },
           ),
         );
+        final read = widget.readSource;
+        if (read == null ||
+            result.matchedIn != SearchMatch.text ||
+            result.kind == 'file') {
+          return row(subtitle);
+        }
+        // the line that matched, instead of "text, 1 hit" (persona night N-013)
+        final future = _matchLines.putIfAbsent(
+          '${result.path}\u0000$query',
+          () => read(result.path)
+              .then((source) => matchingLine(source, query))
+              .catchError((_) => null),
+        );
+        return FutureBuilder<String?>(
+          future: future,
+          builder: (context, snap) {
+            final line = snap.data;
+            return row(
+              line == null
+                  ? subtitle
+                  : '${labelForKind(result.kind)} · “$line”',
+            );
+          },
+        );
       },
     );
+  }
+
+  final _matchLines = <String, Future<String?>>{};
+
+  /// A daily page's title is its ISO date; show it the way Journal does.
+  String _resultTitle(PkmsSearchResult result) {
+    if (result.kind == 'daily') {
+      final day = DateTime.tryParse(result.title.trim());
+      if (day != null) return humanDate(day);
+    }
+    return result.title;
   }
 
   // Hairline between result rows (no divider above the first one).

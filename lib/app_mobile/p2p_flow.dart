@@ -419,7 +419,7 @@ extension _P2pFlow on _HomeScreenState {
   }
 
   /// Android, once per install: when any vault syncs (Nextcloud or another
-  /// device) and battery saving may stop TyLog, ask to let it run.
+  /// device) and battery saving may stop Anthorum, ask to let it run.
   Future<void> _askKeepSyncingOnce() async {
     final registry = vaultRegistry;
     if (registry == null || registry.keepSyncingAsked) return;

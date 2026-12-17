@@ -2,8 +2,8 @@ import 'dart:collection';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog/widgets/entity_timeline.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum/widgets/entity_timeline.dart';
 
 void main() {
   testWidgets('uses the supplied resolver and refreshes when it changes', (

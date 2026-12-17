@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_flutter/typst_flutter.dart' show PairedPeer;
-import 'package:tylog/p2p/p2p_node.dart';
-import 'package:tylog/p2p/vault_dav_server.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/p2p/p2p_node.dart';
+import 'package:anthorum/p2p/vault_dav_server.dart';
+import 'package:anthorum_core/storage.dart';
 
 /// One vault behind the node, with its own pair secret.
 class _Host implements P2pVaultHost {

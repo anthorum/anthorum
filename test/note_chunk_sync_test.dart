@@ -1,14 +1,14 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/retrieval/note_chunk_sync.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/retrieval/note_chunk_sync.dart';
 
 void main() {
   test(
     'sync is incremental, replaces edits, deletes notes, and keeps PDFs',
     () async {
-      final db = TyLogDatabase(NativeDatabase.memory());
+      final db = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       await db
           .into(db.sources)

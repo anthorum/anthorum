@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>org.anthorum.lab</string>
+  <key>ProgramArguments</key>
+  <array>
+    <!-- W36.25 / SC.7: export then bridge every 30 min. Rendered and loaded by tool/install_lab.sh,
+         which runs copies in ~/.tylog/lab in apply mode (switched on 2026-12-12 at Andre's yes). -->
+    <string>@REPO@/tool/lab_sync.sh</string>
+  </array>
+  <key>StartInterval</key><integer>1800</integer>
+  <key>LowPriorityIO</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>@HOME@/Library/Logs/Anthorum/lab.log</string>
+  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/Anthorum/lab.log</string>
+</dict>
+</plist>

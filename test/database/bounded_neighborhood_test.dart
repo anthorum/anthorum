@@ -1,13 +1,13 @@
 import 'package:drift/native.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 void main() {
   test(
     'bounded neighborhood terminates on cycles and returns stable depths',
     () async {
-      final db = TyLogDatabase(NativeDatabase.memory());
+      final db = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       for (final id in ['a', 'b', 'c']) {
         await db
@@ -58,7 +58,7 @@ void main() {
   test(
     'caps high fanout deterministically and rejects missing seeds',
     () async {
-      final db = TyLogDatabase(NativeDatabase.memory());
+      final db = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       for (final id in [
         'root',
@@ -100,7 +100,7 @@ void main() {
   );
 
   test('validates traversal bounds', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     expect(
       () => db.boundedNeighborhood('x', maxDepth: 11),
@@ -117,7 +117,7 @@ void main() {
   });
 
   test('graph edge lookup keeps both endpoint indexes available', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final plan = await db
         .customSelect(

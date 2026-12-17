@@ -5,11 +5,11 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/github/github_client.dart';
-import 'package:tylog/widgets/entity_board.dart';
-import 'package:tylog/widgets/unified_board.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum/widgets/entity_board.dart';
+import 'package:anthorum/widgets/unified_board.dart';
 import 'support/temp_dir.dart';
 
 void main() {

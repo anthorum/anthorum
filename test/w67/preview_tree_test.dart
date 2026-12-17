@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/preview_tree.dart';
+import 'package:anthorum/preview_tree.dart';
 
 import '../support/temp_dir.dart';
 

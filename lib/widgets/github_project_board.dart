@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import '../github/github_client.dart';
 import '../github/github_projects.dart';
 import 'constants.dart';

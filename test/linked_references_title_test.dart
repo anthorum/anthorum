@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/linked_references.dart';
-import 'package:tylog_core/scanner.dart' show PagePart, Passage;
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/linked_references.dart';
+import 'package:anthorum_core/scanner.dart' show PagePart, Passage;
 
 void main() {
   testWidgets('uses a custom title when provided and keeps the default', (

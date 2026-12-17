@@ -1,0 +1,16 @@
+# Team role: beta tester, level 2.
+id: beta_month
+title: "Beta 2: one month in"
+group: beta
+level: one month
+who: >-
+  Uses Journal every day on the phone, about 30 pages, a few tasks a week.
+  Knows where things are and gets annoyed by extra taps.
+run: lens
+runs_on: [phone, desktop]
+personas: [student_light, student_full]
+checks:
+  - {id: B2-HABIT, check: "the daily actions (capture, tick a task, search) take one tap each"}
+  - {id: B2-CHURN, check: "nothing moved or renamed compared with yesterday's screens"}
+  - {id: B2-NOISE, check: "badges, banners and hints that a one-month user no longer needs are gone"}
+  - {id: B2-SYNC, check: "it is clear the second device has the same notes (or why not)"}

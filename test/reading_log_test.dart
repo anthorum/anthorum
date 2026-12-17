@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog/reading_log.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum/reading_log.dart';
 
 void main() {
   group('firstSeenArticles', () {

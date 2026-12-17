@@ -1,6 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 NodeData _shot(String content) => NodeData(
   id: 'shot-7f61352333c11c52',
@@ -14,7 +14,7 @@ NodeData _shot(String content) => NodeData(
 
 void main() {
   test('projection refreshes the type of a projected note', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await db.projectNodes([
       const NodeData(
@@ -44,7 +44,7 @@ void main() {
   });
 
   test('projection refreshes a projected note whose file changed', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     // First projection: the screenshot's Text section is still empty.
     await db.projectNodes([_shot('== Description\nA concert\n== Text\n')]);

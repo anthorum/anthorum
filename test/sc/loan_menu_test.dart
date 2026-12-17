@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/short_command_registry.dart';
-import 'package:tylog/widgets/settings/commands_page.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/short_command_registry.dart';
+import 'package:anthorum/widgets/settings/commands_page.dart';
+import 'package:anthorum_core/anthorum_core.dart'
     show ShortCommand, builtInShortCommands;
 
 // SC.2 (ADR 0005): /loan is in the slash menu and writes `/loan ` for the
@@ -12,7 +12,7 @@ void main() {
   testWidgets('/lo offers /loan and picking it writes the command', (
     tester,
   ) async {
-    final c = TyLogEditingController(
+    final c = AnthorumEditingController(
       source: '',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -23,7 +23,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -60,7 +60,7 @@ void main() {
         extensionName: 'Chemistry',
       ),
     ];
-    final c = TyLogEditingController(
+    final c = AnthorumEditingController(
       source: '',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -71,7 +71,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
@@ -110,7 +110,7 @@ void main() {
   testWidgets('/done on an issue line writes @done, not a task', (
     tester,
   ) async {
-    final c = TyLogEditingController(
+    final c = AnthorumEditingController(
       source: '',
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -121,13 +121,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: c, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
         ),
       ),
     );
     await tester.tap(find.byKey(const Key('rich-journal-editor')));
     await tester.pump();
-    const typed = 'TyLog @fixit crash on save /do';
+    const typed = 'Anthorum @fixit crash on save /do';
     c.value = const TextEditingValue(
       text: typed,
       selection: TextSelection.collapsed(offset: typed.length),
@@ -135,7 +135,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('autocomplete-task-done')));
     await tester.pump();
-    expect(c.text, 'TyLog @fixit crash on save @done');
+    expect(c.text, 'Anthorum @fixit crash on save @done');
     expect(c.document.toSource(), isNot(contains('tylog.task')));
     const plain = 'Call the bank /do';
     c.value = const TextEditingValue(

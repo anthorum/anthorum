@@ -3,12 +3,12 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// Files the desktop OS asks TyLog to open (docs/sharing.md → Deliveries):
+/// Files the desktop OS asks Anthorum to open (docs/sharing.md → Deliveries):
 /// a double-clicked `.tylogshare`.
 ///
 /// - Start-up: the paths arrive as `main` arguments (Windows, Linux).
 /// - macOS: the app delegate buffers `application(_:openFiles:)` and pokes
-///   `filesAvailable` on `org.tylog.tylog/open`; Dart drains `pendingFiles`.
+///   `filesAvailable` on `org.anthorum.app/open`; Dart drains `pendingFiles`.
 /// - Linux, app already running: a second start hands its paths to the
 ///   running copy (GApplication `open`), which uses the same channel.
 /// - Windows, app already running: the second start cannot run (single
@@ -18,7 +18,7 @@ class OpenRequests {
   OpenRequests._();
 
   static final instance = OpenRequests._();
-  static const channel = MethodChannel('org.tylog.tylog/open');
+  static const channel = MethodChannel('org.anthorum.app/open');
 
   final _paths = <String>[];
   final _changes = StreamController<void>.broadcast();
@@ -57,7 +57,7 @@ class OpenRequests {
     if (Platform.isWindows) {
       final inbox = windowsOpenInbox();
       if (inbox != null) await _watchInbox(Directory(inbox));
-      final launcher = Platform.environment['TYLOG_LAUNCHER'];
+      final launcher = Platform.environment['ANTHORUM_LAUNCHER'];
       if (launcher != null && launcher.isNotEmpty) {
         unawaited(registerWindowsShareType(launcher));
       }
@@ -81,7 +81,7 @@ class OpenRequests {
       await _readInbox(inbox);
       _inbox = inbox.watch().listen((_) => unawaited(_readInbox(inbox)));
     } on FileSystemException {
-      // No inbox: double-click still works when TyLog is closed.
+      // No inbox: double-click still works when Anthorum is closed.
     }
   }
 
@@ -106,30 +106,34 @@ class OpenRequests {
 
 const openableExtension = '.tylogshare';
 
-/// `%LOCALAPPDATA%\TyLog\open-inbox`, shared with `windows/runner/main.cpp`.
+/// `%LOCALAPPDATA%\Anthorum\open-inbox`, shared with `windows/runner/main.cpp`.
+/// A test copy (`ANTHORUM_INSTANCE=<name>`) watches `open-inbox-<name>`, so it
+/// never takes a file meant for the real app.
 String? windowsOpenInbox([Map<String, String>? environment]) {
-  final local = (environment ?? Platform.environment)['LOCALAPPDATA'];
+  final env = environment ?? Platform.environment;
+  final local = env['LOCALAPPDATA'];
   if (local == null || local.isEmpty) return null;
-  return '$local\\TyLog\\open-inbox';
+  final instance = env['ANTHORUM_INSTANCE']?.trim() ?? '';
+  return '$local\\Anthorum\\open-inbox${instance.isEmpty ? '' : '-$instance'}';
 }
 
 /// The per-user registry file that makes a double-clicked `.tylogshare` open
-/// in TyLog through [launcher] (no admin rights, HKCU only).
+/// in Anthorum through [launcher] (no admin rights, HKCU only).
 String windowsShareTypeRegistry(String launcher) {
   final exe = launcher.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
   return [
     'Windows Registry Editor Version 5.00',
     '',
     r'[HKEY_CURRENT_USER\Software\Classes\.tylogshare]',
-    '@="TyLog.Share"',
+    '@="Anthorum"',
     '',
-    r'[HKEY_CURRENT_USER\Software\Classes\TyLog.Share]',
-    '@="TyLog share"',
+    r'[HKEY_CURRENT_USER\Software\Classes\Anthorum]',
+    '@="Anthorum share"',
     '',
-    r'[HKEY_CURRENT_USER\Software\Classes\TyLog.Share\DefaultIcon]',
+    r'[HKEY_CURRENT_USER\Software\Classes\Anthorum\DefaultIcon]',
     '@="\\"$exe\\",0"',
     '',
-    r'[HKEY_CURRENT_USER\Software\Classes\TyLog.Share\shell\open\command]',
+    r'[HKEY_CURRENT_USER\Software\Classes\Anthorum\shell\open\command]',
     '@="\\"$exe\\" \\"%1\\""',
     '',
   ].join('\r\n');
@@ -141,7 +145,7 @@ Future<void> registerWindowsShareType(String launcher) async {
   try {
     final current = await Process.run('reg', [
       'query',
-      r'HKCU\Software\Classes\TyLog.Share\shell\open\command',
+      r'HKCU\Software\Classes\Anthorum\shell\open\command',
       '/ve',
     ]);
     if (current.exitCode == 0 &&

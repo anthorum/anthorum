@@ -6,18 +6,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/pdf/annotation_reattach.dart';
-import 'package:tylog/pdf/pdf_extraction.dart';
-import 'package:tylog/pdf/pdf_reader_screen.dart';
-import 'package:tylog/pdf/pdf_reader_store.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/pdf/annotation_reattach.dart';
+import 'package:anthorum/pdf/pdf_extraction.dart';
+import 'package:anthorum/pdf/pdf_reader_screen.dart';
+import 'package:anthorum/pdf/pdf_reader_store.dart';
 
 // Host runs pass the root in the environment. On Android there is no host
-// env and adb cannot create app-owned dirs, so TYLOG_PDF_HANDSHAKE=N makes the
+// env and adb cannot create app-owned dirs, so ANTHORUM_PDF_HANDSHAKE=N makes the
 // app create its own external dir, print P18_READY, and wait for N PDFs that
 // the host pushes (see evidence/P18).
-final _privatePdfRoot = Platform.environment['TYLOG_PRIVATE_PDF_ROOT'];
-const _handshakeCount = int.fromEnvironment('TYLOG_PDF_HANDSHAKE');
+final _privatePdfRoot = Platform.environment['ANTHORUM_PRIVATE_PDF_ROOT'];
+const _handshakeCount = int.fromEnvironment('ANTHORUM_PDF_HANDSHAKE');
 
 Future<String?> _resolveRoot() async {
   if (_handshakeCount == 0) return _privatePdfRoot;
@@ -45,7 +45,7 @@ void main() {
     final rootPath = await _resolveRoot();
     if (rootPath == null || rootPath.isEmpty) {
       throw StateError(
-        'Set TYLOG_PRIVATE_PDF_ROOT to the private corpus root.',
+        'Set ANTHORUM_PRIVATE_PDF_ROOT to the private corpus root.',
       );
     }
     final root = Directory(rootPath);

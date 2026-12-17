@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/tylog_core.dart' show InstalledModule;
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/anthorum_core.dart' show InstalledModule;
 
 import 'package:material_ui/material_ui.dart';
+import '../battery_mode.dart';
 import '../workspace_controller.dart';
 import '../github/github_auth.dart' show githubToken;
 import '../ai/ai_settings.dart';
@@ -31,6 +32,7 @@ class SettingsSheet extends StatefulWidget {
     required this.onNextcloud,
     this.onDevices,
     this.onShares,
+    this.folderLock = false,
     required this.vaultCount,
     required this.themeMode,
     required this.onThemeModeChanged,
@@ -70,6 +72,8 @@ class SettingsSheet extends StatefulWidget {
     this.readScreenshotsStatus,
     this.pdfPaper = 'a4',
     this.onPdfPaperChanged,
+    this.batteryMode,
+    this.onBatteryModeChanged,
   });
 
   final Map<String, dynamic> calendarSettings;
@@ -94,6 +98,10 @@ class SettingsSheet extends StatefulWidget {
   final Future<String> Function()? readScreenshotsStatus;
   final String pdfPaper;
   final ValueChanged<String>? onPdfPaperChanged;
+
+  /// Phones only (null elsewhere): Settings > General > Battery mode.
+  final BatteryMode? batteryMode;
+  final ValueChanged<BatteryModeSetting>? onBatteryModeChanged;
   final String vaultPath;
   final VaultStorage? storage;
   final WorkspaceController? workspace;
@@ -107,6 +115,10 @@ class SettingsSheet extends StatefulWidget {
 
   /// Opens the Shares sheet (docs/sharing.md); null hides it.
   final VoidCallback? onShares;
+
+  /// Shows Lock and backup (the Anthorum password and encrypted backups,
+  /// docs/app-folders.md); computers only.
+  final bool folderLock;
   final int vaultCount;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
@@ -137,7 +149,7 @@ class SettingsSheet extends StatefulWidget {
   /// the Android release build). Null hides the tile.
   final VoidCallback? onCheckForUpdates;
 
-  /// Android: whether TyLog checks for a new release about once a day.
+  /// Android: whether Anthorum checks for a new release about once a day.
   final bool autoUpdate;
 
   /// Turns the daily check on or off; null hides the switch.
@@ -187,12 +199,14 @@ class _SettingsSheetState extends State<SettingsSheet> {
   /// helpers extension on (CX.3). Without a workspace (no vault) all show.
   List<SettingsSearchEntry> get _entries {
     final workspace = widget.workspace;
-    if (workspace == null || workspace.shows(Surface.settingsAi)) {
-      return settingsSearchEntries;
-    }
+    if (workspace == null) return settingsSearchEntries;
+    final on = workspace.enabledExtensions.value;
+    final ai = workspace.shows(Surface.settingsAi);
     return [
       for (final entry in settingsSearchEntries)
-        if (entry.path != 'AI' && !entry.path.startsWith('AI ›')) entry,
+        if ((ai || (entry.path != 'AI' && !entry.path.startsWith('AI ›'))) &&
+            (entry.extension == null || on.contains(entry.extension)))
+          entry,
     ];
   }
 

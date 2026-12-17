@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../w48/typst_compile.dart';
 

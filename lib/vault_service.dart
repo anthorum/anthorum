@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 
-import 'package:tylog_core/maintenance.dart';
+import 'package:anthorum_core/maintenance.dart';
 
 import 'nextcloud_sync.dart';
 import 'scanner.dart';
@@ -200,7 +200,7 @@ Future<bool> backgroundSyncRecentlyCompleted(
   try {
     final lines = (await (await deviceLocalStorage(
       storage,
-    )).readText('.tylog/sync_trace.jsonl')).split('\n');
+    )).readText('.anthorum/sync_trace.jsonl')).split('\n');
     for (final line in lines.reversed) {
       if (line.isEmpty) continue;
       try {

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:tylog_core/table.dart';
+import 'package:anthorum_core/table.dart';
 
 class FakeTableSource implements TableSource {
   final saveCalls = <TableChanges>[];

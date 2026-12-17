@@ -1,13 +1,13 @@
 // lib/mobile_share_intake.dart
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'widgets/audio_sheets.dart' show isAudioPath;
 
 String? shareSourceApp(String? referrer) {
   if (referrer == null ||
       referrer.isEmpty ||
-      referrer == 'org.tylog.tylog' ||
-      referrer.startsWith('org.tylog.tylog.')) {
+      referrer == 'org.anthorum.app' ||
+      referrer.startsWith('org.anthorum.app.')) {
     return null;
   }
   if (referrer.startsWith('org.telegram')) return 'Telegram';

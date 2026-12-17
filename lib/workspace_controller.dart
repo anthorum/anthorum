@@ -7,7 +7,7 @@ import 'surfaces.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:typst_flutter/typst_flutter.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show
         Mount,
         encodeMounts,
@@ -16,11 +16,11 @@ import 'package:tylog_core/tylog_core.dart'
         CompositeVaultStorage,
         runClusterStep,
         ClusterSnapshot;
-import 'package:tylog_core/enrich.dart' show selfHealAutoEntities;
-import 'package:tylog_core/safe_file_name.dart';
+import 'package:anthorum_core/enrich.dart' show selfHealAutoEntities;
+import 'package:anthorum_core/safe_file_name.dart';
 
-import 'package:tylog_core/graph.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/graph.dart';
+import 'package:anthorum_core/anthorum_core.dart'
     show
         Decision,
         HealOutcome,
@@ -55,9 +55,9 @@ import 'github/github_client.dart';
 import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
 import 'olt/olt_client.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show ShareSpaceRecord, isSharedPath, readShareSpace;
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show
         ModulePack,
         listInstalledModules,
@@ -70,18 +70,18 @@ import 'widgets/constants.dart'
     show kindRegistry, kindIconPalette, ontologyDomains;
 import 'database/note_persistence.dart';
 import 'database/revision_publisher.dart';
-import 'database/tylog_database.dart';
+import 'database/anthorum_database.dart';
 import 'diagnostics/startup_trace.dart';
 import 'models.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
 import 'nextcloud_sync/push_client.dart';
-import 'package:tylog_core/validation.dart';
+import 'package:anthorum_core/validation.dart';
 import 'scanner.dart';
 import 'settings_path.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum_core/search_index.dart';
 import 'task_scheduler.dart';
-import 'tylog_assets.dart';
+import 'anthorum_assets.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
 import 'vault_registry.dart';
@@ -90,7 +90,7 @@ import 'vault_watcher.dart';
 import 'vault_worker.dart';
 import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
-import 'package:tylog_core/values.dart';
+import 'package:anthorum_core/values.dart';
 import 'widgets/heal_cards.dart' show HealCard;
 
 part 'workspace_heal.dart';
@@ -355,11 +355,16 @@ class WorkspaceController extends ChangeNotifier {
   final TaskScheduler taskScheduler;
   final bool Function() isComposing;
   final TypstInspector? inspector;
+
+  /// Battery mode (phones, LSP.16b): index scans compile nothing and parse
+  /// changed notes from source; a forced rebuild still compiles. Set by the
+  /// app from [BatteryMode].
+  bool syntaxOnlyScans = false;
   final Future<void> Function(Iterable<TaskRef>) _reconcileTasks;
   final DateTime Function() _now;
   final bool _useForegroundService;
-  final Future<TyLogDatabase?>? database;
-  final Future<TyLogDatabase?> Function(VaultEntry entry)? databaseForVault;
+  final Future<AnthorumDatabase?>? database;
+  final Future<AnthorumDatabase?> Function(VaultEntry entry)? databaseForVault;
 
   Vault? vault;
   List<Mount> mounts = const [];
@@ -1511,7 +1516,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<bool> probeStorage() async {
     final storage = vault?.storage;
     if (storage == null) return false;
-    const path = '.tylog/.storage-health';
+    const path = '.anthorum/.storage-health';
     try {
       await storage.writeText(path, 'ok');
       final valid = await storage.readText(path) == 'ok';
@@ -1690,7 +1695,7 @@ String friendlySyncError(Object error) {
     return 'Nextcloud security certificate could not be verified.';
   }
   if (error is FileSystemException) {
-    return 'TyLog could not update the local vault: '
+    return 'Anthorum could not update the local vault: '
         '${error.osError?.message ?? error.message}';
   }
   if (error is FormatException) return 'Sync data could not be read.';

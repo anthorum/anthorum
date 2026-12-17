@@ -4,15 +4,15 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:tylog_core/graph.dart';
-import 'package:tylog_core/index_donor.dart';
-import 'package:tylog_core/maintenance.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/graph.dart';
+import 'package:anthorum_core/index_donor.dart';
+import 'package:anthorum_core/maintenance.dart';
+import 'package:anthorum_core/storage.dart';
 
 import 'models.dart';
-import 'package:tylog_core/validation.dart';
+import 'package:anthorum_core/validation.dart';
 import 'scanner.dart';
-import 'package:tylog_core/search_index.dart';
+import 'package:anthorum_core/search_index.dart';
 import 'task_scheduler.dart';
 import 'vault.dart';
 import 'vault_registry.dart';
@@ -22,7 +22,7 @@ import 'vault_registry.dart';
 /// Before this existed the scan loop, `sha256`, the per-note flutter_rust_bridge
 /// serialisation, a ~2 MB `jsonEncode`, the search-index gzip and community
 /// detection all ran on the root isolate, so a rebuild rendered no frames — see
-/// the `% 32` yield in `tylog_core`'s scanner, which was the only thing letting
+/// the `% 32` yield in `anthorum_core`'s scanner, which was the only thing letting
 /// the UI breathe at all. Now the root isolate only sends commands and receives
 /// finished data.
 ///
@@ -78,9 +78,13 @@ class RebuildIndexCommand extends VaultWorkerCommand {
     this.mountPaths = const {},
     this.hashStale,
     this.force = false,
+    this.syntaxOnly = false,
   });
 
   final bool force;
+
+  /// Battery mode: no Typst compile in this pass (see [scanVaultStorage]).
+  final bool syntaxOnly;
   final Map<String, String> mountPaths;
 
   /// The root isolate's pending [Vault.staleNotes] — the worker's own `Vault`
@@ -354,7 +358,8 @@ class _VaultWorker {
           _indexSent = true;
         }
       }
-      _inspector ??= await _createInspector();
+      // Battery mode leaves the native engine unstarted until a full scan.
+      if (!command.syntaxOnly) _inspector ??= await _createInspector();
       // One routine, shared with the background service and the CLI. What used
       // to be inlined here — the index write, the donor publish, the donor
       // problems, the search identity guard, the orphan sweep — is the same
@@ -362,6 +367,7 @@ class _VaultWorker {
       // context and be missing from the others.
       await for (final event in _vault.maintenance.run(
         inspector: _inspector,
+        syntaxOnly: command.syntaxOnly,
         force: command.force,
         deviceId: _boot.deviceId,
         stale: command.stale,
@@ -372,7 +378,7 @@ class _VaultWorker {
         isCancelled: () => _cancelled,
         extraProblems: (index) => [
           // Unparseable task recurrence rules — rrule lives in the app layer,
-          // not tylog_core — into the same Problems report the UI shows.
+          // not anthorum_core — into the same Problems report the UI shows.
           ...validateTaskRecurrences(index.tasks),
           ...?_engineProblem(),
         ],
@@ -646,9 +652,9 @@ class VaultWorkerClient {
     String? deviceId,
     Duration? searchIdleTimeout,
   }) async {
-    final events = ReceivePort('tylog-vault-worker-events');
-    final errors = ReceivePort('tylog-vault-worker-errors');
-    final handshake = ReceivePort('tylog-vault-worker-handshake');
+    final events = ReceivePort('anthorum-vault-worker-events');
+    final errors = ReceivePort('anthorum-vault-worker-errors');
+    final handshake = ReceivePort('anthorum-vault-worker-handshake');
     await Isolate.spawn(
       vaultWorkerMain,
       VaultWorkerBoot(
@@ -662,7 +668,7 @@ class VaultWorkerClient {
       ),
       onError: errors.sendPort,
       onExit: errors.sendPort,
-      debugName: 'tylog-vault-worker',
+      debugName: 'anthorum-vault-worker',
     );
     final commands = await handshake.first as SendPort;
     handshake.close();
@@ -684,7 +690,7 @@ class VaultWorkerClient {
   /// index through the root isolate.
   Future<CommunityMap?> communities() async {
     if (_disposed || _relay.isClosed) return null;
-    final reply = ReceivePort('tylog-vault-worker-communities');
+    final reply = ReceivePort('anthorum-vault-worker-communities');
     try {
       _commands.send(CommunitiesCommand(reply.sendPort));
       return await reply.first.timeout(
@@ -757,7 +763,7 @@ class VaultWorkerClient {
     int limit = 50,
   }) async {
     if (_disposed || _relay.isClosed) return const [];
-    final reply = ReceivePort('tylog-vault-worker-search');
+    final reply = ReceivePort('anthorum-vault-worker-search');
     try {
       _commands.send(
         SearchCommand(

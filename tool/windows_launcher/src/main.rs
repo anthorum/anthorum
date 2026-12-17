@@ -107,7 +107,7 @@ fn run() -> Result<(), String> {
     let root = std::env::var_os("LOCALAPPDATA")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
-        .join("TyLog")
+        .join("Anthorum")
         .join("app");
     std::fs::create_dir_all(&root).map_err(|error| error.to_string())?;
     let target = root.join(&version);
@@ -140,11 +140,11 @@ fn run() -> Result<(), String> {
         }
     }
 
-    let executable = target.join("TyLog.exe");
+    let executable = target.join("Anthorum.exe");
     Command::new(executable)
         .args(std::env::args_os().skip(1))
         .current_dir(&target)
-        .env("TYLOG_LAUNCHER", &self_path)
+        .env("ANTHORUM_LAUNCHER", &self_path)
         .spawn()
         .map_err(|error| error.to_string())?;
     Ok(())
@@ -154,11 +154,11 @@ fn run() -> Result<(), String> {
 fn show_error(message: &str) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
 
-    let mut text: Vec<u16> = format!("TyLog could not start: {message}")
+    let mut text: Vec<u16> = format!("Anthorum could not start: {message}")
         .encode_utf16()
         .collect();
     text.push(0);
-    let title: Vec<u16> = "TyLog".encode_utf16().chain(std::iter::once(0)).collect();
+    let title: Vec<u16> = "Anthorum".encode_utf16().chain(std::iter::once(0)).collect();
     unsafe {
         MessageBoxW(
             std::ptr::null_mut(),
@@ -220,7 +220,7 @@ mod tests {
     fn extracts_zip_contents() {
         let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
         let options = zip::write::SimpleFileOptions::default();
-        writer.start_file("TyLog.exe", options).unwrap();
+        writer.start_file("Anthorum.exe", options).unwrap();
         writer.write_all(b"exe").unwrap();
         writer.start_file("data/app.so", options).unwrap();
         writer.write_all(b"app").unwrap();
@@ -235,7 +235,7 @@ mod tests {
                 .as_nanos()
         ));
         extract(&zip_bytes, &target).unwrap();
-        assert_eq!(std::fs::read(target.join("TyLog.exe")).unwrap(), b"exe");
+        assert_eq!(std::fs::read(target.join("Anthorum.exe")).unwrap(), b"exe");
         assert_eq!(std::fs::read(target.join("data/app.so")).unwrap(), b"app");
         std::fs::remove_dir_all(target).unwrap();
     }

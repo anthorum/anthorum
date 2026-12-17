@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/reading_mode.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/reading_mode.dart';
 
 bool _hasRevealHighlight(InlineSpan span, String text) {
   if (span is TextSpan) {
@@ -22,7 +22,7 @@ void main() {
   testWidgets('search-result reveal scrolls and fades its selection', (
     tester,
   ) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '${List.filled(180, 'padding').join('\n')}\nNeedle here',
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -32,7 +32,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(
+          body: AnthorumRichEditor(
             controller: controller,
             revealQuery: 'needle',
             onInsert: () async {},
@@ -58,7 +58,7 @@ void main() {
   testWidgets('a second result with the same query reveals again', (
     tester,
   ) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: 'Needle first',
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -67,7 +67,7 @@ void main() {
     addTearDown(controller.dispose);
     Widget editor(int generation) => MaterialApp(
       home: Scaffold(
-        body: TyLogRichEditor(
+        body: AnthorumRichEditor(
           controller: controller,
           revealQuery: 'needle',
           revealGeneration: generation,
@@ -87,7 +87,7 @@ void main() {
   });
 
   testWidgets('ordinary editor opens do not reveal a match', (tester) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: '${List.filled(180, 'padding').join('\n')}\nNeedle here',
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -97,7 +97,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -111,7 +111,7 @@ void main() {
       final source = File(
         'test/fixtures/shot_cervejaria.typ',
       ).readAsStringSync();
-      final controller = TyLogEditingController(
+      final controller = AnthorumEditingController(
         source: source,
         onSourceChanged: (_) {},
         onError: (_) {},
@@ -124,7 +124,7 @@ void main() {
           body: Column(
             children: [
               Expanded(
-                child: TyLogRichEditor(
+                child: AnthorumRichEditor(
                   controller: controller,
                   revealQuery: query,
                   onInsert: () async {},

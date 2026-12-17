@@ -4,9 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/fold_store.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/fold_store.dart';
 
 import '../support/temp_dir.dart';
 
@@ -39,7 +39,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogReadView(
+          body: AnthorumReadView(
             source: '#image("/assets/x.png")\n\nПробежка',
             imageResolver: (_) async => png,
           ),

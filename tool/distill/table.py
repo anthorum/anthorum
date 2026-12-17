@@ -1,7 +1,10 @@
-"""Print the learning-curve table from ~/.tylog/gold/distill/results.jsonl (numbers only)."""
+"""Print the learning-curve table from <app folder>/dev/gold/distill/results.jsonl (numbers only)."""
 import json, re
 from pathlib import Path
-text = (Path.home() / ".tylog/gold/distill/results.jsonl").read_text()
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import app_paths  # noqa: E402
+text = (app_paths.dev_dir("gold") / "distill/results.jsonl").read_text()
 print("model | n | train_s | held recall | precision | valid json | invented/day | check recall | check precision | s/day (Studio, bs1)")
 dec, pos = json.JSONDecoder(), 0
 while (pos := text.find("{", pos)) >= 0:

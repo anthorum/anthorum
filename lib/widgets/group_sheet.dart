@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart' show GroupCopy, GroupSpace;
+import 'package:anthorum_core/anthorum_core.dart' show GroupCopy, GroupSpace;
 
 import 'ds/app_section.dart';
 import 'ds/app_sheet.dart';

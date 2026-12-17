@@ -3628,6 +3628,8 @@ Choices: recipients view read-only and add their own notes (`mine/`); file and l
 - [ ] SH.10 recipient comments under `mine/` survive updates
 - [ ] SH.11 device test: P30 `.profiletest` 0.40.0 done 2026-12-15 for an unencrypted CLI-made package through Vaults > Open shared file (space created, 3 people readable, read-only bar, deleted again); left: Mac/PC export from the app, a password, Windows open, opening from a messenger or file manager
 - [ ] SH.21 (P30) a share without a board opens on an empty Today page with "Start writing…": open the first shared note or a list instead; the bar reads "extension · shared by", drop "extension"
+- [ ] SH.22 (thesis share for the supervisor, 2026-12-16) shares carry non-note files a shared note needs (`.bib`, images, included `.typ` files) and a whole Typst project (a Document from `typst-projects.json`: root, main, chapters, template, bibliography), so a thesis compiles in the recipient's space; today only indexed notes travel, and the review protocol had to embed its references in the note
+- [ ] SH.23 optional PDF fallback in every package: the share editor's "Add a PDF copy" switch compiles each shared note or Document into `view/<name>.pdf` (and `view/index.html` linking them), so a reader without Anthorum can still read it; the importer already ignores `view/`
 - [x] SH.12 live updates over P2P: the owner's device serves the newest package (`/tylog-share/<id>`, rebuilt when the content digest changes), recipients join with a one-time code and fetch only newer versions; no second vault served (docs/sharing.md → Live updates)
 - [x] SH.13 read-only peers: DAV refuses PUT/DELETE/MOVE/MKCOL/PROPPATCH (`readOnly`); share recipients reach only their packages
 - [ ] SH.14 sync timing per share (default Wi-Fi + charging): check on opening the space and Check for updates done; left: background checks on Wi-Fi + charging
@@ -3716,7 +3718,8 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [ ] GW.2 carriers: the same bundles over P2P (pairing code per member, any member relays), a shared Nextcloud folder and a GitHub repo
 - [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
 - [ ] RV.2 teaching course (owner, 2026-12-15: may teach a class next term): course project with private `prep/` and paperwork Documents (FUC, PUC, reports), `materials/` published by a share with GitHub delivery (students all have GitHub); guard `share: never` on prep notes and paperwork, shown in the share preview and left out
-- [ ] PG.1 graph Scope (vault / project / space); PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
+- [x] PG.1 graph Scope: Filters → Scope (Whole vault, each Document folder with notes, each mounted space `ext/<id>/`); a scope keeps its notes plus notes one link away either direction (`atlasScopes`, `atlasScopePaths`, `filterIndexForAtlas`), counts as a filter, saved in views (`scope` key); frame `graph_scope`
+- [ ] PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
 
 ## Search recents and board print layouts (2026-12-15)
 
@@ -3745,6 +3748,9 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [ ] PT.5c `tool/app_audit/merge.py` writes the 2026-12-10 run's version and date into `findings.json`
 - [ ] PT.5c local reviewer (`tool/persona_audit/local_review.py`, Qwen 4 on Studio) and overnight loop (`night.py`); first night run on the Windows PC (emulator) or the P30
 - [ ] PT.5d night run survives the Windows PC's crashes: per-screen review checkpoint, `.done/` step markers and `state.json` in `night.py`, scheduled task `night_task.ps1` (CPU Qwen 4 on port 8899, emulator 1080x2340, Android 10). Results: report PR in `docs/audits/personas/` and a vault note written once after the run
+- [x] PT.5e night findings fixed here (2026-12-16): N-004 task status box named after its task with its state; N-010 board links, cards and family-tree generation buttons named for screen readers (48 dp steppers); N-013 a text match shows the line it found; N-015 every editor dock button 48 dp; N-016 Tasks upcoming headers and Search daily titles in the Journal's date format. The other 12 (N-001-003, 005-009, 011, 012, 014, 017) are in their own thread
+- [x] PT.8 team roles (owner, 2026-12-16 card: all 13): test/personas/team/*.yaml (3 beta by level, 3 QA by zone, 3 designers by layer, performance, privacy, product owner, chaos monkey); `night.py --team` runs lens roles through `local_review.py team/<id>`, cold starts and the monkey per round, `triage.py` fix list at the end; 14th role `explorer` (owner, same day): presses every reachable button, menu and list item, formats text in every field, coverage kept across rounds until 100% (`tool/persona_audit/explorer.py`)
+- [ ] PT.8b first night with the team, after the 17 night fixes merge (Anthorum build reinstalled on the emulator, ANTHORUM_LLM_* after rename part 2)
 - [ ] PT.6 wave 2 personas
 - [ ] PT.7 shared repo when FlowGroove adopts it
 
@@ -3805,9 +3811,10 @@ Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and i
 - [x] LSP.15 heal fixes as quick fixes (code actions) in `tylog lsp`
 - [x] LSP.15b one problem-code catalogue for CLI, app and editor (`problem_codes.dart`, guard `problem_codes_test.dart`)
 - [x] LSP.16 `--syntax-only` for `tylog lsp`
-- [ ] LSP.16b battery mode for the app's checks
+- [x] LSP.16b battery mode for the app's checks: phones, Settings > General > Battery mode (Automatic: power saver or ≤20% unplugged; Always; Never). Index scans run syntax-only (`scanVaultStorage(syntaxOnly:)`: changed notes parsed from source as `deferred`, no problem, no donor publish, re-queried by the next full scan), split preview 2 s debounce, semantic refresh waits (`lib/battery_mode.dart`, `PowerBridge.kt`, `AppDelegate.swift`; tests `syntax_only_scan_test.dart`, `battery_mode_test.dart`)
 - [x] LSP.17 fixture snapshot tests for the language server and a sample vault (`spec/fixtures/lsp/`, `lsp_fixtures_test.dart`; the server now reads the vault in sorted order)
-- [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core` (offline packages still open)
+- [x] LSP.18 engine: `--font-path`, `--no-system-fonts`, vault `_system/fonts`; fmt and clippy in `make test-core`
+- [x] LSP.18b offline packages: the engine reads `@preview`/`@local` imports from the vault's `_system/packages/<name>/<version>` first (the app's layout), then `--package-path` folders, Typst's data/cache folders, then Universe; `--offline` (also `tylog lsp --offline`, `tylog preview --offline`) never downloads (`world.rs` `EngineFiles`, engine tests)
 - [x] LSP.19 guard test: app and engine on the same Typst version
 - [x] LSP.20 `workspace/executeCommand`: export, new note, today, heal
 - [x] HEAL.1 tag heal detectors by level (source, vault, compile); editor quick fixes skip compile level; app auto-apply stays on its 15-min run (on-save apply would rewrite text mid-typing)
@@ -3823,3 +3830,82 @@ Andre 15:43: "on macbook tylog are running in background with icon of book ... o
 - [x] BG.3 Linux tray (GtkStatusIcon, XEmbed: Xfce status tray), close hides only while a tray shows the icon; one copy per session, a second start hands `.tylogshare` paths over `org.tylog.tylog/open`
 - [x] BG.5 Settings > General > Start at login (Andre 15:48 "lets add run on system start option too"): Mac LaunchAgent (`open -a ... --args --hidden`), Windows HKCU Run, Linux XDG autostart; `--hidden` keeps the window in the tray (`lib/login_start.dart`)
 - [ ] BG.4 device check: Windows PC (close, tray, quit, second start, login start), TechLAB-01 Xfce, Mac menu bar icon and login start
+
+## Faster, cheaper TyLog MCP (2026-12-16)
+
+Andre 23:38: "For our agent memory, should we improve this connection to speed up and use less tokens? ... Move the server to the July 2026 spec ... Limit long results and offer them in pages. Skip Code Mode, A2A and ACP for now." Research: https://claude.ai/artifact/Uy1RFKcVK2cdGpTYirnCBN.
+
+- [x] MCP.1 MCP 2026-07-28: `server/discover`, per-request `_meta` version and capabilities, `resultType`, `-32022` for other versions; `initialize` kept for 2024-11-05 to 2025-11-25 clients
+- [x] MCP.2 work-log and memory instructions moved to `server/discover` (still in `initialize`), 40% shorter (ADR 0006 update)
+- [x] MCP.3 pages: 25 items (`limit` up to 100) for search, list_tasks, backlinks, incoming_list; 8,000 characters for get_note, health_report; cursor in a last text block; compact task JSON; `list_tasks` `status`
+- [x] MCP.4 `tylog call <vault> <tool> '<json>'` and the `tylog` agent skill (`skills/tylog/SKILL.md`, in the CLI downloads)
+- [x] MCP.5 `tool/mcp_tokens.dart` before/after: list_tasks 43k -> 0.7k tokens a page, setup 1.6k -> 60 tokens with the skill
+- [ ] MCP.6 WebMCP only when TyLog has a web version
+- [ ] MCP.7 keep the vault index in the server between calls (each call scans the vault: about 0.1-0.2 s on 300 notes)
+
+## Persona round 3 fixes (2026-12-15)
+
+Findings from `docs/audits/personas/2026-12-15-round3/report.md` (PR 179).
+
+- [x] J-005 Disconnect deletes the vault's index database (`tylog-<hash>.db` closed and deleted; the shared `tylog.db` is erased in place and compacted when the vault owned it); the dialog says so
+- [x] J-004 Search opened on a tab with no hits says where they are ("1 in Articles · 2 in Tasks") with Show all; frame `library_search_elsewhere`, KnowledgeScreen now framed
+- [x] J-007 Library > Boards leaves family tree boards out (they open from the person's Family tree)
+
+## Persona night fixes (2026-12-16)
+
+Findings from `docs/audits/personas/2026-12-15-night/report.md` (PR 201). N-004, N-010, N-013, N-015 and N-016 are fixed in the persona thread's own PR.
+
+- [x] N-001 Library chip row: on a phone the List/Tree toggle (and Open database) scroll after the chips instead of taking width from them; a fade marks a row that goes on (`EdgeFade`)
+- [x] N-002 Articles list under Notes without the Research extension (PR 189, `unified_notes_test`); `mama_03_read_article` opens the article from Notes
+- [x] N-003 A line that ends with a deadline in words ("Essay on Bauhaus due tomorrow") offers Make task; the task gets the date (`lib/due_phrase.dart`); `student_light_02_deadline` taps it
+- [x] N-005 Family tree and whiteboard on a phone: Add and More only; Add a frame, Draw a line between cards and Print move to More (frames `w64_*`)
+- [x] N-006 Person page header on a phone: "+ add" is More > Add parent, and "Part of" shows only with a parent (frames `main_entity_page*`, `db_reverse_list_sheet`)
+- [x] N-007 Library and Search tab rows fade at the edge while more tabs lie past it
+- [x] N-008 Tasks, tables and other widgets inside a page no longer scale their text twice at large text sizes (the paragraph already scales them)
+- [x] N-009 Plain names: Add a line with the time, Read or edit, Only on this device, Add a frame, Draw a line between cards
+- [ ] N-011 The capture button waits for Today to finish opening instead of dropping the tap, and says so if it still cannot. Phone check: tap capture right after a cold start
+- [x] N-011b (persona explorer 2026-12-16, 6 of 6 starts on the PC emulator): start-up showed "Choose a vault folder to continue" until the vault opened, and a capture tap then did nothing (`vault == null`). Now the empty editor says "Opening vault..." until start-up finishes, and capture waits for it (up to 20 s), then says "Open a vault first." if there is still none. Phone check stays with N-011.
+- [x] N-012 Task rows show only fields with a value; one "more" chip sets the others (also fixes mama's `overflow library/tasks` finding)
+- [x] N-014 Search: Save and List/Tree on the field's row, only filters under it; Library > Tasks: the project filter is a folder button at the chip row's end
+- [x] N-017 More: "This note" is now "This page"
+
+## App folders before the public test (2026-12-16)
+
+Owner: TyLog-prefixed folders all over the PC and Mac drives. Layout and moves: [docs/app-folders.md](../app-folders.md).
+
+- [x] FD.1 `AppPaths` (Dart) and `tool/app_paths.py`: app folder, cache, logs per OS convention
+- [x] FD.2 Keys, backups, worker state, cluster state, screenshot-pull log, dev output, launchd logs and installed workers move out of `~/.tylog` and home into the app folder
+- [x] FD.3 One-time move on app start and `anthorum clean-legacy [--apply]`; `make install-indexer` re-renders the jobs and drops `~/.local/bin/tylog`, `~/.local/share/tylog`
+- [x] FD.4 Vault `.tylog/` becomes `.anthorum/` (one-time rename per device, SAF too) and a new vault's default folder is no longer `TyLogVault`
+- [x] FD.6 One Anthorum folder (owner 2026-12-16 18:39): first-start sheet (frame `anthorum_home`), `System/` + `Vault/`, pointer only for a non-default folder, Flutter app-support redirected, old OS app-support state and `Documents/vaults.json` moved in
+- [x] FD.7 Saved passwords in `System/`, locked with one Anthorum password (age), unlocked once per computer (Settings › Lock and backup, frames `settings_folder_lock`, `anthorum_password_set`, `anthorum_password_unlock`)
+- [x] FD.8 Backup: one age-encrypted file of the whole Anthorum folder; Restore opens it (streamed age, opens with `age -d`)
+- [ ] FD.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`; lock check: set the password, copy the folder to the other computer, unlock once, sync still signs in; backup + restore round trip
+
+## Website anthorum.org (WEB) (2026-12-16)
+
+Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen. we can use github pages? ... main page (landing) blog for updates. maybe as we have for flowgroove show roadmap kanban". Plain Hugo in `site/`, own layouts (no theme), GitHub Pages from this repo; see [../website.md](../website.md).
+
+- [x] WEB.1 landing page, blog with the first post (TyLog is now Anthorum), roadmap board from `site/data/roadmap.yaml`
+- [x] WEB.2 `site.yml` workflow: Hugo build on PRs, publish to Pages on main
+- [ ] WEB.3 owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
+- [ ] WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
+- [ ] WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
+
+## Open-source app stores (STORE) (2026-12-16, next step, not now)
+
+Andre 22:52: "Not now, just put it in next step plan". Android installs from open-source stores, in this order:
+
+- [ ] STORE.1 IzzyOnDroid: list Anthorum from the GitHub release APKs (no rebuild; their repo picks up each tagged release)
+- [ ] STORE.2 F-Droid, after the public test: reproducible build from source including the Rust (Typst) library, and a build flavor without the built-in self-updater (F-Droid updates the app itself)
+- [ ] STORE.3 Document installing and updating with Obtainium from the GitHub releases, in README and on anthorum.org
+
+## Desktop persona design fixes + M3 alignment (DP) (2026-12-17)
+
+From the desktop persona round (PC `persona-night\2026-12-17-desktop\triage.md`, top 3 per role). Ships in the next release bundle. Owner 10:50: align the design system with Material 3 (shape scale, elevation and motion tokens).
+
+- [x] DP.1 Wide windows show the sync state and the open note's save state in words beside the sync icon ("Saved · Only on this device"), not only in a tooltip (frame: `components_core`)
+- [x] DP.2 Share diagnostics says what it shares and where it goes; Sync dashboard framed (`sync_dashboard_page`), status card spacing on the 4 dp grid
+- [x] DP.3 Formatting dock: about five tools and a More menu (desktop: Undo, H1, Bold, Italic, Bulleted; phone keeps Indent/Outdent for W48.15), frames `note_editing_dock`, `note_editing_dock_desktop`, `note_editing_more`
+- [x] DP.4 M3 tokens: shape scale 4/8/12/16/28 + full (buttons stadium, dialogs and sheets 28, menus 4), elevation levels, motion durations and easing in tokens.json and the generator
+- [ ] DP.5 Sweep the code literals onto the new elevation and motion tokens (Codex on the Mac), review (Qwen on the PC); Mac FigCraft rebuild (`build.py all --save`) for the token change

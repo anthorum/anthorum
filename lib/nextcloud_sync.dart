@@ -5,10 +5,10 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:tylog_core/image_identity.dart';
-import 'package:tylog_core/safe_file_name.dart';
-import 'package:tylog_core/sync_paths.dart' as sync_paths;
-import 'package:tylog_core/maintenance.dart';
+import 'package:anthorum_core/image_identity.dart';
+import 'package:anthorum_core/safe_file_name.dart';
+import 'package:anthorum_core/sync_paths.dart' as sync_paths;
+import 'package:anthorum_core/maintenance.dart';
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart'
@@ -24,7 +24,7 @@ import 'nextcloud_sync/nfc.dart';
 import 'vault.dart';
 import 'vault_storage.dart';
 
-export 'package:tylog_core/maintenance.dart'
+export 'package:anthorum_core/maintenance.dart'
     show
         isForkedVaultLockPath,
         isOrphanedTempPath,
@@ -70,8 +70,8 @@ class NextcloudConfig {
   /// Each remote keeps its own cursors: one shared file would be reset every
   /// time a different remote synced (see `remoteKey` in sync_state.dart).
   String get syncStatePath => isPeer
-      ? '.tylog/sync_state.peer-${peerId!.length > 16 ? peerId!.substring(0, 16) : peerId}.json'
-      : '.tylog/sync_state.json';
+      ? '.anthorum/sync_state.peer-${peerId!.length > 16 ? peerId!.substring(0, 16) : peerId}.json'
+      : '.anthorum/sync_state.json';
 
   bool get isReady {
     final server = Uri.tryParse(serverUrl.trim());
@@ -882,7 +882,7 @@ class NextcloudSync {
           .where((path) => !path.startsWith('_system/'))
           .length;
       // Mirror of the "refusing to propagate deletions" guard below, for the
-      // other direction: a remote listing that no longer looks like a TyLog
+      // other direction: a remote listing that no longer looks like a Anthorum
       // vault, or that lost most of what our cursors remember, is a server
       // incident (wiped folder, wrong mount) — restore it, never mirror the
       // wipe locally. Individual remote deletions pass this easily.
@@ -893,19 +893,19 @@ class NextcloudSync {
           (remoteUserCount > 0 ||
               remote.isNotEmpty && !remote.containsKey('_system/tylog.typ'))) {
         throw StateError(
-          'The cloud folder changed and is no longer an empty TyLog vault.',
+          'The cloud folder changed and is no longer an empty Anthorum vault.',
         );
       }
       if (initialMode == InitialSyncMode.downloadRemote &&
           (!remote.containsKey('_system/tylog.typ') || remoteUserCount == 0)) {
         throw StateError(
-          'The cloud folder changed and is not a populated TyLog vault.',
+          'The cloud folder changed and is not a populated Anthorum vault.',
         );
       }
       if (initialMode == InitialSyncMode.safeMerge &&
           remote.isNotEmpty &&
           !remote.containsKey('_system/tylog.typ')) {
-        throw StateError('The cloud folder is not a TyLog vault.');
+        throw StateError('The cloud folder is not an Anthorum vault.');
       }
       if (initialMode == InitialSyncMode.downloadRemote) {
         final local = await inspectLocalSync(vault);
@@ -1207,7 +1207,7 @@ class NextcloudSync {
       // (~10 s on a 19.5k-file vault), so not on every 60 s poll.
       // The background worker builds a fresh Vault per run, so the time is
       // also kept in a device-local marker (.tylog never syncs).
-      const pruneMarker = '.tylog/revision_prune.stamp';
+      const pruneMarker = '.anthorum/revision_prune.stamp';
       var pruned = vault.lastRevisionPrune;
       if (pruned == null) {
         try {

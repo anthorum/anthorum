@@ -4,10 +4,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/anthorum_core.dart'
     show dropMaxBytes, encodeDropResults;
-import 'package:tylog_core/sync_paths.dart';
+import 'package:anthorum_core/sync_paths.dart';
 
 import '../nextcloud_sync.dart' show isSyncInternalPath;
 
@@ -17,7 +17,7 @@ import '../nextcloud_sync.dart' show isSyncInternalPath;
 /// server (`NextcloudConfig(kind: 'peer')`). Reconciliation, conflicts and
 /// deletion guards therefore stay in the engine, on the syncing side.
 ///
-/// Only syncable vault paths are visible or writable; `.tylog/`, `_index/` and
+/// Only syncable vault paths are visible or writable; `.anthorum/`, `_index/` and
 /// everything else outside `isSyncableVaultPath` returns 404/403. Every
 /// request needs Basic auth with [password] (any user name): other apps on the
 /// device can reach a loopback port too.
@@ -137,7 +137,7 @@ class VaultDavServer {
     try {
       if (!accepts(request)) {
         response.statusCode = HttpStatus.unauthorized;
-        response.headers.set('WWW-Authenticate', 'Basic realm="TyLog"');
+        response.headers.set('WWW-Authenticate', 'Basic realm="Anthorum"');
         return;
       }
       final shares = shareAccess?.call(_user(request) ?? '');

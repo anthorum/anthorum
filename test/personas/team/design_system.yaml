@@ -1,0 +1,16 @@
+# Team role: designer, layer 1.
+id: design_system
+title: "Designer 1: system"
+group: design
+layer: tokens and FigCraft
+who: >-
+  Design-system owner. Compares every screen with the tokens and the FigCraft
+  frames in design/figcraft/specs.
+run: lens
+runs_on: [phone, desktop]
+personas: [mama, student_light, student_full]
+checks:
+  - {id: D1-SPACE, check: "spacing follows the 4/8/12/16 scale"}
+  - {id: D1-COLOR, check: "colours come from the theme roles, no stray hex"}
+  - {id: D1-COMP, check: "lists, tiles, sheets and chips are the design-system components"}
+  - {id: D1-FRAME, check: "the screen matches its FigCraft frame; a screen with no frame is a finding"}

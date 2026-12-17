@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync/login_flow.dart';
+import 'package:anthorum/nextcloud_sync/login_flow.dart';
 
 void main() {
   late HttpServer server;

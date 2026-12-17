@@ -7,9 +7,9 @@ import 'desktop_updater.dart';
 /// The package the GitHub release APK installs as. Debug and `.profiletest`
 /// builds carry a suffix: the release APK would install beside them as a
 /// second app, so they never offer it.
-const androidReleasePackage = 'org.tylog.tylog';
+const androidReleasePackage = 'org.anthorum.app';
 
-const _channel = MethodChannel('org.tylog.tylog/updater');
+const _channel = MethodChannel('org.anthorum.app/updater');
 
 /// How often the automatic check may ask GitHub (the manual one always does).
 /// A little under a day, so a phone opened at the same time each morning
@@ -78,11 +78,11 @@ Future<void> downloadAndInstallApk(
   required Directory directory,
   void Function(double progress)? onProgress,
 }) async {
-  final apk = File('${directory.path}/tylog-update.apk');
+  final apk = File('${directory.path}/anthorum-update.apk');
   final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
   try {
     final request = await http.getUrl(Uri.parse(info.zipUrl));
-    request.headers.set(HttpHeaders.userAgentHeader, 'TyLog-Updater');
+    request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum-Updater');
     final response = await request.close();
     if (response.statusCode != 200) {
       throw HttpException(

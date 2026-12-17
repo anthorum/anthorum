@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show
         ShareRecord,
         ShareSelect,
@@ -125,7 +125,7 @@ class SharesSheet extends StatelessWidget {
 
   Widget _owner(BuildContext context) => AppSheet(
     title: 'Shares',
-    subtitle: 'Send notes to people who open them in TyLog',
+    subtitle: 'Send notes to people who open them in Anthorum',
     children: [
       for (final share in shares)
         AppTile(
@@ -406,7 +406,7 @@ class SharePassphraseDialog extends StatelessWidget {
       children: [
         Text(
           'Tell it to the people you send $name to, by phone or in person. '
-          'TyLog does not keep it.',
+          'Anthorum does not keep it.',
         ),
         const SizedBox(height: kSpace16),
         SelectableText(

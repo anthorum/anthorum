@@ -6,8 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:tylog/retrieval/cosine_search.dart';
-import 'package:tylog/retrieval/vector_index.dart';
+import 'package:anthorum/retrieval/cosine_search.dart';
+import 'package:anthorum/retrieval/vector_index.dart';
 import 'package:typst_flutter/src/rust/api/embedding.dart';
 import 'package:typst_flutter/src/rust/frb_generated.dart';
 

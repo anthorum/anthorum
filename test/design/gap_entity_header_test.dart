@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/entity_header.dart';
-import 'package:tylog/widgets/entity_relationships.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/entity_relationships.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 NoteRef _note(
   String id,
@@ -91,7 +91,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: tyLogTheme(Brightness.light),
+        theme: anthorumTheme(Brightness.light),
         home: Scaffold(
           body: SafeArea(
             child: Align(

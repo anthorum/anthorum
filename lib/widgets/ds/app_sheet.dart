@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_icons.dart';
 import '../constants.dart';
 
 /// Opens a modal bottom sheet. The only place the app calls
@@ -89,6 +90,20 @@ class AppSheet extends StatelessWidget {
       header: true,
       child: Text(title, style: theme.textTheme.titleLarge),
     );
+    // A mouse user has no drag gesture to close a sheet: on a desktop a
+    // dismissible sheet gets a Close button (desktop tester D-CLOSE,
+    // 2026-12-17: "Choose note" could only be dragged down).
+    final route = ModalRoute.of(context);
+    final close =
+        _desktop(theme.platform) &&
+            route is ModalBottomSheetRoute &&
+            route.isDismissible
+        ? IconButton(
+            icon: const Icon(AppIcons.close),
+            tooltip: 'Close',
+            onPressed: () => Navigator.maybePop(context),
+          )
+        : null;
     final content = [
       Center(
         child: Container(
@@ -101,13 +116,14 @@ class AppSheet extends StatelessWidget {
           ),
         ),
       ),
-      if (trailing == null)
+      if (trailing == null && close == null)
         heading
       else
         Row(
           children: [
             Expanded(child: heading),
-            trailing!,
+            ?trailing,
+            ?close,
           ],
         ),
       if (subtitle != null) ...[
@@ -140,6 +156,12 @@ class AppSheet extends StatelessWidget {
       ),
     );
   }
+
+  static bool _desktop(TargetPlatform platform) => switch (platform) {
+    TargetPlatform.windows || TargetPlatform.macOS || TargetPlatform.linux =>
+      true,
+    _ => false,
+  };
 
   Widget _content(List<Widget> content) => body != null
       ? Column(

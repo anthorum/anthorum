@@ -3,14 +3,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/nextcloud_sync/conflict_choice.dart';
-import 'package:tylog/p2p/p2p_service.dart';
-import 'package:tylog/p2p/peer_entry.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/settings/devices_page.dart';
-import 'package:tylog/widgets/sync_conflict_dialog.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/nextcloud_sync/conflict_choice.dart';
+import 'package:anthorum/p2p/p2p_service.dart';
+import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/settings/devices_page.dart';
+import 'package:anthorum/widgets/sync_conflict_dialog.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -89,7 +89,7 @@ void main() {
       ]);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: DevicesPage(service: service),
         ),
       );
@@ -117,7 +117,7 @@ void main() {
       addTearDown(merged.dispose);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: SyncConflictDialog(
             path: 'daily/2026-12-10.typ',
             shape: shape,
@@ -157,7 +157,7 @@ void main() {
       addTearDown(merged.dispose);
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: SyncConflictDialog(
             path: 'daily/2026-12-10.typ',
             shape: shape,

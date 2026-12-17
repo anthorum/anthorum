@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync/line_merge.dart';
+import 'package:anthorum/nextcloud_sync/line_merge.dart';
 
 String? merge(
   String local,

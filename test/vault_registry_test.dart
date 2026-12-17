@@ -3,9 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -92,7 +92,7 @@ void main() {
     expect(entry.name, '../My vault');
     expect(entry.storageKind, 'app-local');
     expect(entry.path, startsWith('${base.path}/vaults/___My_vault-'));
-    expect(await entry.storage.exists('.tylog/settings.json'), isTrue);
+    expect(await entry.storage.exists('.anthorum/settings.json'), isTrue);
   });
 
   test(
@@ -107,10 +107,10 @@ void main() {
       final modified = DateTime.fromMillisecondsSinceEpoch(1700000000000);
       final paths = [
         'notes/a.typ',
-        '.tylog/sync_state.json',
+        '.anthorum/sync_state.json',
         '.other/nested/data',
       ];
-      for (final path in [...paths, '_index/cache', '.tylog/vault.lock']) {
+      for (final path in [...paths, '_index/cache', '.anthorum/vault.lock']) {
         await source.writeText(path, 'original $path');
         await File('${base.path}/source/$path').setLastModified(modified);
       }
@@ -126,7 +126,7 @@ void main() {
             (item) =>
                 !item.isDirectory &&
                 !item.path.startsWith('_index/') &&
-                item.path != '.tylog/vault.lock',
+                item.path != '.anthorum/vault.lock',
           )
           .map((item) => item.path)
           .toSet();
@@ -151,7 +151,7 @@ void main() {
       }
       await verifyMatchingVaultStorage(source, destination);
       expect(await destination.exists('_index/cache'), isFalse);
-      expect(await destination.exists('.tylog/vault.lock'), isFalse);
+      expect(await destination.exists('.anthorum/vault.lock'), isFalse);
     },
   );
 
@@ -161,9 +161,9 @@ void main() {
       addTearDown(() => deleteTempDir(base));
       final source = LocalVaultStorage(Directory('${base.path}/source'));
       await source.writeText('notes/a.typ', 'original');
-      await source.writeText('.tylog/sync_state.json', 'cursor');
+      await source.writeText('.anthorum/sync_state.json', 'cursor');
       final before = await source.hash('notes/a.typ');
-      const channel = MethodChannel('org.tylog.tylog/saf');
+      const channel = MethodChannel('org.anthorum.app/saf');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             final args = (call.arguments as Map).cast<String, Object?>();
@@ -258,15 +258,15 @@ void main() {
         );
       }
       expect(await source.hash('notes/a.typ'), before);
-      expect(await source.readText('.tylog/sync_state.json'), 'cursor');
-      expect(await source.exists('.tylog/vault.lock'), isFalse);
+      expect(await source.readText('.anthorum/sync_state.json'), 'cursor');
+      expect(await source.exists('.anthorum/vault.lock'), isFalse);
     });
   }
 
   test(
     'vault registry switches, keeps cloud settings separate, and forgets',
     () async {
-      final base = await Directory.systemTemp.createTemp('tylog_registry_');
+      final base = await Directory.systemTemp.createTemp('anthorum_registry_');
       addTearDown(() => deleteTempDir(base));
       final first = await Directory('${base.path}/first').create();
       final second = await Directory('${base.path}/second').create();
@@ -297,7 +297,7 @@ void main() {
   );
 
   test('delete removes files before removing the vault entry', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_delete_');
+    final base = await Directory.systemTemp.createTemp('anthorum_delete_');
     addTearDown(() async {
       if (await base.exists()) await base.delete(recursive: true);
     });
@@ -313,9 +313,9 @@ void main() {
   });
 
   test('Android tree deletion removes the root before forgetting it', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_tree_delete_');
+    final base = await Directory.systemTemp.createTemp('anthorum_tree_delete_');
     addTearDown(() => deleteTempDir(base));
-    const channel = MethodChannel('org.tylog.tylog/saf');
+    const channel = MethodChannel('org.anthorum.app/saf');
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -344,9 +344,9 @@ void main() {
   });
 
   test('failed Android tree deletion keeps the vault registered', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_tree_failure_');
+    final base = await Directory.systemTemp.createTemp('anthorum_tree_failure_');
     addTearDown(() => deleteTempDir(base));
-    const channel = MethodChannel('org.tylog.tylog/saf');
+    const channel = MethodChannel('org.anthorum.app/saf');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           throw PlatformException(code: 'unsupported', message: 'kept');
@@ -375,9 +375,9 @@ void main() {
   });
 
   test('forgetting an active Android vault only releases its grant', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_tree_forget_');
+    final base = await Directory.systemTemp.createTemp('anthorum_tree_forget_');
     addTearDown(() => deleteTempDir(base));
-    const channel = MethodChannel('org.tylog.tylog/saf');
+    const channel = MethodChannel('org.anthorum.app/saf');
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -422,7 +422,7 @@ void main() {
             return null;
           },
         );
-    final base = await Directory.systemTemp.createTemp('tylog_forget_');
+    final base = await Directory.systemTemp.createTemp('anthorum_forget_');
     addTearDown(() => deleteTempDir(base));
     final first = await Directory('${base.path}/first').create();
     final second = await Directory('${base.path}/second').create();
@@ -440,7 +440,7 @@ void main() {
   test(
     'forgetting the last vault empties the registry and active id',
     () async {
-      final base = await Directory.systemTemp.createTemp('tylog_forget_last_');
+      final base = await Directory.systemTemp.createTemp('anthorum_forget_last_');
       addTearDown(() => deleteTempDir(base));
       final root = await Directory('${base.path}/only').create();
       final file = File('${base.path}/vaults.json');
@@ -460,7 +460,7 @@ void main() {
   );
 
   test('first-run onboarding completion is persisted', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_onboarding_');
+    final base = await Directory.systemTemp.createTemp('anthorum_onboarding_');
     addTearDown(() => deleteTempDir(base));
     final file = File('${base.path}/vaults.json');
     final registry = VaultRegistry(file, [], '', onboardingComplete: false);
@@ -478,7 +478,7 @@ void main() {
     '{"readingNightMode":true,"vaults":[{"id":7}]}',
   ]) {
     test('corrupt registry is quarantined: $contents', () async {
-      final base = await Directory.systemTemp.createTemp('tylog_corrupt_');
+      final base = await Directory.systemTemp.createTemp('anthorum_corrupt_');
       addTearDown(() => deleteTempDir(base));
       const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -510,7 +510,7 @@ void main() {
   }
 
   test('reading preferences use legacy defaults and survive reload', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_reading_prefs_');
+    final base = await Directory.systemTemp.createTemp('anthorum_reading_prefs_');
     addTearDown(() => deleteTempDir(base));
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -555,7 +555,7 @@ void main() {
   });
 
   test('article-shelf prefs persist through save and reload', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_shelf_prefs_');
+    final base = await Directory.systemTemp.createTemp('anthorum_shelf_prefs_');
     addTearDown(() => deleteTempDir(base));
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -591,7 +591,7 @@ void main() {
   });
 
   test('update preferences default on and survive reload', () async {
-    final base = await Directory.systemTemp.createTemp('tylog_update_prefs_');
+    final base = await Directory.systemTemp.createTemp('anthorum_update_prefs_');
     addTearDown(() => deleteTempDir(base));
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -701,7 +701,7 @@ void main() {
   test(
     'deviceId is generated once, persisted, and honored when supplied',
     () async {
-      final base = await Directory.systemTemp.createTemp('tylog_registry_');
+      final base = await Directory.systemTemp.createTemp('anthorum_registry_');
       addTearDown(() => deleteTempDir(base));
       final file = File('${base.path}/vaults.json');
 

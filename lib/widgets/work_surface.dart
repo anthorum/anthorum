@@ -1,6 +1,6 @@
 import '../github/github_client.dart';
 import 'dart:async';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show VaultStorage, Board, queryNeedles, containsAnyNeedle;
 import 'whiteboard.dart';
 import 'dart:math' as math;
@@ -19,6 +19,7 @@ import 'calendar_tab.dart';
 import 'constants.dart';
 import 'ds/app_section.dart';
 import 'ds/app_tile.dart';
+import 'ds/edge_fade.dart';
 import 'ds/library_toolbar.dart';
 import 'ds/app_empty_state.dart';
 import 'date_format.dart';
@@ -377,25 +378,32 @@ class _PrimaryTasksViewState extends State<_PrimaryTasksView> {
               }),
             ),
         ],
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kSpace16),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: DropdownButton<String>(
-            value: _project,
-            hint: const Text('All projects'),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('All projects')),
-              for (final project in _cache.projects)
-                DropdownMenuItem(value: project, child: Text(project)),
-            ],
-            onChanged: (value) => setState(() {
-              _project = value;
-              _refresh();
-            }),
-          ),
-        ),
+        // The project filter sits at the chip row's end, not on a row of its
+        // own above the list (persona night N-014, D-005).
+        chipsTrailing: [
+          if (_cache.projects.isNotEmpty)
+            PopupMenuButton<String>(
+              key: const Key('tasks-project'),
+              tooltip: 'Project: ${_project ?? 'All projects'}',
+              initialValue: _project ?? '',
+              icon: Icon(
+                _project == null ? AppIcons.folder : Icons.folder,
+                size: kIcon,
+                color: _project == null
+                    ? null
+                    : Theme.of(context).colorScheme.primary,
+              ),
+              onSelected: (value) => setState(() {
+                _project = value.isEmpty ? null : value;
+                _refresh();
+              }),
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: '', child: Text('All projects')),
+                for (final project in _cache.projects)
+                  PopupMenuItem(value: project, child: Text(project)),
+              ],
+            ),
+        ],
       ),
       Expanded(
         child: CustomScrollView(
@@ -474,9 +482,9 @@ class _PrimaryTasksViewState extends State<_PrimaryTasksView> {
                   ),
                 ),
             ],
-            const SliverToBoxAdapter(
-              child: SizedBox(height: kMinTapTarget + kSpace16),
-            ),
+            // clear of New, so the last task's menu stays tappable (persona
+            // roles 2026-12-16)
+            const SliverToBoxAdapter(child: SizedBox(height: kFabClearance)),
           ],
         ),
       ),
@@ -613,19 +621,23 @@ class LibraryView extends StatelessWidget {
           },
           child: Column(
             children: [
-              TabBar(
-                onTap: changed,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [
-                  const Tab(text: 'Notes'),
-                  if (showArticles) const Tab(text: 'Articles'),
-                  const Tab(text: 'Screenshots'),
-                  const Tab(text: 'Tasks'),
-                  const Tab(text: 'Calendar'),
-                  if (audioShelf != null) const Tab(text: 'Audio'),
-                  if (boardStorage != null) const Tab(text: 'Boards'),
-                ],
+              // The fade says the tabs go on past the edge (persona night
+              // N-007: 1 dp of the last tab showed at 1.5x text).
+              EdgeFade(
+                child: TabBar(
+                  onTap: changed,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: [
+                    const Tab(text: 'Notes'),
+                    if (showArticles) const Tab(text: 'Articles'),
+                    const Tab(text: 'Screenshots'),
+                    const Tab(text: 'Tasks'),
+                    const Tab(text: 'Calendar'),
+                    if (audioShelf != null) const Tab(text: 'Audio'),
+                    if (boardStorage != null) const Tab(text: 'Boards'),
+                  ],
+                ),
               ),
               Expanded(
                 child: TabBarView(
@@ -640,7 +652,13 @@ class LibraryView extends StatelessWidget {
                       favoriteIds: favoriteIds,
                       recentPaths: recentPaths,
                       indexing: indexing,
-                      onOpenPath: onOpenPath,
+                      // An article listed here opens to read, as from the
+                      // Articles tab: text size and reading settings
+                      // (persona role round 2026-12-16, mama_03).
+                      onOpenPath: (path) =>
+                          index?.notesByPath[path]?.kind == 'article'
+                          ? onReadPath(path)
+                          : onOpenPath(path),
                       onCreateNote: onCreateNote,
                       onCreateEntity: onCreateEntity,
                       shelfPrefs: shelfPrefs,
@@ -711,9 +729,7 @@ class LibraryView extends StatelessWidget {
                     if (audioShelf != null)
                       Padding(
                         // shortcut: a fixed gap above New, not an in-list padding.
-                        padding: const EdgeInsets.only(
-                          bottom: kMinTapTarget + kSpace16,
-                        ),
+                        padding: const EdgeInsets.only(bottom: kFabClearance),
                         child: audioShelf!(
                           pagedNotes ?? index?.notes ?? const <NoteRef>[],
                         ),
@@ -946,7 +962,7 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
                 )
               : tree && _collection == null
               ? ListView(
-                  padding: const EdgeInsets.only(bottom: 88),
+                  padding: const EdgeInsets.only(bottom: kFabClearance),
                   children: [
                     EntityTree(
                       nodes: buildEntityTree(
@@ -959,7 +975,7 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
                   ],
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.only(bottom: 88),
+                  padding: const EdgeInsets.only(bottom: kFabClearance),
                   itemCount: notes.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, i) {
@@ -1414,7 +1430,7 @@ class _ArticlesShelfState extends State<_ArticlesShelf> {
                     return ListView.builder(
                       padding: const EdgeInsets.all(
                         kSpace4,
-                      ).copyWith(bottom: 88),
+                      ).copyWith(bottom: kFabClearance),
                       itemCount: rows.length,
                       itemBuilder: (context, i) => switch (rows[i]) {
                         final String header => AppSectionHeader(title: header),
@@ -1444,7 +1460,7 @@ class _ArticlesShelfState extends State<_ArticlesShelf> {
                   },
                 )
               : ListView(
-                  padding: const EdgeInsets.only(bottom: 88),
+                  padding: const EdgeInsets.only(bottom: kFabClearance),
                   children: [
                     if (!screenshots)
                       ListTile(

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/work_surface.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/work_surface.dart';
 
 const _safari = NoteRef(
   id: 'shot-safari',

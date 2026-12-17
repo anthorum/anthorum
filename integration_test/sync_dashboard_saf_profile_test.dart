@@ -4,14 +4,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
 
 /// Profile-only dashboard trace reload measurement.
 ///
 /// Run with the release-signed profile app and
 /// `flutter drive --profile --keep-app-running --driver=test_driver/integration_test.dart`.
-/// The test requires the coordinator's disposable `TyLogAuditVault` fixture.
+/// The test requires the coordinator's disposable `AnthorumAuditVault` fixture.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -19,20 +19,20 @@ void main() {
     final registry = await VaultRegistry.load();
     final entry = registry.active;
     expect(entry.storageKind, 'android-tree');
-    expect(entry.name, 'TyLogAuditVault');
+    expect(entry.name, 'AnthorumAuditVault');
     final storage = entry.storage;
     expect(storage, isA<AndroidTreeVaultStorage>());
     final saf = storage as AndroidTreeVaultStorage;
     expect(await saf.hasAccess(), isTrue);
 
-    const marker = 'TyLogAuditVault\n';
+    const marker = 'AnthorumAuditVault\n';
     expect(
       await storage.readText('README-AUDIT.txt'),
       marker,
       reason: 'missing exact coordinator marker; refusing trace mutation',
     );
 
-    const tracePath = '.tylog/sync_trace.jsonl';
+    const tracePath = '.anthorum/sync_trace.jsonl';
     final hadTrace = await storage.exists(tracePath);
     final original = hadTrace ? await storage.readBytes(tracePath) : null;
     final trace = StringBuffer();

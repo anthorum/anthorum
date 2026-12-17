@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/import/legacy_import_plan.dart';
-import 'package:tylog/import/legacy_import_runner.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/import/legacy_import_plan.dart';
+import 'package:anthorum/import/legacy_import_runner.dart';
+import 'package:anthorum_core/storage.dart';
 import 'dart:io';
 
 class S extends VaultStorage {
@@ -615,7 +615,7 @@ void main() {
   });
 }
 
-Future<TyLogDatabase> _database(
+Future<AnthorumDatabase> _database(
   S storage,
   void Function(FutureOr<void> Function()) registerTearDown,
 ) async {
@@ -631,7 +631,7 @@ Future<TyLogDatabase> _database(
 }
 
 Future<void> _initialize(
-  TyLogDatabase db,
+  AnthorumDatabase db,
   LegacyImportManifest manifest,
 ) async {
   await db.createOrResumeImportJob(

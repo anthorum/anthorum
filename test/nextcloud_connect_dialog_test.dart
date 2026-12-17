@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/nextcloud_sync/login_flow.dart';
-import 'package:tylog/widgets/nextcloud_connect_dialog.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/nextcloud_sync/login_flow.dart';
+import 'package:anthorum/widgets/nextcloud_connect_dialog.dart';
 
 void main() {
   for (final outcome in ['approve', 'cancel', 'error']) {

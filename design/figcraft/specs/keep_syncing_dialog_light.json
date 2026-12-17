@@ -1,5 +1,5 @@
 {
- "name": "Keep TyLog syncing \u00b7 Light",
+ "name": "Keep Anthorum syncing \u00b7 Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/widgets/background_sync_notice.dart",
@@ -37,19 +37,19 @@
     "c": [
      {
       "t": "dialog",
-      "title": "Keep TyLog syncing",
+      "title": "Keep Anthorum syncing",
       "cancel": "Not now",
       "action": "Open settings",
       "c": [
        {
         "t": "text",
-        "v": "To save battery, Android can stop TyLog in the background, and your devices stop syncing until you open it again. Let TyLog run in the background.",
+        "v": "To save battery, Android can stop Anthorum in the background, and your devices stop syncing until you open it again. Let Anthorum run in the background.",
         "style": "bodyMedium",
         "w": "fill"
        },
        {
         "t": "text",
-        "v": "Huawei: Settings > Battery > App launch > TyLog: turn off Manage automatically, then turn on Auto-launch, Secondary launch and Run in background.",
+        "v": "Huawei: Settings > Battery > App launch > Anthorum: turn off Manage automatically, then turn on Auto-launch, Secondary launch and Run in background.",
         "style": "bodySmall",
         "w": "fill"
        }

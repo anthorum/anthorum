@@ -654,14 +654,38 @@ extension _NavigationFlow on _HomeScreenState {
   }
 
   Future<bool> _captureTimestamp() async {
-    if (vault == null) return false;
+    if (vault == null && _vaultOpening) {
+      // Tapped while start-up is still opening the vault: wait for it.
+      await _vaultOpened.future.timeout(
+        const Duration(seconds: 20),
+        onTimeout: () {},
+      );
+      if (!mounted) return false;
+    }
+    if (vault == null) {
+      showSnack(context, 'Open a vault first.');
+      return false;
+    }
     _navDebounce?.cancel();
     _navDay = null;
     try {
       final path = await workspace.ensureTodayNote();
       if (!mounted) return false;
-      if (note != path && !await _openToday()) return false;
-      if (!mounted || note != path) return false;
+      // A tap right after start-up lands while Today is still opening; that
+      // open overtakes ours and ours gives up. Wait for it and try again
+      // instead of dropping the tap (persona night N-011: 6 of 72 captures
+      // did nothing, with no message).
+      for (var attempt = 0; note != path; attempt++) {
+        if (await _openToday() || !mounted) break;
+        if (attempt == 4) break;
+        await Future<void>.delayed(Duration(milliseconds: 150 * (attempt + 1)));
+        if (!mounted) return false;
+      }
+      if (!mounted) return false;
+      if (note != path) {
+        showSnack(context, 'Today is still opening. Tap again in a moment.');
+        return false;
+      }
       _timestampCapturePath = path;
       _backViews.clear();
       _showEditor();

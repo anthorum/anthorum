@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show isOpenLoan, loanOutFor, loanEquipmentIds;
 import 'app_icons.dart';
 import 'constants.dart';
@@ -14,9 +14,14 @@ class TaskChipStrip extends StatefulWidget {
     required this.task,
     required this.onCommand,
     this.showEmpty = false,
+    this.showFieldsMenu = false,
   });
   final TaskRef task;
   final bool showEmpty;
+
+  /// Ends the strip with one "more" chip (command `fields`) while a field is
+  /// unset, in place of an empty icon per field (persona night N-012).
+  final bool showFieldsMenu;
   final ValueChanged<String> onCommand;
   @override
   State<TaskChipStrip> createState() => _TaskChipStripState();
@@ -195,6 +200,18 @@ class _TaskChipStripState extends State<TaskChipStrip> {
                 'repeat',
                 '↻',
                 'Repeat${_task.recurrence == null ? '' : ': ${_task.recurrence}'}',
+              ),
+            if (widget.showFieldsMenu &&
+                !widget.showEmpty &&
+                (_task.priority == 'normal' ||
+                    _task.due == null ||
+                    _task.scheduled == null ||
+                    _task.recurrence == null))
+              chip(
+                'fields',
+                '',
+                'Date, priority, repeat',
+                icon: AppIcons.overflow,
               ),
           ],
         ),

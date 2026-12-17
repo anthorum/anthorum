@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mac indexer + healer job (W59.25). Render with tool/launchd/install.sh (@HOME@, @APP@, @VAULT@).
+     Not installed by any make target yet: W59.26 installs it at the final release,
+     after the user's yes. `heal --apply` refuses until `anthorum heal --claim` names this host,
+     and while the Anthorum app runs (the app applies tier 1 itself then). -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>org.anthorum.indexer</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/bin:/bin</string>
+		<key>ANTHORUM_REPOSITORY_ROOT</key>
+		<string>@APP@</string>
+		<!-- jobs keep their state out of ~/Documents (macOS blocks launchd there) -->
+		<key>ANTHORUM_APP_DIR</key>
+		<string>@APP@/jobs</string>
+	</dict>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string>
+		<string>-c</string>
+		<string>"@HOME@/.local/bin/anthorum" index "@VAULT@" &amp;&amp; "@HOME@/.local/bin/anthorum" heal "@VAULT@" --apply</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>@VAULT@</string>
+	<key>StartInterval</key>
+	<integer>900</integer>
+	<key>ThrottleInterval</key>
+	<integer>120</integer>
+	<key>WatchPaths</key>
+	<array>
+		<string>@VAULT@/daily</string>
+		<string>@VAULT@/notes</string>
+		<string>@VAULT@/articles</string>
+		<string>@VAULT@/screenshots</string>
+	</array>
+	<key>StandardOutPath</key>
+	<string>@HOME@/Library/Logs/Anthorum/indexer.log</string>
+	<key>StandardErrorPath</key>
+	<string>@HOME@/Library/Logs/Anthorum/indexer.log</string>
+</dict>
+</plist>

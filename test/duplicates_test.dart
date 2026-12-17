@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/settings/maintenance_page.dart';
-import 'package:tylog/widgets/settings_sheet.dart';
-import 'package:tylog/workspace_controller.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/settings/maintenance_page.dart';
+import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 NoteRef note(
   String path,

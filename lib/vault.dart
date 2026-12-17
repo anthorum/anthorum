@@ -2,21 +2,21 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
-import 'package:tylog_core/safe_file_name.dart';
-import 'package:tylog_core/index_donor.dart';
-import 'package:tylog_core/maintenance.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/scanner.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/vault.dart';
-import 'package:tylog_core/daily_note.dart';
+import 'package:anthorum_core/safe_file_name.dart';
+import 'package:anthorum_core/index_donor.dart';
+import 'package:anthorum_core/maintenance.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/vault.dart';
+import 'package:anthorum_core/daily_note.dart';
 import 'flutter_typst_inspector.dart';
 import 'widgets/date_format.dart';
-import 'tylog_assets.dart';
+import 'anthorum_assets.dart';
 
-export 'package:tylog_core/daily_note.dart';
+export 'package:anthorum_core/daily_note.dart';
 
-export 'package:tylog_core/vault.dart'
+export 'package:anthorum_core/vault.dart'
     show VaultStorageInspection, VaultStorageKind, inspectVaultStorage;
 
 class Vault {
@@ -103,6 +103,7 @@ class Vault {
   Set<String> pendingSyncWritesFor(String? remote) => _pendingFor(remote)
       .where(
         (path) =>
+            !path.startsWith('.anthorum/') &&
             !path.startsWith('.tylog/') &&
             !path.startsWith('_index/') &&
             !(path.startsWith('$indexDonorsPath/') && path.endsWith('.json')),
@@ -140,22 +141,22 @@ class Vault {
 
   /// Indexing, validation, search and the orphan sweep — the routine all four
   /// contexts share, and the caches that make a repeat pass cheap. Lives in
-  /// tylog_core so the CLI and the background service run the same steps in the
+  /// anthorum_core so the CLI and the background service run the same steps in the
   /// same order rather than each keeping their own subset.
   late final VaultMaintenance maintenance = VaultMaintenance(storage);
 
-  static const indexPath = TylogVaultPaths.index;
-  static const searchIndexPath = TylogVaultPaths.searchIndex;
-  static const helperPath = TylogVaultPaths.helper;
-  static const themePath = TylogVaultPaths.theme;
-  static const exportPath = TylogVaultPaths.export;
-  static const bibliographyPath = TylogVaultPaths.bibliography;
-  static const zoteroBibPath = TylogVaultPaths.zoteroBib;
-  static const settingsPath = TylogVaultPaths.settings;
-  static const indexDonorsPath = TylogVaultPaths.indexDonors;
+  static const indexPath = AnthorumVaultPaths.index;
+  static const searchIndexPath = AnthorumVaultPaths.searchIndex;
+  static const helperPath = AnthorumVaultPaths.helper;
+  static const themePath = AnthorumVaultPaths.theme;
+  static const exportPath = AnthorumVaultPaths.export;
+  static const bibliographyPath = AnthorumVaultPaths.bibliography;
+  static const zoteroBibPath = AnthorumVaultPaths.zoteroBib;
+  static const settingsPath = AnthorumVaultPaths.settings;
+  static const indexDonorsPath = AnthorumVaultPaths.indexDonors;
 
   Future<void> ensureCreated({bool createIfMissing = true}) async {
-    final bundled = await TylogAssets.load();
+    final bundled = await AnthorumAssets.load();
     await initializeVaultStorage(
       storage,
       managedFiles: bundled.managedVaultFiles,
@@ -170,7 +171,7 @@ class Vault {
   /// Keeps the device-local caches out of a desktop client's upload.
   ///
   /// `_index/` is derived data — the note index, the search index, the tag
-  /// embeddings — and TyLog never syncs it: it is not in `isSyncableVaultPath`.
+  /// embeddings — and Anthorum never syncs it: it is not in `isSyncableVaultPath`.
   Future<void> _writeSyncExcludes() => writeSyncExcludes(storage);
 
   Future<String> todayNote([DateTime? now]) async {
@@ -213,7 +214,7 @@ class Vault {
       await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
       await storage.writeText(
         path,
-        withTylogImport(
+        withAnthorumImport(
           path,
           metadata == null ? source : replaceNoteHeader(source, metadata),
         ),
@@ -224,24 +225,24 @@ class Vault {
     return path;
   }
 
-  /// Copies each of [paths] as it is right now under `.tylog/undo/<stamp>/`,
+  /// Copies each of [paths] as it is right now under `.anthorum/undo/<stamp>/`,
   /// and returns that directory.
   ///
-  /// The safety net for bulk rewrites. TyLog has no vault-level undo — the
+  /// The safety net for bulk rewrites. Anthorum has no vault-level undo — the
   /// editor's history is an in-memory stack cleared on every note switch — so
   /// a maintenance pass over 3,351 notes was previously recoverable only from
   /// the server's own versioning.
   ///
   /// Throws if any copy fails. A caller that cannot snapshot must not write:
   /// the copy exists precisely so that it is there *before* anything is
-  /// overwritten. `.tylog/` is outside the sync allowlist, so snapshots stay on
+  /// overwritten. `.anthorum/` is outside the sync allowlist, so snapshots stay on
   /// the device that made them.
   Future<String> snapshotNotes(Iterable<String> paths, {DateTime? now}) async {
     final stamp = (now ?? DateTime.now()).toUtc().toIso8601String().replaceAll(
       ':',
       '-',
     );
-    final directory = '.tylog/undo/$stamp';
+    final directory = '.anthorum/undo/$stamp';
     for (final path in paths) {
       final parent = path.lastIndexOf('/');
       await storage.createDirectory(
@@ -269,10 +270,11 @@ class Vault {
     Set<String>? stale,
     void Function(int complete, int total)? onProgress,
     bool Function()? isCancelled,
+    bool syntaxOnly = false,
   }) async {
     final staleNow = stale ?? Set<String>.of(_staleNotes);
     FlutterTypstInspector? ownedInspector;
-    if (inspector == null) {
+    if (inspector == null && !syntaxOnly) {
       try {
         ownedInspector = await FlutterTypstInspector.create();
         inspector = ownedInspector;
@@ -290,6 +292,7 @@ class Vault {
         hashStale: pendingSyncWrites,
         onProgress: onProgress,
         isCancelled: isCancelled,
+        syntaxOnly: syntaxOnly,
       );
     } finally {
       ownedInspector?.dispose();
@@ -382,7 +385,7 @@ class Vault {
   }
 
   String _historyPath(String path) =>
-      '.tylog/local-history/${sha256.convert(utf8.encode(path))}';
+      '.anthorum/local-history/${sha256.convert(utf8.encode(path))}';
 
   /// Notes up to this size keep their text in the receipt, so sync can use
   /// it as the common base of a three-way merge.
@@ -462,7 +465,7 @@ class Vault {
     Iterable<String> cursorPaths, {
     Iterable<String> knownPaths = const [],
   }) async {
-    final directories = await storage.list(path: '.tylog/local-history');
+    final directories = await storage.list(path: '.anthorum/local-history');
     final retained = cursorPaths.map(_historyPath).toSet();
     final known = {
       for (final path in {...knownPaths, ...pendingSyncWrites})
@@ -528,7 +531,7 @@ class Vault {
         _notePendingWrite(path);
         return;
       }
-      throw ArgumentError('A TyLog note cannot be empty');
+      throw ArgumentError('An Anthorum note cannot be empty');
     }
     if (path.endsWith('.typ') && await storage.exists(path)) {
       final previous = await storage.readBytes(path);
@@ -546,7 +549,7 @@ class Vault {
       }
       if (!text.contains(noteHeaderMarker)) text = '$template$text';
     }
-    await storage.writeText(path, withTylogImport(path, text));
+    await storage.writeText(path, withAnthorumImport(path, text));
     _staleNotes.add(path);
     _notePendingWrite(path);
   }
@@ -587,25 +590,30 @@ Directory defaultVaultDirectory(
   bool? desktop,
 }) {
   final env = environment ?? Platform.environment;
-  final configured = env['TYLOG_VAULT_DIR']?.trim();
+  final configured = env['ANTHORUM_VAULT_DIR']?.trim();
   if (configured != null && configured.isNotEmpty) return Directory(configured);
 
   final home = env['HOME'];
   if ((desktop ?? (Platform.isMacOS || Platform.isLinux)) && home != null) {
     final direct = Directory('$home/Nextcloud');
-    if (direct.existsSync()) return Directory('${direct.path}/TyLogVault');
+    if (direct.existsSync()) return _vaultIn(direct.path);
 
     final cloudStorage = Directory('$home/Library/CloudStorage');
     if (cloudStorage.existsSync()) {
       for (final entry in cloudStorage.listSync()) {
         if (entry is Directory &&
             entry.path.split('/').last.toLowerCase().contains('nextcloud')) {
-          return Directory('${entry.path}/TyLogVault');
+          return _vaultIn(entry.path);
         }
       }
     }
   }
 
-  return Directory('${appDocuments.path}/TyLogVault');
+  return _vaultIn(appDocuments.path);
 }
 
+/// `Anthorum` for a new vault; a `TyLogVault` made before the rename stays.
+Directory _vaultIn(String parent) {
+  final legacy = Directory('$parent/TyLogVault');
+  return legacy.existsSync() ? legacy : Directory('$parent/Anthorum');
+}

@@ -434,7 +434,7 @@ extension _DuplicateMerge on WorkspaceController {
 }
 
 Future<void> _validateTypstBodyWithCli(String body) async {
-  final root = await Directory.systemTemp.createTemp('tylog-merge-check-');
+  final root = await Directory.systemTemp.createTemp('anthorum-merge-check-');
   try {
     final helper = Directory('${root.path}/_system');
     await helper.create(recursive: true);

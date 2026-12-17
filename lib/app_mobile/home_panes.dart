@@ -150,7 +150,7 @@ extension _HomePanes on _HomeScreenState {
     Vault? v,
     String? current,
     DateTime? currentDaily,
-  ) => TyLogRichEditor(
+  ) => AnthorumRichEditor(
     processingJobs: _processingJobs,
     notePath: current,
     boardStorage: v?.storage,
@@ -665,7 +665,7 @@ extension _HomePanes on _HomeScreenState {
                   ),
                   if (mode != 'library')
                     IconButton(
-                      tooltip: 'Timestamped capture',
+                      tooltip: 'Add a line with the time',
                       icon: const Icon(Icons.more_time),
                       onPressed: () => unawaited(_captureTimestamp()),
                     ),
@@ -702,7 +702,7 @@ extension _HomePanes on _HomeScreenState {
                     ),
                   if (documentModes.contains(mode))
                     PopupMenuButton<String>(
-                      tooltip: 'View mode',
+                      tooltip: 'Read or edit',
                       icon: Icon(switch (mode) {
                         'read' => Icons.chrome_reader_mode_outlined,
                         'preview' => Icons.preview_outlined,
@@ -745,8 +745,20 @@ extension _HomePanes on _HomeScreenState {
                     listenable: Listenable.merge([
                       workspace,
                       workspace.syncProgressTick,
+                      workspace.dirtyNotifier,
                     ]),
                     builder: (context, _) => SyncIconButton(
+                      // Wide windows say it in words: saved or not, and
+                      // whether the vault syncs (desktop persona round).
+                      // Only where the app bar has room for the words
+                      // beside the other actions (800 px overflowed).
+                      showLabel:
+                          wideNavigation &&
+                          MediaQuery.sizeOf(context).width >=
+                              kSyncLabelMinWidth,
+                      saved: documentModes.contains(mode) && note != null
+                          ? !workspace.dirtyNotifier.value
+                          : null,
                       syncing: syncing,
                       vaultOpen: v != null,
                       storageHealthy: storageHealthy ?? true,
@@ -905,6 +917,7 @@ extension _HomePanes on _HomeScreenState {
         if (isEntity)
           EntityHeader(
             note: currentNote,
+            onAddParent: _addParent,
             columns: headerColumns,
             lockedReason: headerLock,
             familyTree:

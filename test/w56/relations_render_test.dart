@@ -13,15 +13,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/database_controller.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/table/record_peek.dart';
-import 'package:tylog/table/relation_picker.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/entity_header.dart';
-import 'package:tylog/widgets/entity_relationships.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/table/database_controller.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/table/record_peek.dart';
+import 'package:anthorum/table/relation_picker.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/entity_relationships.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 const _orgColumn = TableColumn(
   'organization',
@@ -194,7 +194,7 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    var theme = tyLogTheme(brightness);
+    var theme = anthorumTheme(brightness);
     if (platform != null) theme = theme.copyWith(platform: platform);
     await tester.pumpWidget(
       RepaintBoundary(

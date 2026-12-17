@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart' show Ontology, kCoreOntology;
+import 'package:anthorum_core/anthorum_core.dart' show Ontology, kCoreOntology;
 import 'app_icons.dart';
 import '../kind_registry.dart';
 
 /// Note kinds that represent the app's own structural taxonomy (daily
 /// journal, pages, projects, …) rather than a user-defined entity. Defined in
-/// tylog_core next to the validation vocabulary so the two can't drift.
-export 'package:tylog_core/models.dart'
+/// anthorum_core next to the validation vocabulary so the two can't drift.
+export 'package:anthorum_core/models.dart'
     show structuralNoteKinds, entityNoteKinds, standardNoteKinds;
 
 part 'tokens.g.dart';
@@ -41,7 +41,7 @@ const kLightHint = Color(0xFF5F616A);
 /// The app's color scheme for [brightness]. Reading mode's night theme uses the
 /// dark variant of this rather than re-seeding its own scheme, so a brand change
 /// cannot leave one surface behind.
-ColorScheme tyLogColorScheme(Brightness brightness) =>
+ColorScheme anthorumColorScheme(Brightness brightness) =>
     brightness == Brightness.light
     ? applyTokenPalette(
         ColorScheme.fromSeed(
@@ -56,18 +56,25 @@ ColorScheme tyLogColorScheme(Brightness brightness) =>
       );
 
 /// App component defaults; unspecified properties retain Material 3 defaults.
-ThemeData tyLogTheme(Brightness brightness) {
-  final scheme = tyLogColorScheme(brightness);
+ThemeData anthorumTheme(Brightness brightness) {
+  final scheme = anthorumColorScheme(brightness);
   const smallShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(kRadiusSmall)),
   );
   const mediumShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(kRadiusMedium)),
   );
-  const largeShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(kRadiusLarge)),
+  // Material 3 shape roles: menus extra-small, chips small, cards medium,
+  // dialogs and sheets extra-large, buttons full (stadium).
+  const extraSmallShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(kRadiusExtraSmall)),
   );
-  const buttonStyle = ButtonStyle(shape: WidgetStatePropertyAll(mediumShape));
+  const extraLargeShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(kRadiusExtraLarge)),
+  );
+  const buttonStyle = ButtonStyle(
+    shape: WidgetStatePropertyAll(StadiumBorder()),
+  );
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -76,11 +83,11 @@ ThemeData tyLogTheme(Brightness brightness) {
         ? kLightHint
         : scheme.onSurfaceVariant,
     cardTheme: const CardThemeData(shape: mediumShape),
-    dialogTheme: const DialogThemeData(shape: largeShape),
+    dialogTheme: const DialogThemeData(shape: extraLargeShape),
     chipTheme: const ChipThemeData(shape: smallShape),
-    popupMenuTheme: const PopupMenuThemeData(shape: mediumShape),
+    popupMenuTheme: const PopupMenuThemeData(shape: extraSmallShape),
     menuTheme: const MenuThemeData(
-      style: MenuStyle(shape: WidgetStatePropertyAll(mediumShape)),
+      style: MenuStyle(shape: WidgetStatePropertyAll(extraSmallShape)),
     ),
     filledButtonTheme: const FilledButtonThemeData(style: buttonStyle),
     outlinedButtonTheme: const OutlinedButtonThemeData(style: buttonStyle),
@@ -89,7 +96,9 @@ ThemeData tyLogTheme(Brightness brightness) {
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     bottomSheetTheme: const BottomSheetThemeData(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(kRadiusLarge)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(kRadiusExtraLarge),
+        ),
       ),
     ),
     // The app was borderless before D6; fields that want a border set their own.
@@ -138,9 +147,13 @@ const kFieldBorder = OutlineInputBorder(borderRadius: kRadiusListTile);
 // Minimum interactive size (Material/WCAG target-size guidance). Controls that
 // draw smaller than this must still *hit* at least this big.
 
+/// Bottom space a list under an extended floating button (Library's New, the
+/// database screen's New) keeps free, so the button never covers its last row.
+const kFabClearance = kSpace16 + kMinTapTarget + kSpace16 + kSpace8;
+
 /// Bottom margin that floats a snack above an extended button (the database
 /// screen's New) instead of over it.
-const kSnackAboveFab = kSpace16 + kMinTapTarget + kSpace16 + kSpace8;
+const kSnackAboveFab = kFabClearance;
 
 /// A database screen at least this wide opens a record in a side panel of
 /// [kSidePeekWidth] instead of a bottom sheet.
@@ -165,6 +178,11 @@ const kBoardEdgeZone = 48.0;
 /// How fast the Board scrolls (points a second) while a card is held at an edge.
 const kBoardEdgeSpeed = 600.0;
 
+/// Window width from which the app bar says the sync and save state in
+/// words beside the sync icon, and the widest that label may grow.
+const kSyncLabelMinWidth = 1100.0;
+const kSyncLabelMaxWidth = 240.0;
+
 /// The note picker as a popover at a cell: a fixed width, a capped height.
 const kPickerPopoverWidth = 320.0;
 const kPickerPopoverMaxHeight = 360.0;
@@ -180,9 +198,9 @@ const kMonoFontFamily = 'monospace';
 const kMonoFontFallback = ['Menlo', 'Consolas', 'Courier New', 'Roboto Mono'];
 
 /// Motion tokens: 150ms, 200ms, 260ms
-const kMotionDock = Duration(milliseconds: 150);
-const kMotionStatus = Duration(milliseconds: 200);
-const kMotionGraphZoom = Duration(milliseconds: 260);
+const kMotionDock = kDurationShort3;
+const kMotionStatus = kDurationShort4;
+const kMotionGraphZoom = kDurationMedium1;
 
 /// Semantic "warning" color: Material 3 has no warning role, and the previous
 /// `Colors.amber` scored 1.56:1 on the light surface — below even the 3:1

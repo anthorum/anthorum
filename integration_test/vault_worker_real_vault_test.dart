@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/vault_worker.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/vault_worker.dart';
 
 /// The measurement every other perf test here is a stand-in for.
 ///
@@ -85,7 +85,7 @@ void main() {
       isTrue,
       reason:
           'no persisted SAF grant for ${entry.treeUri}. Almost certainly running '
-          'as org.tylog.tylog.debug — rebuild with flutter drive --profile.',
+          'as org.anthorum.app.debug — rebuild with flutter drive --profile.',
     );
 
     // Baseline: the pre-worker path, on the root isolate, over SAF.

@@ -14,7 +14,7 @@ constexpr UINT kTrayCallbackMessage = WM_APP + 1;
 constexpr UINT kMenuOpen = 1;
 constexpr UINT kMenuQuit = 2;
 
-// Asks Windows to start TyLog again after a crash, so sync and the workers do
+// Asks Windows to start Anthorum again after a crash, so sync and the workers do
 // not stay off unnoticed. Windows does it only when the app ran for a minute,
 // so a crash at start cannot loop. A quit, a forced stop, a hang, an update or
 // a reboot does not restart it.
@@ -80,7 +80,7 @@ bool FlutterWindow::AddTrayIcon() {
   data.hIcon = static_cast<HICON>(LoadImage(
       GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON), IMAGE_ICON,
       GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0));
-  wcscpy_s(data.szTip, L"TyLog");
+  wcscpy_s(data.szTip, L"Anthorum");
   return Shell_NotifyIcon(NIM_ADD, &data) == TRUE;
 }
 
@@ -109,9 +109,9 @@ void FlutterWindow::ShowTrayMenu() {
   HWND window = GetHandle();
   HMENU menu = CreatePopupMenu();
   if (!menu) return;
-  AppendMenu(menu, MF_STRING, kMenuOpen, L"Open TyLog");
+  AppendMenu(menu, MF_STRING, kMenuOpen, L"Open Anthorum");
   AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
-  AppendMenu(menu, MF_STRING, kMenuQuit, L"Quit TyLog");
+  AppendMenu(menu, MF_STRING, kMenuQuit, L"Quit Anthorum");
   SetMenuDefaultItem(menu, kMenuOpen, FALSE);
   POINT cursor;
   GetCursorPos(&cursor);

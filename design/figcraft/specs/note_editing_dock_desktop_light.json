@@ -1,0 +1,94 @@
+{
+ "name": "Note editing dock desktop \u00b7 Light",
+ "page": "Notes",
+ "mode": "light",
+ "source": "lib/rich_editor/editor_widgets.dart",
+ "slot": 10,
+ "top": [],
+ "body": [
+  {
+   "t": "col",
+   "name": "Note",
+   "gap": "s12",
+   "pad": [
+    "s8",
+    "editorInset",
+    "s24",
+    "editorInset"
+   ],
+   "w": "fill",
+   "c": [
+    {
+     "t": "text",
+     "v": "Milk, eggs and bread for the weekend.",
+     "style": "bodyLarge",
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "name": "Formatting dock",
+   "h": "tap",
+   "w": "fill",
+   "gap": 0,
+   "bg": "surface",
+   "c": [
+    {
+     "t": "iconbtn",
+     "v": "add_circle_outline"
+    },
+    {
+     "t": "row",
+     "name": "Tools",
+     "gap": 0,
+     "pad": [
+      0,
+      "s8"
+     ],
+     "w": "fill",
+     "c": [
+      {
+       "t": "iconbtn",
+       "v": "undo"
+      },
+      {
+       "t": "row",
+       "name": "Heading 1",
+       "w": "tap",
+       "h": "tap",
+       "main": "center",
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "H1",
+         "style": "titleMedium"
+        }
+       ]
+      },
+      {
+       "t": "iconbtn",
+       "v": "format_bold"
+      },
+      {
+       "t": "iconbtn",
+       "v": "format_italic"
+      },
+      {
+       "t": "iconbtn",
+       "v": "format_list_bulleted"
+      },
+      {
+       "t": "iconbtn",
+       "v": "more_horiz"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "size": "desktop"
+}

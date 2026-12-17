@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/ds/property_pill.dart';
-import 'package:tylog/widgets/ds/record_properties.dart';
-import 'package:tylog/widgets/entity_header.dart';
-import 'package:tylog/widgets/linked_references.dart';
-import 'package:tylog/table/record_peek.dart' show PickRelation;
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/ds/property_pill.dart';
+import 'package:anthorum/widgets/ds/record_properties.dart';
+import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/linked_references.dart';
+import 'package:anthorum/table/record_peek.dart' show PickRelation;
+import 'package:anthorum_core/table.dart';
 
 NoteRef _note({
   required String id,

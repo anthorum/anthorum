@@ -1,0 +1,19 @@
+# Team role: extra (owner, 2026-12-16). A thesis supervisor who gets a student's work from
+# Anthorum: reads, comments and checks sources; no wish to learn the app.
+id: supervisor
+title: "Supervisor reviewer"
+group: extra
+zone: thesis documents, review round-trip
+who: >-
+  University supervisor who opens a student's shared thesis document or PDF export,
+  reads it, leaves comments and checks that every claim has a source. Uses the app
+  rarely, on a laptop, and has no interest in its features beyond reading and reviewing.
+run: lens
+runs_on: [phone, desktop]
+personas: [student_full]
+checks:
+  - {id: SV-READ, check: "a thesis document or article reads as a document: title, headings and page flow visible, no editor clutter in reading mode"}
+  - {id: SV-SOURCE, check: "citations and references are visible and lead to their source"}
+  - {id: SV-COMMENT, check: "a reader can find how to leave a comment or note on a passage without learning the app"}
+  - {id: SV-EXPORT, check: "export or share as PDF is easy to find from the document"}
+  - {id: SV-CLUTTER, check: "no lab, developer or family menus on the reading path"}

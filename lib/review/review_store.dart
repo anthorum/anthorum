@@ -1,4 +1,4 @@
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 /// Review annotations of one document, read from the vault: the reader's own
 /// review note and every installed review (docs/sharing.md, Review back).

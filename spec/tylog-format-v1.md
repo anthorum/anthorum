@@ -1,6 +1,6 @@
-# TyLog Format v1
+# Anthorum Format v1
 
-TyLog vaults are directories of Typst documents. Format v1 defines the
+Anthorum vaults are directories of Typst documents. Format v1 defines the
 metadata contract shared by the Flutter app, the repository CLI, and external
 Typst tooling. Vault generation remains `5`; the format version is carried by
 each metadata value rather than by changing the vault layout.

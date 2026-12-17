@@ -65,3 +65,56 @@ per persona go to a real person when possible.
 1. Copy a persona file, fill every field, keep names made up.
 2. `flutter test test/personas/`; put real findings you are not fixing now in `known_findings`.
 3. Add its Maestro flows (layer 2) and run its lens (layer 3) on the next device run.
+
+## Roles: one list for phone and desktop
+
+Owner, 2026-12-17: the same roles and rules on the phone and the desktop; only checks that depend on the screen size differ. A check marked `only: desktop` or `only: phone` in the role file is left out on the other platform (`ANTHORUM_REVIEW_PLATFORM` in `local_review.py`). `night.py` runs the roles whose `runs_on` has `phone`, `desktop_round.py` those with `desktop`. `team_files_test.dart` fails when this table and the role files disagree.
+
+| Role | Runs on | Run | What it checks |
+|---|---|---|---|
+| `beta_first_day` | phone, desktop | lens | Beta 1: first day |
+| `beta_month` | phone, desktop | lens | Beta 2: one month in |
+| `beta_power` | phone, desktop | lens | Beta 3: power user (desktop only: B3-FOCUS) |
+| `chaos_monkey` | phone, desktop | monkey | Chaos monkey: crashes |
+| `design_interaction` | phone, desktop | lens | Designer 2: interaction (desktop only: D2-WIDE, D2-DENSE; phone only: D2-THUMB) |
+| `design_system` | phone, desktop | lens | Designer 1: system |
+| `design_words` | phone, desktop | lens | Designer 3: words (desktop only: D3-GESTURE) |
+| `explorer` | phone, desktop | explore | Explorer: every button: everything pressable |
+| `performance` | phone, desktop | coldstart | Performance engineer: speed |
+| `privacy` | phone, desktop | lens | Privacy reviewer: what leaves the device |
+| `product_owner` | phone, desktop | triage | Product owner: priorities |
+| `qa_data` | phone, desktop | lens | QA 2: data: sync and safety |
+| `qa_flows` | phone, desktop | lens | QA 1: flows: core features |
+| `qa_reach` | phone, desktop | lens | QA 3: reach: accessibility and languages (desktop only: Q3-TIP) |
+| `supervisor` | phone, desktop | lens | Supervisor reviewer: thesis documents, review round-trip |
+| `sync_tester` | desktop | sync | Two-device sync tester: pairing and peer-to-peer sync |
+
+## Team roles
+
+Beside the personas (who uses the app), `test/personas/team/<id>.yaml` holds the test team (who
+checks it), chosen by the owner on 2026-12-16: 3 beta testers by experience (first day, one
+month, power user), 3 QA by zone (flows, data, reach), 3 designers by layer (system,
+interaction, words), and a performance engineer, privacy reviewer, product owner and chaos
+monkey; plus the explorer the owner added the same day. Each has `who`, `checks` (IDs the reviewer cites) and `run`:
+
+| run | What happens in `night.py --team` |
+|---|---|
+| lens | `local_review.py <run> team/<id> <persona>` reviews the screens of each persona in its `personas` list; the role's who and checks are the lens |
+| coldstart | three cold starts per round (`am start -W`), `r<n>-perf.json`; P-COLD over 2.5 s, P-DRIFT 20% slower than the best earlier round |
+| monkey | Android monkey on the `.profiletest` app only, seed 1000+round, 1500 events, `r<n>-monkey.json` with crash and ANR lines; needs `--vault`, which resets the junk it types |
+| explore | `explorer.py <serial> <night>/explore` once per round, every extension on, fresh seed vault (with `notes/all-content.typ`, every kind of block): presses every button, menu entry and list item, long-presses, types, selects and formats in every text field; coverage is kept between rounds in `coverage.json` until 100%; `explore.md` lists crashes, taps that left the app and presses that changed nothing (owner, 2026-12-16). Then the local model reviews every state it reached with `--explore-lenses` (default `accessibility,design-system`), into `explore/findings-<lens>.json`, which triage ranks with the rest. Speed: animations off while it runs, Back instead of relaunch + replay after a new screen, `--settle 0.6` s per press (on a fake app: 2 relaunches instead of 9 for the same 100%). List rows of one shape whose first `--same-kind 2` presses opened the same kind of screen are counted as alike and skipped (a settings list, where rows open different pages, is still pressed row by row). Qwen 4 reviews new states every few minutes while it presses (`local_review.py --keep`), not only at the end |
+| sync | desktop only for now (`runs_on: [desktop]`; a phone + PC pair is next): `sync_pair.py <exe> <out>` pairs two desktop test copies on one PC through Settings > Devices and times a new note, an edit and a delete between their vaults; `sync/sync.md`, `r1-sync.json` |
+| triage | `triage.py <night>` at the end: one fix list (`triage.md`) grouped by screen and criterion, ranked by severity x roles x rounds, core screens first; one-round findings counted as noise |
+
+`team_files_test.dart` keeps the files complete. `night_task.ps1` passes `--team` when
+`$Team = $true` in `night-config.ps1`.
+
+Speed of the lens part: night.py sends all of a persona's team roles in one request per screen (`local_review.py <run> team/a+team/b <persona>`), and the findings are split back per role by check ID. `ANTHORUM_LLM_PARALLEL` (default 2) screens go to Studio at once.
+
+Faster screen reads: `explorer.py --fast-dump` (or `night.py ... --fast-dump`, run with `uv run --with uiautomator2`) reads screens through the uiautomator2 helper it keeps on the phone, about 0.2 s instead of 1.4 s for `uiautomator dump` on the P30. The helper is a separate small app (never the app under test) and is stopped at the end, so Maestro and `uiautomator dump` work again.
+
+## Desktop round (Windows)
+
+`desktop_round.py <Anthorum.exe> <out> [--explore-minutes 30]` (run with `uv run --no-project --with pywinauto --with pillow --with pyyaml`) runs the fleet on the Windows desktop app: the explorer on a test copy (`explorer.py desktop <out>/explore --exe --home --vault`, every extension on, fresh seed vault), the two-device sync tester, the chaos monkey and three cold starts (`desktop_monkey.py`), then Qwen 4 reviews every explorer state with the accessibility and design-system lenses and as every lens role whose `runs_on` has `desktop` (four roles per request, desktop checks only, told the real window size), and triage (with a top 3 per role). `--redo-review` reviews the same screens again.
+
+The test copy runs beside the real app and never touches it: `ANTHORUM_INSTANCE=<name>` gives it its own single-instance lock and window title (`windows/runner/main.cpp`), keychain entries under `instance-<name>/` (`lib/secure_storage.dart`, so it never reads or overwrites the real app's logins or P2P device key), its own open inbox and no login start; `ANTHORUM_HOME` and `ANTHORUM_VAULT_DIR` give it its own app folder and vault, and it is started without the launcher, so it never self-updates. `tool/app_audit/desktop.py` reads the window through UI Automation (one cached call per screen), clicks only while the copy's window is in front, and treats long-press as right-click, Back as Escape and a crash as its process ending. The mouse and keyboard are busy while it runs.

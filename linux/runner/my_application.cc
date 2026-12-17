@@ -13,7 +13,7 @@ struct _MyApplication {
   char** dart_entrypoint_arguments;
   GtkWindow* window;
   // Tray icon (Xfce's status tray and other XEmbed trays): closing the window
-  // hides it and TyLog keeps syncing and processing in the background.
+  // hides it and Anthorum keeps syncing and processing in the background.
   GtkStatusIcon* tray;
   GtkWidget* tray_menu;
   // Set by the tray's Quit item so the next close really exits.
@@ -22,22 +22,22 @@ struct _MyApplication {
   gboolean start_hidden;
   guint tray_wait_seconds;
   // Paths a second start handed over (a double-clicked .tylogshare), kept
-  // until Dart drains them over `org.tylog.tylog/open` (lib/open_requests.dart).
+  // until Dart drains them over `org.anthorum.app/open` (lib/open_requests.dart).
   GPtrArray* pending_files;
   FlMethodChannel* open_channel;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
-// data/tylog.png next to the binary (the bundle layout), or nullptr.
+// data/anthorum.png next to the binary (the bundle layout), or nullptr.
 static gchar* bundle_icon_path() {
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
   if (exe == nullptr) return nullptr;
   g_autofree gchar* dir = g_path_get_dirname(exe);
-  return g_build_filename(dir, "data", "tylog.png", nullptr);
+  return g_build_filename(dir, "data", "anthorum.png", nullptr);
 }
 
-// Sets the window icon from the bundle's tylog.png, falling back to the
+// Sets the window icon from the bundle's anthorum.png, falling back to the
 // themed icon named after the application ID, which an installed .desktop
 // entry provides.
 static void set_window_icon(GtkWindow* window) {
@@ -90,14 +90,14 @@ static void add_tray_icon(MyApplication* self) {
   } else {
     self->tray = gtk_status_icon_new_from_icon_name(APPLICATION_ID);
   }
-  gtk_status_icon_set_tooltip_text(self->tray, "TyLog");
-  gtk_status_icon_set_title(self->tray, "TyLog");
+  gtk_status_icon_set_tooltip_text(self->tray, "Anthorum");
+  gtk_status_icon_set_title(self->tray, "Anthorum");
 
   self->tray_menu = gtk_menu_new();
   g_object_ref_sink(self->tray_menu);
-  GtkWidget* open = gtk_menu_item_new_with_label("Open TyLog");
+  GtkWidget* open = gtk_menu_item_new_with_label("Open Anthorum");
   g_signal_connect(open, "activate", G_CALLBACK(tray_open_cb), self);
-  GtkWidget* quit = gtk_menu_item_new_with_label("Quit TyLog");
+  GtkWidget* quit = gtk_menu_item_new_with_label("Quit Anthorum");
   g_signal_connect(quit, "activate", G_CALLBACK(tray_quit_cb), self);
   gtk_menu_shell_append(GTK_MENU_SHELL(self->tray_menu), open);
   gtk_menu_shell_append(GTK_MENU_SHELL(self->tray_menu),
@@ -145,8 +145,8 @@ static void open_method_cb(FlMethodChannel*, FlMethodCall* call,
   fl_method_call_respond(call, response, nullptr);
 }
 
-// Prints what GTK gives the Flutter view (TYLOG_GTK lines on stdout), to set
-// against Dart's TYLOG_STARTUP view-metrics lines. MX Linux 25 / Xfce drew the
+// Prints what GTK gives the Flutter view (ANTHORUM_GTK lines on stdout), to set
+// against Dart's ANTHORUM_STARTUP view-metrics lines. MX Linux 25 / Xfce drew the
 // UI into the bottom-left quarter while GTK allocated the whole window.
 static void log_view_geometry(const char* reason, GtkWidget* view) {
   static int left = 40;
@@ -173,7 +173,7 @@ static void log_view_geometry(const char* reason, GtkWidget* view) {
     monitor_scale = gdk_monitor_get_scale_factor(monitor);
   }
   g_print(
-      "TYLOG_GTK %s view=%dx%d scale=%d window=%dx%d mapped=%d "
+      "ANTHORUM_GTK %s view=%dx%d scale=%d window=%dx%d mapped=%d "
       "monitor=%dx%d monitor_scale=%d GDK_SCALE=%s GDK_DPI_SCALE=%s\n",
       reason, allocation.width, allocation.height,
       gtk_widget_get_scale_factor(view), window_width, window_height,
@@ -191,7 +191,7 @@ static void map_cb(GtkWidget* window, gpointer view) {
 }
 
 // A login start waits for the panel's tray to take the icon (the panel may
-// start after TyLog). No tray within 15 s: show the window after all.
+// start after Anthorum). No tray within 15 s: show the window after all.
 static gboolean tray_wait_cb(gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
   if (tray_is_shown(self)) return G_SOURCE_REMOVE;
@@ -215,7 +215,7 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
-  // A second start while TyLog runs (often hidden in the tray) lands here in
+  // A second start while Anthorum runs (often hidden in the tray) lands here in
   // the running copy: bring its window back instead of opening another.
   if (self->window != nullptr) {
     show_main_window(self);
@@ -245,11 +245,11 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "TyLog");
+    gtk_header_bar_set_title(header_bar, "Anthorum");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "TyLog");
+    gtk_window_set_title(window, "Anthorum");
   }
 
   gtk_window_set_default_size(window, 1280, 720);
@@ -272,15 +272,15 @@ static void my_application_activate(GApplication* application) {
   }
 #endif
 
-  // Skia unless TYLOG_IMPELLER=1 asks for Impeller (to re-test after a
+  // Skia unless ANTHORUM_IMPELLER=1 asks for Impeller (to re-test after a
   // Flutter upgrade). The software renderer always needs Skia: with Impeller
   // on it aborts at the first text ("Impeller DlText cannot be drawn to a
-  // Skia canvas"), so TYLOG_IMPELLER=1 only applies to the GL renderer.
+  // Skia canvas"), so ANTHORUM_IMPELLER=1 only applies to the GL renderer.
   gboolean software =
       g_strcmp0(g_getenv("FLUTTER_LINUX_RENDERER"), "software") == 0;
   fl_dart_project_set_enable_impeller(
       project,
-      !software && g_strcmp0(g_getenv("TYLOG_IMPELLER"), "1") == 0);
+      !software && g_strcmp0(g_getenv("ANTHORUM_IMPELLER"), "1") == 0);
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
@@ -307,10 +307,10 @@ static void my_application_activate(GApplication* application) {
 
   g_autoptr(FlPluginRegistrar) registrar =
       fl_plugin_registry_get_registrar_for_plugin(FL_PLUGIN_REGISTRY(view),
-                                                  "TyLogOpenRequests");
+                                                  "AnthorumOpenRequests");
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   self->open_channel = fl_method_channel_new(
-      fl_plugin_registrar_get_messenger(registrar), "org.tylog.tylog/open",
+      fl_plugin_registrar_get_messenger(registrar), "org.anthorum.app/open",
       FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->open_channel,
                                             open_method_cb, self, nullptr);
@@ -336,7 +336,7 @@ static gboolean my_application_local_command_line(GApplication* application,
     return TRUE;
   }
 
-  // TyLog already runs: hand a double-clicked .tylogshare to it, or just
+  // Anthorum already runs: hand a double-clicked .tylogshare to it, or just
   // bring its window forward, and exit.
   if (g_application_get_is_remote(application)) {
     g_autoptr(GPtrArray) files = g_ptr_array_new_with_free_func(g_object_unref);
@@ -348,7 +348,7 @@ static gboolean my_application_local_command_line(GApplication* application,
       }
     }
     if (self->start_hidden && files->len == 0) {
-      // A login start while TyLog already runs has nothing to do.
+      // A login start while Anthorum already runs has nothing to do.
     } else if (files->len > 0) {
       g_application_open(application,
                          reinterpret_cast<GFile**>(files->pdata), files->len,
@@ -437,10 +437,10 @@ MyApplication* my_application_new() {
 
   // One copy per user session (as on Windows): two copies would sync and
   // index the same vault side by side, and a copy hidden in the tray would
-  // be easy to start twice. TYLOG_MULTI_INSTANCE=1 lifts it for development.
+  // be easy to start twice. ANTHORUM_MULTI_INSTANCE=1 lifts it for development.
   // Without a session bus GLib runs it as a plain non-unique app.
   GApplicationFlags flags = G_APPLICATION_HANDLES_OPEN;
-  if (g_strcmp0(g_getenv("TYLOG_MULTI_INSTANCE"), "1") == 0) {
+  if (g_strcmp0(g_getenv("ANTHORUM_MULTI_INSTANCE"), "1") == 0) {
     flags = static_cast<GApplicationFlags>(flags | G_APPLICATION_NON_UNIQUE);
   }
   return MY_APPLICATION(g_object_new(my_application_get_type(),

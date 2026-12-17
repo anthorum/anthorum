@@ -1,16 +1,16 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/ai/ai_settings.dart';
-import 'package:tylog/audio/processing_policy.dart';
-import 'package:tylog/settings_path.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum/ai/ai_settings.dart';
+import 'package:anthorum/audio/processing_policy.dart';
+import 'package:anthorum/settings_path.dart';
+import 'package:anthorum_core/storage.dart';
 
 void main() {
   late Directory dir;
   late LocalVaultStorage storage;
   setUp(() async {
-    dir = await Directory.systemTemp.createTemp('tylog_settings_');
+    dir = await Directory.systemTemp.createTemp('anthorum_settings_');
     storage = LocalVaultStorage(dir);
   });
   tearDown(() => dir.delete(recursive: true));

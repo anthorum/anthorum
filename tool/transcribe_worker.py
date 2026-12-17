@@ -8,6 +8,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+
+import app_paths
 import re
 import shutil
 import signal
@@ -18,7 +20,7 @@ import time
 from urllib.request import Request, urlopen
 
 
-KEYS_PATH = Path.home() / ".tylog/keys.json"
+KEYS_PATH = app_paths.keys_path()
 STUDIO_DEADLINE = 600  # seconds per chunk request, wall clock
 LLM_DEADLINE = 900
 CONTEXT_MAX_TOKENS = 8000  # Stage 5 reply (summary, scenes, glossary, references); translate uses 3000
@@ -461,7 +463,7 @@ def _server_chat(settings, connection, *, max_tokens=3000, thinking=False, secon
     task = settings.get("tasks", {}).get("translate", {})
     base, key = connection_credentials(connection)
     if not base:
-        raise ValueError("Set TYLOG_LLM_URL or configure provider studio in ~/.pi/agent/models.json")
+        raise ValueError("Set ANTHORUM_LLM_URL or configure provider studio in ~/.pi/agent/models.json")
 
     def request(route, payload=None):
         headers = {"Content-Type": "application/json"}
@@ -473,9 +475,9 @@ def _server_chat(settings, connection, *, max_tokens=3000, thinking=False, secon
         with deadline(seconds), urlopen(request, timeout=900 if route.endswith("/load") else 300) as response:
             return json.load(response)
 
-    model = os.environ.get("TYLOG_LLM_MODEL") or task.get("model")
+    model = os.environ.get("ANTHORUM_LLM_MODEL") or task.get("model")
     if not model:
-        model = ensure_model(base, key, os.environ.get("TYLOG_LLM_PREFER") or
+        model = ensure_model(base, key, os.environ.get("ANTHORUM_LLM_PREFER") or
                              ("ollama/ornith-1.5:9b" if task.get("quality") == "fast"
                               else "ollama/ornith-1.5:35b"),
                              request)
@@ -814,10 +816,10 @@ def connection_credentials(connection=None):
     provider = providers.get(provider_id, {}) if isinstance(providers, dict) else {}
     provider = provider if isinstance(provider, dict) else {}
     base = connection["url"] if connection else (
-        os.environ.get("TYLOG_LLM_URL") or provider.get("baseUrl"))
-    key = os.environ.get("TYLOG_LLM_KEY")
+        os.environ.get("ANTHORUM_LLM_URL") or provider.get("baseUrl"))
+    key = os.environ.get("ANTHORUM_LLM_KEY")
     if connection and not key:
-        env_name = "TYLOG_KEY_" + re.sub(r"[^A-Z0-9]", "_", provider_id.upper())
+        env_name = "ANTHORUM_KEY_" + re.sub(r"[^A-Z0-9]", "_", provider_id.upper())
         key = os.environ.get(env_name)
         if not key:
             local_key = _read_json(KEYS_PATH).get(provider_id)
@@ -864,6 +866,7 @@ def write_heartbeat(vault, settings, state, state_path, now, hostname, probe):
                         if path.is_dir())
         heartbeat = {"host": host, "last_seen": now.isoformat(),
                      "whisper_models": models, "connections": connections}
+        state_path.parent.mkdir(parents=True, exist_ok=True)
         state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         directory = vault / "_system/workers"
         directory.mkdir(parents=True, exist_ok=True)
@@ -1524,7 +1527,7 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
                 raise ValueError(message) from None
             translate.last_model = globals()["translate"].last_model
             return result
-    state_path = Path(state_path).expanduser() if state_path is not None else Path.home() / ".tylog-transcribe-state.json"
+    state_path = Path(state_path).expanduser() if state_path is not None else app_paths.workers_dir() / "transcribe-state.json"
     state = _read_json(state_path)
     try:
         requested_at = _read_json(vault / "_system/jobs/process-now.json").get("requested_at")
@@ -1647,7 +1650,7 @@ def main(argv=None):
     parser.add_argument("--once", required=True, action="store_true")
     parser.add_argument("--model", default=None)
     parser.add_argument("--diarize", action="store_true", help="Label speakers using ECAPA embeddings")
-    parser.add_argument("--state", type=Path, default=Path.home() / ".tylog-transcribe-state.json")
+    parser.add_argument("--state", type=Path, default=None)
     args = parser.parse_args(argv)
     run_once(args.vault, model=args.model, state_path=args.state, diarize=args.diarize)
 

@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_worker.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_worker.dart';
 
 /// The regression test for the reason the worker exists.
 ///
@@ -20,7 +20,7 @@ void main() {
   const notes = 2000;
 
   Future<VaultEntry> seed() async {
-    final root = await Directory.systemTemp.createTemp('tylog_jank_');
+    final root = await Directory.systemTemp.createTemp('anthorum_jank_');
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
     await vault.ensureCreated();

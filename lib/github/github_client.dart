@@ -62,7 +62,7 @@ class GitHubClient {
     for (var redirects = 0; redirects <= 10; redirects++) {
       final request = await _client.openUrl(method, current).timeout(timeout);
       request.followRedirects = false;
-      request.headers.set(HttpHeaders.userAgentHeader, 'TyLog');
+      request.headers.set(HttpHeaders.userAgentHeader, 'Anthorum');
       request.headers.set(HttpHeaders.acceptHeader, accept);
       if (token != null && current.origin == _baseUri.origin) {
         request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');

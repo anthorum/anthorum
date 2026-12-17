@@ -1,0 +1,79 @@
+"""Where Anthorum keeps files outside a vault (docs/app-folders.md).
+
+Mirrors packages/anthorum_core/lib/src/app_paths.dart so the app, the CLI and
+the workers agree. Standard library only; computed at call time so tests can
+point HOME, ANTHORUM_HOME or ANTHORUM_APP_DIR elsewhere.
+
+- anthorum_dir(): the one folder the person chose (default Documents/Anthorum).
+- support_dir(): its System folder (settings, database, backups, logs).
+- machine_dir(): the OS app folder for what must not travel with a copy:
+  the worker key mirror and developer tooling.
+"""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+def _home_pointer():
+    """The non-default Anthorum folder this computer remembers, or None."""
+    try:
+        if sys.platform == "win32":
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Anthorum") as key:
+                return winreg.QueryValueEx(key, "Home")[0] or None
+        if sys.platform == "darwin":
+            out = subprocess.run(["defaults", "read", "org.anthorum.app", "AnthorumHome"],
+                                 capture_output=True, text=True, timeout=5)
+            return out.stdout.strip() or None if out.returncode == 0 else None
+        config = os.environ.get("XDG_CONFIG_HOME", "").strip() or Path.home() / ".config"
+        pointer = Path(config) / "anthorum/home"
+        return pointer.read_text().strip() or None if pointer.is_file() else None
+    except Exception:
+        return None
+
+
+def anthorum_dir() -> Path:
+    chosen = os.environ.get("ANTHORUM_HOME", "").strip() or _home_pointer()
+    return Path(chosen) if chosen else Path.home() / "Documents/Anthorum"
+
+
+def support_dir() -> Path:
+    """App state: settings, backups, logs."""
+    override = os.environ.get("ANTHORUM_APP_DIR", "").strip()
+    return Path(override) if override else anthorum_dir() / "System"
+
+
+def machine_dir() -> Path:
+    home = Path.home()
+    if sys.platform == "darwin":
+        return home / "Library/Application Support/org.anthorum.app"
+    if sys.platform == "win32":
+        return Path(os.environ.get("LOCALAPPDATA") or home / "AppData/Local") / "Anthorum"
+    data = os.environ.get("XDG_DATA_HOME", "").strip() or home / ".local/share"
+    return Path(data) / "org.anthorum.app"
+
+
+def logs_dir() -> Path:
+    return support_dir() / "logs"
+
+
+def keys_path() -> Path:
+    """keys.json; the old ~/.tylog/keys.json until the app has moved it."""
+    new = machine_dir() / "keys.json"
+    old = Path.home() / ".tylog/keys.json"
+    return old if not new.exists() and old.exists() else new
+
+
+def backups_dir() -> Path:
+    return support_dir() / "backups"
+
+
+def workers_dir() -> Path:
+    return machine_dir() / "workers"
+
+
+def dev_dir(name: str = "") -> Path:
+    """Developer tool output (benchmarks, gold sets, persona runs)."""
+    base = machine_dir() / "dev"
+    return base / name if name else base

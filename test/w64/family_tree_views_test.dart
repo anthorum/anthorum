@@ -20,10 +20,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/entity_header.dart';
-import 'package:tylog/widgets/whiteboard.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../design/support/frame_digest.dart';
 import '../design/support/screen_compare.dart';
@@ -139,7 +139,7 @@ void main() {
         key: shot,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Whiteboard(board: board, storage: storage, index: index),
         ),
       ),
@@ -224,6 +224,16 @@ void main() {
     expect(card(tester, 'may').top, lessThan(card(tester, 'ann').top));
   });
 
+  testWidgets('tree lines are read by people\'s names, never by helper ids', (tester) async {
+    // persona roles 2026-12-16: "Link from u:paul-moreau+rosa-moreau to …:bar"
+    final semantics = tester.ensureSemantics();
+    await open(tester, Brightness.light);
+    await wholeTree(tester);
+    expect(find.bySemanticsLabel(RegExp(r'u:|:bar')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Line to ')), findsWidgets);
+    semantics.dispose();
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('w64_family_tree_right ${brightness.name}: oldest on the left', (tester) async {
       await open(tester, brightness);
@@ -273,6 +283,9 @@ void main() {
       await wholeTree(tester);
       expect(shown(tester).cards.where((c) => c.type == 'person'), hasLength(_people.length));
       await tester.tap(find.byKey(const Key('family-home')));
+      await settle(tester);
+      // the 48 dp steppers can sit under the Filters button until scrolled to
+      await tester.ensureVisible(find.byKey(const Key('family-up')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('family-up')));
       await settle(tester);

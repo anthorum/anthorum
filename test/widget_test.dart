@@ -6,41 +6,40 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/app_icons.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/kind_registry.dart';
-import 'package:tylog/widgets/audio_note_screen.dart';
+import 'package:anthorum/widgets/app_icons.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/kind_registry.dart';
+import 'package:anthorum/widgets/audio_note_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/article_jobs.dart';
-import 'package:tylog/controlled_editor.dart';
-import 'package:tylog/graph.dart';
-import 'package:tylog/knowledge_screen.dart';
-import 'package:tylog/main.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/report.dart';
-import 'package:tylog/retrieval/cosine_search.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/saved_searches.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog_core/scanner.dart';
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/article_jobs.dart';
+import 'package:anthorum/controlled_editor.dart';
+import 'package:anthorum/graph.dart';
+import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/main.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/retrieval/cosine_search.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/saved_searches.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/anthorum_core.dart'
     show Mount, MountSource, buildRepoMap;
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/widgets/work_surface.dart';
-import 'package:tylog/widgets/ds/app_sheet.dart';
-import 'package:tylog/widgets/ds/app_section.dart';
-import 'package:tylog/widgets/ds/app_tile.dart';
-import 'package:tylog/widgets/task_clock.dart';
-import 'package:tylog/widgets/virtual_plain_editor.dart';
-import 'package:tylog/widgets/idea_hub.dart';
-import 'package:tylog/widgets/task_row.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/widgets/work_surface.dart';
+import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/widgets/ds/app_section.dart';
+import 'package:anthorum/widgets/ds/app_tile.dart';
+import 'package:anthorum/widgets/task_clock.dart';
+import 'package:anthorum/widgets/virtual_plain_editor.dart';
+import 'package:anthorum/widgets/idea_hub.dart';
+import 'package:anthorum/widgets/task_row.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
 class _StartupHttp extends HttpOverrides {
@@ -69,7 +68,7 @@ class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform
 }
 
 Future<void> setViewMode(WidgetTester tester, String mode) async {
-  await tester.tap(find.byTooltip('View mode'));
+  await tester.tap(find.byTooltip('Read or edit'));
   await tester.pumpAndSettle();
   await tester.tap(find.text(mode).last);
   await tester.pump();
@@ -432,7 +431,7 @@ void main() {
     addTearDown(() => root!.delete(recursive: true));
     final map = buildRepoMap(
       {
-        'packages/tylog_core/lib/src/repo_map.dart': utf8.encode(
+        'packages/anthorum_core/lib/src/repo_map.dart': utf8.encode(
           'class RepoMap {}\n',
         ),
         'docs/mcp.md': utf8.encode('# MCP\n'),
@@ -492,7 +491,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(section, findsOneWidget);
     expect(
-      find.text('packages/tylog_core/lib/src/repo_map.dart'),
+      find.text('packages/anthorum_core/lib/src/repo_map.dart'),
       findsWidgets,
     );
   });
@@ -723,7 +722,7 @@ void main() {
           .loadString('pubspec.yaml')
           .timeout(const Duration(seconds: 2)),
     );
-    expect(asset, contains('name: tylog'));
+    expect(asset, contains('name: anthorum'));
     expect(tester.takeException(), isNull);
   });
 
@@ -743,7 +742,7 @@ void main() {
     home.workspace.replaceNote('notes/test.typ', 'Plain text');
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
-    final editor = find.byType(TyLogRichEditor);
+    final editor = find.byType(AnthorumRichEditor);
     expect(editor, findsOneWidget);
     final before = tester.getRect(editor);
     home.workspace.syncing = true;
@@ -778,7 +777,7 @@ void main() {
       home.mode = 'normal';
       home.workspace.notifyListeners();
       await tester.pumpAndSettle();
-      final before = tester.getRect(find.byType(TyLogRichEditor));
+      final before = tester.getRect(find.byType(AnthorumRichEditor));
       storage.failWrites = true;
       home.sourceController.text = '${home.workspace.source}Unsaved prose';
       home.workspace.edit(home.sourceController.text as String);
@@ -786,13 +785,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(home.workspace.dirty, isTrue);
       expect(find.text('Retry Save'), findsOneWidget);
-      expect(tester.getRect(find.byType(TyLogRichEditor)), before);
+      expect(tester.getRect(find.byType(AnthorumRichEditor)), before);
       storage.failWrites = false;
       await tester.tap(find.text('Retry Save'));
       await tester.pumpAndSettle();
       expect(home.workspace.dirty, isFalse);
       expect(await storage.readText('notes/a.typ'), contains('Unsaved prose'));
       expect(find.text('Retry Save'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'start-up shows Opening vault, not Choose vault, until the vault is open',
+    (tester) async {
+      final opening = Completer<void>();
+      await tester.pumpWidget(
+        MaterialApp(home: HomeScreen(startup: () => opening.future)),
+      );
+      await tester.pump();
+      expect(find.text('Choose a vault folder to continue'), findsNothing);
+      expect(find.text('Opening vault...'), findsOneWidget);
+      opening.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Opening vault...'), findsNothing);
+      expect(find.text('Choose a vault folder to continue'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -807,7 +824,7 @@ void main() {
       final dynamic home = tester.state(find.byType(HomeScreen));
       home.workspace.close('Choose a vault folder to continue');
       await tester.pumpAndSettle();
-      expect(find.byType(TyLogRichEditor), findsNothing);
+      expect(find.byType(AnthorumRichEditor), findsNothing);
       expect(find.byType(TextField), findsNothing);
       expect(find.text('Choose a vault folder to continue'), findsOneWidget);
       expect(
@@ -825,7 +842,7 @@ void main() {
       );
       home.workspace.replaceNote('notes/a.typ', 'Writable note');
       await tester.pumpAndSettle();
-      expect(find.byType(TyLogRichEditor), findsOneWidget);
+      expect(find.byType(AnthorumRichEditor), findsOneWidget);
       expect(find.text('Choose vault'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     },
@@ -839,7 +856,7 @@ void main() {
     home.mode = 'normal';
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
-    final editor = tester.element(find.byType(TyLogRichEditor));
+    final editor = tester.element(find.byType(AnthorumRichEditor));
     await tester.tap(find.byType(TextField).first);
     await tester.pumpAndSettle();
     final focus = FocusManager.instance.primaryFocus;
@@ -849,7 +866,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(VirtualPlainEditor), findsNothing);
-    expect(tester.element(find.byType(TyLogRichEditor)), same(editor));
+    expect(tester.element(find.byType(AnthorumRichEditor)), same(editor));
     expect(FocusManager.instance.primaryFocus, same(focus));
     home.workspace.replaceNote(
       'notes/long.typ',
@@ -866,7 +883,7 @@ void main() {
     home.workspace.replaceNote('notes/other.typ', 'small');
     await tester.pumpAndSettle();
     expect(find.byType(VirtualPlainEditor), findsNothing);
-    expect(find.byType(TyLogRichEditor), findsOneWidget);
+    expect(find.byType(AnthorumRichEditor), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -880,7 +897,7 @@ void main() {
         tester
             .widgetList<AppSection>(find.byType(AppSection))
             .map((s) => s.title),
-        ['Switch', 'Create', 'This note', 'Views'],
+        ['Switch', 'Create', 'This page', 'Views'],
       );
       expect(
         tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
@@ -919,7 +936,10 @@ void main() {
       expect(find.text('New page'), findsOneWidget);
       await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AlertDialog, 'New person or place'), findsOneWidget);
+      expect(
+        find.widgetWithText(AlertDialog, 'New person or place'),
+        findsOneWidget,
+      );
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -995,7 +1015,7 @@ void main() {
   });
 
   testWidgets('More hides This note when no note is open', (tester) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byType(NavigationDestination).last);
     await tester.pumpAndSettle();
@@ -1104,7 +1124,7 @@ void main() {
         find.byType(IdeaProperties),
         note.kind == 'idea' ? findsOneWidget : findsNothing,
       );
-      expect(find.byType(TyLogRichEditor), findsOneWidget);
+      expect(find.byType(AnthorumRichEditor), findsOneWidget);
     }
     await tester.pumpWidget(const SizedBox());
   });
@@ -1504,7 +1524,7 @@ void main() {
       text: 'hello!',
       selection: TextSelection.collapsed(offset: 6),
     );
-    final edited = TyLogDocument.parse(
+    final edited = AnthorumDocument.parse(
       home.richController.document.toSource() as String,
     );
     expect(edited.blocks.first.parts.first.style.bold, isTrue);
@@ -2034,7 +2054,7 @@ void main() {
   });
 
   testWidgets('TyLog shell renders', (tester) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.themeMode, ThemeMode.system);
@@ -2060,15 +2080,17 @@ void main() {
     // Search is a top-bar icon now (part of Library), not a nav item.
     expect(find.text('Search'), findsNothing);
     expect(find.byKey(const Key('page-header-search')), findsOneWidget);
-    expect(find.byTooltip('View mode'), findsOneWidget);
+    expect(find.byTooltip('Read or edit'), findsOneWidget);
     expect(find.text('More'), findsOneWidget);
     expect(find.byType(Drawer), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byKey(const Key('quick-capture')), findsNothing);
     expect(find.byTooltip('Quick actions'), findsNothing);
-    // Until a vault opens, writing is replaced by folder setup.
+    // While start-up is still opening the vault there is no editor and no
+    // "Choose vault" (it flashed on every start, persona explorer 2026-12-16).
     expect(find.byKey(const Key('rich-journal-editor')), findsNothing);
-    expect(find.text('Choose vault'), findsOneWidget);
+    expect(find.text('Choose vault'), findsNothing);
+    expect(find.text('Opening vault...'), findsOneWidget);
   });
 
   testWidgets('graph mode switches reuse cached graphs for the same revision', (
@@ -2129,7 +2151,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(NavigationDestination).last);
@@ -2193,7 +2215,7 @@ void main() {
   testWidgets('journal rich editor shows one body and formats the selection', (
     tester,
   ) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
     await _openEditorVault(tester);
 
@@ -2238,17 +2260,17 @@ void main() {
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       '= Heading\n\n#strong[Visible text]\n\n#custom()[Secret]',
     );
-    expect(find.byTooltip('View mode'), findsOneWidget);
+    expect(find.byTooltip('Read or edit'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Split is in the view popup and its icon follows the mode', (
     tester,
   ) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
     await _openEditorVault(tester);
-    await tester.tap(find.byTooltip('View mode'));
+    await tester.tap(find.byTooltip('Read or edit'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(PopupMenuItem<String>, 'Split'), findsOneWidget);
     await tester.tap(find.text('Split'));
@@ -2257,7 +2279,7 @@ void main() {
     expect(home.mode, 'split');
     expect(
       find.descendant(
-        of: find.byTooltip('View mode'),
+        of: find.byTooltip('Read or edit'),
         matching: find.byIcon(Icons.vertical_split),
       ),
       findsOneWidget,
@@ -2268,11 +2290,11 @@ void main() {
   testWidgets('view chooser opens read preview source and editor modes', (
     tester,
   ) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
     await _openEditorVault(tester);
-    expect(find.byTooltip('View mode'), findsOneWidget);
-    await tester.tap(find.byTooltip('View mode'));
+    expect(find.byTooltip('Read or edit'), findsOneWidget);
+    await tester.tap(find.byTooltip('Read or edit'));
     await tester.pumpAndSettle();
     expect(find.byType(PopupMenuItem<String>), findsNWidgets(5));
     for (final icon in [
@@ -2305,7 +2327,7 @@ void main() {
     await tester.tap(find.text('Read').last);
     await tester.pump();
     expect(find.byType(SelectionArea), findsWidgets);
-    expect(find.byTooltip('View mode'), findsNothing);
+    expect(find.byTooltip('Read or edit'), findsNothing);
     await tester.tap(find.byType(BackButton));
     await tester.pump();
 
@@ -2353,7 +2375,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
     await _openEditorVault(tester);
     await openSource(tester);
@@ -2371,7 +2393,7 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Read'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.byTooltip('View mode'), findsNothing);
+    expect(find.byTooltip('Read or edit'), findsNothing);
     expect(find.byType(BackButton), findsOneWidget);
     expect(find.byTooltip('Reading settings'), findsOneWidget);
     expect(find.text('Agenda'), findsNothing);
@@ -2452,7 +2474,7 @@ void main() {
           .setMockMethodCallHandler(SystemChannels.platform, null),
     );
 
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
     await _openEditorVault(tester);
     await setViewMode(tester, 'Read');
@@ -2492,7 +2514,7 @@ void main() {
   });
 
   testWidgets('graph remains available from overflow', (tester) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
 
     expect(find.byTooltip('Graph'), findsNothing);
@@ -2503,7 +2525,7 @@ void main() {
   });
 
   testWidgets('Articles starts with Markdown batch import', (tester) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     // Articles belong to the Research extension (CX.3).
     final dynamic home = tester.state(find.byType(HomeScreen));
@@ -2525,7 +2547,7 @@ void main() {
   });
 
   testWidgets('sync status opens the full dashboard', (tester) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
 
     final syncButton = find.byWidgetPredicate(
@@ -2533,7 +2555,7 @@ void main() {
           widget is IconButton &&
           const {
             'Nextcloud Desktop',
-            'Backup not set up',
+            'Only on this device. Set up sync',
             'Syncing…',
             'Sync paused',
             'Needs attention',
@@ -2716,7 +2738,7 @@ void main() {
   });
 
   testWidgets('journal mode hides Typst system prelude', (tester) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Journal').last);
@@ -2733,7 +2755,7 @@ void main() {
   testWidgets('source keeps focus while typing consecutive characters', (
     tester,
   ) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await _openEditorVault(tester);
 
@@ -2760,7 +2782,7 @@ void main() {
   testWidgets('journal renders a trailing newline before the next character', (
     tester,
   ) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await _openEditorVault(tester);
     final editor = find.byKey(const Key('rich-journal-editor'));
@@ -2792,7 +2814,7 @@ void main() {
   });
 
   testWidgets('editor changes are autosaved', (tester) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await _openEditorVault(tester);
 
@@ -2808,7 +2830,7 @@ void main() {
   testWidgets('typing during autosave keeps the newer editor text dirty', (
     tester,
   ) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await _openEditorVault(tester);
 
@@ -3007,7 +3029,9 @@ void main() {
     controller.replaceNote('notes/current.typ', '');
     home.sourceController.text = '';
     await tester.pump();
-    final editor = tester.widget<TyLogRichEditor>(find.byType(TyLogRichEditor));
+    final editor = tester.widget<AnthorumRichEditor>(
+      find.byType(AnthorumRichEditor),
+    );
     editor.controller.loadSource('');
     editor.controller.applyMagic(
       const MagicRequest(
@@ -3147,10 +3171,10 @@ void main() {
           onCompilePdf:
               ({required source, required files, String paper = 'a4'}) async {
                 compileCalls++;
-                return compileSourcePdf(
-                  source: source,
-                  files: files,
-                  paper: paper,
+                // The compiler's own message; the native engine is not loaded
+                // in widget tests, so the real one would report that instead.
+                throw Exception(
+                  'file not found (searched at /assets/missing.png)',
                 );
               },
           onSharePdf: (_, _) async => shareCalls++,
@@ -3174,6 +3198,48 @@ void main() {
     expect(shareCalls, 0);
     expect(find.text('Explain Typst error'), findsOneWidget);
   });
+
+  testWidgets(
+    'share PDF says the Typst engine is missing, without Typst help',
+    (tester) async {
+      var compileCalls = 0;
+      var shareCalls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            onCompilePdf:
+                ({required source, required files, String paper = 'a4'}) async {
+                  compileCalls++;
+                  // persona roles 2026-12-16: the P30 build had no engine
+                  throw ArgumentError(
+                    "Failed to load dynamic library 'libtypst_flutter.so': "
+                    'dlopen failed',
+                  );
+                },
+            onSharePdf: (_, _) async => shareCalls++,
+          ),
+        ),
+      );
+      await tester.pump();
+      final dynamic home = tester.state(find.byType(HomeScreen));
+      final controller = home.workspace;
+      const source = '#image("/assets/missing.png")';
+      controller.vault = Vault.withStorage(_FailingStorage());
+      controller.replaceNote('notes/missing.typ', source);
+      home.sourceController.text = source;
+      controller.notifyListeners();
+      await tester.pump();
+      unawaited(home.sharePdfForTesting());
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(compileCalls, 1);
+      expect(shareCalls, 0);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Explain Typst error'), findsNothing);
+      expect(find.textContaining('missing its Typst engine'), findsOneWidget);
+    },
+  );
 
   testWidgets('share PDF drops a stale export after note switch', (
     tester,
@@ -3438,8 +3504,8 @@ void main() {
       home.primaryDestination = 2;
       home.workspace.notifyListeners();
       await tester.pump();
-      expect(find.byTooltip('Timestamped capture'), findsOneWidget);
-      await tester.tap(find.byTooltip('Timestamped capture'));
+      expect(find.byTooltip('Add a line with the time'), findsOneWidget);
+      await tester.tap(find.byTooltip('Add a line with the time'));
       await tester.pump();
       await tester.pump();
       expect(home.workspace.note, await vault.todayNote(DateTime.now()));
@@ -3460,9 +3526,62 @@ void main() {
     });
   }
 
+  testWidgets('a line with a deadline in words offers Make task (N-003)', (
+    tester,
+  ) async {
+    final storage = _FailingStorage();
+    final vault = Vault.withStorage(storage);
+    await tester.runAsync(() => vault.ensureCreated());
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+    );
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.vault = vault;
+    home.workspace.notifyListeners();
+    await tester.pump();
+    await tester.tap(find.byTooltip('Add a line with the time'));
+    await tester.pump();
+    await tester.pump();
+    final editor = find.byKey(const Key('rich-journal-editor'));
+    final String text = home.richController.text;
+    await tester.enterText(
+      editor,
+      '${text.substring(0, text.length - 1)}Essay on Bauhaus due tomorrow\n',
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump();
+    expect(find.text('Make task'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500)); // snack slides in
+    await tester.tap(find.text('Make task'));
+    // The task ID comes from the vault (real I/O).
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+      if ('${home.richController.document.toSource()}'.contains(
+        '#tylog.task(',
+      )) {
+        break;
+      }
+    }
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final day =
+        '${tomorrow.year}-${tomorrow.month.toString().padLeft(2, '0')}-'
+        '${tomorrow.day.toString().padLeft(2, '0')}';
+    final String source = home.richController.document.toSource();
+    expect(source, contains('#tylog.task('));
+    expect(source, contains('text: "Essay on Bauhaus"'));
+    expect(source, contains('due: "$day"'));
+    expect(source, isNot(contains('due tomorrow')));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final choice in ['Save as article', 'Add link to today']) {
     testWidgets('Android share sheet: $choice', (tester) async {
-      const channel = MethodChannel('org.tylog.tylog/share');
+      const channel = MethodChannel('org.anthorum.app/share');
       var pending = true;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
         call,
@@ -3568,7 +3687,7 @@ void main() {
             tester.view.viewInsets = const FakeViewPadding(bottom: 300);
             await tester.pump(const Duration(milliseconds: 300));
           }
-          await tester.tap(find.byTooltip('Timestamped capture'));
+          await tester.tap(find.byTooltip('Add a line with the time'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
           await tester.pump(const Duration(milliseconds: 500));
@@ -3605,7 +3724,7 @@ void main() {
     home.workspace.vault = vault;
     home.workspace.replaceNote(path, template);
     await tester.pump();
-    await tester.tap(find.byTooltip('Timestamped capture'));
+    await tester.tap(find.byTooltip('Add a line with the time'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     final saved = await storage.readText(path);
@@ -3659,7 +3778,7 @@ void main() {
     await tester.pump();
     final rich = find.byKey(const Key('rich-journal-editor'));
     await tester.enterText(rich, 'Unsaved daily text');
-    await tester.tap(find.byTooltip('Timestamped capture'));
+    await tester.tap(find.byTooltip('Add a line with the time'));
     await tester.pump();
     await tester.pump();
     expect(
@@ -3809,7 +3928,7 @@ void main() {
   });
 
   testWidgets('Magic menu exposes the complete command set', (tester) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await _openEditorVault(tester);
 
@@ -3869,7 +3988,7 @@ void main() {
   testWidgets('Magic Table validates size and leaves the editor writable', (
     tester,
   ) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await _openEditorVault(tester);
     final editor = find.byKey(const Key('rich-journal-editor'));
@@ -3913,7 +4032,7 @@ void main() {
   testWidgets('Magic Equation prompts and Cancel restores focus', (
     tester,
   ) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await _openEditorVault(tester);
     final editor = find.byKey(const Key('rich-journal-editor'));
@@ -3941,7 +4060,7 @@ void main() {
   });
 
   testWidgets('source Magic Cancel restores source focus', (tester) async {
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
     await _openEditorVault(tester);
     await openSource(tester);
@@ -3964,7 +4083,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const TyLogApp());
+    await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
 
     expect(tester.takeException(), isNull);
@@ -4441,7 +4560,7 @@ void main() {
     Future<void> saveNamed(String name, String query) async {
       await tester.enterText(find.byType(TextField).first, query);
       await tester.pump();
-      await tester.tap(find.widgetWithText(ActionChip, 'Save'));
+      await tester.tap(find.byTooltip('Save search'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, name);
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
@@ -4490,12 +4609,12 @@ void main() {
     );
     await tester.enterText(find.byType(TextField).first, 'two');
     await tester.pump();
-    await tester.tap(find.widgetWithText(ActionChip, 'Save'));
+    await tester.tap(find.byTooltip('Save search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Second');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pump();
-    expect(find.widgetWithText(ActionChip, 'Save'), findsNothing);
+    expect(find.byTooltip('Save search'), findsNothing);
     await tester.longPress(find.text('First'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
@@ -4503,7 +4622,7 @@ void main() {
     expect(deletes, 0);
     release.complete();
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ActionChip, 'Save'), findsOneWidget);
+    expect(find.byTooltip('Save search'), findsOneWidget);
   });
 
   testWidgets('saved search deletes from its chip without long-press', (
@@ -4796,7 +4915,7 @@ Future<void> _seedPushState(
     password: 'secret',
   ),
 }) => storage.writeText(
-  '.tylog/sync_state.json',
+  '.anthorum/sync_state.json',
   jsonEncode({
     'schema': 2,
     'remoteKey': sha256

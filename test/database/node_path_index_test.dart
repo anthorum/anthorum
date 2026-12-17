@@ -5,7 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 const _path = "json_extract(attributes_json, '\$.path')";
 const _stamps =
@@ -19,7 +19,7 @@ void main() {
   test('v8 migration preserves notes and indexes path queries', () async {
     final dir = await Directory.systemTemp.createTemp('node-path-migration-');
     final file = File('${dir.path}/db.sqlite');
-    var db = TyLogDatabase(NativeDatabase(file));
+    var db = AnthorumDatabase(NativeDatabase(file));
     addTearDown(() async {
       await db.close();
       await dir.delete(recursive: true);
@@ -42,7 +42,7 @@ void main() {
     old.execute('DROP INDEX IF EXISTS idx_nodes_path');
     old.execute('PRAGMA user_version = 8');
     old.close();
-    db = TyLogDatabase(NativeDatabase(file));
+    db = AnthorumDatabase(NativeDatabase(file));
     expect((await db.select(db.nodes).getSingle()).content, 'body');
     expect(db.schemaVersion, 9);
     for (final query in [
@@ -70,7 +70,7 @@ void main() {
   });
 
   test('6500-node sync queries: scan versus expression index', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await db.batch((batch) {
       batch.insertAll(db.nodes, [

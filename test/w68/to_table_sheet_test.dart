@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/table/to_table_sheet.dart';
+import 'package:anthorum/table/to_table_sheet.dart';
 
 import '../w48/typst_compile.dart';
 

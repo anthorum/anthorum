@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/table/note_table_source.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/table/note_table_source.dart';
+import 'package:anthorum_core/table.dart';
 
 import '../w48/typst_compile.dart';
 
@@ -16,20 +16,20 @@ const s1 = '''#table(
 const _merged =
     '#table(columns: 2, [A], [B], table.cell(rowspan: 2)[r], [p], [q])';
 
-TyLogEditingController _controller(String text) => TyLogEditingController(
+AnthorumEditingController _controller(String text) => AnthorumEditingController(
   source: text,
   onSourceChanged: (_) {},
   onError: (_) {},
   onProtectedTap: (_) {},
 );
 
-String _tableId(TyLogEditingController controller) => controller.document.blocks
+String _tableId(AnthorumEditingController controller) => controller.document.blocks
     .firstWhere(
       (block) => block.isProtected && block.originalSource.contains('#table('),
     )
     .id;
 
-Future<(TyLogEditingController, NoteTableSource, String)> _load(
+Future<(AnthorumEditingController, NoteTableSource, String)> _load(
   String text, {
   String path = 'notes/x.typ',
 }) async {

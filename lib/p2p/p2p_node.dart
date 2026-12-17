@@ -107,7 +107,7 @@ class P2pNode {
     try {
       if (Platform.isAndroid) {
         final ready = await const MethodChannel(
-          'org.tylog.tylog/share',
+          'org.anthorum.app/share',
         ).invokeMethod<bool>('initP2p');
         if (ready != true) {
           unavailable = 'P2P is not included in this build';
@@ -159,7 +159,7 @@ class P2pNode {
     try {
       await request.drain<void>();
       response.statusCode = HttpStatus.unauthorized;
-      response.headers.set('WWW-Authenticate', 'Basic realm="TyLog"');
+      response.headers.set('WWW-Authenticate', 'Basic realm="Anthorum"');
     } finally {
       await response.close();
     }

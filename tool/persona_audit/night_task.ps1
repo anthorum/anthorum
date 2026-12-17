@@ -6,7 +6,8 @@
 # Settings live in night-config.ps1 next to the repo (NOT committed: it names local paths), e.g.
 #   $Serial  = "emulator-5554"
 #   $Avd     = "p30_android10"                  # emulator -list-avds
-#   $OutBase = "C:\Users\me\persona-night"   # outside the vault; one folder per night, reviewed before anything moves
+#   $OutBase = ""                              # empty: %LOCALAPPDATA%\Anthorum\dev\persona-night (docs/app-folders.md);
+#                                              # outside the vault, one folder per night, reviewed before anything moves
 #   $Until   = "07:00"
 #   $LlmUrl  = "http://127.0.0.1:8888/v1"       # Studio on the GPU (default), or a CPU server
 #   $LlmModel = ""                              # empty: the 1-bit Qwen 4 Studio lists (UD-IQ1_S)
@@ -17,6 +18,7 @@
 #   $AfterNight  = { }                          # and bring them back (also runs at the end time)
 #   $Sdk     = "$HOME\Android\Sdk"
 #   $Vault   = "/sdcard/Documents/TyLogPersonaVault"   # seed vault on the emulator, reset before each persona
+#   $Team    = $true                            # team roles too (test/personas/team): needs $Vault
 #
 # The task: keeps the PC awake while it runs (this process only, no power settings changed), starts
 # the model server (if one is configured), pauses jobs that would swap the Studio model
@@ -30,6 +32,7 @@ $Repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Config = Join-Path (Split-Path $Repo) "night-config.ps1"
 . $Config
 Set-Location $Repo
+if (-not $OutBase) { $OutBase = Join-Path $env:LOCALAPPDATA "Anthorum\dev\persona-night" }
 
 if ($Install) {
     $action = New-ScheduledTaskAction -Execute "powershell.exe" `
@@ -39,9 +42,11 @@ if ($Install) {
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
         -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 5) -ExecutionTimeLimit (New-TimeSpan -Hours 12) `
         -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-    Register-ScheduledTask -TaskName "TyLog persona night" -Action $action -Trigger $triggers `
+    Register-ScheduledTask -TaskName "Anthorum persona night" -Action $action -Trigger $triggers `
         -Settings $settings -Force | Out-Null
-    Write-Host "Registered 'TyLog persona night' (at log-on and daily 21:30). Remove: Unregister-ScheduledTask 'TyLog persona night'"
+    # the task's name before the rename
+    Unregister-ScheduledTask -TaskName "TyLog persona night" -Confirm:$false -ErrorAction SilentlyContinue
+    Write-Host "Registered 'Anthorum persona night' (at log-on and daily 21:30). Remove: Unregister-ScheduledTask 'Anthorum persona night'"
     exit 0
 }
 
@@ -79,9 +84,9 @@ $env:ADB = $adb
 $env:ANDROID_HOME = $Sdk
 $env:PYTHONUTF8 = "1"
 if (-not $LlmUrl) { $LlmUrl = "http://127.0.0.1:8888/v1" }
-$env:TYLOG_LLM_URL = $LlmUrl
-if ($LlmModel) { $env:TYLOG_LLM_MODEL = $LlmModel }
-if ($LlmKey) { $env:TYLOG_LLM_KEY = $LlmKey }
+$env:ANTHORUM_LLM_URL = $LlmUrl
+if ($LlmModel) { $env:ANTHORUM_LLM_MODEL = $LlmModel }
+if ($LlmKey) { $env:ANTHORUM_LLM_KEY = $LlmKey }
 $u = [uri]$LlmUrl
 function LlmUp { Test-NetConnection $u.Host -Port $u.Port -InformationLevel Quiet -WarningAction SilentlyContinue }
 
@@ -96,6 +101,7 @@ if ($BeforeNight) { Say "pausing other model jobs"; & $BeforeNight }
 $nightArgs = @($Serial, $Out, "--until", $Until)
 if ($Avd) { $nightArgs += @("--avd", $Avd) }
 if ($Vault) { $nightArgs += @("--vault", $Vault) }
+if ($Team) { $nightArgs += @("--team") }
 for ($try = 1; $try -le 20; $try++) {
     Say "night.py try $try"
     & uv run --no-project --with pyyaml python tool/persona_audit/night.py @nightArgs *>> $Log

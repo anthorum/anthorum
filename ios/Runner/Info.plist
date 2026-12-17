@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>TyLog records audio notes from the microphone only when you tap Record.</string>
+	<string>Anthorum records audio notes from the microphone only when you tap Record.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>org.tylog.tylog.vault-sync</string>
+		<string>org.anthorum.app.vault-sync</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
@@ -17,7 +17,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>TyLog</string>
+	<string>Anthorum</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,7 +25,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>TyLog</string>
+	<string>Anthorum</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -77,6 +77,6 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>TyLog uses the camera only to scan a pairing code from another of your devices.</string>
+	<string>Anthorum uses the camera only to scan a pairing code from another of your devices.</string>
 </dict>
 </plist>

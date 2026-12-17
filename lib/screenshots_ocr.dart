@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'widgets/date_format.dart' show shortStamp;
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 import 'vault_storage.dart' show userHome;
 
 String screenshotLaunchAgentPlist({
@@ -12,7 +12,7 @@ String screenshotLaunchAgentPlist({
   String? scriptsDir,
   String? uvPath,
   String time = '03:00',
-  String label = 'org.tylog.screenshots',
+  String label = 'org.anthorum.screenshots',
 }) {
   String xml(String text) =>
       const HtmlEscape(HtmlEscapeMode.element).convert(text);
@@ -115,10 +115,10 @@ String? screenshotScriptsHealth(String folder) =>
 Future<String> installedScreenshotMode({String? home}) async {
   final homeDir = home ?? userHome()!;
   final watch = File(
-    '$homeDir/Library/LaunchAgents/org.tylog.screenshots.plist',
+    '$homeDir/Library/LaunchAgents/org.anthorum.screenshots.plist',
   );
   final schedule = File(
-    '$homeDir/Library/LaunchAgents/org.tylog.screenshots.schedule.plist',
+    '$homeDir/Library/LaunchAgents/org.anthorum.screenshots.schedule.plist',
   );
   final watchExists = await watch.exists();
   final scheduleExists = await schedule.exists();
@@ -168,8 +168,8 @@ Future<void> configureScreenshotsOcr(
   final folder = scriptsDir ?? defaultScreenshotsFolder(homeDir);
   final uv = await findUv(home: homeDir);
   if (uv == null) throw StateError('uv not found on PATH');
-  const watchLabel = 'org.tylog.screenshots';
-  const scheduleLabel = 'org.tylog.screenshots.schedule';
+  const watchLabel = 'org.anthorum.screenshots';
+  const scheduleLabel = 'org.anthorum.screenshots.schedule';
   // (label, agent mode). A lone schedule keeps the original label.
   final agents = [
     if (mode == 'watch' || mode == 'both') (watchLabel, 'watch'),

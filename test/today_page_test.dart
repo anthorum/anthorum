@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/widgets/agenda_timeline.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog_core/models.dart';
+import 'package:anthorum/widgets/agenda_timeline.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum_core/models.dart';
 
 NoteRef _article(String id) => NoteRef(
   id: id,

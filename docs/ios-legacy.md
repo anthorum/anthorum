@@ -1,9 +1,9 @@
-# TyLog on iPadOS 15 (legacy iPad build)
+# Anthorum on iPadOS 15 (legacy iPad build)
 
-TyLog started as a reader on an iPad mini 4, which stops at iPadOS 15.8.8.
+Anthorum started as a reader on an iPad mini 4, which stops at iPadOS 15.8.8.
 Xcode 27 only deploys to iOS 17 and later, so the Mac can no longer install
 a development build on that iPad. Each release therefore ships
-`TyLog-ios15-unsigned.ipa`.
+`Anthorum-ios15-unsigned.ipa`.
 
 ## How it is built
 
@@ -11,7 +11,7 @@ a development build on that iPad. Each release therefore ships
   Xcode 16.4 (`DEVELOPER_DIR`), which GitHub's `macos-15` runner keeps
   installed. Nothing extra is installed on the Mac.
 - `tool/package_ios_legacy.py` wraps `Runner.app` into an `.ipa`, sets the
-  bundle id `org.tylog.tylog.legacy` and the name "TyLog 15", and fails the
+  bundle id `org.anthorum.app.legacy` and the name "Anthorum 15", and fails the
   release if `Info.plist` or any binary needs an iOS newer than 15.0.
 - The app already targets iOS 15.0 (Flutter 3.50 and every plugin), so no
   feature is cut. Checked on 0.40.0+217: all 20 binaries have `minos` 15.0
@@ -26,7 +26,7 @@ to Xcode 27.
 The `.ipa` is unsigned. Sign and install it from the Mac or the Windows PC
 with [Sideloadly](https://sideloadly.io) and a free Apple ID:
 
-1. Download `TyLog-ios15-unsigned.ipa` from the release.
+1. Download `Anthorum-ios15-unsigned.ipa` from the release.
 2. Connect the iPad by cable, open Sideloadly, drop the `.ipa` in, enter the
    Apple ID, Start.
 3. On the iPad: Settings > General > VPN & Device Management > trust the

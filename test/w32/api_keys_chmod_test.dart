@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/ai/api_keys.dart';
+import 'package:anthorum/ai/api_keys.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -12,13 +12,13 @@ void main() {
       mirrorWorkerKey(
         'studio',
         'sk-secret',
-        home: home.path,
+        supportDir: home.path,
         runProcess: (exe, args) async => ProcessResult(0, 1, '', 'denied'),
       ),
       throwsA(isA<ProcessException>()),
     );
-    expect(File('${home.path}/.tylog/keys.json').existsSync(), isFalse);
-    final tylog = Directory('${home.path}/.tylog');
+    expect(File('${home.path}/keys.json').existsSync(), isFalse);
+    final tylog = Directory('${home.path}/.anthorum');
     if (await tylog.exists()) {
       for (final entity in tylog.listSync(recursive: true)) {
         if (entity is File) {

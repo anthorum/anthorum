@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
-export 'package:tylog_core/tylog_core.dart'
+export 'package:anthorum_core/anthorum_core.dart'
     show ModulePack, installModule, moduleRecordPath, uninstallModule;
 
 /// Reads and verifies a `.tylogpack` zip. Throws [FormatException].

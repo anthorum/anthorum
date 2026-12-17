@@ -20,7 +20,7 @@
    "c": [
     {
      "t": "text",
-     "v": "Sync this vault directly with your other devices, without a server. Both devices must have TyLog open.",
+     "v": "Sync this vault directly with your other devices, without a server. Both devices must have Anthorum open.",
      "style": "bodyMedium",
      "w": "fill"
     },

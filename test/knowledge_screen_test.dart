@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/knowledge_screen.dart';
-import 'package:tylog/retrieval/hybrid_search.dart';
-import 'package:tylog/retrieval/cosine_search.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/search_index.dart';
-import 'package:tylog/widgets/date_format.dart';
-import 'package:tylog/saved_searches.dart';
-import 'package:tylog/widgets/entity_tree.dart';
-import 'package:tylog/widgets/ds/ds.dart';
-import 'package:tylog/widgets/task_row.dart';
+import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/retrieval/hybrid_search.dart';
+import 'package:anthorum/retrieval/cosine_search.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum/saved_searches.dart';
+import 'package:anthorum/widgets/entity_tree.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
+import 'package:anthorum/widgets/task_row.dart';
 
 PkmsProblem _broken(String subject, String target) => PkmsProblem(
   code: 'broken-link',
@@ -374,7 +374,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Timestamped capture'));
+    await tester.tap(find.byTooltip('Add a line with the time'));
     expect(captures, 1);
   });
 
@@ -512,6 +512,41 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Article · text, 3 hits'), findsOneWidget);
+  });
+
+  testWidgets('a text match shows the line it found, a daily its date', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: KnowledgeScreen(
+            initialQuery: 'weimar',
+            index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+            search: (_, _, _) async => const [
+              PkmsSearchResult(
+                id: 'day',
+                path: 'daily/2026/12/2026-12-14.typ',
+                title: '2026-12-14',
+                kind: 'daily',
+                tags: [],
+                score: 0,
+                matchedIn: SearchMatch.text,
+                textHits: 1,
+              ),
+            ],
+            readSource: (_) async =>
+                '#import "/_system/tylog.typ" as tylog\n- Bauhaus began in Weimar\n',
+            problems: const [],
+            onOpenNote: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('“Bauhaus began in Weimar”'), findsOneWidget);
+    expect(find.textContaining('December 14'), findsOneWidget);
+    expect(find.textContaining('text, 1 hit'), findsNothing);
   });
 
   testWidgets('a title match shows the kind alone', (tester) async {
@@ -881,35 +916,77 @@ void main() {
     );
   });
 
-  testWidgets('Save, saved searches and List/Tree share one row', (
+  testWidgets(
+    'Save and List/Tree sit on the field row, saved searches under it',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: KnowledgeScreen(
+            index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+            search: (_, _, _) async => const [],
+            problems: const [],
+            onOpenNote: (_) {},
+            savedSearches: const [SavedSearch(name: 'Unread', query: 'x')],
+            onSaveSearch: (_) async {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'dyakov');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      final save = find.byTooltip('Save search');
+      final preset = find.widgetWithText(InputChip, 'Unread');
+      final toggle = find.byType(EntityTreeToggle);
+      final field = find.byType(TextField).first;
+      expect(save, findsOneWidget);
+      double mid(Finder f) => tester.getCenter(f).dy;
+      // Controls on the field's row (N-014); only filters under it.
+      expect(mid(save), moreOrLessEquals(mid(field), epsilon: kSpace8));
+      expect(mid(toggle), moreOrLessEquals(mid(field), epsilon: kSpace8));
+      final fieldBottom = tester.getBottomLeft(field).dy;
+      expect(
+        tester.getTopLeft(preset).dy - fieldBottom,
+        lessThan(kSpace16 * 2),
+      );
+    },
+  );
+
+  testWidgets('an empty tab says where the hits are and shows them (J-004)', (
     tester,
   ) async {
+    PkmsSearchResult hit(String id, String kind) => PkmsSearchResult(
+      id: id,
+      path: 'notes/$id.typ',
+      title: id,
+      kind: kind,
+      tags: const [],
+      score: 0,
+    );
     await tester.pumpWidget(
       MaterialApp(
         home: KnowledgeScreen(
           index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
-          search: (_, _, _) async => const [],
+          search: (_, _, _) async => [
+            hit('Winter paper', 'article'),
+            hit('Winter task', 'task'),
+            hit('Winter task 2', 'task'),
+          ],
           problems: const [],
           onOpenNote: (_) {},
-          savedSearches: const [SavedSearch(name: 'Unread', query: 'x')],
-          onSaveSearch: (_) async {},
+          initialKind: 'Notes',
+          initialQuery: 'winter',
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'dyakov');
     await tester.pumpAndSettle(const Duration(seconds: 1));
-
-    final save = find.widgetWithText(ActionChip, 'Save');
-    final preset = find.widgetWithText(InputChip, 'Unread');
-    final toggle = find.byType(EntityTreeToggle);
-    expect(save, findsOneWidget);
-    double mid(Finder f) => tester.getCenter(f).dy;
-    expect(mid(preset), moreOrLessEquals(mid(save), epsilon: 1));
-    expect(mid(toggle), moreOrLessEquals(mid(save), epsilon: 1));
-    // One control row under the field, not one row per control.
-    final fieldBottom = tester.getBottomLeft(find.byType(TextField).first).dy;
-    expect(tester.getTopLeft(toggle).dy - fieldBottom, lessThan(kSpace16 * 2));
+    expect(find.text('No matches in Notes'), findsOneWidget);
+    expect(find.text('1 in Articles · 2 in Tasks'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('search-elsewhere')));
+    await tester.pumpAndSettle();
+    expect(find.text('Winter paper'), findsOneWidget);
+    expect(find.text('Winter task'), findsOneWidget);
+    expect(find.byKey(const ValueKey('search-elsewhere')), findsNothing);
   });
 
   testWidgets(

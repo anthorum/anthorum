@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/github/github_client.dart';
-import 'package:tylog/github/send_issue.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum/github/send_issue.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 // SC.5b (ADR 0005): a line marked @done closes its GitHub issue, only from the
 // line menu and only while GitHub still shows it open.
@@ -26,7 +26,7 @@ void main() {
   const done = IssueRef(
     notePath: 'daily/2026/12/2026-12-11.typ',
     line: 1,
-    text: '- TyLog @fixit crash @done',
+    text: '- Anthorum @fixit crash @done',
     projectId: 'tylog',
     marker: 'fixit',
     status: 'done',

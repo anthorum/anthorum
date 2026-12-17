@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/audio/audio_note_doc.dart';
+import 'package:anthorum/audio/audio_note_doc.dart';
 
 void main() {
   test('module audio has a deterministic id and readable title', () {

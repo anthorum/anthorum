@@ -14,12 +14,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/table/database_controller.dart';
-import 'package:tylog/table/database_screen.dart';
-import 'package:tylog/table/note_table_source.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/table/database_controller.dart';
+import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum/table/note_table_source.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum_core/table.dart';
 
 const _merged = '''#table(
   columns: 3,
@@ -96,7 +96,7 @@ void main() {
         : const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final editing = TyLogEditingController(
+    final editing = AnthorumEditingController(
       source: source,
       onSourceChanged: (_) {},
       onError: (_) {},
@@ -121,7 +121,7 @@ void main() {
         key: shot,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: tyLogTheme(
+          theme: anthorumTheme(
             brightness,
           ).copyWith(platform: wide ? TargetPlatform.macOS : null),
           home: Scaffold(

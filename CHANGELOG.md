@@ -5,8 +5,92 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Digitisation: the Scan screen has a Zoom button (1×, 2×, 3×, as far as the camera goes; the title shows the level). On phones with a telephoto lens, such as the Nothing Phone (3), the phone switches to that lens at its optical level, so you can hold the phone higher, out of its own shadow, and still get a sharp page.
+- Digitisation: a page on a clipboard or a darker board is found as the page, not the board, and the band under the clip is left out (it was saved as a grey strip).
+- Digitisation: auto capture no longer stalls on forms that share one print (loan forms): a hand over the page for about a second, or the sheet moved away, counts as the next sheet. Putting the same sheet back after covering it can take it twice; Skip > Duplicate in review.
+- Digitisation: hands-free scanning for a phone on a stand. The capture button at the top now picks By hand, Auto capture, or Hands-free (3 s or 5 s): the page is taken when it holds still, the check screen counts down and saves it by itself while you change the sheet; touch the screen to stop the countdown and adjust. The camera rests while a page is checked and looks for pages 4 times a second instead of 7, so the phone warms up less.
+- Digitisation: a collection can be any paper form with its own fields. Scan the empty form first; the PC reader drafts the form's fields from it (`form-ocr scan-fields`), then reads every filled form with them. Review shows one input per field (a list field takes one item per line), and each field is a property of the scan's note. The new Table button opens the collection as a table: one row per form, a column per field, with sort, filter and group.
+
+### Changed
+
+- Computers: the command-line tool (`anthorum`: MCP server, `anthorum show`, maintenance) now comes with the app. On every start the app keeps a copy at its own version in Anthorum › System › bin, so a copy of the Anthorum folder carries it, and makes `anthorum` a terminal command: on macOS and Linux a link in `~/.local/bin` (a file you put there yourself is left alone), on Windows your user Path (open a new terminal). No separate download needed.
+- Computers: notes show page 1 as their file icon in Finder, Explorer and Linux file managers (Thunar, Nautilus, Nemo), and Explorer's preview pane (Alt+P) shows the note. Mac Quick Look previews now find the vault again, so notes that include other notes preview correctly.
+
 ### Fixed
 
+- Computers: on a wide window the note keeps a comfortable reading width instead of running across the whole screen. Ctrl+B, Ctrl+I and Ctrl+U (⌘ on a Mac) make text bold, italic and underlined, and the toolbar tooltips name these shortcuts. Right-click the highlight button for colours.
+- Computers: sheets such as Choose note now have a Close button, since a mouse can't drag them down. Escape and clicking outside still close them too.
+- Editor: an edit that can't be applied now says so in plain words and leaves the note as it was. The technical detail goes to the app log, so the cause can be traced.
+- Computers: the first start after updating asked "What is this vault for?" about your existing vault, and closing the question switched every extension off (Journal only), on all your synced devices too. Only a vault with no notes and no saved extension choices asks now. If you already closed it, turn your extensions back on in Settings › Extensions, or choose Everything.
+
+## 0.43.2+223
+
+0.43.1 was not published; its fix is in this release.
+
+### Fixed
+
+- Computers: the first start of 0.43.0 opened its database in Documents › Anthorum › System before you chose where the Anthorum folder goes. The old database (search index and saved revisions) then stayed behind, the app started with an empty one, and if it was closed before the choice the next start no longer asked. Now nothing is written before the choice. On a computer where 0.43.0 already made that early database, the next start puts it aside as `tylog-early-<time>.db` (never deleted) and moves the old one in, and a `System` folder that holds only that early database (and its screenshot log) still asks where the folder goes.
+- Android: after updating from TyLog or an Anthorum build before 0.43.0, a vault in a phone folder asked for folder access again. Start-up looked for the new `.anthorum` settings before it had moved the old `.tylog` folder, and took the missing file for lost access. It now moves the folder first. If you already saw the request, choosing the same folder again fixes it, and your notes aren't touched.
+
+## 0.43.0+221
+
+Coming from TyLog or Anthorum 0.42.0? Installed TyLog copies do not update by themselves: follow **Moving from TyLog** under 0.42.0 once. On Android, 0.42.0 said "P2P is not included in this build"; this release fixes that, so pair devices again after installing.
+
+### Changed
+
+- Settings > Extensions lists the extensions and packs only. Each row opens that extension's own page with its switch, its settings and its short commands: OpenLabTwin's sign-in, News desk's **Publish posts at once** and bot vaults, Developer's GitHub sign-in, repos and folders. Nothing of one extension sits at the bottom of the shared list any more, and Settings search finds OpenLabTwin, News desk and Developer only while they are on.
+- Code names follow the new name: packages `anthorum_core`, `anthorum_engine`, `anthorum_audio`, `anthorum_scan` and `anthorum_import_core`, and the MCP server and language server now call themselves `anthorum`. If you set them by hand, rename `TYLOG_*` environment variables to `ANTHORUM_*` (the old names are not read) and the editor commands `tylog.today`, `tylog.newNote`, `tylog.heal`, `tylog.export` and `tylog.preview` to `anthorum.*`. Notes keep `tylog.*`, and the vault format does not change.
+- Plainer words: the capture button is "Add a line with the time", the editor mode menu "Read or edit", a vault with no backup "Only on this device", the More group "This page", and on boards "Add a frame" and "Draw a line between cards".
+- Phones: on a family tree or whiteboard only Add and More stay in the top bar (Add a frame, Draw a line between cards and Print are in More), so the title shows. On a person's page "+ add" is More > Add parent.
+- Task rows show only the fields that have a value; one "more" button sets due date, scheduled, priority or repeat. Library > Tasks puts the project filter at the end of the filter row instead of on a row of its own.
+- Search: Save and the List/Tree switch sit beside the search field; the row under it holds only filters.
+- Library: on a phone the List/Tree switch scrolls with the filters instead of covering the last one, and rows of tabs or filters fade at the edge while there is more to scroll.
+
+### Added
+
+- One Anthorum folder on a computer: the first start asks where it goes (Documents › Anthorum by default, another folder, or an existing vault). Settings, the vault list, database, backups and logs live in its `System` folder and the first vault in `Vault`, so copying the folder is a full backup. Nothing goes in AppData, Roaming, Application Support or loose in the home folder any more; the app moves what earlier versions kept there (including old `~/.tylog` files) on its first start, and `anthorum clean-legacy` lists anything left. A vault's hidden `.tylog` folder becomes `.anthorum` the first time each device opens it. Notes are never touched. See [docs/app-folders.md](docs/app-folders.md).
+- Lock and backup (Settings › Devices and backup, computers): an Anthorum password locks saved passwords (sync, GitHub, AI keys) inside the Anthorum folder, so a copied folder brings them along and asks the password once per computer. Make encrypted backup writes one password-locked file of the whole folder (standard age format); Restore unpacks it into a new folder and can switch to it. See [docs/app-folders.md](docs/app-folders.md#passwords-and-encrypted-backup).
+- A line that ends with a deadline in words, such as "Essay on Bauhaus due tomorrow" or "Pay rent by Friday", offers Make task; the task gets that date.
+
+### Fixed
+
+- Android: peer-to-peer sync works again. In 0.42.0 Settings > Devices said "P2P is not included in this build", because the native library still exported its start-up hook under TyLog's old app ID, so Anthorum could not find it after the rename. A test now checks that every native hook matches the Android class that calls it.
+- At large text sizes a task, table or other block inside a page drew its text larger than the text around it.
+- A capture tap right after the app starts no longer does nothing: it waits for Today to open.
+
+## 0.42.0+219
+
+### Moving from TyLog
+
+TyLog is now **Anthorum**: a new name, a new app ID (`org.anthorum.app`) and the `anthorum` command instead of `tylog`. Your notes and vault format do not change. Installed TyLog copies do not update to this release by themselves, so install Anthorum by hand once on each device:
+
+1. **Phones (Android):** Anthorum installs beside TyLog as a separate app. Sync in TyLog first, then install `anthorum-android.apk`, open the same vault folder in Anthorum and sign in to Nextcloud again (pair your other devices again if Settings > Devices does not list them). Keep TyLog until you have checked your notes in Anthorum, then remove it. A vault kept inside TyLog's own app storage stays there: move it to a shared folder first.
+2. **macOS, Windows and Linux:** in TyLog, turn off Settings > General > Start at login and quit it from the menu bar or tray. On its first start Anthorum takes over TyLog's local data (settings, devices, search index); it never deletes data and does nothing if Anthorum already has data. Then remove TyLog.
+3. **CLI and editors:** download `anthorum-cli-*` (it ships `anthorum` and `anthorum-engine`) and use `anthorum` where you used `tylog`, for example `anthorum lsp` in your editor's settings. `make install-indexer` keeps `~/.local/bin/tylog` as a link, so installed jobs and MCP setups keep working.
+4. **iPadOS 15:** install `Anthorum-ios15-unsigned.ipa`; it sits beside the older TyLog 15.
+
+### Added
+
+- AI setups as packs: Settings > AI > Share as setup saves your AI servers (by address) and task routing as a pack, with no keys, logins or passwords (a pack holding one is refused). Installing it merges into the vault's AI settings and removing it restores what it replaced; `anthorum ai-pack` does the same from the shell (docs/plans/2026-12-15-ai-setup-packs.md).
+- Sharing: a share can let its recipients send screenshots to be read on the owner's AI machine (Read their screenshots, off by default). The recipient taps Send screenshots, or on Android turns on Send new screenshots, and the notes come back with the next update check (`tool/drop_worker.py` on the AI machine).
+- Graph: Filters > Scope narrows the map to one Document or one shared space, plus every note one link away, so a thesis graph also shows the papers its chapters cite. Saved views keep the scope.
+- Phones: Battery mode (Settings > General) makes the app's checks lighter while the power saver is on or the battery is at 20% or less and unplugged (Automatic), or Always, or Never. Saved notes are read from their text without a Typst compile and compiled once battery mode ends, the split preview waits 2 seconds after typing instead of 0.4, and semantic search catches up later.
+- Agents: the `anthorum` agent skill (`skills/anthorum/SKILL.md`, shipped in the CLI downloads) lets an agent log work, recall decisions and read notes through the shell with `anthorum call <vault> <tool> '<json>'`, a new command that runs one MCP tool. Until it is used, the skill costs an agent about 60 tokens instead of the MCP server's 1,600 (docs/mcp.md).
+- Editors and CLI: Typst packages work offline. `anthorum lsp` and `anthorum preview` find `@preview`/`@local` imports in the vault's `_system/packages` first (where the app keeps them, so they travel with the vault), then in local package folders, and only then download them; `--offline` never downloads and says which package is missing (docs/editors.md).
+
+### Changed
+
+- Settings > Devices is now a sync overview, like Syncthing's: every vault with the devices it syncs or shares with (or "Only on this device"), and every paired device with its state (synced, changes waiting, last try failed), the vaults it gets and the ones it does not. Devices take tags such as "family", and the tag row filters the overview. Pair a device opens the open vault's pairing page as before.
+- MCP server: speaks MCP 2026-07-28 (stateless: `server/discover`, the version and client capabilities in every request's `_meta`) and still answers clients that open with `initialize` (2024-11-05 to 2025-11-25). The work-log and memory instructions moved to the `server/discover` reply, kept in `initialize` for older clients, and are 40% shorter.
+- MCP server: long results come in pages. `search`, `list_tasks`, `backlinks` and `incoming_list` return 25 items a page (`limit` up to 100), `get_note` and `health_report` 8,000 characters a page; a last line gives the cursor for the next page. Tasks leave out empty fields and `list_tasks` takes `status`. On a 300-note test vault `list_tasks` went from about 43,000 tokens to 700, `backlinks` from 6,600 to 570, a long note from 8,700 to 2,000 (`tool/mcp_tokens.dart`).
+
+### Fixed
+
+- Vaults: Disconnect now deletes the vault's search index from this device (it held page ids and text); the files stay and the index is rebuilt if the vault is added again.
+- Search: a Library tab with no hits says where the hits are ("1 in Articles · 2 in Tasks") and Show all opens them.
+- Library > Boards no longer lists a family tree as an empty board named after the person; the tree stays under the person's Family tree.
 - Phones: a long press in Edit mode selects text without opening the keyboard, so the page no longer jumps away from the selection. A tap in the text opens the keyboard to type.
 - Today: every long note link in a timeline stays on its time's line and wraps there; before, only the first one did and the others dropped below the time.
 - Android: web links in notes open in the browser again instead of "Couldn't open https://…" (Android 11 package visibility).
@@ -15,7 +99,6 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
-- Settings > Devices is now a sync overview, like Syncthing's: every vault with the devices it syncs or shares with (or "Only on this device"), and every paired device with its state (synced, changes waiting, last try failed), the vaults it gets and the ones it does not. Devices take tags such as "family", and the tag row filters the overview. Pair a device opens the open vault's pairing page as before.
 - Digitisation: the collection shows how many scans wait, are read, reviewed or skipped, plus the reader's accuracy; Check next walks through the scans to check. Fields you change are marked Corrected and counted. On a wide window the page sits on the left at full height and the fields on the right, like screenshots, and the page zooms with the mouse wheel, pinch or a double click. A button stacks the page above the text, the divider drags, and each device remembers both (screenshots too). Previous and Next (Alt+Left/Right) move between scans without marking them. The page has a Fit menu (page, width, height, 100%, crop to text, center), Rotate, Pin (the next scan keeps the zoom, crop and turn) and a small navigator while zoomed; each scan shows its photo's time.
 - Editors: `tylog lsp` commands `tylog.today`, `tylog.newNote`, `tylog.heal` (all sure fixes in a file at once) and `tylog.export` (PDF), with the app's command names (docs/editors.md).
 - `tylog lsp --syntax-only` for weak machines (no Typst engine, vault features only); the engine reads fonts from `--font-path`, the vault's `_system/fonts`, and can leave system fonts out (`--no-system-fonts`) for the same output everywhere.

@@ -63,7 +63,7 @@ String syncStatusTitle(
   SyncStatusKind.vaultClosed => 'Vault not open',
   SyncStatusKind.storageUnavailable => 'Folder access unavailable',
   SyncStatusKind.desktopManaged => 'Nextcloud Desktop',
-  SyncStatusKind.notConfigured => 'Backup not set up',
+  SyncStatusKind.notConfigured => 'Only on this device',
   SyncStatusKind.devicesOnly => 'Syncing with paired devices',
   SyncStatusKind.syncing => 'Syncing…',
   SyncStatusKind.paused => 'Sync paused',
@@ -84,3 +84,15 @@ String? syncStatusAction(SyncStatusKind kind) => switch (kind) {
   SyncStatusKind.synced => 'Sync now',
   _ => null,
 };
+
+/// The short word shown beside the sync icon on wide windows, so where a
+/// note lives is visible without a tooltip (desktop persona round
+/// 2026-12-17).
+String syncStatusBadge(SyncStatusKind kind, {int conflicts = 0}) =>
+    switch (kind) {
+      SyncStatusKind.notConfigured => 'Only on this device',
+      SyncStatusKind.devicesOnly => 'Synced with devices',
+      SyncStatusKind.upToDate || SyncStatusKind.synced => 'Synced',
+      SyncStatusKind.ready => 'Not synced yet',
+      _ => syncStatusTitle(kind, conflicts: conflicts),
+    };

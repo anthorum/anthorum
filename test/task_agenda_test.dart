@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/widgets/ds/app_section.dart';
-import 'package:tylog/widgets/task_agenda.dart';
-import 'package:tylog/widgets/work_surface.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/widgets/ds/app_section.dart';
+import 'package:anthorum/widgets/task_agenda.dart';
+import 'package:anthorum/widgets/work_surface.dart';
 
 TaskRef task(
   String id, {
@@ -144,6 +144,8 @@ void main() {
         containsAll(['due', 'daily', 'scheduled']),
       );
       expect(groups[5].title, 'Alpha');
+      // upcoming days read like the Journal's dates (persona night N-016)
+      expect(groups[2].title, startsWith('Tue, October 6'));
       expect(groups.firstWhere((g) => g.key == 'done').tasks.single.id, 'done');
       expect(
         filterTaskAgenda(

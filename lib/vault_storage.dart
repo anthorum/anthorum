@@ -6,9 +6,9 @@ import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/services.dart';
-import 'package:tylog_core/storage.dart';
+import 'package:anthorum_core/storage.dart';
 
-export 'package:tylog_core/storage.dart'
+export 'package:anthorum_core/storage.dart'
     show
         LocalVaultStorage,
         CompositeVaultStorage,
@@ -33,7 +33,7 @@ class AndroidTreeSelection {
 class AndroidTreeVaultStorage extends VaultStorage {
   AndroidTreeVaultStorage({required this.uri, required this.name});
 
-  static const channel = MethodChannel('org.tylog.tylog/saf');
+  static const channel = MethodChannel('org.anthorum.app/saf');
   static final _appends = <(String, String), Future<void>>{};
 
   static Future<void> startSyncForeground({String? detail}) =>
@@ -327,7 +327,7 @@ class AndroidTreeVaultStorage extends VaultStorage {
 /// syncs, so on a SAF vault it goes to app storage: there every vault write
 /// queues on one thread, and at startup the lock write took 7.6 s and the
 /// trace append ~8 s behind the scan (A24). Other storages keep it in the
-/// vault's own `.tylog/`.
+/// vault's own `.anthorum/`.
 Future<VaultStorage> deviceLocalStorage(VaultStorage storage) async {
   if (storage is CompositeVaultStorage) storage = storage.main;
   if (storage is! AndroidTreeVaultStorage) return storage;

@@ -5,9 +5,9 @@ import 'package:flutter/widgets.dart';
 
 import 'startup_trace.dart';
 
-/// Logs each view's size and pixel ratio as Dart sees them (a TYLOG_STARTUP
+/// Logs each view's size and pixel ratio as Dart sees them (a ANTHORUM_STARTUP
 /// `view-metrics` line): at the first frame and on the next few metric
-/// changes. Desktop only. Compares against the runner's `TYLOG_GTK` lines on
+/// changes. Desktop only. Compares against the runner's `ANTHORUM_GTK` lines on
 /// Linux, where a window drew into its bottom-left quarter.
 void startViewMetricsTrace() {
   if (!(Platform.isLinux || Platform.isWindows || Platform.isMacOS)) return;

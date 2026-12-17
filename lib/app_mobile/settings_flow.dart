@@ -239,6 +239,12 @@ extension _SettingsFlow on _HomeScreenState {
                   onPdfPaperChanged: (paper) {
                     unawaited(registry?.setPdfPaper(paper) ?? Future.value());
                   },
+                  batteryMode: _batteryMode,
+                  onBatteryModeChanged: (setting) {
+                    unawaited(
+                      registry?.setBatteryMode(setting.name) ?? Future.value(),
+                    );
+                  },
                   themeMode: widget.themeMode,
                   onThemeModeChanged: (mode) {
                     widget.onThemeModeChanged?.call(mode);
@@ -264,6 +270,7 @@ extension _SettingsFlow on _HomeScreenState {
                     _closeSettings(context);
                     unawaited(_showShares());
                   },
+                  folderLock: AnthorumHome.active,
                   onEnableReminders: () async {
                     await taskScheduler.requestPermission();
                     await taskScheduler.reconcile(index?.tasks ?? const []);
@@ -352,6 +359,12 @@ extension _SettingsFlow on _HomeScreenState {
 
   Future<void> _showTypstHelp({String? error}) async {
     if (!mounted) return;
+    if (typstEngineMissing(error ?? '') case final missing?) {
+      // in place of a stale "Building PDF…", not queued behind it
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      showSnack(context, missing);
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(

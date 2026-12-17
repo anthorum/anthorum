@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import 'package:vm_service/vm_service.dart';
 import 'package:vm_service/vm_service_io.dart';
 
@@ -122,7 +122,7 @@ void main() {
         await tester.pumpAndSettle();
         // ignore: avoid_print
         print(
-          'TYLOG_ENRICH profile pages=$pageCount mentions=$mentionCount '
+          'ANTHORUM_ENRICH profile pages=$pageCount mentions=$mentionCount '
           'memoryMs=${memoryWatch.elapsedMilliseconds} '
           'resolveMs=${resolveWatch.elapsedMilliseconds} '
           'totalMs=${memoryWatch.elapsedMilliseconds + resolveWatch.elapsedMilliseconds} '

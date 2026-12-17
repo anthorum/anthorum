@@ -1,0 +1,29 @@
+{{ define "main" }}
+<section class="hero">
+  <img src="{{ "images/icon.png" | relURL }}" alt="Anthorum logo: three muses" width="128" height="128">
+  <h1>Anthorum</h1>
+  <p class="tagline">{{ site.Params.tagline }}</p>
+  <p class="lead">{{ .Params.lead }}</p>
+  <p class="buttons">
+    <a class="btn primary" href="{{ site.Params.download }}">Download</a>
+    <a class="btn" href="{{ site.Params.repo }}">Source code</a>
+  </p>
+  <p class="platforms">{{ .Params.platforms }}</p>
+</section>
+
+<section class="features">
+  {{ range .Params.features }}
+  <div class="feature"><h3>{{ .title }}</h3><p>{{ .text | markdownify }}</p></div>
+  {{ end }}
+</section>
+
+<section class="prose">{{ .Content }}</section>
+
+{{ with first 3 (where site.RegularPages "Section" "blog") }}
+<section class="latest">
+  <h2>From the blog</h2>
+  {{ range . }}{{ partial "post-item.html" . }}{{ end }}
+  <p><a href="{{ "blog/" | relURL }}">All posts</a></p>
+</section>
+{{ end }}
+{{ end }}

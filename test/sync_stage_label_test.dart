@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 void main() {
   test('sync stage ids read as plain text', () {

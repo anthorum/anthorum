@@ -1,0 +1,14 @@
+# Team role: extra. Random input instead of journeys.
+id: chaos_monkey
+title: "Chaos monkey"
+group: extra
+zone: crashes
+who: >-
+  Taps, swipes, rotates and kills the app at random (phone: Android monkey,
+  fixed seeds; desktop: random clicks, right-clicks and keys in the test copy,
+  tool/persona_audit/desktop_monkey.py) and reports every crash or freeze.
+run: monkey
+runs_on: [phone, desktop]
+checks:
+  - {id: CM-CRASH, check: "no crash: no FATAL EXCEPTION or ANR in the phone log, the desktop test copy does not exit"}
+  - {id: CM-ALIVE, check: "the app is still in front and responds after the run"}

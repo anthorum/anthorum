@@ -228,7 +228,7 @@ extension _SyncStatePersistence on NextcloudSync {
       if (e['stageMillis'] == null) continue;
       // ignore: avoid_print
       print(
-        'TYLOG_SYNC ${e['trigger']} ${e['event']} ${jsonEncode(e['stageMillis'])} '
+        'ANTHORUM_SYNC ${e['trigger']} ${e['event']} ${jsonEncode(e['stageMillis'])} '
         'propfind=${jsonEncode(e['propfindMillis'])} '
         'folders=${e['listedFolders']} entries=${e['listedEntries']}',
       );

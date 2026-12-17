@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/widgets/task_clock.dart';
-import 'package:tylog/models.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/task_clock.dart';
+import 'package:anthorum/models.dart';
 
 /// Guards the design-token layer introduced in `lib/widgets/constants.dart`.
 ///
@@ -90,12 +90,14 @@ void main() {
     expect(
       offenders(
         RegExp(
-          r'duration:\s*const Duration\(milliseconds:\s*(?:150|200|260)\)',
+          r'duration:\s*const Duration\(milliseconds:\s*(?:50|100|150|200|250|300|350|400|450|500|550|600)\)',
         ),
         where: (path) => !isConstants(path),
       ),
       isEmpty,
-      reason: 'use kMotionDock / kMotionStatus / kMotionGraphZoom',
+      reason:
+          'use a role (kMotionDock, kMotionStatus, kMotionGraphZoom) or a '
+          'Material 3 duration token (kDurationShort1 … kDurationLong4)',
     );
     expect(
       [
@@ -103,7 +105,7 @@ void main() {
         kMotionStatus.inMilliseconds,
         kMotionGraphZoom.inMilliseconds,
       ],
-      [150, 200, 260],
+      [150, 200, 250],
     );
   });
 
@@ -156,8 +158,8 @@ void main() {
       late ThemeData theme;
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(Brightness.light),
-          darkTheme: tyLogTheme(Brightness.dark),
+          theme: anthorumTheme(Brightness.light),
+          darkTheme: anthorumTheme(Brightness.dark),
           themeMode: brightness == Brightness.light
               ? ThemeMode.light
               : ThemeMode.dark,
@@ -206,7 +208,7 @@ void main() {
       ),
       isEmpty,
       reason:
-          'use tyLogColorScheme(brightness) instead of re-seeding a scheme; '
+          'use anthorumColorScheme(brightness) instead of re-seeding a scheme; '
           'the seed belongs to lib/widgets/constants.dart alone',
     );
   });
@@ -236,7 +238,8 @@ void main() {
       ),
       isEmpty,
       reason:
-          'use kRadiusSmall / kRadiusMedium / kRadiusLarge — seven unrelated '
+          'use the Material 3 radius scale (kRadiusExtraSmall … '
+          'kRadiusExtraLarge) — seven unrelated '
           'radii is how a UI drifts out of alignment with itself',
     );
   });

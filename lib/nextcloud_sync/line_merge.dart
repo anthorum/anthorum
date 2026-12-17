@@ -34,7 +34,11 @@ Uint8List? mergeAddedLines({
       lower.endsWith('.txt'))) {
     return null;
   }
-  if (lower.startsWith('_system/') || lower.startsWith('.tylog/')) return null;
+  if (lower.startsWith('_system/') ||
+      lower.startsWith('.anthorum/') ||
+      lower.startsWith('.tylog/')) {
+    return null;
+  }
   final String localText;
   final String remoteText;
   try {

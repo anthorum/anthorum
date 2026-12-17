@@ -107,7 +107,7 @@ class ScreenshotView extends StatelessWidget {
                   color: scheme.surface,
                   elevation: 3,
                   borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(kRadiusSmall * 2),
+                    top: Radius.circular(kRadiusExtraLarge),
                   ),
                   child: ListView(
                     controller: controller,

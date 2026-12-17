@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import '../vault.dart';
 import '../controlled_editor.dart';
 import '../kind_registry.dart';
@@ -49,7 +49,7 @@ Future<void> sendIssueToGithub({
   final legacyMarker = 'tylog-issue: ${issue.notePath}#$lineHash';
   final marker = '$legacyMarker:${issue.line}:$occurrence';
   final client = await githubClient();
-  final recoveryPath = '.tylog/github-issues.json';
+  final recoveryPath = '.anthorum/github-issues.json';
   final recovery = await vault.storage.exists(recoveryPath)
       ? (jsonDecode(await vault.storage.readText(recoveryPath)) as Map)
             .cast<String, dynamic>()
@@ -85,13 +85,13 @@ Future<void> sendIssueToGithub({
     final result = await client.createIssue(
       repo,
       issuePreview(issue.text),
-      'From TyLog ${issue.notePath}, $date\n\n$marker',
+      'From Anthorum ${issue.notePath}, $date\n\n$marker',
       [label],
     );
     number = (result['number'] as num).toInt();
   }
   recovery[recoveryKey] = number;
-  await vault.storage.createDirectory('.tylog');
+  await vault.storage.createDirectory('.anthorum');
   await vault.storage.writeText(recoveryPath, jsonEncode(recovery));
   if (!await mutateNote(
     issue.notePath,

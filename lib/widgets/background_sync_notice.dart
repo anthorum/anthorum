@@ -84,7 +84,7 @@ class _BackgroundSyncNoticeState extends State<BackgroundSyncNotice>
         AppTile(
           icon: Icons.battery_alert_outlined,
           title: 'Background sync may stop',
-          subtitle: 'Allow TyLog to run in the background',
+          subtitle: 'Allow Anthorum to run in the background',
           onTap: _openSettings,
         ),
         if (huawei)
@@ -93,7 +93,7 @@ class _BackgroundSyncNoticeState extends State<BackgroundSyncNotice>
             child: SizedBox(
               width: double.infinity,
               child: Text(
-                'Huawei: Settings > Battery > App launch > TyLog > '
+                'Huawei: Settings > Battery > App launch > Anthorum > '
                 'Manage manually, enable all',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -109,7 +109,7 @@ class _BackgroundSyncNoticeState extends State<BackgroundSyncNotice>
 }
 
 /// Asked once on Android when a vault first syncs with a server or another
-/// device: battery saving can stop TyLog in the background, and syncing with
+/// device: battery saving can stop Anthorum in the background, and syncing with
 /// it. Pops true for Open settings.
 class KeepSyncingDialog extends StatelessWidget {
   const KeepSyncingDialog({super.key, this.manufacturer = ''});
@@ -122,20 +122,20 @@ class KeepSyncingDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Keep TyLog syncing'),
+    title: const Text('Keep Anthorum syncing'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'To save battery, Android can stop TyLog in the background, and '
-          'your devices stop syncing until you open it again. Let TyLog run '
+          'To save battery, Android can stop Anthorum in the background, and '
+          'your devices stop syncing until you open it again. Let Anthorum run '
           'in the background.',
         ),
         if (huawei) ...[
           const SizedBox(height: kSpace16),
           Text(
-            'Huawei: Settings > Battery > App launch > TyLog: turn off '
+            'Huawei: Settings > Battery > App launch > Anthorum: turn off '
             'Manage automatically, then turn on Auto-launch, Secondary '
             'launch and Run in background.',
             style: Theme.of(context).textTheme.bodySmall,
@@ -156,7 +156,7 @@ class KeepSyncingDialog extends StatelessWidget {
   );
 }
 
-/// Whether Android lets TyLog run in the background, and the maker's name;
+/// Whether Android lets Anthorum run in the background, and the maker's name;
 /// null where the bridge is missing (not Android, tests).
 Future<({bool ignoring, String manufacturer})?> backgroundSyncStatus() async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
@@ -178,6 +178,6 @@ Future<({bool ignoring, String manufacturer})?> backgroundSyncStatus() async {
   }
 }
 
-/// Opens Android's battery settings for TyLog.
+/// Opens Android's battery settings for Anthorum.
 Future<void> openBatterySettings() =>
     AndroidTreeVaultStorage.channel.invokeMethod<void>('openBatterySettings');

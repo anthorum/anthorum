@@ -4,10 +4,10 @@ project(runner LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "tylog")
+set(BINARY_NAME "anthorum")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "org.tylog.tylog")
+set(APPLICATION_ID "org.anthorum.app")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -98,7 +98,7 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
   COMPONENT Runtime)
 
 # Window icon, loaded by runner/my_application.cc from data/ next to the binary.
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/runner/resources/tylog.png"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/runner/resources/anthorum.png"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

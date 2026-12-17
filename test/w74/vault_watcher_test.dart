@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/vault_watcher.dart';
-import 'package:tylog/workspace_controller.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/vault_watcher.dart';
+import 'package:anthorum/workspace_controller.dart';
 import '../support/temp_dir.dart';
 
 class _Inspector implements TypstInspector {
@@ -62,8 +62,8 @@ void main() {
 
       await File('${root.path}/notes/2026/a.typ').writeAsString(_note('a'));
       // The app's own caches and other file types never count.
-      await Directory('${root.path}/.tylog').create();
-      await File('${root.path}/.tylog/cache.typ').writeAsString('x');
+      await Directory('${root.path}/.anthorum').create();
+      await File('${root.path}/.anthorum/cache.typ').writeAsString('x');
       await Directory('${root.path}/_system').create();
       await File('${root.path}/_system/index.typ').writeAsString('x');
       await File('${root.path}/notes/readme.txt').writeAsString('x');
@@ -115,7 +115,7 @@ void main() {
 
     setUp(() async {
       root = await Directory.systemTemp.createTemp('tylog-external-');
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _Inspector(),

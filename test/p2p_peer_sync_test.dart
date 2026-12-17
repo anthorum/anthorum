@@ -3,11 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/p2p/peer_entry.dart';
-import 'package:tylog/p2p/vault_dav_server.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/p2p/vault_dav_server.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault.dart';
 import 'support/temp_dir.dart';
 
 /// A paired peer is synced by the ordinary engine against the peer's vault
@@ -57,10 +57,10 @@ void main() {
     expect(await b.storage.readBytes('assets/pic.bin'), asset);
     // Cursors live in a per-peer file; the server's file stays untouched.
     expect(
-      await b.storage.exists('.tylog/sync_state.peer-a1b2c3d4e5f6a7b8.json'),
+      await b.storage.exists('.anthorum/sync_state.peer-a1b2c3d4e5f6a7b8.json'),
       isTrue,
     );
-    expect(await b.storage.exists('.tylog/sync_state.json'), isFalse);
+    expect(await b.storage.exists('.anthorum/sync_state.json'), isFalse);
 
     // B -> A
     await b.saveNote('notes/n1.typ', 'Edited on b');
@@ -106,7 +106,7 @@ void main() {
       final a = Vault(await Directory('${root.path}/a').create());
       await a.ensureCreated();
       await a.saveNote('notes/x.typ', 'x');
-      await a.storage.writeText('.tylog/secret.json', '{}');
+      await a.storage.writeText('.anthorum/secret.json', '{}');
       var notified = 0;
       final server = VaultDavServer(
         storage: a.storage,
@@ -140,10 +140,10 @@ void main() {
       expect(await call('GET', '${dav}notes/x.typ'), 200);
       expect(await call('GET', '${dav}notes/x.typ', password: 'nope'), 401);
       expect(await call('GET', '$dav.tylog/secret.json'), 404);
-      expect(await call('GET', '${dav}notes/../.tylog/secret.json'), 404);
+      expect(await call('GET', '${dav}notes/../.anthorum/secret.json'), 404);
       expect(await call('PUT', '$dav.tylog/evil.json'), 403);
       expect(await call('DELETE', '$dav.tylog/secret.json'), 404);
-      expect(await a.storage.exists('.tylog/secret.json'), isTrue);
+      expect(await a.storage.exists('.anthorum/secret.json'), isTrue);
       expect(await call('POST', '/tylog-notify'), 204);
       expect(notified, 1);
     },

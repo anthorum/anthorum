@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:tylog_core/values.dart' show escapeMarkup;
+import 'package:anthorum_core/values.dart' show escapeMarkup;
 
-/// An audio recording is a normal TyLog note (`kind: audio`): header, one
+/// An audio recording is a normal Anthorum note (`kind: audio`): header, one
 /// `#tylog.attachment(..., kind: "audio")` call, and timestamped comments as
 /// list lines in the body (`- 00:42 good chorus entry`). Comments therefore
 /// sync, search and link like any note text, and a later transcript can be

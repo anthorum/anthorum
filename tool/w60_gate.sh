@@ -1,10 +1,10 @@
 #!/bin/bash
 # Gates for Wave 60 tasks (run by tool/wave_loop.sh 60, outside the codex sandbox).
-#   tf-core <test>    test-first, tylog_core: analyze clean, the test FAILS on an
+#   tf-core <test>    test-first, anthorum_core: analyze clean, the test FAILS on an
 #                     assertion or the UnimplementedError stub, and it compiles;
 #                     TF_ALSO=<pattern> in the row's gate also accepts a failure on
 #                     an error the code throws on purpose (W60.14)
-#   core <test>...    tylog_core: analyze clean, the given tests + test/table pass
+#   core <test>...    anthorum_core: analyze clean, the given tests + test/table pass
 #   tf <test>         test-first, app: same rule as tf-core with flutter
 #   check <test>      app: the given test passes as written (no fails-first)
 #   app <test>...     app: analyze clean; given tests + test/w49 test/w50 test/w52
@@ -42,10 +42,10 @@ fails_first() {
 
 case "$mode" in
   tf-core)
-    (cd packages/tylog_core && dart analyze lib test) || exit 1
-    (cd packages/tylog_core && fails_first limit dart test "$@") ;;
+    (cd packages/anthorum_core && dart analyze lib test) || exit 1
+    (cd packages/anthorum_core && fails_first limit dart test "$@") ;;
   core)
-    (cd packages/tylog_core && dart analyze lib test && limit dart test "$@" test/table) ;;
+    (cd packages/anthorum_core && dart analyze lib test && limit dart test "$@" test/table) ;;
   tf)
     flutter analyze lib test || exit 1
     fails_first limit flutter test "$@" ;;

@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/table/csv_table_source.dart';
-import 'package:tylog_core/src/storage.dart';
-import 'package:tylog_core/table.dart';
+import 'package:anthorum/table/csv_table_source.dart';
+import 'package:anthorum_core/src/storage.dart';
+import 'package:anthorum_core/table.dart';
 
 void main() {
   late Directory root;

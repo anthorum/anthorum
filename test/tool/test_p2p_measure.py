@@ -7,7 +7,7 @@ from tool.p2p_measure import capture, check_install, delta, parse_battery, parse
 class MeasurementTest(unittest.TestCase):
     def test_preflight_reports_package_gate_and_battery_without_sampling_process(self):
         battery = 'AC powered: true\nUSB powered: false\nWireless powered: false\nstatus: 3\nCharge counter: 24000\n'
-        with patch('tool.p2p_measure.adb', side_effect=['', 'package:org.tylog.tylog.profiletest\n', 'package:org.tylog.tylog.profiletest\n', battery]) as call:
+        with patch('tool.p2p_measure.adb', side_effect=['', 'package:org.anthorum.app.profiletest\n', 'package:org.anthorum.app.profiletest\n', battery]) as call:
             result = preflight()
         self.assertEqual(result['production_first_install_time'], None)
         self.assertFalse(result['package_gate_passed'])
@@ -15,15 +15,15 @@ class MeasurementTest(unittest.TestCase):
         self.assertEqual(result['charge_uah'], 24000)
         self.assertTrue(result['battery']['ac'])
         self.assertEqual(call.call_count, 4)
-        with patch('tool.p2p_measure.adb', side_effect=['firstInstallTime=2026-11-05 15:27:02', 'package:org.tylog.tylog.profiletest\npackage:org.tylog.tylog\n', 'package:org.tylog.tylog.profiletest\npackage:org.tylog.tylog\n', battery]):
+        with patch('tool.p2p_measure.adb', side_effect=['firstInstallTime=2026-11-05 15:27:02', 'package:org.anthorum.app.profiletest\npackage:org.anthorum.app\n', 'package:org.anthorum.app.profiletest\npackage:org.anthorum.app\n', battery]):
             self.assertTrue(preflight()['package_gate_passed'])
-        with patch('tool.p2p_measure.adb', side_effect=['firstInstallTime=2026-11-05 15:27:02', 'package:org.tylog.tylog\n', 'package:org.tylog.tylog\n', battery]):
+        with patch('tool.p2p_measure.adb', side_effect=['firstInstallTime=2026-11-05 15:27:02', 'package:org.anthorum.app\n', 'package:org.anthorum.app\n', battery]):
             self.assertFalse(preflight()['package_gate_passed'])
 
     def test_preflight_identifies_missing_uninstalled_and_inconsistent_production(self):
         battery = 'AC powered: true\nUSB powered: false\nWireless powered: false\nstatus: 4\nCharge counter: 20000\n'
-        isolated = 'package:org.tylog.tylog.profiletest\n'
-        production = 'package:org.tylog.tylog\n'
+        isolated = 'package:org.anthorum.app.profiletest\n'
+        production = 'package:org.anthorum.app\n'
         cases = [
             ('', isolated, isolated, 'missing', False),
             ('', isolated, isolated + production, 'uninstalled', False),
@@ -37,8 +37,8 @@ class MeasurementTest(unittest.TestCase):
                 self.assertEqual(result['package_gate_passed'], passed)
 
     def test_sampling_gate_rejects_inconsistent_or_missing_packages(self):
-        isolated = 'package:org.tylog.tylog.profiletest\n'
-        production = 'package:org.tylog.tylog\n'
+        isolated = 'package:org.anthorum.app.profiletest\n'
+        production = 'package:org.anthorum.app\n'
         stamp = 'firstInstallTime=2026-11-05 15:27:02'
         for active, known in ((isolated, isolated), (production, production),
                               (isolated + production, isolated)):
@@ -61,7 +61,7 @@ class MeasurementTest(unittest.TestCase):
         package = 'firstInstallTime=2026-11-05 15:27:02'
         stat = '42 (test) S ' + ' '.join(str(x) for x in range(4, 23))
         battery = 'AC powered: true\nUSB powered: false\nWireless powered: false\nstatus: 2\nCharge counter: 5000\n'
-        packages = 'package:org.tylog.tylog\npackage:org.tylog.tylog.profiletest\n'
+        packages = 'package:org.anthorum.app\npackage:org.anthorum.app.profiletest\n'
         with patch('tool.p2p_measure.adb', side_effect=[package, packages, packages, '42', stat, '100', battery, package, packages, packages]) as call:
             sample = capture()
         self.assertEqual((sample['pid'], sample['cpu_ticks'], sample['charge_uah']), (42, 29, 5000))

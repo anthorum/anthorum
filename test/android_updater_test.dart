@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/android_updater.dart';
-import 'package:tylog/desktop_updater.dart';
+import 'package:anthorum/android_updater.dart';
+import 'package:anthorum/desktop_updater.dart';
 
 void main() {
   group('updateCheckDue', () {
@@ -24,7 +24,7 @@ void main() {
 
   group('apkProblem', () {
     ApkFacts facts({
-      String package = 'org.tylog.tylog',
+      String package = 'org.anthorum.app',
       int versionCode = 216,
       bool sameSigner = true,
     }) => (
@@ -55,8 +55,8 @@ void main() {
         'tag_name': 'v0.39.0+216',
         'assets': [
           {
-            'name': 'tylog-android.apk',
-            'browser_download_url': 'https://example.org/tylog-android.apk',
+            'name': 'anthorum-android.apk',
+            'browser_download_url': 'https://example.org/anthorum-android.apk',
             'digest': 'sha256:$digest',
           },
         ],
@@ -65,12 +65,12 @@ void main() {
       asset: androidAsset,
     )!;
     expect(info.version, '0.39.0+216');
-    expect(info.zipUrl, 'https://example.org/tylog-android.apk');
+    expect(info.zipUrl, 'https://example.org/anthorum-android.apk');
     expect(info.digest, digest);
     // No .sha256 file in the release: the stable URL, so GitHub's digest is used.
     expect(
       info.digestUrl,
-      'https://github.com/berlogabob/TypstSeq/releases/latest/download/tylog-android.apk.sha256',
+      'https://github.com/berlogabob/TypstSeq/releases/latest/download/anthorum-android.apk.sha256',
     );
   });
 }

@@ -1,2 +1,2 @@
-export 'package:tylog_core/scanner.dart';
+export 'package:anthorum_core/scanner.dart';
 export 'flutter_typst_inspector.dart';

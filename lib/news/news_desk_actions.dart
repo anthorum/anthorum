@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';
@@ -279,7 +279,7 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
       final from = '${props['decided_from'] ?? 'telegram'}';
       return [
         Text(
-          '${_capital(status)} · decided in ${from == 'tylog' ? 'TyLog' : 'Telegram'}',
+          '${_capital(status)} · decided in ${from == 'tylog' ? 'Anthorum' : 'Telegram'}',
           style: theme.textTheme.titleSmall,
         ),
         if (props['conflict'] is String)

@@ -103,7 +103,7 @@ def stub_cli(tmp_path, records, exit_code=0):
 
 def run_main(monkeypatch, tmp_path, vault, records, exit_code=0):
     script = stub_cli(tmp_path, records, exit_code)
-    monkeypatch.setenv('TYLOG_HEAL_CLI', str(script))
+    monkeypatch.setenv('ANTHORUM_HEAL_CLI', str(script))
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
     return heal_parity.main([str(vault), '--detector', 'empty-target'])
 
@@ -127,7 +127,8 @@ def test_main_mismatch_private_tsv_and_counts_only_stdout(tmp_path, monkeypatch,
     output = capsys.readouterr().out
     assert 'SECRET NOTE TEXT' not in output
     assert str(vault) not in output
-    report_dir = tmp_path / 'home/.tylog/heal-parity'
+    report_dir = heal_parity.app_paths.dev_dir('heal-parity')
+    assert str(report_dir).startswith(str(tmp_path / 'home'))
     report = report_dir / 'empty-target.tsv'
     assert stat.S_IMODE(report_dir.stat().st_mode) == 0o700
     assert stat.S_IMODE(report.stat().st_mode) == 0o600
@@ -142,7 +143,7 @@ def test_main_refused_when_cli_exits_nonzero(tmp_path, monkeypatch, capsys):
 def test_main_metrics_counts_only(tmp_path, monkeypatch, capsys):
     vault = make_vault(tmp_path, '#tylog.ref-note("")[kept]')
     stub = stub_cli(tmp_path, [])
-    monkeypatch.setenv('TYLOG_HEAL_CLI', str(stub))
+    monkeypatch.setenv('ANTHORUM_HEAL_CLI', str(stub))
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
     assert heal_parity.main(['--metrics', str(vault)]) == 0
     lines = capsys.readouterr().out.splitlines()
@@ -169,8 +170,8 @@ def test_main_compile_regressions(tmp_path, monkeypatch, capsys, original, chang
         encoding='utf-8'
     )
     compiler.chmod(0o755)
-    monkeypatch.setenv('TYLOG_HEAL_CLI', str(script))
-    monkeypatch.setenv('TYLOG_HEAL_TYPST', str(compiler))
+    monkeypatch.setenv('ANTHORUM_HEAL_CLI', str(script))
+    monkeypatch.setenv('ANTHORUM_HEAL_TYPST', str(compiler))
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
     heal_parity.main([str(vault), '--detector', 'empty-target', '--compile'])
     assert f'compile_regressions {expected}' in capsys.readouterr().out

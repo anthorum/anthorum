@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/whiteboard.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/widgets/whiteboard.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 class _MemoryStorage extends VaultStorage {
   final files = <String, Uint8List>{};

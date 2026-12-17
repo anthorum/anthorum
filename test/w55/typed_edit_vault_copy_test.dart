@@ -3,7 +3,7 @@
 // same notes plus `_system/tylog.typ`. Never point it at a live vault: it
 // rewrites the notes under `work/`.
 //
-//   TYPED_EDIT_DIR=~/.tylog/backups/w55-typed-edit-check \
+//   TYPED_EDIT_DIR=<app folder>/backups/w55-typed-edit-check \
 //     flutter test test/w55/typed_edit_vault_copy_test.dart
 //
 // For every property of every note it applies one edit through
@@ -14,9 +14,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/table/typed_property.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/tylog_core.dart' show scanNote;
+import 'package:anthorum/table/typed_property.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/anthorum_core.dart' show scanNote;
 
 bool _same(Object? a, Object? b) => equals(a).matches(b, {});
 

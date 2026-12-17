@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/markdown_article_import.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/tylog_assets.dart';
-import 'package:tylog/vault.dart';
+import 'package:anthorum/markdown_article_import.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/anthorum_assets.dart';
+import 'package:anthorum/vault.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -14,7 +14,7 @@ void main() {
   testWidgets('imports, compiles, and queries canonical article metadata', (
     _,
   ) async {
-    final root = await Directory.systemTemp.createTemp('tylog_md_native_');
+    final root = await Directory.systemTemp.createTemp('anthorum_md_native_');
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
     await vault.ensureCreated();
@@ -49,10 +49,10 @@ Paragraph with **bold**, [relative link](details), and `code`.
         TypstDocumentInput(
           path: path,
           source: draft.typstSource,
-          files: (await TylogAssets.load()).compilerFiles,
+          files: (await AnthorumAssets.load()).compilerFiles,
         ),
       );
-      final queried = decodeTylogMetadataRecords(records).note;
+      final queried = decodeAnthorumMetadataRecords(records).note;
       expect(queried?['kind'], 'article');
       expect(queried?['date'], '2026-07-15');
 
@@ -72,7 +72,7 @@ Paragraph with **bold**, [relative link](details), and `code`.
     }
   });
 
-  final smokeValue = Platform.environment['TYLOG_MARKDOWN_SMOKE_FILES'];
+  final smokeValue = Platform.environment['ANTHORUM_MARKDOWN_SMOKE_FILES'];
   testWidgets(
     'smoke converts configured Markdown articles without touching originals',
     (_) async {
@@ -82,7 +82,7 @@ Paragraph with **bold**, [relative link](details), and `code`.
           .where((path) => path.isNotEmpty)
           .map(File.new)
           .toList();
-      final root = await Directory.systemTemp.createTemp('tylog_md_smoke_');
+      final root = await Directory.systemTemp.createTemp('anthorum_md_smoke_');
       addTearDown(() => root.delete(recursive: true));
       final vault = Vault(root);
       await vault.ensureCreated();
@@ -104,7 +104,7 @@ Paragraph with **bold**, [relative link](details), and `code`.
               TypstDocumentInput(
                 path: path,
                 source: draft.typstSource,
-                files: (await TylogAssets.load()).compilerFiles,
+                files: (await AnthorumAssets.load()).compilerFiles,
               ),
             );
           } catch (error) {
@@ -124,7 +124,7 @@ Paragraph with **bold**, [relative link](details), and `code`.
             fail('${file.path}: $error\n$excerpts');
           }
           expect(
-            decodeTylogMetadataRecords(records).note?['kind'],
+            decodeAnthorumMetadataRecords(records).note?['kind'],
             'article',
             reason: file.path,
           );

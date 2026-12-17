@@ -4,29 +4,29 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:archive/archive.dart';
-import 'package:tylog/github/github_client.dart';
-import 'package:tylog/github/mount_fetcher.dart';
-import 'package:tylog_core/tylog_core.dart' show Mount, MountSource;
+import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum/github/mount_fetcher.dart';
+import 'package:anthorum_core/anthorum_core.dart' show Mount, MountSource;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/native.dart';
-import 'package:tylog_core/vault.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/database/revision_publisher.dart';
-import 'package:tylog/pdf/pdf_reader_store.dart';
-import 'package:tylog/nextcloud_sync.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/task_scheduler.dart';
-import 'package:tylog/vault_lock.dart';
-import 'package:tylog/p2p/vault_dav_server.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_storage.dart';
-import 'package:tylog/workspace_controller.dart';
-import 'package:tylog/connectors/connector.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/kind_registry.dart';
-import 'package:tylog/widgets/constants.dart';
-import 'package:tylog/vault.dart' show Vault, emptyDailyTemplate;
+import 'package:anthorum_core/vault.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/database/revision_publisher.dart';
+import 'package:anthorum/pdf/pdf_reader_store.dart';
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_lock.dart';
+import 'package:anthorum/p2p/vault_dav_server.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum/connectors/connector.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/kind_registry.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/vault.dart' show Vault, emptyDailyTemplate;
 import 'support/temp_dir.dart';
 
 Future<void> _waitUntil(
@@ -389,7 +389,7 @@ void main() {
     await manifest.writeAsString('{"schema":2}');
     await controller.rebuildIndex();
     expect(controller.index!.notesByPath, isNot(contains('ext/bot/item.typ')));
-    expect(controller.status, contains('needs newer TyLog'));
+    expect(controller.status, contains('needs newer Anthorum'));
     await manifest.writeAsString('{"schema":1}');
     await controller.rebuildIndex();
     expect(controller.index!.notesByPath, contains('ext/bot/item.typ'));
@@ -429,7 +429,7 @@ void main() {
     await manifest.writeAsString('{"schema":2}');
     await controller.refreshIndex(always: true);
     expect(controller.index!.notesByPath, isNot(contains('ext/bot/item.typ')));
-    expect(controller.status, contains('needs newer TyLog'));
+    expect(controller.status, contains('needs newer Anthorum'));
     await manifest.writeAsString('{"schema":1}');
     await controller.refreshIndex(always: true);
     expect(controller.index!.notesByPath, contains('ext/bot/item.typ'));
@@ -819,7 +819,7 @@ void main() {
     await controller.refreshIndex(always: true);
     await storage.writeText(path, before);
     await storage.writeText(
-      '.tylog/sync_state.json',
+      '.anthorum/sync_state.json',
       jsonEncode({
         'cursors': {
           path: {
@@ -841,7 +841,7 @@ void main() {
   });
 
   test('divergent annotation sync reports its entity for attention', () async {
-    final db = TyLogDatabase(NativeDatabase.memory());
+    final db = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final pdf = await persistPdfReaderExtraction(
       database: db,
@@ -1828,8 +1828,8 @@ void main() {
     'worker startup does not decode the cached index on the root isolate',
     () async {
       final storage = _IndexReadGatedStorage();
-      await storage.writeText(TylogVaultPaths.settings, '{"version":5}');
-      await storage.writeText(TylogVaultPaths.index, '{}');
+      await storage.writeText(AnthorumVaultPaths.settings, '{"version":5}');
+      await storage.writeText(AnthorumVaultPaths.index, '{}');
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         reconcileTasks: (_) async {},
@@ -2059,7 +2059,7 @@ void main() {
       final previousOverrides = HttpOverrides.current;
       HttpOverrides.global = null;
       addTearDown(() => HttpOverrides.global = previousOverrides);
-      const channel = MethodChannel('org.tylog.tylog/saf');
+      const channel = MethodChannel('org.anthorum.app/saf');
       final calls = <String>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
@@ -2558,7 +2558,7 @@ void main() {
     'opening a headerless daily preserves text, snapshots and revisions',
     () async {
       final storage = _MemoryStorage();
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _FakeInspector(),
@@ -2587,7 +2587,7 @@ void main() {
       expect(await storage.readText(path), controller.source);
       final snapshots = (await storage.list(recursive: true)).where(
         (file) =>
-            file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+            file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
       );
       expect(snapshots, hasLength(1));
       expect(await storage.readText(snapshots.single.path), body);
@@ -2603,7 +2603,7 @@ void main() {
       expect(
         (await storage.list(recursive: true)).where(
           (file) =>
-              file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+              file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
         ),
         hasLength(1),
       );
@@ -2675,7 +2675,7 @@ void main() {
         uri: 'content://test/tree',
         name: 'Test',
       );
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _FakeInspector(),
@@ -2704,10 +2704,10 @@ void main() {
       expect(await storage.readText(path), controller.source);
       final snapshots = (await storage.list(recursive: true)).where(
         (file) =>
-            file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+            file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
       );
       expect(snapshots, hasLength(1));
-      expect(await backing.exists('.tylog/undo'), isTrue);
+      expect(await backing.exists('.anthorum/undo'), isTrue);
       expect(await storage.readText(snapshots.single.path), body);
       expect(controller.vault!.isPendingSyncWrite(path), isTrue);
       expect(await database.select(database.revisions).get(), hasLength(1));
@@ -2721,7 +2721,7 @@ void main() {
       expect(
         (await storage.list(recursive: true)).where(
           (file) =>
-              file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+              file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
         ),
         hasLength(1),
       );
@@ -2738,7 +2738,7 @@ void main() {
           r'\- 08:06 '
           '\n';
       await storage.writeText(path, body);
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       await database.customStatement("""
       CREATE TRIGGER reject_daily_repair BEFORE INSERT ON nodes
       BEGIN SELECT RAISE(ABORT, 'forced database failure'); END
@@ -2760,7 +2760,7 @@ void main() {
       expect(await storage.readText(path), '${emptyDailyTemplate(path)}$body');
       final snapshot = (await storage.list(recursive: true)).singleWhere(
         (file) =>
-            file.path.startsWith('.tylog/undo/') && file.path.endsWith(path),
+            file.path.startsWith('.anthorum/undo/') && file.path.endsWith(path),
       );
       expect(await storage.readText(snapshot.path), body);
       expect(await database.select(database.revisions).get(), isEmpty);
@@ -2792,7 +2792,7 @@ void main() {
 
   test('editor save commits the note and durable database queues', () async {
     final storage = _MemoryStorage();
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
       inspector: _FakeInspector(),
@@ -2869,7 +2869,7 @@ void main() {
 
   test('page creation persists; daily stays in memory until edited', () async {
     final storage = _MemoryStorage();
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
       inspector: _FakeInspector(),
@@ -2924,7 +2924,7 @@ void main() {
 
   test('startup daily does not need a database write', () async {
     final storage = _MemoryStorage();
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     await database.customStatement('''
       CREATE TRIGGER reject_startup_note
       BEFORE INSERT ON nodes
@@ -2954,7 +2954,7 @@ void main() {
     'database save failure preserves typed bytes and marks reindex pending',
     () async {
       final storage = _MemoryStorage();
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _FakeInspector(),
@@ -3000,7 +3000,7 @@ void main() {
     'first save database failure preserves new note bytes and retry markers',
     () async {
       final storage = _MemoryStorage();
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _FakeInspector(),
@@ -3045,7 +3045,7 @@ void main() {
     'created-note database failure preserves the file and retry markers',
     () async {
       final storage = _MemoryStorage();
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _FakeInspector(),
@@ -3098,7 +3098,7 @@ void main() {
     'persistCreatedNote preserves an externally materialized file',
     () async {
       final storage = _MemoryStorage();
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _FakeInspector(),
@@ -3141,7 +3141,7 @@ void main() {
 
   test('closed-note mutation uses the same durable persistence path', () async {
     final storage = _MemoryStorage();
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
       inspector: _FakeInspector(),
@@ -3175,7 +3175,7 @@ void main() {
 
   test('deleting an untouched starter records a durable tombstone', () async {
     final storage = _MemoryStorage();
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
       inspector: _FakeInspector(),
@@ -3209,7 +3209,7 @@ void main() {
     'explicit note deletion removes the file and records a tombstone',
     () async {
       final storage = _MemoryStorage();
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         inspector: _FakeInspector(),
@@ -3385,7 +3385,7 @@ void main() {
       SyncConflict(
         id: 'gone',
         path: 'notes/gone.typ',
-        recordPath: '.tylog/conflicts/gone.json',
+        recordPath: '.anthorum/conflicts/gone.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: false,
@@ -3479,7 +3479,7 @@ void main() {
           SyncConflict(
             id: name,
             path: 'notes/$name.typ',
-            recordPath: '.tylog/conflicts/$name.json',
+            recordPath: '.anthorum/conflicts/$name.json',
             createdAt: DateTime.utc(2026),
             localExists: true,
             remoteExists: true,
@@ -3703,7 +3703,7 @@ void main() {
       SyncConflict(
         id: 'c',
         path: 'notes/a.typ',
-        recordPath: '.tylog/conflicts/c.json',
+        recordPath: '.anthorum/conflicts/c.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: true,
@@ -3748,7 +3748,7 @@ void main() {
       SyncConflict(
         id: 'c',
         path: 'notes/a.typ',
-        recordPath: '.tylog/conflicts/c.json',
+        recordPath: '.anthorum/conflicts/c.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: true,
@@ -3797,7 +3797,7 @@ void main() {
       SyncConflict(
         id: 'c',
         path: 'notes/a.typ',
-        recordPath: '.tylog/conflicts/c.json',
+        recordPath: '.anthorum/conflicts/c.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: true,
@@ -3862,7 +3862,7 @@ void main() {
       SyncConflict(
         id: 'stuck',
         path: 'notes/a.typ',
-        recordPath: '.tylog/conflicts/stuck.json',
+        recordPath: '.anthorum/conflicts/stuck.json',
         createdAt: DateTime.utc(2026),
         localExists: true,
         remoteExists: true,
@@ -3989,7 +3989,7 @@ void main() {
       addTearDown(() => HttpOverrides.global = previousOverrides);
       final server = await _GatedWebDavServer.start();
       addTearDown(() => server.server.close(force: true));
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       final controller = WorkspaceController(
         database: Future.value(database),
@@ -4240,7 +4240,7 @@ void main() {
     final server = await _GatedWebDavServer.start();
     server.includeRoot = true;
     addTearDown(() => server.server.close(force: true));
-    final directory = await Directory.systemTemp.createTemp('tylog_resume_');
+    final directory = await Directory.systemTemp.createTemp('anthorum_resume_');
     addTearDown(() => deleteTempDir(directory));
     var now = DateTime.utc(2026);
     final controller = WorkspaceController(
@@ -4772,7 +4772,7 @@ void main() {
     late _GatedPollInspector inspector;
     await tester.runAsync(() async {
       inspector = _GatedPollInspector();
-      directory = await Directory.systemTemp.createTemp('tylog_poll_timer_');
+      directory = await Directory.systemTemp.createTemp('anthorum_poll_timer_');
       server = await _GatedWebDavServer.start();
       server.includeRoot = true;
       controller = _TimerPollingController(
@@ -4862,7 +4862,7 @@ void main() {
     controller.stopCloudPolling();
     await tester.runAsync(() async {
       final events = (await controller.vault!.storage.readText(
-        '.tylog/sync_trace.jsonl',
+        '.anthorum/sync_trace.jsonl',
       )).trim().split('\n').map((line) => jsonDecode(line) as Map);
       final probes = events.where((e) => e['event'] == 'probe').toList();
       expect(probes.where((e) => e['changed'] == true), hasLength(2));
@@ -5040,7 +5040,7 @@ void main() {
         SyncConflict(
           id: 'phantom',
           path: 'notes/gone.typ',
-          recordPath: '.tylog/conflicts/phantom.json',
+          recordPath: '.anthorum/conflicts/phantom.json',
           createdAt: DateTime.utc(2026),
           localExists: true,
           remoteExists: true,
@@ -5088,7 +5088,7 @@ void main() {
       // A conflict record that is real on disk, so refreshSyncConflicts keeps
       // it rather than clearing it as a phantom.
       await storage.writeText(
-        '.tylog/conflicts/stuck.json',
+        '.anthorum/conflicts/stuck.json',
         jsonEncode({
           'id': 'stuck',
           'path': 'articles/junk.typ',
@@ -5309,7 +5309,7 @@ void main() {
     'desktop-managed indexing projects every note into its database',
     () async {
       final storage = _MemoryStorage();
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
@@ -5408,7 +5408,7 @@ void main() {
     addTearDown(() => server.server.close(force: true));
     final root = await Directory.systemTemp.createTemp('w45-21');
     addTearDown(() => deleteTempDir(root));
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final entry = VaultEntry(id: 'a24', name: 'A24', path: root.path);
     WorkspaceController open() => WorkspaceController(
@@ -5765,7 +5765,7 @@ class _IndexReadGatedStorage extends _GatedStorage {
 
   @override
   Future<Uint8List> readBytes(String path) async {
-    if (path == TylogVaultPaths.index) {
+    if (path == AnthorumVaultPaths.index) {
       indexReadStarted = true;
       await gate.future;
     }

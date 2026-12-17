@@ -1,5 +1,5 @@
 # Journey: change the theme in Settings and change it back.
-appId: org.tylog.tylog.profiletest
+appId: org.anthorum.app.profiletest
 name: 06_settings_theme
 tags: [audit]
 ---

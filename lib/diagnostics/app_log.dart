@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 /// Uncaught errors from anywhere in the app, as JSON lines in the app support
-/// folder (#45). Same bounds as `.tylog/sync_trace.jsonl`: past [maxBytes]
+/// folder (#45). Same bounds as `.anthorum/sync_trace.jsonl`: past [maxBytes]
 /// it keeps the newest half. Diagnostics must never break the app, so every
 /// failure here is swallowed.
 class AppLog {

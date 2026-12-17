@@ -1,6 +1,6 @@
-import 'package:tylog/controlled_editor.dart' show unescapeTypstString;
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/scanner.dart' show Passage;
+import 'package:anthorum/controlled_editor.dart' show unescapeTypstString;
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/scanner.dart' show Passage;
 
 /// Paper pages whose file references point at [pdfPath].
 List<NoteRef> paperPagesForPdf(VaultIndex index, String pdfPath) {

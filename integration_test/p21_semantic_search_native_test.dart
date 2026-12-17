@@ -9,15 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:typst_flutter/src/rust/frb_generated.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/tylog_database.dart';
-import 'package:tylog/knowledge_screen.dart';
-import 'package:tylog/retrieval/semantic_model.dart';
-import 'package:tylog/retrieval/semantic_search_controller.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/retrieval/semantic_model.dart';
+import 'package:anthorum/retrieval/semantic_search_controller.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
 
 import 'p21_inputs.dart';
 
@@ -44,7 +44,7 @@ Future<void> main() async {
     final modelRoot = await _prepareModel(inputs?.model);
     if (modelRoot == null) return;
 
-    final root = await Directory.systemTemp.createTemp('tylog_p21_vault_');
+    final root = await Directory.systemTemp.createTemp('anthorum_p21_vault_');
     addTearDown(() => root.delete(recursive: true));
     final sourceRoot =
         inputs?.vault?.path ?? Platform.environment[_vaultDirEnv];
@@ -59,7 +59,7 @@ Future<void> main() async {
     var index = await scanVaultStorage(vault.storage, force: true);
     expect(index.notesByPath, isNotEmpty);
 
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     for (final path in index.notesByPath.keys) {
       await persistNoteSource(
@@ -304,7 +304,7 @@ Future<void> main() async {
   });
 }
 
-Future<int> _p21Count(TyLogDatabase database, String sql) async {
+Future<int> _p21Count(AnthorumDatabase database, String sql) async {
   final row = await database.customSelect(sql).getSingle();
   return row.read<int>('count');
 }

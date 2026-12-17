@@ -1,0 +1,18 @@
+# Team role: extra (owner, 2026-12-16). Presses everything instead of following journeys.
+id: explorer
+title: "Explorer: every button"
+group: extra
+zone: everything pressable
+who: >-
+  Presses every button, menu entry, tab and list item on every screen, long-presses
+  what can be long-pressed, and in every text field types, selects and applies each
+  formatting button (bold, italic, highlight, headings, lists), with every extension
+  on and a vault holding every kind of content. Goes on night after night until
+  nothing reachable is left untried.
+run: explore
+runs_on: [phone, desktop]
+checks:
+  - {id: EX-COVER, check: "every reachable element is pressed (coverage 100%, skipped ones listed with a reason)"}
+  - {id: EX-CRASH, check: "no press crashes the app or freezes it"}
+  - {id: EX-DEAD, check: "no button does nothing: each press changes the screen or shows feedback"}
+  - {id: EX-LEAVE, check: "no press leaves the app unexpectedly (share sheets and links are expected)"}

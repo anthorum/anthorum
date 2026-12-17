@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/ds/ds.dart';
-import 'package:tylog/widgets/text_note_widgets.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
+import 'package:anthorum/widgets/text_note_widgets.dart';
 
 Future<void> _open(WidgetTester tester, String? current) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: tyLogTheme(Brightness.light),
+      theme: anthorumTheme(Brightness.light),
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(

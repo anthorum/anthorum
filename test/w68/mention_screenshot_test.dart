@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/editor_autocomplete.dart';
-import 'package:tylog_core/models.dart';
+import 'package:anthorum/editor_autocomplete.dart';
+import 'package:anthorum_core/models.dart';
 
 void main() {
   const shot = NoteRef(

@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/mobile_share_intake.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/mobile_share_intake.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/temp_dir.dart';
 
@@ -20,8 +20,8 @@ void main() {
   test('no referrer and our own packages give no hint', () {
     expect(shareSourceApp(null), isNull);
     expect(shareSourceApp(''), isNull);
-    expect(shareSourceApp('org.tylog.tylog'), isNull);
-    expect(shareSourceApp('org.tylog.tylog.profiletest'), isNull);
+    expect(shareSourceApp('org.anthorum.app'), isNull);
+    expect(shareSourceApp('org.anthorum.app.profiletest'), isNull);
   });
 
   test('the property is written once and the note still compiles', () async {

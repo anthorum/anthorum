@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/ds/ds.dart';
-import 'package:tylog/widgets/today_dock.dart';
-import 'package:tylog/widgets/today_sheet.dart';
+import 'package:anthorum/widgets/ds/ds.dart';
+import 'package:anthorum/widgets/today_dock.dart';
+import 'package:anthorum/widgets/today_sheet.dart';
 
 const _bodies = <TodaySection, String>{
   TodaySection.agenda: 'agenda body',
@@ -22,7 +22,7 @@ Widget _app({
   required TodaySection initial,
   required Map<TodaySection, WidgetBuilder> sections,
 }) => MaterialApp(
-  theme: tyLogTheme(Brightness.light),
+  theme: anthorumTheme(Brightness.light),
   home: Scaffold(
     body: Builder(
       builder: (context) => Center(

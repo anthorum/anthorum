@@ -6,11 +6,11 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/widgets/enrich_review.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/enrich_review.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import 'support/temp_dir.dart';
 
 Future<void> _emptyStartup() async {}
@@ -389,7 +389,7 @@ void main() {
     expect(accept, findsOneWidget);
     await _reveal(
       tester,
-      find.text('No TyLog header, so the app cannot read this page'),
+      find.text('No Anthorum header, so the app cannot read this page'),
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -417,7 +417,7 @@ void main() {
     await _pump(tester);
     await _reveal(
       tester,
-      find.text('No TyLog header, so the app cannot read this page'),
+      find.text('No Anthorum header, so the app cannot read this page'),
     );
     expect(find.text('Could not load suggestions'), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -603,7 +603,7 @@ void main() {
         await _openIncoming(tester);
         await _reveal(tester, find.text('Vault health'));
         expect(
-          find.text('No TyLog header, so the app cannot read this page'),
+          find.text('No Anthorum header, so the app cannot read this page'),
           findsOneWidget,
         );
         final action = find.text(sourceMode ? 'Edit source' : 'Open page');

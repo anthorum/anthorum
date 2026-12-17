@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/ai/ai_settings.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/ai/ai_settings.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 class _Storage extends Fake implements VaultStorage {
   final files = <String, String>{};

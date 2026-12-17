@@ -178,6 +178,63 @@
     },
     {
      "t": "row",
+     "name": "Battery mode",
+     "minH": 56,
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "battery_saver_outlined",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "col",
+       "name": "Text",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "text",
+         "v": "Battery mode",
+         "style": "bodyLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "This device \u00b7 light checks on low battery",
+         "style": "bodySmall",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Dropdown",
+       "gap": "s4",
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Automatic",
+         "style": "bodyLarge"
+        },
+        {
+         "t": "icon",
+         "v": "arrow_drop_down",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
      "name": "List tile",
      "minH": 56,
      "pad": [

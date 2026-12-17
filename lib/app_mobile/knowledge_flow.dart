@@ -79,6 +79,7 @@ extension _KnowledgeFlow on _HomeScreenState {
 
                   return KnowledgeScreen(
                     onNavigate: navigate,
+                    readSource: v.readText,
                     recentPaths: _recentPaths(),
                     shelfPrefs: vaultRegistry?.shelfPrefs ?? const {},
                     onShelfPrefsChanged: (prefs) {

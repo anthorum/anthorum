@@ -25,6 +25,27 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
+  anthorum_audio:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_audio"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_core:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_core"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_scan:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_scan"
+      relative: true
+    source: path
+    version: "0.1.0"
   archive:
     dependency: "direct main"
     description:
@@ -869,7 +890,7 @@ packages:
     source: hosted
     version: "2.2.2"
   path_provider_platform_interface:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       name: path_provider_platform_interface
       sha256: "484838772624c3a4b94f1e44a3e19897fee738f2d5c4ce448443b0417f7c9dda"
@@ -1265,27 +1286,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.5.6"
-  tylog_audio:
-    dependency: "direct main"
-    description:
-      path: "packages/tylog_audio"
-      relative: true
-    source: path
-    version: "0.1.0"
-  tylog_core:
-    dependency: "direct main"
-    description:
-      path: "packages/tylog_core"
-      relative: true
-    source: path
-    version: "0.1.0"
-  tylog_scan:
-    dependency: "direct main"
-    description:
-      path: "packages/tylog_scan"
-      relative: true
-    source: path
-    version: "0.1.0"
   typed_data:
     dependency: transitive
     description:

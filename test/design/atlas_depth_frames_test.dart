@@ -3,12 +3,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/atlas.dart';
-import 'package:tylog/graph.dart' show GraphView;
-import 'package:tylog/widgets/atlas_bar.dart';
-import 'package:tylog/widgets/constants.dart' show tyLogTheme;
-import 'package:tylog_core/graph.dart' show NoteOrigin;
-import 'package:tylog_core/tylog_core.dart' show NoteRef, VaultIndex;
+import 'package:anthorum/atlas.dart';
+import 'package:anthorum/graph.dart' show GraphView;
+import 'package:anthorum/widgets/atlas_bar.dart';
+import 'package:anthorum/widgets/constants.dart' show anthorumTheme;
+import 'package:anthorum_core/graph.dart' show NoteOrigin;
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -152,7 +152,7 @@ void main() {
       final graph = buildAtlasMap(atlas, index, focusPath: 'lab.typ');
       await tester.pumpWidget(
         MaterialApp(
-          theme: tyLogTheme(brightness),
+          theme: anthorumTheme(brightness),
           home: Scaffold(
             appBar: AppBar(
               title: const Text('Graph'),
@@ -214,6 +214,95 @@ void main() {
           jsonDecode(File('design/screens.json').readAsStringSync()) as Map;
       final drift =
           ((screens['frames'] as Map)['graph_local_depth'] as Map)['knownDrift']
+              as List? ??
+          const [];
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+        knownDrift: drift.cast<String>().toSet(),
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+    });
+  }
+  for (final brightness in Brightness.values) {
+    testWidgets('Graph scope filter frame · ${brightness.name}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final atlas = const AtlasState(map: 'local', scope: 'projects/thesis/');
+      final index = _index();
+      final graph = buildAtlasMap(atlas, index, focusPath: 'lab.typ');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Scaffold(
+            appBar: AppBar(
+              title: const Text('Graph'),
+              actions: const [Icon(Icons.more_vert)],
+            ),
+            body: Column(
+              children: [
+                AtlasBar(
+                  atlas: atlas,
+                  onChanged: (_) {},
+                  kinds: const {'article': 12, 'audio': 3, 'daily': 40},
+                  origins: const {
+                    NoteOrigin.typed: 12,
+                    NoteOrigin.extracted: 9,
+                    NoteOrigin.institutional: 6,
+                    NoteOrigin.imported: 3,
+                  },
+                  scopes: const [
+                    AtlasScope('Dissertation', 'projects/thesis/'),
+                    AtlasScope('UX group project', 'ext/ux-group/'),
+                  ],
+                ),
+                Expanded(
+                  child: GraphView(
+                    graph: graph,
+                    currentPath: null,
+                    onOpenPath: (_) {},
+                    atlas: atlas,
+                  ),
+                ),
+              ],
+            ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: 2,
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
+                NavigationDestination(
+                  icon: Icon(Icons.search),
+                  label: 'Search',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.more_horiz),
+                  label: 'More',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openFilters(tester);
+      expect(tester.takeException(), isNull);
+      final mode = brightness.name;
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/graph_scope_$mode.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      final screens =
+          jsonDecode(File('design/screens.json').readAsStringSync()) as Map;
+      final drift =
+          ((screens['frames'] as Map)['graph_scope'] as Map)['knownDrift']
               as List? ??
           const [];
       final result = compareScreen(

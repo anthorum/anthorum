@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 import 'support/editor_frame_metrics.dart';
 
@@ -23,7 +23,7 @@ void main() {
     tester,
   ) async {
     var savedSource = _source;
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (value) => savedSource = value,
       onError: (error) => fail('editor error: $error'),
@@ -35,7 +35,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );
@@ -50,7 +50,7 @@ void main() {
             t.timestampInMicroseconds(FramePhase.vsyncStart) > captureStartUs,
       ),
     );
-    final display = View.of(tester.element(find.byType(TyLogRichEditor)));
+    final display = View.of(tester.element(find.byType(AnthorumRichEditor)));
     final refreshRates = <double>{display.display.refreshRate};
     SchedulerBinding.instance.addTimingsCallback(onTimings);
     var listening = true;
@@ -116,7 +116,7 @@ void main() {
     );
     final addedText = List.generate(edits, (i) => '\nframe-$i').join();
     expect(controller.text == '$initialText$addedText', isTrue);
-    expect(TyLogDocument.parse(savedSource).visibleText, controller.text);
+    expect(AnthorumDocument.parse(savedSource).visibleText, controller.text);
     expect(savedSource, contains('#strong[Formatted]'));
     expect(savedSource, startsWith(_header));
     // Plan P12: the formatted workload needs >= 60 edits in 300 s (1,100 is

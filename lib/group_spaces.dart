@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 
 import 'vault_registry.dart';
 

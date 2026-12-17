@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:tylog_core/safe_file_name.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/table.dart';
-import 'package:tylog_core/values.dart';
+import 'package:anthorum_core/safe_file_name.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/values.dart';
 
 /// Creates `assets/<name>.csv` (header `Column 1..N`) plus its sidecar and
 /// returns the vault path; a taken name gets ` 2`, ` 3`.

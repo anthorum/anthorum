@@ -1,7 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/database/note_persistence.dart';
-import 'package:tylog/database/tylog_database.dart';
+import 'package:anthorum/database/note_persistence.dart';
+import 'package:anthorum/database/anthorum_database.dart';
 
 int p95(List<int> values) {
   final sorted = [...values]..sort();
@@ -13,13 +13,13 @@ void main() {
     final startup = <int>[];
     for (var i = 0; i < 30; i++) {
       final watch = Stopwatch()..start();
-      final database = TyLogDatabase(NativeDatabase.memory());
+      final database = AnthorumDatabase(NativeDatabase.memory());
       await database.select(database.nodes).get();
       await database.close();
       startup.add(watch.elapsedMilliseconds);
     }
 
-    final database = TyLogDatabase(NativeDatabase.memory());
+    final database = AnthorumDatabase(NativeDatabase.memory());
     final saves = <int>[];
     final body = 'x' * 50000;
     for (var i = 0; i < 100; i++) {

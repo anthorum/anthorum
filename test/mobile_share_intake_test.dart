@@ -2,15 +2,15 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/widgets/app_icons.dart';
+import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_storage.dart';
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_storage.dart';
 
 Future<void> _emptyStartup() async {}
 
@@ -20,9 +20,9 @@ void main() {
   testWidgets(
     'share sheet follows content type and dismissal consumes the queue',
     (tester) async {
-      final root = Directory.systemTemp.createTempSync('tylog_share_');
+      final root = Directory.systemTemp.createTempSync('anthorum_share_');
       addTearDown(() => root.deleteSync(recursive: true));
-      const channel = MethodChannel('org.tylog.tylog/share');
+      const channel = MethodChannel('org.anthorum.app/share');
       final messenger = tester.binding.defaultBinaryMessenger;
       Map<String, String>? pending;
       messenger.setMockMethodCallHandler(channel, (call) async {

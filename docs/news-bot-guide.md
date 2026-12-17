@@ -1,11 +1,11 @@
-# Using the Amadora news bot from TyLog
+# Using the Amadora news bot from Anthorum
 
-The bot finds news, writes short drafts and posts them to the Telegram channel. You decide each draft, either with the buttons in Telegram or in TyLog. Both work side by side. Needs TyLog 0.40.0 or newer, with the vault synced through Nextcloud.
+The bot finds news, writes short drafts and posts them to the Telegram channel. You decide each draft, either with the buttons in Telegram or in Anthorum. Both work side by side. Needs Anthorum 0.40.0 or newer, with the vault synced through Nextcloud.
 
 ## Set up once
 
 1. Open Settings > Extensions and turn on **News desk**.
-2. Choose what Publish does, with the switch under it, **Publish posts at once**:
+2. Tap **News desk** to open its page and choose what Publish does with **Publish posts at once**:
    - Off (default): Publish puts the draft in the bot's queue.
    - On: Publish posts to the channel straight away, with no undo.
 3. Sync. **News desk** and **Channels** now appear under More.
@@ -35,9 +35,9 @@ Good to know:
 - In Telegram the same buttons are «Исправить» and «Вернуть». Answer the bot's question with the whole corrected text, or with lines like `Ойерасе -> Оэйраше`.
 - The bot remembers a corrected name and fixes it in the other waiting drafts and in new ones. In Telegram, «Забыть» under its answer removes the rule.
 - After «Не та локация» the bot offers to stop taking news about that place. News that also mention Amadora or Lisbon still come.
-- Once an item is queued, TyLog only has Edit for it. Use the draft in Telegram for the rest: «Опубликовать сейчас» posts it now, «Убрать из очереди» removes it, which also skips it.
+- Once an item is queued, Anthorum only has Edit for it. Use the draft in Telegram for the rest: «Опубликовать сейчас» posts it now, «Убрать из очереди» removes it, which also skips it.
 - A draft nobody decides is skipped after 2 days.
-- If you decide the same draft in both places, the first decision wins and TyLog shows the conflict.
+- If you decide the same draft in both places, the first decision wins and Anthorum shows the conflict.
 
 ## Manage channels
 
@@ -48,7 +48,7 @@ Open More > Channels. It opens on **To review**, which lists the sites the bot f
 
 Source works for sites with a news feed. It does nothing for Telegram channels, which the bot only measures. **Monitor**, **Archive** and **Competitor** are saved and you can filter by them, but the bot does not act on them yet.
 
-You can't add a new channel from TyLog. The bot looks for new sites every Saturday.
+You can't add a new channel from Anthorum. The bot looks for new sites every Saturday.
 
 ## Use news in your notes
 
@@ -85,6 +85,6 @@ journalctl --user -u amadora-news -n 50
 systemctl --user restart amadora-news
 ```
 
-`tylog-upload.timer` copies the bot's records to Nextcloud every 5 minutes. These lines in the bot's `.env` connect it to TyLog: `TYLOG_MCP_CMD` (writes the records), `TYLOG_CHANNELS=1` (sends the channels) and `TYLOG_OUTBOX_REMOTE` (the Nextcloud folder with your decisions).
+`tylog-upload.timer` copies the bot's records to Nextcloud every 5 minutes. These lines in the bot's `.env` connect it to Anthorum: `ANTHORUM_MCP_CMD` (writes the records), `ANTHORUM_CHANNELS=1` (sends the channels) and `ANTHORUM_OUTBOX_REMOTE` (the Nextcloud folder with your decisions).
 
 The file format is in the [News desk contract](modules/workers/news-desk.md).

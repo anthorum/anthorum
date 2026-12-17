@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog_core/maintenance.dart';
-import 'package:tylog_core/models.dart';
-import 'package:tylog_core/storage.dart';
-import 'package:tylog_core/vault.dart';
+import 'package:anthorum_core/maintenance.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/vault.dart';
 
 /// Four processes write this vault — the UI isolate, the worker isolate, the
 /// Android background service and the CLI — and the most frequent bug shape in
@@ -29,7 +29,7 @@ void main() {
     const contexts = {
       'lib/vault_worker.dart': 'the worker isolate',
       'lib/vault_service.dart': 'the Android background service',
-      'packages/tylog_core/bin/tylog.dart': 'the CLI',
+      'packages/anthorum_core/bin/anthorum.dart': 'the CLI',
     };
 
     /// What a context must no longer do for itself: write a derived artifact.
@@ -45,7 +45,7 @@ void main() {
       'IndexDonorStore(',
       'PkmsSearchIndex.buildStorage(',
       '.saveStorage(',
-      'TylogVaultPaths.index,',
+      'AnthorumVaultPaths.index,',
     ];
 
     String read(String path) {
@@ -83,7 +83,7 @@ void main() {
       // The negative control. VaultMaintenance itself makes every one of these
       // calls, so if the scan above could not see them it would be passing
       // vacuously — every context would look clean no matter what it did.
-      final routine = read('packages/tylog_core/lib/src/maintenance.dart');
+      final routine = read('packages/anthorum_core/lib/src/maintenance.dart');
       for (final call in forkedCalls) {
         expect(routine, contains(call), reason: 'the scan can detect `$call`');
       }
@@ -95,7 +95,7 @@ void main() {
     late LocalVaultStorage storage;
 
     setUp(() async {
-      root = await Directory.systemTemp.createTemp('tylog_maintenance_');
+      root = await Directory.systemTemp.createTemp('anthorum_maintenance_');
       storage = LocalVaultStorage(root);
       await storage.writeText(
         'notes/a.typ',
@@ -130,10 +130,10 @@ void main() {
         ]),
         reason: 'the index must be published before the slower passes',
       );
-      expect(await storage.exists(TylogVaultPaths.index), isTrue);
-      expect(await storage.exists(TylogVaultPaths.searchIndex), isTrue);
+      expect(await storage.exists(AnthorumVaultPaths.index), isTrue);
+      expect(await storage.exists(AnthorumVaultPaths.searchIndex), isTrue);
       expect(
-        await storage.exists('${TylogVaultPaths.indexDonors}/phone.json'),
+        await storage.exists('${AnthorumVaultPaths.indexDonors}/phone.json'),
         isTrue,
         reason: 'peers skip a full recompile only if the donor is published',
       );
@@ -155,8 +155,8 @@ void main() {
         // desktop vault the rewritten files are then uploaded for nothing.
         final maintenance = VaultMaintenance(storage);
         await run(maintenance);
-        final indexStamp = await storage.stat(TylogVaultPaths.index);
-        final searchStamp = await storage.stat(TylogVaultPaths.searchIndex);
+        final indexStamp = await storage.stat(AnthorumVaultPaths.index);
+        final searchStamp = await storage.stat(AnthorumVaultPaths.searchIndex);
 
         final second = await run(maintenance);
 
@@ -165,11 +165,11 @@ void main() {
           isFalse,
         );
         expect(
-          (await storage.stat(TylogVaultPaths.index))?.modified,
+          (await storage.stat(AnthorumVaultPaths.index))?.modified,
           indexStamp?.modified,
         );
         expect(
-          (await storage.stat(TylogVaultPaths.searchIndex))?.modified,
+          (await storage.stat(AnthorumVaultPaths.searchIndex))?.modified,
           searchStamp?.modified,
         );
       },
@@ -201,7 +201,7 @@ void main() {
       final laptop = VaultMaintenance(storage);
       await run(laptop, deviceId: 'laptop');
       // A phone arriving cold: no local index, only the laptop's donation.
-      await storage.delete(TylogVaultPaths.index);
+      await storage.delete(AnthorumVaultPaths.index);
 
       final phone = VaultMaintenance(storage);
       await run(phone, deviceId: 'phone');
@@ -220,7 +220,7 @@ void main() {
                   code: 'from-the-app-layer',
                   severity: PkmsSeverity.error,
                   subject: '_system',
-                  message: 'rrule lives outside tylog_core',
+                  message: 'rrule lives outside anthorum_core',
                   fix: 'nothing',
                 ),
               ],

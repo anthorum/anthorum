@@ -8,8 +8,8 @@ sent to the owner's own screenshots server (`tasks.screenshots` in
 `_system/drops-out/<share>/<recipient>/<name>.typ`, which the owner's device
 serves back to that recipient. Nothing is written among the owner's notes.
 
-Keys come from this machine only: TYLOG_KEY_<CONNECTION ID> or
-~/.tylog/keys.json, as the other workers. Standard library only.
+Keys come from this machine only: ANTHORUM_KEY_<CONNECTION ID> or
+keys.json in the app folder (tool/app_paths.py), as the other workers. Standard library only.
 
     uv run python tool/drop_worker.py --vault ~/Nextcloud/TyLogVault [--watch]
 """
@@ -19,6 +19,8 @@ import base64
 import json
 import os
 from pathlib import Path
+
+import app_paths
 import re
 import sys
 import time
@@ -28,7 +30,7 @@ DROPS = "_system/drops"
 DROPS_OUT = "_system/drops-out"
 IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
           ".webp": "image/webp", ".heic": "image/heic"}
-KEYS_PATH = Path.home() / ".tylog/keys.json"
+KEYS_PATH = app_paths.keys_path()
 PROMPT = (
     "This is a screenshot from a family member's phone. Write a short title "
     "(at most 8 words) on the first line, then a blank line, then all the "
@@ -60,7 +62,7 @@ def screenshots_connection(vault):
 
 
 def connection_key(connection):
-    name = "TYLOG_KEY_" + re.sub(r"[^A-Z0-9]", "_", connection["id"].upper())
+    name = "ANTHORUM_KEY_" + re.sub(r"[^A-Z0-9]", "_", connection["id"].upper())
     key = os.environ.get(name) or _read_json(KEYS_PATH).get(connection["id"])
     return key if isinstance(key, str) and key else None
 

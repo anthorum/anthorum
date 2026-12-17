@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/rich_editor.dart';
+import 'package:anthorum/rich_editor.dart';
 
 final _longLine = List.filled(40, 'column').join('_'); // 279 chars
 final _source = 'Intro\n\n```\n$_longLine\n```\n\nOutro\n';
@@ -29,14 +29,14 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: TyLogReadView(source: _source))),
+      MaterialApp(home: Scaffold(body: AnthorumReadView(source: _source))),
     );
     await tester.pumpAndSettle();
     _expectScrollingCodeBlock(tester);
   });
 
   testWidgets('editor: same widget, source unchanged', (tester) async {
-    final controller = TyLogEditingController(
+    final controller = AnthorumEditingController(
       source: _source,
       onSourceChanged: (_) {},
       onError: (e) => fail('$e'),
@@ -46,7 +46,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: TyLogRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
         ),
       ),
     );

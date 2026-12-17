@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/app_mobile.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog_core/tylog_core.dart' show LocalVaultStorage;
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/anthorum_core.dart' show LocalVaultStorage;
 
 import '../fixtures/typst_project.dart';
 import '../support/temp_dir.dart';
@@ -71,7 +71,7 @@ Future<dynamic> mountBlockFlow(WidgetTester tester) async {
   await opening;
   await tester.pump();
   await tester.pump();
-  await tester.tap(find.byType(TyLogRichEditor).first);
+  await tester.tap(find.byType(AnthorumRichEditor).first);
   await tester.pumpAndSettle();
   return home;
 }

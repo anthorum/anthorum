@@ -1,0 +1,17 @@
+# Team role: beta tester, level 1. Schema: tool/persona_audit/README.md (Team roles)
+id: beta_first_day
+title: "Beta 1: first day"
+group: beta
+level: first day
+who: >-
+  Has never used a notes app beyond phone Notes. Installed Anthorum from a share
+  link a minute ago and wants to try it before deciding to keep it.
+run: lens
+runs_on: [phone, desktop]
+personas: [student_light, mama]
+checks:
+  - {id: B1-START, check: "the first screen says what to do next in one short sentence"}
+  - {id: B1-WORDS, check: "no word needs explaining (vault, index, Typst, sync, entity)"}
+  - {id: B1-FIRST, check: "the first note can be written in two taps from launch"}
+  - {id: B1-FIND, check: "what was just written is visible or one tap away"}
+  - {id: B1-QUIT, check: "nothing on the screen would make them give up (empty grey screen, error, wall of options)"}

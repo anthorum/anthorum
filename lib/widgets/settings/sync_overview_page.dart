@@ -167,7 +167,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
           Padding(
             padding: const EdgeInsets.all(kSpace8),
             child: Text(
-              'What syncs with which device. Vaults sync while TyLog runs '
+              'What syncs with which device. Vaults sync while Anthorum runs '
               'on both devices, open or not.',
               style: theme.textTheme.bodyMedium,
             ),

@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
-import 'package:tylog_audio/tylog_audio.dart';
+import 'package:anthorum_audio/anthorum_audio.dart';
 import 'ds/app_sheet.dart';
 import 'constants.dart';
 

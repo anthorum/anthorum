@@ -33,8 +33,17 @@ Map<String, Object?> _group(Map<String, Object?> t, String name) =>
 String generateTokensDart(Map<String, Object?> tokens) {
   for (final k in tokens.keys) {
     if (k != r'$schema' &&
-        !const {'palette', 'type', 'spacing', 'radius', 'icon', 'size'}
-            .contains(k)) {
+        !const {
+          'palette',
+          'type',
+          'spacing',
+          'radius',
+          'elevation',
+          'motion',
+          'easing',
+          'icon',
+          'size',
+        }.contains(k)) {
       throw ArgumentError('unknown token group: $k');
     }
   }
@@ -58,6 +67,31 @@ String generateTokensDart(Map<String, Object?> tokens) {
     out.write('\nconst $n = ${_num(e.value, 'spacing.${e.key}')};');
   }
   scalar('radius', (k) => 'kRadius${_cap(k)}');
+  // Material 3 elevation levels 0-5, in dp.
+  for (final e in _group(tokens, 'elevation').entries) {
+    final m = RegExp(r'^level(\d)$').firstMatch(e.key);
+    if (m == null) throw ArgumentError('invalid elevation key: ${e.key}');
+    out.write('\nconst kElevation${m[1]} = ${_num(e.value, 'elevation.${e.key}')};');
+  }
+  // Material 3 durations (short1..long4), in ms.
+  for (final e in _group(tokens, 'motion').entries) {
+    if (!RegExp(r'^(short|medium|long)[1-4]$').hasMatch(e.key)) {
+      throw ArgumentError('invalid motion key: ${e.key}');
+    }
+    final ms = _num(e.value, 'motion.${e.key}');
+    out.write('\nconst kDuration${_cap(e.key)} = '
+        'Duration(milliseconds: ${ms.round()});');
+  }
+  // Material 3 easing curves as cubic-bezier control points.
+  for (final e in _group(tokens, 'easing').entries) {
+    final v = e.value;
+    if (v is! List || v.length != 4) {
+      throw ArgumentError('easing.${e.key}: needs four numbers');
+    }
+    final p = [for (final x in v) _num(x, 'easing.${e.key}')];
+    out.write('\nconst kEasing${_cap(e.key)} = '
+        'Cubic(${p.join(', ')});');
+  }
   scalar('icon', (k) => k == 'base' ? 'kIcon' : 'kIcon${_cap(k)}');
   scalar('size', (k) => k == 'minTapTarget' ? 'kMinTapTarget' : throw ArgumentError('invalid size key: $k'));
   final palette = _group(tokens, 'palette');

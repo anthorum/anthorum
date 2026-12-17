@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/module_pack_io.dart';
-import 'package:tylog_core/tylog_core.dart';
+import 'package:anthorum/module_pack_io.dart';
+import 'package:anthorum_core/anthorum_core.dart';
 import 'support/temp_dir.dart';
 
-// Set TYLOG_PORTUGUESE_PACK=/path/to/pt-pt-a2b1.tylogpack to run.
+// Set ANTHORUM_PORTUGUESE_PACK=/path/to/pt-pt-a2b1.tylogpack to run.
 void main() {
-  final packPath = Platform.environment['TYLOG_PORTUGUESE_PACK'];
+  final packPath = Platform.environment['ANTHORUM_PORTUGUESE_PACK'];
   test(
     'real course pack installs and scans back with scheduled tasks and audio',
     () async {
@@ -41,7 +41,7 @@ void main() {
         expect(await storage.exists(a.path), isTrue, reason: a.path);
       }
     },
-    skip: packPath == null ? 'TYLOG_PORTUGUESE_PACK not set' : false,
+    skip: packPath == null ? 'ANTHORUM_PORTUGUESE_PACK not set' : false,
     timeout: const Timeout(Duration(minutes: 10)),
   );
 }

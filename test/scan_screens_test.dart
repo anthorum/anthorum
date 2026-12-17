@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tylog/scan/scan_screens.dart';
-import 'package:tylog/widgets/picture_split.dart';
-import 'package:tylog_core/tylog_core.dart';
-import 'package:tylog_scan/tylog_scan.dart' show RgbaImage, encodeJpeg;
+import 'package:anthorum/scan/scan_screens.dart';
+import 'package:anthorum/widgets/picture_split.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_scan/anthorum_scan.dart' show RgbaImage, encodeJpeg;
 
 import 'support/temp_dir.dart';
 
@@ -113,11 +113,7 @@ void main() {
     tester,
   ) async {
     final page = encodeJpeg(
-      RgbaImage(
-        Uint8List.fromList(List.filled(64 * 64 * 4, 200)),
-        64,
-        64,
-      ),
+      RgbaImage(Uint8List.fromList(List.filled(64 * 64 * 4, 200)), 64, 64),
     );
     Future<void> waitFor(Finder finder) async {
       for (var i = 0; i < 250 && finder.evaluate().isEmpty; i++) {
@@ -138,6 +134,85 @@ void main() {
     await waitFor(
       find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage),
     );
+  });
+
+  testWidgets('hands-free: the found page saves itself, a touch stops it', (
+    tester,
+  ) async {
+    const w = 240, h = 320;
+    final pixels = Uint8List(w * h * 4);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final inside = x >= 40 && x < 200 && y >= 50 && y < 270;
+        final v = inside ? 230 : 60;
+        pixels.fillRange((y * w + x) * 4, (y * w + x) * 4 + 3, v);
+        pixels[(y * w + x) * 4 + 3] = 255;
+      }
+    }
+    final photo = encodeJpeg(RgbaImage(pixels, w, h));
+    Future<void> waitFor(Finder finder) async {
+      for (var i = 0; i < 250 && finder.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(finder, findsOneWidget);
+    }
+
+    PendingScan? saved;
+    var popped = false;
+    Future<void> open() async {
+      popped = false;
+      saved = null;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                saved = await Navigator.push<PendingScan>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PageCheckScreen(
+                      photo: photo,
+                      autoSave: const Duration(seconds: 3),
+                    ),
+                  ),
+                );
+                popped = true;
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await waitFor(find.textContaining('Saving in 3 s'));
+    }
+
+    // The countdown runs on the test's clock.
+    Future<void> wait(int ms) async {
+      for (var i = 0; i < ms ~/ 100; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await open();
+    await wait(1100);
+    expect(find.textContaining('Saving in 2 s'), findsOneWidget);
+    await wait(2300);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(popped, isTrue);
+    expect(saved, isNotNull);
+
+    await open();
+    await tester.tapAt(const Offset(5, 400));
+    await wait(3500);
+    expect(popped, isFalse);
+    expect(find.text('Check page'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   test(

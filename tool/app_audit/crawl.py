@@ -17,7 +17,7 @@ from pathlib import Path
 # adb from PATH (Windows/Linux) or the macOS SDK folder; phone from ANDROID_SERIAL, default the P30
 ADB = [shutil.which("adb") or os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"),
        "-s", os.environ.get("ANDROID_SERIAL", "XPH0219904001750")]
-PKG = "org.tylog.tylog.profiletest"
+PKG = "org.anthorum.app.profiletest"
 RUN = Path(os.environ["RUN_DIR"])
 # P30 by default; an emulator sets SCREEN_W / SCREEN_H (pixels)
 W, H = int(os.environ.get("SCREEN_W", 1080)), int(os.environ.get("SCREEN_H", 2340))
@@ -39,7 +39,48 @@ def guard():
         sys.exit(f"REFUSED: front app is {f}, not {PKG}")
 
 
+_u2 = None  # the uiautomator2 helper on the phone, when ANTHORUM_U2=1
+
+
+def fast():
+    return os.environ.get("ANTHORUM_U2") == "1"
+
+
+def u2_device():
+    """A uiautomator2 server kept running on the phone (pip uiautomator2; it installs its own small
+    helper app there, never touching the app under test). It answers a screen dump in about
+    0.2 s where `uiautomator dump` takes 1.4 s on the P30, because it doesn't start a new
+    UiAutomation each time. While it runs, `uiautomator dump` can't: use one or the other."""
+    global _u2
+    if _u2 is None:
+        import uiautomator2
+        _u2 = uiautomator2.connect(ADB[-1])
+    return _u2
+
+
+def u2_stop():
+    """Stop the helper so `uiautomator dump`, Maestro and other tools work again."""
+    global _u2
+    if _u2 is not None:
+        stop = getattr(_u2, "stop_uiautomator", None) or getattr(getattr(_u2, "uiautomator", None), "stop", None)
+        if stop:
+            try:
+                stop()
+            except Exception:  # noqa: BLE001  best effort: the phone may be gone
+                pass
+        _u2 = None
+
+
 def dump():
+    if fast():
+        for attempt in range(3):
+            try:
+                return ET.fromstring(u2_device().dump_hierarchy(compressed=False).encode("utf-8"))
+            except Exception as error:  # noqa: BLE001  a restart of the helper usually clears it
+                last = error
+                u2_stop()
+                time.sleep(1)
+        sys.exit(f"dump failed (uiautomator2): {last}")
     for _ in range(3):
         out = adb("shell", "uiautomator", "dump", "/sdcard/audit_dump.xml")
         if "dumped" in out:
@@ -47,6 +88,29 @@ def dump():
             return ET.fromstring(xml)
         time.sleep(1)
     sys.exit(f"dump failed: {out.strip()[:200]}")
+
+
+def close_others():
+    """Back out of another app's screen (the system file picker) left on top of the app's own task:
+    it survives a force-stop of the app, and opening the app would only show it again."""
+    for _ in range(6):
+        if front() == PKG or "launcher" in front().lower():
+            return
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(1)
+
+
+def launch():
+    """Open the app while a screen dump is already running. On the P30 (Android 10), once the home
+    screen was the last window dumped, an app opened with no dump running gives "null root node" on
+    every later dump, also after a restart (seen 2026-12-16)."""
+    close_others()
+    if fast():  # the helper keeps its own UiAutomation, so a plain launch is enough
+        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        time.sleep(2)
+        return
+    adb("shell", "(uiautomator dump /sdcard/audit_launch.xml >/dev/null 2>&1 &); sleep 0.4; "
+              f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 2")
 
 
 def to_json(n):

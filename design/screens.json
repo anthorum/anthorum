@@ -932,6 +932,10 @@
       "status": "covered",
       "test": "test/design/extensions_frames_test.dart"
     },
+    "extension_settings": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
     "scan_collections": {
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
@@ -1088,6 +1092,10 @@
       "status": "covered",
       "test": "test/design/vault_purpose_frames_test.dart"
     },
+    "anthorum_home": {
+      "status": "covered",
+      "test": "test/design/anthorum_home_frames_test.dart"
+    },
     "extensions_browse": {
       "status": "covered",
       "test": "test/design/extensions_frames_test.dart"
@@ -1120,6 +1128,48 @@
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
+    "graph_scope": {
+      "status": "covered",
+      "test": "test/design/atlas_depth_frames_test.dart",
+      "knownDrift": [
+        "daily"
+      ],
+      "driftReasons": {
+        "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
+      }
+    },
+    "library_search_elsewhere": {
+      "status": "covered",
+      "test": "test/design/library_search_frames_test.dart"
+    },
+    "settings_folder_lock": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "anthorum_password_unlock": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "anthorum_password_set": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "sync_dashboard_page": {
+      "status": "covered",
+      "test": "test/design/sync_dashboard_frames_test.dart"
+    },
+    "note_editing_dock": {
+      "status": "covered",
+      "test": "test/design/editor_dock_frames_test.dart"
+    },
+    "note_editing_dock_desktop": {
+      "status": "covered",
+      "test": "test/design/editor_dock_frames_test.dart"
+    },
+    "note_editing_more": {
+      "status": "covered",
+      "test": "test/design/editor_dock_frames_test.dart"
+    },
     "sync_overview_tag": {
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
@@ -1138,9 +1188,9 @@
     }
   },
   "baseline": {
-    "covered": 106,
+    "covered": 117,
     "manual": 17,
-    "drift": 262,
+    "drift": 263,
     "hashes": {
       "db_add_field": "8d7de8fa80c5c25c99ff21946af87e032954f7636630247f589f833689ea6f3c",
       "db_board": "2894ddb99806fddec7fde0ebb07fe177da947147170e4f323a79de337bda2d9b",
@@ -1159,7 +1209,7 @@
       "db_people_grid_desktop_chips": "9bd6ead03c382c16f7fd8566c864148c872667eec67ca1313b26eb6bf49612d9",
       "db_relation_picker_desktop": "49fb352b7f7834e83e4f0f80de573eaa51eb57593fd8106f0969578cd6dcb9c5",
       "db_relation_picker_phone": "ed3cfa143035a29a714c82adb3f8ecb62525acfeeb107b488206e10bc2596d9c",
-      "db_reverse_list_sheet": "4aadf45c016557d7332aa1c0b6465e7d29e79193b0f00f6f5806306f3002b4a2",
+      "db_reverse_list_sheet": "bcd46f9a59ed68e8b8d613e5f1063056313eb909b85ba02ed8bb787fbaf03f17",
       "db_saved_undo": "81c37c495416c0c2242ebd6e8bcc1159bdfc2891fedef49406a756a223419054",
       "db_typst_cards": "864860dec33b25a1da9b64304e70e5b3a26b6bd306518cba50ec1f2dded05ac9",
       "db_typst_footer": "21bd013811b3bfa38ef58051c256b876d95b082d34c29449ff3f9c0303c78a84",
@@ -1178,9 +1228,9 @@
       "w64_note_mermaid_fence": "7152a7ec7b0bd1bcb200c7cb4a8890616c2ce9a41adc89f59d11e040861dac5f",
       "w64_person_family_tree": "6ecefb3c85e1e628e2164a9ac849687a47a21bd93e6c372317ac4837b906cb56",
       "w64_whiteboard_desktop": "e468fe29f2c3f68e91f3beaca579dea422d04277eb6bb7812ac431b0daa35235",
-      "w64_whiteboard": "b0581aad8bcd182fa2763c167a43a175ede16715a7a1c3f9a673f6fdb7c9a535",
+      "w64_whiteboard": "6d5c2322b57f2c1a9703f9a3a27f8f0533a9eb909960db29f9fc85fc8f9a32a1",
       "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
-      "sync_devices_page": "a573ce43ca58cbad630f71e7125e1597720c594ebe609a89919ad5bfcb892cf5",
+      "sync_devices_page": "12d740cfc87cfbe4576ad494815482d6287e575df5c1997a4b04c5516ac6dde6",
       "sync_conflict_resolve": "ab575cf4f38028631df2a2e5327ec714247fdeff7ae94bb4c174441d3dd37783",
       "sync_conflict_resolve_peer": "1fdd1422fdc3327c90bf4acfbd1b704014a487ac7ebaea9cd5d17f0a6a6c4ff4",
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
@@ -1190,26 +1240,27 @@
       "repo_map_page_note": "33c757e67c5a658d831cf67ce4d136ee9495fbad3396a1b55a1a3903af616f41",
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
       "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
-      "w64_family_tree_board": "98c1cb86b52f360124e39d7aa73f4fac3014c90c5e59ab6bcdc4072ecaa6704e",
-      "w64_family_tree_board_zoom": "04c09c450c75d4d8de3e96f86c246b7522557ba8eb6364a3bf9ab7d58722813f",
+      "w64_family_tree_board": "6cd795c0499f12f395656767b5e6bc42e98c2a67741dbee2383c653243e67ed3",
+      "w64_family_tree_board_zoom": "249d7ac227b6aedc537f08cf2da1572863010ae4e6877c9bb8cca9c455c10f01",
       "settings_home": "02102e5d5e2d7ba1711a756fea210ebdcf5c1e93dc976374cead98a35f8645ae",
-      "settings_general": "88b7f39ddff603d9a18d878388d885068d9cc01274cc6edb290c5d685ef22b2c",
-      "settings_sync_storage": "3501f6da7a8e86481cfe09cd71ecc92b1f2a82167c4e2062202e8644c691e39e",
+      "settings_general": "b36e19412e8af147b30063460dcc1a49f251f55fc8c3065f06b47efc512a38ea",
+      "settings_sync_storage": "15b8285382464e282ca1bc0c61dda7849563298d861083a4e159574b71294e2c",
       "settings_ai": "8377597689c1f4587d17ad91fc8113835f880f92dec1336dc464f74c428d571a",
       "settings_calendars": "08fae0252e58cc9a145f67c2b107ae745da6058b2199a9ccc7209aac68aeca99",
       "settings_about": "70dacdc1f4ac50e770c5fa186bb117448d19d3c06ca9e5dc1315a80231e560c6",
-      "settings_commands": "4a79c7125e4f02e81fffe8a44d5fe69d6d8371d2c2362a9be23f2b7affff9874",
+      "settings_commands": "016985ff5a6297c8a0b6f89550c98902e6143c5bf188e28392fba619f8b063ed",
       "vaults_sheet": "d2284ae6ca79a2b05b07ecc08e03c0942bfbd1126d78878ec46b7e5c8f3f0f0d",
-      "settings_maintenance": "a831af2a41595da29c2166bd6b094db7eac693e3dbc2d67b4ac654aef0ef7728",
+      "settings_maintenance": "85d3e59d75cd238d199b302ce21299a6c9f33ba75653333e9b8698a097791836",
       "calendar_editor": "35e5e0c02c6f671875c279350b4dcce1442800c5354fd5a70b9446d8e757a367",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "7b297c649ef1d4e1962c18e4f0c7c3bd4a6b5b9d298cd44afeb3864ff0917029",
       "github_sign_in_code": "b62695d7e3370ae79be9a44cde9878f6fc8d746ae773b9a42f7a983ce794d918",
-      "settings_extensions": "53c43634d03cd9deb4f5d96d95b06adba11e7e2d57f6f92d06ac200fe404e7df",
+      "settings_extensions": "eddc1ebbe53eb2869b020249aeaf066777971203aa93cadbc15f637b73ac043a",
+      "extension_settings": "fe64197a40d7759c91997b5ef24dbb75a28e3fffa42198975e84a591a2554de1",
       "scan_collections": "6d226c5e23128689b336a772257db6b2ad001d388d3a9efbe201136cfe84da64",
-      "scan_collection": "f7ab4de5d03dc14f6b1b989c0e36e07fd382daf9b7cc0542f6f55bb4de2250e5",
-      "scan_capture": "9a5cc3153b02e29fafbe2278f3a63ec1dfb44b35d36bdb32f53f6102b6b21349",
+      "scan_collection": "c6ed9fb91f691b22d2701cfbb462248f0dfd6a8d21ecd204e46962df46e985d7",
+      "scan_capture": "bd32972b8262f2608d4f9818a65e610a859ec1b68b626212bca7be43afe29431",
       "scan_page_check": "d73d2f1ec3f33aa2f5861fdf79b5b4b5428d498b92a6bbbe1485f2e6a556000e",
       "scan_review": "465e4d5220605b4254bcb6ce4d1322fef240be69e891586eb4d38cb2d5713f28",
       "scan_review_desktop": "1951eee29f07c209beca047c6ea9e568c813227112f3de84ae77d552d582e70b",
@@ -1219,15 +1270,15 @@
       "news_peek": "9fb42e6c1e44fd89f6126fe011906f9964d4f0c60749b0cb59e1217ddb596aaa",
       "news_peek_edit": "019da9dbd1308b0f5a291d240df4af47775b0a566ed72c0f9407a53235a6242a",
       "channel_peek": "63026872112e11fbc3cc672c704c4c9ddcf6edc6dd0e6e515611025f50bcbb6a",
-      "w64_family_tree_right": "ab6ba9ea0014b4a515d4506f96311c4ed41f5763f5c434d2e7fc2feef772f2f3",
-      "w64_family_tree_years": "f4aee601a0e0099ecc0a1487c29480f27c27df92c929ad6c30268638daa907a1",
-      "w64_family_tree_focus": "c3ec495eff2f8bbb1badb38ef06cca1a901cfe699e5b1568cf594e6615e74cb5",
-      "w64_family_filters": "3076308f867f148c21075391cbc6e5b7052b5ebee0854430049c9bbe3256ede7",
-      "w64_family_card_menu": "aa414d83db039de84ba8a059d696ad043293c3c107a29cf5acf1a9f91ae7cef6",
-      "w64_family_path": "abe137865e49163572f54b6b723ff1b947a46ea92c33e987faccc7e23088c957",
-      "shares_sheet": "230e8cff7e9e5dd7930c74b8ddc09b4a3bd4dbcb6130b773f086e4e711235d49",
+      "w64_family_tree_right": "617f558b67003a3a66f353928031d6d51fa20c7ef2ac18c12525d28294f56a9c",
+      "w64_family_tree_years": "e600fefc0921fdd6ac0a45123163889c6ecbde94d6c9d0a65331abe4cfa4c8b5",
+      "w64_family_tree_focus": "81fafff104e3f19ea578bb5af9c4aee2055c7b7caa5d9ae8b05148e0bd4d03e4",
+      "w64_family_filters": "79d212272525e420e80c7b052c0bedc74b854ccd4e21f6f588be543564e51529",
+      "w64_family_card_menu": "abbf380ebba9e4a10c973735e1689a72e0d1f5fe2b4634bf7d28a07b705686e6",
+      "w64_family_path": "7f9c959216c4e83b97f83b6074ee07ce1ecdbd993c5e67a306382e1f8472f979",
+      "shares_sheet": "17b4e580adbeb609676ed24600eb854388284ed51c1c21536df7b6ebf19b7d40",
       "share_editor": "f8660488578c841a43c9a6a187f3092c8945febeda368ef356a8a5e09e0915ab",
-      "share_passphrase": "7779fc24d5470298c58138ba9b75b8dd9e233368b58d2bfda962d639369a3578",
+      "share_passphrase": "f9b58ae2f5d5fa2aa1e15b62bb0fb41ef92c3186d31eb40ce8fb3388a2324397",
       "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5",
       "shares_sheet_space": "46fdc374ae74d417a8f7e7a3d11cd25459db5b02186c1d86505c52e03706e632",
       "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
@@ -1236,18 +1287,28 @@
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
       "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
       "first_run_purpose": "d1df54ec245a6c524426367ed5a9d07fc0ab9b274fa4aa06ac1e3733f491728d",
+      "anthorum_home": "6174ffbc5b3d03c74130ee3460d3bc8149a2629280b53d5bbe632c337f31e628",
       "extensions_browse": "c8894f728a121e97dad7d1e5f280663d6f3b7fdf743939a8c2c2789b6a3beda0",
-      "extension_detail": "befa1ea0480148ea029ea3bd933c31c1f5bfecf11b29e6e0134c158a706e2816",
+      "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
       "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
       "group_sheet": "e4b49b7bda887be0ca5ee1758a8fdc35788554aff9a0023eb8c90da915725e6b",
       "ai_setup_share_sheet": "10088aed726d4d9a62c239bb25496fcac3038cc92fbc986983a08c8a6d717dec",
-      "sync_overview_page": "a7b578017474e2684e458843a643e8e3ebd2b83198d1006b782c2596460c300e",
+      "sync_overview_page": "84de1f4be46c1377f6374ce7c83a1ef8f8638425d403914f3f4cb64f04ba2cd3",
       "sync_device_sheet": "044fda2ede1b403b02b5124a66f2343a204075ec2d4b0a2fde8d8fc7a0539474",
-      "sync_overview_tag": "919b1dad497a463c92f19affae04301777bf9b78cd6c2a3417928d6f74ba5d11",
+      "graph_scope": "8e2671b8bbd6fd90e7588bf312685ebd1a6a3d7051cecc36a51f5f98dec442d3",
+      "library_search_elsewhere": "a7034b6aba586396e7b4535e3d5d69391c5a1671a98a38aa10a3fcf894111ae2",
+      "settings_folder_lock": "e4adf0142002cac3cad2b5cd56f25ad8254619bc7d4a4292411bd726ef5347c2",
+      "anthorum_password_unlock": "93fceb8cf815660772502bb140c51945854180d7c24105dc9f44b1ca1cb0a61d",
+      "anthorum_password_set": "890540f00038d2ca6c5233affc3263198bab4bed069feb2d201aae4da1211f39",
+      "sync_dashboard_page": "2128df0c53e7b13b9ed2bfcd25a8b21ff92f1d3ba6e6a4ad1ffc093d57410b0f",
+      "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
+      "note_editing_dock_desktop": "98472b4d6a5fdce578b56b1319d7f3a52875b0e8ac95e5227675effcd35bb523",
+      "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
+      "sync_overview_tag": "061990c83d1cd80e8a43b5ec5a326f4d99b2b7bfceeb453aafc7af3089089c14",
       "sync_give_vault_sheet": "eca934ac493243ab913624fc3eb46a1ad1c6adac9723a141b2d783cde90ce6a9",
       "sync_vault_offer_sheet": "30087ebe5e07b1528a9f8e0037ad460426989a7e1f13291e46fe5c30003195c0",
-      "keep_syncing_dialog": "73f63e3f876adeb7c8880dd2fb479b169e6fc29a525159fc84b92620cf199f5b"
+      "keep_syncing_dialog": "54c5df30a1d6f7f09c9489a0a16c2f05becdf5f3c9e3f1e76c22a55071b5a1f0"
     }
   }
 }

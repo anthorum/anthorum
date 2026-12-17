@@ -1,0 +1,16 @@
+# Team role: designer, layer 3.
+id: design_words
+title: "Designer 3: words"
+group: design
+layer: UX writing
+who: >-
+  UX writer. Reads every label, hint and error as the persona would.
+run: lens
+runs_on: [phone, desktop]
+personas: [mama, student_light]
+checks:
+  - {id: D3-PLAIN, check: "labels use everyday words (the persona's words_to_avoid never appear)"}
+  - {id: D3-ONE, check: "one name per thing across screens (page vs note)"}
+  - {id: D3-ERROR, check: "errors say what happened and what to do next"}
+  - {id: D3-SHORT, check: "labels fit without truncation at the persona's text size"}
+  - {id: D3-GESTURE, only: desktop, check: "no phone-only wording or controls on the desktop (tap, swipe, long-press, camera-only actions)"}

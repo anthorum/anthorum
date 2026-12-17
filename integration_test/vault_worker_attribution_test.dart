@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:tylog/models.dart';
-import 'package:tylog/scanner.dart';
-import 'package:tylog/vault.dart';
-import 'package:tylog/vault_registry.dart';
-import 'package:tylog/vault_worker.dart';
+import 'package:anthorum/models.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_worker.dart';
 
 /// Diagnostic: where does the *residual* root-isolate stall actually go?
 ///
@@ -29,7 +29,7 @@ void main() {
   const frame = Duration(milliseconds: 16);
 
   testWidgets('breakdown of the residual root-isolate stall', (_) async {
-    final root = await Directory.systemTemp.createTemp('tylog_attr_');
+    final root = await Directory.systemTemp.createTemp('anthorum_attr_');
     addTearDown(() => root.delete(recursive: true));
     final vault = Vault(root);
     await vault.ensureCreated();

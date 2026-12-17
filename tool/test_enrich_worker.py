@@ -30,7 +30,7 @@ DAY = """#import "/_system/tylog.typ" as tylog
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(enrich.tw.Path, "home", lambda: tmp_path)
-    monkeypatch.delenv("TYLOG_LLM_MODEL", raising=False)
+    monkeypatch.delenv("ANTHORUM_LLM_MODEL", raising=False)
     # Fixture days are fixed dates; keep them inside the window whatever today is.
     monkeypatch.setitem(enrich.run_once.__kwdefaults__, "since_days", 36500)
 
@@ -151,7 +151,7 @@ def test_content_sha_ignores_trailing_blanks_like_the_app():
     with_block = "= Day\n\nв точку .\n\n" + enrich.AUTO_MARKER + "\n"
     assert enrich.content_sha(body) != enrich.content_sha(with_block)
     assert enrich.content_sha(with_block) != enrich.content_sha(with_block + "new text\n")
-    # Pinned in packages/tylog_core/test/enrich_test.dart too.
+    # Pinned in packages/anthorum_core/test/enrich_test.dart too.
     assert enrich.content_sha(body) == "98e4ab71821ed482817f51df3f49becd38aea18e74b37327571cc5b29397e91a"
 
 
@@ -159,7 +159,10 @@ def test_second_worker_exits_while_one_runs(tmp_path, monkeypatch):
     import fcntl
     calls = []
     monkeypatch.setattr(enrich, "run_once", lambda *a, **k: calls.append(1))
-    with open(tmp_path / ".tylog-enrich.lock", "w") as held:
+    import app_paths
+    lock = app_paths.workers_dir() / "enrich.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock, "w") as held:
         fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
         enrich.main(["--vault", str(tmp_path), "--once"])
     assert calls == []

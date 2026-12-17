@@ -330,7 +330,7 @@ extension _EnrichFlow on _HomeScreenState {
   /// only way to see what enrichment decided on a phone.
   void _enrichTrace(String message) {
     // ignore: avoid_print
-    print('TYLOG_ENRICH $message');
+    print('ANTHORUM_ENRICH $message');
   }
 
   Future<EnrichMemory> _enrichMemory(Vault v, VaultIndex currentIndex) async {
@@ -1557,7 +1557,7 @@ extension _EnrichIncoming on _HomeScreenState {
               clipBehavior: Clip.antiAlias,
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(kRadiusLarge),
+                  top: Radius.circular(kRadiusExtraLarge),
                 ),
               ),
               child:
@@ -1722,7 +1722,7 @@ extension _EnrichIncoming on _HomeScreenState {
                               }),
                             ),
                           // Agent memory decisions (ADR 0009, AMS.5): the
-                          // same human decision row as `tylog facts`.
+                          // same human decision row as `anthorum facts`.
                           for (final item in factCards)
                             FactDecisionTile(
                               fact: item.fact,

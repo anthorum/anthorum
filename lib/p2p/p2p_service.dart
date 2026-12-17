@@ -7,7 +7,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import '../secure_storage.dart';
 import 'package:material_ui/material_ui.dart' show ChangeNotifier;
-import 'package:tylog_core/tylog_core.dart'
+import 'package:anthorum_core/anthorum_core.dart'
     show listShareRecords, readDropResults, saveDrop, shareReadsScreenshots;
 import 'package:typst_flutter/typst_flutter.dart' as native;
 

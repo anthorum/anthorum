@@ -1,0 +1,9 @@
+{{ define "main" }}
+<section class="prose">
+  <h1>{{ .Title }}</h1>
+  {{ .Content }}
+</section>
+<section class="latest">
+  {{ range .Pages.ByDate.Reverse }}{{ partial "post-item.html" . }}{{ end }}
+</section>
+{{ end }}

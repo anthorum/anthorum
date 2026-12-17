@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-APP_NAME := tylog
+APP_NAME := anthorum
 BRANCH := $(shell git branch --show-current)
 OWNER_REPO ?= berlogabob/TypstSeq
 
@@ -19,7 +19,7 @@ test-once:
 	fi
 
 help:
-	@echo "TyLog release commands"
+	@echo "Anthorum release commands"
 	@echo "  make setup-native  # explicitly prepare typst_flutter native libraries"
 	@echo "  make test-core     # run Flutter-independent core and CLI tests"
 	@echo "  make test-typst    # compile/query the Typst package and format fixture"
@@ -37,13 +37,13 @@ setup-native:
 	@./tool/setup_typst_native.sh
 
 test-core:
-	@cargo fmt --manifest-path packages/tylog_engine/Cargo.toml --check
-	@cargo clippy --manifest-path packages/tylog_engine/Cargo.toml --all-targets -q -- -D warnings
-	@cargo build --manifest-path packages/tylog_engine/Cargo.toml
-	@cargo test --manifest-path packages/tylog_engine/Cargo.toml
-	@cd packages/tylog_core && TYLOG_ENGINE=$(CURDIR)/packages/tylog_engine/target/debug/tylog-engine dart test
-	@cd packages/tylog_scan && dart test
-	@cargo test --manifest-path packages/tylog_import_core/Cargo.toml
+	@cargo fmt --manifest-path packages/anthorum_engine/Cargo.toml --check
+	@cargo clippy --manifest-path packages/anthorum_engine/Cargo.toml --all-targets -q -- -D warnings
+	@cargo build --manifest-path packages/anthorum_engine/Cargo.toml
+	@cargo test --manifest-path packages/anthorum_engine/Cargo.toml
+	@cd packages/anthorum_core && ANTHORUM_ENGINE=$(CURDIR)/packages/anthorum_engine/target/debug/anthorum-engine dart test
+	@cd packages/anthorum_scan && dart test
+	@cargo test --manifest-path packages/anthorum_import_core/Cargo.toml
 	@cargo test --manifest-path packages/typst_flutter/rust/Cargo.toml --lib
 
 test-typst:
@@ -121,8 +121,8 @@ verify-android:
 
 # The real-vault SAF measurement. Needs a profile build and a device whose
 # active vault is android-tree; the test fails loudly otherwise. Always the
-# isolated org.tylog.tylog.profiletest package (AGENTS.md): flutter drive
-# uninstalls the app it runs, so it must never target org.tylog.tylog.
+# isolated org.anthorum.app.profiletest package (AGENTS.md): flutter drive
+# uninstalls the app it runs, so it must never target org.anthorum.app.
 verify-real-vault:
 	@if [ -z "$(ANDROID_DEVICE)" ]; then echo "No Android device attached (adb devices)."; exit 1; fi
 	@flutter drive --profile -PtylogProfileSuffix=.profiletest --driver=test_driver/integration_test.dart \
@@ -132,20 +132,40 @@ build-android:
 	@flutter build apk --release --target-platform android-arm64
 	@echo "APK: build/app/outputs/flutter-apk/app-release.apk"
 
+# Machine folder for the CLI typst copy (docs/app-folders.md): macOS Application Support, else XDG data.
+ANTHORUM_MACHINE_DIR ?= $(if $(filter Darwin,$(shell uname -s)),$(HOME)/Library/Application Support/org.anthorum.app,$(or $(XDG_DATA_HOME),$(HOME)/.local/share)/org.anthorum.app)
+
 install-indexer:
-	@mkdir -p "$(HOME)/.local/bin" "$(HOME)/.local/share/tylog/typst"
-	@cd packages/tylog_core && dart compile exe bin/tylog.dart -o "$(HOME)/.local/bin/tylog.new"
-	@mv -f "$(HOME)/.local/bin/tylog.new" "$(HOME)/.local/bin/tylog"
-	@rsync -a --delete typst/ "$(HOME)/.local/share/tylog/typst/"
+	@mkdir -p "$(HOME)/.local/bin" "$(ANTHORUM_MACHINE_DIR)/typst"
+	@cd packages/anthorum_core && dart compile exe bin/anthorum.dart -o "$(HOME)/.local/bin/anthorum.new"
+	@mv -f "$(HOME)/.local/bin/anthorum.new" "$(HOME)/.local/bin/anthorum"
+	@rsync -a --delete typst/ "$(ANTHORUM_MACHINE_DIR)/typst/"
+	@# Installed jobs move to the new paths (docs/app-folders.md);
+	@# anthorum clean-legacy lists anything left.
+	@if [ "$$(uname -s)" = Darwin ]; then \
+		for job in cluster indexer; do \
+			if [ -f "$(HOME)/Library/LaunchAgents/org.anthorum.$$job.plist" ]; then \
+				tool/launchd/install.sh $$job; \
+				if [ $$job = cluster ]; then \
+					launchctl bootout gui/$$(id -u)/org.anthorum.cluster 2>/dev/null || true; sleep 1; \
+					launchctl bootstrap gui/$$(id -u) "$(HOME)/Library/LaunchAgents/org.anthorum.cluster.plist" || true; \
+				fi; \
+			fi; \
+		done; \
+		if [ -d "$(HOME)/.tylog/worker" ]; then tool/install_worker.sh; fi; \
+	fi
+	@# old TyLog paths: anthorum clean-legacy lists the rest
+	@if [ -L "$(HOME)/.local/bin/tylog" ]; then rm -f "$(HOME)/.local/bin/tylog"; fi
+	@rm -rf "$(HOME)/.local/share/tylog"
 	@# macOS refuses the first start of a replaced binary under a job registered
 	@# with the old one ("AMFI: Launch Constraint Violation", W55.T118), so the
 	@# job is registered again before it is started.
-	@plist="$(HOME)/Library/LaunchAgents/org.tylog.indexer.plist"; \
+	@plist="$(HOME)/Library/LaunchAgents/org.anthorum.indexer.plist"; \
 	if [ -f "$$plist" ]; then \
-		launchctl bootout gui/$$(id -u)/org.tylog.indexer 2>/dev/null || true; \
+		launchctl bootout gui/$$(id -u)/org.anthorum.indexer 2>/dev/null || true; \
 		sleep 2; \
 		launchctl bootstrap gui/$$(id -u) "$$plist" || true; \
-		launchctl kickstart gui/$$(id -u)/org.tylog.indexer || true; \
+		launchctl kickstart gui/$$(id -u)/org.anthorum.indexer || true; \
 	fi
 
 release:

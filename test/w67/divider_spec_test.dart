@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tylog/rich_editor.dart';
-import 'package:tylog/rich_editor/divider_spec.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/rich_editor/divider_spec.dart';
 
 import '../w48/typst_compile.dart';
 
@@ -52,7 +52,7 @@ void main() {
       for (final t in [1.0, 2.0, 4.0]) {
         final line = dividerSource((thickness: t, dash: dash));
         final source = 'Above\n\n$line\n\nBelow\n';
-        expect(TyLogDocument.parse(source).toSource(), source);
+        expect(AnthorumDocument.parse(source).toSource(), source);
       }
     }
   });
