@@ -750,7 +750,12 @@ extension _HomePanes on _HomeScreenState {
                     builder: (context, _) => SyncIconButton(
                       // Wide windows say it in words: saved or not, and
                       // whether the vault syncs (desktop persona round).
-                      showLabel: wideNavigation,
+                      // Only where the app bar has room for the words
+                      // beside the other actions (800 px overflowed).
+                      showLabel:
+                          wideNavigation &&
+                          MediaQuery.sizeOf(context).width >=
+                              kSyncLabelMinWidth,
                       saved: documentModes.contains(mode) && note != null
                           ? !workspace.dirtyNotifier.value
                           : null,

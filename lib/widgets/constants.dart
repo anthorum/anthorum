@@ -178,6 +178,11 @@ const kBoardEdgeZone = 48.0;
 /// How fast the Board scrolls (points a second) while a card is held at an edge.
 const kBoardEdgeSpeed = 600.0;
 
+/// Window width from which the app bar says the sync and save state in
+/// words beside the sync icon, and the widest that label may grow.
+const kSyncLabelMinWidth = 1100.0;
+const kSyncLabelMaxWidth = 240.0;
+
 /// The note picker as a popover at a cell: a fixed width, a capped height.
 const kPickerPopoverWidth = 320.0;
 const kPickerPopoverMaxHeight = 360.0;
