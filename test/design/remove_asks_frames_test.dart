@@ -1,4 +1,5 @@
-// frames: server_delete_dialog, page_delete_dialog, vault_delete_dialog
+// frames: server_delete_dialog, page_delete_dialog, vault_delete_dialog,
+// share_remove_dialog
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,6 +20,8 @@ void main() {
     'page_delete_dialog': (c) =>
         confirmDeletePage(c, 'Ada Lovelace', linking: 3),
     'vault_delete_dialog': (c) => confirmDeleteVault(c, 'Thesis'),
+    'share_remove_dialog': (c) =>
+        confirmRemoveShare(c, 'Family tree', liveDevices: 2),
   };
   for (final MapEntry(key: frame, value: ask) in asks.entries) {
     for (final brightness in Brightness.values) {

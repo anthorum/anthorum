@@ -85,7 +85,13 @@ class _Source implements TableSource {
 }
 
 void main() {
-  for (final frame in ['news_peek', 'news_peek_edit', 'channel_peek']) {
+  for (final frame in [
+    'news_peek',
+    'news_peek_edit',
+    'channel_peek',
+    'news_peek_removed',
+    'channel_peek_removed',
+  ]) {
     for (final brightness in Brightness.values) {
       testWidgets('$frame ${brightness.name}', (tester) async {
         final spec =
@@ -99,7 +105,7 @@ void main() {
         tester.view.physicalSize = const Size(360, 800);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        final news = frame != 'channel_peek';
+        final news = !frame.startsWith('channel');
         final dir = await tester.runAsync(
           () => Directory.systemTemp.createTemp('news-frames'),
         );
@@ -164,6 +170,30 @@ void main() {
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 20)),
           );
+          await tester.pumpAndSettle();
+        }
+        if (frame.endsWith('_removed')) {
+          // Remove, then Undo stays in the sheet while the bot is waited on.
+          await tester.ensureVisible(
+            find.byKey(Key(news ? 'news-skip' : 'channel-remove')),
+          );
+          await tester.pumpAndSettle();
+          // The tap's outbox write is real file I/O.
+          await tester.runAsync(() async {
+            await tester.tap(
+              find.byKey(Key(news ? 'news-skip' : 'channel-remove')),
+            );
+            for (var i = 0; i < 100; i++) {
+              if ((await readNewsDecisions(
+                storage,
+                'amadora-news',
+              )).isNotEmpty) {
+                break;
+              }
+              await Future<void>.delayed(const Duration(milliseconds: 50));
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+          });
           await tester.pumpAndSettle();
         }
         if (frame == 'news_peek_edit') {

@@ -167,6 +167,12 @@
         ]
        },
        {
+        "t": "button",
+        "kind": "outlined",
+        "v": "Remove channel",
+        "icon": "delete_outline"
+       },
+       {
         "t": "spacer",
         "size": "s12"
        },

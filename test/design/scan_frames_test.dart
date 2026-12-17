@@ -213,6 +213,60 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('scan_collection_menu and _removed ${brightness.name} frames', (
+      tester,
+    ) async {
+      await pump(tester, brightness, const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: CollectionScreen(
+            archive: archive,
+            collection: forms,
+            pickPhotos: () async => const [],
+            cameraFactory: _FakeCamera.new,
+          ),
+        ),
+      );
+      await _settle(
+        tester,
+        () => find.text('Waiting for the reader').evaluate().isNotEmpty,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      final row = find.ancestor(
+        of: find.text('batch01/GOPR1912.JPG'),
+        matching: find.byType(ListTile),
+      );
+      await tester.tap(
+        find.descendant(of: row, matching: find.byTooltip('More')),
+      );
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'scan_collection_menu', brightness);
+      await tester.tap(find.text('Delete page'));
+      await tester.pump();
+      await _settle(
+        tester,
+        () => find.text('batch01/GOPR1912.JPG').evaluate().isEmpty,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      _expectFrame(tester, 'scan_collection_removed', brightness);
+      expect(
+        await tester.runAsync(() => archive.scans(forms.id)),
+        hasLength(2),
+      );
+      await tester.tap(find.text('Undo'));
+      await _settle(
+        tester,
+        () => find.text('batch01/GOPR1912.JPG').evaluate().isNotEmpty,
+      );
+      expect(
+        await tester.runAsync(() => archive.scans(forms.id)),
+        hasLength(3),
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await finish(tester);
+    });
+
     testWidgets('scan_capture ${brightness.name} frame', (tester) async {
       await pump(tester, brightness, const SizedBox());
       final saved = <PendingScan>[];

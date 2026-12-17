@@ -1,0 +1,196 @@
+{
+ "name": "Task options menu \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/task_row.dart",
+ "slot": 115,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Tasks"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Tasks",
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "name": "Task",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 72,
+     "c": [
+      {
+       "t": "iconbtn",
+       "v": "check_box_outline_blank"
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Buy milk",
+         "style": "bodyLarge",
+         "w": "fill"
+        },
+        {
+         "t": "icon",
+         "v": "more_horiz",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 72,
+     "c": [
+      {
+       "t": "iconbtn",
+       "v": "check_box_outline_blank"
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Call the plumber",
+         "style": "bodyLarge",
+         "w": "fill"
+        },
+        {
+         "t": "icon",
+         "v": "more_horiz",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 72,
+     "c": [
+      {
+       "t": "iconbtn",
+       "v": "check_box_outline_blank"
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Return the camera",
+         "style": "bodyLarge",
+         "w": "fill"
+        },
+        {
+         "t": "icon",
+         "v": "more_horiz",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 120,
+   "y": 200,
+   "node": {
+    "t": "col",
+    "name": "Menu",
+    "w": 200,
+    "gap": 0,
+    "pad": [
+     "s8",
+     0
+    ],
+    "bg": "surfaceContainer",
+    "border": "outlineVariant",
+    "radius": "extraSmall",
+    "c": [
+     {
+      "t": "tile",
+      "title": "Due date",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     },
+     {
+      "t": "tile",
+      "title": "Scheduled",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     },
+     {
+      "t": "tile",
+      "title": "Priority",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     },
+     {
+      "t": "tile",
+      "title": "Repeat",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     },
+     {
+      "t": "tile",
+      "title": "Remove task",
+      "pad": [
+       "s8",
+       "s16"
+      ],
+      "bg": "none"
+     }
+    ]
+   }
+  }
+ ]
+}

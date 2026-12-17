@@ -67,8 +67,8 @@ flows:
     on: [news_peek_edit]
   - id: NEWS-SKIP
     verb: act
-    why: "the bot found something that is not news; a person drops it without publishing"
-    expect: "Skip"
+    why: "the bot found something that is not news; a person drops it without publishing (Remove sends the bot a skip)"
+    expect: "Remove"
     on: [news_peek]
   - id: NEWS-REMOVE
     verb: remove
@@ -79,7 +79,7 @@ flows:
     verb: undo
     why: "publishing queues it and skipping drops it; a person expects to take either back before the bot posts"
     expect: "Undo"
-    on: [news_peek]
+    on: [news_peek_removed]
   - id: NEWS-EMPTY
     verb: empty
     why: "a fresh desk shows nothing and says so"
@@ -129,7 +129,7 @@ flows:
     verb: undo
     why: "removing a channel stops its stories; a person expects to take that back before it is gone"
     expect: "Undo"
-    on: [channel_peek]
+    on: [channel_peek_removed]
   - id: CHAN-EMPTY
     verb: empty
     why: "a desk with nothing watched shows nothing and says so"
@@ -143,12 +143,8 @@ flows:
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   NEWS-ADD: missing
-  NEWS-REMOVE: missing
-  NEWS-UNDO: missing
   NEWS-EMPTY: missing
   CHAN-ADD: missing
   CHAN-EDIT: unframed
-  CHAN-REMOVE: missing
-  CHAN-UNDO: missing
   CHAN-EMPTY: missing
   CHAN-ERROR: unframed

@@ -61,3 +61,22 @@ Future<bool> confirmDeleteVault(BuildContext context, String name) =>
       confirmLabel: 'Delete permanently',
       destructive: true,
     );
+
+/// A share: live devices stop getting it; files already sent can't be called
+/// back, so the ask says so.
+Future<bool> confirmRemoveShare(
+  BuildContext context,
+  String name, {
+  int liveDevices = 0,
+}) => showConfirmDialog(
+  context,
+  title: 'Remove $name?',
+  message: [
+    if (liveDevices == 1) 'The device on live updates stops getting it.',
+    if (liveDevices > 1)
+      'The $liveDevices devices on live updates stop getting it.',
+    'Files already sent stay with the people who have them.',
+  ].join(' '),
+  confirmLabel: 'Remove',
+  destructive: true,
+);

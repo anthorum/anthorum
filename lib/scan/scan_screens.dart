@@ -391,6 +391,20 @@ class _CollectionScreenState extends State<CollectionScreen> {
     }
   }
 
+  /// Deletes the scan at once and offers Undo, which writes its files back
+  /// (the shared removal rule, docs/design-system.md → Removing).
+  Future<void> _delete(ScanRecord record) async {
+    final files = await widget.archive.deleteScan(record);
+    _thumbs.remove(record.id);
+    await _load();
+    if (!mounted) return;
+    showUndoSnack(
+      context,
+      'Removed ${scanTitle(record)}',
+      () => unawaited(widget.archive.restoreScan(files).then((_) => _load())),
+    );
+  }
+
   /// Scans a person still has to check, in list order (never the empty
   /// form a form collection's fields came from).
   List<ScanRecord> _toCheck(Iterable<ScanRecord> scans) => [
@@ -513,6 +527,19 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           ? 'Empty form: the fields come from it'
                           : scanListLine(record),
                     ),
+                    trailing: record.id == widget.collection.template
+                        ? null
+                        : PopupMenuButton<VoidCallback>(
+                            tooltip: 'More',
+                            icon: const Icon(AppIcons.overflowVertical),
+                            onSelected: (action) => action(),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: () => unawaited(_delete(record)),
+                                child: const Text('Delete page'),
+                              ),
+                            ],
+                          ),
                     onTap: () => _review(record),
                   );
                 },

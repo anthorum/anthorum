@@ -2,6 +2,38 @@ import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
+  group('removeTask', () {
+    test('takes out the whole call and its line, nothing else', () {
+      const source = '''
+= Today
+#tylog.task(
+  id: "t1",
+  text: "Buy milk",
+  status: "todo",
+)
+#tylog.task(id: "t2", text: "Call Ana", status: "todo")
+After.
+''';
+      expect(removeTask(source, 't1'), '''
+= Today
+#tylog.task(id: "t2", text: "Call Ana", status: "todo")
+After.
+''');
+      expect(
+        removeTask(source, 't2'),
+        source.replaceFirst(
+          '#tylog.task(id: "t2", text: "Call Ana", status: "todo")\n',
+          '',
+        ),
+      );
+    });
+
+    test('a task inside a line keeps the rest of the line', () {
+      const source = 'Do #tylog.task(id: "t3", text: "x") now\n';
+      expect(removeTask(source, 't3'), 'Do  now\n');
+    });
+  });
+
   group('replaceTaskStatus', () {
     test(
       'does not corrupt a text field that contains a status:-shaped literal',

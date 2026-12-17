@@ -116,7 +116,7 @@
          {
           "t": "button",
           "kind": "outlined",
-          "v": "Skip",
+          "v": "Remove",
           "icon": "block"
          },
          {
