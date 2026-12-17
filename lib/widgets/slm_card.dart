@@ -23,7 +23,7 @@ class SlmCard extends StatelessWidget {
     );
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 0,
+      elevation: kElevation0,
       color: scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(kRadiusMedium),

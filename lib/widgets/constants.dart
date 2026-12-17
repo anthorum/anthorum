@@ -167,7 +167,7 @@ const kBoardColumnWidth = 260.0;
 const kBoardDragTilt = 0.03;
 
 /// Shadow elevation of a dragged Board card.
-const kBoardDragElevation = 8.0;
+const kBoardDragElevation = kElevation4;
 
 /// Opacity of the card left behind in its column while it is dragged.
 const kBoardGhostOpacity = 0.4;

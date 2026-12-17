@@ -424,7 +424,7 @@ class _GraphViewState extends State<GraphView>
                   right: 0,
                   child: appBanner(
                     backgroundColor: null,
-                    elevation: 2,
+                    elevation: kElevation2,
                     content: Text(
                       total > shown
                           ? 'Showing the $shown best-linked of $total notes. '
@@ -469,7 +469,7 @@ class _GraphViewState extends State<GraphView>
                       final to = selected.path;
                       return Material(
                         color: scheme.surfaceContainerLow,
-                        elevation: 2,
+                        elevation: kElevation2,
                         child: ListTile(
                           dense: true,
                           leading: const Icon(Icons.description_outlined),
@@ -736,7 +736,7 @@ class _GraphViewState extends State<GraphView>
     _zoomAnim = Matrix4Tween(
       begin: _transform.value.clone(),
       end: end,
-    ).animate(CurvedAnimation(parent: _zoomCtl, curve: Curves.easeInOut));
+    ).animate(CurvedAnimation(parent: _zoomCtl, curve: kEasingStandard));
     _zoomCtl.forward(from: 0);
   }
 

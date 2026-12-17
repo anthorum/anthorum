@@ -483,7 +483,7 @@ class _VoronoiViewState extends State<VoronoiView>
     _zoomAnim = Matrix4Tween(
       begin: _transform.value.clone(),
       end: end,
-    ).animate(CurvedAnimation(parent: _zoomCtl, curve: Curves.easeInOut));
+    ).animate(CurvedAnimation(parent: _zoomCtl, curve: kEasingStandard));
     _zoomCtl.forward(from: 0);
   }
 
@@ -574,7 +574,7 @@ class _VoronoiViewState extends State<VoronoiView>
                   right: 0,
                   child: Material(
                     color: scheme.surfaceContainerLow,
-                    elevation: 2,
+                    elevation: kElevation2,
                     child: ListTile(
                       dense: true,
                       leading: const Icon(Icons.description_outlined),

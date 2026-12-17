@@ -93,7 +93,7 @@ class EditorState extends State<Editor> {
         // purpose: overlaying would cover the last line of text.
         builder: (context, _) => AnimatedSize(
           duration: kMotionDock,
-          curve: Curves.easeOut,
+          curve: kEasingStandardDecelerate,
           alignment: Alignment.topCenter,
           child: focusNode.hasFocus && !widget.readOnly
               ? SafeArea(

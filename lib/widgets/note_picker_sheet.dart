@@ -100,7 +100,7 @@ class _PickerPopover extends StatelessWidget {
               child: Material(
                 key: const ValueKey('note-picker-popover'),
                 color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                elevation: 2,
+                elevation: kElevation2,
                 borderRadius: BorderRadius.circular(kRadiusSmall),
                 child: Padding(
                   padding: const EdgeInsets.all(kSpace8),
