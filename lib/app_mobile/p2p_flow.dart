@@ -14,7 +14,14 @@ extension _P2pFlow on _HomeScreenState {
     return 0;
   }
 
-  Future<void> _startP2p({bool force = false}) async {
+  /// One start or stop at a time: two overlapping starts would each make a
+  /// service, and a stop finishing late would switch off the new node.
+  Future<void> _startP2p({bool force = false}) =>
+      _p2pSteps.run(() => _startP2pNow(force: force));
+
+  Future<void> _stopP2p() => _p2pSteps.run(_stopP2pNow);
+
+  Future<void> _startP2pNow({bool force = false}) async {
     final registry = vaultRegistry;
     final opened = workspace.vault;
     if (registry == null || opened == null) return;
@@ -26,7 +33,7 @@ extension _P2pFlow on _HomeScreenState {
       if (!current.running) await current.start();
       return;
     }
-    await _stopP2p();
+    await _stopP2pNow();
     if (!force && entry.peers.isEmpty && entry.shareRecipients.isEmpty) {
       return;
     }
@@ -75,7 +82,7 @@ extension _P2pFlow on _HomeScreenState {
     );
   }
 
-  Future<void> _stopP2p() async {
+  Future<void> _stopP2pNow() async {
     _p2pRescanTimer?.cancel();
     _p2pTimer?.cancel();
     _p2pTimer = null;

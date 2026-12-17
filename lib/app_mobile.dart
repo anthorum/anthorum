@@ -139,6 +139,7 @@ import 'models.dart';
 import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
 import 'p2p/p2p_service.dart';
+import 'p2p/serial_runner.dart';
 import 'widgets/settings/devices_page.dart';
 import 'p2p/sync_overview.dart';
 import 'widgets/settings/sync_overview_page.dart';
@@ -603,6 +604,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final AnthorumEditingController richController;
   late final WorkspaceController workspace;
   P2pService? _p2p;
+  final _p2pSteps = SerialRunner();
   Timer? _p2pTimer;
   Timer? _p2pRescanTimer;
   // Launch lands in the journal editor with today's file open.
