@@ -28,6 +28,7 @@ class DigitisationScreen extends StatefulWidget {
     required this.storage,
     this.pickPhotos,
     this.cameraFactory,
+    this.openTable,
   });
 
   final VaultStorage storage;
@@ -37,6 +38,10 @@ class DigitisationScreen extends StatefulWidget {
 
   /// The camera for the Scan screen; null hides Scan (desktops).
   final ScanCamera Function()? cameraFactory;
+
+  /// Opens a collection's scans as a table (sort, filter, group); null
+  /// hides Table.
+  final void Function(ScanCollection collection)? openTable;
 
   @override
   State<DigitisationScreen> createState() => _DigitisationScreenState();
@@ -132,6 +137,7 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
           collection: collection,
           pickPhotos: widget.pickPhotos,
           cameraFactory: widget.cameraFactory,
+          openTable: widget.openTable,
         ),
       ),
     );
@@ -297,12 +303,14 @@ class CollectionScreen extends StatefulWidget {
     required this.collection,
     this.pickPhotos,
     this.cameraFactory,
+    this.openTable,
   });
 
   final ScanArchive archive;
   final ScanCollection collection;
   final Future<List<Uint8List>> Function()? pickPhotos;
   final ScanCamera Function()? cameraFactory;
+  final void Function(ScanCollection collection)? openTable;
 
   @override
   State<CollectionScreen> createState() => _CollectionScreenState();
@@ -383,10 +391,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
     }
   }
 
-  /// Scans a person still has to check, in list order.
-  static List<ScanRecord> _toCheck(Iterable<ScanRecord> scans) => [
+  /// Scans a person still has to check, in list order (never the empty
+  /// form a form collection's fields came from).
+  List<ScanRecord> _toCheck(Iterable<ScanRecord> scans) => [
     for (final scan in scans)
-      if (scan.skip == null && scan.status == ScanStatus.read) scan,
+      if (scan.skip == null &&
+          scan.status == ScanStatus.read &&
+          scan.id != widget.collection.template)
+        scan,
   ];
 
   /// Opens [record]; when it is done the next scan to check follows.
@@ -412,7 +424,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
-    final accuracy = widget.collection.readsLoanForms
+    final accuracy =
+        widget.collection.readsLoanForms || widget.collection.readsOwnForm
         ? scanAccuracyLine(ScanAccuracy.of(scans))
         : null;
     return Padding(
@@ -435,6 +448,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
       appBar: AppBar(
         title: Text(widget.collection.name),
         actions: [
+          if (widget.openTable != null)
+            IconButton(
+              tooltip: 'Table',
+              icon: const Icon(AppIcons.table),
+              onPressed: () => widget.openTable!(widget.collection),
+            ),
           if (widget.pickPhotos != null)
             IconButton(
               tooltip: 'Import photos',
@@ -489,7 +508,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       ),
                     ),
                     title: Text(scanTitle(record)),
-                    subtitle: Text(scanListLine(record)),
+                    subtitle: Text(
+                      record.id == widget.collection.template
+                          ? 'Empty form: the fields come from it'
+                          : scanListLine(record),
+                    ),
                     onTap: () => _review(record),
                   );
                 },
@@ -562,15 +585,41 @@ class CaptureScreen extends StatefulWidget {
   State<CaptureScreen> createState() => _CaptureScreenState();
 }
 
+/// How the Scan screen takes pages: by hand, when the page holds still,
+/// or hands-free (phone on a stand): taken when still, then saved after a
+/// short countdown unless you touch the check screen, while you change
+/// the sheet.
+enum CaptureMode { manual, auto, handsFree3, handsFree5 }
+
+extension on CaptureMode {
+  Duration? get countdown => switch (this) {
+    CaptureMode.handsFree3 => const Duration(seconds: 3),
+    CaptureMode.handsFree5 => const Duration(seconds: 5),
+    _ => null,
+  };
+  String get label => switch (this) {
+    CaptureMode.manual => 'By hand',
+    CaptureMode.auto => 'Auto capture',
+    CaptureMode.handsFree3 => 'Hands-free, 3 s',
+    CaptureMode.handsFree5 => 'Hands-free, 5 s',
+  };
+}
+
 class _CaptureScreenState extends State<CaptureScreen> {
+  /// Kept while the app runs: the next session starts the same way.
+  static CaptureMode _lastMode = CaptureMode.auto;
+
   StreamSubscription<GrayFrame>? _frames;
-  final _live = AutoCapture();
+  var _live = AutoCapture();
   double? _frameAspect;
   bool _detecting = false;
   bool _torch = false;
+  List<double> _zooms = const [];
+  double _zoom = 1;
   late int _saved = widget.initialSaved;
   bool _busy = false;
-  bool _auto = true;
+  CaptureMode _mode = _lastMode;
+  bool get _auto => _mode != CaptureMode.manual;
   Object? _error;
 
   @override
@@ -583,7 +632,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
     try {
       await widget.camera.start();
       _frames = widget.camera.frames.listen(_onFrame);
-      if (mounted) setState(() {});
+      final zooms = await widget.camera.zoomSteps();
+      if (mounted) setState(() => _zooms = zooms);
     } catch (error) {
       if (mounted) setState(() => _error = error);
     }
@@ -619,20 +669,30 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _busy = true);
     final hint = _live.previous ?? _live.shown, hintAspect = _frameAspect;
     _live.taken();
+    final countdown = _mode.countdown;
     try {
       final photo = await widget.camera.takePicture();
       if (!mounted) return;
       final pending = await Navigator.push<PendingScan>(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              PageCheckScreen(photo: photo, hint: hint, hintAspect: hintAspect),
+          builder: (_) => PageCheckScreen(
+            photo: photo,
+            hint: hint,
+            hintAspect: hintAspect,
+            autoSave: countdown,
+          ),
         ),
       );
       if (pending != null) unawaited(_store(pending));
+      // Hands-free: the sheet was changed during the countdown, unseen by
+      // the camera, so the next steady page is a new one.
+      if (countdown != null && pending != null) _live = AutoCapture();
     } catch (error) {
       if (mounted) showSnack(context, 'Could not take the page: $error');
     } finally {
+      // The camera rests while the page is checked (less heat).
+      await widget.camera.resume();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -658,6 +718,23 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
   }
 
+  /// Steps 1x, 2x, 3x ... and back to 1x. A page the phone fills less of
+  /// keeps the camera out of its own shadow and lets a telephoto lens in.
+  Future<void> _nextZoom() async {
+    if (_zooms.length < 2) return;
+    final i = _zooms.indexOf(_zoom);
+    final next = _zooms[(i + 1) % _zooms.length];
+    try {
+      await widget.camera.setZoom(next);
+      if (mounted) setState(() => _zoom = next);
+    } catch (error) {
+      if (mounted) showSnack(context, 'Could not zoom: $error');
+    }
+  }
+
+  String get _zoomLabel =>
+      '${_zoom == _zoom.roundToDouble() ? _zoom.round() : _zoom}×';
+
   @override
   void dispose() {
     unawaited(_frames?.cancel());
@@ -670,8 +747,20 @@ class _CaptureScreenState extends State<CaptureScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_saved == 0 ? 'Scan' : 'Scan · $_saved saved'),
+        title: Text(
+          [
+            'Scan',
+            if (_zoom != 1) _zoomLabel,
+            if (_saved > 0) '$_saved saved',
+          ].join(' · '),
+        ),
         actions: [
+          if (_zooms.length > 1)
+            IconButton(
+              tooltip: 'Zoom $_zoomLabel',
+              icon: const Icon(Icons.zoom_in_outlined),
+              onPressed: _error == null ? _nextZoom : null,
+            ),
           IconButton(
             tooltip: _torch ? 'Flashlight on' : 'Flashlight off',
             isSelected: _torch,
@@ -679,12 +768,26 @@ class _CaptureScreenState extends State<CaptureScreen> {
             selectedIcon: const Icon(Icons.flashlight_on_outlined),
             onPressed: _error == null ? _toggleTorch : null,
           ),
-          IconButton(
-            tooltip: _auto ? 'Auto capture on' : 'Auto capture off',
-            isSelected: _auto,
-            icon: const Icon(Icons.motion_photos_off_outlined),
-            selectedIcon: const Icon(Icons.motion_photos_auto_outlined),
-            onPressed: () => setState(() => _auto = !_auto),
+          PopupMenuButton<CaptureMode>(
+            tooltip: _mode.label,
+            initialValue: _mode,
+            icon: Icon(switch (_mode) {
+              CaptureMode.manual => Icons.motion_photos_off_outlined,
+              CaptureMode.auto => Icons.motion_photos_auto_outlined,
+              _ => Icons.timer_outlined,
+            }),
+            onSelected: (mode) => setState(() {
+              _mode = _lastMode = mode;
+              _live = AutoCapture();
+            }),
+            itemBuilder: (_) => [
+              for (final mode in CaptureMode.values)
+                CheckedPopupMenuItem(
+                  value: mode,
+                  checked: mode == _mode,
+                  child: Text(mode.label),
+                ),
+            ],
           ),
         ],
       ),
@@ -692,7 +795,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
         child: _error != null
             ? AppEmptyState.error(
                 title: 'Camera unavailable',
-                hint: 'Allow the camera for Anthorum, or import photos instead.',
+                hint:
+                    'Allow the camera for Anthorum, or import photos instead.',
                 details: '$_error',
               )
             : Center(
@@ -773,9 +877,14 @@ class PageCheckScreen extends StatefulWidget {
     required this.photo,
     this.hint,
     this.hintAspect,
+    this.autoSave,
   });
 
   final Uint8List photo;
+
+  /// Hands-free: save the found page after this long unless the screen is
+  /// touched first. Null waits for Save.
+  final Duration? autoSave;
 
   /// The live view's outline just before the photo (frame-relative) and the
   /// live frame's width / height: the photo check starts from it.
@@ -817,11 +926,42 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
   Uint8List? _preview;
   int? _dragging;
   Object? _error;
+  Timer? _countdown;
+  int _secondsLeft = 0;
 
   @override
   void initState() {
     super.initState();
     unawaited(_detect());
+  }
+
+  @override
+  void dispose() {
+    _countdown?.cancel();
+    super.dispose();
+  }
+
+  void _startCountdown() {
+    final wait = widget.autoSave;
+    if (wait == null || !_found) return;
+    _secondsLeft = wait.inSeconds;
+    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return timer.cancel();
+      if (_secondsLeft <= 1) {
+        timer.cancel();
+        _save();
+      } else {
+        setState(() => _secondsLeft--);
+      }
+    });
+  }
+
+  /// Any touch means the page needs a look: wait for Save.
+  void _stopCountdown() {
+    if (_countdown == null) return;
+    _countdown!.cancel();
+    _countdown = null;
+    setState(() => _secondsLeft = 0);
   }
 
   Future<void> _detect() async {
@@ -841,6 +981,7 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
         _width = width;
         _height = height;
       });
+      _startCountdown();
     } catch (error) {
       if (mounted) setState(() => _error = error);
     }
@@ -936,9 +1077,20 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _stopCountdown(),
+    child: _scaffold(context),
+  );
+
+  Widget _scaffold(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(_found ? 'Check page' : 'Mark the page'),
+      title: Text(
+        _countdown != null
+            ? 'Saving in $_secondsLeft s · touch to adjust'
+            : _found
+            ? 'Check page'
+            : 'Mark the page',
+      ),
       actions: [
         IconButton(
           tooltip: 'Black and white',
@@ -1128,6 +1280,11 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   bool _saving = false;
 
   bool get _form => widget.collection.readsLoanForms;
+
+  /// A form collection's own fields (game design loans, ...): one input
+  /// each, a list field one item per line.
+  List<ScanFormField> get _own =>
+      widget.collection.readsOwnForm ? widget.collection.fields : const [];
   bool get _locked => record.status == ScanStatus.sent;
 
   @override
@@ -1135,6 +1292,9 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     super.initState();
     for (final (key, _, _) in _fields) {
       _controllers[key] = TextEditingController();
+    }
+    for (final field in _own) {
+      _controllers.putIfAbsent(field.key, TextEditingController.new);
     }
     unawaited(_load());
   }
@@ -1178,8 +1338,16 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       final v = fields[key];
       _controllers[key]!.text = v == null ? '' : '$v';
     }
+    for (final field in _own) {
+      final v = fields[field.key];
+      _controllers[field.key]!.text = v is List
+          ? v.map((e) => '$e').join('\n')
+          : (v == null ? '' : '$v');
+    }
     _lines.text = linesToText(fields['lines']);
-    final notes = _form ? fields['notes'] : (record.text ?? reading?.text);
+    final notes = _form || _own.isNotEmpty
+        ? fields['notes']
+        : (record.text ?? reading?.text);
     _notes.text = notes is String ? notes : '';
     (Size, Rect?)? geometry;
     if (page != null) {
@@ -1248,6 +1416,15 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       return v.isEmpty ? null : v;
     }
 
+    if (_own.isNotEmpty) {
+      return {
+        for (final field in _own)
+          field.key: field.isList
+              ? formItemsFromText(_controllers[field.key]!.text)
+              : text(field.key),
+        'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+      };
+    }
     return {
       for (final (key, _, _) in _fields) key: text(key),
       'lines': linesFromText(_lines.text),
@@ -1305,8 +1482,13 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      record = _form
-          ? await widget.archive.review(record, fields: _collect(), read: _read)
+      record = _form || _own.isNotEmpty
+          ? await widget.archive.review(
+              record,
+              fields: _collect(),
+              read: _read,
+              checked: widget.collection.checkedFields,
+            )
           : await widget.archive.review(
               record,
               fields: const {},
@@ -1362,7 +1544,11 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
           helperText: _hint(
             key,
             confidence,
-            lines ? linesFromText(value.text) : value.text,
+            !lines
+                ? value.text
+                : key == 'lines'
+                ? linesFromText(value.text)
+                : formItemsFromText(value.text),
           ),
         ),
       ),
@@ -1417,6 +1603,18 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   ];
 
   List<Widget> _inputs() => [
+    for (final field in _own)
+      _field(
+        _controllers[field.key]!,
+        field.key,
+        field.isList
+            ? '${field.label}, one per line'
+            : field.kind == 'date'
+            ? '${field.label} (YYYY-MM-DD)'
+            : field.label,
+        field.key,
+        lines: field.isList,
+      ),
     if (_form)
       for (final (key, label, confidence) in _fields)
         _field(_controllers[key]!, key, label, confidence),
@@ -1431,10 +1629,10 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     TextField(
       controller: _notes,
       readOnly: _locked,
-      minLines: _form ? 1 : 6,
+      minLines: _form || _own.isNotEmpty ? 1 : 6,
       maxLines: null,
       decoration: InputDecoration(
-        labelText: _form ? 'Notes' : 'Text of the page',
+        labelText: _form || _own.isNotEmpty ? 'Notes' : 'Text of the page',
       ),
     ),
   ];
@@ -1542,3 +1740,9 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     );
   }
 }
+
+/// A list field's items: one per non-empty line.
+List<String> formItemsFromText(String text) => [
+  for (final line in text.split('\n'))
+    if (line.trim().isNotEmpty) line.trim(),
+];

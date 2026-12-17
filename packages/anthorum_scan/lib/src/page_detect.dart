@@ -189,7 +189,171 @@ PageDetection detectPageDetailed(
   if (best == null || bestScore < 0.42) {
     return PageDetection(null, bestScore, candidates.length);
   }
+  // A page on a clipboard or a darker sheet: the board's outline has the
+  // best support and is larger, but the page is the bright quad inside it.
+  // Take the best nested outline whose inside is clearly brighter than the
+  // band between the two (a printed box on the page is not: its band is
+  // the same white paper, its inside has ink).
+  final outer = best;
+  Quad? inner;
+  var innerScore = 0.0, innerRank = 0.0;
+  for (final (_, quad) in ranked) {
+    if (identical(quad, outer) || !_nestedIn(quad, outer, width, height)) {
+      continue;
+    }
+    final settled = _settle(edges, quad, reach: 5);
+    for (final q in [quad, settled]) {
+      if (!_nestedIn(q, outer, width, height)) continue;
+      final score = scoreOf(q);
+      if (score < bestScore * 0.75) continue;
+      final lift = _brightLift(gray, width, height, q, outer);
+      // A clip over the page's top edge pulls a side onto the clip: the
+      // outline with the cleaner bright inside wins over a slightly better
+      // supported one.
+      final rankScore = score + lift / 200;
+      if (lift < 25 || rankScore <= innerRank) continue;
+      inner = q;
+      innerScore = score;
+      innerRank = rankScore;
+    }
+  }
+  if (inner != null) {
+    final page = _trimDark(gray, width, height, _refine(edges, inner), outer);
+    return PageDetection(page, innerScore, candidates.length);
+  }
   return PageDetection(_refine(edges, best), bestScore, candidates.length);
+}
+
+/// Whether [inner] lies inside [outer], clearly smaller (a band of at
+/// least 2% of the frame's short side on some side) but not tiny.
+bool _nestedIn(Quad inner, Quad outer, int width, int height) {
+  if (inner.area > outer.area * 0.97 || inner.area < outer.area * 0.35) {
+    return false;
+  }
+  final margin = math.min(width, height) * 0.01;
+  for (final p in [inner.tl, inner.tr, inner.br, inner.bl]) {
+    if (!_insideQuad(outer, p, margin)) return false;
+  }
+  return true;
+}
+
+/// Whether [p] is inside [q] by at least [margin] px (corners in order).
+bool _insideQuad(Quad q, Pt p, double margin) {
+  final pts = [q.tl, q.tr, q.br, q.bl];
+  double? sign;
+  for (var i = 0; i < 4; i++) {
+    final a = pts[i], b = pts[(i + 1) % 4];
+    final len = a.distanceTo(b);
+    if (len == 0) return false;
+    final cross = ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / len;
+    sign ??= cross >= 0 ? 1.0 : -1.0;
+    if (cross * sign < margin) return false;
+  }
+  return true;
+}
+
+/// Moves each side of a page found inside a board inward past dark rows
+/// (the clip, a strip of board the outline took in): a side stops at the
+/// first line along it that is at least half page-bright. Moves at most a
+/// fifth of the page.
+Quad _trimDark(Uint8List gray, int width, int height, Quad page, Quad outer) {
+  var inSum = 0, inN = 0, bandSum = 0, bandN = 0;
+  for (var y = 0; y < height; y += 2) {
+    for (var x = 0; x < width; x += 2) {
+      final p = Pt(x.toDouble(), y.toDouble());
+      if (_insideQuad(page, p, 4)) {
+        inSum += gray[y * width + x];
+        inN++;
+      } else if (_insideQuad(outer, p, 2) && !_insideQuad(page, p, -2)) {
+        bandSum += gray[y * width + x];
+        bandN++;
+      }
+    }
+  }
+  if (inN == 0 || bandN == 0) return page;
+  final cut = (inSum / inN + bandSum / bandN) / 2;
+  final pts = [page.tl, page.tr, page.br, page.bl];
+  final moved = List.of(pts);
+  for (var i = 0; i < 4; i++) {
+    final a = pts[i], b = pts[(i + 1) % 4];
+    // The far corners each end of this side moves towards.
+    final fa = pts[(i + 3) % 4], fb = pts[(i + 2) % 4];
+    final la = a.distanceTo(fa), lb = b.distanceTo(fb);
+    if (la < 8 || lb < 8) continue;
+    final reach = math.min(la, lb) * 0.2;
+    for (var t = 0.0; t <= reach; t += 1) {
+      final pa = Pt(
+        a.x + (fa.x - a.x) * (t + 2) / la,
+        a.y + (fa.y - a.y) * (t + 2) / la,
+      );
+      final pb = Pt(
+        b.x + (fb.x - b.x) * (t + 2) / lb,
+        b.y + (fb.y - b.y) * (t + 2) / lb,
+      );
+      var bright = 0, n = 0;
+      for (var k = 1; k < 20; k++) {
+        final u = k / 20;
+        final x = (pa.x + (pb.x - pa.x) * u).round();
+        final y = (pa.y + (pb.y - pa.y) * u).round();
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        n++;
+        if (gray[y * width + x] >= cut) bright++;
+      }
+      if (n > 0 && bright * 2 >= n) {
+        if (t > 0) {
+          moved[i] = _toward(moved[i], fa, t / la * a.distanceTo(fa));
+          moved[(i + 1) % 4] = _toward(
+            moved[(i + 1) % 4],
+            fb,
+            t / lb * b.distanceTo(fb),
+          );
+        }
+        break;
+      }
+    }
+  }
+  return Quad(moved[0], moved[1], moved[2], moved[3]);
+}
+
+Pt _toward(Pt from, Pt to, double by) {
+  final d = from.distanceTo(to);
+  if (d == 0) return from;
+  return Pt(
+    from.x + (to.x - from.x) * by / d,
+    from.y + (to.y - from.y) * by / d,
+  );
+}
+
+/// How much brighter (mean luma) the inside of [inner] is than the band
+/// between [inner] and [outer]; very negative when it can't tell.
+double _brightLift(
+  Uint8List gray,
+  int width,
+  int height,
+  Quad inner,
+  Quad outer,
+) {
+  var inSum = 0, inN = 0, bandSum = 0, bandN = 0;
+  final xs = [outer.tl.x, outer.tr.x, outer.br.x, outer.bl.x];
+  final ys = [outer.tl.y, outer.tr.y, outer.br.y, outer.bl.y];
+  final x0 = math.max(0, xs.reduce(math.min).floor());
+  final x1 = math.min(width - 1, xs.reduce(math.max).ceil());
+  final y0 = math.max(0, ys.reduce(math.min).floor());
+  final y1 = math.min(height - 1, ys.reduce(math.max).ceil());
+  for (var y = y0; y <= y1; y += 2) {
+    for (var x = x0; x <= x1; x += 2) {
+      final p = Pt(x.toDouble(), y.toDouble());
+      if (_insideQuad(inner, p, 2)) {
+        inSum += gray[y * width + x];
+        inN++;
+      } else if (_insideQuad(outer, p, 2) && !_insideQuad(inner, p, -2)) {
+        bandSum += gray[y * width + x];
+        bandN++;
+      }
+    }
+  }
+  if (inN == 0 || bandN < 20) return -255;
+  return inSum / inN - bandSum / bandN;
 }
 
 /// How well [quad] sits on the frame's edges, 0..1 (0: a side has too
@@ -214,7 +378,6 @@ double outlineScore(
   if (support == null) return 0;
   return support * (0.6 + 0.4 * math.sqrt(area));
 }
-
 
 /// Sharpens [quad] (in [frame]'s pixels, usually scaled up from a
 /// [detectPage] result on a smaller copy) by refitting each side to the

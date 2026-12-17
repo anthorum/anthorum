@@ -55,7 +55,13 @@ class _FakeCamera implements ScanCamera {
   @override
   Future<Uint8List> takePicture() async => _photo();
   @override
+  Future<void> resume() async {}
+  @override
   Future<bool> setTorch(bool on) async => true;
+  @override
+  Future<List<double>> zoomSteps() async => const [1, 2, 3];
+  @override
+  Future<void> setZoom(double level) async {}
   @override
   Future<void> dispose() => _frames.close();
 }

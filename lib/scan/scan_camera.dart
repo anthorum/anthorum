@@ -29,11 +29,23 @@ abstract class ScanCamera {
   /// second.
   Stream<GrayFrame> get frames;
 
-  /// A full photo (JPEG), upright as the device stores it.
+  /// A full photo (JPEG), upright as the device stores it. The camera then
+  /// rests (no preview, no frames) until [resume]: the page is checked on
+  /// another screen, and a phone on a stand warms up less.
   Future<Uint8List> takePicture();
+
+  Future<void> resume();
 
   /// Turns the flashlight on or off; false when the camera has none.
   Future<bool> setTorch(bool on);
+
+  /// Zoom levels to step through (1, 2, 3, 5 within the camera's range);
+  /// fewer than two means no zoom. Called after [start]. On phones with a
+  /// telephoto lens behind one logical camera, the phone switches to that
+  /// lens itself at its optical level (2x, 3x), so the page stays sharp.
+  Future<List<double>> zoomSteps();
+
+  Future<void> setZoom(double level);
   Future<void> dispose();
 }
 
@@ -78,7 +90,9 @@ class PluginScanCamera implements ScanCamera {
     _streaming = true;
     await controller.startImageStream((image) {
       final now = DateTime.now();
-      if (now.difference(_last) < const Duration(milliseconds: 150)) return;
+      // About 4 frames a second is enough to find a still page; more only
+      // heats the phone (each frame starts a detection isolate).
+      if (now.difference(_last) < const Duration(milliseconds: 250)) return;
       _last = now;
       _frames.add(_small(image, controller.description.sensorOrientation));
     });
@@ -164,12 +178,25 @@ class PluginScanCamera implements ScanCamera {
       await controller.stopImageStream();
       _streaming = false;
     }
+    final file = await controller.takePicture();
     try {
-      final file = await controller.takePicture();
-      return await file.readAsBytes();
-    } finally {
-      await _startStream();
+      await controller.pausePreview();
+    } on CameraException {
+      // Rest is a saving, not a must.
     }
+    return file.readAsBytes();
+  }
+
+  @override
+  Future<void> resume() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      if (controller.value.isPreviewPaused) await controller.resumePreview();
+    } on CameraException {
+      // The stream below still brings the page back.
+    }
+    await _startStream();
   }
 
   @override
@@ -182,6 +209,29 @@ class PluginScanCamera implements ScanCamera {
     } on CameraException {
       return false;
     }
+  }
+
+  @override
+  Future<List<double>> zoomSteps() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return const [];
+    try {
+      final min = await controller.getMinZoomLevel();
+      final max = await controller.getMaxZoomLevel();
+      return [
+        for (final level in const [1.0, 2.0, 3.0, 5.0])
+          if (level >= min && level <= max) level,
+      ];
+    } on CameraException {
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> setZoom(double level) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    await controller.setZoomLevel(level);
   }
 
   @override

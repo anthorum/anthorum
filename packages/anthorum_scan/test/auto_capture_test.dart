@@ -49,19 +49,21 @@ void main() {
     expect(signatureMatch(sig(1), sig(2)), lessThan(AutoCapture.samePage));
   });
 
-  test('the page just taken is not taken again, even after it was lost', () {
+  test('the page just taken is not taken again while it stays in view', () {
     final live = AutoCapture();
     for (var i = 0; i < 4; i++) {
       live.add(page(), signature: sig(1));
     }
     live.taken();
-    // Hand-held: the outline is lost for a while, then the same sheet
-    // comes back elsewhere in the frame.
+    // Hand-held: a missed frame now and then, small moves.
     for (var i = 0; i < 40; i++) {
-      live.add(null);
-    }
-    for (var i = 0; i < 20; i++) {
-      expect(live.add(page(0.1), signature: sig(1, shift: 6)), isFalse);
+      expect(
+        live.add(
+          i % 7 == 3 ? null : page(i.isEven ? 0.01 : 0),
+          signature: sig(1, shift: 6),
+        ),
+        isFalse,
+      );
     }
   });
 
@@ -115,5 +117,42 @@ void main() {
     expect(live.shown, isNotNull);
     live.add(page(0.02));
     expect(live.shown!.tl.x, closeTo(0.16, 1e-9));
+  });
+
+  test('forms of one layout: a hand over the page re-arms', () {
+    final live = AutoCapture();
+    for (var i = 0; i < 4; i++) {
+      live.add(page(), signature: sig(1));
+    }
+    live.taken();
+    // The next form looks the same to the signature.
+    for (var i = 0; i < 10; i++) {
+      expect(live.add(page(), signature: sig(1)), isFalse);
+    }
+    for (var i = 0; i < AutoCapture.swapFrames - 1; i++) {
+      live.add(null);
+    }
+    expect(live.armed, isFalse);
+    live.add(null);
+    expect(live.armed, isTrue);
+    var taken = false;
+    for (var i = 0; i < 4; i++) {
+      taken = live.add(page(), signature: sig(1)) || taken;
+    }
+    expect(taken, isTrue);
+  });
+
+  test('forms of one layout: a sheet moved away re-arms', () {
+    final live = AutoCapture();
+    for (var i = 0; i < 4; i++) {
+      live.add(page(), signature: sig(1));
+    }
+    live.taken();
+    for (var i = 0; i < AutoCapture.differentFrames - 1; i++) {
+      live.add(page(0.12), signature: sig(1));
+    }
+    expect(live.armed, isFalse);
+    live.add(page(0.12), signature: sig(1));
+    expect(live.armed, isTrue);
   });
 }

@@ -3341,6 +3341,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               storage: v.storage,
               pickPhotos: _pickScanPhotos,
               cameraFactory: scanCameraAvailable ? PluginScanCamera.new : null,
+              openTable: (collection) {
+                Navigator.of(context).popUntil((route) => route.isFirst);
+                unawaited(
+                  _openEntityKindTable(
+                    'scan',
+                    partOfId: 'collection-${collection.id}',
+                  ),
+                );
+              },
             ),
           ),
         );
