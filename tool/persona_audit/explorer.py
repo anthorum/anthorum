@@ -163,18 +163,10 @@ def crashed():
 
 
 def launch():
-    """Open the app while a screen dump is already running. On the P30 (Android 10), once the home
-    screen was the last window dumped, an app opened with no dump running gives "null root node" on
-    every later dump, also after a restart (seen 2026-12-16)."""
     if DESK:
         desktop.launch()
-        return
-    if crawl.fast():  # the helper keeps its own UiAutomation, so a plain launch is enough
-        crawl.adb("shell", "monkey", "-p", crawl.PKG, "-c", "android.intent.category.LAUNCHER", "1")
-        time.sleep(2)
-        return
-    crawl.adb("shell", "(uiautomator dump /sdcard/audit_launch.xml >/dev/null 2>&1 &); sleep 0.4; "
-              f"monkey -p {crawl.PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 2")
+    else:
+        crawl.launch()
 
 
 def relaunch():
