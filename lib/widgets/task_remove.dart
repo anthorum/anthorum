@@ -34,7 +34,6 @@ Future<void> removeTaskWithUndo(
     showSnack(context, 'Could not remove that task: the vault changed.');
     return;
   }
-  final messenger = ScaffoldMessenger.of(context);
   showUndoSnack(context, 'Removed ${task.text}', () {
     unawaited(
       mutate(task.notePath, (source) {
@@ -42,15 +41,15 @@ Future<void> removeTaskWithUndo(
         return before!;
       }).then(
         (restored) {
-          if (!restored) {
-            messenger.showSnackBar(
-              const SnackBar(content: Text('Could not put the task back.')),
-            );
+          if (!restored && context.mounted) {
+            showSnack(context, 'Could not put the task back.');
           }
         },
-        onError: (Object error) => messenger.showSnackBar(
-          SnackBar(content: Text('Could not put the task back: $error')),
-        ),
+        onError: (Object error) {
+          if (context.mounted) {
+            showSnack(context, 'Could not put the task back: $error');
+          }
+        },
       ),
     );
   });
