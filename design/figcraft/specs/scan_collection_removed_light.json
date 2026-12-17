@@ -1,0 +1,92 @@
+{
+ "name": "Scan collection page removed \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/scan/scan_screens.dart",
+ "slot": 112,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "IADE loan forms",
+   "leading": "arrow_back",
+   "trail": [
+    {
+     "t": "iconbtn",
+     "v": "table_chart_outlined"
+    },
+    {
+     "t": "iconbtn",
+     "v": "add_photo_alternate_outlined"
+    },
+    {
+     "t": "iconbtn",
+     "v": "document_scanner_outlined"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Scans",
+   "gap": 0,
+   "c": [
+    {
+     "t": "text",
+     "name": "Summary",
+     "v": "2 scans \u00b7 1 new \u00b7 1 reviewed",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "pad": [
+      "s8",
+      "s16"
+     ]
+    },
+    {
+     "t": "text",
+     "name": "Accuracy",
+     "v": "Reader right on 50% of fields (1 checked) \u00b7 0 with no fix \u00b7 most fixed: name",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "pad": [
+      0,
+      "s16",
+      "s8",
+      "s16"
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Scan",
+     "lead": "image",
+     "title": "Scan 2026-12-14 19:05",
+     "sub": "Waiting for the reader",
+     "trail": "more_vert"
+    },
+    {
+     "t": "tile",
+     "name": "Scan",
+     "lead": "image",
+     "title": "Ana Example",
+     "sub": "Reviewed \u00b7 2026-12-14 18:00",
+     "trail": "more_vert"
+    }
+   ]
+  },
+  {
+   "t": "spacer"
+  }
+ ],
+ "overlay": [
+  {
+   "x": 16,
+   "y": 708,
+   "node": {
+    "t": "snackbar",
+    "v": "Removed batch01/GOPR1912.JPG",
+    "action": "Undo",
+    "w": 328
+   }
+  }
+ ]
+}

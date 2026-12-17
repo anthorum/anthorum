@@ -39,7 +39,8 @@ class NewsDeskActions extends StatefulWidget {
 const _actionLabels = {
   'publish': 'Publish',
   'queue': 'Queue',
-  'skip': 'Skip',
+  // Remove = the bot's skip: it never posts the story and Reopen brings it back.
+  'skip': 'Remove',
   'duplicate': 'Duplicate',
   'error': 'Error',
   'edit': 'Edit',
@@ -227,6 +228,15 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
     label: Text(_actionLabels[action]!),
   );
 
+  /// Undo after a removal inside the peek sheet, where a snackbar would be
+  /// hidden under the sheet (docs/design-system.md → Removing).
+  Widget _undo(VoidCallback onPressed) => TextButton.icon(
+    key: const Key('news-undo'),
+    onPressed: _busy ? null : onPressed,
+    icon: const Icon(Icons.undo),
+    label: const Text('Undo'),
+  );
+
   void _startEditing() =>
       setState(() => _editing = TextEditingController(text: _draftBody));
 
@@ -273,6 +283,8 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
           'The bot applies it within a few minutes.',
           style: theme.textTheme.bodySmall,
         ),
+        // A snackbar would sit under this sheet: Undo stays in it (Removing).
+        if (waiting.action == 'skip') _undo(() => _send('reopen')),
       ];
     }
     if (status != 'pending') {
@@ -387,11 +399,21 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
             ),
         ],
       ),
+      if (value('status') != 'rejected')
+        OutlinedButton.icon(
+          key: const Key('channel-remove'),
+          onPressed: _busy ? null : () => _send('set', {'status': 'rejected'}),
+          icon: const Icon(AppIcons.delete),
+          label: const Text('Remove channel'),
+        ),
       if (pending.isNotEmpty)
         Text(
           'Waiting for the bot to apply your changes.',
           style: theme.textTheme.bodySmall,
         ),
+      if (pending['status'] == 'rejected' &&
+          widget.properties['status'] != 'rejected')
+        _undo(() => _send('set', {'status': '${widget.properties['status']}'})),
     ];
   }
 }

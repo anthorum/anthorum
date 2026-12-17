@@ -60,21 +60,24 @@
      "name": "Scan",
      "lead": "image",
      "title": "Scan 2026-12-14 19:05",
-     "sub": "Waiting for the reader"
+     "sub": "Waiting for the reader",
+     "trail": "more_vert"
     },
     {
      "t": "tile",
      "name": "Scan",
      "lead": "image",
      "title": "batch01/GOPR1912.JPG",
-     "sub": "Read, check it \u00b7 2026-12-14 18:30"
+     "sub": "Read, check it \u00b7 2026-12-14 18:30",
+     "trail": "more_vert"
     },
     {
      "t": "tile",
      "name": "Scan",
      "lead": "image",
      "title": "Ana Example",
-     "sub": "Reviewed \u00b7 2026-12-14 18:00"
+     "sub": "Reviewed \u00b7 2026-12-14 18:00",
+     "trail": "more_vert"
     }
    ]
   },

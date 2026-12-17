@@ -1,0 +1,106 @@
+{
+ "name": "Task removed \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/task_row.dart",
+ "slot": 116,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Tasks"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Tasks",
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "name": "Task",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 72,
+     "c": [
+      {
+       "t": "iconbtn",
+       "v": "check_box_outline_blank"
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Buy milk",
+         "style": "bodyLarge",
+         "w": "fill"
+        },
+        {
+         "t": "icon",
+         "v": "more_horiz",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 72,
+     "c": [
+      {
+       "t": "iconbtn",
+       "v": "check_box_outline_blank"
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Return the camera",
+         "style": "bodyLarge",
+         "w": "fill"
+        },
+        {
+         "t": "icon",
+         "v": "more_horiz",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 16,
+   "y": 708,
+   "node": {
+    "t": "snackbar",
+    "v": "Removed Call the plumber",
+    "action": "Undo",
+    "w": 328
+   }
+  }
+ ]
+}

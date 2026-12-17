@@ -166,6 +166,10 @@ Every removal follows one rule, so a person never loses something by one tap:
 | put back exactly (a calendar in a list not yet saved, a whiteboard card, a built-in extension switched off) | remove at once, then a snackbar `Removed <name>` with **Undo** | `showUndoSnack(context, message, onUndo)` (lib/widgets/snack.dart) |
 | not put back (files deleted, a device unpaired, a server's tasks reset) | ask first: `<Verb> <name>?`, say what is lost, red primary named for the action | `confirm…` in lib/widgets/remove_asks.dart (`showConfirmDialog(destructive: true)`) |
 
+Inside a bottom sheet a snackbar would sit under the sheet: there the Undo is a `TextButton` with the
+undo icon in the sheet itself (News desk peek). Records another program owns (news stories, channels)
+are never deleted: Remove sets a status the owner skips, and Undo sets it back.
+
 New asks go in `remove_asks.dart` with a frame in `test/design/remove_asks_frames_test.dart`; an Undo
 gets a `<screen>_removed` frame showing the snackbar. The feature maps (`test/features/*.yaml`,
 verb `undo`) check both.

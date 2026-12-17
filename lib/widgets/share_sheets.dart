@@ -8,6 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         shareReadsScreenshots;
 
 import '../share_spaces.dart' show SharePreview, sharedSpaceSubtitle;
+import 'app_icons.dart';
 import 'constants.dart';
 import 'ds/app_section.dart';
 import 'ds/app_sheet.dart';
@@ -160,7 +161,7 @@ class SharesSheet extends StatelessWidget {
   );
 }
 
-enum ShareEditAction { save, send, invite }
+enum ShareEditAction { save, send, invite, remove }
 
 /// What the editor returns: save only, save and send a file, or save and
 /// invite a device to live updates.
@@ -174,6 +175,7 @@ class ShareEditorSheet extends StatefulWidget {
     required this.initial,
     required this.preview,
     this.liveDevices = 0,
+    this.canRemove = false,
   });
 
   final ShareRecord initial;
@@ -181,6 +183,9 @@ class ShareEditorSheet extends StatefulWidget {
 
   /// Devices on this share's live updates.
   final int liveDevices;
+
+  /// A saved share offers Remove share (a new one has nothing to remove).
+  final bool canRemove;
 
   @override
   State<ShareEditorSheet> createState() => _ShareEditorSheetState();
@@ -364,6 +369,16 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
             ],
           ],
         ),
+        if (widget.canRemove)
+          AppTile(
+            icon: AppIcons.delete,
+            title: 'Remove share',
+            subtitle: 'Stops it for every device on live updates',
+            onTap: () => Navigator.pop(context, (
+              record: widget.initial,
+              action: ShareEditAction.remove,
+            )),
+          ),
       ],
     );
   }

@@ -171,7 +171,7 @@ void main() {
           // Unset fields show no icon, only the one "more" chip (N-012).
           expect(find.byIcon(Icons.flag_outlined), findsNothing);
           expect(find.byTooltip('Due'), findsNothing);
-          expect(find.byTooltip('Date, priority, repeat'), findsOneWidget);
+          expect(find.byTooltip('Task options'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       }
