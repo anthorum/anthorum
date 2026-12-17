@@ -436,7 +436,7 @@ extension _HomePanes on _HomeScreenState {
         child: Material(
           key: interactive ? _taskClockBounds : null,
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          elevation: 2,
+          elevation: kElevation1,
           borderRadius: BorderRadius.circular(kRadiusLarge),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 360),

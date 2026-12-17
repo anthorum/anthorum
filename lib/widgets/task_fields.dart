@@ -259,7 +259,7 @@ class _TaskFieldPopupState extends State<TaskFieldPopup> {
                 child: TextFieldTapRegion(
                   child: Material(
                     key: const Key('task-field-popup'),
-                    elevation: 6,
+                    elevation: kElevation2,
                     borderRadius: BorderRadius.circular(kRadiusMedium),
                     clipBehavior: Clip.antiAlias,
                     child: list,

@@ -261,7 +261,7 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
       padding: const EdgeInsets.only(bottom: kSpace8),
       child: Material(
         color: scheme.surface,
-        elevation: feedback ? kBoardDragElevation : 0,
+        elevation: feedback ? kBoardDragElevation : kElevation0,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.all(Radius.circular(kRadiusMedium)),

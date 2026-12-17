@@ -1394,7 +1394,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
             final fence = _mermaidFenceAtCaret();
             return AnimatedSize(
               duration: kMotionDock,
-              curve: Curves.easeOut,
+              curve: kEasingStandardDecelerate,
               alignment: Alignment.topCenter,
               child: fence == null
                   ? const SizedBox(width: double.infinity, height: 0)
@@ -1420,7 +1420,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         // overlaying would cover the last line of text.
         AnimatedSize(
           duration: kMotionDock,
-          curve: Curves.easeOut,
+          curve: kEasingStandardDecelerate,
           alignment: Alignment.topCenter,
           child: !focusNode.hasFocus || widget.readOnly
               ? const SizedBox(width: double.infinity, height: 0)

@@ -218,7 +218,7 @@ class _TextEditorState extends State<_TextEditor> {
             height: widget.cell.height,
             child: Material(
               color: scheme.surfaceContainerHigh,
-              elevation: 2,
+              elevation: kElevation2,
               borderRadius: BorderRadius.circular(kRadiusSmall),
               child: Align(
                 alignment: Alignment.centerLeft,

@@ -184,7 +184,7 @@ class _InlineImageState extends State<_InlineImage> {
             child: TapRegion(
               groupId: this,
               child: Material(
-                elevation: 6,
+                elevation: kElevation2,
                 borderRadius: BorderRadius.circular(kRadiusSmall),
                 child: Wrap(
                   children: [

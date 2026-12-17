@@ -509,7 +509,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
         child: TextFieldTapRegion(
           child: Material(
             key: const Key('autocomplete-popup'),
-            elevation: 6,
+            elevation: kElevation2,
             borderRadius: BorderRadius.circular(kRadiusMedium),
             clipBehavior: Clip.antiAlias,
             child: _taskField != null
