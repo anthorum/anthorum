@@ -353,6 +353,7 @@ try:
             # the GPU is idle while the explorer presses: Qwen 4 reviews new screens meanwhile
             explorer = subprocess.Popen(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial,
                                               str(out / "explore"), "--minutes", minutes]
+                                             + (["--phone-vault", vault] if vault else [])
                                              + (["--fast-dump"] if "--fast-dump" in sys.argv else []), cwd=ROOT)
             while explorer.poll() is None:
                 review_explored(final=False)
@@ -376,6 +377,8 @@ finally:
     subprocess.run(adb + ["shell", "settings", "put", "system", "font_scale", state["font0"]])
     print(f"font scale restored to {state['font0']}")
     write_summary()
+    if (out / "explore" / "states").is_dir():  # feature-map flows seen on real screens
+        run(py + [str(ROOT / "tool/persona_audit/flows.py"), str(out / "explore")])
     if team:  # the fix list, also when --roles left the product owner out
         run(py + [str(ROOT / "tool/persona_audit/triage.py"), str(out)])
 # non-zero tells night_task.ps1 to start again; the steps that failed are retried, the rest skipped

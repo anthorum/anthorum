@@ -83,6 +83,57 @@ def screen_text(hierarchy: Path, scale: float) -> str:
     return "\n".join(r for _, _, r in sorted(rows))
 
 
+SPECS = ROOT / "design/figcraft/specs"
+TEXT_KEYS = ("v", "title", "sub", "label", "hint", "action", "cancel")
+_specs = None
+
+
+def _words(text: str) -> set:
+    return {w for w in re.findall(r"[a-zà-ÿ]{3,}", text.lower())}
+
+
+def spec_context(screen: str) -> str:
+    """The FigCraft frame that best matches a screen's text, as a short summary: what the design
+    says should be there. Without it Qwen 4 flags designed behaviour (suffix icons, rows scrolled
+    out of view) as bugs (role round 2026-12-16). Empty when no frame shares enough words."""
+    global _specs
+    if _specs is None:
+        _specs = []
+        for f in sorted(SPECS.glob("*_light.json")):
+            spec, texts, kinds = json.loads(f.read_text(encoding="utf-8")), [], set()
+
+            def walk(n):
+                if isinstance(n, dict):
+                    if isinstance(n.get("t"), str):
+                        kinds.add(n["t"])
+                    texts.extend(n[k] for k in TEXT_KEYS if isinstance(n.get(k), str))
+                    for v in n.values():
+                        walk(v)
+                elif isinstance(n, list):
+                    for v in n:
+                        walk(v)
+
+            walk([spec.get(k) for k in ("top", "body", "overlay")])
+            _specs.append((spec.get("name", f.stem), f.stem[:-6], texts, sorted(kinds), _words(" ".join(texts))))
+    have = _words(screen)
+    if not have:
+        return ""
+    best, score = None, 0.0
+    for entry in _specs:
+        if entry[4]:
+            j = len(have & entry[4]) / len(have | entry[4])
+            if j > score:
+                best, score = entry, j
+    if not best or score < float(os.environ.get("ANTHORUM_SPEC_MATCH", "0.3")):
+        return ""
+    name, frame, texts, kinds, _ = best
+    return (f"\n\nDesign spec this screen most likely shows: FigCraft frame `{frame}` ({name}, "
+            f"{score:.0%} word match). Designed texts: {'; '.join(dict.fromkeys(texts))[:1500]}. "
+            f"Designed parts: {', '.join(kinds)}. What the spec designs on purpose (an icon at the end "
+            "of a field, a row cut off by scrolling, a short label) is not a finding; report where the "
+            "screen differs from the spec or breaks the lens.")
+
+
 def team_guide(lens: str, persona: str | None) -> str:
     """A team role (test/personas/team/<id>.yaml) as a lens: who they are and their checks."""
     import yaml  # night.py runs with pyyaml; plain lenses need no dependency
@@ -169,9 +220,11 @@ def main():
             with lock:
                 findings.extend(done[name])
             return
+        elements = screen_text(hier, scale)
+        spec = "" if os.environ.get("ANTHORUM_REVIEW_SPEC") == "0" else spec_context(" ".join(re.findall(r'"([^"]*)"', elements)))
         user = [{"type": "text", "text":
                  f"Screen `{name}` of {DEVICE}. Elements, top to bottom:\n"
-                 f"{screen_text(hier, scale)}\n\nReturn ONLY a JSON array of findings for this screen "
+                 f"{elements}{spec}\n\nReturn ONLY a JSON array of findings for this screen "
                  f"(empty array if none), each: {SCHEMA}\nReport only real violations with severity >= 1. "
                  "Sizes and labels are measured; colours are unknown unless an image is attached."}]
         png = run / shot

@@ -96,6 +96,10 @@ if "review" not in skip:
     for lens in ["accessibility", "design-system"] + batches:
         run(py + [str(ROOT / "tool/persona_audit/local_review.py"), str(ex), lens, "--keep"], env=env)
 
+# feature-map flows: which expected labels (test/features) the explorer saw on real screens
+if (ex / "states").is_dir():
+    run(py + [str(ROOT / "tool/persona_audit/flows.py"), str(ex)])
+
 # 4. product owner
 run(py + [str(ROOT / "tool/persona_audit/triage.py"), str(out)])
 print(f"desktop round: {out / 'triage.md'}; explorer {ex / 'explore.md'}; sync {out / 'sync/sync.md'}")
