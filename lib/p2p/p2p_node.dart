@@ -127,6 +127,11 @@ class P2pNode {
           unavailable = 'P2P is not included in this build';
           return;
         }
+        try {
+          _phoneName = await const MethodChannel(
+            'org.anthorum.app/share',
+          ).invokeMethod<String>('deviceName');
+        } catch (_) {}
       }
       final front = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       front.listen((request) => unawaited(_route(request)));
@@ -191,7 +196,13 @@ class P2pNode {
     return null;
   }
 
+  /// The phone's own name (Settings > About phone) or model, read at start;
+  /// Android reports "localhost" as its host name.
+  static String? _phoneName;
+
   static String _deviceName() {
+    final phone = _phoneName;
+    if (phone != null && phone.isNotEmpty) return phone;
     String? host;
     try {
       host = Platform.localHostname;

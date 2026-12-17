@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Changed
+
+- Paired devices: a phone shows its own name (the one set in Settings > About phone, else its model) instead of "Android device". Devices paired before keep their old name until you rename them in Settings > Devices.
+
 ## 0.44.0+224
 
 ### Added

@@ -172,6 +172,22 @@ class MainActivity : FlutterActivity() {
                 if (p2pReady) holdMulticast()
                 result.success(p2pReady)
             }
+            else if (call.method == "deviceName") {
+                // The name the owner gave the phone (Settings > About phone),
+                // else its model, so paired devices tell phones apart.
+                val given = if (android.os.Build.VERSION.SDK_INT >= 25)
+                    android.provider.Settings.Global.getString(
+                        contentResolver,
+                        android.provider.Settings.Global.DEVICE_NAME,
+                    )
+                else null
+                val model = android.os.Build.MODEL.orEmpty()
+                val maker = android.os.Build.MANUFACTURER.orEmpty()
+                    .replaceFirstChar { it.uppercase() }
+                val fallback = if (model.startsWith(maker, ignoreCase = true)) model
+                    else "$maker $model".trim()
+                result.success(given?.takeIf { it.isNotBlank() } ?: fallback)
+            }
             else if (call.method == "isProfileTest") {
                 result.success(packageName == "org.anthorum.app.profiletest" && p2pReady)
             }
