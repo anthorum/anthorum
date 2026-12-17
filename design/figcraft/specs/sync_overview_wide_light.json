@@ -1,0 +1,444 @@
+{
+ "name": "Sync overview wide · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "size": "desktop",
+ "source": "lib/widgets/settings/sync_overview_page.dart",
+ "slot": 108,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "leading": "arrow_back",
+   "actions": [
+    "add"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Activity",
+     "bg": "surfaceContainerHighest",
+     "border": "none",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "autorenew",
+         "color": "tertiary"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Syncing",
+           "style": "titleSmall"
+          },
+          {
+           "t": "text",
+           "v": "Family tree · Syncing 40/113",
+           "style": "bodyMedium"
+          },
+          {
+           "t": "text",
+           "v": "This device: Studio PC · 2 of 3 devices online",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Tag filter",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 3,
+       "sel": true
+      },
+      {
+       "t": "chip",
+       "v": "family",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Columns",
+     "gap": "s16",
+     "cross": "start",
+     "w": "fill",
+     "c": [
+      {
+       "t": "col",
+       "name": "Devices",
+       "gap": "s8",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Devices · 3",
+         "style": "titleMedium"
+        },
+        {
+         "t": "row",
+         "name": "Cards",
+         "gap": "s8",
+         
+         "w": "fill",
+         "c": [
+          {
+           "t": "card",
+           "name": "Device",
+           "pad": "s12",
+           "w": "fill",
+           "c": [
+            {
+             "t": "row",
+             "name": "Content",
+             "gap": "s12",
+             "cross": "start",
+             "c": [
+              {
+               "t": "icon",
+               "v": "devices_outlined",
+               "color": "onSurfaceVariant"
+              },
+              {
+               "t": "col",
+               "name": "Text",
+               "gap": 0,
+               "w": "fill",
+               "c": [
+                {
+                 "t": "text",
+                 "v": "MacBook Air",
+                 "style": "titleMedium"
+                },
+                {
+                 "t": "text",
+                 "v": "Online · via relay",
+                 "style": "bodyMedium",
+                 "color": "primary"
+                },
+                {
+                 "t": "text",
+                 "v": "Journal",
+                 "style": "bodySmall",
+                 "color": "onSurfaceVariant"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "t": "card",
+           "name": "Device",
+           "pad": "s12",
+           "w": "fill",
+           "c": [
+            {
+             "t": "row",
+             "name": "Content",
+             "gap": "s12",
+             "cross": "start",
+             "c": [
+              {
+               "t": "icon",
+               "v": "devices_outlined",
+               "color": "onSurfaceVariant"
+              },
+              {
+               "t": "col",
+               "name": "Text",
+               "gap": 0,
+               "w": "fill",
+               "c": [
+                {
+                 "t": "text",
+                 "v": "Mama's phone",
+                 "style": "titleMedium"
+                },
+                {
+                 "t": "text",
+                 "v": "Online · on this network",
+                 "style": "bodyMedium",
+                 "color": "primary"
+                },
+                {
+                 "t": "text",
+                 "v": "#family · Journal (shared), Family tree",
+                 "style": "bodySmall",
+                 "color": "onSurfaceVariant"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "t": "row",
+         "name": "Cards",
+         "gap": "s8",
+         
+         "w": "fill",
+         "c": [
+          {
+           "t": "card",
+           "name": "Device",
+           "pad": "s12",
+           "w": "fill",
+           "c": [
+            {
+             "t": "row",
+             "name": "Content",
+             "gap": "s12",
+             "cross": "start",
+             "c": [
+              {
+               "t": "icon",
+               "v": "devices_outlined",
+               "color": "onSurfaceVariant"
+              },
+              {
+               "t": "col",
+               "name": "Text",
+               "gap": 0,
+               "w": "fill",
+               "c": [
+                {
+                 "t": "text",
+                 "v": "Pixel 8",
+                 "style": "titleMedium"
+                },
+                {
+                 "t": "text",
+                 "v": "Offline · 2 changes waiting",
+                 "style": "bodyMedium",
+                 "color": "onSurfaceVariant"
+                },
+                {
+                 "t": "text",
+                 "v": "Journal, Family tree",
+                 "style": "bodySmall",
+                 "color": "onSurfaceVariant"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "t": "box",
+           "name": "Empty",
+           "w": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "name": "Vaults",
+       "gap": "s8",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Vaults · 3",
+         "style": "titleMedium"
+        },
+        {
+         "t": "row",
+         "name": "Cards",
+         "gap": "s8",
+         
+         "w": "fill",
+         "c": [
+          {
+           "t": "card",
+           "name": "Vault",
+           "pad": "s12",
+           "w": "fill",
+           "c": [
+            {
+             "t": "row",
+             "name": "Content",
+             "gap": "s12",
+             "cross": "start",
+             "c": [
+              {
+               "t": "icon",
+               "v": "folder_outlined",
+               "color": "onSurfaceVariant"
+              },
+              {
+               "t": "col",
+               "name": "Text",
+               "gap": 0,
+               "w": "fill",
+               "c": [
+                {
+                 "t": "text",
+                 "v": "Journal",
+                 "style": "titleMedium"
+                },
+                {
+                 "t": "text",
+                 "v": "Open · synced 4 min ago",
+                 "style": "bodyMedium",
+                 "color": "onSurfaceVariant"
+                },
+                {
+                 "t": "text",
+                 "v": "MacBook Air, Pixel 8 · shares to 1 device",
+                 "style": "bodySmall",
+                 "color": "onSurfaceVariant"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "t": "card",
+           "name": "Vault",
+           "pad": "s12",
+           "w": "fill",
+           "c": [
+            {
+             "t": "row",
+             "name": "Content",
+             "gap": "s12",
+             "cross": "start",
+             "c": [
+              {
+               "t": "icon",
+               "v": "folder_outlined",
+               "color": "onSurfaceVariant"
+              },
+              {
+               "t": "col",
+               "name": "Text",
+               "gap": 0,
+               "w": "fill",
+               "c": [
+                {
+                 "t": "text",
+                 "v": "Family tree",
+                 "style": "titleMedium"
+                },
+                {
+                 "t": "text",
+                 "v": "Syncing 40/113",
+                 "style": "bodyMedium",
+                 "color": "tertiary"
+                },
+                {
+                 "t": "text",
+                 "v": "Mama's phone, Pixel 8",
+                 "style": "bodySmall",
+                 "color": "onSurfaceVariant"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "t": "row",
+         "name": "Cards",
+         "gap": "s8",
+         
+         "w": "fill",
+         "c": [
+          {
+           "t": "card",
+           "name": "Vault",
+           "pad": "s12",
+           "w": "fill",
+           "c": [
+            {
+             "t": "row",
+             "name": "Content",
+             "gap": "s12",
+             "cross": "start",
+             "c": [
+              {
+               "t": "icon",
+               "v": "folder_outlined",
+               "color": "onSurfaceVariant"
+              },
+              {
+               "t": "col",
+               "name": "Text",
+               "gap": 0,
+               "w": "fill",
+               "c": [
+                {
+                 "t": "text",
+                 "v": "Thesis",
+                 "style": "titleMedium"
+                },
+                {
+                 "t": "text",
+                 "v": "Only on this device",
+                 "style": "bodyMedium",
+                 "color": "onSurfaceVariant"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "t": "box",
+           "name": "Empty",
+           "w": "fill"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

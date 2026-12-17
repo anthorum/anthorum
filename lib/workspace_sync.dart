@@ -404,10 +404,17 @@ extension _WorkspaceSync on WorkspaceController {
     // throws, but a platform channel that never *completes* would strand
     // `syncing` at true with no sync running — and every Sync-dashboard action
     // refuses to act while that flag is set.
+    final vaultName = entry?.name ?? 'Vault';
+    // A peer poll runs every 20 s and mostly moves nothing: its notification
+    // starts only once files move ("Archive · Syncing 40/113").
+    final lazyForeground = !keepRunningOffscreen && config.isPeer;
+    var lazyForegroundOn = false;
     try {
       if (keepRunningOffscreen) {
         _foregroundGeneration = generation;
-        await _startSyncForeground('Preparing Nextcloud sync…');
+        await _startSyncForeground(
+          '$vaultName · ${config.isPeer ? 'Preparing sync…' : 'Preparing Nextcloud sync…'}',
+        );
       }
       final syncedNote = note;
       final sourceBeforeSync = syncedNote == null ? null : source;
@@ -429,13 +436,20 @@ extension _WorkspaceSync on WorkspaceController {
               : '$stage · $path';
           // onProgress fires twice per file; a notification nobody can read
           // that fast isn't worth a platform-channel hop each time.
-          if (keepRunningOffscreen && syncStage != null) {
+          if (syncStage != null) {
             final now = DateTime.now();
             final last = _lastForegroundNotice;
             if (last == null ||
                 now.difference(last) >= const Duration(milliseconds: 500)) {
               _lastForegroundNotice = now;
-              unawaited(_updateSyncForeground(syncStageLabel(syncStage!)));
+              final label = syncStageLabel(syncStage!);
+              SyncActivity.instance.progress(vaultName, label);
+              if (keepRunningOffscreen || lazyForegroundOn) {
+                unawaited(_updateSyncForeground('$vaultName · $label'));
+              } else if (lazyForeground && stage.startsWith('sync-file')) {
+                lazyForegroundOn = true;
+                unawaited(_startSyncForeground('$vaultName · $label'));
+              }
             }
           }
           _tickSyncProgress();
@@ -607,6 +621,14 @@ extension _WorkspaceSync on WorkspaceController {
           ? 'Up to date'
           : 'Synced';
       notifyListeners();
+      unawaited(
+        SyncNotices.instance.syncFinished(
+          vaultId: entry?.id ?? opened.storage.syncIdentity.toString(),
+          vault: vaultName,
+          received: result.downloadedContent,
+          conflicts: result.conflicts,
+        ),
+      );
       return true;
     } on SyncDeferred {
       if (!_owns(opened, generation)) return false;
@@ -686,6 +708,15 @@ extension _WorkspaceSync on WorkspaceController {
       }
       status = quiet ? 'Offline — will sync when connected' : syncError!;
       notifyListeners();
+      if (!quiet) {
+        unawaited(
+          SyncNotices.instance.syncFinished(
+            vaultId: entry?.id ?? opened.storage.syncIdentity.toString(),
+            vault: vaultName,
+            error: syncError,
+          ),
+        );
+      }
       final conflicts = await loadSyncConflicts(opened);
       if (!_owns(opened, generation)) return false;
       syncConflicts = conflicts;
@@ -707,7 +738,12 @@ extension _WorkspaceSync on WorkspaceController {
         syncStage = null;
         notifyListeners();
       }
+      SyncActivity.instance.finished(
+        vaultName,
+        error: config.isPeer ? null : syncError,
+      );
       await VaultLock.release(opened.storage, 'ui');
+      if (lazyForegroundOn) await _stopSyncForeground();
       if (keepRunningOffscreen && _owns(opened, generation)) {
         await _stopSyncForeground();
         if (_foregroundGeneration == generation) _foregroundGeneration = null;
@@ -849,24 +885,13 @@ extension _WorkspaceSync on WorkspaceController {
     return true;
   }
 
-  Future<void> _startSyncForeground(String detail) => _syncForeground(
-    () => AndroidTreeVaultStorage.startSyncForeground(detail: detail),
-  );
+  // Shared with closed vaults' syncs, so one ending keeps the other's
+  // notification (SyncForeground counts holders).
+  Future<void> _startSyncForeground(String detail) =>
+      SyncForeground.acquire(detail);
 
-  Future<void> _updateSyncForeground(String detail) => _syncForeground(
-    () => AndroidTreeVaultStorage.updateSyncForeground(detail: detail),
-  );
+  Future<void> _updateSyncForeground(String detail) =>
+      SyncForeground.update(detail);
 
-  Future<void> _stopSyncForeground() =>
-      _syncForeground(AndroidTreeVaultStorage.stopSyncForeground);
-
-  Future<void> _syncForeground(Future<void> Function() action) async {
-    try {
-      await action();
-    } catch (error) {
-      // Checkpoints still make the sync resumable if Android rejects a
-      // foreground-service start (for example, from a background context).
-      debugPrint('Android sync foreground service unavailable: $error');
-    }
-  }
+  Future<void> _stopSyncForeground() => SyncForeground.release();
 }

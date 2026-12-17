@@ -1,5 +1,5 @@
 {
- "name": "Sync overview \u00b7 Dark",
+ "name": "Sync overview · Dark",
  "page": "Main pages",
  "mode": "dark",
  "source": "lib/widgets/settings/sync_overview_page.dart",
@@ -7,41 +7,65 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Sync overview",
-   "leading": "arrow_back"
+   "v": "Devices",
+   "leading": "arrow_back",
+   "actions": [
+    "add"
+   ]
   }
  ],
  "body": [
   {
    "t": "col",
    "name": "List",
-   "pad": [
-    "s8",
-    "s8"
-   ],
-   "gap": 0,
+   "pad": "s16",
+   "gap": "s12",
    "c": [
     {
-     "t": "col",
-     "name": "Intro",
-     "pad": "s8",
-     "gap": 0,
+     "t": "card",
+     "name": "Activity",
+     "bg": "surfaceContainerHighest",
+     "border": "none",
+     "pad": "s12",
+     "w": "fill",
      "c": [
       {
-       "t": "text",
-       "v": "What syncs with which device. A vault syncs with its devices while it is open in Anthorum on both.",
-       "style": "bodyMedium",
-       "w": "fill"
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "cloud_done_outlined",
+         "color": "primary"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Up to date",
+           "style": "titleSmall"
+          },
+          {
+           "t": "text",
+           "v": "This device: Studio PC · 2 of 3 devices online",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
       }
      ]
     },
     {
      "t": "row",
      "name": "Tag filter",
-     "pad": [
-      0,
-      "s8"
-     ],
      "gap": "s8",
      "c": [
       {
@@ -58,66 +82,153 @@
      ]
     },
     {
-     "t": "section",
-     "v": "Devices",
-     "divider": false
+     "t": "segmented",
+     "items": [
+      "Devices · 3",
+      "Vaults · 3"
+     ],
+     "icons": [
+      "devices_outlined",
+      "folder_outlined"
+     ],
+     "sel": 0,
+     "w": "fill"
     },
     {
-     "t": "tile",
+     "t": "card",
      "name": "Device",
-     "lead": "devices_outlined",
-     "title": "MacBook Air",
-     "sub": "Synced 1 h ago \u00b7 via relay\nJournal"
-    },
-    {
-     "t": "tile",
-     "name": "Device",
-     "lead": "devices_outlined",
-     "title": "Mama's phone",
-     "sub": "Synced 3 h ago\n#family \u00b7 Journal (shared), Family tree"
-    },
-    {
-     "t": "tile",
-     "name": "Device",
-     "lead": "devices_outlined",
-     "title": "Pixel 8",
-     "sub": "2 changes waiting\nJournal, Family tree"
-    },
-    {
-     "t": "section",
-     "v": "Vaults"
-    },
-    {
-     "t": "tile",
-     "name": "Vault",
-     "lead": "folder_outlined",
-     "title": "Journal",
-     "sub": "Open \u00b7 Syncs with MacBook Air, Pixel 8 \u00b7 Shares to 1 device"
-    },
-    {
-     "t": "tile",
-     "name": "Vault",
-     "lead": "folder_outlined",
-     "title": "Family tree",
-     "sub": "Syncs with Mama's phone, Pixel 8"
-    },
-    {
-     "t": "tile",
-     "name": "Vault",
-     "lead": "folder_outlined",
-     "title": "Thesis",
-     "sub": "Only on this device"
-    },
-    {
-     "t": "row",
-     "name": "Pair",
-     "pad": "s8",
+     "pad": "s12",
+     "w": "fill",
      "c": [
       {
-       "t": "button",
-       "v": "Pair a device",
-       "kind": "tonal",
-       "icon": "add"
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "devices_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "MacBook Air",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Online · via relay",
+           "style": "bodyMedium",
+           "color": "primary"
+          },
+          {
+           "t": "text",
+           "v": "Journal",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "devices_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Mama's phone",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Online · on this network",
+           "style": "bodyMedium",
+           "color": "primary"
+          },
+          {
+           "t": "text",
+           "v": "#family · Journal (shared), Family tree",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "devices_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Pixel 8",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Offline · 2 changes waiting",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant"
+          },
+          {
+           "t": "text",
+           "v": "Journal, Family tree",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
       }
      ]
     }

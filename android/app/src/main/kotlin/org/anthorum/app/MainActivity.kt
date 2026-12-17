@@ -38,6 +38,25 @@ class MainActivity : FlutterActivity() {
         } catch (e: UnsatisfiedLinkError) { false }
     }
 
+    /// Android drops incoming multicast without this, so the phone could not
+    /// find paired computers by mDNS on a router with no internet. Held only
+    /// once the P2P node is asked for, released with the activity.
+    private var multicastLock: android.net.wifi.WifiManager.MulticastLock? = null
+
+    private fun holdMulticast() {
+        if (multicastLock != null) return
+        try {
+            val wifi = applicationContext.getSystemService(WIFI_SERVICE)
+                as? android.net.wifi.WifiManager ?: return
+            multicastLock = wifi.createMulticastLock("tylog-p2p-mdns").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } catch (e: SecurityException) {
+            multicastLock = null
+        }
+    }
+
     private lateinit var safBridge: SafBridge
     private lateinit var shareChannel: MethodChannel
     private lateinit var screenshotsBridge: ScreenshotsBridge
@@ -149,7 +168,10 @@ class MainActivity : FlutterActivity() {
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.anthorum.app/share")
         shareChannel.setMethodCallHandler { call, result ->
             if (call.method == "getPendingShare") result.success(pendingShares.poll())
-            else if (call.method == "initP2p") result.success(p2pReady)
+            else if (call.method == "initP2p") {
+                if (p2pReady) holdMulticast()
+                result.success(p2pReady)
+            }
             else if (call.method == "isProfileTest") {
                 result.success(packageName == "org.anthorum.app.profiletest" && p2pReady)
             }
@@ -192,6 +214,8 @@ class MainActivity : FlutterActivity() {
         if (::safBridge.isInitialized) safBridge.dispose()
         if (::appUpdater.isInitialized) appUpdater.dispose()
         if (::screenshotsBridge.isInitialized) screenshotsBridge.dispose()
+        multicastLock?.takeIf { it.isHeld }?.release()
+        multicastLock = null
         if (::powerBridge.isInitialized) powerBridge.dispose()
         super.onDestroy()
     }

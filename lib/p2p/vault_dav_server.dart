@@ -34,6 +34,7 @@ class VaultDavServer {
     this.generation,
     this.onWritten,
     this.onNotify,
+    this.onOffer,
     this.readOnly,
     this.shareAccess,
     this.sharePackage,
@@ -74,6 +75,13 @@ class VaultDavServer {
   /// The peer asks this device to sync with it now (`POST /tylog-notify`).
   final void Function()? onNotify;
 
+  /// A paired device offers this one another vault (`POST /tylog-offer`, a
+  /// JSON body with `vault` and `secret`): [from] is its node id.
+  final void Function(String from, Map<String, Object?> offer)? onOffer;
+
+  /// Path of [onOffer].
+  static const offerPath = '/tylog-offer';
+
   /// Users that may only read (a live share's recipients, docs/sharing.md):
   /// PUT, DELETE, MKCOL, MOVE and PROPPATCH answer 403 and change nothing.
   final bool Function(String user)? readOnly;
@@ -112,7 +120,7 @@ class VaultDavServer {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
     _server = server;
     server.listen((request) {
-      unawaited(_handle(request));
+      unawaited(handle(request));
     });
     return server.port;
   }
@@ -122,10 +130,12 @@ class VaultDavServer {
     _server = null;
   }
 
-  Future<void> _handle(HttpRequest request) async {
+  /// Answers one request. [P2pNode] calls this for the vault whose
+  /// credentials the request carries, so one tunnel port serves every vault.
+  Future<void> handle(HttpRequest request) async {
     final response = request.response;
     try {
-      if (!_authorized(request)) {
+      if (!accepts(request)) {
         response.statusCode = HttpStatus.unauthorized;
         response.headers.set('WWW-Authenticate', 'Basic realm="Anthorum"');
         return;
@@ -142,6 +152,18 @@ class VaultDavServer {
       if (shares != null) {
         await request.drain<void>();
         response.statusCode = HttpStatus.forbidden;
+        return;
+      }
+      if (request.method == 'POST' && request.uri.path == offerPath) {
+        final body = await utf8.decodeStream(request);
+        final offer = jsonDecode(body);
+        final handler = onOffer;
+        if (offer is! Map || handler == null) {
+          response.statusCode = HttpStatus.badRequest;
+          return;
+        }
+        handler(_user(request) ?? '', offer.cast<String, Object?>());
+        response.statusCode = HttpStatus.noContent;
         return;
       }
       if (request.method == 'POST' && request.uri.path == '/tylog-notify') {
@@ -269,7 +291,7 @@ class VaultDavServer {
     response.statusCode = stored ? HttpStatus.created : HttpStatus.forbidden;
   }
 
-  /// The Basic auth user name, already checked by [_authorized].
+  /// The Basic auth user name, already checked by [accepts].
   static String? _user(HttpRequest request) {
     final header = request.headers.value(HttpHeaders.authorizationHeader);
     if (header == null || !header.startsWith('Basic ')) return null;
@@ -282,7 +304,8 @@ class VaultDavServer {
     }
   }
 
-  bool _authorized(HttpRequest request) {
+  /// Whether the request's Basic credentials open this vault.
+  bool accepts(HttpRequest request) {
     final header = request.headers.value(HttpHeaders.authorizationHeader);
     if (header == null || !header.startsWith('Basic ')) return false;
     final String decoded;

@@ -9,11 +9,8 @@ import 'package:typst_flutter/typst_flutter.dart' show PeerError;
 
 import '../../p2p/p2p_service.dart';
 import '../../p2p/pairing_code.dart';
-import '../../p2p/peer_entry.dart';
-import '../app_icons.dart';
-import '../constants.dart';
 import '../ds/app_sheet.dart';
-import '../ds/app_tile.dart';
+import '../constants.dart';
 import '../snack.dart';
 import 'pair_confirm_sheet.dart';
 import 'scope_note.dart';
@@ -147,66 +144,12 @@ class _DevicesPageState extends State<DevicesPage> {
     unawaited(service.syncAll());
   });
 
-  String _subtitle(PeerEntry peer) {
-    final error = widget.peerErrors[peer.nodeId];
-    if (error != null) return 'Last try failed: $error';
-    final last = peer.lastSyncAt;
-    final route = peer.lastRoute == 'relay' ? ' · via relay' : '';
-    final state = last == null
-        ? 'Not synced yet'
-        : 'Synced ${_ago(last)}$route';
-    // The leading device keeps the pair's conflict list; say where it is.
-    if (!service.running || service.leads(peer.nodeId)) return state;
-    return '$state\nConflicts with this device are listed on ${peer.name}';
-  }
-
-  static String _ago(DateTime at) {
-    final elapsed = DateTime.now().toUtc().difference(at.toUtc());
-    if (elapsed.inMinutes < 1) return 'just now';
-    if (elapsed.inHours < 1) return '${elapsed.inMinutes} min ago';
-    if (elapsed.inDays < 1) return '${elapsed.inHours} h ago';
-    return '${elapsed.inDays} d ago';
-  }
-
-  Future<void> _peerMenu(PeerEntry peer) async {
-    final action = await showAppSheet<String>(
-      context,
-      builder: (context) => AppSheet(
-        title: peer.name,
-        children: [
-          ListTile(
-            leading: const Icon(AppIcons.sync),
-            title: const Text('Sync now'),
-            onTap: () => Navigator.pop(context, 'sync'),
-          ),
-          ListTile(
-            leading: const Icon(AppIcons.delete),
-            title: const Text('Remove device'),
-            subtitle: const Text('It stops syncing with this vault'),
-            onTap: () => Navigator.pop(context, 'remove'),
-          ),
-        ],
-      ),
-    );
-    if (action == 'sync') {
-      await _run(() async {
-        final ok = await service.syncWith(peer.nodeId);
-        if (mounted) {
-          showSnack(context, ok ? 'Synced with ${peer.name}' : 'Sync failed');
-        }
-      });
-    } else if (action == 'remove') {
-      await _run(() => service.removePeer(peer.nodeId));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final peers = service.peers();
     final unavailable = service.unavailable;
     return SettingsPage(
-      title: 'Devices',
+      title: 'Add device',
       children: [
         Padding(
           padding: const EdgeInsets.all(kSpace8),
@@ -214,8 +157,9 @@ class _DevicesPageState extends State<DevicesPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Sync this vault directly with your other devices, without '
-                'a server. Both devices must have Anthorum open.',
+                'Pair a device to sync ${widget.vaultName} with it directly, '
+                'without a server. Both devices need Anthorum running. '
+                'Paired devices are listed in Settings > Devices.',
                 style: theme.textTheme.bodyMedium,
               ),
               ScopeNote('Vault: ${widget.vaultName}'),
@@ -231,15 +175,7 @@ class _DevicesPageState extends State<DevicesPage> {
             ],
           ),
         ),
-        for (final peer in peers)
-          AppTile(
-            icon: AppIcons.syncManaged,
-            title: peer.name,
-            subtitle: _subtitle(peer),
-            onTap: _busy ? null : () => _peerMenu(peer),
-          ),
         if (service.running) ...[
-          const Divider(),
           Padding(
             padding: const EdgeInsets.all(kSpace8),
             child: Column(

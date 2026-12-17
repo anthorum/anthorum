@@ -138,6 +138,7 @@ import 'mobile_share_intake.dart';
 import 'models.dart';
 import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
+import 'p2p/p2p_node.dart';
 import 'p2p/p2p_service.dart';
 import 'p2p/serial_runner.dart';
 import 'widgets/settings/devices_page.dart';
@@ -198,6 +199,9 @@ import 'database/paged_notes.dart';
 import 'import/legacy_import_plan.dart';
 import 'import/legacy_import_runner.dart';
 import 'vault.dart';
+import 'vault_lock.dart';
+import 'sync_notices.dart';
+import 'widgets/background_sync_notice.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'widgets/vault_purpose_sheet.dart';
@@ -607,6 +611,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final AnthorumEditingController richController;
   late final WorkspaceController workspace;
   P2pService? _p2p;
+
+  /// P2P services of the closed vaults that have paired devices, by vault id.
+  final _p2pClosed = <String, P2pService>{};
+  Timer? _p2pClosedTimer;
   final _p2pSteps = SerialRunner();
   Timer? _p2pTimer;
   Timer? _p2pRescanTimer;
@@ -1435,6 +1443,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     unawaited(_stopP2p());
+    unawaited(_stopClosedP2p());
     _screenshotsApplyTimer?.cancel();
     _screenshotsPullTimer?.cancel();
     _openGeneration++;

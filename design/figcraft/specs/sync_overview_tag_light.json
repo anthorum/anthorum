@@ -1,0 +1,204 @@
+{
+ "name": "Sync overview tag · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_overview_page.dart",
+ "slot": 104,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "leading": "arrow_back",
+   "actions": [
+    "add"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Activity",
+     "bg": "surfaceContainerHighest",
+     "border": "none",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "cloud_done_outlined",
+         "color": "primary"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Up to date",
+           "style": "titleSmall"
+          },
+          {
+           "t": "text",
+           "v": "This device: Studio PC · 2 of 3 devices online",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Tag filter",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 3
+      },
+      {
+       "t": "chip",
+       "v": "family",
+       "count": 1,
+       "sel": true
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Give",
+     "c": [
+      {
+       "t": "button",
+       "v": "Give a vault to family",
+       "kind": "tonal",
+       "icon": "folder_shared_outlined"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Offer",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "move_to_inbox_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Recipes",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Offered by MacBook Air",
+           "style": "bodyMedium",
+           "color": "primary"
+          },
+          {
+           "t": "text",
+           "v": "Tap to accept or decline",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "segmented",
+     "items": [
+      "Devices · 1",
+      "Vaults · 2"
+     ],
+     "icons": [
+      "devices_outlined",
+      "folder_outlined"
+     ],
+     "sel": 0,
+     "w": "fill"
+    },
+    {
+     "t": "card",
+     "name": "Device",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "devices_outlined",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Mama's phone",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "Online · on this network",
+           "style": "bodyMedium",
+           "color": "primary"
+          },
+          {
+           "t": "text",
+           "v": "#family · Journal (shared), Family tree",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

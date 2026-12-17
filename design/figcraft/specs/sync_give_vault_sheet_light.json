@@ -1,0 +1,77 @@
+{
+ "name": "Give a vault sheet · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_overview_page.dart",
+ "slot": 92,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Give a vault to family",
+      "sub": "Each device gets it once it accepts.",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "folder_outlined",
+          "title": "Journal",
+          "sub": "New for Mama's phone"
+         },
+         {
+          "t": "tile",
+          "lead": "folder_outlined",
+          "title": "Family tree",
+          "sub": "Every family device has it",
+          "enabled": false
+         },
+         {
+          "t": "tile",
+          "lead": "folder_outlined",
+          "title": "Thesis",
+          "sub": "New for Mama's phone"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -107,3 +107,77 @@ class _BackgroundSyncNoticeState extends State<BackgroundSyncNotice>
     );
   }
 }
+
+/// Asked once on Android when a vault first syncs with a server or another
+/// device: battery saving can stop Anthorum in the background, and syncing with
+/// it. Pops true for Open settings.
+class KeepSyncingDialog extends StatelessWidget {
+  const KeepSyncingDialog({super.key, this.manufacturer = ''});
+
+  /// `Build.MANUFACTURER`, lower case: Huawei and Honor get their App launch
+  /// steps, since EMUI stops apps that battery optimisation alone allows.
+  final String manufacturer;
+
+  bool get huawei => manufacturer == 'huawei' || manufacturer == 'honor';
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Keep Anthorum syncing'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'To save battery, Android can stop Anthorum in the background, and '
+          'your devices stop syncing until you open it again. Let Anthorum run '
+          'in the background.',
+        ),
+        if (huawei) ...[
+          const SizedBox(height: kSpace16),
+          Text(
+            'Huawei: Settings > Battery > App launch > Anthorum: turn off '
+            'Manage automatically, then turn on Auto-launch, Secondary '
+            'launch and Run in background.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context, false),
+        child: const Text('Not now'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, true),
+        child: const Text('Open settings'),
+      ),
+    ],
+  );
+}
+
+/// Whether Android lets Anthorum run in the background, and the maker's name;
+/// null where the bridge is missing (not Android, tests).
+Future<({bool ignoring, String manufacturer})?> backgroundSyncStatus() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
+  try {
+    final ignoring = await AndroidTreeVaultStorage.channel.invokeMethod<bool>(
+      'isIgnoringBatteryOptimizations',
+    );
+    final manufacturer = await AndroidTreeVaultStorage.channel
+        .invokeMethod<String>('deviceManufacturer');
+    if (ignoring == null) return null;
+    return (
+      ignoring: ignoring,
+      manufacturer: (manufacturer ?? '').toLowerCase(),
+    );
+  } on PlatformException {
+    return null;
+  } on MissingPluginException {
+    return null;
+  }
+}
+
+/// Opens Android's battery settings for Anthorum.
+Future<void> openBatterySettings() =>
+    AndroidTreeVaultStorage.channel.invokeMethod<void>('openBatterySettings');

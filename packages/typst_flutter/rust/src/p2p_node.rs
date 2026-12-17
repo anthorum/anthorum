@@ -57,8 +57,24 @@ fn route_of(conn: &Connection) -> &'static str {
     let selected = paths.iter().find(|path| path.is_selected());
     match selected {
         Some(path) if path.is_relay() && !path.is_ip() => "relay",
+        // Same router (LAN, cable or Wi-Fi): works with no internet at all.
+        Some(path) if is_local(path.remote_addr()) => "lan",
         Some(_) => "direct",
         None => "offline",
+    }
+}
+
+/// A private, link-local or loopback address: the peer is on this network.
+pub(crate) fn is_local(addr: &TransportAddr) -> bool {
+    let TransportAddr::Ip(socket) = addr else {
+        return false;
+    };
+    match socket.ip() {
+        std::net::IpAddr::V4(ip) => ip.is_private() || ip.is_link_local() || ip.is_loopback(),
+        std::net::IpAddr::V6(ip) => {
+            let first = ip.segments()[0];
+            ip.is_loopback() || (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80
+        }
     }
 }
 

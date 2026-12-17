@@ -8,6 +8,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'models.dart';
+import 'sync_notices.dart';
 
 DateTime? nextTaskReminder(TaskRef task, DateTime now) {
   final initial = DateTime.tryParse(task.remind ?? task.due ?? '');
@@ -93,8 +94,12 @@ class TaskScheduler {
   static bool get platformSupported =>
       !kIsWeb && (Platform.isAndroid || Platform.isMacOS || Platform.isLinux);
 
+  /// Windows initializes the plugin for sync notices ([SyncNotices]) only:
+  /// task reminders there still wait for a device check of scheduled toasts.
+  static bool get _initializes => platformSupported || Platform.isWindows;
+
   Future<void> initialize(void Function(String path) onOpen) async {
-    if (!platformSupported) return;
+    if (kIsWeb || !_initializes) return;
     tz_data.initializeTimeZones();
     try {
       final local = await FlutterTimezone.getLocalTimezone();
@@ -108,6 +113,11 @@ class TaskScheduler {
             android: AndroidInitializationSettings('@mipmap/ic_launcher'),
             macOS: DarwinInitializationSettings(),
             linux: LinuxInitializationSettings(defaultActionName: 'Open'),
+            windows: WindowsInitializationSettings(
+              appName: 'Anthorum',
+              appUserModelId: 'Anthorum.Anthorum.Desktop',
+              guid: '8bdd8938-8cb6-4283-8939-ceb19c8220a3',
+            ),
           ),
           onDidReceiveNotificationResponse: (response) {
             final path = response.payload;
@@ -115,6 +125,9 @@ class TaskScheduler {
           },
         )) ??
         false;
+    if (_ready) SyncNotices.instance.plugin = plugin;
+    // Reminders stay off on Windows (see [_initializes]).
+    if (Platform.isWindows) _ready = false;
   }
 
   Future<void> requestPermission() async {

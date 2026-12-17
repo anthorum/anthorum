@@ -1,0 +1,138 @@
+{
+ "name": "Sync device page · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/settings/sync_detail_pages.dart",
+ "slot": 110,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Mama's phone",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "name": "Status",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "Online · on this network",
+       "style": "bodyLarge",
+       "color": "primary",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Vaults",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "name": "Vault",
+     "lead": "share_outlined",
+     "title": "Journal",
+     "sub": "Gets 1 share from this vault"
+    },
+    {
+     "t": "tile",
+     "name": "Vault",
+     "lead": "sync_outlined",
+     "title": "Family tree",
+     "sub": "Synced 3 h ago · on this network"
+    },
+    {
+     "t": "tile",
+     "name": "Missing",
+     "lead": "cloud_off_outlined",
+     "title": "Not on Mama's phone",
+     "sub": "Thesis"
+    },
+    {
+     "t": "tile",
+     "name": "Give",
+     "lead": "folder_shared_outlined",
+     "title": "Give a vault",
+     "sub": "It asks to accept, then syncs"
+    },
+    {
+     "t": "section",
+     "v": "Device"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "edit_outlined",
+     "title": "Rename",
+     "sub": "Only on this device"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "sync_problem_outlined",
+     "title": "Pause syncing",
+     "sub": "Stops syncing in every vault until you resume"
+    },
+    {
+     "t": "tile",
+     "name": "Action",
+     "lead": "delete_outline",
+     "title": "Remove device",
+     "sub": "Unpairs it from every vault"
+    },
+    {
+     "t": "section",
+     "v": "Tags"
+    },
+    {
+     "t": "col",
+     "name": "Tags",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "gap": 0,
+     "c": [
+      {
+       "t": "row",
+       "name": "Chips",
+       "gap": "s8",
+       "c": [
+        {
+         "t": "chip",
+         "v": "family",
+         "sel": true
+        },
+        {
+         "t": "chip",
+         "v": "lab"
+        }
+       ]
+      },
+      {
+       "t": "input",
+       "label": "New tag"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

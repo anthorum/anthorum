@@ -1,5 +1,5 @@
 {
- "name": "Devices page \u00b7 Light",
+ "name": "Add device · Light",
  "page": "Main pages",
  "mode": "light",
  "source": "lib/widgets/settings/devices_page.dart",
@@ -7,7 +7,7 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Devices",
+   "v": "Add device",
    "leading": "arrow_back"
   }
  ],
@@ -20,7 +20,7 @@
    "c": [
     {
      "t": "text",
-     "v": "Sync this vault directly with your other devices, without a server. Both devices must have Anthorum open.",
+     "v": "Pair a device to sync Journal with it directly, without a server. Both devices need Anthorum running. Paired devices are listed in Settings > Devices.",
      "style": "bodyMedium",
      "w": "fill"
     },
@@ -31,23 +31,6 @@
      "color": "onSurfaceVariant"
     }
    ]
-  },
-  {
-   "t": "tile",
-   "name": "Paired device",
-   "lead": "devices_outlined",
-   "title": "Pixel 8",
-   "sub": "Synced 2 min ago"
-  },
-  {
-   "t": "tile",
-   "name": "Paired device",
-   "lead": "devices_outlined",
-   "title": "MacBook Air",
-   "sub": "Synced 1 h ago \u00b7 via relay\nConflicts with this device are listed on MacBook Air"
-  },
-  {
-   "t": "divider"
   },
   {
    "t": "col",

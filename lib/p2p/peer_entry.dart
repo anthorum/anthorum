@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// A device paired with one vault for P2P sync, stored on its `VaultEntry` in
 /// `vaults.json`. The shared DAV password lives in the OS keystore, never here
 /// (as with the Nextcloud password).
@@ -18,7 +20,8 @@ class PeerEntry {
   final DateTime pairedAt;
   final DateTime? lastSyncAt;
 
-  /// 'direct' or 'relay' at the last successful sync.
+  /// 'lan' (same network), 'direct' (over the internet) or 'relay' at the
+  /// last successful sync.
   final String? lastRoute;
 
   /// For a live-share recipient (kept under `shareRecipients`, never under
@@ -65,6 +68,50 @@ class PeerEntry {
       shares: json['shares'] is List
           ? (json['shares'] as List).whereType<String>().toList()
           : const [],
+    );
+  }
+}
+
+/// A vault a paired device offered this one (SO.2), waiting for Accept or
+/// Decline in Settings > Devices. Its pair secret is in the OS keystore
+/// under [secretKey], never in `vaults.json`.
+class PendingVaultOffer {
+  const PendingVaultOffer({
+    required this.from,
+    required this.fromName,
+    required this.vaultName,
+    required this.offeredAt,
+  });
+
+  /// The offering device's node id.
+  final String from;
+  final String fromName;
+  final String vaultName;
+  final DateTime offeredAt;
+
+  String get id => '$from/$vaultName';
+  String get secretKey =>
+      'p2p-offer-$from-${base64Url.encode(utf8.encode(vaultName))}';
+
+  Map<String, Object?> toJson() => {
+    'from': from,
+    'fromName': fromName,
+    'vault': vaultName,
+    'at': offeredAt.toUtc().toIso8601String(),
+  };
+
+  static PendingVaultOffer? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final from = json['from'];
+    final vault = json['vault'];
+    if (from is! String || vault is! String) return null;
+    return PendingVaultOffer(
+      from: from,
+      fromName: json['fromName'] as String? ?? 'Device',
+      vaultName: vault,
+      offeredAt:
+          DateTime.tryParse(json['at'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
     );
   }
 }

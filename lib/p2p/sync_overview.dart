@@ -31,7 +31,8 @@ class DeviceLink {
   final String vaultName;
   final DeviceLinkKind kind;
 
-  /// The vault open on this device: the only one whose P2P node runs.
+  /// The vault open on this device (pending changes and errors are known
+  /// only for it).
   final bool active;
   final DateTime? lastSyncAt;
   final String? route;
@@ -55,6 +56,7 @@ class OverviewDevice {
     required this.tags,
     required this.links,
     required this.missing,
+    this.paused = false,
   });
 
   final String nodeId;
@@ -64,6 +66,9 @@ class OverviewDevice {
 
   /// Vaults on this device that the other one does not get.
   final List<String> missing;
+
+  /// Sync with this device is paused (in every vault).
+  final bool paused;
 
   DateTime? get lastSeen {
     DateTime? latest;
@@ -90,6 +95,8 @@ class OverviewVault {
     required this.shareDevices,
     this.sharedFrom,
     this.cloud = false,
+    this.paused = false,
+    this.deviceIds = const [],
   });
 
   final String id;
@@ -102,6 +109,12 @@ class OverviewVault {
   /// Also syncs through Nextcloud/WebDAV.
   final bool cloud;
 
+  /// P2P sync of this vault is paused.
+  final bool paused;
+
+  /// Node ids of every device linked to this vault (sync, share or source).
+  final List<String> deviceIds;
+
   bool get onlyHere =>
       syncDevices.isEmpty &&
       shareDevices.isEmpty &&
@@ -112,10 +125,44 @@ class OverviewVault {
 /// The Syncthing-style picture: every vault with the devices it reaches, and
 /// every device with the vaults it gets and does not get.
 class SyncOverview {
-  const SyncOverview({required this.vaults, required this.devices});
+  const SyncOverview({
+    required this.vaults,
+    required this.devices,
+    this.offers = const [],
+  });
 
   final List<OverviewVault> vaults;
   final List<OverviewDevice> devices;
+
+  /// Vaults other devices offered this one, waiting for an answer.
+  final List<PendingVaultOffer> offers;
+
+  /// The devices tagged [tag] that do not sync [vaultId] yet.
+  List<OverviewDevice> lacking(String tag, String vaultId) => [
+    for (final device in devices)
+      if (device.tags.contains(tag) &&
+          !device.links.any(
+            (link) =>
+                link.vaultId == vaultId && link.kind == DeviceLinkKind.sync,
+          ))
+        device,
+  ];
+
+  /// The latest sync of [vaultId] with any device.
+  DateTime? lastSyncOf(String vaultId) {
+    DateTime? latest;
+    for (final device in devices) {
+      for (final link in device.links) {
+        final at = link.lastSyncAt;
+        if (link.vaultId == vaultId &&
+            at != null &&
+            (latest == null || at.isAfter(latest))) {
+          latest = at;
+        }
+      }
+    }
+    return latest;
+  }
 
   /// Every tag in use, sorted, for the filter row.
   List<String> get tags =>
@@ -129,6 +176,9 @@ class SyncOverview {
     Map<String, List<String>> tags = const {},
     Map<String, int> pending = const {},
     Map<String, String> errors = const {},
+    List<PendingVaultOffer> offers = const [],
+    List<String> pausedDevices = const [],
+    List<String> pausedVaults = const [],
   }) {
     final names = <String, String>{};
     final links = <String, List<DeviceLink>>{};
@@ -171,6 +221,12 @@ class SyncOverview {
           shareDevices: [for (final peer in vault.shareRecipients) peer.name],
           sharedFrom: source?.name,
           cloud: vault.cloud != null,
+          paused: pausedVaults.contains(vault.id),
+          deviceIds: {
+            for (final peer in vault.peers) peer.nodeId,
+            for (final peer in vault.shareRecipients) peer.nodeId,
+            ?source?.nodeId,
+          }.toList(),
         ),
       );
     }
@@ -186,9 +242,10 @@ class SyncOverview {
               if (!deviceLinks.any((link) => link.vaultId == vault.id))
                 vault.name,
           ],
+          paused: pausedDevices.contains(id),
         ),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return SyncOverview(vaults: vaults, devices: devices);
+    return SyncOverview(vaults: vaults, devices: devices, offers: offers);
   }
 }
 

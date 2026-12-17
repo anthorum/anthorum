@@ -120,7 +120,8 @@ fn bytes_round_trip_through_the_tunnel() {
             one.len()
         );
         assert_eq!(two, b"hello");
-        assert_eq!(a.node.peer_route(&id).await, "direct");
+        // Loopback in tests: a path on this network, which works offline.
+        assert_eq!(a.node.peer_route(&id).await, "lan");
 
         a.node.close_peer_port(&id);
         tokio::time::sleep(Duration::from_millis(50)).await;
@@ -212,4 +213,16 @@ fn pairing_code_round_trips() {
     assert_eq!((back, secret), (addr, [7; 16]));
     assert!(decode_code("TYLOG1AAAA").is_err());
     assert!(decode_code("hello").is_err());
+}
+
+#[test]
+fn lan_addresses_count_as_this_network() {
+    let ip = |s: &str| TransportAddr::Ip(s.parse().unwrap());
+    assert!(is_local(&ip("192.168.1.42:7000")));
+    assert!(is_local(&ip("10.0.0.5:1")));
+    assert!(is_local(&ip("169.254.3.4:1")));
+    assert!(is_local(&ip("[fe80::1]:1")));
+    assert!(is_local(&ip("[fd12::1]:1")));
+    assert!(!is_local(&ip("85.240.1.2:7000")));
+    assert!(!is_local(&ip("[2001:db8::1]:1")));
 }

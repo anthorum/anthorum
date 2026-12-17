@@ -172,9 +172,16 @@ extension _VaultLifecycle on _HomeScreenState {
     await workspace.openVault(entry, trigger: trigger);
     // A shared space on live updates asks the owner's device once on open;
     // the download happens only when a newer version is there.
+    // Closed vaults first, so the open one's service takes over its own
+    // vault from the background one.
     unawaited(
-      entry.shareSource != null ? _checkLiveShare(quiet: true) : _startP2p(),
+      _syncClosedP2p().then(
+        (_) => entry.shareSource != null
+            ? _checkLiveShare(quiet: true)
+            : _startP2p(),
+      ),
     );
+    unawaited(_askKeepSyncingOnce());
     if (mounted) {
       _rebuild(() {
         selectedTag = null;

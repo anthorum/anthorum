@@ -201,10 +201,19 @@
       "db_typst_rich_cell"
     ],
     "SyncOverviewPage": [
-      "sync_overview_page"
+      "sync_overview_page",
+      "sync_overview_tag",
+      "sync_overview_vaults",
+      "sync_overview_wide"
     ],
-    "SyncDeviceSheet": [
-      "sync_device_sheet"
+    "GiveVaultSheet": [
+      "sync_give_vault_sheet"
+    ],
+    "VaultOfferSheet": [
+      "sync_vault_offer_sheet"
+    ],
+    "KeepSyncingDialog": [
+      "keep_syncing_dialog"
     ],
     "AnthorumPasswordDialog": [
       "anthorum_password_set",
@@ -215,6 +224,15 @@
     ],
     "SyncDashboardScreen": [
       "sync_dashboard_page"
+    ],
+    "SyncDevicePage": [
+      "sync_device_page"
+    ],
+    "SyncVaultPage": [
+      "sync_vault_page"
+    ],
+    "RenameDeviceDialog": [
+      "sync_rename_dialog"
     ]
   },
   "parts": {

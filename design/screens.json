@@ -1124,10 +1124,6 @@
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
-    "sync_device_sheet": {
-      "status": "covered",
-      "test": "test/design/sync_overview_frames_test.dart"
-    },
     "graph_scope": {
       "status": "covered",
       "test": "test/design/atlas_depth_frames_test.dart",
@@ -1233,10 +1229,46 @@
     "pair_confirm_sheet": {
       "status": "covered",
       "test": "test/design/pair_confirm_frames_test.dart"
+    },
+    "sync_overview_tag": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_give_vault_sheet": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_vault_offer_sheet": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_overview_vaults": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_overview_wide": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_device_page": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_vault_page": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_rename_dialog": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "keep_syncing_dialog": {
+      "status": "covered",
+      "test": "test/sync_notices_test.dart"
     }
   },
   "baseline": {
-    "covered": 129,
+    "covered": 137,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1278,7 +1310,7 @@
       "w64_whiteboard_desktop": "e468fe29f2c3f68e91f3beaca579dea422d04277eb6bb7812ac431b0daa35235",
       "w64_whiteboard": "6d5c2322b57f2c1a9703f9a3a27f8f0533a9eb909960db29f9fc85fc8f9a32a1",
       "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
-      "sync_devices_page": "428fffb11525b1c92017274d9c78b76f36381f4a1c762ae7918584f3f402fbe5",
+      "sync_devices_page": "1b7c599fdbdbcaafe17507e71d6b1e112882a4aa57d6c4b8c5473c40a10c4c5c",
       "sync_conflict_resolve": "ab575cf4f38028631df2a2e5327ec714247fdeff7ae94bb4c174441d3dd37783",
       "sync_conflict_resolve_peer": "1fdd1422fdc3327c90bf4acfbd1b704014a487ac7ebaea9cd5d17f0a6a6c4ff4",
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
@@ -1342,8 +1374,7 @@
       "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
       "group_sheet": "e4b49b7bda887be0ca5ee1758a8fdc35788554aff9a0023eb8c90da915725e6b",
       "ai_setup_share_sheet": "10088aed726d4d9a62c239bb25496fcac3038cc92fbc986983a08c8a6d717dec",
-      "sync_overview_page": "1bd63a24d8c71533991a313acc1b2f7f93bfb4dce0d0f82f96ba60005e8b9e31",
-      "sync_device_sheet": "d410b550a87bf318f856ad24a8e905cfffb27fb96f9fbdac8d086da1ee2c9fbd",
+      "sync_overview_page": "6731c65e92f08e3617e8b7861cf8c057a9d1050621e5993c447b8b75d5ca7290",
       "graph_scope": "8e2671b8bbd6fd90e7588bf312685ebd1a6a3d7051cecc36a51f5f98dec442d3",
       "library_search_elsewhere": "a7034b6aba586396e7b4535e3d5d69391c5a1671a98a38aa10a3fcf894111ae2",
       "settings_folder_lock": "e4adf0142002cac3cad2b5cd56f25ad8254619bc7d4a4292411bd726ef5347c2",
@@ -1368,7 +1399,16 @@
       "news_peek_removed": "e67504f158b86018910962f736982511e384c185eb0139775d70ce59a6cc8318",
       "channel_peek_removed": "74c6bcffc4f7426e772f0353194377afe1d5f9f6f9473b6972ae7a7681bd52ef",
       "share_remove_dialog": "6d63d086c2bea46e04613d07aa2ad51ae59ffe7d33503c68110e1153158351f5",
-      "pair_confirm_sheet": "8f9724cdeaffdd9a67510432f06c349b91ae64052b14a058fbe6f4444f9b3f8c"
+      "pair_confirm_sheet": "8f9724cdeaffdd9a67510432f06c349b91ae64052b14a058fbe6f4444f9b3f8c",
+      "sync_overview_tag": "7dde8ee157aa949aaa459d6e71708f0db74eebe660333d3bddbf82d08e0c6380",
+      "sync_give_vault_sheet": "36f28a5930a710fc265edab197157ef9d0309031473793a5c2ff2878a7a40293",
+      "sync_vault_offer_sheet": "b32f72ba149628f9ecbfe2b888ff8ba8df28167ba9b43b7dd200f34f8dbdeca7",
+      "sync_overview_vaults": "968e495bf81bfe44b93f8b17e7c4921d70cb58bb4342c1e30490a820126ea48d",
+      "sync_overview_wide": "ba439e7bb388bba6586bc61e6d68935a67ac079c63eaccbb68056881970b922d",
+      "sync_device_page": "f3f30c2fe0232ed0758e6390545c3c9f2b8621de368b1cbcd469caeb7b61e3ce",
+      "sync_vault_page": "69d2703b0e0deadd96f3e2c3ed8e04ba16bfcb102f2296638b28db82ca5ab9ea",
+      "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e",
+      "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72"
     }
   }
 }
