@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - Computers: the command-line tool (`anthorum`: MCP server, `anthorum show`, maintenance) now comes with the app. On every start the app keeps a copy at its own version in Anthorum › System › bin, so a copy of the Anthorum folder carries it, and makes `anthorum` a terminal command: on macOS and Linux a link in `~/.local/bin` (a file you put there yourself is left alone), on Windows your user Path (open a new terminal). No separate download needed.
+- Computers: notes show page 1 as their file icon in Finder, Explorer and Linux file managers (Thunar, Nautilus, Nemo), and Explorer's preview pane (Alt+P) shows the note. Mac Quick Look previews now find the vault again, so notes that include other notes preview correctly.
 
 ### Fixed
 

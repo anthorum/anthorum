@@ -191,3 +191,39 @@ bool _writeIfChanged(String path, String content) {
   file.writeAsStringSync(content);
   return true;
 }
+
+/// Windows Explorer thumbnails and preview pane for `.typ` notes: copies
+/// `anthorum_shell.dll` from [bin] to `<shell>\<version>\` (Explorer keeps
+/// a loaded DLL locked, so `bin` must never hold the registered one) and
+/// registers it for this user with `regsvr32 /s` (HKCU only, no admin).
+/// Older version folders are removed once Explorer lets go of them.
+/// Returns whether it registered a new copy.
+bool installWindowsShell({required String bin, required String shell}) {
+  final dll = File('$bin\\anthorum_shell.dll');
+  final version = _version(bin);
+  if (version == null || !dll.existsSync()) return false;
+  final folder = Directory('$shell\\${_safeName(version)}');
+  final marker = File('${folder.path}\\registered');
+  var registered = false;
+  if (!marker.existsSync()) {
+    folder.createSync(recursive: true);
+    final target = '${folder.path}\\anthorum_shell.dll';
+    dll.copySync(target);
+    final result = Process.runSync('regsvr32', ['/s', target]);
+    if (result.exitCode != 0) return false;
+    marker.writeAsStringSync(version);
+    registered = true;
+  }
+  for (final old in Directory(shell).listSync().whereType<Directory>()) {
+    if (old.path == folder.path) continue;
+    try {
+      old.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Still loaded by Explorer; removed on a later start.
+    }
+  }
+  return registered;
+}
+
+String _safeName(String version) =>
+    version.replaceAll(RegExp(r'[^A-Za-z0-9._+-]'), '_');

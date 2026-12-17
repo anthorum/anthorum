@@ -154,6 +154,9 @@ jobs:
           # Anthorum's own Typst engine for `anthorum lsp` (docs/editors.md).
           cargo build --release --manifest-path packages/anthorum_engine/Cargo.toml
           cp packages/anthorum_engine/target/release/anthorum-engine.exe anthorum-cli/
+          # Explorer thumbnails and preview pane (docs/app-folders.md → File previews).
+          cargo build --release --manifest-path tool/windows_shell/Cargo.toml
+          cp tool/windows_shell/target/release/anthorum_shell.dll anthorum-cli/
           cp -R typst anthorum-cli/typst
           cp -R skills anthorum-cli/skills
           # The app carries the same CLI in cli\; it copies it to the Anthorum

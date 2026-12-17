@@ -70,6 +70,32 @@ Code: `syncBundledCli`, `putCliOnPath` in
 them off the UI thread. The release workflows copy the CLI into the bundle
 (macOS re-signs it ad hoc after the copy).
 
+## File previews
+
+A note's page 1 shows as its file icon, and as a quick preview where the
+system has one. One renderer does it on every OS: `anthorum-engine thumbnail
+<note.typ> <out.png> --size N` (`packages/anthorum_engine/src/thumbnail.rs`;
+offline, embedded and vault fonts only; the vault root is the nearest folder
+above the note with `.anthorum` or `_system`).
+
+| | Quick preview | File icons |
+|---|---|---|
+| macOS | Quick Look (space bar): `macos/TypstQuickLook`, all pages | Quick Look thumbnail: `macos/TypstThumbnail`, reads only `_system/` and the note's folder |
+| Windows | Explorer preview pane (Alt+P): page 1 | Explorer thumbnails |
+| Linux | none on Xfce (GNOME Sushi not wired) | `.thumbnailer` entry: Thunar (tumbler), Nautilus, Nemo, Caja |
+
+The Mac extensions are inside the app and compile in process
+(`libtypst_flutter.a`). On Linux the app writes
+`~/.local/share/thumbnailers/anthorum.thumbnailer` (runs the engine from
+`System/bin`) and the `text/x-typst` type for `*.typ`
+(`installLinuxThumbnailer`). On Windows `tool/windows_shell` builds
+`anthorum_shell.dll`, a per-user COM server (thumbnail provider and preview
+handler, both running the engine from `System\bin`); the app copies it to
+`System\shell\<version>\` (Explorer keeps a loaded DLL locked, so never
+`bin`) and runs `regsvr32 /s` on it, which writes only HKCU
+(`installWindowsShell`). A note that does not compile keeps the plain icon;
+the preview pane shows the error.
+
 ## Passwords and encrypted backup
 
 Settings › Devices and backup › Lock and backup (computers only,
