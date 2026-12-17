@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Android: after updating from TyLog or an Anthorum build before 0.43.0, a vault in a phone folder asked for folder access again. Start-up looked for the new `.anthorum` settings before it had moved the old `.tylog` folder, and took the missing file for lost access. It now moves the folder first. If you already saw the request, choosing the same folder again fixes it, and your notes aren't touched.
+
 ## 0.43.1+222
 
 ### Fixed

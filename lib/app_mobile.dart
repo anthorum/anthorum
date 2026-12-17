@@ -14,7 +14,8 @@ import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
 
-import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
+import 'package:anthorum_core/anthorum_core.dart'
+    show AppPaths, adoptLegacyVaultState;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         EnrichArticleTag,
