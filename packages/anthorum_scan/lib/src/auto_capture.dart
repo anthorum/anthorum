@@ -84,10 +84,20 @@ class AutoCapture {
   /// different page and must not count.
   static const differentFrames = 4;
 
+  /// Forms of one layout (loan forms: same print, other handwriting) give
+  /// nearly the same signature, so changing sheets is also seen as the
+  /// page leaving the view for [swapFrames] in a row (a hand over it, a
+  /// sheet turned) or its outline moving away from where it was taken
+  /// ([movedDrift]) for [differentFrames] in a row.
+  static const swapFrames = 5;
+  static const movedDrift = 0.08;
+
   Quad? _shown;
   Quad? _previous;
   Float32List? _signature;
   Float32List? _taken;
+  Quad? _takenOutline;
+  int _moved = 0;
   int _steady = 0;
   int _missed = 0;
   int _different = 0;
@@ -112,7 +122,10 @@ class AutoCapture {
         _previous = null;
         _shown = null;
       }
-      if (_missed >= goneFrames && _taken == null) _armed = true;
+      if (_missed >= (_taken == null ? goneFrames : swapFrames)) {
+        _armed = true;
+        _taken = null;
+      }
       return false;
     }
     _missed = 0;
@@ -124,9 +137,20 @@ class AutoCapture {
           : 0;
       if (_different >= differentFrames) _armed = true;
     }
+    final takenOutline = _takenOutline;
+    if (!_armed && takenOutline != null) {
+      _moved = outline.driftFrom(takenOutline, 1, 1) > movedDrift
+          ? _moved + 1
+          : 0;
+      if (_moved >= differentFrames) {
+        _armed = true;
+        _taken = null;
+      }
+    }
     // Checked again at the moment of taking: the frame itself must not be
     // the sheet just taken.
     final sameAsTaken =
+        _taken != null &&
         taken != null &&
         signature != null &&
         signatureMatch(taken, signature) >= samePage;
@@ -147,10 +171,12 @@ class AutoCapture {
     _taken = signature != null && signature.any((v) => v != 0)
         ? signature
         : null;
+    _takenOutline = _previous;
     _armed = false;
     _steady = 0;
     _missed = 0;
     _different = 0;
+    _moved = 0;
   }
 
   static Quad _blend(Quad a, Quad b) {
