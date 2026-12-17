@@ -64,10 +64,17 @@ ThemeData anthorumTheme(Brightness brightness) {
   const mediumShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(kRadiusMedium)),
   );
-  const largeShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(kRadiusLarge)),
+  // Material 3 shape roles: menus extra-small, chips small, cards medium,
+  // dialogs and sheets extra-large, buttons full (stadium).
+  const extraSmallShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(kRadiusExtraSmall)),
   );
-  const buttonStyle = ButtonStyle(shape: WidgetStatePropertyAll(mediumShape));
+  const extraLargeShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(kRadiusExtraLarge)),
+  );
+  const buttonStyle = ButtonStyle(
+    shape: WidgetStatePropertyAll(StadiumBorder()),
+  );
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -76,11 +83,11 @@ ThemeData anthorumTheme(Brightness brightness) {
         ? kLightHint
         : scheme.onSurfaceVariant,
     cardTheme: const CardThemeData(shape: mediumShape),
-    dialogTheme: const DialogThemeData(shape: largeShape),
+    dialogTheme: const DialogThemeData(shape: extraLargeShape),
     chipTheme: const ChipThemeData(shape: smallShape),
-    popupMenuTheme: const PopupMenuThemeData(shape: mediumShape),
+    popupMenuTheme: const PopupMenuThemeData(shape: extraSmallShape),
     menuTheme: const MenuThemeData(
-      style: MenuStyle(shape: WidgetStatePropertyAll(mediumShape)),
+      style: MenuStyle(shape: WidgetStatePropertyAll(extraSmallShape)),
     ),
     filledButtonTheme: const FilledButtonThemeData(style: buttonStyle),
     outlinedButtonTheme: const OutlinedButtonThemeData(style: buttonStyle),
@@ -89,7 +96,9 @@ ThemeData anthorumTheme(Brightness brightness) {
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     bottomSheetTheme: const BottomSheetThemeData(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(kRadiusLarge)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(kRadiusExtraLarge),
+        ),
       ),
     ),
     // The app was borderless before D6; fields that want a border set their own.
@@ -184,9 +193,9 @@ const kMonoFontFamily = 'monospace';
 const kMonoFontFallback = ['Menlo', 'Consolas', 'Courier New', 'Roboto Mono'];
 
 /// Motion tokens: 150ms, 200ms, 260ms
-const kMotionDock = Duration(milliseconds: 150);
-const kMotionStatus = Duration(milliseconds: 200);
-const kMotionGraphZoom = Duration(milliseconds: 260);
+const kMotionDock = kDurationShort3;
+const kMotionStatus = kDurationShort4;
+const kMotionGraphZoom = kDurationMedium1;
 
 /// Semantic "warning" color: Material 3 has no warning role, and the previous
 /// `Colors.amber` scored 1.56:1 on the light surface — below even the 3:1

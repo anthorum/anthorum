@@ -24,10 +24,11 @@ Decisions behind these rules: `docs/plans/2026-10-14-design-system-and-menus.md`
 | Colour | `anthorumColorScheme(brightness)`, `warningColor(scheme)`, `kOnImage`, `kImageGradientScrim`, `kImageControlScrim`, `kSearchRevealFill` | Use `ColorScheme` roles. No `Colors.*` except `transparent`, `black`, `white` for compositing. Data palettes (graph edges, highlights) stay next to their data. |
 | Type | Material `textTheme` | No `fontSize:` literals. Body text `bodyLarge`, rows `bodyMedium`, secondary `bodySmall`, pills `labelMedium`, section headers `titleSmall`, sheet titles `titleLarge`. |
 | Spacing | `kSpace4`, `kSpace8`, `kSpace12`, `kSpace16`, `kSpace24`, `kEditorInset` (18) | A padding, gap or `spacing:` equal to a token value must use the token. Other values are allowed only for optical or structural offsets (an indent that lines up with an icon, canvas margins). |
-| Radius | `kRadiusSmall` (6), `kRadiusMedium` (12), `kRadiusLarge` (20), `kRadiusListTile`, `kFieldBorder` | Chips and cells small; rows, cards, buttons, inputs, menus medium; dialogs and sheets large. |
+| Radius (Material 3) | `kRadiusExtraSmall` (4), `kRadiusSmall` (8), `kRadiusMedium` (12), `kRadiusLarge` (16), `kRadiusExtraLarge` (28), `kRadiusListTile`, `kFieldBorder` | Menus extra-small; chips and cells small; rows, cards, inputs medium; FAB-size surfaces large; dialogs and sheets extra-large; buttons full (stadium). |
+| Elevation (Material 3) | `kElevation0`…`kElevation5` (0, 1, 3, 6, 8, 12 dp) | Levels only; no other elevation values. |
 | Icon size | `kIconInline` (16), `kIconDense` (18), `kIconSmall` (20), `kIcon` (24), `kIconLarge` (48) | Inline in chips and badges; dense rows; compact controls; standard tiles; the focal icon of an empty or error state. |
 | Target | `kMinTapTarget` (48) | Anything tappable hits at least 48dp, even if it draws smaller. |
-| Motion | `kMotionDock` (150ms), `kMotionStatus` (200ms), `kMotionGraphZoom` (260ms) | Animation only. Debounce, autosave and network timeouts are behaviour and are named where they are used. |
+| Motion (Material 3) | `kDurationShort1`…`kDurationLong4` (50–600 ms), `kEasingStandard`, `kEasingEmphasizedDecelerate` etc.; roles `kMotionDock` (short3, 150ms), `kMotionStatus` (short4, 200ms), `kMotionGraphZoom` (medium1, 250ms) | Animation only. Debounce, autosave and network timeouts are behaviour and are named where they are used. |
 
 Naming: every token starts with `k`. Scales picked by value are named by value
 (`kSpace16`); scales picked by role are named by role (`kRadiusSmall`).
@@ -195,7 +196,7 @@ unless an enclosing `Tooltip` already labels it.
 
 ### Menus
 Overflow and pick-one menus are `PopupMenuButton` (`AppIcons.overflow` for
-overflow). The theme gives menus and `MenuAnchor` the medium radius.
+overflow). The theme gives menus and `MenuAnchor` the extra-small radius (Material 3).
 
 ### Chips
 | Chip | Use |
