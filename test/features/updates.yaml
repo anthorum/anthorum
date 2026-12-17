@@ -1,0 +1,78 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: updates
+title: "Updates"
+thing: "a new version of the app"
+why: "get fixes and features without waiting for a store to push them down"
+flows:
+  - id: UP-VIEW-VERSION
+    verb: view
+    why: "before anything else, a person wants to know which build they are on"
+    expect: "App version"
+    on: [settings_about]
+  - id: UP-VIEW-BUILD
+    verb: view
+    why: "the label alone is not enough; the number tells them if they are behind"
+    expect: "0.38.6+212"
+    on: [settings_about]
+  - id: UP-AVAILABLE
+    verb: view
+    why: "a dialog that says only \"update\" does not tell you what is coming"
+    expect: "Update available · 0.39.0"
+    on: [update_available_dialog]
+  - id: UP-CHECK
+    verb: act
+    why: "a person checks now instead of waiting for the daily scan"
+    expect: "Check for updates"
+    on: [settings_about]
+  - id: UP-INSTALL
+    verb: add
+    why: "taking the new version onto the phone is the whole point of the feature"
+    expect: "Install"
+    on: [update_available_dialog]
+  - id: UP-DOWNLOAD-GH
+    verb: act
+    why: "some people want the file themselves rather than trusting an in-app install"
+    expect: "Download the latest release from GitHub"
+    on: [settings_about]
+  - id: UP-EDIT-AUTO
+    verb: edit
+    why: "a person decides whether updates happen on their own or only when they choose"
+    expect: "Update automatically"
+    on: [settings_about]
+  - id: UP-EDIT-FREQUENCY
+    verb: edit
+    why: "how often the app looks is a choice, not a fixed rule"
+    expect: "Look for a new version once a day"
+    on: [settings_about]
+  - id: UP-LATER
+    verb: undo
+    why: "putting off an update must be possible and must not feel like a loss; it can still be installed next time"
+    expect: "Later"
+    on: [update_available_dialog]
+  - id: UP-CANCEL-DOWNLOAD
+    verb: remove
+    why: "a download under way has to be stoppable before it finishes"
+    expect: "Cancel"
+    on: [update_available_dialog]
+  - id: UP-EMPTY
+    verb: empty
+    why: "silence looks like a broken check; the screen should say there is nothing new"
+    expect: "You are up to date"
+    on: [settings_about]
+  - id: UP-ERROR-CHECK
+    verb: error
+    why: "a failed check must be visible, or a person thinks the feature is dead"
+    expect: "Could not reach GitHub"
+    on: [settings_about]
+  - id: UP-ERROR-INSTALL
+    verb: error
+    why: "an install that dies silently leaves the old version with no explanation"
+    expect: "Install failed"
+    on: [update_available_dialog]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  UP-CANCEL-DOWNLOAD: missing
+  UP-EMPTY: missing
+  UP-ERROR-CHECK: missing
+  UP-ERROR-INSTALL: missing
