@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Computers: the first start after updating asked "What is this vault for?" about your existing vault, and closing the question switched every extension off (Journal only), on all your synced devices too. Only a vault with no notes and no saved extension choices asks now. If you already closed it, turn your extensions back on in Settings › Extensions, or choose Everything.
+
 ## 0.43.2+223
 
 0.43.1 was not published; its fix is in this release.

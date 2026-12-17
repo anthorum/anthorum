@@ -283,6 +283,9 @@ extension _VaultLifecycle on _HomeScreenState {
   Future<void> _askVaultPurpose() async {
     final vault = workspace.vault;
     if (!mounted || vault == null) return;
+    // only a vault that was never used: an existing one keeps its extensions
+    if (!await vaultIsFresh(vault.storage)) return;
+    if (!mounted) return;
     final purpose = await askVaultPurpose(context) ?? 'journal';
     if (!identical(workspace.vault, vault)) return;
     try {

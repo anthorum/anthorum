@@ -204,7 +204,8 @@ import 'widgets/anthorum_home_sheet.dart';
 import 'widgets/anthorum_password_dialog.dart';
 import 'folder_secrets.dart';
 import 'anthorum_home.dart';
-import 'package:anthorum_core/anthorum_core.dart' show applyVaultPurpose;
+import 'package:anthorum_core/anthorum_core.dart'
+    show applyVaultPurpose, vaultIsFresh;
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';
