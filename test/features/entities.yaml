@@ -115,7 +115,7 @@ flows:
   - id: ENT-REMOVE-LINK
     verb: remove
     why: "an entity must not stay linked to something that stopped being true"
-    expect: "Remove link"
+    expect: "Remove from Part of"
     on: [main_entity_page, main_entity_page_reverse]
   - id: ENT-REMOVE-ENTITY
     verb: remove
@@ -150,16 +150,16 @@ flows:
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   ENT-ADD-NEW: missing
-  ENT-ADD-LINK: missing
-  ENT-EDIT: missing
+  ENT-ADD-LINK: unframed
+  ENT-EDIT: unframed
   ENT-EDIT-LINK: missing
-  ENT-ACT-TIMELINE: missing
+  ENT-ACT-TIMELINE: unframed
   ENT-ACT-SHOW-DETAILS: missing
-  ENT-ACT-SEARCH: missing
-  ENT-ACT-MENU: missing
-  ENT-REMOVE-LINK: missing
+  ENT-ACT-SEARCH: unframed
+  ENT-ACT-MENU: unframed
+  ENT-REMOVE-LINK: unframed
   ENT-REMOVE-ENTITY: missing
-  ENT-UNDO-REMOVE-LINK: missing
+  ENT-UNDO-REMOVE-LINK: unframed
   ENT-UNDO-DELETE: missing
   ENT-EMPTY-LINKS: missing
   ENT-EMPTY-DETAILS: missing

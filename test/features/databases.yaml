@@ -168,12 +168,12 @@ flows:
   - id: DB-EMPTY
     verb: empty
     why: "an empty database must say so instead of showing a blank screen"
-    expect: "No rows yet"
+    expect: "No records"
     on: [db_board]
   - id: DB-ERROR-SAVE
     verb: error
     why: "saving a field or a bulk change can fail and the screen must say so"
-    expect: "Save failed"
+    expect: "Could not save the field."
     on: [db_add_field, db_bulk_bar]
   - id: DB-ERROR-LOAD
     verb: error
@@ -182,15 +182,15 @@ flows:
     on: [main_library_databases]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  DB-SEARCH: missing
+  DB-SEARCH: unframed
   DB-VIEW-APPLY: missing
   DB-EDIT-ROW: missing
-  DB-EDIT-FIELD: missing
+  DB-EDIT-FIELD: unframed
   DB-BULK-CLEAR: missing
-  DB-REMOVE-ROW: missing
-  DB-REMOVE-FIELD: missing
-  DB-REMOVE-DB: missing
-  DB-UNDO-REMOVE: missing
-  DB-EMPTY: missing
-  DB-ERROR-SAVE: missing
-  DB-ERROR-LOAD: missing
+  DB-REMOVE-ROW: unframed
+  DB-REMOVE-FIELD: unframed
+  DB-REMOVE-DB: unframed
+  DB-UNDO-REMOVE: unframed
+  DB-EMPTY: unframed
+  DB-ERROR-SAVE: unframed
+  DB-ERROR-LOAD: unframed

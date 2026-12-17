@@ -73,7 +73,7 @@ flows:
   - id: CAL-EMPTY
     verb: empty
     why: "a fresh install must say what is missing and what to do about it"
-    expect: "No calendars yet"
+    expect: "No calendars configured"
     on: [settings_calendars]
   - id: CAL-ERROR
     verb: error
@@ -84,6 +84,6 @@ flows:
 known_gaps:
   CAL-OPEN: missing
   CAL-REFRESH: missing
-  CAL-REMOVE: missing
+  CAL-REMOVE: unframed
   CAL-REMOVE-ASK: missing
-  CAL-EMPTY: missing
+  CAL-EMPTY: unframed
