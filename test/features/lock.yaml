@@ -57,8 +57,8 @@ flows:
   - id: LOCK-UNDO
     verb: undo
     why: "turning it off stops protecting saved passwords; it asks first or offers Undo"
-    expect: "Undo"
-    on: [settings_folder_lock]
+    expect: Saved passwords then stay on this computer only
+    on: [anthorum_password_remove]
   - id: LOCK-EMPTY
     verb: empty
     expect: "No Anthorum password yet"
@@ -75,7 +75,6 @@ flows:
 known_gaps:
   LOCK-CHANGE: unframed
   LOCK-TURN-OFF: unframed
-  LOCK-UNDO: missing
   LOCK-EMPTY: missing
   LOCK-WRONG-PASS: unframed
   LOCK-MISMATCH: unframed

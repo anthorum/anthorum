@@ -4,6 +4,7 @@ import '../constants.dart';
 import '../../calendar_feeds.dart' show isValidFeedUrl;
 import '../date_format.dart' show shortStamp;
 import '../settings_sheet.dart';
+import '../snack.dart';
 import 'settings_page.dart';
 import 'device_only_switch.dart';
 import '../../workspace_controller.dart';
@@ -48,7 +49,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
           trailing: IconButton(
             tooltip: 'Remove calendar',
             icon: const Icon(AppIcons.delete),
-            onPressed: () => setState(() => feeds.removeAt(index)),
+            onPressed: () => _remove(index),
           ),
           onTap: () => _edit(index),
         ),
@@ -93,6 +94,17 @@ class _CalendarsPageState extends State<CalendarsPage> {
     );
     if (!mounted) return;
     if (feed != null) setState(() => feeds.add(feed));
+  }
+
+  /// Removes at once and offers Undo: nothing is saved until Done.
+  void _remove(int index) {
+    final feed = feeds[index];
+    setState(() => feeds.removeAt(index));
+    showUndoSnack(context, 'Removed ${feed['name'] ?? 'calendar'}', () {
+      if (mounted) {
+        setState(() => feeds.insert(index.clamp(0, feeds.length), feed));
+      }
+    });
   }
 
   Future<void> _edit(int index) async {

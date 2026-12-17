@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../p2p/sync_overview.dart';
 import '../app_icons.dart';
 import '../constants.dart';
+import '../remove_asks.dart';
 import '../ds/app_section.dart';
 import '../ds/app_sheet.dart';
 import '../ds/app_tile.dart';
@@ -330,7 +331,11 @@ class _SyncDeviceSheetState extends State<SyncDeviceSheet> {
     );
   }
 
-  Future<void> _remove() async {
+  Future<void> _remove(List<String> synced) async {
+    if (!await confirmRemoveDevice(context, widget.device.name, synced) ||
+        !mounted) {
+      return;
+    }
     setState(() => _syncing = true);
     await widget.onRemove!();
     if (!mounted) return;
@@ -396,7 +401,7 @@ class _SyncDeviceSheetState extends State<SyncDeviceSheet> {
             title: 'Remove device',
             subtitle: 'Stops syncing ${synced.join(', ')} with it',
             enabled: !_syncing,
-            onTap: () => unawaited(_remove()),
+            onTap: () => unawaited(_remove(synced)),
           ),
         AppSection(
           title: 'Tags',

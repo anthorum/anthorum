@@ -1,0 +1,56 @@
+{
+ "name": "Delete vault \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/remove_asks.dart",
+ "slot": 100,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Delete vault and files?",
+      "action": "Delete permanently",
+      "destructive": true,
+      "c": [
+       {
+        "t": "text",
+        "v": "This permanently deletes all notes, pages, assets, metadata, and sync state in Thesis. There is no recovery.",
+        "style": "bodyMedium",
+        "w": "fill"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

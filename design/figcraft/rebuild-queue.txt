@@ -1,8 +1,24 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+anthorum_password_remove_dark.json	missing
+anthorum_password_remove_light.json	missing
+extension_detail_off_dark.json	missing
+extension_detail_off_light.json	missing
 first_run_purpose_dark.json	stale
 first_run_purpose_light.json	stale
+page_delete_dialog_dark.json	missing
+page_delete_dialog_light.json	missing
+server_delete_dialog_dark.json	missing
+server_delete_dialog_light.json	missing
+settings_calendars_removed_dark.json	missing
+settings_calendars_removed_light.json	missing
+sync_device_remove_dialog_dark.json	missing
+sync_device_remove_dialog_light.json	missing
 sync_device_sheet_dark.json	stale
 sync_device_sheet_light.json	stale
 sync_devices_page_dark.json	stale
 sync_devices_page_light.json	stale
+vault_delete_dialog_dark.json	missing
+vault_delete_dialog_light.json	missing
+w64_whiteboard_removed_dark.json	missing
+w64_whiteboard_removed_light.json	missing

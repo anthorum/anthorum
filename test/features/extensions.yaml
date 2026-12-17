@@ -78,7 +78,7 @@ flows:
     verb: undo
     why: "removing takes capability away; it asks first or offers Undo"
     expect: "Undo"
-    on: [extension_detail, extension_settings]
+    on: [extension_detail_off]
   - id: EXT-EMPTY
     verb: empty
     expect: "No extensions installed yet"
@@ -92,6 +92,5 @@ flows:
 known_gaps:
   EXT-ADD: unframed
   EXT-REMOVE: unframed
-  EXT-REMOVE-ASK: missing
   EXT-EMPTY: missing
   EXT-ERROR: missing

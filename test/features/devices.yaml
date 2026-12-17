@@ -47,8 +47,8 @@ flows:
   - id: DEV-REMOVE-ASK
     verb: undo
     why: removing stops sync; it asks first or offers Undo
-    expect: Undo
-    on: [sync_device_sheet]
+    expect: "Remove Mama's phone?"
+    on: [sync_device_remove_dialog]
   - id: DEV-EMPTY
     verb: empty
     expect: No paired devices yet
@@ -62,7 +62,6 @@ flows:
 # Fixing one fails the test until its line is removed here.
 known_gaps:
   DEV-RENAME: missing
-  DEV-REMOVE-ASK: missing
   DEV-SYNC-NOW: unframed
   DEV-EMPTY: unframed
   DEV-ERROR: unframed

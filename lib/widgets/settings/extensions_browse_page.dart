@@ -236,7 +236,18 @@ class _ExtensionDetailPageState extends State<ExtensionDetailPage> {
   Future<void> _remove() => _run(() async {
     final entry = widget.entry;
     if (entry.isBuiltin) {
-      await widget.workspace!.setExtensionEnabled(entry.id, false);
+      // Switching a built-in off keeps its files: offer Undo, don't ask.
+      final workspace = widget.workspace!;
+      await workspace.setExtensionEnabled(entry.id, false);
+      if (mounted) {
+        showUndoSnack(
+          context,
+          'Switched off ${entry.name}',
+          () => unawaited(
+            _run(() => workspace.setExtensionEnabled(entry.id, true)),
+          ),
+        );
+      }
       return;
     }
     final confirmed = await showConfirmDialog(
