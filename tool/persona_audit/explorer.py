@@ -13,6 +13,9 @@ app is a test copy of Anthorum beside the real one, with its own app folder and 
   uv run --no-project --with pywinauto --with pillow python tool/persona_audit/explorer.py \
       desktop <out-dir> --exe <Anthorum.exe> --home <test app folder> --vault <test vault> [--minutes 30]
 
+Every relaunch is a reset point: the app starts on the seed vault again (desktop: --vault; phone:
+--phone-vault /sdcard/.../TyLogPersonaVault), so routes found earlier still lead to the same screens.
+
 Long-press is a right-click there, Back is Escape, and a crash is the test copy's process ending.
 
 Only the .profiletest app is touched (crawl.py's guard): when a tap leaves the app the explorer
@@ -169,12 +172,43 @@ def launch():
         crawl.launch()
 
 
+SEED = Path(__file__).resolve().parents[2] / "test/personas/seed"
+EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
+PHONE_VAULT = opt("--phone-vault", None)  # night.py --vault: the phone's test vault folder
+
+
+def reset_vault():
+    """Reset point: the made-up seed vault again, every extension on, while the app is stopped.
+    Without it the text the explorer typed changed Today, so the saved routes stopped matching
+    and it relaunched over and over (P30 2026-12-17: 13 of 30 min, relaunches 53%)."""
+    import json as _json, shutil as _shutil, tempfile as _tempfile
+    choices = _json.dumps({"enabled": {e: True for e in EXTENSIONS}, "inferred": 1})
+    if DESK:
+        vault = Path(opt("--vault", ""))
+        if vault.is_dir():
+            _shutil.rmtree(vault, ignore_errors=True)
+            _shutil.copytree(SEED, vault)
+            (vault / "_system/settings").mkdir(parents=True, exist_ok=True)
+            (vault / "_system/settings/extensions.json").write_text(choices, encoding="utf-8")
+        return
+    if not PHONE_VAULT or not PHONE_VAULT.endswith("/TyLogPersonaVault"):
+        return  # never empty a folder that is not the test vault
+    crawl.adb("shell", f"find {PHONE_VAULT} -mindepth 1 -delete")
+    crawl.adb("push", str(SEED) + "/.", PHONE_VAULT + "/")
+    with _tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "extensions.json"
+        f.write_text(choices)
+        crawl.adb("shell", "mkdir", "-p", f"{PHONE_VAULT}/_system/settings")
+        crawl.adb("push", str(f), f"{PHONE_VAULT}/_system/settings/extensions.json")
+
+
 def relaunch():
     if DESK:
         desktop.stop()
     else:
         crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(1)
+    reset_vault()
     launch()
     unreadable = 0
     for _ in range(30):  # until the app is in front and the vault is open ("Opening vault..." gone)
