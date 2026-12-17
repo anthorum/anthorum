@@ -101,8 +101,11 @@ extension _P2pFlow on _HomeScreenState {
     if (!mounted || service == null) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            DevicesPage(service: service, peerErrors: workspace.peerSyncErrors),
+        builder: (_) => DevicesPage(
+          service: service,
+          vaultName: vaultRegistry?.active.name ?? 'this vault',
+          peerErrors: workspace.peerSyncErrors,
+        ),
       ),
     );
     // Pairing opened the node; keep it only if a device is now paired.
@@ -143,8 +146,28 @@ extension _P2pFlow on _HomeScreenState {
             await _startP2p();
             return await _p2p?.syncWith(nodeId) ?? false;
           },
+          onRemove: _removeDevice,
         ),
       ),
     );
+  }
+
+  /// Unpairs a device from every vault it syncs. The open vault goes through
+  /// the running node so its keystore secret and port close too.
+  Future<void> _removeDevice(String nodeId) async {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    for (final entry in [...registry.entries]) {
+      if (!entry.peers.any((peer) => peer.nodeId == nodeId)) continue;
+      final service = _p2p;
+      if (entry.id == registry.activeId && service != null) {
+        await service.removePeer(nodeId);
+      } else {
+        await registry.setPeers(entry.id, [
+          for (final peer in entry.peers)
+            if (peer.nodeId != nodeId) peer,
+        ]);
+      }
+    }
   }
 }

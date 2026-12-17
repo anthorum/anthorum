@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- New vault: an Archive purpose switches on Digitisation alone (scanning paper into collections), without the lab's loans.
 - Digitisation: the Scan screen has a Zoom button (1×, 2×, 3×, as far as the camera goes; the title shows the level). On phones with a telephoto lens, such as the Nothing Phone (3), the phone switches to that lens at its optical level, so you can hold the phone higher, out of its own shadow, and still get a sharp page.
 - Digitisation: a page on a clipboard or a darker board is found as the page, not the board, and the band under the clip is left out (it was saved as a grey strip).
 - Digitisation: auto capture no longer stalls on forms that share one print (loan forms): a hand over the page for about a second, or the sheet moved away, counts as the next sheet. Putting the same sheet back after covering it can take it twice; Skip > Duplicate in review.
@@ -22,6 +23,7 @@ their history is in the commit log and the GitHub release notes.
 
 - Sync: two vaults made apart and then paired no longer stop on their extension choices (`_system/settings/extensions.json`, "both copies changed"). The copies merge: an extension on in either stays on, and after that the side that switched one wins.
 - Devices: closing and quickly reopening Pair a device, or switching vaults, could leave P2P saying "P2P node is not running": a late stop of the previous vault switched off the node the new page had just started, so showing a code failed and the other device could not connect. Starts and stops of P2P now run one at a time.
+- Devices: a device can now be removed from Settings › Devices, where you see it, not only from the pairing page. Open the device and choose Remove device; it stops syncing every vault it got. The pairing page now names the vault the device will join, so a device is no longer paired with the wrong vault by mistake.
 - Computers: on a wide window the note keeps a comfortable reading width instead of running across the whole screen. Ctrl+B, Ctrl+I and Ctrl+U (⌘ on a Mac) make text bold, italic and underlined, and the toolbar tooltips name these shortcuts. Right-click the highlight button for colours.
 - Computers: sheets such as Choose note now have a Close button, since a mouse can't drag them down. Escape and clicking outside still close them too.
 - Editor: an edit that can't be applied now says so in plain words and leaves the note as it was. The technical detail goes to the app log, so the cause can be traced.

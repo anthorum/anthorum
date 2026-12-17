@@ -71,8 +71,8 @@ or `main: center` (dialog) holding the node. `"modal": "sheet" | "dialog"` also 
 ## Rules
 
 - Colours only by palette name (`primary`, `onSurface`, ...). `#hex` is rejected by `check` outside `raw` nodes.
-- `gap`, `pad`, `crossGap` take spacing tokens (`s4 s8 s12 s16 s24 editorInset`) and `radius` takes `small`,
-  `medium`, `large` or `full`; plain numbers must equal a token value (0 is allowed).
+- `gap`, `pad`, `crossGap` take spacing tokens (`s4 s8 s12 s16 s24 editorInset`) and `radius` takes `extraSmall`,
+  `small`, `medium`, `large`, `extraLarge` or `full`; plain numbers must equal a token value (0 is allowed).
 - `w`/`h` accept numbers, `fill`, `hug` or `tap` (= `size.minTapTarget`, 48). Icon `size` takes `inline dense small base large`.
 - Tap targets are at least 48. Buttons, icon buttons, chips, tabs, segments and field rows are 48 tall (chips draw a 32 px
   pill inside a 48 px area).
@@ -147,7 +147,7 @@ drawn at `FG_SCALE` (68%) to fit Android's 66 of 108 dp safe zone. Drawing rules
 Pages: Databases, Main pages, Notes, Sheets & Dialogs, Components, Foundations. There is no component-instance library: the
 Components page is drawn by `specs/components_core_*.json` from the same nodes. Dimensions follow
 `lib/widgets/ds/*.dart` and `docs/design-system.md`: AppTile (24 icon, 56 min, pad s8), AppSection (labelMedium,
-onSurfaceVariant), AppSheet (large top radius, handle, titleLarge), AppEmptyState (48 icon), AppSearchField
+onSurfaceVariant), AppSheet (extra-large top radius, handle, titleLarge), AppEmptyState (48 icon), AppSearchField
 (outlined, radius medium, 20 icon), LibraryToolbar and LibraryFilterChip, NavigationBar with Today, Journal,
 Library, Search, More.
 

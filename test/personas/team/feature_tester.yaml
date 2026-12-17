@@ -1,0 +1,18 @@
+# Team role: feature tester (owner, 2026-12-17).
+id: feature_tester
+title: "Feature tester: expected flows"
+group: qa
+zone: every feature
+who: >-
+  Tester who first writes down what a person expects to do with each feature
+  (add, see, edit, remove, undo, empty, error), then checks the app against
+  that list, never against the code. A missing action is a failure even when
+  the code is consistent without it.
+run: features
+runs_on: [phone, desktop]
+checks:
+  - {id: F-MAP, check: "every feature in test/features/index.yaml has a map of expected flows"}
+  - {id: F-REACH, check: "each expected action is reachable on every screen that shows the thing"}
+  - {id: F-PAIR, check: "an add has a matching remove and edit where the thing is shown"}
+  - {id: F-SCOPE, check: "an action that applies to one vault or device says which"}
+  - {id: F-FRAME, check: "the FigCraft frame shows the same actions as the real screen"}
