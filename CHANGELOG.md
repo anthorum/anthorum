@@ -7,6 +7,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Computers: sheets such as Choose note now have a Close button, since a mouse can't drag them down. Escape and clicking outside still close them too.
+- Editor: an edit that can't be applied now says so in plain words and leaves the note as it was. The technical detail goes to the app log, so the cause can be traced.
 - Computers: the first start after updating asked "What is this vault for?" about your existing vault, and closing the question switched every extension off (Journal only), on all your synced devices too. Only a vault with no notes and no saved extension choices asks now. If you already closed it, turn your extensions back on in Settings › Extensions, or choose Everything.
 
 ## 0.43.2+223
