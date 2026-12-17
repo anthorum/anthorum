@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- Computers: the command-line tool (`anthorum`: MCP server, `anthorum show`, maintenance) now comes with the app. On every start the app keeps a copy at its own version in Anthorum › System › bin, so a copy of the Anthorum folder carries it, and makes `anthorum` a terminal command: on macOS and Linux a link in `~/.local/bin` (a file you put there yourself is left alone), on Windows your user Path (open a new terminal). No separate download needed.
+
 ### Fixed
 
 - Computers: the first start after updating asked "What is this vault for?" about your existing vault, and closing the question switched every extension off (Journal only), on all your synced devices too. Only a vault with no notes and no saved extension choices asks now. If you already closed it, turn your extensions back on in Settings › Extensions, or choose Everything.

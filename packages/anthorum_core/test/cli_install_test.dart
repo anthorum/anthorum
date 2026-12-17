@@ -1,0 +1,80 @@
+@TestOn('linux || mac-os')
+library;
+
+import 'dart:io';
+
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:test/test.dart';
+
+void main() {
+  late Directory tmp;
+  setUp(() => tmp = Directory.systemTemp.createTempSync('cli_install'));
+  tearDown(() => tmp.deleteSync(recursive: true));
+
+  Directory bundle(String version) {
+    final dir = Directory('${tmp.path}/bundle')..createSync();
+    File('${dir.path}/VERSION').writeAsStringSync('$version\n');
+    File('${dir.path}/anthorum').writeAsStringSync('v$version');
+    Directory('${dir.path}/typst/tylog').createSync(recursive: true);
+    File('${dir.path}/typst/tylog/lib.typ').writeAsStringSync('// $version');
+    return dir;
+  }
+
+  test('copies the bundled CLI once per version', () {
+    final bin = '${tmp.path}/System/bin';
+    final source = bundle('1.0.0');
+    expect(syncBundledCli(bundled: source.path, bin: bin), CliSync.installed);
+    expect(File('$bin/anthorum').readAsStringSync(), 'v1.0.0');
+    expect(File('$bin/typst/tylog/lib.typ').existsSync(), isTrue);
+    expect(syncBundledCli(bundled: source.path, bin: bin), CliSync.upToDate);
+
+    source.deleteSync(recursive: true);
+    final next = bundle('1.1.0');
+    expect(syncBundledCli(bundled: next.path, bin: bin), CliSync.installed);
+    expect(File('$bin/anthorum').readAsStringSync(), 'v1.1.0');
+    expect(Directory('$bin.new').existsSync(), isFalse);
+    expect(Directory('$bin.old').existsSync(), isFalse);
+  });
+
+  test('a bundle without VERSION is not installed', () {
+    final dir = Directory('${tmp.path}/empty')..createSync();
+    expect(
+      syncBundledCli(bundled: dir.path, bin: '${tmp.path}/bin'),
+      CliSync.failed,
+    );
+    expect(Directory('${tmp.path}/bin').existsSync(), isFalse);
+  });
+
+  test('links the command, keeps a real file', () {
+    final link = '${tmp.path}/home/.local/bin/anthorum';
+    expect(linkCli(target: '/a/anthorum', link: link), CliPath.added);
+    expect(Link(link).targetSync(), '/a/anthorum');
+    expect(linkCli(target: '/a/anthorum', link: link), CliPath.already);
+    expect(linkCli(target: '/b/anthorum', link: link), CliPath.added);
+    expect(Link(link).targetSync(), '/b/anthorum');
+
+    Link(link).deleteSync();
+    File(link).writeAsStringSync('developer build');
+    expect(linkCli(target: '/a/anthorum', link: link), CliPath.skipped);
+    expect(File(link).readAsStringSync(), 'developer build');
+  });
+
+  test('finds the bundle beside the app', () {
+    final app = '${tmp.path}/Anthorum.app/Contents';
+    Directory('$app/MacOS').createSync(recursive: true);
+    Directory('$app/Resources/cli').createSync(recursive: true);
+    File('$app/Resources/cli/VERSION').writeAsStringSync('1');
+    expect(
+      bundledCliDir(executable: '$app/MacOS/Anthorum', os: 'macos'),
+      '$app/Resources/cli',
+    );
+    final linux = '${tmp.path}/bundle-linux';
+    Directory('$linux/cli').createSync(recursive: true);
+    expect(bundledCliDir(executable: '$linux/anthorum', os: 'linux'), isNull);
+    File('$linux/cli/VERSION').writeAsStringSync('1');
+    expect(
+      bundledCliDir(executable: '$linux/anthorum', os: 'linux'),
+      '$linux/cli',
+    );
+  });
+}

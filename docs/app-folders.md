@@ -8,7 +8,8 @@ system's own folders.
 
 ```
 Anthorum/
-  System/        settings, vaults.json, database, backups, logs, cache
+  System/        settings, vaults.json, database, backups, logs, cache,
+                 bin/ (the command-line tool)
   Vault/         the first vault (other vaults can live anywhere)
 ```
 
@@ -26,7 +27,7 @@ What stays outside the Anthorum folder, and why:
 | Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder |
 | Developer tooling: installed Mac workers, CLI Typst copy, launchd job state, benchmark and persona output | machine folder | owner-only tools; launchd jobs cannot read `~/Documents` on macOS |
 | Saved passwords | system password store | always kept there too; with an Anthorum password also locked inside `System/` (see Passwords) |
-| CLI command | `~/.local/bin/anthorum` (macOS, Linux) | the usual place for user commands |
+| CLI command name | link `~/.local/bin/anthorum` → `System/bin/anthorum` (macOS, Linux); `System\bin` on the user `Path` (Windows) | a terminal finds commands only there; the tool itself is in `System/bin` |
 
 The machine folder is the OS app folder: `~/Library/Application
 Support/org.anthorum.app` (macOS), `%LOCALAPPDATA%\Anthorum` (Windows),
@@ -49,6 +50,25 @@ Inside a vault, device-local state lives in its hidden `.anthorum/` folder
 `.sync-exclude.lst` keeps it out of the Nextcloud client). It was `.tylog/`:
 opening the vault renames it once per device. A list the app wrote before
 gains the `.anthorum` line; a hand-written one is left alone.
+
+## Command line
+
+The desktop app ships the command-line tool in its bundle
+(`Anthorum.app/Contents/Resources/cli`, `cli/` beside `anthorum.exe` or the
+Linux binary): `anthorum`, `anthorum-engine`, `typst/`, `skills/` and a
+`VERSION` file. On every start, once the Anthorum folder is settled, the app
+copies it to `System/bin` when the two `VERSION` files differ (through
+`bin.new`, so a cut copy never leaves half a tool), then makes `anthorum` a
+terminal command: a link `~/.local/bin/anthorum` on macOS and Linux (a real
+file there, such as a developer's `make install-indexer` build, is left
+alone), `System\bin` added to the user `Path` on Windows (no admin rights; new
+terminals see it). Development runs have no bundled CLI and skip this. The
+separate CLI downloads stay for computers without the app.
+
+Code: `syncBundledCli`, `putCliOnPath` in
+`packages/anthorum_core/lib/src/cli_install.dart`; `lib/cli_setup.dart` runs
+them off the UI thread. The release workflows copy the CLI into the bundle
+(macOS re-signs it ad hoc after the copy).
 
 ## Passwords and encrypted backup
 

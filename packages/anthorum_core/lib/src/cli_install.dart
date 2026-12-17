@@ -1,0 +1,149 @@
+import 'dart:io';
+
+/// The command-line tool travels inside the Anthorum folder
+/// (docs/app-folders.md → Command line): the desktop app ships it in its
+/// bundle (`cli/`, with a `VERSION` file) and copies it to `System/bin`
+/// whenever the bundled version differs, so the CLI always matches the app
+/// and a copy of the folder carries it. [putCliOnPath] makes `anthorum`
+/// reachable from a terminal without a separate download.
+
+/// The `cli` folder inside the running app's bundle, or null when the build
+/// has none (development runs, phones).
+String? bundledCliDir({String? executable, String? os}) {
+  final exe = File(executable ?? Platform.resolvedExecutable);
+  final platform = os ?? Platform.operatingSystem;
+  final dir = switch (platform) {
+    // Anthorum.app/Contents/MacOS/Anthorum → Contents/Resources/cli
+    'macos' => Directory('${exe.parent.parent.path}/Resources/cli'),
+    'windows' || 'linux' => Directory('${exe.parent.path}/cli'),
+    _ => null,
+  };
+  if (dir == null || !File('${dir.path}/VERSION').existsSync()) return null;
+  return dir.path;
+}
+
+/// What [syncBundledCli] did.
+enum CliSync { upToDate, installed, failed }
+
+/// Copies [bundled] to [bin] when their `VERSION` files differ.
+///
+/// The copy goes to `bin.new` first and replaces [bin] only when complete,
+/// so a copy cut short never leaves a half CLI. A running `anthorum.exe`
+/// can block the swap on Windows: then it fails and is tried next start.
+CliSync syncBundledCli({required String bundled, required String bin}) {
+  final want = _version(bundled);
+  if (want == null) return CliSync.failed;
+  if (_version(bin) == want) return CliSync.upToDate;
+  final fresh = Directory('$bin.new');
+  final old = Directory('$bin.old');
+  try {
+    if (fresh.existsSync()) fresh.deleteSync(recursive: true);
+    _copyDir(Directory(bundled), fresh);
+    if (old.existsSync()) old.deleteSync(recursive: true);
+    final current = Directory(bin);
+    if (current.existsSync()) current.renameSync(old.path);
+    fresh.renameSync(bin);
+    if (!Platform.isWindows) {
+      for (final name in const ['anthorum', 'anthorum-engine']) {
+        final file = File('$bin/$name');
+        if (file.existsSync()) Process.runSync('chmod', ['755', file.path]);
+      }
+    }
+    if (old.existsSync()) {
+      try {
+        old.deleteSync(recursive: true);
+      } on FileSystemException {
+        // A file still in use; removed on a later sync.
+      }
+    }
+    return CliSync.installed;
+  } on Object {
+    return CliSync.failed;
+  }
+}
+
+String? _version(String dir) {
+  final file = File('$dir/VERSION');
+  if (!file.existsSync()) return null;
+  final value = file.readAsStringSync().trim();
+  return value.isEmpty ? null : value;
+}
+
+void _copyDir(Directory from, Directory to) {
+  to.createSync(recursive: true);
+  for (final entity in from.listSync(followLinks: false)) {
+    final name = entity.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+    final target = '${to.path}${Platform.pathSeparator}$name';
+    if (entity is Directory) {
+      _copyDir(entity, Directory(target));
+    } else if (entity is File) {
+      entity.copySync(target);
+    }
+  }
+}
+
+/// What [putCliOnPath] did.
+enum CliPath { added, already, skipped, failed }
+
+/// Makes `anthorum` a terminal command.
+///
+/// macOS and Linux: a link `~/.local/bin/anthorum` → `<bin>/anthorum`. An
+/// existing real file there (a developer's own build) is left alone.
+/// Windows: [bin] is added to the user's `Path` (no admin rights); new
+/// terminals see it.
+CliPath putCliOnPath({required String bin, required String home, String? os}) {
+  final platform = os ?? Platform.operatingSystem;
+  try {
+    switch (platform) {
+      case 'macos':
+      case 'linux':
+        return linkCli(
+          target: '$bin/anthorum',
+          link: '$home/.local/bin/anthorum',
+        );
+      case 'windows':
+        return _addToUserPath(bin);
+    }
+  } on Object {
+    return CliPath.failed;
+  }
+  return CliPath.skipped;
+}
+
+/// Points [link] at [target] unless a real file is already there.
+CliPath linkCli({required String target, required String link}) {
+  final type = FileSystemEntity.typeSync(link, followLinks: false);
+  final existing = Link(link);
+  if (type == FileSystemEntityType.link) {
+    if (existing.targetSync() == target) return CliPath.already;
+    existing.updateSync(target);
+    return CliPath.added;
+  }
+  if (type != FileSystemEntityType.notFound) return CliPath.skipped;
+  Directory(File(link).parent.path).createSync(recursive: true);
+  existing.createSync(target);
+  return CliPath.added;
+}
+
+CliPath _addToUserPath(String bin) {
+  // Through .NET so Windows tells running programs (Explorer) that the
+  // environment changed; `setx` would also cut long values at 1024 chars.
+  final escaped = bin.replaceAll("'", "''");
+  final script =
+      "\$p = [Environment]::GetEnvironmentVariable('Path','User'); "
+      "if (\$null -eq \$p) { \$p = '' }; "
+      "\$parts = \$p.Split(';') | ForEach-Object { \$_.TrimEnd('\\').ToLower() }; "
+      "if (\$parts -contains '${escaped.toLowerCase()}'.TrimEnd('\\')) { 'already' } "
+      "else { [Environment]::SetEnvironmentVariable('Path', "
+      "(\$p.TrimEnd(';') + ';$escaped').TrimStart(';'), 'User'); 'added' }";
+  final result = Process.runSync('powershell', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    script,
+  ]);
+  if (result.exitCode != 0) return CliPath.failed;
+  return '${result.stdout}'.trim() == 'already'
+      ? CliPath.already
+      : CliPath.added;
+}

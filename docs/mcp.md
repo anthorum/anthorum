@@ -22,6 +22,11 @@ startup to fail.
 
 ## Install without the repo
 
+The desktop app (0.44 and later) installs the CLI by itself: it keeps it in
+Anthorum › System › bin and makes `anthorum` a terminal command
+(docs/app-folders.md → Command line). Use the downloads below only on a
+computer without the app.
+
 On Apple Silicon, download `anthorum-cli-macos-arm64.tar.gz` and its `.sha256`
 file from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases).
 In the download directory, verify and install them:

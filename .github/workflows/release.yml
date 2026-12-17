@@ -145,13 +145,6 @@ jobs:
       - name: Build Windows launcher
         shell: bash
         run: cargo build --release --manifest-path tool/windows_launcher/Cargo.toml
-      - name: Package single-file Anthorum-windows.exe
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath dist/payload.zip
-          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*(\S+)').Matches[0].Groups[1].Value
-          python tool/windows_launcher/pack.py tool/windows_launcher/target/release/anthorum-windows-launcher.exe dist/payload.zip $version dist/Anthorum-windows.exe
       # The command-line tool (MCP server, `anthorum show`, maintenance), as on macOS.
       - name: Build and package Windows x64 CLI
         shell: bash
@@ -163,8 +156,19 @@ jobs:
           cp packages/anthorum_engine/target/release/anthorum-engine.exe anthorum-cli/
           cp -R typst anthorum-cli/typst
           cp -R skills anthorum-cli/skills
+          # The app carries the same CLI in cli\; it copies it to the Anthorum
+          # folder's System\bin (docs/app-folders.md).
+          echo "$(sed -n 's/^version: *//p' pubspec.yaml | tr -d '\r')+$(git rev-parse --short HEAD)" > anthorum-cli/VERSION
+          cp -R anthorum-cli build/windows/x64/runner/Release/cli
           (cd anthorum-cli && 7z a -tzip ../dist/anthorum-cli-windows-x64.zip . > /dev/null)
           (cd dist && sha256sum anthorum-cli-windows-x64.zip > anthorum-cli-windows-x64.zip.sha256)
+      - name: Package single-file Anthorum-windows.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath dist/payload.zip
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*(\S+)').Matches[0].Groups[1].Value
+          python tool/windows_launcher/pack.py tool/windows_launcher/target/release/anthorum-windows-launcher.exe dist/payload.zip $version dist/Anthorum-windows.exe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: anthorum-windows
@@ -224,13 +228,6 @@ jobs:
             test -d "$APP/Contents/Frameworks/$fw.framework" \
               || { echo "FAIL: $fw.framework missing from bundle"; exit 1; }
           done
-      - run: ditto -c -k --keepParent build/macos/Build/Products/Release/*.app Anthorum-macos.zip
-      # The in-app updater downloads this zip, deletes the running bundle and
-      # replaces it. Publish the digest so it can tell a complete download from
-      # a truncated or substituted one before it touches anything. This is an
-      # integrity check, not an authenticity one — that needs Developer ID
-      # signing and notarization, which this build does not do yet.
-      - run: shasum -a 256 Anthorum-macos.zip | awk '{print $1}' > Anthorum-macos.zip.sha256
       - name: Build and package macOS arm64 CLI
         run: |
           mkdir -p anthorum-cli
@@ -242,8 +239,23 @@ jobs:
           cp packages/anthorum_engine/target/release/anthorum-engine anthorum-cli/
           cp -R typst anthorum-cli/typst
           cp -R skills anthorum-cli/skills
+          # The app carries the same CLI in Contents/Resources/cli; it copies it
+          # to the Anthorum folder's System/bin (docs/app-folders.md).
+          echo "$(sed -n 's/^version: *//p' pubspec.yaml)+$(git rev-parse --short HEAD)" > anthorum-cli/VERSION
+          APP=$(ls -d build/macos/Build/Products/Release/*.app | head -1)
+          cp -R anthorum-cli "$APP/Contents/Resources/cli"
+          codesign --force --sign - "$APP/Contents/Resources/cli/anthorum" "$APP/Contents/Resources/cli/anthorum-engine"
+          codesign --force --sign - --preserve-metadata=entitlements,flags "$APP"
+          codesign --verify --strict "$APP"
           tar czf anthorum-cli-macos-arm64.tar.gz -C anthorum-cli .
           shasum -a 256 anthorum-cli-macos-arm64.tar.gz > anthorum-cli-macos-arm64.tar.gz.sha256
+      - run: ditto -c -k --keepParent build/macos/Build/Products/Release/*.app Anthorum-macos.zip
+      # The in-app updater downloads this zip, deletes the running bundle and
+      # replaces it. Publish the digest so it can tell a complete download from
+      # a truncated or substituted one before it touches anything. This is an
+      # integrity check, not an authenticity one — that needs Developer ID
+      # signing and notarization, which this build does not do yet.
+      - run: shasum -a 256 Anthorum-macos.zip | awk '{print $1}' > Anthorum-macos.zip.sha256
       # Xcode 16.4 on purpose: Xcode 27 cannot deploy to iOS 15, and the owner's
       # iPad mini 4 stops at iPadOS 15.8.8 (docs/ios-legacy.md). The packaging
       # step fails if any binary needs iOS newer than 15.0.
