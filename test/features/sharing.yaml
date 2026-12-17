@@ -1,0 +1,173 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: sharing
+title: "Sharing and shared spaces"
+thing: "a share of notes sent to people who open them in Anthorum"
+flows:
+  - id: SH-ADD
+    verb: add
+    why: "a person who wants notes to leave their device starts from the shares list, not from a menu they have to guess at"
+    expect: "New share"
+    on: [shares_sheet]
+  - id: SH-ADD-TAGGED
+    verb: add
+    why: "people usually share a tag they already keep, such as a class or a family tree, rather than picking notes one by one"
+    expect: "Notes with a tag, such as a class"
+    on: [shares_sheet]
+  - id: SH-SCOPE-LIST
+    verb: scope
+    why: "a share is a slice of your notes; the list must say which slice each one is before you open it"
+    expect: "Everyone tagged family-tree, with the tree"
+    on: [shares_sheet]
+  - id: SH-SCOPE-FORM
+    verb: scope
+    why: "while editing, the screen must still show which notes are in this share so a change does not silently widen it"
+    expect: "Notes tagged"
+    on: [share_editor]
+  - id: SH-VIEW-PURPOSE
+    verb: view
+    why: "the page should say what sharing means here and who can open it, since the receiver is not in your contacts"
+    expect: "Send notes to people who open them in Anthorum"
+    on: [shares_sheet]
+  - id: SH-VIEW-SUMMARY
+    verb: view
+    why: "each share says what it holds and how it is protected, so you can tell an old share from a fresh one at a glance"
+    expect: "Version 2 · no passphrase"
+    on: [shares_sheet]
+  - id: SH-VIEW-SENDER
+    verb: view
+    why: "a share must say who sent it and not just what it contains, because you may have received several from different people"
+    expect: "From"
+    on: [share_editor]
+  - id: SH-VIEW-LEAKS
+    verb: view
+    why: "before sending, a person wants to know exactly what leaves their device and what the other side can see"
+    expect: "What leaves"
+    on: [share_editor]
+  - id: SH-VIEW-COUNTS
+    verb: view
+    why: "the count of what leaves is the number a person checks before sending, since it is the size of the surprise"
+    expect: "42 notes · 3 files · 1 board"
+    on: [share_editor]
+  - id: SH-VIEW-LINKS
+    verb: view
+    why: "links pointing outside the share must be told they stop working, or the receiver will think something broke"
+    expect: "2 links to notes outside the share become plain text"
+    on: [share_editor]
+  - id: SH-VIEW-PASSPHRASE-WHY
+    verb: view
+    why: "a passphrase only works if the receiver was told it, so the screen must say who types it and where from"
+    expect: "People type a passphrase you tell them"
+    on: [share_editor]
+  - id: SH-VIEW-REMOVED
+    verb: view
+    why: "what used to be in the share and is gone must still be visible, or the person will assume it is still there"
+    expect: "Removed: email"
+    on: [share_editor]
+  - id: SH-EDIT-NAME
+    verb: edit
+    why: "a person needs to name a share so they can find it again among the ones they have"
+    expect: "Name"
+    on: [share_editor]
+  - id: SH-EDIT-PASSPHRASE
+    verb: edit
+    why: "setting or clearing the passphrase is an edit you make deliberately, not a side effect of sending"
+    expect: "Passphrase"
+    on: [share_editor]
+  - id: SH-EDIT-PRIVACY-FULL
+    verb: edit
+    why: "what a stranger sees must be chosen by you, since the share leaves your device"
+    expect: "Living people in full"
+    on: [share_editor]
+  - id: SH-EDIT-PRIVACY-OFF
+    verb: edit
+    why: "the reduced option must sit next to the full one so it can be picked, not hidden behind a default"
+    expect: "Off: name and birth year only"
+    on: [share_editor]
+  - id: SH-EDIT-LIVE
+    verb: edit
+    why: "live updates are a switch on the share, confirmed where they are actually sent to a device"
+    expect: "Live updates"
+    on: [share_editor, share_invite]
+  - id: SH-EDIT-AI
+    verb: edit
+    why: "handing notes to an AI must say where they go afterwards, since that is the part people care about"
+    expect: "With your AI; notes go back to them"
+    on: [share_editor]
+  - id: SH-EDIT-SCREENSHOTS
+    verb: edit
+    why: "letting the other side read screenshots is a choice about their device, not something to grant silently"
+    expect: "Read their screenshots"
+    on: [share_editor]
+  - id: SH-ACT-SAVE
+    verb: act
+    why: "changes to a share must be committed somewhere a person can see, or they will assume nothing was kept"
+    expect: "Save"
+    on: [share_editor]
+  - id: SH-ACT-LIVE-INVITE
+    verb: act
+    why: "live updates need a device to receive them, so the share must offer to invite one from here"
+    expect: "Invite a device with a code"
+    on: [share_editor]
+  - id: SH-ACT-SEND-FILE
+    verb: act
+    why: "a person expects to attach the file they are sending along with the share, in the same place"
+    expect: "Send file"
+    on: [share_editor]
+  - id: SH-ACT-COPY-CODE
+    verb: act
+    why: "the code is useless unless it reaches the other person, so it must be copyable rather than typed out"
+    expect: "Copy"
+    on: [share_invite]
+  - id: SH-ACT-DONE
+    verb: act
+    why: "after copying a code the person wants to leave this screen and get on with sending it"
+    expect: "Done"
+    on: [share_invite]
+  - id: SH-GET-LIVE
+    verb: act
+    why: "the invite tells them where to go; that place must exist as an action, or the instruction is a dead end"
+    expect: "Get live updates"
+    on: [share_join]
+  - id: SH-JOIN-PASTE
+    verb: act
+    why: "a person who got a code needs one obvious place to put it, and one that says where the code came from"
+    expect: "Paste the code Ana sent you."
+    on: [share_join]
+  - id: SH-JOIN
+    verb: act
+    why: "opening a share someone sent you must be doable with one tap, not just something you can read about"
+    expect: "Join"
+    on: [share_join]
+  - id: SH-REMOVE
+    verb: remove
+    why: "stopping a share must be possible from the share itself; no screen offers it yet, so this is the label they would look for"
+    expect: "Remove share"
+    on: [share_editor]
+  - id: SH-REMOVE-ASK
+    verb: undo
+    why: "removing stops the share for everyone, so it asks first or offers Undo afterwards"
+    expect: "Undo"
+    on: [share_editor]
+  - id: SH-EMPTY
+    verb: empty
+    why: "a person who has never shared must see that there is nothing yet, not a blank page they take to be a bug"
+    expect: "No shares yet"
+    on: [shares_sheet]
+  - id: SH-ERROR-CODE
+    verb: error
+    why: "a code that does not exist or has expired must say so instead of failing silently, since it only works once within ten minutes"
+    expect: "That code did not work"
+    on: [share_join]
+  - id: SH-ERROR-SEND
+    verb: error
+    why: "a send that could not go out must be reported where the person sent it from, or they will assume it went through"
+    expect: "Could not send the file"
+    on: [share_editor]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  SH-REMOVE: missing
+  SH-REMOVE-ASK: missing
+  SH-EMPTY: missing
+  SH-ERROR-CODE: unframed
+  SH-ERROR-SEND: missing

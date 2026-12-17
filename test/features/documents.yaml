@@ -1,0 +1,167 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: documents
+title: "Documents"
+thing: "a draft you write, group and have reviewed"
+flows:
+  - id: DOC-VIEW
+    verb: view
+    why: "opening a document must say what it is and how far it has gone"
+    expect: "Due 2027-06-30 · 197 days left · 9,325 words"
+    on: [document_sheet]
+  - id: DOC-VIEW-META
+    verb: view
+    why: "the sheet says which state and citation style you are in, so edits land where they should"
+    expect: "Draft or final · Citations: apa"
+    on: [document_sheet]
+  - id: DOC-VIEW-CHAPTERS
+    verb: view
+    why: "a person wants the shape of the draft and how big each part is"
+    expect: "Chapters"
+    on: [document_sheet]
+  - id: DOC-INBOX
+    verb: view
+    why: "questions and reading notes belong to the document they came from, not floating away"
+    expect: "Inbox"
+    on: [document_sheet]
+  - id: DOC-ADD-CHAPTER
+    verb: add
+    why: "a draft grows chapter by chapter; the sheet lists them but shows no way to add one"
+    expect: "New chapter"
+    on: [document_sheet]
+  - id: DOC-ADD-NOTE
+    verb: add
+    why: "the inbox holds questions and reading tasks, so it must be possible to put one in"
+    expect: "Add note"
+    on: [document_sheet]
+  - id: DOC-BUILD
+    verb: act
+    why: "exporting is what a person does before sending the draft on"
+    expect: "Build PDF"
+    on: [document_sheet]
+  - id: DOC-RENAME
+    verb: edit
+    why: "two drafts of the same paper must be told apart"
+    expect: "Rename document"
+    on: [document_sheet]
+  - id: DOC-REMOVE-CHAPTER
+    verb: remove
+    why: "a chapter can be dropped from the draft without losing the rest"
+    expect: "Remove chapter"
+    on: [document_sheet]
+  - id: DOC-ERROR
+    verb: error
+    why: "a build that fails must say so instead of looking done"
+    expect: "Build failed"
+    on: [document_sheet]
+  - id: GROUP-SCOPE
+    verb: scope
+    why: "the screen must say whose space this is and how many people are in it"
+    expect: "3 members · group space"
+    on: [group_sheet]
+  - id: GROUP-VIEW-MEMBERS
+    verb: view
+    why: "a person needs to see who else holds a copy before trusting what they send"
+    expect: "Members"
+    on: [group_sheet]
+  - id: GROUP-SEND
+    verb: act
+    why: "pushing your file to the others; the screen must say what goes out"
+    expect: "Send changes"
+    on: [group_sheet]
+  - id: GROUP-INVITE
+    verb: add
+    why: "a person brings someone into the space and decides what they get"
+    expect: "Invite"
+    on: [group_sheet]
+  - id: GROUP-VIEW-SYNC
+    verb: view
+    why: "each member shows whether their copy matches yours or has drifted"
+    expect: "Kept both"
+    on: [group_sheet]
+  - id: GROUP-VIEW-CONFLICT
+    verb: view
+    why: "two people changing the same file must be told apart from a clean merge"
+    expect: "Also changed by Ana"
+    on: [group_sheet]
+  - id: GROUP-RENAME
+    verb: edit
+    why: "two group projects with the same members must be told apart"
+    expect: "Rename group"
+    on: [group_sheet]
+  - id: GROUP-REMOVE-MEMBER
+    verb: remove
+    why: "kicking someone stops their copies reaching you, so it must be possible from here"
+    expect: "Remove member"
+    on: [group_sheet]
+  - id: GROUP-ERROR
+    verb: error
+    why: "a send that fails must say so, or the file looks sent when it is not"
+    expect: "Send failed"
+    on: [group_sheet]
+  - id: REVIEW-SCOPE
+    verb: scope
+    why: "a review says how much is left, not just what happens to be on it"
+    expect: "3 open · 1 resolved"
+    on: [review_sheet]
+  - id: REVIEW-VIEW-THREAD
+    verb: view
+    why: "each comment shows who wrote it and what was said, with the answer under it"
+    expect: "From Prof. Lopes"
+    on: [review_sheet]
+  - id: REVIEW-COMMENT
+    verb: add
+    why: "a review is answered, not only read; a person leaves a word beside the comment"
+    expect: "Comment"
+    on: [review_sheet, reading_review]
+  - id: REVIEW-HIGHLIGHT
+    verb: act
+    why: "marking the passage a comment is about is what a reviewer does"
+    expect: "Highlight"
+    on: [review_sheet, reading_review]
+  - id: REVIEW-TAG
+    verb: act
+    why: "comments and passages get tagged so they can be found again"
+    expect: "Tag"
+    on: [review_sheet, reading_review]
+  - id: REVIEW-UNDO
+    verb: undo
+    why: "resolving was a mistake, or the question is still open and must come back"
+    expect: "Reopen"
+    on: [review_sheet]
+  - id: REVIEW-EMPTY
+    verb: empty
+    why: "a clean review is a state, not a failure; it must look that way"
+    expect: "No open comments"
+    on: [review_sheet]
+  - id: READ-SCOPE
+    verb: scope
+    why: "reading a review must say which document and which part you are in"
+    expect: "Method"
+    on: [reading_review]
+  - id: READ-UNDO-HIGHLIGHT
+    verb: undo
+    why: "a mark taken by accident can be taken back"
+    expect: "Undo highlight"
+    on: [reading_review]
+  - id: READ-EMPTY
+    verb: empty
+    why: "nothing marked yet is the start of a review, not a broken one"
+    expect: "Nothing highlighted yet"
+    on: [reading_review]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  DOC-ADD-CHAPTER: missing
+  DOC-ADD-NOTE: missing
+  DOC-RENAME: missing
+  DOC-REMOVE-CHAPTER: missing
+  DOC-ERROR: missing
+  GROUP-RENAME: missing
+  GROUP-REMOVE-MEMBER: missing
+  GROUP-ERROR: missing
+  REVIEW-COMMENT: unframed
+  REVIEW-TAG: unframed
+  REVIEW-UNDO: unframed
+  REVIEW-EMPTY: missing
+  READ-UNDO-HIGHLIGHT: missing
+  READ-EMPTY: missing

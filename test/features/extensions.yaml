@@ -1,0 +1,97 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: extensions
+title: "Extensions and marketplace"
+thing: "an extension that adds capability to the vault"
+why: "get new abilities without rebuilding the app"
+flows:
+  - id: EXT-BROWSE
+    verb: view
+    why: "a person wants to see what exists before installing anything"
+    expect: "Browse extensions"
+    on: [settings_extensions, extensions_browse]
+  - id: EXT-SEARCH
+    verb: view
+    why: "the marketplace grows; a person looks for one by name or category"
+    expect: "Search extensions"
+    on: [extensions_browse]
+  - id: EXT-INSTALLED
+    verb: view
+    why: "what is already on this vault must be visible in its own place"
+    expect: "Installed"
+    on: [settings_extensions]
+  - id: EXT-VIEW
+    verb: view
+    why: "each extension says what it adds before you open it"
+    expect: "Lab loans, students and /loan"
+    on: [settings_extensions]
+  - id: EXT-VERSION
+    verb: view
+    why: "knowing which build you are on tells you whether to update or report a bug"
+    expect: "Version 1"
+    on: [settings_extensions]
+  - id: EXT-OPEN
+    verb: view
+    why: "opening one shows what it adds, so the choice is informed"
+    expect: "Adds"
+    on: [extension_detail]
+  - id: EXT-SCOPE
+    verb: scope
+    why: "installing joins the extension to this vault; the screen must say what it can touch"
+    expect: "Reads people in this vault"
+    on: [extension_detail]
+  - id: EXT-ADD
+    verb: add
+    expect: "Install"
+    on: [extensions_browse, extension_detail]
+  - id: EXT-TOGGLE
+    verb: act
+    why: "an installed extension can be switched off without uninstalling it"
+    expect: "On"
+    on: [extension_settings]
+  - id: EXT-EDIT
+    verb: edit
+    why: "every extension has its own settings, not one global panel"
+    expect: "Settings"
+    on: [extension_settings]
+  - id: EXT-EDIT-SUB
+    verb: edit
+    why: "an extension's settings must let you add its own items"
+    expect: "Add GitHub repo"
+    on: [extension_settings]
+  - id: EXT-ACT-REFRESH
+    verb: act
+    why: "pull the latest state from the source without leaving the screen"
+    expect: "Refresh"
+    on: [extension_settings]
+  - id: EXT-ACT-CONNECT
+    verb: act
+    why: "connecting the account is what makes the source work at all"
+    expect: "Sign in with GitHub"
+    on: [extension_settings]
+  - id: EXT-REMOVE
+    verb: remove
+    why: "wherever an extension is shown and opened, it can be removed there"
+    expect: "Remove"
+    on: [extension_detail, extension_settings]
+  - id: EXT-REMOVE-ASK
+    verb: undo
+    why: "removing takes capability away; it asks first or offers Undo"
+    expect: "Undo"
+    on: [extension_detail, extension_settings]
+  - id: EXT-EMPTY
+    verb: empty
+    expect: "No extensions installed yet"
+    on: [settings_extensions]
+  - id: EXT-ERROR
+    verb: error
+    why: "an install or a refresh that fails must say so instead of staying silent"
+    expect: "Refresh failed"
+    on: [extension_settings]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  EXT-ADD: unframed
+  EXT-REMOVE: unframed
+  EXT-REMOVE-ASK: missing
+  EXT-EMPTY: missing
+  EXT-ERROR: missing

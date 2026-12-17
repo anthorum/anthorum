@@ -1,0 +1,99 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: scanner
+title: "Scanner and collections"
+thing: "a scanned document"
+why: "digitise paper without typing it out by hand"
+flows:
+  - id: SCAN-CAPTURE
+    verb: add
+    why: "paper must be shot before anything else can happen"
+    expect: "add"
+    on: [scan_collections, scan_collection]
+  - id: SCAN-NEW-COLLECTION
+    verb: add
+    why: "papers of one kind stay together, so a collection is named once and reused"
+    expect: "New collection"
+    on: [scan_collections, scan_new_collection]
+  - id: SCAN-COLLECTION-SAVE
+    verb: act
+    why: "the name must be confirmed before the collection can hold anything"
+    expect: "Create"
+    on: [scan_new_collection]
+  - id: SCAN-SCOPE
+    verb: scope
+    why: "a page is filed under one collection; the screen must say which"
+    expect: "IADE loan forms"
+    on: [scan_collection]
+  - id: SCAN-VIEW-COLLECTIONS
+    verb: view
+    why: "know which papers are still unread before opening them"
+    expect: "3 scans · 1 new · 1 read · 1 reviewed"
+    on: [scan_collections, scan_collection]
+  - id: SCAN-VIEW-PAGES
+    verb: view
+    why: "the pages of a collection are listed so one can pick the right one"
+    expect: "Scan 2026-12-14 19:05"
+    on: [scan_collection]
+  - id: SCAN-VIEW-NEEDS-CHECK
+    verb: view
+    why: "pages that still need checking must be visible, not hidden behind reviewed ones"
+    expect: "Read, check it · 2026-12-14 18:30"
+    on: [scan_collection, scan_review]
+  - id: SCAN-VIEW-WAITING
+    verb: view
+    why: "a page that has not been read yet must say so instead of looking empty"
+    expect: "Waiting for the reader"
+    on: [scan_collection]
+  - id: SCAN-SAVE-PAGES
+    verb: act
+    why: "pages must be saved to the collection before they can be read"
+    expect: "Scan · 2 saved"
+    on: [scan_capture]
+  - id: SCAN-CHECK
+    verb: act
+    why: "checking the fields is what turns a read into a reviewed page"
+    expect: "Check next"
+    on: [scan_collection]
+  - id: SCAN-EDIT-FIELDS
+    verb: edit
+    why: "the reader gets dates and names wrong and a person corrects them by hand"
+    expect: "Taken on (YYYY-MM-DD)"
+    on: [scan_review]
+  - id: SCAN-FIX-PHOTO
+    verb: edit
+    why: "a page shot crooked or dark must be straightened and brightened before it can be read"
+    expect: "Rotate"
+    on: [scan_review]
+  - id: SCAN-MOVE
+    verb: act
+    why: "a page shot into the wrong collection must be refiled"
+    expect: "Move"
+    on: [scan_review]
+  - id: SCAN-DELETE
+    verb: remove
+    why: "a duplicate or mis-shot page must be thrown away"
+    expect: "Delete"
+    on: [scan_collection, scan_review]
+  - id: SCAN-UNDO
+    verb: undo
+    why: "deleting or saving a wrong fix must be reversible"
+    expect: "Undo"
+    on: [scan_collection, scan_review]
+  - id: SCAN-COLLECTION-EMPTY
+    verb: empty
+    why: "an empty collection is not an error and must say so"
+    expect: "No scans yet"
+    on: [scan_collections]
+  - id: SCAN-READ-ERROR
+    verb: error
+    why: "the reader can fail or read with low confidence; a person must see it failed"
+    expect: "Check: read with low confidence"
+    on: [scan_review]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  SCAN-NEW-COLLECTION: unframed
+  SCAN-VIEW-NEEDS-CHECK: unframed
+  SCAN-MOVE: missing
+  SCAN-DELETE: missing
+  SCAN-UNDO: missing

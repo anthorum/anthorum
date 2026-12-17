@@ -1,0 +1,166 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: entities
+title: "Entity pages and links"
+thing: "an entity (a person or an organization)"
+why: "know who or what something is, and how it connects to everything else"
+flows:
+  - id: ENT-ADD-NEW
+    verb: add
+    why: "nothing can link to a thing that does not exist yet, so creation has to be reachable from the page itself"
+    expect: "New entity"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-ADD-LINK
+    verb: add
+    why: "linking is how the graph grows, and it should work from either side of a pair"
+    expect: "Add link"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-SCOPE-PARTOF
+    verb: scope
+    why: "a link is scoped to one side and one relation, so the page must say whether this entity is above or below it"
+    expect: "Part of"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-SCOPE-LINK-TYPE
+    verb: scope
+    why: "the same two entities can be linked as employer, colleague or friend; a bare count does not say which"
+    expect: "People (Employer) · 3"
+    on: [main_entity_page_reverse]
+  - id: ENT-VIEW-WHO
+    verb: view
+    why: "opening a page has to say which entity it is"
+    expect: "Mara Voss"
+    on: [main_entity_page]
+  - id: ENT-VIEW-WHO-ORG
+    verb: view
+    why: "the same page read from the other side names the organization"
+    expect: "Northwind Labs"
+    on: [main_entity_page_reverse]
+  - id: ENT-VIEW-KIND
+    verb: view
+    why: "a person and an organization behave differently, so the kind is shown next to the name"
+    expect: "Person"
+    on: [main_entity_page]
+  - id: ENT-VIEW-KIND-ORG
+    verb: view
+    expect: "Organization"
+    on: [main_entity_page_reverse]
+  - id: ENT-VIEW-LINKED-ENTITY
+    verb: view
+    why: "a link must show the other side, not just that there is one"
+    expect: "Platform team"
+    on: [main_entity_page]
+  - id: ENT-VIEW-MENTIONED-IN
+    verb: view
+    why: "mentions are links too and a person wants to know who talks about it"
+    expect: "Mentioned in 12"
+    on: [main_entity_page]
+  - id: ENT-VIEW-DETAILS
+    verb: view
+    why: "the details block is the body of the page, and its size should be visible at a glance"
+    expect: "Details (5)"
+    on: [main_entity_page]
+  - id: ENT-VIEW-FIELDS
+    verb: view
+    why: "an organization has structured facts a person wants without hunting, like its website, industry and founding date"
+    expect: "Industry"
+    on: [main_entity_page_reverse]
+  - id: ENT-VIEW-CONTAINS
+    verb: view
+    why: "what this entity holds is a link like any other and must be visible"
+    expect: "Contains · 4"
+    on: [main_entity_page]
+  - id: ENT-VIEW-CONTAINS-ORG
+    verb: view
+    expect: "Contains · 3"
+    on: [main_entity_page_reverse]
+  - id: ENT-EDIT
+    verb: edit
+    why: "fixing a name, kind or details must be reachable from the page; an icon with no label is not enough"
+    expect: "Edit"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-EDIT-LINK
+    verb: edit
+    why: "a wrong relation should be fixable without deleting it and re-adding it"
+    expect: "Edit link"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-ACT-TIMELINE
+    verb: act
+    why: "the clock opens what happened to this entity, in order"
+    expect: "Timeline"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-ACT-SHOW-DETAILS
+    verb: act
+    why: "a long page should be collapsible and expandable again"
+    expect: "Show details"
+    on: [main_entity_page]
+  - id: ENT-ACT-HIDE-DETAILS
+    verb: act
+    expect: "Hide details"
+    on: [main_entity_page_reverse]
+  - id: ENT-ACT-OPEN-WEBSITE
+    verb: act
+    why: "an organization's page should hand you its site, and the label is the way in"
+    expect: "Website"
+    on: [main_entity_page_reverse]
+  - id: ENT-ACT-SEARCH
+    verb: act
+    why: "from an entity a person looks for the next one instead of going back"
+    expect: "Search"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-ACT-MENU
+    verb: act
+    why: "edit, remove and delete live behind it, so it has to be there"
+    expect: "More"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-REMOVE-LINK
+    verb: remove
+    why: "an entity must not stay linked to something that stopped being true"
+    expect: "Remove from Part of"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-REMOVE-ENTITY
+    verb: remove
+    why: "unlinking everything is not the same as removing the entity itself"
+    expect: "Delete entity"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-UNDO-REMOVE-LINK
+    verb: undo
+    why: "a wrong tap on unlink must be reversible or it silently breaks the graph"
+    expect: "Undo"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-UNDO-DELETE
+    verb: undo
+    why: "deleting an entity is destructive and should not need a second chance elsewhere"
+    expect: "Undo"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-EMPTY-LINKS
+    verb: empty
+    why: "a fresh entity has no relations and the page must say so instead of looking broken"
+    expect: "No links from this page yet."
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-EMPTY-DETAILS
+    verb: empty
+    why: "an entity with nothing written needs one line, not a blank screen"
+    expect: "No details yet"
+    on: [main_entity_page, main_entity_page_reverse]
+  - id: ENT-ERROR-SYNC
+    verb: error
+    why: "entities come from sync; a failed one must be visible instead of quietly wrong"
+    expect: "Last try failed"
+    on: [main_entity_page, main_entity_page_reverse]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  ENT-ADD-NEW: missing
+  ENT-ADD-LINK: unframed
+  ENT-EDIT: unframed
+  ENT-EDIT-LINK: missing
+  ENT-ACT-TIMELINE: unframed
+  ENT-ACT-SHOW-DETAILS: missing
+  ENT-ACT-SEARCH: unframed
+  ENT-ACT-MENU: unframed
+  ENT-REMOVE-LINK: unframed
+  ENT-REMOVE-ENTITY: missing
+  ENT-UNDO-REMOVE-LINK: unframed
+  ENT-UNDO-DELETE: missing
+  ENT-EMPTY-LINKS: unframed
+  ENT-EMPTY-DETAILS: missing
+  ENT-ERROR-SYNC: missing

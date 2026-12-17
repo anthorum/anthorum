@@ -1,2 +1,8 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+first_run_purpose_dark.json	stale
+first_run_purpose_light.json	stale
+sync_device_sheet_dark.json	stale
+sync_device_sheet_light.json	stale
+sync_devices_page_dark.json	stale
+sync_devices_page_light.json	stale

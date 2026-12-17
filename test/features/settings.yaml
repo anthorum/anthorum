@@ -1,0 +1,145 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: settings
+title: "General settings and maintenance"
+thing: "my own setup"
+why: "one place where this device and this vault behave the way I want them to, and where old or broken things get fixed"
+flows:
+  - id: SET-OPEN
+    verb: view
+    expect: "Settings"
+    on: [settings_home]
+  - id: SET-SEARCH
+    verb: view
+    why: "a list this long must be searchable, not scrollable"
+    expect: "Search settings"
+    on: [settings_home]
+  - id: SET-SEARCH-EMPTY
+    verb: empty
+    expect: "No settings match"
+    on: [settings_home]
+  - id: SET-GENERAL
+    verb: view
+    expect: "General"
+    on: [settings_home, settings_general]
+  - id: SET-MAINTENANCE
+    verb: view
+    why: "fixing things is a different job from choosing how things look"
+    expect: "Maintenance"
+    on: [settings_home, settings_maintenance]
+  - id: SET-COMMANDS
+    verb: view
+    expect: "Short commands"
+    on: [settings_home, settings_commands]
+  - id: SET-APPEARANCE
+    verb: edit
+    why: "the screen must look the way I want it to look"
+    expect: "Dark"
+    on: [settings_general]
+  - id: SET-PAGE-SIZE
+    verb: edit
+    expect: "A4"
+    on: [settings_general]
+  - id: SET-START-AT-LOGIN
+    verb: edit
+    why: "the app should be there when I open the machine, without me opening it"
+    expect: "Start at login"
+    on: [settings_general]
+  - id: SET-BATTERY
+    verb: edit
+    expect: "Battery mode"
+    on: [settings_general]
+  - id: SET-REMINDERS
+    verb: edit
+    expect: "Task reminders"
+    on: [settings_general]
+  - id: SET-SCOPE-DEVICE
+    verb: scope
+    why: "a preference belongs to this device, not to the vault or to my account"
+    expect: "This device"
+    on: [settings_general]
+  - id: SET-PROBLEMS
+    verb: view
+    why: "I want to know what is wrong before I touch anything"
+    expect: "Problems"
+    on: [settings_maintenance]
+  - id: SET-IMPORT
+    verb: add
+    why: "bring an old vault in instead of starting from scratch"
+    expect: "Import vault"
+    on: [settings_maintenance]
+  - id: SET-MODULE
+    verb: add
+    why: "a course or a .tylogpack is something I install, not something I configure"
+    expect: "Modules"
+    on: [settings_maintenance]
+  - id: SET-CLEANUP
+    verb: act
+    expect: "Clean up imported notes"
+    on: [settings_maintenance]
+  - id: SET-REBUILD
+    verb: act
+    why: "search is broken often enough that a person wants to force it by hand"
+    expect: "Rebuild index"
+    on: [settings_maintenance]
+  - id: SET-RELINK
+    verb: act
+    expect: "Relink vault"
+    on: [settings_maintenance]
+  - id: SET-MIGRATE-TYPES
+    verb: edit
+    expect: "Migrate entity types"
+    on: [settings_maintenance]
+  - id: SET-SEMANTIC
+    verb: edit
+    expect: "Semantic search"
+    on: [settings_maintenance]
+  - id: SET-UNDO
+    verb: undo
+    why: "a migration or a cleanup touches many notes at once; it must be reversible"
+    expect: "Undo"
+    on: [settings_maintenance]
+  - id: SET-REMOVE-MODULE
+    verb: remove
+    why: "an installed module I stopped using has to go away, not just stay listed"
+    expect: "Remove module"
+    on: [settings_maintenance]
+  - id: SET-IMPORT-ERROR
+    verb: error
+    expect: "Import failed"
+    on: [settings_maintenance]
+  - id: SET-RUN-ERROR
+    verb: error
+    why: "a run that did nothing is not the same as a run that has not happened yet"
+    expect: "Last run failed"
+    on: [settings_maintenance]
+  - id: SET-COMMAND-ADD
+    verb: add
+    why: "a command I type often should be one I can add myself, not only the three shown"
+    expect: "Add command"
+    on: [settings_commands]
+  - id: SET-COMMAND-EDIT
+    verb: edit
+    why: "the text a command writes must be mine to change"
+    expect: "Edit command"
+    on: [settings_commands]
+  - id: SET-COMMAND-REMOVE
+    verb: remove
+    expect: "Remove command"
+    on: [settings_commands]
+  - id: SET-COMMANDS-EMPTY
+    verb: empty
+    expect: "No short commands"
+    on: [settings_commands]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  SET-SEARCH-EMPTY: missing
+  SET-COMMANDS: unframed
+  SET-UNDO: missing
+  SET-REMOVE-MODULE: unframed
+  SET-IMPORT-ERROR: unframed
+  SET-RUN-ERROR: missing
+  SET-COMMAND-ADD: missing
+  SET-COMMAND-EDIT: missing
+  SET-COMMAND-REMOVE: missing
+  SET-COMMANDS-EMPTY: unframed

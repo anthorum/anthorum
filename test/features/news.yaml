@@ -1,0 +1,154 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: news
+title: "News desk"
+thing: "a story from a watched channel"
+why: "the bot drafts stories from watched channels and posts them; a person reviews what it found and decides what goes out"
+flows:
+  - id: NEWS-ADD
+    verb: add
+    why: "the bot finds stories by itself, but a person expects to paste one in by hand"
+    expect: "New item"
+    on: [news_peek]
+  - id: NEWS-DUPLICATE
+    verb: add
+    why: "a follow-up story can start from the same draft instead of being typed again"
+    expect: "Duplicate"
+    on: [news_peek]
+  - id: NEWS-VIEW-LIST
+    verb: view
+    why: "the desk shows how many stories are waiting and what each one is doing"
+    expect: "News items · 3"
+    on: [news_peek, news_peek_edit]
+  - id: NEWS-VIEW-AS-TABLE
+    verb: view
+    why: "a person wants the desk as cards, a table or a board depending on what they are doing"
+    expect: "Table"
+    on: [news_peek]
+  - id: NEWS-SCOPE
+    verb: scope
+    why: "a story is tied to the channel that found it; the screen must say which"
+    expect: "Source"
+    on: [news_peek, news_peek_edit]
+  - id: NEWS-STATUS
+    verb: view
+    why: "a person wants to know whether the bot has posted it yet or is still holding it"
+    expect: "pending"
+    on: [news_peek, news_peek_edit]
+  - id: NEWS-EDIT
+    verb: edit
+    why: "the bot drafts; a person corrects names and wording before it goes out"
+    expect: "Edit"
+    on: [news_peek]
+  - id: NEWS-SAVE
+    verb: edit
+    why: "keeping a draft is enough for now; publishing can wait"
+    expect: "Save"
+    on: [news_peek_edit]
+  - id: NEWS-DISCARD
+    verb: undo
+    why: "leaving the editor without saving must be an explicit choice, not an accident"
+    expect: "Cancel"
+    on: [news_peek_edit]
+  - id: NEWS-QUEUE
+    verb: act
+    why: "holding a story for the next slot without sending it now"
+    expect: "Queue"
+    on: [news_peek]
+  - id: NEWS-PUBLISH
+    verb: act
+    why: "publishing puts the story in the queue and the bot posts it at the next slot"
+    expect: "Publish"
+    on: [news_peek]
+  - id: NEWS-SAVE-AND-PUBLISH
+    verb: act
+    why: "editing and sending are one decision when the text is already right"
+    expect: "Save and publish"
+    on: [news_peek_edit]
+  - id: NEWS-SKIP
+    verb: act
+    why: "the bot found something that is not news; a person drops it without publishing"
+    expect: "Skip"
+    on: [news_peek]
+  - id: NEWS-REMOVE
+    verb: remove
+    why: "a story that is not news at all should leave the desk for good, wherever it is shown"
+    expect: "Remove"
+    on: [news_peek]
+  - id: NEWS-UNDO
+    verb: undo
+    why: "publishing queues it and skipping drops it; a person expects to take either back before the bot posts"
+    expect: "Undo"
+    on: [news_peek]
+  - id: NEWS-EMPTY
+    verb: empty
+    why: "a fresh desk shows nothing and says so"
+    expect: "No news yet"
+    on: [news_peek]
+  - id: NEWS-ERROR
+    verb: error
+    why: "when a fetch or a publish fails the desk must say so, not look as if it worked"
+    expect: "Error"
+    on: [news_peek]
+  - id: CHAN-VIEW-LIST
+    verb: view
+    why: "the desk shows how many channels are watched and what each one is doing"
+    expect: "Channels · 3"
+    on: [channel_peek]
+  - id: CHAN-SCOPE
+    verb: scope
+    why: "a channel says where it comes from and what it is used for; the screen must say both"
+    expect: "Use it as"
+    on: [channel_peek]
+  - id: CHAN-STATUS
+    verb: view
+    why: "a person wants to know whether a channel is still being watched or has been stopped"
+    expect: "Watching"
+    on: [channel_peek]
+  - id: CHAN-SIZE
+    verb: view
+    why: "how big the audience is decides whether the story is worth posting"
+    expect: "Subscribers"
+    on: [channel_peek]
+  - id: CHAN-ADD
+    verb: add
+    why: "the desk watches channels, but a person expects to add one by hand too"
+    expect: "Add channel"
+    on: [channel_peek]
+  - id: CHAN-EDIT
+    verb: edit
+    why: "a person corrects what the bot calls the channel and what it uses it for"
+    expect: "Edit"
+    on: [channel_peek]
+  - id: CHAN-REMOVE
+    verb: remove
+    why: "stopping a channel is the way to stop its stories, and it should be possible where the channel is shown"
+    expect: "Remove channel"
+    on: [channel_peek]
+  - id: CHAN-UNDO
+    verb: undo
+    why: "removing a channel stops its stories; a person expects to take that back before it is gone"
+    expect: "Undo"
+    on: [channel_peek]
+  - id: CHAN-EMPTY
+    verb: empty
+    why: "a desk with nothing watched shows nothing and says so"
+    expect: "No channels yet"
+    on: [channel_peek]
+  - id: CHAN-ERROR
+    verb: error
+    why: "a channel that cannot be reached must say so instead of looking healthy"
+    expect: "Error"
+    on: [channel_peek]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  NEWS-ADD: missing
+  NEWS-REMOVE: missing
+  NEWS-UNDO: missing
+  NEWS-EMPTY: missing
+  CHAN-ADD: missing
+  CHAN-EDIT: unframed
+  CHAN-REMOVE: missing
+  CHAN-UNDO: missing
+  CHAN-EMPTY: missing
+  CHAN-ERROR: unframed

@@ -1,0 +1,122 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: ai
+title: "AI setup"
+thing: "the AI setup — which servers do which jobs"
+why: "run transcription, extraction and OCR on machines I control, and move that whole setup to another machine without retyping it"
+flows:
+  - id: AI-SERVE-ADD
+    verb: add
+    why: "nothing can run until a machine is connected to it"
+    expect: "Add server"
+    on: [settings_ai]
+  - id: AI-SERVE-VIEW
+    verb: view
+    why: "you need to see which worker answers and whether it is alive"
+    expect: "Connections and worker status"
+    on: [settings_ai]
+  - id: AI-TASK-VIEW
+    verb: view
+    why: "each job must say which machine and model does the work"
+    expect: "Transcription, translation, and languages"
+    on: [settings_ai]
+  - id: AI-TASK-EDIT
+    verb: edit
+    why: "a task can be moved to another server or a different model without touching the rest"
+    expect: "Change"
+    on: [settings_ai]
+  - id: AI-SERVE-REMOVE
+    verb: remove
+    why: "a machine you no longer use must be dropped, or it keeps failing every job"
+    expect: "Remove server"
+    on: [settings_ai]
+  - id: AI-SERVE-REMOVE-ASK
+    verb: undo
+    why: "removing a server stops its tasks; it asks first or offers Undo"
+    expect: "Delete server?"
+    on: [settings_ai]
+  - id: AI-SERVE-EMPTY
+    verb: empty
+    why: "a fresh install has nothing connected and must say so instead of showing blanks"
+    expect: "No servers connected"
+    on: [settings_ai]
+  - id: AI-SERVE-ERROR
+    verb: error
+    why: "a dead worker must be visible, not silently swallowed"
+    expect: "Connection failed"
+    on: [settings_ai]
+  - id: AI-SHARE
+    verb: act
+    why: "the whole setup should travel as one pack, not key by key"
+    expect: "Share as setup"
+    on: [settings_ai]
+  - id: AI-SHARE-SCOPE
+    verb: scope
+    why: "a shared pack must say what it contains and that keys stay behind"
+    expect: "Servers and task choices as a pack. Keys stay here."
+    on: [ai_setup_share_sheet]
+  - id: AI-SHARE-VIEW
+    verb: view
+    why: "before sending, you check which machine each task lands on"
+    expect: "Screenshots on Andre's PC"
+    on: [ai_setup_share_sheet]
+  - id: AI-SHARE-NAME
+    verb: edit
+    why: "a pack you keep needs a name you can change before sending it"
+    expect: "Name"
+    on: [ai_setup_share_sheet]
+  - id: AI-SHARE-ACT
+    verb: act
+    why: "sending is the last step and must be an explicit tap"
+    expect: "Share"
+    on: [ai_setup_share_sheet]
+  - id: AI-SHARE-CANCEL
+    verb: undo
+    why: "you can back out of a pack before it leaves; nothing should go out by accident"
+    expect: "Cancel"
+    on: [ai_setup_share_sheet]
+  - id: AI-SLM-REVIEW
+    verb: view
+    why: "the offer must be explainable before you accept it"
+    expect: "Review"
+    on: [review_slm_card]
+  - id: AI-SLM-TRY
+    verb: act
+    why: "trying it is opt-in and reversible; nothing switches over by itself"
+    expect: "Try it"
+    on: [review_slm_card]
+  - id: AI-SLM-LATER
+    verb: undo
+    why: "saying no today must not decide for tomorrow"
+    expect: "Not now"
+    on: [review_slm_card]
+  - id: AI-SLM-NO
+    verb: undo
+    why: "a flat no is a decision, not just a closed card"
+    expect: "No"
+    on: [review_slm_card]
+  - id: AI-SLM-MORE
+    verb: view
+    why: "the numbers behind one class must be expandable"
+    expect: "More"
+    on: [review_slm_card]
+  - id: AI-SLM-EMPTY
+    verb: empty
+    why: "a model with too few decisions has nothing to say and must not guess"
+    expect: "Other classes appear here when they have enough decisions."
+    on: [review_slm_card]
+  - id: AI-SLM-ERROR
+    verb: error
+    why: "if the review cannot be computed, the card must say so instead of staying blank"
+    expect: "Review failed"
+    on: [review_slm_card]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  AI-SERVE-ADD: unframed
+  AI-TASK-EDIT: missing
+  AI-SERVE-REMOVE: unframed
+  AI-SERVE-REMOVE-ASK: unframed
+  AI-SERVE-EMPTY: missing
+  AI-SERVE-ERROR: unframed
+  AI-SHARE-CANCEL: missing
+  AI-SLM-ERROR: missing
