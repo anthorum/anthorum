@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'anthorum_home.dart';
+import 'secure_storage.dart';
 
 /// Saved passwords inside the Anthorum folder, locked with one Anthorum
 /// password (docs/app-folders.md → Passwords, level 1).
@@ -67,7 +68,7 @@ abstract final class FolderSecrets {
     if (lock == null) return;
     var kept = <String, String>{};
     try {
-      kept = await _keychain.readAll();
+      kept = keychainEntries(await _keychain.readAll());
     } catch (error) {
       debugPrint('Secure storage readAll failed: $error');
     }
@@ -103,7 +104,7 @@ abstract final class FolderSecrets {
       for (final entry in all.entries) {
         await _write(entry.key, entry.value);
       }
-      await _keychain.delete(key: keychainName);
+      await _keychain.delete(key: keychainKey(keychainName));
     } on AgeNoMatch {
       return false;
     } catch (error) {
@@ -142,7 +143,7 @@ abstract final class FolderSecrets {
 
   static Future<String?> _read(String name) async {
     try {
-      return await _keychain.read(key: name);
+      return await _keychain.read(key: keychainKey(name));
     } catch (_) {
       return null;
     }
@@ -150,7 +151,7 @@ abstract final class FolderSecrets {
 
   static Future<void> _write(String name, String value) async {
     try {
-      await _keychain.write(key: name, value: value);
+      await _keychain.write(key: keychainKey(name), value: value);
     } catch (error) {
       debugPrint('Secure storage write "$name" failed: $error');
     }

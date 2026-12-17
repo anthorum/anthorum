@@ -20,13 +20,15 @@ void main() {
   ];
   final personaIds = Persona.loadAll().map((p) => p.id).toSet();
 
-  test('the roles the owner chose are there (13 + explorer)', () {
+  test('the roles the owner chose are there (13 + explorer + 3 later)', () {
     expect(roles.map((r) => r.$2['id']).toSet(), {
       'beta_first_day', 'beta_month', 'beta_power', //
       'qa_flows', 'qa_data', 'qa_reach', //
       'design_system', 'design_interaction', 'design_words', //
       'performance', 'privacy', 'product_owner', 'chaos_monkey', //
       'explorer',
+      // owner 2026-12-16/17: two devices, the desktop app, a supervisor
+      'sync_tester', 'desktop_tester', 'supervisor',
     });
   });
 
@@ -37,7 +39,15 @@ void main() {
       expect(r['title'], isA<String>(), reason: file);
       expect(r['who'], isA<String>(), reason: file);
       expect(['beta', 'qa', 'design', 'extra'], contains(r['group']));
-      expect(['lens', 'monkey', 'coldstart', 'triage', 'explore'], contains(r['run']));
+      expect([
+        'lens',
+        'monkey',
+        'coldstart',
+        'triage',
+        'explore',
+        'sync',
+      ], contains(r['run']));
+      expect([null, 'desktop'], contains(r['platform']), reason: file);
       final checks = r['checks'] as YamlList;
       expect(checks, isNotEmpty, reason: file);
       for (final c in checks) {
@@ -46,7 +56,10 @@ void main() {
       }
       if (r['run'] == 'lens') {
         final personas = r['personas'] as YamlList;
-        expect(personas, isNotEmpty, reason: file);
+        // a desktop role reviews the desktop explorer's screens, not a persona's
+        if (r['platform'] != 'desktop') {
+          expect(personas, isNotEmpty, reason: file);
+        }
         for (final p in personas) {
           expect(personaIds, contains(p), reason: '$file names $p');
         }

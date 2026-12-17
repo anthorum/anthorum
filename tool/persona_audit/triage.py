@@ -89,7 +89,7 @@ def main():
                       "recommendation": g["recommendation"]})
     items.sort(key=lambda i: (-i["score"], i["screen"], i["criterion"]))
     extra = []
-    for name in ("monkey", "perf"):
+    for name in ("monkey", "perf", "sync"):
         for f in sorted(night.glob(f"r*-{name}.json")):
             extra.append((f.stem, json.loads(f.read_text(encoding="utf-8"))))
     cov = night / "explore" / "coverage.json"
