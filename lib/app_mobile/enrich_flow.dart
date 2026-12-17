@@ -1557,7 +1557,7 @@ extension _EnrichIncoming on _HomeScreenState {
               clipBehavior: Clip.antiAlias,
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(kRadiusLarge),
+                  top: Radius.circular(kRadiusExtraLarge),
                 ),
               ),
               child:

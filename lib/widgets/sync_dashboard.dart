@@ -491,7 +491,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                     const SizedBox(height: kSpace16),
                     _SyncDistribution(result: value.result!),
                   ],
-                  const SizedBox(height: 20),
+                  const SizedBox(height: kSpace24),
                   Text(
                     'Diagnostics log',
                     style: Theme.of(context).textTheme.titleLarge,
@@ -559,6 +559,20 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                     icon: const Icon(Icons.copy_all_outlined),
                     label: const Text('Share diagnostics'),
                   ),
+                  // Say where the logs go before the share menu opens
+                  // (desktop persona round 2026-12-17).
+                  Padding(
+                    padding: const EdgeInsets.only(top: kSpace4),
+                    child: Text(
+                      'Opens your share menu with one text file: the sync '
+                      'trace and app errors on this device. Nothing is sent '
+                      'until you pick where it goes.',
+                      key: const Key('diagnostics-hint'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -579,9 +593,18 @@ class SyncIconButton extends StatefulWidget {
     required this.result,
     required this.onPressed,
     this.pairedDevices = 0,
+    this.showLabel = false,
+    this.saved,
   });
 
   final int pairedDevices;
+
+  /// Wide windows: the state as words beside the icon, not only a tooltip.
+  final bool showLabel;
+
+  /// The open note's save state for the label ("Saved" / "Saving…");
+  /// null when no note is open.
+  final bool? saved;
 
   final bool syncing;
   final bool vaultOpen;
@@ -662,13 +685,32 @@ class _SyncIconButtonState extends State<SyncIconButton> {
       SyncStatusKind.ready => AppIcons.syncReady,
       SyncStatusKind.upToDate || SyncStatusKind.synced => AppIcons.syncOk,
     };
-    return IconButton(
-      onPressed: w.onPressed,
-      tooltip: label,
-      icon: w.syncing && !_unreachable
-          ? const LoadingIndicator(size: kIconSmall, strokeWidth: 2)
-          : Icon(_unreachable ? AppIcons.warning : icon),
-    );
+    final iconWidget = w.syncing && !_unreachable
+        ? const LoadingIndicator(size: kIconSmall, strokeWidth: 2)
+        : Icon(_unreachable ? AppIcons.warning : icon);
+    if (w.showLabel) {
+      final where = _unreachable
+          ? 'Server unreachable'
+          : syncStatusBadge(kind, conflicts: w.conflicts);
+      final text = switch (w.saved) {
+        null => where,
+        true => 'Saved · $where',
+        false => 'Saving… · $where',
+      };
+      return Tooltip(
+        message: label,
+        child: TextButton.icon(
+          key: const Key('sync-status-label'),
+          onPressed: w.onPressed,
+          icon: iconWidget,
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kSyncLabelMaxWidth),
+            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+      );
+    }
+    return IconButton(onPressed: w.onPressed, tooltip: label, icon: iconWidget);
   }
 }
 
@@ -873,7 +915,12 @@ class _SyncStatusCard extends StatelessWidget {
         color: color,
         margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(kSpace12, kSpace12, kSpace8, 6),
+          padding: const EdgeInsets.fromLTRB(
+            kSpace12,
+            kSpace12,
+            kSpace8,
+            kSpace4,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -883,7 +930,7 @@ class _SyncStatusCard extends StatelessWidget {
                   syncing
                       ? const LoadingIndicator(size: kIconSmall, strokeWidth: 2)
                       : Icon(icon, size: kIconSmall),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: kSpace12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -892,7 +939,6 @@ class _SyncStatusCard extends StatelessWidget {
                           title,
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
-                        const SizedBox(height: 2),
                         Text(
                           subtitle,
                           style: Theme.of(context).textTheme.bodySmall,

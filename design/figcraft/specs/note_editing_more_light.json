@@ -1,0 +1,352 @@
+{
+ "name": "Note editing More menu \u00b7 Light",
+ "page": "Notes",
+ "mode": "light",
+ "source": "lib/rich_editor/editor_widgets.dart",
+ "slot": 12,
+ "top": [],
+ "body": [
+  {
+   "t": "col",
+   "name": "Note",
+   "gap": "s12",
+   "pad": [
+    "s8",
+    "editorInset",
+    "s24",
+    "editorInset"
+   ],
+   "w": "fill",
+   "c": [
+    {
+     "t": "text",
+     "v": "Milk, eggs and bread for the weekend.",
+     "style": "bodyLarge",
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "name": "Formatting dock",
+   "h": "tap",
+   "w": "fill",
+   "gap": 0,
+   "bg": "surface",
+   "c": [
+    {
+     "t": "iconbtn",
+     "v": "add_circle_outline"
+    },
+    {
+     "t": "row",
+     "name": "Tools",
+     "gap": 0,
+     "pad": [
+      0,
+      "s8"
+     ],
+     "w": "fill",
+     "c": [
+      {
+       "t": "iconbtn",
+       "v": "undo"
+      },
+      {
+       "t": "iconbtn",
+       "v": "format_indent_increase"
+      },
+      {
+       "t": "iconbtn",
+       "v": "format_indent_decrease"
+      },
+      {
+       "t": "iconbtn",
+       "v": "format_bold"
+      },
+      {
+       "t": "iconbtn",
+       "v": "format_list_bulleted"
+      },
+      {
+       "t": "iconbtn",
+       "v": "more_horiz"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 120,
+   "y": 360,
+   "node": {
+    "t": "col",
+    "name": "More formatting menu",
+    "w": 232,
+    "bg": "surfaceContainer",
+    "radius": "extraSmall",
+    "pad": [
+     "s8",
+     0
+    ],
+    "gap": 0,
+    "c": [
+     {
+      "t": "row",
+      "name": "Redo",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "redo",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Redo",
+        "style": "labelLarge"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Italic",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "format_italic",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Italic",
+        "style": "labelLarge"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Heading level\u2026",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "title",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Heading level\u2026",
+        "style": "labelLarge"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Underline",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "format_underline",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Underline",
+        "style": "labelLarge"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Strikethrough",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "format_strikethrough",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Strikethrough",
+        "style": "labelLarge"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Monospace",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "code",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Monospace",
+        "style": "labelLarge"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Highlight",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "border_color",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Highlight",
+        "style": "labelLarge"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Highlight color\u2026",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "palette_outlined",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Highlight color\u2026",
+        "style": "labelLarge"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Numbered list",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "format_list_numbered",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Numbered list",
+        "style": "labelLarge"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Clear formatting",
+      "h": "tap",
+      "w": "fill",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "gap": "s12",
+      "cross": "center",
+      "c": [
+       {
+        "t": "icon",
+        "v": "format_clear",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "Clear formatting",
+        "style": "labelLarge"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

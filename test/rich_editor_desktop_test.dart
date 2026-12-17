@@ -43,7 +43,15 @@ void main() {
         .map((t) => t.message)
         .toList();
     expect(tips, contains('Bold (Ctrl+B)'));
-    expect(tips, contains('Highlight (right-click for colors)'));
+    // Highlight and its colours sit under More since the compact dock
+    // (desktop persona round 2026-12-17); shortcuts are named there too.
+    expect(tips, contains('More formatting'));
+    await tester.tap(find.byTooltip('More formatting'));
+    await tester.pumpAndSettle();
+    expect(find.text('Underline (Ctrl+U)'), findsOneWidget);
+    expect(find.byKey(const Key('dock-more-colors')), findsOneWidget);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
 
     final start = controller.text.indexOf('hello');
     controller.selection = TextSelection(

@@ -1153,10 +1153,26 @@
     "anthorum_password_set": {
       "status": "covered",
       "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "sync_dashboard_page": {
+      "status": "covered",
+      "test": "test/design/sync_dashboard_frames_test.dart"
+    },
+    "note_editing_dock": {
+      "status": "covered",
+      "test": "test/design/editor_dock_frames_test.dart"
+    },
+    "note_editing_dock_desktop": {
+      "status": "covered",
+      "test": "test/design/editor_dock_frames_test.dart"
+    },
+    "note_editing_more": {
+      "status": "covered",
+      "test": "test/design/editor_dock_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 109,
+    "covered": 113,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1268,7 +1284,11 @@
       "library_search_elsewhere": "a7034b6aba586396e7b4535e3d5d69391c5a1671a98a38aa10a3fcf894111ae2",
       "settings_folder_lock": "e4adf0142002cac3cad2b5cd56f25ad8254619bc7d4a4292411bd726ef5347c2",
       "anthorum_password_unlock": "93fceb8cf815660772502bb140c51945854180d7c24105dc9f44b1ca1cb0a61d",
-      "anthorum_password_set": "890540f00038d2ca6c5233affc3263198bab4bed069feb2d201aae4da1211f39"
+      "anthorum_password_set": "890540f00038d2ca6c5233affc3263198bab4bed069feb2d201aae4da1211f39",
+      "sync_dashboard_page": "2128df0c53e7b13b9ed2bfcd25a8b21ff92f1d3ba6e6a4ad1ffc093d57410b0f",
+      "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
+      "note_editing_dock_desktop": "98472b4d6a5fdce578b56b1319d7f3a52875b0e8ac95e5227675effcd35bb523",
+      "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5"
     }
   }
 }

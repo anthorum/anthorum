@@ -1,0 +1,144 @@
+{
+ "name": "Sync dashboard \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/sync_dashboard.dart",
+ "slot": 103,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Sync",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Status card",
+     "bg": "surfaceContainerHighest",
+     "border": "none",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s12"
+     ],
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "sync_disabled",
+         "size": "small",
+         "color": "onSurface"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Only on this device",
+           "style": "titleSmall"
+          },
+          {
+           "t": "text",
+           "v": "Connect Nextcloud to sync this vault.",
+           "style": "bodySmall"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Action",
+       "main": "end",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "kind": "text",
+         "v": "Set up"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Vault folder",
+     "pad": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "lead": "folder_open",
+       "title": "Journal",
+       "sub": "/home/mara/Journal\nPermission and safe writes verified"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Nextcloud",
+     "pad": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "lead": "cloud_outlined",
+       "title": "Nextcloud not configured",
+       "sub": "Local folder remains available offline.",
+       "trail": "chevron_right"
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Diagnostics log",
+     "style": "titleLarge"
+    },
+    {
+     "t": "tile",
+     "title": "No sync events recorded"
+    },
+    {
+     "t": "col",
+     "name": "Share diagnostics",
+     "gap": 4,
+     "w": "fill",
+     "c": [
+      {
+       "t": "button",
+       "kind": "outlined",
+       "v": "Share diagnostics",
+       "icon": "copy_all_outlined"
+      },
+      {
+       "t": "text",
+       "v": "Opens your share menu with one text file: the sync trace and app errors on this device. Nothing is sent until you pick where it goes.",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

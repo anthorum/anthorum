@@ -209,6 +209,9 @@
     ],
     "FolderLockPage": [
       "settings_folder_lock"
+    ],
+    "SyncDashboardScreen": [
+      "sync_dashboard_page"
     ]
   },
   "parts": {
@@ -233,7 +236,6 @@
     "PdfReaderScreen": "lib/pdf/pdf_reader_screen.dart",
     "ProcessingScreen": "lib/widgets/processing_screen.dart",
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
-    "SyncDashboardScreen": "lib/widgets/sync_dashboard.dart",
     "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
     "UnifiedBoard": "lib/widgets/unified_board.dart",
     "VoronoiView": "lib/voronoi_view.dart",
@@ -246,6 +248,6 @@
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 24
+    "unframed": 23
   }
 }

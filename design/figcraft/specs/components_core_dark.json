@@ -50,6 +50,30 @@
     },
     {
      "t": "section",
+     "v": "Sync status label (wide windows)",
+     "divider": false
+    },
+    {
+     "t": "row",
+     "gap": "s8",
+     "wrap": true,
+     "c": [
+      {
+       "t": "button",
+       "kind": "text",
+       "v": "Saved \u00b7 Only on this device",
+       "icon": "sync_disabled"
+      },
+      {
+       "t": "button",
+       "kind": "text",
+       "v": "Saving\u2026 \u00b7 Synced",
+       "icon": "cloud_done_outlined"
+      }
+     ]
+    },
+    {
+     "t": "section",
      "v": "AppSearchField and chips"
     },
     {
