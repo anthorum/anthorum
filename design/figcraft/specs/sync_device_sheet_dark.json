@@ -66,6 +66,12 @@
           "sub": "Thesis"
          },
          {
+          "t": "tile",
+          "lead": "delete_outline",
+          "title": "Remove device",
+          "sub": "Stops syncing Family tree with it"
+         },
+         {
           "t": "section",
           "v": "Tags"
          },

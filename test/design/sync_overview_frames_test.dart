@@ -172,6 +172,7 @@ void main() {
         ),
       );
       final saved = <List<String>>[];
+      var removed = 0;
       unawaited(
         showAppSheet<void>(
           page,
@@ -180,6 +181,7 @@ void main() {
             device: overview().devices[1],
             knownTags: const ['family', 'lab'],
             onSetTags: (tags) async => saved.add(tags),
+            onRemove: () async => removed++,
           ),
         ),
       );
@@ -201,6 +203,13 @@ void main() {
         ['family', 'lab'],
         ['family', 'kitchen-tablet', 'lab'],
       ]);
+
+      // A device seen in the overview can be removed right there.
+      await tester.tap(find.text('Remove device'));
+      await tester.pumpAndSettle();
+      expect(removed, 1);
+      expect(find.byType(SyncDeviceSheet), findsNothing);
+      expect(find.text("Removed Mama's phone"), findsOneWidget);
     });
   }
 }

@@ -20,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Devices: a device can now be removed from Settings › Devices, where you see it, not only from the pairing page. Open the device and choose Remove device; it stops syncing every vault it got. The pairing page now names the vault the device will join, so a device is no longer paired with the wrong vault by mistake.
 - Computers: on a wide window the note keeps a comfortable reading width instead of running across the whole screen. Ctrl+B, Ctrl+I and Ctrl+U (⌘ on a Mac) make text bold, italic and underlined, and the toolbar tooltips name these shortcuts. Right-click the highlight button for colours.
 - Computers: sheets such as Choose note now have a Close button, since a mouse can't drag them down. Escape and clicking outside still close them too.
 - Editor: an edit that can't be applied now says so in plain words and leaves the note as it was. The technical detail goes to the app log, so the cause can be traced.

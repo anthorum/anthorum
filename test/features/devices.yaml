@@ -1,0 +1,68 @@
+# Feature map: what a person expects to do with a feature, written from
+# human logic BEFORE looking at the code (owner, 2026-12-17). The test then
+# checks the FigCraft frames, which the frame tests keep equal to the real UI.
+# A missing action fails, even when the code is consistent without it.
+id: devices
+title: Devices (peer-to-peer sync)
+thing: a paired device
+why: sync a vault with my other devices without a server
+flows:
+  - id: DEV-ADD
+    verb: add
+    expect: Pair a device
+    on: [sync_overview_page, sync_devices_page]
+  - id: DEV-SCOPE
+    verb: scope
+    why: pairing joins the device to one vault; the screen must say which
+    expect: Pair a device with Journal
+    on: [sync_devices_page]
+  - id: DEV-VIEW
+    verb: view
+    why: each device says what it gets and when it last synced
+    expect: Synced 1 h ago
+    on: [sync_overview_page, sync_devices_page]
+  - id: DEV-OPEN
+    verb: view
+    why: tapping a device shows every vault it gets and the ones it does not
+    expect: Not on Mama's phone
+    on: [sync_device_sheet]
+  - id: DEV-EDIT-TAGS
+    verb: edit
+    expect: New tag
+    on: [sync_device_sheet]
+  - id: DEV-RENAME
+    verb: edit
+    why: two phones of the same model must be told apart
+    expect: Rename
+    on: [sync_device_sheet]
+  - id: DEV-SYNC-NOW
+    verb: act
+    expect: Sync now
+    on: [sync_device_sheet]
+  - id: DEV-REMOVE
+    verb: remove
+    why: wherever a device is shown and opened, it can be removed there
+    expect: Remove device
+    on: [sync_device_sheet]
+  - id: DEV-REMOVE-ASK
+    verb: undo
+    why: removing stops sync; it asks first or offers Undo
+    expect: Undo
+    on: [sync_device_sheet]
+  - id: DEV-EMPTY
+    verb: empty
+    expect: No paired devices yet
+    on: [sync_overview_page]
+  - id: DEV-ERROR
+    verb: error
+    expect: Last try failed
+    on: [sync_overview_page]
+# Known gaps: a ratchet like persona known_findings. `missing` = the app
+# lacks it; `unframed` = the app has it but no FigCraft frame shows it.
+# Fixing one fails the test until its line is removed here.
+known_gaps:
+  DEV-RENAME: missing
+  DEV-REMOVE-ASK: missing
+  DEV-SYNC-NOW: unframed
+  DEV-EMPTY: unframed
+  DEV-ERROR: unframed
