@@ -104,6 +104,7 @@ extension _P2pFlow on _HomeScreenState {
         builder: (_) => DevicesPage(
           service: service,
           vaultName: vaultRegistry?.active.name ?? 'this vault',
+          noteCount: workspace.index?.notesByPath.length,
           peerErrors: workspace.peerSyncErrors,
         ),
       ),

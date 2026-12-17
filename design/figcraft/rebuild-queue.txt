@@ -8,6 +8,8 @@ first_run_purpose_dark.json	stale
 first_run_purpose_light.json	stale
 page_delete_dialog_dark.json	missing
 page_delete_dialog_light.json	missing
+pair_confirm_sheet_dark.json	missing
+pair_confirm_sheet_light.json	missing
 server_delete_dialog_dark.json	missing
 server_delete_dialog_light.json	missing
 settings_calendars_removed_dark.json	missing

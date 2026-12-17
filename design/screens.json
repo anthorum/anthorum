@@ -1201,10 +1201,14 @@
     "vault_delete_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "pair_confirm_sheet": {
+      "status": "covered",
+      "test": "test/design/pair_confirm_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 121,
+    "covered": 122,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1328,7 +1332,8 @@
       "anthorum_password_remove": "2eb07d66017226d3c3e74006ae6743dbb87c938c0f9b714b40b3049c0b71d686",
       "server_delete_dialog": "a71a8811d5a6805c2c8c928049b730285c4505c6f7e627de33863135ea21b053",
       "page_delete_dialog": "723828166976e1541663c648d83032f125aafc76137e06da374a2ceae641cd81",
-      "vault_delete_dialog": "51f977d60f8c76e6c4cd1433a9bb622ef2647c69f4c9e880582fa8b820082296"
+      "vault_delete_dialog": "51f977d60f8c76e6c4cd1433a9bb622ef2647c69f4c9e880582fa8b820082296",
+      "pair_confirm_sheet": "8f9724cdeaffdd9a67510432f06c349b91ae64052b14a058fbe6f4444f9b3f8c"
     }
   }
 }

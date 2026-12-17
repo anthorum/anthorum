@@ -14,6 +14,7 @@ import 'package:typst_flutter/typst_flutter.dart' as native;
 import '../nextcloud_sync.dart';
 import '../vault.dart';
 import 'live_share.dart';
+import 'pairing_code.dart';
 import 'peer_entry.dart';
 import 'serial_runner.dart';
 import 'vault_dav_server.dart';
@@ -222,10 +223,12 @@ class P2pService extends ChangeNotifier {
     return code;
   }
 
-  /// Pairs with the device that showed [code].
+  /// Pairs with the device that showed [code] (a node code, or one that
+  /// also names the vault: [PairingCode]).
   Future<PeerEntry> pair(String code) async {
-    final peer = await native.p2pPair(code.trim());
-    return _addPeer(peer.nodeId, peer.name, _secretFor(code.trim()));
+    final node = PairingCode.parse(code).node;
+    final peer = await native.p2pPair(node);
+    return _addPeer(peer.nodeId, peer.name, _secretFor(node));
   }
 
   Future<void> _paired(native.PairedPeer peer) async {
@@ -327,10 +330,11 @@ class P2pService extends ChangeNotifier {
   /// On a shared space: joins the owner's live updates with the code the
   /// owner's device showed. The owner is not a sync peer of this space.
   Future<PeerEntry> joinShare(String code) async {
-    final peer = await native.p2pPair(code.trim());
+    final node = PairingCode.parse(code).node;
+    final peer = await native.p2pPair(node);
     await _secure.write(
       key: _shareSecretKey(peer.nodeId),
-      value: _secretFor(code.trim()),
+      value: _secretFor(node),
     );
     return PeerEntry(
       nodeId: peer.nodeId,

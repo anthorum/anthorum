@@ -1,0 +1,30 @@
+import 'package:anthorum/p2p/pairing_code.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('a code names its vault and round-trips', () {
+    const code = PairingCode('TYLOGabc123', vaultName: 'gamedev Scans', noteCount: 32);
+    final read = PairingCode.parse(code.encode());
+    expect(read.node, 'TYLOGabc123');
+    expect(read.vaultName, 'gamedev Scans');
+    expect(read.noteCount, 32);
+    expect(code.encode(), isNot(contains('=')));
+  });
+
+  test('a plain node code still pairs', () {
+    final read = PairingCode.parse('  TYLOGabc123 \n');
+    expect(read.node, 'TYLOGabc123');
+    expect(read.vaultName, isNull);
+  });
+
+  test('an unreadable vault part is dropped, the node code kept', () {
+    final read = PairingCode.parse('TYLOGabc123~%%%not-base64');
+    expect(read.node, 'TYLOGabc123');
+    expect(read.vaultName, isNull);
+    expect(read.noteCount, isNull);
+  });
+
+  test('without a vault name the code is the node code alone', () {
+    expect(const PairingCode('TYLOGx').encode(), 'TYLOGx');
+  });
+}
