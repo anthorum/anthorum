@@ -92,7 +92,7 @@ flows:
     on: [scan_review]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  SCAN-NEW-COLLECTION: missing
+  SCAN-NEW-COLLECTION: unframed
   SCAN-VIEW-NEEDS-CHECK: missing
   SCAN-MOVE: missing
   SCAN-DELETE: missing

@@ -90,7 +90,7 @@ flows:
     on: [extension_settings]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  EXT-ADD: missing
+  EXT-ADD: unframed
   EXT-REMOVE: missing
   EXT-REMOVE-ASK: missing
   EXT-EMPTY: missing

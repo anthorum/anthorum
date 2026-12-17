@@ -169,5 +169,5 @@ known_gaps:
   SH-REMOVE: missing
   SH-REMOVE-ASK: missing
   SH-EMPTY: missing
-  SH-ERROR-CODE: missing
+  SH-ERROR-CODE: unframed
   SH-ERROR-SEND: missing

@@ -159,9 +159,9 @@ known_gaps:
   GROUP-RENAME: missing
   GROUP-REMOVE-MEMBER: missing
   GROUP-ERROR: missing
-  REVIEW-COMMENT: missing
+  REVIEW-COMMENT: unframed
   REVIEW-TAG: missing
-  REVIEW-UNDO: missing
+  REVIEW-UNDO: unframed
   REVIEW-EMPTY: missing
   READ-UNDO-HIGHLIGHT: missing
   READ-EMPTY: missing

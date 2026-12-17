@@ -42,7 +42,9 @@ void main() {
   final maps = [
     for (final f
         in Directory('test/features').listSync().whereType<File>().where(
-          (f) => f.path.endsWith('.yaml') && !f.path.endsWith('/index.yaml'),
+          (f) =>
+              f.path.endsWith('.yaml') &&
+              f.uri.pathSegments.last != 'index.yaml',
         ))
       (f.path, loadYaml(f.readAsStringSync()) as YamlMap),
   ]..sort((a, b) => a.$1.compareTo(b.$1));
@@ -85,7 +87,7 @@ void main() {
           .cast<String, String>();
 
       test('answers the whole human checklist', () {
-        expect(file, endsWith('/${map['id']}.yaml'));
+        expect(File(file).uri.pathSegments.last, '${map['id']}.yaml');
         final used = {for (final f in flows) f['verb'] as String};
         for (final f in flows) {
           expect(

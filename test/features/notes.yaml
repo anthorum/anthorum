@@ -120,10 +120,10 @@ known_gaps:
   NOTES-ADD-BLANK: missing
   NOTES-ACT-OPEN-EDIT: missing
   NOTES-MORE: missing
-  NOTES-BOLD: missing
-  NOTES-INDENT: missing
-  NOTES-BULLETS: missing
-  NOTES-UNDO: missing
+  NOTES-BOLD: unframed
+  NOTES-INDENT: unframed
+  NOTES-BULLETS: unframed
+  NOTES-UNDO: unframed
   NOTES-REMOVE: missing
   NOTES-REMOVE-ASK: missing
   NOTES-EMPTY: missing
