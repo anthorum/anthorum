@@ -98,13 +98,13 @@ flows:
   - id: JRN-REMOVE-TASK
     verb: remove
     why: "a task that was cancelled or never existed should be deletable, not just hidden"
-    expect: "Remove"
-    on: [main_today, today_a_sheet, today_c_agenda]
+    expect: "Remove task"
+    on: [task_options_menu]
   - id: JRN-UNDO-REMOVE-TASK
     verb: undo
     why: "deleting a task is easy to do by accident, so it must be reversible"
     expect: "Undo"
-    on: [main_today, today_a_sheet, today_c_agenda]
+    on: [task_removed]
   - id: JRN-EDIT-ENTRY
     verb: edit
     why: "you wrote the day's note yourself, so you should be able to correct it later"
@@ -148,8 +148,6 @@ known_gaps:
   JRN-ADD-EVENT: missing
   JRN-EDIT-TASK: missing
   JRN-COMPLETE-TASK: missing
-  JRN-REMOVE-TASK: missing
-  JRN-UNDO-REMOVE-TASK: missing
   JRN-EDIT-ENTRY: unframed
   JRN-DAY-MENU: unframed
   JRN-SYNC-NOW: missing

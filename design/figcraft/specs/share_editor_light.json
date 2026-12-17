@@ -118,6 +118,12 @@
             "w": "fill"
            }
           ]
+         },
+         {
+          "t": "tile",
+          "lead": "delete_outline",
+          "title": "Remove share",
+          "sub": "Stops it for every device on live updates"
          }
         ]
        }

@@ -677,6 +677,38 @@ class ScanArchive {
     return record;
   }
 
+  /// Deletes every file of [record] (photo, page, record, reading, note) and
+  /// returns them by path, so Undo can put them back with [restoreScan].
+  Future<Map<String, Uint8List>> deleteScan(ScanRecord record) async {
+    final c = record.collection;
+    final id = record.id;
+    final kept = <String, Uint8List>{};
+    for (final path in [
+      scanOriginalPath(c, id),
+      scanPagePath(c, id),
+      scanReadingPath(c, id),
+      scanRecordPath(c, id),
+      scanNotePath(c, id),
+    ]) {
+      if (!await storage.exists(path)) continue;
+      kept[path] = await storage.readBytes(path);
+      final marker = await storage.markIndexDirty(path);
+      await storage.delete(path);
+      await storage.commitIndexWrite(marker, path);
+    }
+    await storage.deleteEmptyDirectory(scanFolder(c, id));
+    return kept;
+  }
+
+  /// Writes back what [deleteScan] removed.
+  Future<void> restoreScan(Map<String, Uint8List> files) async {
+    for (final MapEntry(key: path, value: bytes) in files.entries) {
+      final marker = await storage.markIndexDirty(path);
+      await storage.writeBytes(path, bytes);
+      await storage.commitIndexWrite(marker, path);
+    }
+  }
+
   Future<void> save(ScanRecord record) async {
     await _writeJson(
       scanRecordPath(record.collection, record.id),

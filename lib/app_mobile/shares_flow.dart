@@ -134,9 +134,14 @@ extension _SharesFlow on _HomeScreenState {
               vaultRegistry?.active.shareRecipients ?? const [],
             )[initial.id] ??
             0,
+        canRemove: !isNew,
       ),
     );
     if (result == null || !mounted || vault != v) return;
+    if (result.action == ShareEditAction.remove) {
+      await _removeShare(initial);
+      return;
+    }
     var record = result.record;
     if (isNew) {
       final existing = await listShareRecords(v.storage);
@@ -183,6 +188,47 @@ extension _SharesFlow on _HomeScreenState {
       );
     } catch (error) {
       if (mounted) showSnack(context, 'Could not share: $error');
+    }
+  }
+
+  /// Asks first (live devices lose it, sent files stay out), then stops
+  /// sending it to every live device and deletes the share.
+  Future<void> _removeShare(ShareRecord share) async {
+    final v = vault;
+    final registry = vaultRegistry;
+    if (v == null || registry == null) return;
+    final recipients = [
+      for (final r in registry.active.shareRecipients)
+        if (r.shares.contains(share.id)) r,
+    ];
+    if (!await confirmRemoveShare(
+          context,
+          share.name,
+          liveDevices: recipients.length,
+        ) ||
+        !mounted ||
+        vault != v) {
+      return;
+    }
+    try {
+      final service = _p2p;
+      if (service != null) {
+        for (final r in recipients) {
+          await service.removeRecipient(r.nodeId, shareId: share.id);
+        }
+      } else if (recipients.isNotEmpty) {
+        await registry.setShareRecipients(registry.active.id, [
+          for (final r in registry.active.shareRecipients)
+            if (!r.shares.contains(share.id))
+              r
+            else if (r.shares.length > 1)
+              r.copyWith(shares: [...r.shares]..remove(share.id)),
+        ]);
+      }
+      await v.storage.delete(shareRecordPath(share.id));
+      if (mounted) showSnack(context, 'Removed ${share.name}');
+    } catch (error) {
+      if (mounted) showSnack(context, 'Could not remove: $error');
     }
   }
 

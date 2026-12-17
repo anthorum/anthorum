@@ -316,13 +316,15 @@ import 'package:anthorum_core/anthorum_core.dart'
         ShareSpaceRecord,
         listShareRecords,
         readShareFile,
+        shareRecordPath,
         writeShareRecord;
 import 'widgets/work_surface.dart';
 import 'widgets/whiteboard.dart' show BoardsTabController;
 import 'widgets/today_dock.dart';
 import 'widgets/today_sheet.dart';
 import 'widgets/task_clock.dart';
-import 'widgets/task_fields.dart' show setOneTaskField;
+import 'widgets/task_fields.dart' show setOneTaskField, taskRemoveStatus;
+import 'widgets/task_remove.dart';
 import 'widgets/virtual_plain_editor.dart';
 import 'workspace_controller.dart';
 import 'widgets/banner.dart';
@@ -2161,6 +2163,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _setTaskStatus(TaskRef task, String nextStatus) {
+    if (nextStatus == taskRemoveStatus) {
+      return _queueClockMutation(
+        () => removeTaskWithUndo(context, task, workspace.mutateNote),
+      );
+    }
     final key = '${task.notePath}#${task.id}';
     if (nextStatus == 'doing') _stoppedKeys.remove(key);
     if (nextStatus == 'todo' && task.runningClock != null && mounted) {

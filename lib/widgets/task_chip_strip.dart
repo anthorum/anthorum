@@ -153,6 +153,11 @@ class _TaskChipStripState extends State<TaskChipStrip> {
         : Duration.zero;
     final total =
         _task.clockedTotal + (elapsed.isNegative ? Duration.zero : elapsed);
+    final allSet =
+        _task.priority != 'normal' &&
+        _task.due != null &&
+        _task.scheduled != null &&
+        _task.recurrence != null;
     return Wrap(
       spacing: kSpace4,
       runSpacing: kSpace4,
@@ -201,20 +206,14 @@ class _TaskChipStripState extends State<TaskChipStrip> {
                 '↻',
                 'Repeat${_task.recurrence == null ? '' : ': ${_task.recurrence}'}',
               ),
-            if (widget.showFieldsMenu &&
-                !widget.showEmpty &&
-                (_task.priority == 'normal' ||
-                    _task.due == null ||
-                    _task.scheduled == null ||
-                    _task.recurrence == null))
-              chip(
-                'fields',
-                '',
-                'Date, priority, repeat',
-                icon: AppIcons.overflow,
-              ),
+            if (widget.showFieldsMenu && !widget.showEmpty && !allSet)
+              chip('fields', '', 'Task options', icon: AppIcons.overflow),
           ],
         ),
+        // Always there, since its menu also holds Remove task; with every
+        // field set it may take the next run rather than squeeze the dates.
+        if (widget.showFieldsMenu && !widget.showEmpty && allSet)
+          chip('fields', '', 'Task options', icon: AppIcons.overflow),
         if (loanDuration case final Duration out)
           SizedBox(
             key: Key('task-chip-${_task.id}-time'),

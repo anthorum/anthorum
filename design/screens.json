@@ -1201,10 +1201,38 @@
     "vault_delete_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "scan_collection_menu": {
+      "status": "covered",
+      "test": "test/design/scan_frames_test.dart"
+    },
+    "scan_collection_removed": {
+      "status": "covered",
+      "test": "test/design/scan_frames_test.dart"
+    },
+    "task_options_menu": {
+      "status": "covered",
+      "test": "test/design/task_remove_frames_test.dart"
+    },
+    "task_removed": {
+      "status": "covered",
+      "test": "test/design/task_remove_frames_test.dart"
+    },
+    "news_peek_removed": {
+      "status": "covered",
+      "test": "test/design/news_frames_test.dart"
+    },
+    "channel_peek_removed": {
+      "status": "covered",
+      "test": "test/design/news_frames_test.dart"
+    },
+    "share_remove_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 121,
+    "covered": 128,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1275,7 +1303,7 @@
       "settings_extensions": "eddc1ebbe53eb2869b020249aeaf066777971203aa93cadbc15f637b73ac043a",
       "extension_settings": "fe64197a40d7759c91997b5ef24dbb75a28e3fffa42198975e84a591a2554de1",
       "scan_collections": "6d226c5e23128689b336a772257db6b2ad001d388d3a9efbe201136cfe84da64",
-      "scan_collection": "c6ed9fb91f691b22d2701cfbb462248f0dfd6a8d21ecd204e46962df46e985d7",
+      "scan_collection": "f5a3344e7e295359dab7fd732fd5c0c413cabb331ed9f61e69377692ff79b865",
       "scan_capture": "bd32972b8262f2608d4f9818a65e610a859ec1b68b626212bca7be43afe29431",
       "scan_page_check": "d73d2f1ec3f33aa2f5861fdf79b5b4b5428d498b92a6bbbe1485f2e6a556000e",
       "scan_review": "465e4d5220605b4254bcb6ce4d1322fef240be69e891586eb4d38cb2d5713f28",
@@ -1283,9 +1311,9 @@
       "scan_review_desktop_stacked": "56873ac0b123142171df40598988ee8115799f9c63c8325ea72adb8410c7c2a5",
       "scan_new_collection": "23565d79eb58e254790e2890bcc5684ea1cecef8a18e9a45a54406663977dc50",
       "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
-      "news_peek": "9fb42e6c1e44fd89f6126fe011906f9964d4f0c60749b0cb59e1217ddb596aaa",
+      "news_peek": "4e1048e240d11ec3984db34d4ffcf078b01f95967887a2696a3d9612595f643b",
       "news_peek_edit": "019da9dbd1308b0f5a291d240df4af47775b0a566ed72c0f9407a53235a6242a",
-      "channel_peek": "63026872112e11fbc3cc672c704c4c9ddcf6edc6dd0e6e515611025f50bcbb6a",
+      "channel_peek": "5d4a36c896f287f1324fae451b9b7480abe679c7a8f1ceab6dca1f181ce4b484",
       "w64_family_tree_right": "617f558b67003a3a66f353928031d6d51fa20c7ef2ac18c12525d28294f56a9c",
       "w64_family_tree_years": "e600fefc0921fdd6ac0a45123163889c6ecbde94d6c9d0a65331abe4cfa4c8b5",
       "w64_family_tree_focus": "81fafff104e3f19ea578bb5af9c4aee2055c7b7caa5d9ae8b05148e0bd4d03e4",
@@ -1293,7 +1321,7 @@
       "w64_family_card_menu": "abbf380ebba9e4a10c973735e1689a72e0d1f5fe2b4634bf7d28a07b705686e6",
       "w64_family_path": "7f9c959216c4e83b97f83b6074ee07ce1ecdbd993c5e67a306382e1f8472f979",
       "shares_sheet": "17b4e580adbeb609676ed24600eb854388284ed51c1c21536df7b6ebf19b7d40",
-      "share_editor": "f8660488578c841a43c9a6a187f3092c8945febeda368ef356a8a5e09e0915ab",
+      "share_editor": "352657ed0094d9ff3baab68b6c0098891d4c38834b32b721dbf961b516def5b7",
       "share_passphrase": "f9b58ae2f5d5fa2aa1e15b62bb0fb41ef92c3186d31eb40ce8fb3388a2324397",
       "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5",
       "shares_sheet_space": "46fdc374ae74d417a8f7e7a3d11cd25459db5b02186c1d86505c52e03706e632",
@@ -1328,7 +1356,14 @@
       "anthorum_password_remove": "2eb07d66017226d3c3e74006ae6743dbb87c938c0f9b714b40b3049c0b71d686",
       "server_delete_dialog": "a71a8811d5a6805c2c8c928049b730285c4505c6f7e627de33863135ea21b053",
       "page_delete_dialog": "723828166976e1541663c648d83032f125aafc76137e06da374a2ceae641cd81",
-      "vault_delete_dialog": "51f977d60f8c76e6c4cd1433a9bb622ef2647c69f4c9e880582fa8b820082296"
+      "vault_delete_dialog": "51f977d60f8c76e6c4cd1433a9bb622ef2647c69f4c9e880582fa8b820082296",
+      "scan_collection_menu": "5f9d727f06ceefec05ca19bca3ba0d9ebb53b8286ce07cf8380e304a0e1c4a25",
+      "scan_collection_removed": "257363f27a4d493e9ef5719af5737c7d4a27ce8a88d2c75e4de031c4bfab62c3",
+      "task_options_menu": "af616d605134e9bbc196a6ac33af2c774c9827abd7ebb5a0fd64f12490af3b05",
+      "task_removed": "3c32599bf33e0111a32ffeb88cbab503d7aabe0a6fd7579181eea4e3f363d2f7",
+      "news_peek_removed": "e67504f158b86018910962f736982511e384c185eb0139775d70ce59a6cc8318",
+      "channel_peek_removed": "74c6bcffc4f7426e772f0353194377afe1d5f9f6f9473b6972ae7a7681bd52ef",
+      "share_remove_dialog": "6d63d086c2bea46e04613d07aa2ad51ae59ffe7d33503c68110e1153158351f5"
     }
   }
 }

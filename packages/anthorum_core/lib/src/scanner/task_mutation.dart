@@ -42,6 +42,24 @@ String setTaskFields(
   return source.replaceRange(call.start, call.end, replacement);
 }
 
+/// Takes the task's whole `#tylog.task(...)` call out of [source]; a line left
+/// empty by it goes too. Undo is the old source (the caller keeps it).
+String removeTask(String source, String id) {
+  final call = _locateTaskCall(source, id);
+  var start = call.start;
+  var end = call.end;
+  if (start > 0 && source[start - 1] == '#') start--;
+  final lineStart = source.lastIndexOf('\n', start - 1) + 1;
+  var lineEnd = source.indexOf('\n', end);
+  if (lineEnd < 0) lineEnd = source.length;
+  if (source.substring(lineStart, start).trim().isEmpty &&
+      source.substring(end, lineEnd).trim().isEmpty) {
+    start = lineStart;
+    end = lineEnd < source.length ? lineEnd + 1 : lineEnd;
+  }
+  return source.replaceRange(start, end, '');
+}
+
 /// Records repeat completions and starts/stops the task clock on status transitions.
 String applyTaskStatus(String source, String id, String next, DateTime now) {
   final call = _locateTaskCall(source, id);

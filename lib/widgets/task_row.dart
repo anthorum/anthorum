@@ -162,8 +162,14 @@ class _TaskRowState extends State<TaskRow> {
               const PopupMenuItem(value: 'priority', child: Text('Priority')),
             if (task.recurrence == null)
               const PopupMenuItem(value: 'repeat', child: Text('Repeat')),
+            if (onSetStatus != null)
+              const PopupMenuItem(value: 'remove', child: Text('Remove task')),
           ],
         );
+        if (picked == 'remove') {
+          unawaited(onSetStatus!(task, taskRemoveStatus));
+          return;
+        }
         if (picked != null && context.mounted) _field(context, picked, anchor);
       },
     ),

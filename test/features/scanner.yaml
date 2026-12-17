@@ -73,13 +73,13 @@ flows:
   - id: SCAN-DELETE
     verb: remove
     why: "a duplicate or mis-shot page must be thrown away"
-    expect: "Delete"
-    on: [scan_collection, scan_review]
+    expect: "Delete page"
+    on: [scan_collection_menu]
   - id: SCAN-UNDO
     verb: undo
     why: "deleting or saving a wrong fix must be reversible"
     expect: "Undo"
-    on: [scan_collection, scan_review]
+    on: [scan_collection_removed]
   - id: SCAN-COLLECTION-EMPTY
     verb: empty
     why: "an empty collection is not an error and must say so"
@@ -95,5 +95,3 @@ known_gaps:
   SCAN-NEW-COLLECTION: unframed
   SCAN-VIEW-NEEDS-CHECK: unframed
   SCAN-MOVE: missing
-  SCAN-DELETE: missing
-  SCAN-UNDO: missing

@@ -147,8 +147,8 @@ flows:
   - id: SH-REMOVE-ASK
     verb: undo
     why: "removing stops the share for everyone, so it asks first or offers Undo afterwards"
-    expect: "Undo"
-    on: [share_editor]
+    expect: "Remove Family tree?"
+    on: [share_remove_dialog]
   - id: SH-EMPTY
     verb: empty
     why: "a person who has never shared must see that there is nothing yet, not a blank page they take to be a bug"
@@ -166,8 +166,6 @@ flows:
     on: [share_editor]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  SH-REMOVE: missing
-  SH-REMOVE-ASK: missing
   SH-EMPTY: missing
   SH-ERROR-CODE: unframed
   SH-ERROR-SEND: missing

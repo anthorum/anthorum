@@ -56,4 +56,6 @@ The bot answers an Anthorum queue by editing the Telegram draft to say it was qu
 
 Bot rules: every 5 minutes, pull the folder (rclone copy from `TyLogVault/_system/outbox/<owner>/`), handle each unseen `id` once, ignore rows with another schema or an unknown record, never delete outbox files. First decision per draft wins, Telegram or Anthorum; a later one is kept as `conflict` on the record. After applying, upsert the record with the new values, `decided_from: tylog` and `decision_id`.
 
+Anthorum labels `skip` as **Remove** (the bot never posts a skipped story); while the bot has not applied it, the peek offers **Undo**, which sends `reopen`. A channel's **Remove channel** sends `set` with `status: rejected`, and its Undo sends the status it had. Nothing is deleted, so the bot cannot add a removed story or channel back.
+
 Anthorum shows a decision as "waiting for the bot" until the record's `decision_id` equals the event id (or, for a news item, its status is no longer `pending`; `edit` and `reopen` also wait while it is `queued` or `skipped`).

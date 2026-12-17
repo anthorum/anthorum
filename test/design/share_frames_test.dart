@@ -128,6 +128,7 @@ void main() {
               },
             }),
             preview: (_) async => _preview(),
+            canRemove: true,
           ),
         ),
       );
