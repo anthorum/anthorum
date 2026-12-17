@@ -483,6 +483,23 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         return KeyEventResult.handled;
       }
     }
+    // Ctrl+B / I / U (Cmd on a Mac): the toolbar tooltips name them
+    if (node == focusNode &&
+        event is KeyDownEvent &&
+        (keyboard.isControlPressed || keyboard.isMetaPressed) &&
+        !keyboard.isShiftPressed &&
+        !keyboard.isAltPressed) {
+      final format = switch (event.logicalKey) {
+        LogicalKeyboardKey.keyB => widget.controller.toggleBold,
+        LogicalKeyboardKey.keyI => widget.controller.toggleItalic,
+        LogicalKeyboardKey.keyU => widget.controller.toggleUnderline,
+        _ => null,
+      };
+      if (format != null) {
+        format();
+        return KeyEventResult.handled;
+      }
+    }
     if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.keyZ) {
       return KeyEventResult.ignored;
     }
@@ -1260,131 +1277,135 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     return Column(
       children: [
         Expanded(
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (_) {
-              _overlayEntry?.markNeedsBuild();
-              return false;
-            },
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                widget.controller.imageContentWidth =
-                    constraints.maxWidth - (_window == null ? 36 : 0);
-                widget.controller.lineWidth =
-                    constraints.maxWidth - 2 * kEditorInset;
-                Widget editorBody() => ListenableBuilder(
-                  listenable: Listenable.merge([
-                    widget.controller,
-                    widget.processingJobs,
-                  ]),
-                  builder: (context, _) {
-                    final failedJobs = _failedArticleJobs();
-                    widget.controller.failedArticleStripHeights.removeWhere(
-                      (id, _) => !failedJobs.containsKey(id),
-                    );
-                    return Stack(
-                      clipBehavior: Clip.hardEdge,
-                      children: [
-                        Positioned.fill(
-                          child: SizedBox(
-                            key: _editorKey,
-                            child: _window == null
-                                ? _field(
-                                    widget.controller,
-                                    textStyle,
-                                    expands: true,
-                                  )
-                                : _windowedField(textStyle),
-                          ),
-                        ),
-                        Positioned.fill(
-                          child: Flow(
-                            delegate: _TaskStripFlow(
-                              controller: widget.controller,
-                              failedJobs: failedJobs,
-                              window: _window,
-                              editable: () =>
-                                  _editableIn(_editorKey.currentContext),
-                              origin: () =>
-                                  _editorKey.currentContext?.findRenderObject()
-                                      as RenderBox?,
-                              repaint: Listenable.merge([
-                                widget.controller,
-                                _taskScroll,
-                              ]),
+          child: _ReadingWidth(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (_) {
+                _overlayEntry?.markNeedsBuild();
+                return false;
+              },
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  widget.controller.imageContentWidth =
+                      constraints.maxWidth - (_window == null ? 36 : 0);
+                  widget.controller.lineWidth =
+                      constraints.maxWidth - 2 * kEditorInset;
+                  Widget editorBody() => ListenableBuilder(
+                    listenable: Listenable.merge([
+                      widget.controller,
+                      widget.processingJobs,
+                    ]),
+                    builder: (context, _) {
+                      final failedJobs = _failedArticleJobs();
+                      widget.controller.failedArticleStripHeights.removeWhere(
+                        (id, _) => !failedJobs.containsKey(id),
+                      );
+                      return Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned.fill(
+                            child: SizedBox(
+                              key: _editorKey,
+                              child: _window == null
+                                  ? _field(
+                                      widget.controller,
+                                      textStyle,
+                                      expands: true,
+                                    )
+                                  : _windowedField(textStyle),
                             ),
-                            children: [
-                              for (final range
-                                  in widget.controller.document._ranges)
-                                if (widget
-                                        .controller
-                                        .document
-                                        .blocks[range.index]
-                                        .style ==
-                                    AnthorumBlockStyle.taskLine) ...[
-                                  Semantics(
-                                    label: 'Task status',
-                                    button: true,
-                                    child: GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () => widget.controller.toggleTask(
-                                        widget
-                                            .controller
-                                            .document
-                                            .blocks[range.index]
-                                            .id,
-                                      ),
-                                      onLongPress: () =>
-                                          _showTaskStatus(range.index),
-                                      child: const SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                      ),
-                                    ),
-                                  ),
-                                  if (_taskHasStrip(
-                                    widget.controller.document.blocks[range
-                                        .index],
-                                  ))
-                                    TaskChipStrip(
-                                      task: taskFromSource(
-                                        widget.controller.document.sourceFor(
-                                          widget
-                                              .controller
-                                              .document
-                                              .blocks[range.index]
-                                              .id,
+                          ),
+                          Positioned.fill(
+                            child: Flow(
+                              delegate: _TaskStripFlow(
+                                controller: widget.controller,
+                                failedJobs: failedJobs,
+                                window: _window,
+                                editable: () =>
+                                    _editableIn(_editorKey.currentContext),
+                                origin: () =>
+                                    _editorKey.currentContext
+                                            ?.findRenderObject()
+                                        as RenderBox?,
+                                repaint: Listenable.merge([
+                                  widget.controller,
+                                  _taskScroll,
+                                ]),
+                              ),
+                              children: [
+                                for (final range
+                                    in widget.controller.document._ranges)
+                                  if (widget
+                                          .controller
+                                          .document
+                                          .blocks[range.index]
+                                          .style ==
+                                      AnthorumBlockStyle.taskLine) ...[
+                                    Semantics(
+                                      label: 'Task status',
+                                      button: true,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () =>
+                                            widget.controller.toggleTask(
+                                              widget
+                                                  .controller
+                                                  .document
+                                                  .blocks[range.index]
+                                                  .id,
+                                            ),
+                                        onLongPress: () =>
+                                            _showTaskStatus(range.index),
+                                        child: const SizedBox(
+                                          width: 24,
+                                          height: 24,
                                         ),
                                       ),
-                                      onCommand: (command) =>
-                                          _openTaskChip(range.index, command),
                                     ),
-                                ] else if (failedJobs[widget
-                                        .controller
-                                        .document
-                                        .blocks[range.index]
-                                        .id]
-                                    case final job?)
-                                  FailedArticleRow(
-                                    jobs: widget.processingJobs!,
-                                    job: job,
-                                  ),
-                            ],
+                                    if (_taskHasStrip(
+                                      widget.controller.document.blocks[range
+                                          .index],
+                                    ))
+                                      TaskChipStrip(
+                                        task: taskFromSource(
+                                          widget.controller.document.sourceFor(
+                                            widget
+                                                .controller
+                                                .document
+                                                .blocks[range.index]
+                                                .id,
+                                          ),
+                                        ),
+                                        onCommand: (command) =>
+                                            _openTaskChip(range.index, command),
+                                      ),
+                                  ] else if (failedJobs[widget
+                                          .controller
+                                          .document
+                                          .blocks[range.index]
+                                          .id]
+                                      case final job?)
+                                    FailedArticleRow(
+                                      jobs: widget.processingJobs!,
+                                      job: job,
+                                    ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
-                );
-                return ValueListenableBuilder<FoldStore?>(
-                  valueListenable: FoldStore.current,
-                  builder: (context, store, _) => store == null
-                      ? editorBody()
-                      : ListenableBuilder(
-                          listenable: store,
-                          builder: (context, _) => editorBody(),
-                        ),
-                );
-              },
+                        ],
+                      );
+                    },
+                  );
+                  return ValueListenableBuilder<FoldStore?>(
+                    valueListenable: FoldStore.current,
+                    builder: (context, store, _) => store == null
+                        ? editorBody()
+                        : ListenableBuilder(
+                            listenable: store,
+                            builder: (context, _) => editorBody(),
+                          ),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -1513,12 +1534,12 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                     for (final (tip, press, icon)
                                         in <(String, VoidCallback, IconData)>[
                                           (
-                                            'Bold',
+                                            _withShortcut('Bold', 'B'),
                                             widget.controller.toggleBold,
                                             Icons.format_bold,
                                           ),
                                           (
-                                            'Italic',
+                                            _withShortcut('Italic', 'I'),
                                             widget.controller.toggleItalic,
                                             Icons.format_italic,
                                           ),
@@ -1528,7 +1549,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                             Icons.format_strikethrough,
                                           ),
                                           (
-                                            'Underline',
+                                            _withShortcut('Underline', 'U'),
                                             widget.controller.toggleUnderline,
                                             Icons.format_underline,
                                           ),
@@ -1543,15 +1564,22 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                         onPressed: press,
                                         icon: Icon(icon),
                                       ),
-                                    IconButton(
-                                      key: _highlightButtonKey,
-                                      tooltip:
-                                          'Highlight (long-press for colors)',
-                                      onPressed:
-                                          widget.controller.toggleHighlight,
-                                      onLongPress: () =>
+                                    GestureDetector(
+                                      // a mouse has no long-press: right-click
+                                      // opens the colours on a desktop
+                                      onSecondaryTap: () =>
                                           _showHighlightMenu(context),
-                                      icon: const Icon(Icons.border_color),
+                                      child: IconButton(
+                                        key: _highlightButtonKey,
+                                        tooltip: _desktopEditor
+                                            ? 'Highlight (right-click for colors)'
+                                            : 'Highlight (long-press for colors)',
+                                        onPressed:
+                                            widget.controller.toggleHighlight,
+                                        onLongPress: () =>
+                                            _showHighlightMenu(context),
+                                        icon: const Icon(Icons.border_color),
+                                      ),
                                     ),
                                     for (final (tip, press, icon)
                                         in <(String, VoidCallback, IconData)>[
@@ -1590,4 +1618,39 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       ],
     );
   }
+}
+
+/// On a wide window (a desktop) the note keeps a reading width: lines of 80
+/// to 100 characters instead of the whole window (desktop round 2026-12-17,
+/// D2-WIDE). Narrower than [_readingWidth], nothing changes.
+const _readingWidth = 820.0;
+
+class _ReadingWidth extends StatelessWidget {
+  const _ReadingWidth({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _readingWidth),
+      child: child,
+    ),
+  );
+}
+
+bool get _desktopEditor => switch (defaultTargetPlatform) {
+  TargetPlatform.windows ||
+  TargetPlatform.macOS ||
+  TargetPlatform.linux => true,
+  _ => false,
+};
+
+/// A toolbar tooltip with its keyboard shortcut on a desktop: "Bold (Ctrl+B)",
+/// "Bold (⌘B)" on a Mac; the plain name on a phone.
+String _withShortcut(String name, String key) {
+  if (!_desktopEditor) return name;
+  return defaultTargetPlatform == TargetPlatform.macOS
+      ? '$name (⌘$key)'
+      : '$name (Ctrl+$key)';
 }

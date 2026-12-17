@@ -51,7 +51,17 @@ if DESK:  # the same dump and front-app checks, from the Windows desktop test co
                       tuple(int(v) for v in opt("--size", "1280x800").split("x")))
     crawl.dump, crawl.front, crawl.PKG = desktop.dump, desktop.front, desktop.PKG
 
-TEXT = "Explorer äé Ж 1"
+# what it types: real words, a different line each time. One fixed test string made the reviewers
+# report "duplicate entries" and took "äé Ж" for broken encoding (desktop round 2026-12-17).
+LINES = ["Tea with Lena at five", "Café notes for Monday", "Привет из лаборатории", "Buy paper and ink",
+         "Read chapter two again", "Ideias para o fim de semana", "Call the printer shop", "Plan the garden beds"]
+typed = 0
+
+
+def text():
+    global typed
+    typed += 1
+    return f"{LINES[typed % len(LINES)]} ({typed})"
 # never pressed: they end the test or touch things outside the made-up vault
 SKIP = re.compile(r"uninstall|sign out|log ?out|disconnect|delete (this )?vault|remove vault|"
                   r"forget (this )?device|reset app|clear all data|factory|^quit|^exit\b|quit anthorum", re.I)
@@ -232,7 +242,7 @@ def press(e, how):
         elif how == "edit":
             desktop.tap(e["x"], e["y"])
             time.sleep(settle)
-            desktop.type_text(TEXT)
+            desktop.type_text(text())
             time.sleep(0.3)
             desktop.double_click(e["x"], e["y"])  # select a word for the formatting buttons
         else:
@@ -244,7 +254,7 @@ def press(e, how):
     elif how == "edit":
         crawl.adb("shell", "input", "tap", str(e["x"]), str(e["y"]))
         time.sleep(settle)
-        crawl.adb("shell", "input", "text", TEXT.encode("ascii", "ignore").decode().replace(" ", "%s"))
+        crawl.adb("shell", "input", "text", text().encode("ascii", "ignore").decode().replace(" ", "%s"))
         time.sleep(0.5)
         # long-press the field to select a word, so the formatting buttons that appear next act on it
         crawl.adb("shell", "input", "swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "800")
