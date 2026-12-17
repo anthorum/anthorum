@@ -261,7 +261,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
   Completer<void> _mentionQueryCancelled = Completer<void>();
   bool _popupLayoutPending = false;
   final GlobalKey _headingButtonKey = GlobalKey();
-  final GlobalKey _highlightButtonKey = GlobalKey();
+  final GlobalKey _moreButtonKey = GlobalKey();
   AnthorumWindowController? _window;
   final ScrollController _windowScroll = ScrollController();
   final GlobalKey _windowFieldKey = GlobalKey();
@@ -480,6 +480,23 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       if (key == LogicalKeyboardKey.escape) {
         _cancelAutocomplete();
         focusNode.requestFocus();
+        return KeyEventResult.handled;
+      }
+    }
+    // Ctrl+B / I / U (Cmd on a Mac): the toolbar tooltips name them
+    if (node == focusNode &&
+        event is KeyDownEvent &&
+        (keyboard.isControlPressed || keyboard.isMetaPressed) &&
+        !keyboard.isShiftPressed &&
+        !keyboard.isAltPressed) {
+      final format = switch (event.logicalKey) {
+        LogicalKeyboardKey.keyB => widget.controller.toggleBold,
+        LogicalKeyboardKey.keyI => widget.controller.toggleItalic,
+        LogicalKeyboardKey.keyU => widget.controller.toggleUnderline,
+        _ => null,
+      };
+      if (format != null) {
+        format();
         return KeyEventResult.handled;
       }
     }
@@ -1199,12 +1216,92 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     );
   }
 
-  Future<void> _showHeadingMenu(BuildContext context) async {
+  /// The formatting tools that do not fit the dock row: one menu below the
+  /// More button, each with its icon and, where it has one, its shortcut.
+  Future<void> _showMoreFormatting(BuildContext context) async {
+    final c = widget.controller;
+    // The dock folds away while a menu has focus, so take the anchor now
+    // and open any follow-up menu from the editor's own context.
+    final anchor = _menuPositionBelow(context, _moreButtonKey);
+    final tools = <(String, String, IconData, VoidCallback?)>[
+      ('redo', 'Redo', Icons.redo, c.canRedo ? c.redo : null),
+      if (!_desktopEditor)
+        ('italic', 'Italic', Icons.format_italic, c.toggleItalic),
+      ('heading', 'Heading level…', Icons.title, null),
+      (
+        'underline',
+        _withShortcut('Underline', 'U'),
+        Icons.format_underline,
+        c.toggleUnderline,
+      ),
+      ('strike', 'Strikethrough', Icons.format_strikethrough, c.toggleStrike),
+      ('mono', 'Monospace', Icons.code, c.toggleMono),
+      ('highlight', 'Highlight', Icons.border_color, c.toggleHighlight),
+      ('colors', 'Highlight color…', Icons.palette_outlined, null),
+      (
+        'numbered',
+        'Numbered list',
+        Icons.format_list_numbered,
+        c.setNumberedList,
+      ),
+      if (_desktopEditor) ...[
+        ('indent', 'Indent (Tab)', Icons.format_indent_increase, c.indentLine),
+        (
+          'outdent',
+          'Outdent (Shift+Tab)',
+          Icons.format_indent_decrease,
+          c.outdentLine,
+        ),
+      ],
+      ('clear', 'Clear formatting', Icons.format_clear, c.clearFormatting),
+    ];
+    final picked = await showMenu<String>(
+      context: context,
+      position: anchor,
+      items: [
+        for (final (id, label, icon, action) in tools)
+          PopupMenuItem(
+            key: Key('dock-more-$id'),
+            value: id,
+            enabled: action != null || id == 'heading' || id == 'colors',
+            child: Row(
+              children: [
+                Icon(icon, size: kIconSmall),
+                const SizedBox(width: kSpace12),
+                Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+              ],
+            ),
+          ),
+      ],
+    );
+    if (!mounted || picked == null) {
+      if (mounted) focusNode.requestFocus();
+      return;
+    }
+    switch (picked) {
+      case 'heading':
+        await _showHeadingMenu(this.context, position: anchor);
+      case 'colors':
+        await _showHighlightMenu(this.context, position: anchor);
+      default:
+        for (final (id, _, _, action) in tools) {
+          if (id == picked) action?.call();
+        }
+        focusNode.requestFocus();
+    }
+  }
+
+  Future<void> _showHeadingMenu(
+    BuildContext context, {
+    RelativeRect? position,
+  }) async {
     final level = await showMenu<int>(
       context: context,
-      position: _menuPositionBelow(context, _headingButtonKey),
-      items: const [
-        PopupMenuItem(value: 2, child: Text('Heading 2')),
+      position: position ?? _menuPositionBelow(context, _headingButtonKey),
+      items: [
+        if (position != null)
+          const PopupMenuItem(value: 1, child: Text('Heading 1')),
+        const PopupMenuItem(value: 2, child: Text('Heading 2')),
         PopupMenuItem(value: 3, child: Text('Heading 3')),
         PopupMenuItem(value: 4, child: Text('Heading 4')),
       ],
@@ -1215,10 +1312,13 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
 
   // Built from kHighlightChoices — the single source of truth shared with the
   // Magic/slash colour picker — so this menu and that one can never drift.
-  Future<void> _showHighlightMenu(BuildContext context) async {
+  Future<void> _showHighlightMenu(
+    BuildContext context, {
+    required RelativeRect position,
+  }) async {
     final fill = await showMenu<String>(
       context: context,
-      position: _menuPositionBelow(context, _highlightButtonKey),
+      position: position,
       items: [
         for (final (choiceFill, label) in kHighlightChoices)
           PopupMenuItem(
@@ -1260,131 +1360,135 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     return Column(
       children: [
         Expanded(
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (_) {
-              _overlayEntry?.markNeedsBuild();
-              return false;
-            },
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                widget.controller.imageContentWidth =
-                    constraints.maxWidth - (_window == null ? 36 : 0);
-                widget.controller.lineWidth =
-                    constraints.maxWidth - 2 * kEditorInset;
-                Widget editorBody() => ListenableBuilder(
-                  listenable: Listenable.merge([
-                    widget.controller,
-                    widget.processingJobs,
-                  ]),
-                  builder: (context, _) {
-                    final failedJobs = _failedArticleJobs();
-                    widget.controller.failedArticleStripHeights.removeWhere(
-                      (id, _) => !failedJobs.containsKey(id),
-                    );
-                    return Stack(
-                      clipBehavior: Clip.hardEdge,
-                      children: [
-                        Positioned.fill(
-                          child: SizedBox(
-                            key: _editorKey,
-                            child: _window == null
-                                ? _field(
-                                    widget.controller,
-                                    textStyle,
-                                    expands: true,
-                                  )
-                                : _windowedField(textStyle),
-                          ),
-                        ),
-                        Positioned.fill(
-                          child: Flow(
-                            delegate: _TaskStripFlow(
-                              controller: widget.controller,
-                              failedJobs: failedJobs,
-                              window: _window,
-                              editable: () =>
-                                  _editableIn(_editorKey.currentContext),
-                              origin: () =>
-                                  _editorKey.currentContext?.findRenderObject()
-                                      as RenderBox?,
-                              repaint: Listenable.merge([
-                                widget.controller,
-                                _taskScroll,
-                              ]),
+          child: _ReadingWidth(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (_) {
+                _overlayEntry?.markNeedsBuild();
+                return false;
+              },
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  widget.controller.imageContentWidth =
+                      constraints.maxWidth - (_window == null ? 36 : 0);
+                  widget.controller.lineWidth =
+                      constraints.maxWidth - 2 * kEditorInset;
+                  Widget editorBody() => ListenableBuilder(
+                    listenable: Listenable.merge([
+                      widget.controller,
+                      widget.processingJobs,
+                    ]),
+                    builder: (context, _) {
+                      final failedJobs = _failedArticleJobs();
+                      widget.controller.failedArticleStripHeights.removeWhere(
+                        (id, _) => !failedJobs.containsKey(id),
+                      );
+                      return Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned.fill(
+                            child: SizedBox(
+                              key: _editorKey,
+                              child: _window == null
+                                  ? _field(
+                                      widget.controller,
+                                      textStyle,
+                                      expands: true,
+                                    )
+                                  : _windowedField(textStyle),
                             ),
-                            children: [
-                              for (final range
-                                  in widget.controller.document._ranges)
-                                if (widget
-                                        .controller
-                                        .document
-                                        .blocks[range.index]
-                                        .style ==
-                                    AnthorumBlockStyle.taskLine) ...[
-                                  Semantics(
-                                    label: 'Task status',
-                                    button: true,
-                                    child: GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () => widget.controller.toggleTask(
-                                        widget
-                                            .controller
-                                            .document
-                                            .blocks[range.index]
-                                            .id,
-                                      ),
-                                      onLongPress: () =>
-                                          _showTaskStatus(range.index),
-                                      child: const SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                      ),
-                                    ),
-                                  ),
-                                  if (_taskHasStrip(
-                                    widget.controller.document.blocks[range
-                                        .index],
-                                  ))
-                                    TaskChipStrip(
-                                      task: taskFromSource(
-                                        widget.controller.document.sourceFor(
-                                          widget
-                                              .controller
-                                              .document
-                                              .blocks[range.index]
-                                              .id,
+                          ),
+                          Positioned.fill(
+                            child: Flow(
+                              delegate: _TaskStripFlow(
+                                controller: widget.controller,
+                                failedJobs: failedJobs,
+                                window: _window,
+                                editable: () =>
+                                    _editableIn(_editorKey.currentContext),
+                                origin: () =>
+                                    _editorKey.currentContext
+                                            ?.findRenderObject()
+                                        as RenderBox?,
+                                repaint: Listenable.merge([
+                                  widget.controller,
+                                  _taskScroll,
+                                ]),
+                              ),
+                              children: [
+                                for (final range
+                                    in widget.controller.document._ranges)
+                                  if (widget
+                                          .controller
+                                          .document
+                                          .blocks[range.index]
+                                          .style ==
+                                      AnthorumBlockStyle.taskLine) ...[
+                                    Semantics(
+                                      label: 'Task status',
+                                      button: true,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () =>
+                                            widget.controller.toggleTask(
+                                              widget
+                                                  .controller
+                                                  .document
+                                                  .blocks[range.index]
+                                                  .id,
+                                            ),
+                                        onLongPress: () =>
+                                            _showTaskStatus(range.index),
+                                        child: const SizedBox(
+                                          width: 24,
+                                          height: 24,
                                         ),
                                       ),
-                                      onCommand: (command) =>
-                                          _openTaskChip(range.index, command),
                                     ),
-                                ] else if (failedJobs[widget
-                                        .controller
-                                        .document
-                                        .blocks[range.index]
-                                        .id]
-                                    case final job?)
-                                  FailedArticleRow(
-                                    jobs: widget.processingJobs!,
-                                    job: job,
-                                  ),
-                            ],
+                                    if (_taskHasStrip(
+                                      widget.controller.document.blocks[range
+                                          .index],
+                                    ))
+                                      TaskChipStrip(
+                                        task: taskFromSource(
+                                          widget.controller.document.sourceFor(
+                                            widget
+                                                .controller
+                                                .document
+                                                .blocks[range.index]
+                                                .id,
+                                          ),
+                                        ),
+                                        onCommand: (command) =>
+                                            _openTaskChip(range.index, command),
+                                      ),
+                                  ] else if (failedJobs[widget
+                                          .controller
+                                          .document
+                                          .blocks[range.index]
+                                          .id]
+                                      case final job?)
+                                    FailedArticleRow(
+                                      jobs: widget.processingJobs!,
+                                      job: job,
+                                    ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
-                );
-                return ValueListenableBuilder<FoldStore?>(
-                  valueListenable: FoldStore.current,
-                  builder: (context, store, _) => store == null
-                      ? editorBody()
-                      : ListenableBuilder(
-                          listenable: store,
-                          builder: (context, _) => editorBody(),
-                        ),
-                );
-              },
+                        ],
+                      );
+                    },
+                  );
+                  return ValueListenableBuilder<FoldStore?>(
+                    valueListenable: FoldStore.current,
+                    builder: (context, store, _) => store == null
+                        ? editorBody()
+                        : ListenableBuilder(
+                            listenable: store,
+                            builder: (context, _) => editorBody(),
+                          ),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -1467,115 +1571,75 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                           : null,
                                       icon: const Icon(Icons.undo),
                                     ),
-                                    IconButton(
-                                      tooltip: 'Redo',
-                                      onPressed: widget.controller.canRedo
-                                          ? widget.controller.redo
-                                          : null,
-                                      icon: const Icon(Icons.redo),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Indent',
-                                      onPressed: widget.controller.indentLine,
-                                      icon: const Icon(
-                                        Icons.format_indent_increase,
+                                    // About five tools in the row, the rest
+                                    // under More (desktop persona round
+                                    // 2026-12-17: 14-18 buttons in one row).
+                                    // Phones keep Indent and Outdent in the
+                                    // row: no Tab key there (W48.15).
+                                    if (!_desktopEditor)
+                                      for (final (tip, press, icon)
+                                          in <(String, VoidCallback, IconData)>[
+                                            (
+                                              'Indent',
+                                              widget.controller.indentLine,
+                                              Icons.format_indent_increase,
+                                            ),
+                                            (
+                                              'Outdent',
+                                              widget.controller.outdentLine,
+                                              Icons.format_indent_decrease,
+                                            ),
+                                          ])
+                                        IconButton(
+                                          tooltip: tip,
+                                          onPressed: press,
+                                          icon: Icon(icon),
+                                        ),
+                                    if (_desktopEditor)
+                                      IconButton(
+                                        key: _headingButtonKey,
+                                        tooltip: 'Heading 1',
+                                        onPressed: widget.controller.setHeading,
+                                        onLongPress: () =>
+                                            _showHeadingMenu(context),
+                                        icon: Text(
+                                          'H1',
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleMedium,
+                                        ),
                                       ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Outdent',
-                                      onPressed: widget.controller.outdentLine,
-                                      icon: const Icon(
-                                        Icons.format_indent_decrease,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      key: _headingButtonKey,
-                                      tooltip: 'Heading 1',
-                                      onPressed: widget.controller.setHeading,
-                                      onLongPress: () =>
-                                          _showHeadingMenu(context),
-                                      icon: Text(
-                                        'H1',
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleMedium,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'More heading levels',
-                                      onPressed: () =>
-                                          _showHeadingMenu(context),
-                                      icon: const Icon(Icons.arrow_drop_down),
-                                    ),
-                                    // ponytail: two loops, not one — the highlight button sits
-                                    // mid-row and carries a key + onLongPress. Order here is
-                                    // the on-screen order; do not merge the loops.
                                     for (final (tip, press, icon)
                                         in <(String, VoidCallback, IconData)>[
                                           (
-                                            'Bold',
+                                            _withShortcut('Bold', 'B'),
                                             widget.controller.toggleBold,
                                             Icons.format_bold,
                                           ),
-                                          (
-                                            'Italic',
-                                            widget.controller.toggleItalic,
-                                            Icons.format_italic,
-                                          ),
-                                          (
-                                            'Strikethrough',
-                                            widget.controller.toggleStrike,
-                                            Icons.format_strikethrough,
-                                          ),
-                                          (
-                                            'Underline',
-                                            widget.controller.toggleUnderline,
-                                            Icons.format_underline,
-                                          ),
-                                          (
-                                            'Monospace',
-                                            widget.controller.toggleMono,
-                                            Icons.code,
-                                          ),
-                                        ])
-                                      IconButton(
-                                        tooltip: tip,
-                                        onPressed: press,
-                                        icon: Icon(icon),
-                                      ),
-                                    IconButton(
-                                      key: _highlightButtonKey,
-                                      tooltip:
-                                          'Highlight (long-press for colors)',
-                                      onPressed:
-                                          widget.controller.toggleHighlight,
-                                      onLongPress: () =>
-                                          _showHighlightMenu(context),
-                                      icon: const Icon(Icons.border_color),
-                                    ),
-                                    for (final (tip, press, icon)
-                                        in <(String, VoidCallback, IconData)>[
+                                          if (_desktopEditor)
+                                            (
+                                              _withShortcut('Italic', 'I'),
+                                              widget.controller.toggleItalic,
+                                              Icons.format_italic,
+                                            ),
                                           (
                                             'Bulleted list',
                                             widget.controller.setBulletList,
                                             Icons.format_list_bulleted,
                                           ),
-                                          (
-                                            'Numbered list',
-                                            widget.controller.setNumberedList,
-                                            Icons.format_list_numbered,
-                                          ),
-                                          (
-                                            'Clear formatting',
-                                            widget.controller.clearFormatting,
-                                            Icons.format_clear,
-                                          ),
                                         ])
                                       IconButton(
                                         tooltip: tip,
                                         onPressed: press,
                                         icon: Icon(icon),
                                       ),
+                                    IconButton(
+                                      key: _moreButtonKey,
+                                      tooltip: 'More formatting',
+                                      onPressed: () =>
+                                          _showMoreFormatting(context),
+                                      icon: const Icon(AppIcons.overflow),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1590,4 +1654,39 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       ],
     );
   }
+}
+
+/// On a wide window (a desktop) the note keeps a reading width: lines of 80
+/// to 100 characters instead of the whole window (desktop round 2026-12-17,
+/// D2-WIDE). Narrower than [_readingWidth], nothing changes.
+const _readingWidth = 820.0;
+
+class _ReadingWidth extends StatelessWidget {
+  const _ReadingWidth({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _readingWidth),
+      child: child,
+    ),
+  );
+}
+
+bool get _desktopEditor => switch (defaultTargetPlatform) {
+  TargetPlatform.windows ||
+  TargetPlatform.macOS ||
+  TargetPlatform.linux => true,
+  _ => false,
+};
+
+/// A toolbar tooltip with its keyboard shortcut on a desktop: "Bold (Ctrl+B)",
+/// "Bold (⌘B)" on a Mac; the plain name on a phone.
+String _withShortcut(String name, String key) {
+  if (!_desktopEditor) return name;
+  return defaultTargetPlatform == TargetPlatform.macOS
+      ? '$name (⌘$key)'
+      : '$name (Ctrl+$key)';
 }

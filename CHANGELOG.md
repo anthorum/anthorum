@@ -5,8 +5,16 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- Computers: the command-line tool (`anthorum`: MCP server, `anthorum show`, maintenance) now comes with the app. On every start the app keeps a copy at its own version in Anthorum › System › bin, so a copy of the Anthorum folder carries it, and makes `anthorum` a terminal command: on macOS and Linux a link in `~/.local/bin` (a file you put there yourself is left alone), on Windows your user Path (open a new terminal). No separate download needed.
+- Computers: notes show page 1 as their file icon in Finder, Explorer and Linux file managers (Thunar, Nautilus, Nemo), and Explorer's preview pane (Alt+P) shows the note. Mac Quick Look previews now find the vault again, so notes that include other notes preview correctly.
+
 ### Fixed
 
+- Computers: on a wide window the note keeps a comfortable reading width instead of running across the whole screen. Ctrl+B, Ctrl+I and Ctrl+U (⌘ on a Mac) make text bold, italic and underlined, and the toolbar tooltips name these shortcuts. Right-click the highlight button for colours.
+- Computers: sheets such as Choose note now have a Close button, since a mouse can't drag them down. Escape and clicking outside still close them too.
+- Editor: an edit that can't be applied now says so in plain words and leaves the note as it was. The technical detail goes to the app log, so the cause can be traced.
 - Computers: the first start after updating asked "What is this vault for?" about your existing vault, and closing the question switched every extension off (Journal only), on all your synced devices too. Only a vault with no notes and no saved extension choices asks now. If you already closed it, turn your extensions back on in Settings › Extensions, or choose Everything.
 
 ## 0.43.2+223

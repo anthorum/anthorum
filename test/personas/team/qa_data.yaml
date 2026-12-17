@@ -7,6 +7,7 @@ who: >-
   QA engineer for data: offline edits, conflicts, a crash mid-save, pairing.
   Thinks about what can be lost.
 run: lens
+runs_on: [phone, desktop]
 personas: [student_light, student_full]
 checks:
   - {id: Q2-SAVED, check: "the screen shows whether the current text is saved"}

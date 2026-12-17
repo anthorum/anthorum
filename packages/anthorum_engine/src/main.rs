@@ -20,11 +20,15 @@
 //! {"id":10,"op":"locate","path":..,"line":3,"character":4} -> {"positions":[{"page":1,"x":..,"y":..}]}
 //! ```
 //!
+//! `anthorum-engine thumbnail <in.typ> <out.png> [--size N]` renders page 1
+//! as a PNG for file-manager thumbnails (src/thumbnail.rs).
+//!
 //! Positions are LSP positions: zero-based lines, UTF-16 columns. Editor
 //! buffers (`open`) win over the files on disk. It builds on the official
 //! Typst crates (`typst`, `typst-ide`, `typst-kit`), not on another language
 //! server.
 
+mod thumbnail;
 mod world;
 
 use std::io::{BufRead, Write};
@@ -46,7 +50,11 @@ fn main() {
     let mut root: Option<PathBuf> = None;
     let mut fonts = FontOptions::default();
     let mut packages = PackageOptions::default();
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
+    if args.peek().map(String::as_str) == Some("thumbnail") {
+        args.next();
+        std::process::exit(thumbnail::run(args));
+    }
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--root" => root = args.next().map(PathBuf::from),

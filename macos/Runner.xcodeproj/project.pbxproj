@@ -21,24 +21,39 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
-		A1259A10AA11BB22CC33DD44 /* typst in Resources */ = {isa = PBXBuildFile; fileRef = A1259A11AA11BB22CC33DD44 /* typst */; };
+		01C1BF422CA6F564CBD98161 /* ThumbnailProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AA6346F2975BA5680ACE012 /* ThumbnailProvider.swift */; };
 		034EC4091B1A084268125E7B /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8242BD5A9EC31212D1E1D361 /* CoreFoundation.framework */; };
+		2A70EA0265995C975A122AA4 /* PDFKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9C7B1673E45A960D8810872A /* PDFKit.framework */; };
 		2EFAEC94B5865FC38E997732 /* QuickLookUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78B95001A95F0796BB40607F /* QuickLookUI.framework */; };
+		2F9E23511C75FCFB8DBD2455 /* QuickLookUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78B95001A95F0796BB40607F /* QuickLookUI.framework */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
 		33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F22044A3C60003C045 /* Assets.xcassets */; };
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
+		37664AD855E1D44836BA5C3F /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 63ED2DF7F2E7A4F04D1FC128 /* Cocoa.framework */; };
+		3F6937E5544C399A717A808A /* QuickLookThumbnailing.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1F9A365D532B2E4AA92024C /* QuickLookThumbnailing.framework */; };
+		40801C0D91C6AEF92E9BAB6D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 02DCC5BC01A5D9E5130FAD3C /* Foundation.framework */; };
+		5BB0345C5EF15CC582E0B68C /* TypstCompile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F1A4FDCF831100190B31F7 /* TypstCompile.swift */; };
 		5C6FD28487798B17C5DDB184 /* VaultLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2035449A8F11D64FC45B1B53 /* VaultLookup.swift */; };
+		6B45E0DE7DAFF8DC097A6AA9 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8242BD5A9EC31212D1E1D361 /* CoreFoundation.framework */; };
 		7C9197940C29CAA7C7668533 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 63ED2DF7F2E7A4F04D1FC128 /* Cocoa.framework */; };
 		7E275A48B555EBED9F641A71 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B84AF97A4495702FAAFDAB28 /* Pods_RunnerTests.framework */; };
+		84873116557A3E9AE5EF79FB /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 43B60B8F0F3F81AB704C5021 /* Cocoa.framework */; };
+		877A868476A00646D444497B /* TypstCompile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F1A4FDCF831100190B31F7 /* TypstCompile.swift */; };
 		9C7296B0CE9C72CBC37E2DA0 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 61A8B886D591DCB56EE5D498 /* SystemConfiguration.framework */; };
+		A1259A10AA11BB22CC33DD44 /* typst in Resources */ = {isa = PBXBuildFile; fileRef = A1259A11AA11BB22CC33DD44 /* typst */; };
 		A4C7C143B64FC6362BA8EEC8 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E2DD09E197C59FA0885AC6C7 /* Security.framework */; };
+		AF74C0D152CEAE7F8E590835 /* VaultLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2035449A8F11D64FC45B1B53 /* VaultLookup.swift */; };
 		B1DA28F42342B76207E6D354 /* TypstQuickLook.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FD09438DC3F94718CDEAAD45 /* TypstQuickLook.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		BCC1B096B667EABA24EFFFDB /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3CBCDDAAE9F91E1C982F5C5F /* Pods_Runner.framework */; };
+		C33B9679B2206C91238FBDF1 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E2DD09E197C59FA0885AC6C7 /* Security.framework */; };
 		D197CE9F0F573D4C5E2CD8EE /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 02DCC5BC01A5D9E5130FAD3C /* Foundation.framework */; };
 		E4577E0808921BF08265A45C /* PreviewProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0BADBD83CD90523E2C9042 /* PreviewProvider.swift */; };
+		E7DB765F17650D72FB736F8A /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 61A8B886D591DCB56EE5D498 /* SystemConfiguration.framework */; };
+		E9F37A5D00CB72187A5EF19D /* TypstThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E13464E793B9F0EC0ABE047B /* TypstThumbnail.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		F026541CEB32CB7D65071CE2 /* typst in Resources */ = {isa = PBXBuildFile; fileRef = A1259A11AA11BB22CC33DD44 /* typst */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,6 +70,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 33CC111A2044C6BA0003C045;
 			remoteInfo = FLX;
+		};
+		75AC131DA9A91090E397B4F7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D3E88DD4B01B7768D40C6CCE;
+			remoteInfo = TypstThumbnail;
 		};
 		DEAAD17079A0DC4FCDF6840F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -73,6 +95,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				B1DA28F42342B76207E6D354 /* TypstQuickLook.appex in Embed Foundation Extensions */,
+				E9F37A5D00CB72187A5EF19D /* TypstThumbnail.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -90,7 +113,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A1259A11AA11BB22CC33DD44 /* typst */ = {isa = PBXFileReference; lastKnownFileType = folder; name = typst; path = ../typst; sourceTree = SOURCE_ROOT; };
 		02DCC5BC01A5D9E5130FAD3C /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		09BFF61DAECC9B692902C1D9 /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		0A32CD8A77BB44607BEA9909 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
@@ -115,19 +137,28 @@
 		33E5194F232828860026EE4D /* AppInfo.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppInfo.xcconfig; sourceTree = "<group>"; };
 		37F8D59B06A6CF19B496D091 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		3CBCDDAAE9F91E1C982F5C5F /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		3D8D262FDACA78E63563CAFE /* TypstThumbnail.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = TypstThumbnail.entitlements; sourceTree = "<group>"; };
 		4109617426DD8617D24E1A73 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
+		43B60B8F0F3F81AB704C5021 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
 		514418FA3B1749C0F766FF50 /* libtypst_flutter.a */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = archive.ar; name = libtypst_flutter.a; path = ../packages/typst_flutter/.typst_flutter_prebuilt/macos/libtypst_flutter.a; sourceTree = "<group>"; };
 		55552F8953A4D45386AA2F2A /* TypstQuickLook.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = TypstQuickLook.entitlements; sourceTree = "<group>"; };
+		5AA6346F2975BA5680ACE012 /* ThumbnailProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ThumbnailProvider.swift; sourceTree = "<group>"; };
 		61A8B886D591DCB56EE5D498 /* SystemConfiguration.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemConfiguration.framework; path = System/Library/Frameworks/SystemConfiguration.framework; sourceTree = SDKROOT; };
 		63ED2DF7F2E7A4F04D1FC128 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
 		78B95001A95F0796BB40607F /* QuickLookUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuickLookUI.framework; path = System/Library/Frameworks/QuickLookUI.framework; sourceTree = SDKROOT; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		8242BD5A9EC31212D1E1D361 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		9C7B1673E45A960D8810872A /* PDFKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = PDFKit.framework; path = System/Library/Frameworks/PDFKit.framework; sourceTree = SDKROOT; };
+		A1259A11AA11BB22CC33DD44 /* typst */ = {isa = PBXFileReference; lastKnownFileType = folder; name = typst; path = ../typst; sourceTree = SOURCE_ROOT; };
+		B1F9A365D532B2E4AA92024C /* QuickLookThumbnailing.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuickLookThumbnailing.framework; path = System/Library/Frameworks/QuickLookThumbnailing.framework; sourceTree = SDKROOT; };
 		B84AF97A4495702FAAFDAB28 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC0BADBD83CD90523E2C9042 /* PreviewProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PreviewProvider.swift; sourceTree = "<group>"; };
 		D0791FCAE960E36484E58B2C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D0F1A4FDCF831100190B31F7 /* TypstCompile.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TypstCompile.swift; sourceTree = "<group>"; };
 		D4A6B5DB54940C4A7464C47F /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
+		E13464E793B9F0EC0ABE047B /* TypstThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TypstThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		E2150AA1FD2C3526EDAB3924 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		E2DD09E197C59FA0885AC6C7 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		FD09438DC3F94718CDEAAD45 /* TypstQuickLook.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TypstQuickLook.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -149,6 +180,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CBB18B3C2B86BBE4F36D2033 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				84873116557A3E9AE5EF79FB /* Cocoa.framework in Frameworks */,
+				37664AD855E1D44836BA5C3F /* Cocoa.framework in Frameworks */,
+				2F9E23511C75FCFB8DBD2455 /* QuickLookUI.framework in Frameworks */,
+				40801C0D91C6AEF92E9BAB6D /* Foundation.framework in Frameworks */,
+				6B45E0DE7DAFF8DC097A6AA9 /* CoreFoundation.framework in Frameworks */,
+				C33B9679B2206C91238FBDF1 /* Security.framework in Frameworks */,
+				E7DB765F17650D72FB736F8A /* SystemConfiguration.framework in Frameworks */,
+				3F6937E5544C399A717A808A /* QuickLookThumbnailing.framework in Frameworks */,
+				2A70EA0265995C975A122AA4 /* PDFKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D4847AC3118C6E1EA944C475 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -165,6 +212,17 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		01D3D1AAA81AC241C32FB5B3 /* TypstThumbnail */ = {
+			isa = PBXGroup;
+			children = (
+				5AA6346F2975BA5680ACE012 /* ThumbnailProvider.swift */,
+				E2150AA1FD2C3526EDAB3924 /* Info.plist */,
+				3D8D262FDACA78E63563CAFE /* TypstThumbnail.entitlements */,
+			);
+			name = TypstThumbnail;
+			path = TypstThumbnail;
+			sourceTree = "<group>";
+		};
 		331C80D6294CF71000263BE5 /* RunnerTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -194,6 +252,7 @@
 				D73912EC22F37F3D000D13A0 /* Frameworks */,
 				BF77F428686BB27A7B08C124 /* Pods */,
 				442B263673C790739992BDEC /* TypstQuickLook */,
+				01D3D1AAA81AC241C32FB5B3 /* TypstThumbnail */,
 			);
 			sourceTree = "<group>";
 		};
@@ -203,6 +262,7 @@
 				33CC10ED2044A3C60003C045 /* Anthorum.app */,
 				331C80D5294CF71000263BE5 /* RunnerTests.xctest */,
 				FD09438DC3F94718CDEAAD45 /* TypstQuickLook.appex */,
+				E13464E793B9F0EC0ABE047B /* TypstThumbnail.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -246,6 +306,7 @@
 			isa = PBXGroup;
 			children = (
 				63ED2DF7F2E7A4F04D1FC128 /* Cocoa.framework */,
+				43B60B8F0F3F81AB704C5021 /* Cocoa.framework */,
 			);
 			name = "OS X";
 			sourceTree = "<group>";
@@ -259,6 +320,7 @@
 				D0791FCAE960E36484E58B2C /* Info.plist */,
 				55552F8953A4D45386AA2F2A /* TypstQuickLook.entitlements */,
 				124045779111132E1E9C37E2 /* TypstQuickLook-Bridging-Header.h */,
+				D0F1A4FDCF831100190B31F7 /* TypstCompile.swift */,
 			);
 			name = TypstQuickLook;
 			path = TypstQuickLook;
@@ -290,6 +352,8 @@
 				8242BD5A9EC31212D1E1D361 /* CoreFoundation.framework */,
 				E2DD09E197C59FA0885AC6C7 /* Security.framework */,
 				61A8B886D591DCB56EE5D498 /* SystemConfiguration.framework */,
+				B1F9A365D532B2E4AA92024C /* QuickLookThumbnailing.framework */,
+				9C7B1673E45A960D8810872A /* PDFKit.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -334,6 +398,7 @@
 			dependencies = (
 				33CC11202044C79F0003C045 /* PBXTargetDependency */,
 				B3BBAED16792E185AC9EA3A3 /* PBXTargetDependency */,
+				DD332BC9E4F41304480F3ECA /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -355,6 +420,23 @@
 			name = TypstQuickLook;
 			productName = TypstQuickLook;
 			productReference = FD09438DC3F94718CDEAAD45 /* TypstQuickLook.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		D3E88DD4B01B7768D40C6CCE /* TypstThumbnail */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BD39961B92A7A5D9C06BB8E6 /* Build configuration list for PBXNativeTarget "TypstThumbnail" */;
+			buildPhases = (
+				1547C3054A3BB9601FD24148 /* Sources */,
+				CBB18B3C2B86BBE4F36D2033 /* Frameworks */,
+				EC9809284F8B35E3B687B36A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TypstThumbnail;
+			productName = TypstThumbnail;
+			productReference = E13464E793B9F0EC0ABE047B /* TypstThumbnail.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -405,6 +487,7 @@
 				331C80D4294CF70F00263BE5 /* RunnerTests */,
 				33CC111A2044C6BA0003C045 /* Flutter Assemble */,
 				9895BB230E78C42ED8FBC3DF /* TypstQuickLook */,
+				D3E88DD4B01B7768D40C6CCE /* TypstThumbnail */,
 			);
 		};
 /* End PBXProject section */
@@ -431,6 +514,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1259A10AA11BB22CC33DD44 /* typst in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EC9809284F8B35E3B687B36A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F026541CEB32CB7D65071CE2 /* typst in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -545,6 +636,17 @@
 			files = (
 				E4577E0808921BF08265A45C /* PreviewProvider.swift in Sources */,
 				5C6FD28487798B17C5DDB184 /* VaultLookup.swift in Sources */,
+				877A868476A00646D444497B /* TypstCompile.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1547C3054A3BB9601FD24148 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				01C1BF422CA6F564CBD98161 /* ThumbnailProvider.swift in Sources */,
+				AF74C0D152CEAE7F8E590835 /* VaultLookup.swift in Sources */,
+				5BB0345C5EF15CC582E0B68C /* TypstCompile.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -585,6 +687,12 @@
 			target = 9895BB230E78C42ED8FBC3DF /* TypstQuickLook */;
 			targetProxy = DEAAD17079A0DC4FCDF6840F /* PBXContainerItemProxy */;
 		};
+		DD332BC9E4F41304480F3ECA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TypstThumbnail;
+			target = D3E88DD4B01B7768D40C6CCE /* TypstThumbnail */;
+			targetProxy = 75AC131DA9A91090E397B4F7 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
@@ -600,6 +708,28 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		11FA0E6014D32126794C6E0F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 33E5194F232828860026EE4D /* AppInfo.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = TypstThumbnail/TypstThumbnail.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = TypstThumbnail/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_LDFLAGS = (
+					"-lc++",
+					"$(PROJECT_DIR)/../packages/typst_flutter/.typst_flutter_prebuilt/macos/libtypst_flutter.a",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).TypstThumbnail";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "TypstQuickLook/TypstQuickLook-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
 		19DA76D59736034B90D30CCA /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 33E5194F232828860026EE4D /* AppInfo.xcconfig */;
@@ -903,6 +1033,28 @@
 			};
 			name = Release;
 		};
+		36880AFEB52B4BD01F21B9C8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 33E5194F232828860026EE4D /* AppInfo.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = TypstThumbnail/TypstThumbnail.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = TypstThumbnail/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_LDFLAGS = (
+					"-lc++",
+					"$(PROJECT_DIR)/../packages/typst_flutter/.typst_flutter_prebuilt/macos/libtypst_flutter.a",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).TypstThumbnail";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "TypstQuickLook/TypstQuickLook-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 		7F1BC87584CCEB7F8DE97E87 /* Profile */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 33E5194F232828860026EE4D /* AppInfo.xcconfig */;
@@ -917,6 +1069,28 @@
 					"$(PROJECT_DIR)/../packages/typst_flutter/.typst_flutter_prebuilt/macos/libtypst_flutter.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).TypstQuickLook";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "TypstQuickLook/TypstQuickLook-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Profile;
+		};
+		C1C4908CE499BE8EF3883F00 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 33E5194F232828860026EE4D /* AppInfo.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = TypstThumbnail/TypstThumbnail.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = TypstThumbnail/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_LDFLAGS = (
+					"-lc++",
+					"$(PROJECT_DIR)/../packages/typst_flutter/.typst_flutter_prebuilt/macos/libtypst_flutter.a",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).TypstThumbnail";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -996,6 +1170,16 @@
 				D9681E6D5863A8DA97698C3F /* Release */,
 				19DA76D59736034B90D30CCA /* Debug */,
 				7F1BC87584CCEB7F8DE97E87 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BD39961B92A7A5D9C06BB8E6 /* Build configuration list for PBXNativeTarget "TypstThumbnail" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				36880AFEB52B4BD01F21B9C8 /* Release */,
+				11FA0E6014D32126794C6E0F /* Debug */,
+				C1C4908CE499BE8EF3883F00 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

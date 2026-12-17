@@ -50,6 +50,10 @@ class AppPaths {
   String get cache => join(support, 'cache');
   String get logs => join(support, 'logs');
 
+  /// `support/bin`: the command-line tool, copied from the app bundle
+  /// (docs/app-folders.md → Command line).
+  String get bin => join(support, 'bin');
+
   /// `support/backups`: one folder per backup, `<what>-<stamp>`.
   String get backups => join(support, 'backups');
 
