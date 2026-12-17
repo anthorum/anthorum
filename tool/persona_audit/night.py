@@ -50,8 +50,9 @@ PKG = "org.anthorum.app.profiletest"
 # product owner writes triage.md at the end
 team = []
 if "--team" in sys.argv:
-    team = [yaml.safe_load(f.read_text(encoding="utf-8"))
-            for f in sorted((ROOT / "test/personas/team").glob("*.yaml"))]
+    team = [r for r in (yaml.safe_load(f.read_text(encoding="utf-8"))
+                        for f in sorted((ROOT / "test/personas/team").glob("*.yaml")))
+            if "phone" in r.get("runs_on", ["phone"])]  # desktop-only roles run in desktop_round.py
     if "--roles" in sys.argv:  # e.g. --roles explorer --personas none: only the explorer
         team = [r for r in team if r["id"] in opt("--roles", "").split(",")]
     if any(r["run"] == "monkey" for r in team) and not vault:

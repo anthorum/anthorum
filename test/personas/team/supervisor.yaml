@@ -9,6 +9,7 @@ who: >-
   reads it, leaves comments and checks that every claim has a source. Uses the app
   rarely, on a laptop, and has no interest in its features beyond reading and reviewing.
 run: lens
+runs_on: [phone, desktop]
 personas: [student_full]
 checks:
   - {id: SV-READ, check: "a thesis document or article reads as a document: title, headings and page flow visible, no editor clutter in reading mode"}

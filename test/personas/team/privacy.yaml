@@ -7,6 +7,7 @@ who: >-
   Looks at every screen for what could leave the phone: share links, AI calls,
   sync targets, logs, and whether the user is told.
 run: lens
+runs_on: [phone, desktop]
 personas: [mama, student_full]
 checks:
   - {id: PR-TOLD, check: "before anything leaves the device the screen says where it goes"}

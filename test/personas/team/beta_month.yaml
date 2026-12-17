@@ -7,6 +7,7 @@ who: >-
   Uses Journal every day on the phone, about 30 pages, a few tasks a week.
   Knows where things are and gets annoyed by extra taps.
 run: lens
+runs_on: [phone, desktop]
 personas: [student_light, student_full]
 checks:
   - {id: B2-HABIT, check: "the daily actions (capture, tick a task, search) take one tap each"}

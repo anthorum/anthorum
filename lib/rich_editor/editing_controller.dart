@@ -162,6 +162,11 @@ class AnthorumEditingController extends TextEditingController {
   AnthorumDocument document;
   final ValueChanged<String> onSourceChanged;
   final ValueChanged<Object> onError;
+
+  /// Where the last error passed to [onError] came from, for the app log:
+  /// a snack can't hold a stack, and without one a range error in an edit
+  /// can't be traced (desktop persona round, 2026-12-17).
+  StackTrace? lastErrorStack;
   final ValueChanged<String> onProtectedTap;
   final ValueChanged<String>? onProtectedLongPress;
 
@@ -651,7 +656,8 @@ class AnthorumEditingController extends TextEditingController {
       onSourceChanged(source);
       _convertTypedTask();
       _convertTypedList();
-    } on FormatException catch (error) {
+    } on FormatException catch (error, stack) {
+      lastErrorStack = stack;
       // Accept-and-resync — ONLY for the round-trip validation failure (a benign
       // normalization: a char repositioned relative to a list glyph, a
       // paragraph line that re-parses as a list). If the canonical reparse keeps
@@ -692,7 +698,8 @@ class AnthorumEditingController extends TextEditingController {
         _compositionStart = null;
         onError(error);
       }
-    } catch (error) {
+    } catch (error, stack) {
+      lastErrorStack = stack;
       _restore(_compositionStart ?? before ?? snapshotBefore(), emit: false);
       _compositionStart = null;
       onError(error);
@@ -710,7 +717,8 @@ class AnthorumEditingController extends TextEditingController {
       onSourceChanged(source);
       _convertTypedTask();
       _convertTypedList();
-    } catch (error) {
+    } catch (error, stack) {
+      lastErrorStack = stack;
       _restore(before, emit: false);
       _compositionStart = null;
       onError(error);
@@ -1032,7 +1040,8 @@ class AnthorumEditingController extends TextEditingController {
       notifyListeners();
       onSourceChanged(source);
       return true;
-    } catch (error) {
+    } catch (error, stack) {
+      lastErrorStack = stack;
       _restore(before, emit: false);
       if (!quiet) onError(error);
       return false;
@@ -1195,7 +1204,8 @@ class AnthorumEditingController extends TextEditingController {
           _undo.add(before);
           _redo.clear();
           onSourceChanged(source);
-        } catch (error) {
+        } catch (error, stack) {
+          lastErrorStack = stack;
           _restore(before, emit: false);
           onError(error);
         }
@@ -1396,7 +1406,8 @@ class AnthorumEditingController extends TextEditingController {
           );
         };
       }, selectionOffset: () => offset);
-    } catch (error) {
+    } catch (error, stack) {
+      lastErrorStack = stack;
       onError(error);
     } finally {
       _pendingTasks.remove(block);
@@ -1445,7 +1456,8 @@ class AnthorumEditingController extends TextEditingController {
           ),
         );
       });
-    } catch (error) {
+    } catch (error, stack) {
+      lastErrorStack = stack;
       onError(error);
     }
   }
@@ -1666,7 +1678,8 @@ class AnthorumEditingController extends TextEditingController {
         _redo.clear();
         onSourceChanged(source);
         return;
-      } catch (error) {
+      } catch (error, stack) {
+        lastErrorStack = stack;
         _restore(before, emit: false);
         onError(error);
         return;

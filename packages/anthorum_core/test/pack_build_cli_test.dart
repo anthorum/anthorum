@@ -1,3 +1,9 @@
+// Each test starts `dart run bin/anthorum.dart` up to four times, and each
+// start compiles the CLI first (about 8-10 s on a CI runner): three of them in
+// one test passed the default 30 s and failed PRs 215 and 230 (2026-12-17).
+@Timeout(Duration(minutes: 3))
+library;
+
 import 'dart:convert';
 import 'dart:io';
 

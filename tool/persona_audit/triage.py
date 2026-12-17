@@ -112,6 +112,19 @@ def main():
         lines.append(f"| {n} | {i['severity']} | {i['screen']} | {i['criterion']} | "
                      f"{', '.join(i['roles'])} | {i['rounds']}/{n_rounds} | {'yes' if i['core'] else ''} | "
                      f"{i['recommendation'].replace('|', '/')} |")
+    # the top of one list is mostly what many roles agree on; a designer's or the desktop tester's
+    # own finds sink below it (desktop round 2026-12-17: 2,035 findings, top 10 had no designer)
+    by_role = defaultdict(list)
+    for i in items:
+        for r in i["roles"]:
+            by_role[r].append(i)
+    if by_role:
+        lines += ["", "## Top 3 per role", "", "| Role | Sev | Screen | Criterion | Recommendation |",
+                  "|---|---|---|---|---|"]
+        for role in sorted(by_role):
+            for i in sorted(by_role[role], key=lambda i: (-i["severity"], -i["score"]))[:3]:
+                lines.append(f"| {role} | {i['severity']} | {i['screen']} | {i['criterion']} | "
+                             f"{i['recommendation'].replace('|', '/')} |")
     if extra:
         lines += ["", "## Crashes and speed", "", "| Run | Result |", "|---|---|"]
         for stem, data in extra:

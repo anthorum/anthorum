@@ -4,9 +4,10 @@ title: "Performance engineer"
 group: extra
 zone: speed
 who: >-
-  Measures cold start and first frame on the emulator, three times per night,
+  Measures cold start three times per round (phone: am start -W; desktop: launch to the open vault),
   and flags a slower build.
 run: coldstart
+runs_on: [phone, desktop]
 checks:
-  - {id: P-COLD, check: "cold start (am start -W TotalTime) under 2500 ms on the emulator"}
+  - {id: P-COLD, check: "cold start under 2500 ms (phone: am start -W TotalTime; desktop: start to the vault open)"}
   - {id: P-DRIFT, check: "no more than 20% slower than the previous night"}
