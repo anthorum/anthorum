@@ -68,7 +68,7 @@ flows:
   - id: VAULT-REMOVE-ASK
     verb: undo
     why: "removing deletes or hides the folder; it asks first or offers Undo"
-    expect: "Undo"
+    expect: "Delete vault and files?"
     on: [vaults_sheet]
   - id: VAULT-EMPTY
     verb: empty
@@ -85,6 +85,6 @@ known_gaps:
   VAULT-RENAME: unframed
   VAULT-MOVE: unframed
   VAULT-REMOVE: unframed
-  VAULT-REMOVE-ASK: missing
+  VAULT-REMOVE-ASK: unframed
   VAULT-EMPTY: missing
   VAULT-ERROR: unframed

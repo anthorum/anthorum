@@ -116,7 +116,7 @@ flows:
     on: [sync_dashboard_page]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  NC-SYNC-NOW: missing
+  NC-SYNC-NOW: unframed
   NC-REMOVE: missing
   NC-REMOVE-ASK: missing
   NC-ERROR: unframed

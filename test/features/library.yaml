@@ -118,7 +118,7 @@ flows:
   - id: LIB-REMOVE-ASK
     verb: undo
     why: "removing takes an item out of the library; it must ask first or offer Undo"
-    expect: "Undo"
+    expect: "Delete page?"
     on: [main_library_sections]
   - id: LIB-EMPTY-LIBRARY
     verb: empty
@@ -136,6 +136,6 @@ known_gaps:
   LIB-SAVE-FROM-SEARCH: missing
   LIB-EDIT-ITEM: unframed
   LIB-REMOVE-ITEM: missing
-  LIB-REMOVE-ASK: missing
+  LIB-REMOVE-ASK: unframed
   LIB-EMPTY-LIBRARY: missing
   LIB-ERROR-INDEX: unframed

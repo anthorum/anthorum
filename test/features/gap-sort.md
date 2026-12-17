@@ -1,5 +1,7 @@
 # Feature-map gaps sorted by Qwen 4
 
+> Claude check after the sort: 7 more gaps were found in the code and are now `unframed` (NOTES-REMOVE "Delete page…", NOTES-REMOVE-ASK, LIB-REMOVE-ASK and VAULT-REMOVE-ASK ask first, AI-SERVE-REMOVE-ASK "Delete server?", NC-SYNC-NOW, ENT-EMPTY-LINKS "No links from this page yet."). The maps are the source of truth; this table is Qwen's first answer.
+
 Qwen 4 (local) sorted every gap marked missing (devices excluded). Gaps it first called real_missing, or whose answer was flagged, were asked again with better code search; the table shows the last answer. A script then checked that each evidence line is real and was one of the code lines Qwen was given; that shows the line exists, not that Qwen judged it correctly. Flagged rows stay missing.
 
 Kinds: real_missing 94, other_wording 25, icon_only 21, elsewhere 20. Result: missing 103, unframed 54, gap closed 3.

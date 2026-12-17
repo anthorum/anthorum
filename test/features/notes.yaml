@@ -98,12 +98,12 @@ flows:
   - id: NOTES-REMOVE
     verb: remove
     why: "a note you no longer need must be deletable from where you read it"
-    expect: "Delete note"
+    expect: "Delete page…"
     on: [main_note_page]
   - id: NOTES-REMOVE-ASK
     verb: undo
     why: "deleting drops the text; it asks first or offers Undo right after"
-    expect: "Undo"
+    expect: "Delete page?"
     on: [main_note_page]
   - id: NOTES-EMPTY
     verb: empty
@@ -124,7 +124,7 @@ known_gaps:
   NOTES-INDENT: unframed
   NOTES-BULLETS: unframed
   NOTES-UNDO: unframed
-  NOTES-REMOVE: missing
-  NOTES-REMOVE-ASK: missing
+  NOTES-REMOVE: unframed
+  NOTES-REMOVE-ASK: unframed
   NOTES-EMPTY: unframed
   NOTES-ERROR: unframed

@@ -135,7 +135,7 @@ flows:
   - id: ENT-EMPTY-LINKS
     verb: empty
     why: "a fresh entity has no relations and the page must say so instead of looking broken"
-    expect: "No links yet"
+    expect: "No links from this page yet."
     on: [main_entity_page, main_entity_page_reverse]
   - id: ENT-EMPTY-DETAILS
     verb: empty
@@ -161,6 +161,6 @@ known_gaps:
   ENT-REMOVE-ENTITY: missing
   ENT-UNDO-REMOVE-LINK: unframed
   ENT-UNDO-DELETE: missing
-  ENT-EMPTY-LINKS: missing
+  ENT-EMPTY-LINKS: unframed
   ENT-EMPTY-DETAILS: missing
   ENT-ERROR-SYNC: missing
