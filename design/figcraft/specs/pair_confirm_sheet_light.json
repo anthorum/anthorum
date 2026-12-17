@@ -3,7 +3,7 @@
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/widgets/settings/pair_confirm_sheet.dart",
- "slot": 92,
+ "slot": 102,
  "top": [],
  "body": [],
  "overlay": [

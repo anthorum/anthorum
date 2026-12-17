@@ -1080,8 +1080,12 @@ class _WhiteboardState extends State<Whiteboard> {
     );
   }
 
+  /// Removes the selected card (with its edges) or edge at once and offers
+  /// Undo, which puts the whole board back as it was.
   void delete() {
     if (selected == null && selectedEdge == null) return;
+    final before = board;
+    final what = selected != null ? 'card' : 'link';
     setState(() {
       if (selected != null) board = board.removeCard(selected!);
       if (selectedEdge != null) {
@@ -1097,6 +1101,11 @@ class _WhiteboardState extends State<Whiteboard> {
       selectedEdge = null;
     });
     scheduleSave();
+    showUndoSnack(context, 'Removed $what', () {
+      if (!mounted) return;
+      setState(() => board = before);
+      scheduleSave();
+    });
   }
 
   String newId() => DateTime.now().microsecondsSinceEpoch.toString();

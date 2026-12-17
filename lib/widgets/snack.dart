@@ -32,6 +32,27 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnack(
   );
 }
 
+/// The one Undo after a removal: "Removed Lectures" with an Undo action that
+/// calls [onUndo]. Removals follow one rule (docs/design-system.md → Removing):
+/// when the thing can be put back exactly, remove it at once and call this;
+/// when it can't (files deleted, a pairing or share stopped for another
+/// device), ask first with `showConfirmDialog(destructive: true)` instead.
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnack(
+  BuildContext context,
+  String message,
+  VoidCallback onUndo, {
+  double? bottomInset,
+}) {
+  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  return showSnack(
+    context,
+    message,
+    action: SnackBarAction(label: 'Undo', onPressed: onUndo),
+    persist: false,
+    bottomInset: bottomInset,
+  );
+}
+
 /// Tells the user once, after the next frame, that a settings file was
 /// unreadable and moved aside (e.g. `VaultRegistry.loadWarning`).
 void showLoadWarning(BuildContext context, String? warning) {

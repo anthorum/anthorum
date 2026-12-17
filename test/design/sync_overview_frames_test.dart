@@ -9,6 +9,7 @@ import 'package:anthorum/p2p/sync_overview.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/widgets/remove_asks.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 
 import 'support/frame_digest.dart';
@@ -157,6 +158,40 @@ void main() {
       expect(find.text('Thesis'), findsNothing);
     });
 
+    testWidgets('sync_device_remove_dialog ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => confirmRemoveDevice(
+                    context,
+                    "Mama's phone",
+                    const ['Journal', 'Family tree'],
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec('sync_device_remove_dialog', brightness)),
+        brightness: brightness,
+        unordered: {'Cancel'},
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+    });
+
     testWidgets('sync_device_sheet ${brightness.name} frame', (tester) async {
       await _phone(tester);
       late BuildContext page;
@@ -206,6 +241,9 @@ void main() {
 
       // A device seen in the overview can be removed right there.
       await tester.tap(find.text('Remove device'));
+      await tester.pumpAndSettle();
+      expect(find.text("Remove Mama's phone?"), findsOneWidget);
+      await tester.tap(find.text('Remove'));
       await tester.pumpAndSettle();
       expect(removed, 1);
       expect(find.byType(SyncDeviceSheet), findsNothing);

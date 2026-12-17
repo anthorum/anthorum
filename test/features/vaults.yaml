@@ -69,7 +69,7 @@ flows:
     verb: undo
     why: "removing deletes or hides the folder; it asks first or offers Undo"
     expect: "Delete vault and files?"
-    on: [vaults_sheet]
+    on: [vault_delete_dialog]
   - id: VAULT-EMPTY
     verb: empty
     why: "a fresh install has no vaults and must say so instead of showing a blank list"
@@ -85,6 +85,5 @@ known_gaps:
   VAULT-RENAME: unframed
   VAULT-MOVE: unframed
   VAULT-REMOVE: unframed
-  VAULT-REMOVE-ASK: unframed
   VAULT-EMPTY: missing
   VAULT-ERROR: unframed

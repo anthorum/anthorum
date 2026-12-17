@@ -581,14 +581,7 @@ extension _VaultLifecycle on _HomeScreenState {
   }
 
   Future<void> _deleteVault(VaultEntry entry) async {
-    final warned = await showConfirmDialog(
-      context,
-      title: 'Delete vault and files?',
-      message:
-          'This permanently deletes all notes, pages, assets, metadata, and sync state in ${entry.name}. There is no recovery.',
-      confirmLabel: 'Delete permanently',
-      destructive: true,
-    );
+    final warned = await confirmDeleteVault(context, entry.name);
     if (!warned || !mounted) return;
     final typed = TextEditingController();
     final confirmed = await showConfirmDialog(

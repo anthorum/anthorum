@@ -104,7 +104,7 @@ flows:
     verb: undo
     why: "deleting drops the text; it asks first or offers Undo right after"
     expect: "Delete page?"
-    on: [main_note_page]
+    on: [page_delete_dialog]
   - id: NOTES-EMPTY
     verb: empty
     why: "a vault with no notes must say so instead of showing a blank page"
@@ -125,6 +125,5 @@ known_gaps:
   NOTES-BULLETS: unframed
   NOTES-UNDO: unframed
   NOTES-REMOVE: unframed
-  NOTES-REMOVE-ASK: unframed
   NOTES-EMPTY: unframed
   NOTES-ERROR: unframed

@@ -196,6 +196,19 @@ void main() {
       _expectFrame(tester, 'settings_calendars', brightness);
     });
 
+    testWidgets('settings_calendars_removed ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _pump(tester, brightness, CalendarsPage(settings: _settings()));
+      await tester.tap(find.byTooltip('Remove calendar').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      _expectFrame(tester, 'settings_calendars_removed', brightness);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Family'), findsOneWidget);
+    });
+
     testWidgets('settings_maintenance ${brightness.name} frame', (
       tester,
     ) async {

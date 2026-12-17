@@ -1,0 +1,64 @@
+// frames: server_delete_dialog, page_delete_dialog, vault_delete_dialog
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/remove_asks.dart';
+
+import 'support/frame_digest.dart';
+import 'support/screen_compare.dart';
+
+/// The asks before a removal that can't be undone (lib/widgets/remove_asks.dart)
+/// against their FigCraft frames. The device ask is checked in
+/// sync_overview_frames_test.dart beside its sheet.
+void main() {
+  final asks = <String, Future<bool> Function(BuildContext)>{
+    'server_delete_dialog': confirmDeleteServer,
+    'page_delete_dialog': (c) =>
+        confirmDeletePage(c, 'Ada Lovelace', linking: 3),
+    'vault_delete_dialog': (c) => confirmDeleteVault(c, 'Thesis'),
+  };
+  for (final MapEntry(key: frame, value: ask) in asks.entries) {
+    for (final brightness in Brightness.values) {
+      testWidgets('$frame ${brightness.name} frame', (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: anthorumTheme(brightness),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => ask(context),
+                    child: const Text('open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        final spec =
+            (jsonDecode(
+                      File(
+                        'design/figcraft/specs/${frame}_${brightness.name}.json',
+                      ).readAsStringSync(),
+                    )
+                    as Map)
+                .cast<String, Object?>();
+        final result = compareScreen(
+          tester,
+          frameDigest(spec),
+          brightness: brightness,
+          unordered: const {'Cancel'},
+        );
+        expect(result.ok, isTrue, reason: result.toString());
+      });
+    }
+  }
+}

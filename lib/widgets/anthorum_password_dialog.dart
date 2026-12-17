@@ -129,6 +129,18 @@ AnthorumPasswordDialog setAnthorumPasswordDialog() =>
       repeat: true,
     );
 
+/// The ask before the lock goes off: it says what is lost, and the password
+/// must be typed (the shared removal rule, docs/design-system.md → Removing).
+AnthorumPasswordDialog removeAnthorumPasswordDialog({bool wrong = false}) =>
+    AnthorumPasswordDialog(
+      title: 'Remove Anthorum password',
+      message:
+          'Saved passwords then stay on this computer only; a copy of '
+          'the folder no longer carries them.',
+      action: 'Remove',
+      wrong: wrong,
+    );
+
 /// The dialog that opens a copied folder on a new computer.
 AnthorumPasswordDialog unlockAnthorumDialog({bool wrong = false}) =>
     AnthorumPasswordDialog(

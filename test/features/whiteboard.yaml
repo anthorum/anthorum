@@ -74,7 +74,7 @@ flows:
     verb: undo
     why: "removing a node takes its edges with it; the board asks first or offers Undo"
     expect: "Undo"
-    on: [w64_whiteboard, diagram_flowchart]
+    on: [w64_whiteboard_removed]
   - id: WB-EMPTY
     verb: empty
     why: "a new board is blank and must say so instead of looking broken"
@@ -111,7 +111,6 @@ known_gaps:
   WB-RENAME-NODE: unframed
   WB-EDIT-NODE: missing
   WB-REMOVE-NODE: unframed
-  WB-UNDO-REMOVE: missing
   WB-EMPTY: unframed
   WB-ERROR-MERMAID: missing
   WB-ACT-PREVIEW: missing
