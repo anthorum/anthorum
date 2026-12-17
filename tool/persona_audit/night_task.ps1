@@ -6,7 +6,7 @@
 # Settings live in night-config.ps1 next to the repo (NOT committed: it names local paths), e.g.
 #   $Serial  = "emulator-5554"
 #   $Avd     = "p30_android10"                  # emulator -list-avds
-#   $OutBase = ""                              # empty: %APPDATA%\org.anthorum\Anthorum\dev\persona-night (docs/app-folders.md);
+#   $OutBase = ""                              # empty: %LOCALAPPDATA%\Anthorum\dev\persona-night (docs/app-folders.md);
 #                                              # outside the vault, one folder per night, reviewed before anything moves
 #   $Until   = "07:00"
 #   $LlmUrl  = "http://127.0.0.1:8888/v1"       # Studio on the GPU (default), or a CPU server
@@ -32,7 +32,7 @@ $Repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Config = Join-Path (Split-Path $Repo) "night-config.ps1"
 . $Config
 Set-Location $Repo
-if (-not $OutBase) { $OutBase = Join-Path $env:APPDATA "org.anthorum\Anthorum\dev\persona-night" }
+if (-not $OutBase) { $OutBase = Join-Path $env:LOCALAPPDATA "Anthorum\dev\persona-night" }
 
 if ($Install) {
     $action = New-ScheduledTaskAction -Execute "powershell.exe" `

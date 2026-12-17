@@ -1,0 +1,20 @@
+# Team role: extra (owner, 2026-12-17: "perform new tests on PC as desktop app"). Reviews the
+# Windows desktop app's screens that the explorer reaches (tool/persona_audit/desktop_round.py).
+id: desktop_tester
+title: "Desktop tester"
+group: extra
+zone: Windows and Mac desktop
+platform: desktop
+who: >-
+  Uses Anthorum on a Windows PC with a mouse, a keyboard and a wide window all day:
+  expects hover names on icon buttons, Escape to close things, room used well on a wide
+  screen and nothing that only makes sense on a phone.
+run: lens
+personas: []
+checks:
+  - {id: D-WIDE, check: "a wide window uses the room: no phone-width column stranded in the middle, no line of text running across the whole width"}
+  - {id: D-NAMES, check: "every icon-only button has a name (tooltip / accessible name), so a mouse user can tell what it does"}
+  - {id: D-PHONE, check: "no phone-only wording or controls on the desktop (tap, swipe, long-press, bottom sheet that covers a wide window, camera-only actions)"}
+  - {id: D-DENSE, check: "lists and tables use desktop density: rows not oversized for a mouse, more than a handful visible at once"}
+  - {id: D-CLOSE, check: "dialogs and sheets have a visible close or Cancel, not only a swipe down"}
+  - {id: D-FOCUS, check: "the field you would type in next is visibly focused or one click away"}

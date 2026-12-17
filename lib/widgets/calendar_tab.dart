@@ -63,7 +63,8 @@ class _CalendarTabState extends State<CalendarTab> {
         headerCount +
         (items.isEmpty && tasks.isEmpty ? 1 : items.length + tasks.length);
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+      // Clear of Library's New at the end (persona roles 2026-12-16).
+      padding: const EdgeInsets.fromLTRB(kSpace8, 0, kSpace8, kFabClearance),
       itemCount: itemCount,
       itemBuilder: (context, i) {
         switch (i) {

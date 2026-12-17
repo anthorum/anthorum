@@ -208,3 +208,21 @@ Future<void> applyVaultPurpose(VaultStorage storage, String purpose) {
   }
   return applyInferredExtensions(storage, found);
 }
+
+/// True for a vault that has never been used: no extension choices saved
+/// and no notes, daily pages or articles yet. Only such a vault asks what it
+/// is for (CX.6). A first start after an update that moves the app state
+/// into the Anthorum folder opens an existing vault, which must keep its
+/// extensions (found on the PC, 0.43.2: closing the question there switched
+/// every extension off, on every synced device).
+Future<bool> vaultIsFresh(VaultStorage storage) async {
+  if (await storage.exists(extensionSettingsPath)) return false;
+  for (final folder in const ['daily', 'notes', 'articles']) {
+    if (!await storage.exists(folder)) continue;
+    final entries = await storage.list(path: folder);
+    if (entries.any((e) => e.path.split('/').last != '.DS_Store')) {
+      return false;
+    }
+  }
+  return true;
+}

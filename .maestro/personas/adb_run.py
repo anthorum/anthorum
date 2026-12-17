@@ -44,12 +44,29 @@ def wait(rx, seconds):
             raise AssertionError(f"not visible: {rx}")
 
 
+def gone(rx, seconds):
+    """Wait until nothing matches. A screen that cannot be dumped (the system share sheet or file
+    picker on the P30) counts as gone: another app's window is in front."""
+    end = time.time() + seconds
+    while True:
+        try:
+            if not hits(rx):
+                return
+        except SystemExit:
+            return
+        if time.time() > end:
+            raise AssertionError(f"still visible: {rx}")
+        time.sleep(1)
+
+
 def keyboard():
     return "mInputShown=true" in crawl.adb("shell", "dumpsys", "input_method")
 
 
 def step(cmd, arg, taps):
-    if cmd == "extendedWaitUntil":
+    if cmd == "extendedWaitUntil" and "notVisible" in arg:
+        gone(arg["notVisible"], arg.get("timeout", 10000) / 1000)
+    elif cmd == "extendedWaitUntil":
         wait(arg["visible"], arg.get("timeout", 10000) / 1000)
     elif cmd == "assertVisible":
         wait(arg, 7)

@@ -3862,11 +3862,14 @@ Findings from `docs/audits/personas/2026-12-15-night/report.md` (PR 201). N-004,
 
 Owner: TyLog-prefixed folders all over the PC and Mac drives. Layout and moves: [docs/app-folders.md](../app-folders.md).
 
-- [x] AF.1 `AppPaths` (Dart) and `tool/app_paths.py`: app folder, cache, logs per OS convention
-- [x] AF.2 Keys, backups, worker state, cluster state, screenshot-pull log, dev output, launchd logs and installed workers move out of `~/.tylog` and home into the app folder
-- [x] AF.3 One-time move on app start and `anthorum clean-legacy [--apply]`; `make install-indexer` re-renders the jobs and drops `~/.local/bin/tylog`, `~/.local/share/tylog`
-- [x] AF.4 Vault `.tylog/` becomes `.anthorum/` (one-time rename per device, SAF too) and a new vault's default folder is no longer `TyLogVault`
-- [ ] AF.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`
+- [x] FD.1 `AppPaths` (Dart) and `tool/app_paths.py`: app folder, cache, logs per OS convention
+- [x] FD.2 Keys, backups, worker state, cluster state, screenshot-pull log, dev output, launchd logs and installed workers move out of `~/.tylog` and home into the app folder
+- [x] FD.3 One-time move on app start and `anthorum clean-legacy [--apply]`; `make install-indexer` re-renders the jobs and drops `~/.local/bin/tylog`, `~/.local/share/tylog`
+- [x] FD.4 Vault `.tylog/` becomes `.anthorum/` (one-time rename per device, SAF too) and a new vault's default folder is no longer `TyLogVault`
+- [x] FD.6 One Anthorum folder (owner 2026-12-16 18:39): first-start sheet (frame `anthorum_home`), `System/` + `Vault/`, pointer only for a non-default folder, Flutter app-support redirected, old OS app-support state and `Documents/vaults.json` moved in
+- [x] FD.7 Saved passwords in `System/`, locked with one Anthorum password (age), unlocked once per computer (Settings › Lock and backup, frames `settings_folder_lock`, `anthorum_password_set`, `anthorum_password_unlock`)
+- [x] FD.8 Backup: one age-encrypted file of the whole Anthorum folder; Restore opens it (streamed age, opens with `age -d`)
+- [ ] FD.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`; lock check: set the password, copy the folder to the other computer, unlock once, sync still signs in; backup + restore round trip
 
 ## Website anthorum.org (WEB) (2026-12-16)
 
@@ -3877,3 +3880,11 @@ Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen
 - [ ] WEB.3 owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
 - [ ] WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
 - [ ] WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
+
+## Open-source app stores (STORE) (2026-12-16, next step, not now)
+
+Andre 22:52: "Not now, just put it in next step plan". Android installs from open-source stores, in this order:
+
+- [ ] STORE.1 IzzyOnDroid: list Anthorum from the GitHub release APKs (no rebuild; their repo picks up each tagged release)
+- [ ] STORE.2 F-Droid, after the public test: reproducible build from source including the Rust (Typst) library, and a build flavor without the built-in self-updater (F-Droid updates the app itself)
+- [ ] STORE.3 Document installing and updating with Obtainium from the GitHub releases, in README and on anthorum.org

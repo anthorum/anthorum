@@ -482,9 +482,9 @@ class _PrimaryTasksViewState extends State<_PrimaryTasksView> {
                   ),
                 ),
             ],
-            const SliverToBoxAdapter(
-              child: SizedBox(height: kMinTapTarget + kSpace16),
-            ),
+            // clear of New, so the last task's menu stays tappable (persona
+            // roles 2026-12-16)
+            const SliverToBoxAdapter(child: SizedBox(height: kFabClearance)),
           ],
         ),
       ),
@@ -652,7 +652,13 @@ class LibraryView extends StatelessWidget {
                       favoriteIds: favoriteIds,
                       recentPaths: recentPaths,
                       indexing: indexing,
-                      onOpenPath: onOpenPath,
+                      // An article listed here opens to read, as from the
+                      // Articles tab: text size and reading settings
+                      // (persona role round 2026-12-16, mama_03).
+                      onOpenPath: (path) =>
+                          index?.notesByPath[path]?.kind == 'article'
+                          ? onReadPath(path)
+                          : onOpenPath(path),
                       onCreateNote: onCreateNote,
                       onCreateEntity: onCreateEntity,
                       shelfPrefs: shelfPrefs,
@@ -723,9 +729,7 @@ class LibraryView extends StatelessWidget {
                     if (audioShelf != null)
                       Padding(
                         // shortcut: a fixed gap above New, not an in-list padding.
-                        padding: const EdgeInsets.only(
-                          bottom: kMinTapTarget + kSpace16,
-                        ),
+                        padding: const EdgeInsets.only(bottom: kFabClearance),
                         child: audioShelf!(
                           pagedNotes ?? index?.notes ?? const <NoteRef>[],
                         ),
@@ -958,7 +962,7 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
                 )
               : tree && _collection == null
               ? ListView(
-                  padding: const EdgeInsets.only(bottom: 88),
+                  padding: const EdgeInsets.only(bottom: kFabClearance),
                   children: [
                     EntityTree(
                       nodes: buildEntityTree(
@@ -971,7 +975,7 @@ class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
                   ],
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.only(bottom: 88),
+                  padding: const EdgeInsets.only(bottom: kFabClearance),
                   itemCount: notes.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, i) {
@@ -1426,7 +1430,7 @@ class _ArticlesShelfState extends State<_ArticlesShelf> {
                     return ListView.builder(
                       padding: const EdgeInsets.all(
                         kSpace4,
-                      ).copyWith(bottom: 88),
+                      ).copyWith(bottom: kFabClearance),
                       itemCount: rows.length,
                       itemBuilder: (context, i) => switch (rows[i]) {
                         final String header => AppSectionHeader(title: header),
@@ -1456,7 +1460,7 @@ class _ArticlesShelfState extends State<_ArticlesShelf> {
                   },
                 )
               : ListView(
-                  padding: const EdgeInsets.only(bottom: 88),
+                  padding: const EdgeInsets.only(bottom: kFabClearance),
                   children: [
                     if (!screenshots)
                       ListTile(

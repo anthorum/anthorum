@@ -23,9 +23,15 @@ class LoginStart {
   final Map<String, String> _environment;
   final String _executable;
 
-  /// This device's login start, or null where there is none (phones).
-  static LoginStart? forPlatform() =>
-      Platform.isMacOS || Platform.isWindows || Platform.isLinux
+  /// This device's login start, or null where there is none (phones, and a
+  /// test copy beside the real app: `ANTHORUM_INSTANCE`, whose login entry
+  /// would replace the real app's).
+  static LoginStart? forPlatform([Map<String, String>? environment]) =>
+      (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
+          ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']
+                      ?.trim() ??
+                  '')
+              .isEmpty
       ? LoginStart()
       : null;
 

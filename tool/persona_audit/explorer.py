@@ -5,7 +5,15 @@ each formatting button, until nothing reachable is left untried. Coverage is kep
 so a night of rounds goes on where the last one stopped.
 
   uv run --no-project python tool/persona_audit/explorer.py <adb-serial> <out-dir> \
-      [--minutes 45] [--max-depth 6]
+      [--minutes 45] [--max-depth 6] [--settle 0.6] [--fast-dump]
+
+Windows desktop (--desktop, tool/app_audit/desktop.py): serial is the word `desktop` and the
+app is a test copy of Anthorum beside the real one, with its own app folder and made-up vault:
+
+  uv run --no-project --with pywinauto --with pillow python tool/persona_audit/explorer.py \
+      desktop <out-dir> --exe <Anthorum.exe> --home <test app folder> --vault <test vault> [--minutes 30]
+
+Long-press is a right-click there, Back is Escape, and a crash is the test copy's process ending.
 
 Only the .profiletest app is touched (crawl.py's guard): when a tap leaves the app the explorer
 presses Back, then relaunches it. Run it on the made-up seed vault (night.py --vault resets it
@@ -28,14 +36,25 @@ serial, out = sys.argv[1], Path(sys.argv[2]).resolve()
 opt = lambda n, d: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d  # noqa: E731
 minutes, max_depth = float(opt("--minutes", "45")), int(opt("--max-depth", "6"))
 settle = float(opt("--settle", "0.6"))
+if "--fast-dump" in sys.argv:  # screen dumps through the uiautomator2 helper on the phone (crawl.u2_device)
+    os.environ["ANTHORUM_U2"] = "1"
 os.environ.update(ANDROID_SERIAL=serial, RUN_DIR=str(out))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tool/app_audit"))
 import crawl  # noqa: E402
 
+DESK = serial == "desktop"
+if DESK:  # the same dump and front-app checks, from the Windows desktop test copy
+    import desktop  # noqa: E402
+    desktop.configure(opt("--exe", None) or sys.exit("--desktop needs --exe <Anthorum.exe>"),
+                      opt("--home", None) or sys.exit("--desktop needs --home <test app folder>"),
+                      opt("--vault", None) or sys.exit("--desktop needs --vault <test vault>"),
+                      tuple(int(v) for v in opt("--size", "1280x800").split("x")))
+    crawl.dump, crawl.front, crawl.PKG = desktop.dump, desktop.front, desktop.PKG
+
 TEXT = "Explorer äé Ж 1"
 # never pressed: they end the test or touch things outside the made-up vault
 SKIP = re.compile(r"uninstall|sign out|log ?out|disconnect|delete (this )?vault|remove vault|"
-                  r"forget (this )?device|reset app|clear all data|factory", re.I)
+                  r"forget (this )?device|reset app|clear all data|factory|^quit|^exit\b|quit anthorum", re.I)
 VOLATILE = re.compile(r"\d")
 SAME_KIND = int(opt("--same-kind", "2"))  # rows of a list pressed per kind; the others count as alike  # times, dates, counts change between visits of the same screen
 
@@ -96,7 +115,8 @@ def look():
     sig = signature(els)
     if sig not in cov["states"]:
         name = f"s{len(cov['states']):03d}_{sig}"
-        (out / "states" / f"{name}.png").write_bytes(crawl.adb("exec-out", "screencap", "-p", binary=True))
+        (out / "states" / f"{name}.png").write_bytes(
+            desktop.screenshot() if DESK else crawl.adb("exec-out", "screencap", "-p", binary=True))
         (out / "states" / f"{name}.json").write_text(json.dumps(crawl.to_json(root), ensure_ascii=False))
         cov["states"][sig] = {"name": name, "path": None, "tried": {}, "elements": {}}
     state = cov["states"][sig]
@@ -123,6 +143,8 @@ def look():
 
 
 def crashed():
+    if DESK:
+        return desktop.crash_lines()
     log = crawl.adb("logcat", "-d", "-b", "crash", "*:E")
     lines = [l for l in log.splitlines() if "FATAL EXCEPTION" in l or "ANR in " + crawl.PKG in l]
     if lines:
@@ -130,10 +152,20 @@ def crashed():
     return lines
 
 
+def launch():
+    if DESK:
+        desktop.launch()
+    else:
+        crawl.launch()
+
+
 def relaunch():
-    crawl.adb("shell", "am", "force-stop", crawl.PKG)
+    if DESK:
+        desktop.stop()
+    else:
+        crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(1)
-    crawl.launch()
+    launch()
     unreadable = 0
     for _ in range(30):  # until the app is in front and the vault is open ("Opening vault..." gone)
         time.sleep(1)
@@ -143,9 +175,11 @@ def relaunch():
             unreadable += 1
             if unreadable > 4:
                 raise
+            if DESK:
+                continue
             crawl.adb("shell", "input", "keyevent", "3")  # home, then open the app again
             time.sleep(1)
-            crawl.launch()
+            launch()
             continue
         said = " ".join((n.get("content-desc") or n.get("text") or "") for n in nodes)
         if (any(n.get("package") == crawl.PKG for n in nodes)
@@ -154,7 +188,10 @@ def relaunch():
 
 
 def animations(scale):
-    """Android's animation scales; Flutter skips its animations too when they are 0."""
+    """Android's animation scales; Flutter skips its animations too when they are 0. On the desktop
+    the Windows setting is the owner's: left alone (--settle covers the animations)."""
+    if DESK:
+        return None
     old = [crawl.adb("shell", "settings", "get", "global", k).strip() or "1"
            for k in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")]
     for k, v in zip(("window_animation_scale", "transition_animation_scale", "animator_duration_scale"),
@@ -164,7 +201,10 @@ def animations(scale):
 
 
 def back():
-    crawl.adb("shell", "input", "keyevent", "4")
+    if DESK:
+        desktop.back()
+    else:
+        crawl.adb("shell", "input", "keyevent", "4")
     time.sleep(settle)
 
 
@@ -178,6 +218,19 @@ def back_in_app():
 
 
 def press(e, how):
+    if DESK:
+        if how == "long":
+            desktop.right_click(e["x"], e["y"])
+        elif how == "edit":
+            desktop.tap(e["x"], e["y"])
+            time.sleep(settle)
+            desktop.type_text(TEXT)
+            time.sleep(0.3)
+            desktop.double_click(e["x"], e["y"])  # select a word for the formatting buttons
+        else:
+            desktop.tap(e["x"], e["y"])
+        time.sleep(settle)
+        return
     if how == "long":
         crawl.adb("shell", "input", "swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "900")
     elif how == "edit":
@@ -192,9 +245,46 @@ def press(e, how):
     time.sleep(settle)
 
 
+timing = {"dump_s": 0.0, "dumps": 0, "relaunch_s": 0.0, "relaunches": 0, "presses": 0, "started": time.time()}
+_dump = crawl.dump
+
+
+def _timed_dump():
+    t = time.time()
+    try:
+        return _dump()
+    finally:
+        timing["dump_s"] += time.time() - t
+        timing["dumps"] += 1
+
+
+crawl.dump = _timed_dump
+_relaunch = relaunch
+
+
+def relaunch():  # noqa: F811  timed, for "where the time went" in explore.md
+    t = time.time()
+    timing["relaunches"] += 1
+    try:
+        _relaunch()
+    finally:
+        timing["relaunch_s"] += time.time() - t
+
+
 def go(path, target, here):
     """Get to `target` along `path` of (state, element key, how); True when it got there. From the
     screen it is on (`here`) when that is the target or a step of the path, else from a relaunch."""
+    if here == target:
+        return True
+    on_path = {sig for sig, _, _ in path} | {target}
+    for _ in range(2 if here else 0):  # Back is cheaper than a relaunch when it lands on the path
+        if here in on_path:
+            break
+        back()
+        here, _ = look()
+        if front_pkg != crawl.PKG:
+            here = None
+            break
     if here == target:
         return True
     starts = [i for i, (sig, _, _) in enumerate(path) if sig == here]
@@ -222,7 +312,8 @@ def todo(state):
             and not alike(state, k)]
 
 
-crawl.adb("logcat", "-c")
+if not DESK:
+    crawl.adb("logcat", "-c")
 scales = animations(0)
 relaunch()
 root_sig, _ = look()
@@ -263,6 +354,7 @@ while time.time() < deadline:
                 state["tried"][full] = "gone"
                 continue
             before = content
+            timing["presses"] += 1
             press(e, how)
             result = "ok"
             crash = crashed()
@@ -311,7 +403,8 @@ while time.time() < deadline:
                 if here != sig or front_pkg != crawl.PKG:
                     break  # Back went elsewhere: the loop picks the next state and finds its way there
 
-    except (SystemExit, subprocess.TimeoutExpired) as error:  # adb hung or no screen dump: start over
+    except (SystemExit, subprocess.TimeoutExpired, *((Exception,) if DESK else ())) as error:
+        # adb hung or no screen dump (on the desktop also a UI Automation error): start over
         print(f"explorer: {error}; relaunching", file=sys.stderr)
         here = None  # not known any more: the next visit relaunches
         try:
@@ -319,7 +412,18 @@ while time.time() < deadline:
         except (SystemExit, subprocess.TimeoutExpired):
             time.sleep(10)
 
-animations(scales)
+if DESK:
+    desktop.stop()
+else:
+    animations(scales)
+    crawl.u2_stop()
+spent = time.time() - timing["started"]
+timing_line = (f"Where the time went this run: {spent / 60:.0f} min, {timing['presses']} presses "
+               f"({60 * timing['presses'] / max(spent, 1):.1f}/min); screen dumps {timing['dumps']} x "
+               f"{timing['dump_s'] / max(timing['dumps'], 1):.1f} s = {100 * timing['dump_s'] / max(spent, 1):.0f}%; "
+               f"relaunches {timing['relaunches']} = {100 * timing['relaunch_s'] / max(spent, 1):.0f}% "
+               "(a relaunch's own dumps count in both).\n")
+cov.setdefault("timings", []).append({k: round(v, 1) for k, v in timing.items()})
 found = sum(len(s["elements"]) for s in cov["states"].values())
 skipped = sum(1 for s in cov["states"].values() for k, v in s["elements"].items()
               if k not in s["tried"] and (SKIP.search(v) or alike(s, k)))
@@ -333,6 +437,7 @@ dead = [(s["name"], s["elements"][k]) for s in cov["states"].values()
 lines = [f"# Explorer: {pct:.0f}% pressed\n",
          f"{len(cov['states'])} screen states, {found} pressable elements, {tried} tried, "
          f"{skipped} skipped on purpose (risky, or list rows like the first {SAME_KIND}), {unreached} states not reachable again, {cov['runs']} runs.\n",
+         timing_line,
          f"## Crashes ({len(cov['crashes'])})\n", "| State | Element | Log |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['element']} | {c['log'][0][:120]} |" for c in cov["crashes"]]
 lines += [f"\n## Left the app ({len(cov['left_app'])})\n", "| State | Element | Now in front |", "|---|---|---|"]

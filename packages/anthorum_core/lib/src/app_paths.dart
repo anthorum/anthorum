@@ -1,93 +1,145 @@
+import 'dart:convert';
 import 'dart:io';
 
-/// Where Anthorum keeps files outside the vault, per platform convention.
+/// Where Anthorum keeps files outside a vault (docs/app-folders.md).
 ///
-/// - [support]: app state (keys, backups, worker state, installed workers).
-///   Same folder Flutter's `getApplicationSupportDirectory` returns, so the
-///   app, the CLI and the workers agree without Flutter.
-/// - [cache]: rebuildable data.
-/// - [logs]: log files.
+/// On a computer everything lives in one folder the person chose on the first
+/// start, the Anthorum folder ([anthorum]; default `Documents/Anthorum`).
+/// Copying it is a full backup:
 ///
-/// Nothing else goes in the home folder. See docs/app-folders.md.
+/// - `<anthorum>/System` ([support]): settings, database, backups, logs and
+///   cache. Flutter's app-support folder is pointed here.
+/// - `<anthorum>/Vault`: the first vault. Other vaults can live anywhere.
+///
+/// Outside it, only what must not travel with a copy: [machine], the OS app
+/// folder, holds the worker key mirror (plain text, so never in a backup) and
+/// developer tooling (installed Mac workers, the CLI's Typst copy, benchmark
+/// output). A non-default Anthorum folder is remembered by one pointer:
+/// `HKCU\Software\Anthorum\Home` on Windows, `defaults` key `AnthorumHome` of
+/// `org.anthorum.app` on macOS, `~/.config/anthorum/home` on Linux.
 class AppPaths {
   const AppPaths({
-    required this.support,
-    required this.cache,
-    required this.logs,
+    required this.anthorum,
+    required this.machine,
     required this.home,
     required this.separator,
+    this.supportOverride,
   });
 
-  final String support;
-  final String cache;
-  final String logs;
+  /// The Anthorum folder.
+  final String anthorum;
+
+  /// The OS app folder for machine-only files (keys mirror, dev tooling).
+  final String machine;
+
+  /// The person's home folder.
   final String home;
   final String separator;
 
+  /// `ANTHORUM_APP_DIR`, when set.
+  final String? supportOverride;
+
   String join(String base, String child) => '$base$separator$child';
 
-  /// `support/keys.json`: API keys mirrored for the workers (owner-only).
-  String get keys => join(support, 'keys.json');
+  /// `<anthorum>/System`: app state (`ANTHORUM_APP_DIR` overrides it).
+  String get support => supportOverride ?? join(anthorum, 'System');
+
+  /// `<anthorum>/Vault`: where a first vault is made.
+  String get firstVault => join(anthorum, 'Vault');
+
+  String get cache => join(support, 'cache');
+  String get logs => join(support, 'logs');
 
   /// `support/backups`: one folder per backup, `<what>-<stamp>`.
   String get backups => join(support, 'backups');
 
-  /// `support/workers`: installed worker scripts and their state.
-  String get workers => join(support, 'workers');
+  /// `machine/keys.json`: API keys mirrored for the workers (owner-only).
+  String get keys => join(machine, 'keys.json');
 
-  /// `support/dev`: developer tool output (benchmarks, persona runs).
-  String get dev => join(support, 'dev');
+  /// `machine/workers`: installed worker scripts and their state.
+  String get workers => join(machine, 'workers');
 
-  /// `support/typst`: the CLI's Typst package copy.
-  String get typst => join(support, 'typst');
+  /// `machine/dev`: developer tool output (benchmarks, persona runs).
+  String get dev => join(machine, 'dev');
+
+  /// `machine/typst`: the CLI's Typst package copy.
+  String get typst => join(machine, 'typst');
+
+  static final _cache = <String, AppPaths?>{};
+
+  /// Forgets the resolved folders, after the Anthorum folder changed.
+  static void reset() => _cache.clear();
 
   /// Null when the home folder is unknown or the platform is unsupported.
-  static AppPaths? resolve({Map<String, String>? environment, String? os}) {
-    final env = environment ?? Platform.environment;
+  /// [pointer] replaces the OS pointer lookup (tests).
+  static AppPaths? resolve({
+    Map<String, String>? environment,
+    String? os,
+    String? Function()? pointer,
+  }) {
+    if (environment == null && os == null && pointer == null) {
+      return _cache.putIfAbsent(
+        '',
+        () => _resolve(
+          Platform.environment,
+          Platform.operatingSystem,
+          () => readHomePointer(),
+        ),
+      );
+    }
     final platform = os ?? Platform.operatingSystem;
+    return _resolve(
+      environment ?? Platform.environment,
+      platform,
+      pointer ?? () => null,
+    );
+  }
+
+  static AppPaths? _resolve(
+    Map<String, String> env,
+    String platform,
+    String? Function() pointer,
+  ) {
     String? nonEmpty(String key) {
       final value = env[key]?.trim();
       return value == null || value.isEmpty ? null : value;
     }
 
     final override = nonEmpty('ANTHORUM_APP_DIR');
+    String chosen(String fallback) =>
+        nonEmpty('ANTHORUM_HOME') ?? pointer() ?? fallback;
     switch (platform) {
       case 'macos':
         final home = nonEmpty('HOME');
         if (home == null) return null;
         return AppPaths(
-          support:
-              override ?? '$home/Library/Application Support/org.anthorum.app',
-          cache: '$home/Library/Caches/org.anthorum.app',
-          logs: '$home/Library/Logs/Anthorum',
+          anthorum: chosen('$home/Documents/Anthorum'),
+          machine: '$home/Library/Application Support/org.anthorum.app',
           home: home,
           separator: '/',
+          supportOverride: override,
         );
       case 'windows':
         final home = nonEmpty('USERPROFILE');
-        final appData = nonEmpty('APPDATA');
-        final local = nonEmpty('LOCALAPPDATA');
-        if (home == null || appData == null) return null;
-        final localBase = '${local ?? '$home\\AppData\\Local'}\\Anthorum';
+        if (home == null) return null;
+        final local = nonEmpty('LOCALAPPDATA') ?? '$home\\AppData\\Local';
         return AppPaths(
-          support: override ?? '$appData\\org.anthorum\\Anthorum',
-          cache: '$localBase\\cache',
-          logs: '$localBase\\logs',
+          anthorum: chosen('$home\\Documents\\Anthorum'),
+          machine: '$local\\Anthorum',
           home: home,
           separator: '\\',
+          supportOverride: override,
         );
       case 'linux':
         final home = nonEmpty('HOME');
         if (home == null) return null;
         final data = nonEmpty('XDG_DATA_HOME') ?? '$home/.local/share';
-        final cache = nonEmpty('XDG_CACHE_HOME') ?? '$home/.cache';
-        final state = nonEmpty('XDG_STATE_HOME') ?? '$home/.local/state';
         return AppPaths(
-          support: override ?? '$data/org.anthorum.app',
-          cache: '$cache/anthorum',
-          logs: '$state/anthorum',
+          anthorum: chosen('$home/Documents/Anthorum'),
+          machine: '$data/org.anthorum.app',
           home: home,
           separator: '/',
+          supportOverride: override,
         );
     }
     return null;
@@ -97,12 +149,118 @@ class AppPaths {
   static AppPaths current() =>
       resolve() ??
       AppPaths(
-        support: '${Directory.systemTemp.path}/anthorum',
-        cache: '${Directory.systemTemp.path}/anthorum/cache',
-        logs: '${Directory.systemTemp.path}/anthorum/logs',
+        anthorum: '${Directory.systemTemp.path}/anthorum',
+        machine: '${Directory.systemTemp.path}/anthorum/machine',
         home: Directory.systemTemp.path,
         separator: Platform.pathSeparator,
       );
+
+  /// The OS app-support folder Flutter used before the Anthorum folder
+  /// (and still uses on phones). Its contents move into [support] once.
+  String get previousSupport => switch (separator) {
+    '\\' =>
+      '${_env('APPDATA') ?? '$home\\AppData\\Roaming'}'
+          '\\org.anthorum\\Anthorum',
+    _ => machine,
+  };
+
+  static String? _env(String key) {
+    final value = Platform.environment[key]?.trim();
+    return value == null || value.isEmpty ? null : value;
+  }
+}
+
+/// The non-default Anthorum folder this computer remembers, or null.
+String? readHomePointer({String? os, Map<String, String>? environment}) {
+  final platform = os ?? Platform.operatingSystem;
+  final env = environment ?? Platform.environment;
+  try {
+    switch (platform) {
+      case 'windows':
+        final result = Process.runSync('reg', [
+          'query',
+          r'HKCU\Software\Anthorum',
+          '/v',
+          'Home',
+        ]);
+        if (result.exitCode != 0) return null;
+        final match = RegExp(
+          r'Home\s+REG_SZ\s+(.+)',
+        ).firstMatch('${result.stdout}');
+        return match?.group(1)?.trim();
+      case 'macos':
+        final result = Process.runSync('defaults', [
+          'read',
+          'org.anthorum.app',
+          'AnthorumHome',
+        ]);
+        if (result.exitCode != 0) return null;
+        final value = '${result.stdout}'.trim();
+        return value.isEmpty ? null : value;
+      case 'linux':
+        final file = File(_linuxPointerPath(env) ?? '');
+        if (!file.existsSync()) return null;
+        final value = file.readAsStringSync().trim();
+        return value.isEmpty ? null : value;
+    }
+  } on Object {
+    return null;
+  }
+  return null;
+}
+
+/// Remembers [path] as the Anthorum folder; null forgets it (the default).
+void writeHomePointer(String? path, {String? os}) {
+  final platform = os ?? Platform.operatingSystem;
+  switch (platform) {
+    case 'windows':
+      if (path == null) {
+        Process.runSync('reg', [
+          'delete',
+          r'HKCU\Software\Anthorum',
+          '/v',
+          'Home',
+          '/f',
+        ]);
+      } else {
+        Process.runSync('reg', [
+          'add',
+          r'HKCU\Software\Anthorum',
+          '/v',
+          'Home',
+          '/t',
+          'REG_SZ',
+          '/d',
+          path,
+          '/f',
+        ]);
+      }
+    case 'macos':
+      Process.runSync(
+        'defaults',
+        path == null
+            ? ['delete', 'org.anthorum.app', 'AnthorumHome']
+            : ['write', 'org.anthorum.app', 'AnthorumHome', path],
+      );
+    case 'linux':
+      final file = File(_linuxPointerPath(Platform.environment) ?? '');
+      if (file.path.isEmpty) return;
+      if (path == null) {
+        if (file.existsSync()) file.deleteSync();
+      } else {
+        file.parent.createSync(recursive: true);
+        file.writeAsStringSync('$path\n');
+      }
+  }
+  AppPaths.reset();
+}
+
+String? _linuxPointerPath(Map<String, String> env) {
+  final config = env['XDG_CONFIG_HOME']?.trim();
+  final home = env['HOME']?.trim();
+  if (config != null && config.isNotEmpty) return '$config/anthorum/home';
+  if (home == null || home.isEmpty) return null;
+  return '$home/.config/anthorum/home';
 }
 
 /// One old TyLog path and where it belongs now. [to] null means delete
@@ -270,4 +428,136 @@ void _move(String from, String to) {
     }
     File(from).deleteSync();
   }
+}
+
+/// Whether [support] holds anything a person's use of Anthorum wrote. 0.43.0
+/// opened its database (and logged a screenshot pass) before the first-start
+/// choice, so a `System` folder with only `tylog.db` files and
+/// `logs/screenshots-pull.log` in it was made by the app, not chosen.
+bool homeFolderInUse(String support) {
+  final dir = Directory(support);
+  if (!dir.existsSync()) return false;
+  for (final child in dir.listSync(followLinks: false)) {
+    final name = child.uri.pathSegments.lastWhere((p) => p.isNotEmpty);
+    if (_databaseFile.hasMatch(name)) continue;
+    // 0.43.0 also logged its screenshot pass 20 s after start.
+    if (name == 'logs' && child is Directory) {
+      final logs = child.listSync(followLinks: false);
+      if (logs.every((log) => log.path.endsWith('screenshots-pull.log'))) {
+        continue;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+final _databaseFile = RegExp(r'^tylog\.db(-wal|-shm|-journal)?$');
+
+/// 0.43.0 opened `tylog.db` in [AppPaths.support] before moving the old app
+/// state, so the old database (index, saved revisions) stayed behind while
+/// the app used a new, nearly empty one. When the old folder still holds a
+/// larger `tylog.db`, the new one is renamed aside (never deleted) so the
+/// old one moves in.
+List<String> _setAsideEarlyDatabase(AppPaths paths) {
+  final s = paths.separator;
+  final oldDb = File('${paths.previousSupport}${s}tylog.db');
+  final newDb = File('${paths.support}${s}tylog.db');
+  if (!oldDb.existsSync() || !newDb.existsSync()) return const [];
+  int size(String base) => [
+    for (final suffix in const ['', '-wal'])
+      if (File('$base$suffix').existsSync()) File('$base$suffix').lengthSync(),
+  ].fold(0, (a, b) => a + b);
+  if (size(oldDb.path) <= size(newDb.path)) return const [];
+  final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(':', '-');
+  final report = <String>[];
+  for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+    final file = File('${newDb.path}$suffix');
+    if (!file.existsSync()) continue;
+    final aside = '${paths.support}${s}tylog-early-$stamp.db$suffix';
+    file.renameSync(aside);
+    report.add('set aside ${file.path} as $aside');
+  }
+  return report;
+}
+
+/// Files in the OS app folder that stay there: they must not travel with a
+/// copy of the Anthorum folder, or only developer tooling uses them.
+const machineOnly = {'keys.json', 'workers', 'typst', 'dev'};
+
+/// Moves the app state Flutter kept in the OS app-support folder (and
+/// `vaults.json` from Documents) into the Anthorum folder's `System`, once.
+/// App-local vault paths in `vaults.json` follow. A file already in `System`
+/// wins; returns one line per action.
+List<String> adoptPreviousSupport(AppPaths paths, {String? documents}) {
+  final report = <String>[];
+  final old = Directory(paths.previousSupport);
+  final s = paths.separator;
+  if (old.existsSync() && old.path != paths.support) {
+    try {
+      report.addAll(_setAsideEarlyDatabase(paths));
+    } on FileSystemException catch (error) {
+      report.add('kept the early tylog.db: ${error.message}');
+    }
+    for (final child in old.listSync(followLinks: false)) {
+      final name = child.uri.pathSegments.lastWhere((p) => p.isNotEmpty);
+      if (paths.previousSupport == paths.machine &&
+          machineOnly.contains(name)) {
+        continue;
+      }
+      try {
+        _move(child.path, '${paths.support}$s$name');
+        report.add('moved ${child.path}');
+      } on FileSystemException catch (error) {
+        report.add('kept ${child.path}: ${error.message}');
+      }
+    }
+    try {
+      if (old.listSync().isEmpty) old.deleteSync();
+      // Windows: drop the empty org.anthorum folder in Roaming too.
+      final parent = old.parent;
+      if (s == '\\' && parent.existsSync() && parent.listSync().isEmpty) {
+        parent.deleteSync();
+      }
+    } on FileSystemException {
+      // Still in use; left for the next start.
+    }
+  }
+  final registry = File('${paths.support}${s}vaults.json');
+  final oldRegistry = documents == null
+      ? null
+      : File('$documents${Platform.pathSeparator}vaults.json');
+  if (oldRegistry != null &&
+      oldRegistry.existsSync() &&
+      !registry.existsSync()) {
+    registry.parent.createSync(recursive: true);
+    oldRegistry.copySync(registry.path);
+    oldRegistry.deleteSync();
+    report.add('moved ${oldRegistry.path}');
+  }
+  if (registry.existsSync()) {
+    try {
+      final json = jsonDecode(registry.readAsStringSync());
+      var changed = false;
+      if (json is Map && json['vaults'] is List) {
+        for (final vault in json['vaults'] as List) {
+          if (vault is! Map) continue;
+          final path = vault['path'];
+          final prefix = '${paths.previousSupport}${s}vaults$s';
+          if (path is String && path.startsWith(prefix)) {
+            vault['path'] =
+                '${paths.support}${s}vaults$s${path.substring(prefix.length)}';
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        registry.writeAsStringSync(jsonEncode(json));
+        report.add('updated app-local vault paths');
+      }
+    } on FormatException {
+      // The app reports a broken vaults.json itself.
+    }
+  }
+  return report;
 }

@@ -4,6 +4,7 @@ import '../constants.dart';
 import '../ds/app_tile.dart';
 import '../settings_sheet.dart';
 import '../../vault_registry.dart' show readableVaultLocation;
+import 'folder_lock_page.dart';
 import 'scope_note.dart';
 import 'settings_page.dart';
 
@@ -44,6 +45,16 @@ class SyncStoragePage extends StatelessWidget {
           title: 'Devices',
           subtitle: 'Sync directly with your other devices',
           onTap: settings.onDevices,
+        ),
+      if (settings.folderLock)
+        AppTile(
+          icon: Icons.lock_outline,
+          title: 'Lock and backup',
+          subtitle: 'Anthorum password, encrypted backup',
+          onTap: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(builder: (_) => const FolderLockPage()),
+          ),
         ),
       if (settings.onShares != null)
         AppTile(

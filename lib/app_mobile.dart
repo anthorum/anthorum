@@ -14,7 +14,8 @@ import 'widgets/heal_cards.dart';
 import 'widgets/fact_decision_tile.dart';
 import 'widgets/topic_change_tile.dart';
 
-import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
+import 'package:anthorum_core/anthorum_core.dart'
+    show AppPaths, adoptLegacyVaultState;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         EnrichArticleTag,
@@ -199,7 +200,12 @@ import 'vault.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'widgets/vault_purpose_sheet.dart';
-import 'package:anthorum_core/anthorum_core.dart' show applyVaultPurpose;
+import 'widgets/anthorum_home_sheet.dart';
+import 'widgets/anthorum_password_dialog.dart';
+import 'folder_secrets.dart';
+import 'anthorum_home.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show applyVaultPurpose, vaultIsFresh;
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';
@@ -783,6 +789,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _back() {
+    // Back while typing keeps the text: save now, not after the autosave
+    // debounce (persona roles 2026-12-16, "presses Back mid-typing").
+    if (dirty) unawaited(_save(syncAfter: false));
     if (_backViews.isEmpty) {
       unawaited(_showToday());
       return;
@@ -2693,6 +2702,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _pullScreenshotsHere() async {
+    // Nothing goes into the Anthorum folder before it is chosen.
+    if (AnthorumHome.homeChoicePending) return;
     _logScreenshotsPull('pass');
     final opened = vault;
     final path = _localVaultDirectory?.path;
@@ -2803,6 +2814,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _logScreenshotsPull(String line) {
     // Per machine, in the OS log folder, not in the synced vault.
+    if (AnthorumHome.homeChoicePending) return;
     final logs = AppPaths.resolve()?.logs;
     if (logs == null) return;
     try {
@@ -3666,13 +3678,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SelectableText('Typst error:\n$error'),
-                  FilledButton.tonalIcon(
-                    onPressed: () =>
-                        unawaited(_showTypstHelp(error: error.toString())),
-                    icon: const Icon(Icons.help_outline),
-                    label: const Text('Explain error'),
+                  SelectableText(
+                    typstEngineMissing('$error') ?? 'Typst error:\n$error',
                   ),
+                  if (typstEngineMissing('$error') == null)
+                    FilledButton.tonalIcon(
+                      onPressed: () =>
+                          unawaited(_showTypstHelp(error: error.toString())),
+                      icon: const Icon(Icons.help_outline),
+                      label: const Text('Explain error'),
+                    ),
                 ],
               ),
             ),

@@ -27,4 +27,4 @@ Full notes are in the [changelog](https://github.com/berlogabob/TypstSeq/blob/ma
 - **AI setups as packs**: share your AI servers and routing, never your keys.
 - **Sync overview**: every vault and every paired device on one screen.
 
-What comes next is on the [roadmap](/roadmap/).
+What comes next is on the [roadmap]({{< relref "/roadmap.md" >}}).

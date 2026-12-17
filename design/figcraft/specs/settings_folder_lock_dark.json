@@ -1,0 +1,45 @@
+{
+ "name": "Settings Lock and backup \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/settings/folder_lock_page.dart",
+ "slot": 101,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Lock and backup",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "lead": "lock_outline",
+     "title": "Anthorum password",
+     "sub": "Off \u00b7 saved passwords stay on this computer"
+    },
+    {
+     "t": "tile",
+     "lead": "backup_outlined",
+     "title": "Make encrypted backup",
+     "sub": "One locked file of the whole Anthorum folder"
+    },
+    {
+     "t": "tile",
+     "lead": "settings_backup_restore",
+     "title": "Restore encrypted backup",
+     "sub": "Unpack a backup into a new folder"
+    }
+   ]
+  }
+ ]
+}

@@ -72,6 +72,7 @@ SettingsSheet _settings({
   onNextcloud: () {},
   onDevices: () {},
   onShares: () {},
+  folderLock: true,
   vaultCount: 2,
   themeMode: ThemeMode.system,
   onThemeModeChanged: (_) {},

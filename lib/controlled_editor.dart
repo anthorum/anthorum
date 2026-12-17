@@ -499,6 +499,17 @@ enum MagicAction {
   block,
 }
 
+/// Plain words for an error that means the Typst engine itself is missing
+/// from this install (the native library did not load), or null for a
+/// normal compile error. Typst help can't fix it, and the raw dlopen text
+/// means nothing to a person (persona roles 2026-12-16, P30 test build).
+String? typstEngineMissing(String error) =>
+    error.contains('Failed to load dynamic library') ||
+        error.contains('dlopen failed')
+    ? 'This copy of Anthorum is missing its Typst engine, so it can\'t '
+          'show or export notes as PDF. Install Anthorum again.'
+    : null;
+
 String? deterministicTypstFix(String error, String source) {
   final match = RegExp(r'unknown variable:\s*([^\s]+)').firstMatch(error);
   if (match == null) return null;

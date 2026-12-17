@@ -11,10 +11,25 @@
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  // A test copy beside the real app (ANTHORUM_INSTANCE=<name>, with its own
+  // ANTHORUM_HOME and vault: tool/persona_audit/desktop_round.py) has its own
+  // lock and window title, so it neither blocks nor finds the real app.
+  std::wstring test_copy;
+  {
+    wchar_t value[64];
+    DWORD length = ::GetEnvironmentVariableW(L"ANTHORUM_INSTANCE", value, 64);
+    if (length > 0 && length < 64) test_copy.assign(value, length);
+  }
+  const std::wstring title =
+      test_copy.empty() ? L"Anthorum" : L"Anthorum " + test_copy;
+
   // One app per user session: two copies sync and index the same vault
   // side by side (found 2026-12-10: four copies on the Studio). A second
   // start brings the running window forward instead.
-  ::CreateMutexW(nullptr, TRUE, L"Local\\Anthorum.SingleInstance");
+  const std::wstring lock_name =
+      L"Local\\Anthorum.SingleInstance" +
+      (test_copy.empty() ? std::wstring() : L"." + test_copy);
+  ::CreateMutexW(nullptr, TRUE, lock_name.c_str());
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
     // A login start (--hidden) while Anthorum already runs has nothing to do.
     std::vector<std::string> start_arguments = GetCommandLineArguments();
@@ -30,7 +45,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     if (!arguments.empty() && length > 0 && length < MAX_PATH) {
       std::wstring folder = std::wstring(local) + L"\\Anthorum";
       ::CreateDirectoryW(folder.c_str(), nullptr);
-      folder += L"\\open-inbox";
+      folder += L"\\open-inbox" +
+                (test_copy.empty() ? std::wstring() : L"-" + test_copy);
       ::CreateDirectoryW(folder.c_str(), nullptr);
       std::wstring file = folder + L"\\" +
                           std::to_wstring(::GetTickCount64()) + L".txt";
@@ -43,7 +59,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
         ::CloseHandle(handle);
       }
     }
-    HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Anthorum");
+    HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", title.c_str());
     if (existing) {
       // Closed to the tray, the window is hidden rather than minimised.
       if (::IsIconic(existing)) {
@@ -82,7 +98,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   window.SetStartHidden(start_hidden);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"Anthorum", origin, size)) {
+  if (!window.Create(title, origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

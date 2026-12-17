@@ -643,14 +643,18 @@ class _SyncIconButtonState extends State<SyncIconButton> {
       result: w.result,
       pairedDevices: w.pairedDevices,
     );
+    // The name says the state and what a tap does, so a screen reader or a
+    // long press tells more than the icon (persona roles 2026-12-16).
     final label = _unreachable
         ? 'Server unreachable'
+        : kind == SyncStatusKind.notConfigured
+        ? '${syncStatusTitle(kind)}. Set up sync'
         : syncStatusTitle(kind, conflicts: w.conflicts);
     final icon = switch (kind) {
       SyncStatusKind.vaultClosed => AppIcons.folder,
       SyncStatusKind.storageUnavailable => AppIcons.storageUnavailable,
       SyncStatusKind.desktopManaged => AppIcons.syncManaged,
-      SyncStatusKind.notConfigured => AppIcons.syncOff,
+      SyncStatusKind.notConfigured => AppIcons.savedHere,
       SyncStatusKind.devicesOnly => Icons.devices_outlined,
       SyncStatusKind.syncing => AppIcons.syncBusy,
       SyncStatusKind.paused => AppIcons.syncPaused,

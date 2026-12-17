@@ -70,6 +70,12 @@
     },
     {
      "t": "tile",
+     "lead": "lock_outline",
+     "title": "Lock and backup",
+     "sub": "Anthorum password, encrypted backup"
+    },
+    {
+     "t": "tile",
      "lead": "share_outlined",
      "title": "Shares",
      "sub": "Send notes to family or a class"

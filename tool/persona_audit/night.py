@@ -190,9 +190,11 @@ def play(persona, d):
 
 def steps_for(p):
     """(done-marker, local_review args) for one persona run."""
-    return ([(lens, [lens]) for lens in LENSES] + [("persona", ["persona", p])] +
-            [(f"team-{r['id']}", [f"team/{r['id']}", p]) for r in team
-             if r["run"] == "lens" and p in r.get("personas", [])])
+    roles = [f"team/{r['id']}" for r in team if r["run"] == "lens" and p in r.get("personas", [])]
+    # all of a persona's team roles in one request per screen (local_review.py team/a+team/b):
+    # about 5x fewer model calls than one request per role
+    batch = [("team-batch", ["+".join(roles), p])] if roles else []
+    return [(lens, [lens]) for lens in LENSES] + [("persona", ["persona", p])] + batch
 
 
 def adb_out(*args, timeout=120):
@@ -349,7 +351,8 @@ try:
             minutes = opt("--explore-minutes", "45") if end is None else str(max(5, min(45, int((end - dt.datetime.now()).total_seconds() // 60))))
             # the GPU is idle while the explorer presses: Qwen 4 reviews new screens meanwhile
             explorer = subprocess.Popen(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial,
-                                              str(out / "explore"), "--minutes", minutes], cwd=ROOT)
+                                              str(out / "explore"), "--minutes", minutes]
+                                             + (["--fast-dump"] if "--fast-dump" in sys.argv else []), cwd=ROOT)
             while explorer.poll() is None:
                 review_explored(final=False)
                 for _ in range(60):  # a pass every few minutes; reviews already done are skipped

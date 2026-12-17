@@ -5,6 +5,23 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Fixed
+
+- Computers: the first start after updating asked "What is this vault for?" about your existing vault, and closing the question switched every extension off (Journal only), on all your synced devices too. Only a vault with no notes and no saved extension choices asks now. If you already closed it, turn your extensions back on in Settings › Extensions, or choose Everything.
+
+## 0.43.2+223
+
+0.43.1 was not published; its fix is in this release.
+
+### Fixed
+
+- Computers: the first start of 0.43.0 opened its database in Documents › Anthorum › System before you chose where the Anthorum folder goes. The old database (search index and saved revisions) then stayed behind, the app started with an empty one, and if it was closed before the choice the next start no longer asked. Now nothing is written before the choice. On a computer where 0.43.0 already made that early database, the next start puts it aside as `tylog-early-<time>.db` (never deleted) and moves the old one in, and a `System` folder that holds only that early database (and its screenshot log) still asks where the folder goes.
+- Android: after updating from TyLog or an Anthorum build before 0.43.0, a vault in a phone folder asked for folder access again. Start-up looked for the new `.anthorum` settings before it had moved the old `.tylog` folder, and took the missing file for lost access. It now moves the folder first. If you already saw the request, choosing the same folder again fixes it, and your notes aren't touched.
+
+## 0.43.0+221
+
+Coming from TyLog or Anthorum 0.42.0? Installed TyLog copies do not update by themselves: follow **Moving from TyLog** under 0.42.0 once. On Android, 0.42.0 said "P2P is not included in this build"; this release fixes that, so pair devices again after installing.
+
 ### Changed
 
 - Settings > Extensions lists the extensions and packs only. Each row opens that extension's own page with its switch, its settings and its short commands: OpenLabTwin's sign-in, News desk's **Publish posts at once** and bot vaults, Developer's GitHub sign-in, repos and folders. Nothing of one extension sits at the bottom of the shared list any more, and Settings search finds OpenLabTwin, News desk and Developer only while they are on.
@@ -17,19 +34,15 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
-- One place for app files: everything Anthorum keeps outside the vault now lives in the system's app folder (`~/Library/Application Support/org.anthorum.app` on a Mac, `%APPDATA%\org.anthorum\Anthorum` on Windows, `~/.local/share/org.anthorum.app` on Linux), and logs in the system log folder. On its first start the app moves the old `~/.tylog` files and loose `~/.tylog-*` files there; `anthorum clean-legacy` lists what is left and `--apply` moves it. Notes are never touched. The vault's hidden `.tylog` folder is renamed `.anthorum` the first time each device opens the vault, and a new vault's default folder is `Anthorum` instead of `TyLogVault` (an existing `TyLogVault` keeps its name). See [docs/app-folders.md](docs/app-folders.md).
+- One Anthorum folder on a computer: the first start asks where it goes (Documents › Anthorum by default, another folder, or an existing vault). Settings, the vault list, database, backups and logs live in its `System` folder and the first vault in `Vault`, so copying the folder is a full backup. Nothing goes in AppData, Roaming, Application Support or loose in the home folder any more; the app moves what earlier versions kept there (including old `~/.tylog` files) on its first start, and `anthorum clean-legacy` lists anything left. A vault's hidden `.tylog` folder becomes `.anthorum` the first time each device opens it. Notes are never touched. See [docs/app-folders.md](docs/app-folders.md).
+- Lock and backup (Settings › Devices and backup, computers): an Anthorum password locks saved passwords (sync, GitHub, AI keys) inside the Anthorum folder, so a copied folder brings them along and asks the password once per computer. Make encrypted backup writes one password-locked file of the whole folder (standard age format); Restore unpacks it into a new folder and can switch to it. See [docs/app-folders.md](docs/app-folders.md#passwords-and-encrypted-backup).
 - A line that ends with a deadline in words, such as "Essay on Bauhaus due tomorrow" or "Pay rent by Friday", offers Make task; the task gets that date.
 
 ### Fixed
 
+- Android: peer-to-peer sync works again. In 0.42.0 Settings > Devices said "P2P is not included in this build", because the native library still exported its start-up hook under TyLog's old app ID, so Anthorum could not find it after the rename. A test now checks that every native hook matches the Android class that calls it.
 - At large text sizes a task, table or other block inside a page drew its text larger than the text around it.
 - A capture tap right after the app starts no longer does nothing: it waits for Today to open.
-
-## 0.42.1+220
-
-### Fixed
-
-- Android: peer-to-peer sync works again. In 0.42.0 Settings > Devices said "P2P is not included in this build", because the native library still exported its start-up hook under TyLog's old app ID, so Anthorum could not find it after the rename. A test now checks that every native hook matches the Android class that calls it.
 
 ## 0.42.0+219
 

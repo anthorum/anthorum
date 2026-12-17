@@ -71,4 +71,19 @@ void main() {
     expect(await extensionsInferred(storage), isTrue);
     expect(() => applyVaultPurpose(storage, 'nope'), throwsArgumentError);
   });
+
+  test('only a never-used vault asks what it is for', () async {
+    final dir = await Directory.systemTemp.createTemp('fresh-vault');
+    addTearDown(() => dir.delete(recursive: true));
+    final storage = LocalVaultStorage(dir);
+    await Directory('${dir.path}/_system/settings').create(recursive: true);
+    expect(await vaultIsFresh(storage), isTrue);
+    // an existing vault opened at first start after an update (0.43.2, PC)
+    await Directory('${dir.path}/daily/2026/12').create(recursive: true);
+    await File('${dir.path}/daily/2026/12/2026-12-16.typ').writeAsString('x');
+    expect(await vaultIsFresh(storage), isFalse);
+    await Directory('${dir.path}/daily').delete(recursive: true);
+    await File('${dir.path}/$extensionSettingsPath').writeAsString('{}');
+    expect(await vaultIsFresh(storage), isFalse);
+  });
 }

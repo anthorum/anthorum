@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.42.1+220
+version: 0.43.2+223
 environment:
   sdk: ^3.12.2
 
@@ -36,6 +36,7 @@ dependencies:
   crypto: ^3.0.7
   file_picker: ^12.3.0
   path_provider: ^2.1.6
+  path_provider_platform_interface: ^2.1.3
   anthorum_core:
     path: packages/anthorum_core
   anthorum_audio:
@@ -81,7 +82,6 @@ dev_dependencies:
   drift_dev: ^2.35.0
   build_runner: ^2.15.1
   sqlite3: ^3.5.2
-  path_provider_platform_interface: ^2.1.3
   plugin_platform_interface: ^2.1.8
   vm_service: ^15.2.0
   cross_file: ^0.3.5+5

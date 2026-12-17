@@ -16,6 +16,8 @@ extension _VaultLifecycle on _HomeScreenState {
       } catch (_) {
         // Notifications are optional on unsupported/test platforms.
       }
+      final firstStart = await _settleAnthorumHome();
+      await _unlockFolderSecrets();
       final registry = await VaultRegistry.load();
       vaultRegistry = registry;
       if (mounted) showLoadWarning(context, registry.loadWarning);
@@ -42,9 +44,16 @@ extension _VaultLifecycle on _HomeScreenState {
       var active = registry.active;
       try {
         final storage = active.storage;
+        // A vault from before the rename keeps its settings in `.tylog/`:
+        // move it to `.anthorum/` first, or the check below takes it for
+        // lost folder access (0.43.0 asked for access again on the P30).
+        final access =
+            storage is! AndroidTreeVaultStorage || await storage.hasAccess();
+        if (storage is AndroidTreeVaultStorage && access) {
+          await adoptLegacyVaultState(storage);
+        }
         if (storage is AndroidTreeVaultStorage &&
-            (!await storage.hasAccess() ||
-                !await storage.exists(Vault.settingsPath))) {
+            (!access || !await storage.exists(Vault.settingsPath))) {
           throw PlatformException(
             code: 'saf_access_lost',
             message: 'Vault folder access must be granted again',
@@ -84,11 +93,69 @@ extension _VaultLifecycle on _HomeScreenState {
         active = await registry.add(path);
         await registry.select(active);
       }
+      if (firstStart.existingVault case final existing?) {
+        // The default first vault was never made: open theirs instead.
+        final unused = active;
+        active = await registry.add(existing);
+        await registry.select(active);
+        if (unused.id != active.id && !await Directory(unused.path).exists()) {
+          await registry.forget(unused);
+        }
+        await Vault.withStorage(active.storage).ensureCreated();
+      }
       await _openVault(active, trigger: 'startup');
+      if (firstStart.newVault) await _askVaultPurpose();
       if (!registry.onboardingComplete) await registry.completeOnboarding();
     } catch (e) {
       _closeVault('Open failed: $e', nextCloud: _activeRegistryEntry?.cloud);
     }
+  }
+
+  /// First start on a computer: asks where the Anthorum folder goes
+  /// (docs/app-folders.md), or which existing vault to open. Nothing to ask
+  /// once a folder is chosen, on phones, or in tests.
+  /// A copied Anthorum folder on a new computer: asks the Anthorum password
+  /// once, so saved passwords (sync, AI keys) work here too. Cancel skips it
+  /// for this start; Settings › Lock and backup can change it later.
+  Future<void> _unlockFolderSecrets() async {
+    if (!AnthorumHome.active) return;
+    await FolderSecrets.load();
+    var wrong = false;
+    while (FolderSecrets.needsUnlock) {
+      if (!mounted) return;
+      final password = await showDialog<String>(
+        context: context,
+        builder: (_) => unlockAnthorumDialog(wrong: wrong),
+      );
+      if (password == null) return;
+      wrong = !await FolderSecrets.unlock(password);
+    }
+  }
+
+  Future<({bool newVault, String? existingVault})> _settleAnthorumHome() async {
+    if (!AnthorumHome.homeChoicePending) {
+      return (newVault: false, existingVault: null);
+    }
+    final choice = mounted ? await askAnthorumHome(context) : null;
+    String? folder;
+    String? existing;
+    if (choice == 'choose') {
+      final picked = await FilePicker.getDirectoryPath(
+        dialogTitle: 'Choose where the Anthorum folder goes',
+      );
+      if (picked != null) {
+        final name = picked.split(RegExp(r'[\\/]')).last;
+        folder = name == 'Anthorum'
+            ? picked
+            : '$picked${Platform.pathSeparator}Anthorum';
+      }
+    } else if (choice == 'existing') {
+      existing = await FilePicker.getDirectoryPath(
+        dialogTitle: 'Choose vault folder',
+      );
+    }
+    await settleAnthorumHome(folder);
+    return (newVault: existing == null, existingVault: existing);
   }
 
   Future<void> _openVault(VaultEntry entry, {String? trigger}) async {
@@ -216,6 +283,9 @@ extension _VaultLifecycle on _HomeScreenState {
   Future<void> _askVaultPurpose() async {
     final vault = workspace.vault;
     if (!mounted || vault == null) return;
+    // only a vault that was never used: an existing one keeps its extensions
+    if (!await vaultIsFresh(vault.storage)) return;
+    if (!mounted) return;
     final purpose = await askVaultPurpose(context) ?? 'journal';
     if (!identical(workspace.vault, vault)) return;
     try {

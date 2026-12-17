@@ -107,10 +107,14 @@ class OpenRequests {
 const openableExtension = '.tylogshare';
 
 /// `%LOCALAPPDATA%\Anthorum\open-inbox`, shared with `windows/runner/main.cpp`.
+/// A test copy (`ANTHORUM_INSTANCE=<name>`) watches `open-inbox-<name>`, so it
+/// never takes a file meant for the real app.
 String? windowsOpenInbox([Map<String, String>? environment]) {
-  final local = (environment ?? Platform.environment)['LOCALAPPDATA'];
+  final env = environment ?? Platform.environment;
+  final local = env['LOCALAPPDATA'];
   if (local == null || local.isEmpty) return null;
-  return '$local\\Anthorum\\open-inbox';
+  final instance = env['ANTHORUM_INSTANCE']?.trim() ?? '';
+  return '$local\\Anthorum\\open-inbox${instance.isEmpty ? '' : '-$instance'}';
 }
 
 /// The per-user registry file that makes a double-clicked `.tylogshare` open
