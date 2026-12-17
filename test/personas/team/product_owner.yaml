@@ -7,6 +7,7 @@ who: >-
   Reads every role's findings, merges duplicates, ranks them against the
   core-vs-extensions plan and the owner's rules, and writes one fix list.
 run: triage
+runs_on: [phone, desktop]
 checks:
   - {id: PO-MERGE, check: "the same problem from several roles is one item, with who saw it"}
   - {id: PO-RANK, check: "severity x how many roles and rounds saw it decides the order"}

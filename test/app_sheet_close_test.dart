@@ -14,10 +14,8 @@ void main() {
             onPressed: () => showAppSheet<void>(
               context,
               isDismissible: dismissible,
-              builder: (_) => const AppSheet(
-                title: 'Choose note',
-                children: [Text('row')],
-              ),
+              builder: (_) =>
+                  const AppSheet(title: 'Choose note', children: [Text('row')]),
             ),
             child: const Text('open'),
           ),

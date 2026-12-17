@@ -87,7 +87,11 @@ def team_guide(lens: str, persona: str | None) -> str:
     """A team role (test/personas/team/<id>.yaml) as a lens: who they are and their checks."""
     import yaml  # night.py runs with pyyaml; plain lenses need no dependency
     role = yaml.safe_load((ROOT / f"test/personas/{lens}.yaml").read_text(encoding="utf-8"))
-    rows = "\n".join(f"| {c['id']} | {c['check']} |" for c in role["checks"])
+    # one role list for phone and desktop: a check marked `only: desktop` (or phone) is left out
+    # on the other (ANTHORUM_REVIEW_PLATFORM, default phone; desktop_round.py sets desktop)
+    platform = os.environ.get("ANTHORUM_REVIEW_PLATFORM", "phone")
+    rows = "\n".join(f"| {c['id']} | {c['check']} |" for c in role["checks"]
+                     if c.get("only", platform) == platform)
     seen = f" You are looking at the screens of the persona `{persona}`." if persona else ""
     return (f"# Lens: {role['title']}\n\nYou are {role['who'].strip()}{seen}\n\n"
             f"| ID | Check |\n|---|---|\n{rows}\n")

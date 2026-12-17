@@ -10,6 +10,7 @@ who: >-
   on and a vault holding every kind of content. Goes on night after night until
   nothing reachable is left untried.
 run: explore
+runs_on: [phone, desktop]
 checks:
   - {id: EX-COVER, check: "every reachable element is pressed (coverage 100%, skipped ones listed with a reason)"}
   - {id: EX-CRASH, check: "no press crashes the app or freezes it"}

@@ -5,14 +5,16 @@ desktop app with current and new fleet roles"). One round:
   1. the explorer presses every button of a TEST COPY of the desktop app (own lock, keychain
      prefix, app folder and made-up seed vault, every extension on; tool/app_audit/desktop.py);
   2. the two-device sync tester pairs two more test copies and times a note's trip (sync_pair.py);
+     the chaos monkey clicks and types at random and the performance role times three cold starts
+     (desktop_monkey.py);
   3. Qwen 4 (local_review.py) reviews every state the explorer reached with the accessibility and
-     design-system lenses and as every lens role (team/*.yaml run: lens, the desktop tester and
-     the supervisor included), a few roles per request;
+     design-system lenses and as every lens role (team/*.yaml run: lens,
+     every check that applies on the desktop: `only: phone` checks are left out), a few roles per request;
   4. the product owner (triage.py) writes triage.md.
 
   uv run --no-project --with pywinauto --with pillow --with pyyaml python \
       tool/persona_audit/desktop_round.py <Anthorum.exe> <out-dir> [--explore-minutes 30] \
-      [--skip explore,sync,review] [--fresh] [--size 1280x800] [--redo-review]
+      [--skip explore,sync,monkey,review] [--fresh] [--size 1280x800] [--redo-review]
 
 <Anthorum.exe>: the installed app's exe (run directly, not through the launcher, so the copy never
 self-updates) or a local `flutter build windows` one. The real app can stay open and syncing: the
@@ -63,6 +65,10 @@ if "explore" not in skip:
 if "sync" not in skip:
     run(py + [str(ROOT / "tool/persona_audit/sync_pair.py"), exe, str(out)])
 
+# chaos monkey and cold start, the same roles as on the phone
+if "monkey" not in skip:
+    run(py + [str(ROOT / "tool/persona_audit/desktop_monkey.py"), exe, str(out)])
+
 # 3. Qwen 4 reviews the explorer's states
 if "review" not in skip:
     if "--redo-review" in sys.argv:  # review the same screens again (a better prompt), not only new ones
@@ -79,12 +85,12 @@ if "review" not in skip:
     except (AttributeError, OSError):
         scale = 1.0
     w, h = (int(v) for v in opt("--size", "1280x800").split("x"))
-    env = dict(os.environ, DP_SCALE=f"{scale:g}", ANTHORUM_REVIEW_DEVICE=(
+    env = dict(os.environ, DP_SCALE=f"{scale:g}", ANTHORUM_REVIEW_PLATFORM="desktop", ANTHORUM_REVIEW_DEVICE=(
         f"the Anthorum desktop app on Windows, a {w / scale:.0f}x{h / scale:.0f} dp window used with mouse "
         "and keyboard (the title bar, its System menu and window buttons belong to Windows, not the app; "
         "the window title names the test copy)"))
     roles = [yaml.safe_load(f.read_text(encoding="utf-8")) for f in sorted((ROOT / "test/personas/team").glob("*.yaml"))]
-    lens_roles = [f"team/{r['id']}" for r in roles if r["run"] == "lens"]
+    lens_roles = [f"team/{r['id']}" for r in roles if r["run"] == "lens" and "desktop" in r["runs_on"]]
     # a few roles per request: one request per screen for all 12 makes replies long enough to be cut off
     batches = ["+".join(lens_roles[i:i + 4]) for i in range(0, len(lens_roles), 4)]
     for lens in ["accessibility", "design-system"] + batches:
