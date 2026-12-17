@@ -107,14 +107,14 @@ flows:
     on: [diagram_flowchart]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  WB-ADD: missing
-  WB-RENAME-NODE: missing
+  WB-ADD: unframed
+  WB-RENAME-NODE: unframed
   WB-EDIT-NODE: missing
   WB-REMOVE-NODE: missing
   WB-UNDO-REMOVE: missing
   WB-EMPTY: missing
   WB-ERROR-MERMAID: missing
   WB-ACT-PREVIEW: missing
-  WB-ACT-PRINT: missing
+  WB-ACT-PRINT: unframed
   WB-ACT-LINK: missing
   WB-ACT-ZOOM: missing

@@ -147,8 +147,8 @@ known_gaps:
   NEWS-UNDO: missing
   NEWS-EMPTY: missing
   CHAN-ADD: missing
-  CHAN-EDIT: missing
+  CHAN-EDIT: unframed
   CHAN-REMOVE: missing
   CHAN-UNDO: missing
   CHAN-EMPTY: missing
-  CHAN-ERROR: missing
+  CHAN-ERROR: unframed

@@ -134,7 +134,7 @@ flows:
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   SET-SEARCH-EMPTY: missing
-  SET-COMMANDS: missing
+  SET-COMMANDS: unframed
   SET-UNDO: missing
   SET-REMOVE-MODULE: missing
   SET-IMPORT-ERROR: missing

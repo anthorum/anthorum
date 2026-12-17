@@ -79,7 +79,7 @@ not_needed:
   add: "a conflict appears on its own when two devices edit the same file; nothing here is created by the person"
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  CONF-SAVE: missing
+  CONF-SAVE: unframed
   CONF-DISMISS: missing
   CONF-UNDO: missing
   CONF-EMPTY: missing

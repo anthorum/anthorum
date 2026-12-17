@@ -77,5 +77,5 @@ known_gaps:
   LOCK-TURN-OFF: missing
   LOCK-UNDO: missing
   LOCK-EMPTY: missing
-  LOCK-WRONG-PASS: missing
+  LOCK-WRONG-PASS: unframed
   LOCK-MISMATCH: missing

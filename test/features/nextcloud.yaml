@@ -120,4 +120,4 @@ known_gaps:
   NC-REMOVE: missing
   NC-REMOVE-ASK: missing
   NC-ERROR: missing
-  NC-RETRY: missing
+  NC-RETRY: unframed
