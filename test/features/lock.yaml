@@ -1,0 +1,81 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: lock
+title: "Password and folder lock"
+thing: "a locked Anthorum folder"
+why: "keep saved passwords safe on this computer without keeping them in plain text"
+flows:
+  - id: LOCK-SET
+    verb: add
+    expect: "Set"
+    on: [anthorum_password_set]
+  - id: LOCK-SCOPE
+    verb: scope
+    why: "the lock covers the whole folder, not just one note; the screen must say which"
+    expect: "One locked file of the whole Anthorum folder"
+    on: [settings_folder_lock]
+  - id: LOCK-STATUS
+    verb: view
+    expect: "Off · saved passwords stay on this computer"
+    on: [settings_folder_lock]
+  - id: LOCK-UNLOCK
+    verb: act
+    expect: "Unlock"
+    on: [anthorum_password_unlock]
+  - id: LOCK-UNLOCK-STATE
+    verb: view
+    why: "the unlock screen must say what is locked and that it lasts for this computer only"
+    expect: "This Anthorum folder keeps its saved passwords locked."
+    on: [anthorum_password_unlock]
+  - id: LOCK-BACKUP
+    verb: act
+    expect: "Make encrypted backup"
+    on: [settings_folder_lock]
+  - id: LOCK-RESTORE
+    verb: act
+    expect: "Restore encrypted backup"
+    on: [settings_folder_lock]
+  - id: LOCK-UNPACK
+    verb: act
+    why: "a person wants the notes out of a backup without restoring over their own folder"
+    expect: "Unpack a backup into a new folder"
+    on: [settings_folder_lock]
+  - id: LOCK-SCOPE-SET
+    verb: scope
+    why: "setting the password moves saved passwords; the screen must say what is covered and what is lost"
+    expect: "Forgetting it loses only the saved passwords, never notes."
+    on: [anthorum_password_set]
+  - id: LOCK-CHANGE
+    verb: edit
+    expect: "Change password"
+    on: [anthorum_password_set]
+  - id: LOCK-TURN-OFF
+    verb: remove
+    why: "the lock can be turned off again, and saved passwords go back to plain storage"
+    expect: "Turn off Anthorum password"
+    on: [settings_folder_lock]
+  - id: LOCK-UNDO
+    verb: undo
+    why: "turning it off stops protecting saved passwords; it asks first or offers Undo"
+    expect: "Undo"
+    on: [settings_folder_lock]
+  - id: LOCK-EMPTY
+    verb: empty
+    expect: "No Anthorum password yet"
+    on: [settings_folder_lock]
+  - id: LOCK-WRONG-PASS
+    verb: error
+    expect: "Wrong password"
+    on: [anthorum_password_unlock]
+  - id: LOCK-MISMATCH
+    verb: error
+    expect: "Passwords do not match"
+    on: [anthorum_password_set]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  LOCK-CHANGE: missing
+  LOCK-TURN-OFF: missing
+  LOCK-UNDO: missing
+  LOCK-EMPTY: missing
+  LOCK-WRONG-PASS: missing
+  LOCK-MISMATCH: missing

@@ -1,0 +1,128 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: graph
+title: "Graph"
+thing: "a map of my notes"
+why: "see what connects to what, when each note was made and which part of the vault to look at, without scrolling through folders"
+flows:
+  - id: GRAPH-STRUCTURE
+    verb: view
+    why: "the first thing you want is how the notes are grouped by part-of relations"
+    expect: "Structure"
+    on: [graph_structure]
+  - id: GRAPH-TIMELINE
+    verb: view
+    why: "you also want to see how the vault grew over time, not just how it is arranged"
+    expect: "Timeline"
+    on: [graph_timeline_window]
+  - id: GRAPH-NEIGHBOURHOOD
+    verb: view
+    why: "from one open note you want its neighbours, not the whole map"
+    expect: "Neighbourhood"
+    on: [graph_scope]
+  - id: GRAPH-PARTOF
+    verb: view
+    why: "a group is only useful if you can see which notes sit under it"
+    expect: "Part of"
+    on: [graph_structure]
+  - id: GRAPH-GROUP-SIZE
+    verb: view
+    why: "before opening a group you want to know how big it is"
+    expect: "5 notes in part-of relations"
+    on: [graph_structure]
+  - id: GRAPH-OPEN-NODE
+    verb: view
+    why: "tapping a node should take you to the note behind it, not just highlight it"
+    expect: "Bench log"
+    on: [graph_timeline_window]
+  - id: GRAPH-SEARCH
+    verb: view
+    why: "in a big map you look for one note instead of hunting for it by eye"
+    expect: "Search"
+    on: [graph_structure, graph_timeline_window, graph_scope]
+  - id: GRAPH-FILTERS
+    verb: act
+    why: "narrowing the map by origin and kind is how you stop reading everything"
+    expect: "Filters"
+    on: [graph_timeline_window, graph_scope]
+  - id: GRAPH-RESET
+    verb: act
+    why: "when the filters got you nowhere you want to start over in one tap"
+    expect: "Reset"
+    on: [graph_timeline_window, graph_scope]
+  - id: GRAPH-WINDOW
+    verb: act
+    why: "how many days back the timeline covers is the main thing you tune there"
+    expect: "Window"
+    on: [graph_timeline_window]
+  - id: GRAPH-DEPTH
+    verb: act
+    why: "how far from the open note the map reaches decides whether it is readable"
+    expect: "Depth"
+    on: [graph_scope]
+  - id: GRAPH-SCOPE
+    verb: scope
+    why: "the map has to say which part of the vault it covers"
+    expect: "Whole vault"
+    on: [graph_scope]
+  - id: GRAPH-SCOPE-PROJECT
+    verb: scope
+    why: "one project is usually what you want to map, not everything in the vault"
+    expect: "Dissertation"
+    on: [graph_scope]
+  - id: GRAPH-MORE
+    verb: act
+    why: "the less common things belong behind the overflow menu, not on the map"
+    expect: "More"
+    on: [graph_structure, graph_timeline_window, graph_scope]
+  - id: GRAPH-PALETTE
+    verb: act
+    why: "colour is the only way to tell origins and kinds apart at a glance"
+    expect: "Palette"
+    on: [graph_structure]
+  - id: GRAPH-ADD-NOTE
+    verb: add
+    why: "you want to drop a new note onto the map instead of switching screens"
+    expect: "Add note"
+    on: [graph_structure]
+  - id: GRAPH-LINK
+    verb: add
+    why: "a missing part-of relation is the most common thing you fix in a graph"
+    expect: "New link"
+    on: [graph_structure]
+  - id: GRAPH-EDIT-LINK
+    verb: edit
+    why: "relations drawn by extraction can be wrong and you want to correct them where you see them"
+    expect: "Edit relation"
+    on: [graph_structure]
+  - id: GRAPH-REMOVE-NOTE
+    verb: remove
+    why: "a stray note should be removable from the map itself, not only in the list"
+    expect: "Remove note"
+    on: [graph_structure]
+  - id: GRAPH-UNDO-REMOVE
+    verb: undo
+    why: "removing a node or a link is destructive; it asks first or offers Undo"
+    expect: "Undo"
+    on: [graph_structure]
+  - id: GRAPH-EMPTY
+    verb: empty
+    why: "an empty vault or an empty filter window must say so instead of showing blank space"
+    expect: "No notes yet"
+    on: [graph_structure, graph_timeline_window, graph_scope]
+  - id: GRAPH-ERROR
+    verb: error
+    why: "building the map can fail; a blank screen looks like you have no notes"
+    expect: "Could not load graph"
+    on: [graph_structure, graph_timeline_window, graph_scope]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  GRAPH-SEARCH: missing
+  GRAPH-PALETTE: missing
+  GRAPH-ADD-NOTE: missing
+  GRAPH-LINK: missing
+  GRAPH-EDIT-LINK: missing
+  GRAPH-REMOVE-NOTE: missing
+  GRAPH-UNDO-REMOVE: missing
+  GRAPH-EMPTY: missing
+  GRAPH-ERROR: missing

@@ -1,0 +1,86 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: conflicts
+title: "Sync conflicts"
+thing: "a sync conflict"
+why: "two devices edited the same file separately and one copy would lose changes; the person must choose deliberately"
+flows:
+  - id: CONF-SCOPE
+    verb: scope
+    why: "the screen must name the file in conflict, not just say something broke"
+    expect: "daily/2026-12-10.typ"
+    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
+  - id: CONF-WHY
+    verb: view
+    why: "the person needs to know what is at stake before choosing"
+    expect: "Both copies changed separately, so one of them will lose changes."
+    on: [sync_conflict_resolve]
+  - id: CONF-SIZES
+    verb: view
+    why: "each option shows how much it holds, so the person can weigh them"
+    expect: "71 bytes"
+    on: [sync_conflict_resolve]
+  - id: CONF-MINE-STATE
+    verb: view
+    why: "this device's copy says what it is missing"
+    expect: "Missing what the other side added"
+    on: [sync_conflict_resolve_peer]
+  - id: CONF-THEIR-STATE
+    verb: view
+    why: "the other copy says what it holds relative to this device"
+    expect: "Pixel 8 has everything this device has, plus more."
+    on: [sync_conflict_resolve_peer]
+  - id: CONF-KEEP-MINE
+    verb: act
+    why: "keeping this device's copy is one of the two outcomes"
+    expect: "Keep this device version"
+    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
+  - id: CONF-KEEP-THEIRS
+    verb: act
+    why: "the other copy is offered too, named after whoever wrote it"
+    expect: "Keep Nextcloud version"
+    on: [sync_conflict_resolve]
+  - id: CONF-KEEP-THEIRS-PEER
+    verb: act
+    why: "same choice, but the label names the device that wrote it"
+    expect: "Keep Pixel 8's version"
+    on: [sync_conflict_resolve_peer]
+  - id: CONF-EDIT-FINAL
+    verb: edit
+    why: "sometimes neither copy is right and the person fixes the text by hand"
+    expect: "Final version"
+    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
+  - id: CONF-SAVE
+    verb: act
+    why: "a choice must be committed, not just highlighted"
+    expect: "Save resolution"
+    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
+  - id: CONF-DISMISS
+    verb: remove
+    why: "the person may want to leave the conflict alone instead of deciding now"
+    expect: "Close"
+    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
+  - id: CONF-UNDO
+    verb: undo
+    why: "picking the wrong side must be changeable before saving"
+    expect: "Undo"
+    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
+  - id: CONF-EMPTY
+    verb: empty
+    why: "when nothing is in conflict the person expects to be told so"
+    expect: "No sync conflicts"
+    on: [sync_conflict_resolve]
+  - id: CONF-ERROR
+    verb: error
+    why: "if the chosen version cannot be written, the screen must say so"
+    expect: "Resolution failed"
+    on: [sync_conflict_resolve]
+not_needed:
+  add: "a conflict appears on its own when two devices edit the same file; nothing here is created by the person"
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  CONF-SAVE: missing
+  CONF-DISMISS: missing
+  CONF-UNDO: missing
+  CONF-EMPTY: missing
+  CONF-ERROR: missing

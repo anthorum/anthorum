@@ -1,0 +1,90 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: vaults
+title: "Vaults: create, open, rename, remove"
+thing: "a vault"
+why: "one place for my notes that I can find again, back up and share"
+flows:
+  - id: VAULT-ADD
+    verb: add
+    why: "making a new vault is the first thing a person does after choosing where it lives"
+    expect: "Add or create vault"
+    on: [vaults_sheet]
+  - id: VAULT-ADD-GROUP
+    verb: add
+    why: "classmates need one space they all edit, not five separate vaults each"
+    expect: "New group space"
+    on: [vaults_sheet]
+  - id: VAULT-ADD-SHARED
+    verb: add
+    why: "a share someone sent must become a vault of mine, not a file that goes nowhere"
+    expect: "Open shared file"
+    on: [vaults_sheet]
+  - id: VAULT-SCOPE-PURPOSE
+    verb: scope
+    why: "the purpose decides which extensions the vault gets and cannot be guessed later"
+    expect: "Journal only"
+    on: [first_run_purpose]
+  - id: VAULT-SCOPE-FOLDER
+    verb: scope
+    why: "where a vault lives decides whether it survives a reinstall or works offline"
+    expect: "Choose another folder"
+    on: [anthorum_home]
+  - id: VAULT-VIEW-LIST
+    verb: view
+    why: "you have to see every vault you own before opening one of them"
+    expect: "Vaults"
+    on: [vaults_sheet]
+  - id: VAULT-VIEW-DETAIL
+    verb: view
+    why: "a shared or versioned vault must say so before you open it, or you edit someone else's copy"
+    expect: "Shared by Ana · read-only · version 3"
+    on: [vaults_sheet]
+  - id: VAULT-OPEN
+    verb: act
+    why: "opening a vault is the whole point of having one"
+    expect: "Open an existing vault"
+    on: [anthorum_home]
+  - id: VAULT-SWITCH
+    verb: act
+    why: "two vaults exist and moving between them must not mean going back to settings"
+    expect: "2 vaults · manage and switch"
+    on: [vaults_sheet]
+  - id: VAULT-RENAME
+    verb: edit
+    why: "a vault created as a placeholder must be told apart from the others by name"
+    expect: "Rename vault"
+    on: [vaults_sheet]
+  - id: VAULT-MOVE
+    verb: edit
+    why: "a vault started in app storage should be movable to an external folder"
+    expect: "Move vault"
+    on: [vaults_sheet]
+  - id: VAULT-REMOVE
+    verb: remove
+    why: "removing stops access to its notes; wherever a vault is listed it can be removed there"
+    expect: "Remove vault"
+    on: [vaults_sheet]
+  - id: VAULT-REMOVE-ASK
+    verb: undo
+    why: "removing deletes or hides the folder; it asks first or offers Undo"
+    expect: "Undo"
+    on: [vaults_sheet]
+  - id: VAULT-EMPTY
+    verb: empty
+    why: "a fresh install has no vaults and must say so instead of showing a blank list"
+    expect: "No vaults yet"
+    on: [vaults_sheet]
+  - id: VAULT-ERROR
+    verb: error
+    why: "a folder that vanished or ran out of space must say so, not open an empty vault"
+    expect: "Could not open vault"
+    on: [vaults_sheet]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  VAULT-RENAME: missing
+  VAULT-MOVE: missing
+  VAULT-REMOVE: missing
+  VAULT-REMOVE-ASK: missing
+  VAULT-EMPTY: missing
+  VAULT-ERROR: missing

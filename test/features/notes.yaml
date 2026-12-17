@@ -1,0 +1,130 @@
+# Feature map drafted by Qwen 4 (local model) from human logic; format and
+# rules: devices.yaml. known_gaps is filled mechanically from the light frames.
+id: notes
+title: "Notes and editing"
+thing: "a note you write and read"
+why: "capture text in a vault and shape it into something readable"
+flows:
+  - id: NOTES-ADD
+    verb: add
+    why: "writing starts by making a new document, not by typing into an empty vault"
+    expect: "New document"
+    on: [new_document_sheet]
+  - id: NOTES-ADD-BLANK
+    verb: add
+    why: "most notes are not coursework; the sheet should also offer a plain empty one"
+    expect: "Blank document"
+    on: [new_document_sheet]
+  - id: NOTES-SCOPE
+    verb: scope
+    why: "the template decides the structure and citation style, so the card must say which one you are building from"
+    expect: "Citations: apa"
+    on: [new_document_sheet]
+  - id: NOTES-VIEW
+    verb: view
+    why: "opening a note shows its title and body, not just a list entry"
+    expect: "Reading list"
+    on: [main_note_page]
+  - id: NOTES-VIEW-SECTIONS
+    verb: view
+    why: "a long note is read by jumping between its sections"
+    expect: "Papers"
+    on: [main_note_page]
+  - id: NOTES-VIEW-EDITING
+    verb: view
+    why: "the text you are changing must stay visible while you change it"
+    expect: "Milk, eggs and bread for the weekend."
+    on: [note_editing_dock]
+  - id: NOTES-ACT-OPEN-EDIT
+    verb: act
+    why: "tapping a note opens it for editing, not only for reading"
+    expect: "Edit note"
+    on: [main_note_page]
+  - id: NOTES-MORE
+    verb: edit
+    why: "the dock shows only a few buttons; the rest must be reachable from it"
+    expect: "More options"
+    on: [note_editing_dock]
+  - id: NOTES-BOLD
+    verb: edit
+    expect: "Bold"
+    on: [note_editing_dock]
+  - id: NOTES-INDENT
+    verb: edit
+    why: "nested lists and blockquotes need to move left and right"
+    expect: "Indent"
+    on: [note_editing_dock]
+  - id: NOTES-BULLETS
+    verb: edit
+    expect: "Bulleted list"
+    on: [note_editing_dock]
+  - id: NOTES-ITALIC
+    verb: edit
+    expect: "Italic"
+    on: [note_editing_more]
+  - id: NOTES-HEADING
+    verb: edit
+    why: "headings give a note the structure plain text lacks"
+    expect: "Heading level…"
+    on: [note_editing_more]
+  - id: NOTES-STRIKETHROUGH
+    verb: edit
+    expect: "Strikethrough"
+    on: [note_editing_more]
+  - id: NOTES-HIGHLIGHT-COLOR
+    verb: edit
+    why: "marking up text needs a colour choice, not just a highlight"
+    expect: "Highlight color…"
+    on: [note_editing_more]
+  - id: NOTES-NUMBERED-LIST
+    verb: edit
+    expect: "Numbered list"
+    on: [note_editing_more]
+  - id: NOTES-CLEAR-FORMAT
+    verb: edit
+    why: "pasted text carries formatting you did not choose and must be able to strip"
+    expect: "Clear formatting"
+    on: [note_editing_more]
+  - id: NOTES-UNDO
+    verb: undo
+    why: "a wrong keystroke must be reversible while typing"
+    expect: "Undo"
+    on: [note_editing_dock]
+  - id: NOTES-REDO
+    verb: undo
+    why: "undoing once is not enough; the last edit can come back"
+    expect: "Redo"
+    on: [note_editing_more]
+  - id: NOTES-REMOVE
+    verb: remove
+    why: "a note you no longer need must be deletable from where you read it"
+    expect: "Delete note"
+    on: [main_note_page]
+  - id: NOTES-REMOVE-ASK
+    verb: undo
+    why: "deleting drops the text; it asks first or offers Undo right after"
+    expect: "Undo"
+    on: [main_note_page]
+  - id: NOTES-EMPTY
+    verb: empty
+    why: "a vault with no notes must say so instead of showing a blank page"
+    expect: "No notes yet"
+    on: [main_note_page]
+  - id: NOTES-ERROR
+    verb: error
+    why: "an edit that never reached storage must be said where you were reading it, not silently lost"
+    expect: "Save failed"
+    on: [main_note_page]
+# missing = not on every frame it is expected on (not yet checked against code).
+known_gaps:
+  NOTES-ADD-BLANK: missing
+  NOTES-ACT-OPEN-EDIT: missing
+  NOTES-MORE: missing
+  NOTES-BOLD: missing
+  NOTES-INDENT: missing
+  NOTES-BULLETS: missing
+  NOTES-UNDO: missing
+  NOTES-REMOVE: missing
+  NOTES-REMOVE-ASK: missing
+  NOTES-EMPTY: missing
+  NOTES-ERROR: missing
