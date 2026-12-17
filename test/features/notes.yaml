@@ -113,18 +113,18 @@ flows:
   - id: NOTES-ERROR
     verb: error
     why: "an edit that never reached storage must be said where you were reading it, not silently lost"
-    expect: "Save failed"
+    expect: "Could not save your note. Your edits are still here."
     on: [main_note_page]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   NOTES-ADD-BLANK: missing
   NOTES-ACT-OPEN-EDIT: missing
-  NOTES-MORE: missing
+  NOTES-MORE: unframed
   NOTES-BOLD: unframed
   NOTES-INDENT: unframed
   NOTES-BULLETS: unframed
   NOTES-UNDO: unframed
   NOTES-REMOVE: missing
   NOTES-REMOVE-ASK: missing
-  NOTES-EMPTY: missing
-  NOTES-ERROR: missing
+  NOTES-EMPTY: unframed
+  NOTES-ERROR: unframed

@@ -129,17 +129,17 @@ flows:
     on: [settings_commands]
   - id: SET-COMMANDS-EMPTY
     verb: empty
-    expect: "No commands yet"
+    expect: "No short commands"
     on: [settings_commands]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   SET-SEARCH-EMPTY: missing
   SET-COMMANDS: unframed
   SET-UNDO: missing
-  SET-REMOVE-MODULE: missing
-  SET-IMPORT-ERROR: missing
+  SET-REMOVE-MODULE: unframed
+  SET-IMPORT-ERROR: unframed
   SET-RUN-ERROR: missing
   SET-COMMAND-ADD: missing
   SET-COMMAND-EDIT: missing
   SET-COMMAND-REMOVE: missing
-  SET-COMMANDS-EMPTY: missing
+  SET-COMMANDS-EMPTY: unframed

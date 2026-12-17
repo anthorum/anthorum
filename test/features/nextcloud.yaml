@@ -119,5 +119,5 @@ known_gaps:
   NC-SYNC-NOW: missing
   NC-REMOVE: missing
   NC-REMOVE-ASK: missing
-  NC-ERROR: missing
+  NC-ERROR: unframed
   NC-RETRY: unframed

@@ -108,7 +108,7 @@ flows:
   - id: GRAPH-EMPTY
     verb: empty
     why: "an empty vault or an empty filter window must say so instead of showing blank space"
-    expect: "No notes yet"
+    expect: "Graph is empty"
     on: [graph_structure, graph_timeline_window, graph_scope]
   - id: GRAPH-ERROR
     verb: error
@@ -117,12 +117,12 @@ flows:
     on: [graph_structure, graph_timeline_window, graph_scope]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  GRAPH-SEARCH: missing
+  GRAPH-SEARCH: unframed
   GRAPH-PALETTE: missing
   GRAPH-ADD-NOTE: missing
   GRAPH-LINK: missing
   GRAPH-EDIT-LINK: missing
   GRAPH-REMOVE-NOTE: missing
-  GRAPH-UNDO-REMOVE: missing
-  GRAPH-EMPTY: missing
+  GRAPH-UNDO-REMOVE: unframed
+  GRAPH-EMPTY: unframed
   GRAPH-ERROR: missing

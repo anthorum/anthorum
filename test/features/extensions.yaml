@@ -72,7 +72,7 @@ flows:
   - id: EXT-REMOVE
     verb: remove
     why: "wherever an extension is shown and opened, it can be removed there"
-    expect: "Uninstall"
+    expect: "Remove"
     on: [extension_detail, extension_settings]
   - id: EXT-REMOVE-ASK
     verb: undo
@@ -91,7 +91,7 @@ flows:
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   EXT-ADD: unframed
-  EXT-REMOVE: missing
+  EXT-REMOVE: unframed
   EXT-REMOVE-ASK: missing
   EXT-EMPTY: missing
   EXT-ERROR: missing

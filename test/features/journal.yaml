@@ -144,14 +144,14 @@ flows:
 known_gaps:
   JRN-SCOPE: missing
   JRN-AGENDA: missing
-  JRN-ADD-TASK: missing
+  JRN-ADD-TASK: unframed
   JRN-ADD-EVENT: missing
   JRN-EDIT-TASK: missing
   JRN-COMPLETE-TASK: missing
   JRN-REMOVE-TASK: missing
   JRN-UNDO-REMOVE-TASK: missing
-  JRN-EDIT-ENTRY: missing
-  JRN-DAY-MENU: missing
+  JRN-EDIT-ENTRY: unframed
+  JRN-DAY-MENU: unframed
   JRN-SYNC-NOW: missing
   JRN-SYNC-ERROR: missing
   JRN-SEARCH: missing

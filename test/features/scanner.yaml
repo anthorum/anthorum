@@ -38,7 +38,7 @@ flows:
   - id: SCAN-VIEW-NEEDS-CHECK
     verb: view
     why: "pages that still need checking must be visible, not hidden behind reviewed ones"
-    expect: "Read, check it · photo 2026-12-14 18:30"
+    expect: "Read, check it · 2026-12-14 18:30"
     on: [scan_collection, scan_review]
   - id: SCAN-VIEW-WAITING
     verb: view
@@ -93,7 +93,7 @@ flows:
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   SCAN-NEW-COLLECTION: unframed
-  SCAN-VIEW-NEEDS-CHECK: missing
+  SCAN-VIEW-NEEDS-CHECK: unframed
   SCAN-MOVE: missing
   SCAN-DELETE: missing
   SCAN-UNDO: missing

@@ -112,11 +112,11 @@ flows:
     on: [review_slm_card]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  AI-SERVE-ADD: missing
+  AI-SERVE-ADD: unframed
   AI-TASK-EDIT: missing
-  AI-SERVE-REMOVE: missing
+  AI-SERVE-REMOVE: unframed
   AI-SERVE-REMOVE-ASK: missing
   AI-SERVE-EMPTY: missing
-  AI-SERVE-ERROR: missing
+  AI-SERVE-ERROR: unframed
   AI-SHARE-CANCEL: missing
   AI-SLM-ERROR: missing

@@ -68,7 +68,7 @@ flows:
   - id: WB-REMOVE-NODE
     verb: remove
     why: "a stray node or edge must be removable wherever it is shown"
-    expect: "Remove node"
+    expect: "Delete selected card"
     on: [w64_whiteboard, diagram_flowchart]
   - id: WB-UNDO-REMOVE
     verb: undo
@@ -78,7 +78,7 @@ flows:
   - id: WB-EMPTY
     verb: empty
     why: "a new board is blank and must say so instead of looking broken"
-    expect: "No nodes yet"
+    expect: "This whiteboard is empty"
     on: [w64_whiteboard]
   - id: WB-ERROR-MERMAID
     verb: error
@@ -110,9 +110,9 @@ known_gaps:
   WB-ADD: unframed
   WB-RENAME-NODE: unframed
   WB-EDIT-NODE: missing
-  WB-REMOVE-NODE: missing
+  WB-REMOVE-NODE: unframed
   WB-UNDO-REMOVE: missing
-  WB-EMPTY: missing
+  WB-EMPTY: unframed
   WB-ERROR-MERMAID: missing
   WB-ACT-PREVIEW: missing
   WB-ACT-PRINT: unframed

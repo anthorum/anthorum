@@ -160,7 +160,7 @@ known_gaps:
   GROUP-REMOVE-MEMBER: missing
   GROUP-ERROR: missing
   REVIEW-COMMENT: unframed
-  REVIEW-TAG: missing
+  REVIEW-TAG: unframed
   REVIEW-UNDO: unframed
   REVIEW-EMPTY: missing
   READ-UNDO-HIGHLIGHT: missing

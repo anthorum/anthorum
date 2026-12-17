@@ -63,7 +63,7 @@ flows:
   - id: UP-ERROR-CHECK
     verb: error
     why: "a failed check must be visible, or a person thinks the feature is dead"
-    expect: "Could not reach GitHub"
+    expect: "Couldn't check for updates"
     on: [settings_about]
   - id: UP-ERROR-INSTALL
     verb: error
@@ -73,6 +73,6 @@ flows:
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
   UP-CANCEL-DOWNLOAD: missing
-  UP-EMPTY: missing
-  UP-ERROR-CHECK: missing
-  UP-ERROR-INSTALL: missing
+  UP-EMPTY: unframed
+  UP-ERROR-CHECK: unframed
+  UP-ERROR-INSTALL: unframed

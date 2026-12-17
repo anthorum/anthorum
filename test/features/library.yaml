@@ -128,14 +128,14 @@ flows:
   - id: LIB-ERROR-INDEX
     verb: error
     why: "if indexing fails, search looks empty and lies about it"
-    expect: "Indexing failed"
+    expect: "Index refresh failed"
     on: [main_library_search]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  LIB-SEARCH-OPEN: missing
+  LIB-SEARCH-OPEN: unframed
   LIB-SAVE-FROM-SEARCH: missing
-  LIB-EDIT-ITEM: missing
+  LIB-EDIT-ITEM: unframed
   LIB-REMOVE-ITEM: missing
   LIB-REMOVE-ASK: missing
   LIB-EMPTY-LIBRARY: missing
-  LIB-ERROR-INDEX: missing
+  LIB-ERROR-INDEX: unframed

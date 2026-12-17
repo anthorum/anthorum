@@ -63,7 +63,7 @@ flows:
   - id: VAULT-REMOVE
     verb: remove
     why: "removing stops access to its notes; wherever a vault is listed it can be removed there"
-    expect: "Remove vault"
+    expect: "Disconnect (keep files)"
     on: [vaults_sheet]
   - id: VAULT-REMOVE-ASK
     verb: undo
@@ -82,9 +82,9 @@ flows:
     on: [vaults_sheet]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  VAULT-RENAME: missing
-  VAULT-MOVE: missing
-  VAULT-REMOVE: missing
+  VAULT-RENAME: unframed
+  VAULT-MOVE: unframed
+  VAULT-REMOVE: unframed
   VAULT-REMOVE-ASK: missing
   VAULT-EMPTY: missing
-  VAULT-ERROR: missing
+  VAULT-ERROR: unframed

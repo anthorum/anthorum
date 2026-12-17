@@ -52,7 +52,7 @@ flows:
   - id: LOCK-TURN-OFF
     verb: remove
     why: "the lock can be turned off again, and saved passwords go back to plain storage"
-    expect: "Turn off Anthorum password"
+    expect: "Remove Anthorum password"
     on: [settings_folder_lock]
   - id: LOCK-UNDO
     verb: undo
@@ -69,13 +69,13 @@ flows:
     on: [anthorum_password_unlock]
   - id: LOCK-MISMATCH
     verb: error
-    expect: "Passwords do not match"
+    expect: "The two passwords differ"
     on: [anthorum_password_set]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
-  LOCK-CHANGE: missing
-  LOCK-TURN-OFF: missing
+  LOCK-CHANGE: unframed
+  LOCK-TURN-OFF: unframed
   LOCK-UNDO: missing
   LOCK-EMPTY: missing
   LOCK-WRONG-PASS: unframed
-  LOCK-MISMATCH: missing
+  LOCK-MISMATCH: unframed
