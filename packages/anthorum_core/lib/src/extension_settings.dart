@@ -195,6 +195,8 @@ const vaultPurposes = <String, Set<String>>{
   'journal': {},
   'family': {'family'},
   'research': {'research'},
+  // Digitising paper (letters, forms, archives) without the lab's loans.
+  'archive': {'scan'},
   'lab': {'olt', 'scan'},
   'everything': {'olt', 'scan', 'news', 'family', 'research', 'ai', 'dev'},
 };
