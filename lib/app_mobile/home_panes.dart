@@ -745,8 +745,15 @@ extension _HomePanes on _HomeScreenState {
                     listenable: Listenable.merge([
                       workspace,
                       workspace.syncProgressTick,
+                      workspace.dirtyNotifier,
                     ]),
                     builder: (context, _) => SyncIconButton(
+                      // Wide windows say it in words: saved or not, and
+                      // whether the vault syncs (desktop persona round).
+                      showLabel: wideNavigation,
+                      saved: documentModes.contains(mode) && note != null
+                          ? !workspace.dirtyNotifier.value
+                          : null,
                       syncing: syncing,
                       vaultOpen: v != null,
                       storageHealthy: storageHealthy ?? true,

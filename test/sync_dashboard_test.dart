@@ -411,4 +411,82 @@ void main() {
 
     expect(resolved, 1, reason: 'the stale in-flight load must not win');
   });
+
+  testWidgets('share diagnostics says where the logs go', (tester) async {
+    // Desktop persona round 2026-12-17: the button gave no hint what it
+    // shares or where it goes.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncDashboardScreen(
+          load: () async => _data(syncing: false),
+          onSync: () async {},
+          onConfigure: () async => true,
+          onResolve: (_) async {},
+          onResolveAll: (_) async {},
+          onCopyDiagnostics: () async {},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('diagnostics-hint')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.textContaining('Nothing is sent until you pick where it goes'),
+      findsOneWidget,
+    );
+  });
+
+  group('sync status label on wide windows', () {
+    Future<void> pump(
+      WidgetTester tester, {
+      required bool configured,
+      bool? saved,
+      bool showLabel = true,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [
+              SyncIconButton(
+                syncing: false,
+                vaultOpen: true,
+                storageHealthy: true,
+                configured: configured,
+                desktopManaged: false,
+                error: null,
+                conflicts: 0,
+                result: null,
+                onPressed: () {},
+                showLabel: showLabel,
+                saved: saved,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('a local vault says so in words', (tester) async {
+      await pump(tester, configured: false);
+      expect(find.byKey(const Key('sync-status-label')), findsOneWidget);
+      expect(find.text('Only on this device'), findsOneWidget);
+    });
+
+    testWidgets('an open note shows Saved or Saving', (tester) async {
+      await pump(tester, configured: false, saved: true);
+      expect(find.text('Saved · Only on this device'), findsOneWidget);
+      await pump(tester, configured: false, saved: false);
+      expect(find.text('Saving… · Only on this device'), findsOneWidget);
+    });
+
+    testWidgets('narrow windows keep the icon only', (tester) async {
+      await pump(tester, configured: false, showLabel: false);
+      expect(find.byKey(const Key('sync-status-label')), findsNothing);
+      expect(find.byType(IconButton), findsOneWidget);
+    });
+  });
 }

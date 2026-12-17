@@ -3888,3 +3888,12 @@ Andre 22:52: "Not now, just put it in next step plan". Android installs from ope
 - [ ] STORE.1 IzzyOnDroid: list Anthorum from the GitHub release APKs (no rebuild; their repo picks up each tagged release)
 - [ ] STORE.2 F-Droid, after the public test: reproducible build from source including the Rust (Typst) library, and a build flavor without the built-in self-updater (F-Droid updates the app itself)
 - [ ] STORE.3 Document installing and updating with Obtainium from the GitHub releases, in README and on anthorum.org
+
+## Desktop persona design fixes + M3 alignment (DP) (2026-12-17)
+
+From the desktop persona round (PC `persona-night\2026-12-17-desktop\triage.md`, top 3 per role). Ships in the next release bundle. Owner 10:50: align the design system with Material 3 (shape scale, elevation and motion tokens).
+
+- [x] DP.1 Wide windows show the sync state and the open note's save state in words beside the sync icon ("Saved · Only on this device"), not only in a tooltip (frame: `components_core`)
+- [x] DP.2 Share diagnostics says what it shares and where it goes; Sync dashboard framed (`sync_dashboard_page`), status card spacing on the 4 dp grid
+- [ ] DP.3 Formatting toolbar: about 5 buttons visible, the rest in a More menu (after PR 230)
+- [ ] DP.4 M3 tokens: shape scale 4/8/12/16/28 + full, elevation levels, motion durations and easing; generator, specs, then sweep the code literals

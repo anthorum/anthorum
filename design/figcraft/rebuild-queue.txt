@@ -8,6 +8,8 @@ anthorum_password_set_dark.json	missing
 anthorum_password_set_light.json	missing
 anthorum_password_unlock_dark.json	missing
 anthorum_password_unlock_light.json	missing
+components_core_dark.json	stale
+components_core_light.json	stale
 db_reverse_list_sheet_dark.json	stale
 db_reverse_list_sheet_light.json	stale
 document_sheet_dark.json	missing
@@ -74,6 +76,8 @@ shares_sheet_dark.json	stale
 shares_sheet_light.json	stale
 shares_sheet_space_dark.json	stale
 shares_sheet_space_light.json	stale
+sync_dashboard_page_dark.json	missing
+sync_dashboard_page_light.json	missing
 sync_device_sheet_dark.json	missing
 sync_device_sheet_light.json	missing
 sync_devices_page_dark.json	stale
