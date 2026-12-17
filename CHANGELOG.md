@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Digitisation: the Scan screen has a Zoom button (1×, 2×, 3×, as far as the camera goes; the title shows the level). On phones with a telephoto lens, such as the Nothing Phone (3), the phone switches to that lens at its optical level, so you can hold the phone higher, out of its own shadow, and still get a sharp page.
+
 ### Changed
 
 - Computers: the command-line tool (`anthorum`: MCP server, `anthorum show`, maintenance) now comes with the app. On every start the app keeps a copy at its own version in Anthorum › System › bin, so a copy of the Anthorum folder carries it, and makes `anthorum` a terminal command: on macOS and Linux a link in `~/.local/bin` (a file you put there yourself is left alone), on Windows your user Path (open a new terminal). No separate download needed.

@@ -34,6 +34,14 @@ abstract class ScanCamera {
 
   /// Turns the flashlight on or off; false when the camera has none.
   Future<bool> setTorch(bool on);
+
+  /// Zoom levels to step through (1, 2, 3, 5 within the camera's range);
+  /// fewer than two means no zoom. Called after [start]. On phones with a
+  /// telephoto lens behind one logical camera, the phone switches to that
+  /// lens itself at its optical level (2x, 3x), so the page stays sharp.
+  Future<List<double>> zoomSteps();
+
+  Future<void> setZoom(double level);
   Future<void> dispose();
 }
 
@@ -182,6 +190,29 @@ class PluginScanCamera implements ScanCamera {
     } on CameraException {
       return false;
     }
+  }
+
+  @override
+  Future<List<double>> zoomSteps() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return const [];
+    try {
+      final min = await controller.getMinZoomLevel();
+      final max = await controller.getMaxZoomLevel();
+      return [
+        for (final level in const [1.0, 2.0, 3.0, 5.0])
+          if (level >= min && level <= max) level,
+      ];
+    } on CameraException {
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> setZoom(double level) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    await controller.setZoomLevel(level);
   }
 
   @override

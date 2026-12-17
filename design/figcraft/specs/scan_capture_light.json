@@ -12,6 +12,10 @@
    "trail": [
     {
      "t": "iconbtn",
+     "v": "zoom_in_outlined"
+    },
+    {
+     "t": "iconbtn",
      "v": "flashlight_off_outlined"
     },
     {

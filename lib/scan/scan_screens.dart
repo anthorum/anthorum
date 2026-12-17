@@ -568,6 +568,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
   double? _frameAspect;
   bool _detecting = false;
   bool _torch = false;
+  List<double> _zooms = const [];
+  double _zoom = 1;
   late int _saved = widget.initialSaved;
   bool _busy = false;
   bool _auto = true;
@@ -583,7 +585,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
     try {
       await widget.camera.start();
       _frames = widget.camera.frames.listen(_onFrame);
-      if (mounted) setState(() {});
+      final zooms = await widget.camera.zoomSteps();
+      if (mounted) setState(() => _zooms = zooms);
     } catch (error) {
       if (mounted) setState(() => _error = error);
     }
@@ -658,6 +661,23 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
   }
 
+  /// Steps 1x, 2x, 3x ... and back to 1x. A page the phone fills less of
+  /// keeps the camera out of its own shadow and lets a telephoto lens in.
+  Future<void> _nextZoom() async {
+    if (_zooms.length < 2) return;
+    final i = _zooms.indexOf(_zoom);
+    final next = _zooms[(i + 1) % _zooms.length];
+    try {
+      await widget.camera.setZoom(next);
+      if (mounted) setState(() => _zoom = next);
+    } catch (error) {
+      if (mounted) showSnack(context, 'Could not zoom: $error');
+    }
+  }
+
+  String get _zoomLabel =>
+      '${_zoom == _zoom.roundToDouble() ? _zoom.round() : _zoom}×';
+
   @override
   void dispose() {
     unawaited(_frames?.cancel());
@@ -670,8 +690,20 @@ class _CaptureScreenState extends State<CaptureScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_saved == 0 ? 'Scan' : 'Scan · $_saved saved'),
+        title: Text(
+          [
+            'Scan',
+            if (_zoom != 1) _zoomLabel,
+            if (_saved > 0) '$_saved saved',
+          ].join(' · '),
+        ),
         actions: [
+          if (_zooms.length > 1)
+            IconButton(
+              tooltip: 'Zoom $_zoomLabel',
+              icon: const Icon(Icons.zoom_in_outlined),
+              onPressed: _error == null ? _nextZoom : null,
+            ),
           IconButton(
             tooltip: _torch ? 'Flashlight on' : 'Flashlight off',
             isSelected: _torch,
