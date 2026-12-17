@@ -16,6 +16,8 @@ news_peek_removed_dark.json	missing
 news_peek_removed_light.json	missing
 page_delete_dialog_dark.json	missing
 page_delete_dialog_light.json	missing
+pair_confirm_sheet_dark.json	missing
+pair_confirm_sheet_light.json	missing
 scan_collection_dark.json	stale
 scan_collection_light.json	stale
 scan_collection_menu_dark.json	missing

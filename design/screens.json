@@ -1229,10 +1229,14 @@
     "share_remove_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "pair_confirm_sheet": {
+      "status": "covered",
+      "test": "test/design/pair_confirm_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 128,
+    "covered": 129,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1363,7 +1367,8 @@
       "task_removed": "3c32599bf33e0111a32ffeb88cbab503d7aabe0a6fd7579181eea4e3f363d2f7",
       "news_peek_removed": "e67504f158b86018910962f736982511e384c185eb0139775d70ce59a6cc8318",
       "channel_peek_removed": "74c6bcffc4f7426e772f0353194377afe1d5f9f6f9473b6972ae7a7681bd52ef",
-      "share_remove_dialog": "6d63d086c2bea46e04613d07aa2ad51ae59ffe7d33503c68110e1153158351f5"
+      "share_remove_dialog": "6d63d086c2bea46e04613d07aa2ad51ae59ffe7d33503c68110e1153158351f5",
+      "pair_confirm_sheet": "8f9724cdeaffdd9a67510432f06c349b91ae64052b14a058fbe6f4444f9b3f8c"
     }
   }
 }
