@@ -1312,7 +1312,7 @@ class _EntityBoardState extends State<EntityBoard> {
                                             return _draggable(
                                               data: cards[i],
                                               feedback: Material(
-                                                elevation: kElevation4,
+                                                elevation: kBoardDragElevation,
                                                 child: SizedBox(
                                                   width: 240,
                                                   child: ListTile(

@@ -424,7 +424,7 @@ class _GraphViewState extends State<GraphView>
                   right: 0,
                   child: appBanner(
                     backgroundColor: null,
-                    elevation: kElevation1,
+                    elevation: kElevation2,
                     content: Text(
                       total > shown
                           ? 'Showing the $shown best-linked of $total notes. '
