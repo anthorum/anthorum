@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - Digitisation: the Scan screen has a Zoom button (1×, 2×, 3×, as far as the camera goes; the title shows the level). On phones with a telephoto lens, such as the Nothing Phone (3), the phone switches to that lens at its optical level, so you can hold the phone higher, out of its own shadow, and still get a sharp page.
+- Digitisation: a collection can be any paper form with its own fields. Scan the empty form first; the PC reader drafts the form's fields from it (`form-ocr scan-fields`), then reads every filled form with them. Review shows one input per field (a list field takes one item per line), and each field is a property of the scan's note. The new Table button opens the collection as a table: one row per form, a column per field, with sort, filter and group.
 
 ### Changed
 

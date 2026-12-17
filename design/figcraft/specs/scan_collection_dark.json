@@ -12,6 +12,10 @@
    "trail": [
     {
      "t": "iconbtn",
+     "v": "table_chart_outlined"
+    },
+    {
+     "t": "iconbtn",
      "v": "add_photo_alternate_outlined"
     },
     {

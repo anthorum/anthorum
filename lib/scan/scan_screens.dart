@@ -28,6 +28,7 @@ class DigitisationScreen extends StatefulWidget {
     required this.storage,
     this.pickPhotos,
     this.cameraFactory,
+    this.openTable,
   });
 
   final VaultStorage storage;
@@ -37,6 +38,10 @@ class DigitisationScreen extends StatefulWidget {
 
   /// The camera for the Scan screen; null hides Scan (desktops).
   final ScanCamera Function()? cameraFactory;
+
+  /// Opens a collection's scans as a table (sort, filter, group); null
+  /// hides Table.
+  final void Function(ScanCollection collection)? openTable;
 
   @override
   State<DigitisationScreen> createState() => _DigitisationScreenState();
@@ -132,6 +137,7 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
           collection: collection,
           pickPhotos: widget.pickPhotos,
           cameraFactory: widget.cameraFactory,
+          openTable: widget.openTable,
         ),
       ),
     );
@@ -297,12 +303,14 @@ class CollectionScreen extends StatefulWidget {
     required this.collection,
     this.pickPhotos,
     this.cameraFactory,
+    this.openTable,
   });
 
   final ScanArchive archive;
   final ScanCollection collection;
   final Future<List<Uint8List>> Function()? pickPhotos;
   final ScanCamera Function()? cameraFactory;
+  final void Function(ScanCollection collection)? openTable;
 
   @override
   State<CollectionScreen> createState() => _CollectionScreenState();
@@ -383,10 +391,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
     }
   }
 
-  /// Scans a person still has to check, in list order.
-  static List<ScanRecord> _toCheck(Iterable<ScanRecord> scans) => [
+  /// Scans a person still has to check, in list order (never the empty
+  /// form a form collection's fields came from).
+  List<ScanRecord> _toCheck(Iterable<ScanRecord> scans) => [
     for (final scan in scans)
-      if (scan.skip == null && scan.status == ScanStatus.read) scan,
+      if (scan.skip == null &&
+          scan.status == ScanStatus.read &&
+          scan.id != widget.collection.template)
+        scan,
   ];
 
   /// Opens [record]; when it is done the next scan to check follows.
@@ -412,7 +424,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
-    final accuracy = widget.collection.readsLoanForms
+    final accuracy =
+        widget.collection.readsLoanForms || widget.collection.readsOwnForm
         ? scanAccuracyLine(ScanAccuracy.of(scans))
         : null;
     return Padding(
@@ -435,6 +448,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
       appBar: AppBar(
         title: Text(widget.collection.name),
         actions: [
+          if (widget.openTable != null)
+            IconButton(
+              tooltip: 'Table',
+              icon: const Icon(AppIcons.table),
+              onPressed: () => widget.openTable!(widget.collection),
+            ),
           if (widget.pickPhotos != null)
             IconButton(
               tooltip: 'Import photos',
@@ -489,7 +508,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       ),
                     ),
                     title: Text(scanTitle(record)),
-                    subtitle: Text(scanListLine(record)),
+                    subtitle: Text(
+                      record.id == widget.collection.template
+                          ? 'Empty form: the fields come from it'
+                          : scanListLine(record),
+                    ),
                     onTap: () => _review(record),
                   );
                 },
@@ -724,7 +747,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
         child: _error != null
             ? AppEmptyState.error(
                 title: 'Camera unavailable',
-                hint: 'Allow the camera for Anthorum, or import photos instead.',
+                hint:
+                    'Allow the camera for Anthorum, or import photos instead.',
                 details: '$_error',
               )
             : Center(
@@ -1160,6 +1184,11 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   bool _saving = false;
 
   bool get _form => widget.collection.readsLoanForms;
+
+  /// A form collection's own fields (game design loans, ...): one input
+  /// each, a list field one item per line.
+  List<ScanFormField> get _own =>
+      widget.collection.readsOwnForm ? widget.collection.fields : const [];
   bool get _locked => record.status == ScanStatus.sent;
 
   @override
@@ -1167,6 +1196,9 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     super.initState();
     for (final (key, _, _) in _fields) {
       _controllers[key] = TextEditingController();
+    }
+    for (final field in _own) {
+      _controllers.putIfAbsent(field.key, TextEditingController.new);
     }
     unawaited(_load());
   }
@@ -1210,8 +1242,16 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       final v = fields[key];
       _controllers[key]!.text = v == null ? '' : '$v';
     }
+    for (final field in _own) {
+      final v = fields[field.key];
+      _controllers[field.key]!.text = v is List
+          ? v.map((e) => '$e').join('\n')
+          : (v == null ? '' : '$v');
+    }
     _lines.text = linesToText(fields['lines']);
-    final notes = _form ? fields['notes'] : (record.text ?? reading?.text);
+    final notes = _form || _own.isNotEmpty
+        ? fields['notes']
+        : (record.text ?? reading?.text);
     _notes.text = notes is String ? notes : '';
     (Size, Rect?)? geometry;
     if (page != null) {
@@ -1280,6 +1320,15 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       return v.isEmpty ? null : v;
     }
 
+    if (_own.isNotEmpty) {
+      return {
+        for (final field in _own)
+          field.key: field.isList
+              ? formItemsFromText(_controllers[field.key]!.text)
+              : text(field.key),
+        'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+      };
+    }
     return {
       for (final (key, _, _) in _fields) key: text(key),
       'lines': linesFromText(_lines.text),
@@ -1337,8 +1386,13 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      record = _form
-          ? await widget.archive.review(record, fields: _collect(), read: _read)
+      record = _form || _own.isNotEmpty
+          ? await widget.archive.review(
+              record,
+              fields: _collect(),
+              read: _read,
+              checked: widget.collection.checkedFields,
+            )
           : await widget.archive.review(
               record,
               fields: const {},
@@ -1394,7 +1448,11 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
           helperText: _hint(
             key,
             confidence,
-            lines ? linesFromText(value.text) : value.text,
+            !lines
+                ? value.text
+                : key == 'lines'
+                ? linesFromText(value.text)
+                : formItemsFromText(value.text),
           ),
         ),
       ),
@@ -1449,6 +1507,18 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   ];
 
   List<Widget> _inputs() => [
+    for (final field in _own)
+      _field(
+        _controllers[field.key]!,
+        field.key,
+        field.isList
+            ? '${field.label}, one per line'
+            : field.kind == 'date'
+            ? '${field.label} (YYYY-MM-DD)'
+            : field.label,
+        field.key,
+        lines: field.isList,
+      ),
     if (_form)
       for (final (key, label, confidence) in _fields)
         _field(_controllers[key]!, key, label, confidence),
@@ -1463,10 +1533,10 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     TextField(
       controller: _notes,
       readOnly: _locked,
-      minLines: _form ? 1 : 6,
+      minLines: _form || _own.isNotEmpty ? 1 : 6,
       maxLines: null,
       decoration: InputDecoration(
-        labelText: _form ? 'Notes' : 'Text of the page',
+        labelText: _form || _own.isNotEmpty ? 'Notes' : 'Text of the page',
       ),
     ),
   ];
@@ -1574,3 +1644,9 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     );
   }
 }
+
+/// A list field's items: one per non-empty line.
+List<String> formItemsFromText(String text) => [
+  for (final line in text.split('\n'))
+    if (line.trim().isNotEmpty) line.trim(),
+];

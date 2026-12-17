@@ -24,7 +24,62 @@ const scanCollectionsDir = 'collections';
 
 /// Collection types: a loan form gets the request-form field reader, a paper
 /// gets plain text (DS.15).
-const scanCollectionTypes = {'loan-form', 'paper'};
+const scanCollectionTypes = {'loan-form', 'paper', 'form'};
+
+/// Kinds of a form collection's own fields.
+const scanFormFieldKinds = {'text', 'date', 'number', 'list'};
+
+/// Note property names a form field may not take (they hold the scan's own
+/// facts); such a field is written as `f_<key>`.
+const _reservedScanProperties = {
+  'id',
+  'title',
+  'kind',
+  'date',
+  'part_of',
+  'collection',
+  'scan_status',
+  'skip',
+  'source',
+  'tags',
+  'properties',
+};
+
+/// One field of a form collection, drafted from its empty form on the PC
+/// (tylog-form-ocr `scan-fields`) and checked by a person.
+class ScanFormField {
+  const ScanFormField({
+    required this.key,
+    required this.label,
+    this.kind = 'text',
+  });
+
+  final String key;
+  final String label;
+
+  /// text, date (YYYY-MM-DD), number or list (one item per line).
+  final String kind;
+
+  bool get isList => kind == 'list';
+
+  /// The note property this field is written to.
+  String get property => _reservedScanProperties.contains(key) ? 'f_$key' : key;
+
+  Map<String, Object?> toJson() => {'key': key, 'label': label, 'kind': kind};
+
+  static ScanFormField? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final key = json['key'], label = json['label'], kind = json['kind'];
+    if (key is! String || !_fieldKeyPattern.hasMatch(key)) return null;
+    return ScanFormField(
+      key: key,
+      label: label is String && label.trim().isNotEmpty ? label.trim() : key,
+      kind: kind is String && scanFormFieldKinds.contains(kind) ? kind : 'text',
+    );
+  }
+}
+
+final _fieldKeyPattern = RegExp(r'^[a-z][a-z0-9_]{0,63}$');
 
 /// new (phone) -> read (PC wrote reading.json) -> reviewed (a person) -> sent
 /// (rows are in openlabtwin).
@@ -96,6 +151,8 @@ class ScanCollection {
     required this.name,
     required this.type,
     this.description = '',
+    this.fields = const [],
+    this.template,
   });
 
   final String id;
@@ -103,13 +160,30 @@ class ScanCollection {
   final String type;
   final String description;
 
+  /// A form collection's own fields; empty for the other types.
+  final List<ScanFormField> fields;
+
+  /// The scan of the empty form a form collection's fields came from; it
+  /// is never read or reviewed.
+  final String? template;
+
   bool get readsLoanForms => type == 'loan-form';
+
+  /// A form with its own fields (not the IADE loan form).
+  bool get readsOwnForm => type == 'form' && fields.isNotEmpty;
+
+  /// Fields shown and checked on review: the form's own, else the loan
+  /// form's.
+  List<String> get checkedFields =>
+      readsOwnForm ? [for (final f in fields) f.key] : scanCheckedFields;
 
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'type': type,
     if (description.isNotEmpty) 'description': description,
+    if (fields.isNotEmpty) 'fields': [for (final f in fields) f.toJson()],
+    if (template != null) 'template': template,
   };
 
   static ScanCollection? fromJson(Object? json) {
@@ -129,6 +203,11 @@ class ScanCollection {
       description: json['description'] is String
           ? json['description'] as String
           : '',
+      fields: [
+        if (json['fields'] is List)
+          for (final f in json['fields'] as List) ?ScanFormField.fromJson(f),
+      ],
+      template: json['template'] is String ? json['template'] as String : null,
     );
   }
 }
@@ -316,7 +395,9 @@ String scanFieldText(Object? value) {
     return [
       for (final line in value)
         if (line is Map && line['text'] is String)
-          '${line['qty'] is num ? line['qty'] : 1} ${scanFieldText(line['text'])}',
+          '${line['qty'] is num ? line['qty'] : 1} ${scanFieldText(line['text'])}'
+        else if (line is String && line.trim().isNotEmpty)
+          scanFieldText(line),
     ].join('\n');
   }
   if (value == null) return '';
@@ -325,11 +406,12 @@ String scanFieldText(Object? value) {
 
 ScanCorrections scanCorrections(
   Map<String, Object?> read,
-  Map<String, Object?> reviewed,
-) {
+  Map<String, Object?> reviewed, {
+  List<String> keys = scanCheckedFields,
+}) {
   var checked = 0;
   final changed = <String>[];
-  for (final key in scanCheckedFields) {
+  for (final key in keys) {
     final a = scanFieldText(read[key]), b = scanFieldText(reviewed[key]);
     if (a.isEmpty && b.isEmpty) continue;
     checked++;
@@ -550,12 +632,17 @@ class ScanArchive {
     required Map<String, Object?> fields,
     String? text,
     Map<String, Object?>? read,
+    List<String> checked = scanCheckedFields,
   }) async {
     if (record.status == ScanStatus.sent) {
       throw StateError('a sent scan is changed in openlabtwin, not here');
     }
     if (read != null) {
-      record.extra['corrections'] = scanCorrections(read, fields).toJson();
+      record.extra['corrections'] = scanCorrections(
+        read,
+        fields,
+        keys: checked,
+      ).toJson();
     }
     record
       ..fields = Map.of(fields)
@@ -598,7 +685,11 @@ class ScanArchive {
     final collection = await this.collection(record.collection);
     await _writeNote(
       scanNotePath(record.collection, record.id),
-      renderScanNote(record, collectionName: collection?.name),
+      renderScanNote(
+        record,
+        collectionName: collection?.name,
+        formFields: collection?.fields ?? const [],
+      ),
     );
   }
 
@@ -638,7 +729,11 @@ String renderScanCollectionNote(ScanCollection collection) {
 
 /// The scan's note: header with status and fields, then the page image and
 /// the reviewed text. Rewritten on every save; edit the record, not the note.
-String renderScanNote(ScanRecord record, {String? collectionName}) {
+String renderScanNote(
+  ScanRecord record, {
+  String? collectionName,
+  List<ScanFormField> formFields = const [],
+}) {
   String value(Object? v) => switch (v) {
     null => 'none',
     num() || bool() => '$v',
@@ -671,8 +766,36 @@ String renderScanNote(ScanRecord record, {String? collectionName}) {
   if (record.source != null) {
     buffer.writeln('    source: ${_typstString(record.source!)},');
   }
-  for (final key in ['out_on', 'back_on', 'name', 'student_number', 'course']) {
-    if (fields[key] != null) buffer.writeln('    $key: ${value(fields[key])},');
+  if (formFields.isEmpty) {
+    for (final key in [
+      'out_on',
+      'back_on',
+      'name',
+      'student_number',
+      'course',
+    ]) {
+      if (fields[key] != null) {
+        buffer.writeln('    $key: ${value(fields[key])},');
+      }
+    }
+  }
+  // A form collection's own fields become note properties, so the
+  // collection opens as a table: one row per form, a column per field.
+  for (final field in formFields) {
+    final v = fields[field.key];
+    if (v is List) {
+      final items = [
+        for (final item in v)
+          if ('$item'.trim().isNotEmpty) _typstString('$item'.trim()),
+      ];
+      if (items.isNotEmpty) {
+        buffer.writeln(
+          '    ${field.property}: (${items.join(', ')}${items.length == 1 ? ',' : ''}),',
+        );
+      }
+    } else if (v != null && '$v'.trim().isNotEmpty) {
+      buffer.writeln('    ${field.property}: ${value('$v'.trim())},');
+    }
   }
   buffer
     ..writeln('  ),')

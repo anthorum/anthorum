@@ -87,10 +87,13 @@ void main() {
     final c = await archive.createCollection('IADE loan forms');
     final scan = await archive.addScan(c, original: original, page: page);
     final index = await scanVaultStorage(storage);
-    expect({for (final note in index.notes) note.path: note.kind}, {
-      scanCollectionNotePath(c.id): 'collection',
-      scanNotePath(c.id, scan.id): 'scan',
-    });
+    expect(
+      {for (final note in index.notes) note.path: note.kind},
+      {
+        scanCollectionNotePath(c.id): 'collection',
+        scanNotePath(c.id, scan.id): 'scan',
+      },
+    );
     for (final note in index.notes) {
       expect(
         await storage.readText(note.path),
@@ -239,4 +242,68 @@ void main() {
     expect(accuracy.share, closeTo(4 / 6, 1e-9));
     expect(ScanAccuracy.of(const []).share, isNull);
   });
+
+  test(
+    'a form collection with its own fields: note properties, corrections',
+    () async {
+      final collection = ScanCollection.fromJson({
+        'id': 'game-design-ps4-loans',
+        'name': 'Game design PS4 loans',
+        'type': 'form',
+        'template': '20261217-120000-0001',
+        'fields': [
+          {'key': 'nome', 'label': 'Nome', 'kind': 'text'},
+          {'key': 'date', 'label': 'Data', 'kind': 'date'},
+          {'key': 'equipamento', 'label': 'Equipamento', 'kind': 'list'},
+          {'key': 'Bad Key', 'label': 'x'},
+          {'key': 'odd', 'kind': 'weird'},
+        ],
+      })!;
+      expect(collection.readsOwnForm, isTrue);
+      expect(collection.template, '20261217-120000-0001');
+      expect(
+        [for (final f in collection.fields) '${f.key}:${f.kind}'],
+        ['nome:text', 'date:date', 'equipamento:list', 'odd:text'],
+      );
+      expect(ScanCollection.fromJson(collection.toJson())!.fields.length, 4);
+      expect(collection.checkedFields, ['nome', 'date', 'equipamento', 'odd']);
+
+      final record = ScanRecord.fromJson({
+        'id': '20261217-120100-0002',
+        'collection': collection.id,
+        'created': '2026-12-17T12:01:00',
+        'status': 'reviewed',
+        'fields': {
+          'nome': 'Ana "A"',
+          'date': '2026-12-17',
+          'equipamento': ['PS4 #3', 'Comando'],
+          'odd': null,
+        },
+      })!;
+      final note = renderScanNote(
+        record,
+        collectionName: collection.name,
+        formFields: collection.fields,
+      );
+      expect(note, contains(r'nome: "Ana \"A\"",'));
+      expect(note, contains('f_date: "2026-12-17",')); // date is the note's own
+      expect(note, contains('equipamento: ("PS4 #3", "Comando"),'));
+      expect(note, isNot(contains('odd:')));
+      expect(note, isNot(contains('student_number')));
+
+      final fixes = scanCorrections(
+        {
+          'nome': 'Ana',
+          'equipamento': ['PS4 #3'],
+        },
+        {
+          'nome': 'Ana',
+          'equipamento': ['PS4 #3', 'Comando'],
+        },
+        keys: collection.checkedFields,
+      );
+      expect(fixes.checked, 2);
+      expect(fixes.changed, ['equipamento']);
+    },
+  );
 }
