@@ -72,8 +72,8 @@ def reach_pairing(copy):
         labels = copy.labels()
         if any(re.fullmatch(r"show a code", l, re.I) for l, *_ in labels):
             return True
-        for pattern in (r"^devices$", r"^devices\b", r"^sync( and devices)?$", r"^sync\b", r"^settings$",
-                        r"settings", r"^more$"):
+        for pattern in (r"^devices$", r"^devices\b", r"^paired devices\b", r"^sync( and devices)?$",
+                        r"^sync\b", r"set up sync", r"^settings$", r"settings", r"^more\b"):
             hit = next(((l, x, y) for l, x, y, c, _ in labels if c and re.search(pattern, l, re.I)
                         and (pattern, l) not in tried), None)
             if hit:
@@ -125,8 +125,12 @@ try:
     if not (code and field):
         note("B has the code field", bool(field), "", check="SY-PAIR")
         raise SystemExit("cannot pair")
-    b.tap(*field)
+    # Windows reports the field and the "Pair a device" heading above it as one element, whose middle
+    # is not the field: click just above the Pair button, where the field is
+    pair = next(((x, y) for l, x, y, c, _ in b.labels() if re.fullmatch(r"pair", l, re.I)), None)
+    b.tap(*((pair[0] + 40, pair[1] - 47) if pair else field))
     b.type_text(code)
+    shot(b, "02b_code_typed")
     t0 = time.time()
     press(b, r"^pair$")
     paired = until(lambda: any(re.search(r"paired with|not synced yet|synced ", l, re.I)
