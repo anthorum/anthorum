@@ -703,7 +703,10 @@ class _SyncIconButtonState extends State<SyncIconButton> {
           key: const Key('sync-status-label'),
           onPressed: w.onPressed,
           icon: iconWidget,
-          label: Text(text),
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kSyncLabelMaxWidth),
+            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
         ),
       );
     }
@@ -912,7 +915,12 @@ class _SyncStatusCard extends StatelessWidget {
         color: color,
         margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(kSpace12, kSpace12, kSpace8, kSpace4),
+          padding: const EdgeInsets.fromLTRB(
+            kSpace12,
+            kSpace12,
+            kSpace8,
+            kSpace4,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
