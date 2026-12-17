@@ -774,7 +774,7 @@ extension _PathSync on NextcloudSync {
             reason = 'auto-resolved-local-extends-remote';
           }
           repaired++;
-        } else if (mergeAddedLines(
+        } else if (_mergeBothChanged(
               local: localBytes ?? await vault.storage.readBytes(path),
               remote: await captured.file.readAsBytes(),
               path: path,
@@ -1472,3 +1472,14 @@ extension _PathSync on NextcloudSync {
     }
   }
 }
+
+/// A copy both sides changed, merged where the file type has a safe rule:
+/// notes that only gained lines, and a vault's extension choices.
+Uint8List? _mergeBothChanged({
+  required List<int> local,
+  required List<int> remote,
+  required String path,
+  List<int>? base,
+}) =>
+    mergeAddedLines(local: local, remote: remote, path: path, base: base) ??
+    mergeExtensionChoices(local: local, remote: remote, path: path, base: base);

@@ -230,3 +230,60 @@ List<_Entry>? _entries(List<String> lines) {
   }
   return entries;
 }
+
+/// Merges two versions of a vault's extension choices
+/// (`_system/settings/extensions.json`), or returns null when either side
+/// isn't such a file.
+///
+/// Two vaults made apart and then paired each wrote their own choices (the
+/// purpose picked on each device), so the first sync found two copies with
+/// no common history and stopped for a choice (2026-12-17, a24 and Mac).
+/// The rule: with [base], an extension one side switched since the base
+/// takes that side's value; otherwise an extension on in either copy stays
+/// on, since turning one on never hides a note. Other keys come from the
+/// local copy, filled in from the remote one.
+Uint8List? mergeExtensionChoices({
+  required List<int> local,
+  required List<int> remote,
+  required String path,
+  List<int>? base,
+}) {
+  if (path != '_system/settings/extensions.json') return null;
+  Map<String, dynamic>? read(List<int>? bytes) {
+    if (bytes == null) return null;
+    try {
+      final json = jsonDecode(utf8.decode(bytes));
+      if (json is! Map<String, dynamic>) return null;
+      if (json['enabled'] != null && json['enabled'] is! Map) return null;
+      return json;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  final mine = read(local);
+  final theirs = read(remote);
+  if (mine == null || theirs == null) return null;
+  final before = (read(base)?['enabled'] as Map?) ?? const {};
+  final a = (mine['enabled'] as Map?) ?? const {};
+  final b = (theirs['enabled'] as Map?) ?? const {};
+  final enabled = <String, dynamic>{};
+  for (final key in {...a.keys, ...b.keys}.cast<String>()) {
+    final x = a[key];
+    final y = b[key];
+    final was = before[key];
+    if (x == null || y == null) {
+      enabled[key] = x ?? y;
+    } else if (base != null && x == was) {
+      enabled[key] = y;
+    } else if (base != null && y == was) {
+      enabled[key] = x;
+    } else {
+      enabled[key] = x == true || y == true;
+    }
+  }
+  final merged = <String, dynamic>{...theirs, ...mine, 'enabled': enabled};
+  return Uint8List.fromList(
+    utf8.encode('${const JsonEncoder.withIndent('  ').convert(merged)}\n'),
+  );
+}
