@@ -62,7 +62,7 @@
       "t": "col",
       "name": "Dialog",
       "bg": "surfaceContainerHigh",
-      "radius": "large",
+      "radius": "extraLarge",
       "pad": "s24",
       "gap": "s16",
       "c": [
