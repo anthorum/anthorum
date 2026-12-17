@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter/services.dart';
@@ -210,7 +211,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -756,7 +760,9 @@ void main() {
   });
 
   test('a bare email parses as a mailto link atom and round-trips', () {
-    final document = AnthorumDocument.parse('Email: andre.berloga@gmail.com now');
+    final document = AnthorumDocument.parse(
+      'Email: andre.berloga@gmail.com now',
+    );
     final atoms = document.blocks
         .expand((block) => block.parts)
         .where((part) => part.isAtom)
@@ -793,7 +799,9 @@ void main() {
   });
 
   test('a citation @key stays a citation; an email @domain does not', () {
-    final document = AnthorumDocument.parse('write user@host.com see @knuth1984');
+    final document = AnthorumDocument.parse(
+      'write user@host.com see @knuth1984',
+    );
     final sources = document.blocks
         .expand((block) => block.parts)
         .where((part) => part.isAtom)
@@ -1063,7 +1071,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -1111,7 +1122,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -1143,7 +1157,9 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: AnthorumReadView(source: '- 01:44 #tylog.ref-note("log")[$title]'),
+          body: AnthorumReadView(
+            source: '- 01:44 #tylog.ref-note("log")[$title]',
+          ),
         ),
       ),
     );
@@ -1256,7 +1272,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -1569,7 +1588,9 @@ void main() {
   });
 
   test('Typst shorthand and lists render richly and serialize safely', () {
-    final document = AnthorumDocument.parse('*bold* and _italic_\n\n- one\n- two');
+    final document = AnthorumDocument.parse(
+      '*bold* and _italic_\n\n- one\n- two',
+    );
     expect(document.visibleText, 'bold and italic\n\n• one\n• two');
 
     final one = document.visibleText.indexOf('one');
@@ -1803,7 +1824,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -1853,7 +1877,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -2477,7 +2504,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -2823,7 +2853,10 @@ void main() {
     expect(saved, isNot(contains('#highlight')));
 
     const customFillSource = '#highlight(fill: gradient.linear(red, blue))[x]';
-    expect(AnthorumDocument.parse(customFillSource).toSource(), customFillSource);
+    expect(
+      AnthorumDocument.parse(customFillSource).toSource(),
+      customFillSource,
+    );
   });
 
   test('bold, strike, and highlight combine and round-trip mono-innermost, '
@@ -2915,7 +2948,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -2924,7 +2960,9 @@ void main() {
     await tester.pumpAndSettle();
     controller.selection = const TextSelection.collapsed(offset: 0);
 
-    await tester.tap(find.byTooltip('More heading levels'));
+    await tester.tap(find.byTooltip('More formatting'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dock-more-heading')));
     await tester.pumpAndSettle();
 
     expect(find.text('Heading 2'), findsOneWidget);
@@ -3126,7 +3164,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -3144,26 +3185,87 @@ void main() {
         .toList();
     expect(
       tooltips,
+      // About five tools, then More (desktop persona round 2026-12-17).
+      // Phones keep Indent/Outdent in the row (W48.15): no Tab key.
       containsAllInOrder(<String>[
         'Add to note',
         'Undo',
-        'Redo',
-        // W48.15: indent controls sit right after Undo/Redo (visible on phones).
         'Indent',
         'Outdent',
-        'Heading 1',
-        'More heading levels',
         'Bold',
-        'Italic',
-        'Strikethrough',
-        'Underline',
-        'Monospace',
-        'Highlight (long-press for colors)',
         'Bulleted list',
-        'Numbered list',
-        'Clear formatting',
+        'More formatting',
       ]),
     );
+    for (final moved in ['Redo', 'Strikethrough', 'Clear formatting']) {
+      expect(tooltips, isNot(contains(moved)));
+    }
+
+    await tester.tap(find.byTooltip('More formatting'));
+    await tester.pumpAndSettle();
+    for (final id in [
+      'redo',
+      'italic',
+      'heading',
+      'underline',
+      'strike',
+      'mono',
+      'highlight',
+      'colors',
+      'numbered',
+      'clear',
+    ]) {
+      expect(find.byKey(Key('dock-more-$id')), findsOneWidget, reason: id);
+    }
+  });
+
+  testWidgets('desktop dock: undo, heading, bold, italic, list, more', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final controller = AnthorumEditingController(
+      source: _source,
+      onSourceChanged: (_) {},
+      onError: (error) => fail('$error'),
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(EditableText).first);
+    await tester.pumpAndSettle();
+    final tooltips = tester
+        .widgetList<Tooltip>(find.byType(Tooltip))
+        .map((t) => t.message)
+        .toList();
+    expect(
+      tooltips,
+      containsAllInOrder(<String>[
+        'Add to note',
+        'Undo',
+        'Heading 1',
+        'Bold (Ctrl+B)',
+        'Italic (Ctrl+I)',
+        'Bulleted list',
+        'More formatting',
+      ]),
+    );
+    expect(tooltips, isNot(contains('Indent')));
+    await tester.tap(find.byTooltip('More formatting'));
+    await tester.pumpAndSettle();
+    expect(find.text('Indent (Tab)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dock-more-clear')));
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
   });
 
   test('multiline selection converts every line to a bullet list', () {
@@ -3395,7 +3497,9 @@ void main() {
   });
 
   test('a short or authored link label is left alone', () {
-    final short = AnthorumDocument.parse('#link("https://ex.com/a")[click here]');
+    final short = AnthorumDocument.parse(
+      '#link("https://ex.com/a")[click here]',
+    );
     expect(
       short.blocks.single.parts.firstWhere((p) => p.isAtom).label,
       'click here',

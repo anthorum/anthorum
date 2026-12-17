@@ -3895,6 +3895,6 @@ From the desktop persona round (PC `persona-night\2026-12-17-desktop\triage.md`,
 
 - [x] DP.1 Wide windows show the sync state and the open note's save state in words beside the sync icon ("Saved · Only on this device"), not only in a tooltip (frame: `components_core`)
 - [x] DP.2 Share diagnostics says what it shares and where it goes; Sync dashboard framed (`sync_dashboard_page`), status card spacing on the 4 dp grid
-- [ ] DP.3 Formatting toolbar: about 5 buttons visible, the rest in a More menu (after PR 230)
+- [x] DP.3 Formatting dock: about five tools and a More menu (desktop: Undo, H1, Bold, Italic, Bulleted; phone keeps Indent/Outdent for W48.15), frames `note_editing_dock`, `note_editing_dock_desktop`, `note_editing_more`
 - [x] DP.4 M3 tokens: shape scale 4/8/12/16/28 + full (buttons stadium, dialogs and sheets 28, menus 4), elevation levels, motion durations and easing in tokens.json and the generator
 - [ ] DP.5 Sweep the code literals onto the new elevation and motion tokens (Codex on the Mac), review (Qwen on the PC); Mac FigCraft rebuild (`build.py all --save`) for the token change
