@@ -530,7 +530,7 @@ class SyncActivityCard extends StatelessWidget {
     return Card(
       key: const ValueKey('sync-activity'),
       margin: EdgeInsets.zero,
-      elevation: 0,
+      elevation: kElevation0,
       color: scheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.all(kSpace12),
