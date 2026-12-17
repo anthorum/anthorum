@@ -77,4 +77,30 @@ void main() {
       '$linux/cli',
     );
   });
+
+  test('Linux thumbnailer entry runs the engine from System/bin', () {
+    final data = '${tmp.path}/share';
+    expect(
+      installLinuxThumbnailer(bin: '/A/System/bin', dataHome: data),
+      isTrue,
+    );
+    final entry = File(
+      '$data/thumbnailers/anthorum.thumbnailer',
+    ).readAsStringSync();
+    expect(
+      entry,
+      contains(
+        'Exec="/A/System/bin/anthorum-engine" thumbnail %i %o --size %s',
+      ),
+    );
+    expect(entry, contains('MimeType=text/x-typst;'));
+    expect(
+      File('$data/mime/packages/org.anthorum.typst.xml').readAsStringSync(),
+      contains('<glob pattern="*.typ"/>'),
+    );
+    expect(
+      installLinuxThumbnailer(bin: '/A/System/bin', dataHome: data),
+      isFalse,
+    );
+  });
 }

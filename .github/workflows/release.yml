@@ -228,6 +228,10 @@ jobs:
             test -d "$APP/Contents/Frameworks/$fw.framework" \
               || { echo "FAIL: $fw.framework missing from bundle"; exit 1; }
           done
+          for ext in TypstQuickLook TypstThumbnail; do
+            test -d "$APP/Contents/PlugIns/$ext.appex" \
+              || { echo "FAIL: $ext.appex missing from bundle"; exit 1; }
+          done
       - name: Build and package macOS arm64 CLI
         run: |
           mkdir -p anthorum-cli

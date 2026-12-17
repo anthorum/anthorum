@@ -147,3 +147,47 @@ CliPath _addToUserPath(String bin) {
       ? CliPath.already
       : CliPath.added;
 }
+
+/// Linux file managers (Thunar through tumbler, Nautilus, Nemo, Caja) show
+/// page 1 of a `.typ` note as its icon: a freedesktop `.thumbnailer` entry
+/// that runs `anthorum-engine thumbnail` from [bin], and the `text/x-typst`
+/// type for `*.typ` in case the system's shared-mime-info lacks it. Files
+/// are written only when they change. Returns whether anything changed.
+bool installLinuxThumbnailer({required String bin, required String dataHome}) {
+  final engine = '$bin/anthorum-engine';
+  var changed = false;
+  changed |= _writeIfChanged(
+    '$dataHome/thumbnailers/anthorum.thumbnailer',
+    '[Thumbnailer Entry]\n'
+        'TryExec=$engine\n'
+        'Exec="$engine" thumbnail %i %o --size %s\n'
+        'MimeType=text/x-typst;\n',
+  );
+  final mimeChanged = _writeIfChanged(
+    '$dataHome/mime/packages/org.anthorum.typst.xml',
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n'
+        '  <mime-type type="text/x-typst">\n'
+        '    <comment>Typst note</comment>\n'
+        '    <sub-class-of type="text/plain"/>\n'
+        '    <glob pattern="*.typ"/>\n'
+        '  </mime-type>\n'
+        '</mime-info>\n',
+  );
+  if (mimeChanged) {
+    try {
+      Process.runSync('update-mime-database', ['$dataHome/mime']);
+    } on ProcessException {
+      // Not installed: the system's own type, if any, still applies.
+    }
+  }
+  return changed || mimeChanged;
+}
+
+bool _writeIfChanged(String path, String content) {
+  final file = File(path);
+  if (file.existsSync() && file.readAsStringSync() == content) return false;
+  file.parent.createSync(recursive: true);
+  file.writeAsStringSync(content);
+  return true;
+}
