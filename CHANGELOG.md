@@ -3,17 +3,14 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.43.2+223
 
-### Fixed
-
-- Android: after updating from TyLog or an Anthorum build before 0.43.0, a vault in a phone folder asked for folder access again. Start-up looked for the new `.anthorum` settings before it had moved the old `.tylog` folder, and took the missing file for lost access. It now moves the folder first. If you already saw the request, choosing the same folder again fixes it, and your notes aren't touched.
-
-## 0.43.1+222
+0.43.1 was not published; its fix is in this release.
 
 ### Fixed
 
 - Computers: the first start of 0.43.0 opened its database in Documents › Anthorum › System before you chose where the Anthorum folder goes. The old database (search index and saved revisions) then stayed behind, the app started with an empty one, and if it was closed before the choice the next start no longer asked. Now nothing is written before the choice. On a computer where 0.43.0 already made that early database, the next start puts it aside as `tylog-early-<time>.db` (never deleted) and moves the old one in, and a `System` folder that holds only that early database (and its screenshot log) still asks where the folder goes.
+- Android: after updating from TyLog or an Anthorum build before 0.43.0, a vault in a phone folder asked for folder access again. Start-up looked for the new `.anthorum` settings before it had moved the old `.tylog` folder, and took the missing file for lost access. It now moves the folder first. If you already saw the request, choosing the same folder again fixes it, and your notes aren't touched.
 
 ## 0.43.0+221
 
