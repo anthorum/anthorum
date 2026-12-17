@@ -2027,8 +2027,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _richEditorError(Object error) {
     if (!mounted) return;
     if (error is RichEditorSyntaxError) return;
-    unawaited(AppLog.instance?.record('editor', error, null));
-    showSnack(context, 'Edit kept safe: $error');
+    unawaited(
+      AppLog.instance?.record('editor', error, richController.lastErrorStack),
+    );
+    // The raw error means nothing to a reader; it goes to the app log.
+    showSnack(
+      context,
+      "That edit couldn't be applied. Your note is unchanged.",
+    );
   }
 
   Future<void> _queueClockMutation(Future<void> Function() action) {

@@ -4,12 +4,12 @@ id: sync_tester
 title: "Two-device sync tester"
 group: extra
 zone: pairing and peer-to-peer sync
-platform: desktop
 who: >-
   Has a PC and a phone (or two computers) on one router, pairs them in Settings >
   Devices, and expects a note written on one to show on the other within a minute,
   edits and deletes too, with no internet needed.
 run: sync
+runs_on: [desktop]
 checks:
   - {id: SY-FIND, check: "Pair a device is reachable from the start screen through Settings > Devices"}
   - {id: SY-PAIR, check: "Show a code, Copy code, paste on the other device and Pair works first time, in under 60 s"}

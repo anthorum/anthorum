@@ -7,9 +7,13 @@ who: >-
   Interaction designer. Counts taps, follows the owner's rules: no stacked
   rows of buttons, content dominates the screen.
 run: lens
+runs_on: [phone, desktop]
 personas: [mama, student_light, student_full]
 checks:
-  - {id: D2-TAPS, check: "the main task of the screen needs the fewest taps possible"}
+  - {id: D2-TAPS, check: "the main task of the screen needs the fewest taps or clicks possible"}
   - {id: D2-STACK, check: "no buttons or controls stacked on several rows"}
   - {id: D2-CONTENT, check: "content takes most of the screen, chrome stays small"}
   - {id: D2-FEEDBACK, check: "every tap gives visible feedback within the screen"}
+  - {id: D2-WIDE, only: desktop, check: "a wide window uses the room: no phone-width column stranded in the middle, no line of text running across the whole width"}
+  - {id: D2-DENSE, only: desktop, check: "lists and tables use desktop density: rows not oversized for a mouse, more than a handful visible at once"}
+  - {id: D2-THUMB, only: phone, check: "the main actions sit within thumb reach at the bottom, not only at the top"}

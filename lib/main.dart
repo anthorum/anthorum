@@ -17,6 +17,7 @@ import 'diagnostics/view_metrics_trace.dart';
 import 'vault_service.dart';
 import 'open_requests.dart';
 import 'anthorum_home.dart';
+import 'cli_setup.dart';
 import 'legacy_data.dart';
 import 'rich_editor.dart' show debugEnableEditorWindow;
 import 'widgets/fold_store.dart';
@@ -30,6 +31,7 @@ void main([List<String> arguments = const []]) {
     adoptLegacyData();
     prepareAnthorumHome();
     unawaited(appSupportDirectory().then((_) => moveLegacyFiles()));
+    unawaited(installBundledCli());
   }
   // A double-clicked .tylogshare (docs/sharing.md); opened once a vault is.
   unawaited(OpenRequests.instance.start(arguments));

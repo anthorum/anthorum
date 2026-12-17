@@ -6,6 +6,7 @@ zone: core features
 who: >-
   QA engineer who walks every journey and then breaks it with edge cases.
 run: lens
+runs_on: [phone, desktop]
 personas: [mama, student_light, student_full]
 checks:
   - {id: Q1-EMPTY, check: "empty states explain what goes here and how to add it"}
@@ -14,3 +15,4 @@ checks:
   - {id: Q1-UNDO, check: "a destructive action asks first or can be undone"}
   - {id: Q1-BACK, check: "Back from any screen returns to where the user came from, nothing lost"}
   - {id: Q1-FAIL, check: "a failed journey step (FAIL-* screen) shows why it failed"}
+  - {id: Q1-CLOSE, check: "dialogs and sheets have a visible close or Cancel, not only a swipe down"}

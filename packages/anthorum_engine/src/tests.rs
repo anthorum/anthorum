@@ -271,3 +271,35 @@ fn package_path_folders_are_searched() {
     );
     assert_eq!(result["diagnostics"], json!([]), "{result}");
 }
+
+#[test]
+fn thumbnail_renders_page_one_from_the_vault_root() {
+    let dir = tempdir::Dir::new();
+    std::fs::create_dir_all(dir.0.join(".anthorum")).unwrap();
+    std::fs::create_dir_all(dir.0.join("notes")).unwrap();
+    std::fs::write(dir.0.join("part.typ"), "From the vault root.").unwrap();
+    let note = dir.0.join("notes").join("a.typ");
+    std::fs::write(
+        &note,
+        "#set page(width: 100pt, height: 200pt)\n= Hi\n#include \"/part.typ\"",
+    )
+    .unwrap();
+    assert_eq!(
+        thumbnail::vault_root(&std::fs::canonicalize(&note).unwrap()),
+        std::fs::canonicalize(&dir.0).unwrap()
+    );
+    let out = dir.0.join("a.png");
+    let fonts = FontOptions {
+        paths: Vec::new(),
+        system: false,
+    };
+    thumbnail::thumbnail(&note, &out, 64, None, &fonts).unwrap();
+    let png = std::fs::read(&out).unwrap();
+    assert_eq!(&png[1..4], b"PNG");
+    // 64 px on the long side: 32 x 64.
+    assert_eq!(u32::from_be_bytes(png[16..20].try_into().unwrap()), 32);
+    assert_eq!(u32::from_be_bytes(png[20..24].try_into().unwrap()), 64);
+
+    std::fs::write(&note, "#bad(").unwrap();
+    assert!(thumbnail::thumbnail(&note, &out, 64, None, &fonts).is_err());
+}
