@@ -353,6 +353,7 @@ try:
             # the GPU is idle while the explorer presses: Qwen 4 reviews new screens meanwhile
             explorer = subprocess.Popen(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial,
                                               str(out / "explore"), "--minutes", minutes]
+                                             + (["--features", opt("--explore-features", "")] if opt("--explore-features", "") else [])
                                              + (["--phone-vault", vault] if vault else [])
                                              + (["--fast-dump"] if "--fast-dump" in sys.argv else []), cwd=ROOT)
             while explorer.poll() is None:
