@@ -5,7 +5,7 @@ each formatting button, until nothing reachable is left untried. Coverage is kep
 so a night of rounds goes on where the last one stopped.
 
   uv run --no-project python tool/persona_audit/explorer.py <adb-serial> <out-dir> \
-      [--minutes 45] [--max-depth 6] [--settle 0.6] [--fast-dump]
+      [--minutes 45] [--features devices,notes] [--max-depth 6] [--settle 0.6] [--fast-dump]
 
 Windows desktop (--desktop, tool/app_audit/desktop.py): serial is the word `desktop` and the
 app is a test copy of Anthorum beside the real one, with its own app folder and made-up vault:
@@ -76,10 +76,41 @@ cov_file = out / "coverage.json"
 cov = json.loads(cov_file.read_text(encoding="utf-8")) if cov_file.is_file() else {
     "states": {}, "crashes": [], "left_app": [], "runs": 0}
 cov["runs"] += 1
-deadline = time.time() + minutes * 60
+deadline = time.time() + minutes * 60  # a safety cap: the run stops when its goal is met
+
+
+def _norm(t):
+    return re.sub(r"\s+", " ", re.sub(r"\d+", "#", t.lower())).strip(" .·:")
+
+
+# --features devices,notes: press those features' screens first and stop once every flow's
+# expected label (test/features/<id>.yaml) has been seen; without it, stop when nothing is left
+FEATURES = [f for f in opt("--features", "").split(",") if f]
+targets, keywords = {}, set()
+if FEATURES:
+    import yaml
+    for fid in FEATURES:
+        fmap = yaml.safe_load((Path(__file__).resolve().parents[2] / f"test/features/{fid}.yaml").read_text(encoding="utf-8"))
+        keywords |= set(re.findall(r"[a-z]{4,}", fmap["title"].lower()))
+        for flow in fmap.get("flows", []):
+            if flow.get("expect"):
+                targets[flow["id"]] = _norm(str(flow["expect"]))
+                keywords |= set(re.findall(r"[a-z]{4,}", str(flow["expect"]).lower()))
+seen_labels = set(cov.get("seen_labels", []))
+
+
+def flows_left():
+    return [fid for fid, want in targets.items()
+            if not any(want == l or (len(want) > 3 and want in l) for l in seen_labels)]
+
+
+def relevance(state):
+    """How many untried elements of a state name something of the chosen features."""
+    return sum(1 for k in todo(state) if set(re.findall(r"[a-z]{4,}", state["elements"][k].lower())) & keywords)
 
 
 def save():
+    cov["seen_labels"] = sorted(seen_labels)
     tmp = cov_file.with_suffix(".tmp")
     tmp.write_text(json.dumps(cov, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(cov_file)
@@ -124,6 +155,10 @@ def look():
     front_pkg = next((n.get("package") for n in root.iter("node") if n.get("package")), "")
     content = "\n".join("|".join(n.get(k, "") for k in ("text", "content-desc", "selected", "checked", "bounds"))
                         for n in root.iter("node"))
+    for n in root.iter("node"):
+        for k in ("text", "content-desc"):
+            if n.get(k):
+                seen_labels.update(_norm(part) for part in [n.get(k), *n.get(k).split("\n")] if part.strip())
     els = elements(root)
     sig = signature(els)
     if sig not in cov["states"]:
@@ -202,13 +237,19 @@ def reset_vault():
         crawl.adb("push", str(f), f"{PHONE_VAULT}/_system/settings/extensions.json")
 
 
+reset_at = -1  # value of `typed` at the last vault reset
+
+
 def relaunch():
     if DESK:
         desktop.stop()
     else:
         crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(1)
-    reset_vault()
+    global reset_at
+    if typed != reset_at:  # only after typing: a reset makes the app index the vault again (slow on the P30)
+        reset_vault()
+        reset_at = typed
     launch()
     unreadable = 0
     for _ in range(30):  # until the app is in front and the vault is open ("Opening vault..." gone)
@@ -242,6 +283,14 @@ def animations(scale):
                     scale if isinstance(scale, list) else [scale] * 3):
         crawl.adb("shell", "settings", "put", "global", k, str(v))
     return old
+
+
+def leaves_app(label):
+    """A button that opened an Android screen (share sheet, file picker, permission dialog) once is
+    not pressed again on other screens: on the P30 such presses and the relaunches after them took
+    half of a 30 min run (2026-12-17 full round: 71 of 145 presses left the app)."""
+    if label and label not in cov.setdefault("leaves_app", []):
+        cov["leaves_app"].append(label)
 
 
 def back():
@@ -353,6 +402,7 @@ def alike(state, k):
 
 def todo(state):
     return [k for k in state["elements"] if k not in state["tried"] and not SKIP.search(state["elements"][k])
+            and state["elements"][k] not in cov.setdefault("leaves_app", [])
             and not alike(state, k)]
 
 
@@ -367,8 +417,11 @@ save()
 while time.time() < deadline:
     try:
         # the next state with untried elements, nearest to the start first
+        if targets and not flows_left():
+            print(f"explorer: every flow of {', '.join(FEATURES)} seen", flush=True)
+            break
         open_states = sorted((s for s in cov["states"].items() if s[1]["path"] is not None and todo(s[1])),
-                             key=lambda s: len(s[1]["path"]))
+                             key=lambda s: (-relevance(s[1]) if keywords else 0, len(s[1]["path"])))
         if not open_states:
             break
         sig, state = open_states[0]
@@ -416,12 +469,19 @@ while time.time() < deadline:
                 if front != crawl.PKG:
                     cov["left_app"].append({"state": state["name"], "element": state["elements"][full], "front": front})
                 state["tried"][full] = result
+                leaves_app(state["elements"][full])
                 save()
-                raise
+                if front == crawl.PKG or not back_in_app():
+                    raise
+                here, els = look()
+                if here != sig:
+                    break
+                continue
             if front_pkg != crawl.PKG:
                 result = result if result == "crash" else "left app"
                 cov["left_app"].append({"state": state["name"], "element": state["elements"][full],
                                         "front": front_pkg or crawl.front()})
+                leaves_app(state["elements"][full])
                 back_in_app()
                 state["tried"][full] = result
                 save()
@@ -484,6 +544,10 @@ lines = [f"# Explorer: {pct:.0f}% pressed\n",
          timing_line,
          f"## Crashes ({len(cov['crashes'])})\n", "| State | Element | Log |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['element']} | {c['log'][0][:120]} |" for c in cov["crashes"]]
+if targets:
+    left = flows_left()
+    lines += [f"\n## Features {', '.join(FEATURES)}: {len(targets) - len(left)} of {len(targets)} flows seen\n"]
+    lines += [f"- not seen: {fid} \"{targets[fid]}\"" for fid in left]
 lines += [f"\n## Left the app ({len(cov['left_app'])})\n", "| State | Element | Now in front |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['element']} | {c['front']} |" for c in cov["left_app"][:50]]
 lines += [f"\n## Pressed, nothing changed ({len(dead)})\n",
