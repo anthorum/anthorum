@@ -74,6 +74,10 @@ class SyncConflictDialog extends StatelessWidget {
                 } else if (next == SyncConflictResolution.keepRemote &&
                     remoteText != null) {
                   merged.text = remoteText!;
+                } else if (next == SyncConflictResolution.merge &&
+                    localText != null &&
+                    remoteText != null) {
+                  merged.text = keepBothLines(localText!, remoteText!);
                 }
               },
               child: Column(
@@ -110,6 +114,12 @@ class SyncConflictDialog extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (localText != null && remoteText != null)
+                    const RadioListTile<SyncConflictResolution>(
+                      value: SyncConflictResolution.merge,
+                      title: Text('Keep both'),
+                      subtitle: Text('Lines from each copy, to edit below'),
+                    ),
                 ],
               ),
             ),

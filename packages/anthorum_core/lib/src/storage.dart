@@ -199,6 +199,42 @@ List<VaultStorageEntry> _listSync(String dir, String root) => [
       ),
 ];
 
+const _sep = '\u0000';
+
+/// [entries] as one string: path, directory flag, size, modified
+/// (microseconds), each ended by NUL, which no file name contains.
+String _encodeListing(List<VaultStorageEntry> entries) {
+  final out = StringBuffer();
+  for (final entry in entries) {
+    out
+      ..write(entry.path)
+      ..write(_sep)
+      ..write(entry.isDirectory ? '1' : '0')
+      ..write(_sep)
+      ..write(entry.size ?? '')
+      ..write(_sep)
+      ..write(entry.modified?.microsecondsSinceEpoch ?? '')
+      ..write(_sep);
+  }
+  return out.toString();
+}
+
+List<VaultStorageEntry> _decodeListing(String encoded) {
+  final parts = encoded.split(_sep);
+  return [
+    for (var i = 0; i + 3 < parts.length; i += 4)
+      VaultStorageEntry(
+        path: parts[i],
+        isDirectory: parts[i + 1] == '1',
+        size: int.tryParse(parts[i + 2]),
+        modified: switch (int.tryParse(parts[i + 3])) {
+          null => null,
+          final micros => DateTime.fromMicrosecondsSinceEpoch(micros),
+        },
+      ),
+  ];
+}
+
 class LocalVaultStorage extends VaultStorage {
   LocalVaultStorage(Directory root) : _root = root.absolute;
 
@@ -236,7 +272,13 @@ class LocalVaultStorage extends VaultStorage {
       // phone; a sync walk off the calling isolate takes well under a second.
       final dir = directory.path;
       final root = _root.path;
-      return Isolate.run(() => _listSync(dir, root));
+      // Crosses the isolate boundary as one string, not ~40k entry objects:
+      // handing that object graph over (Isolate.exit) corrupted the heap of
+      // the vault worker on a 33k-file vault (2026-12-18, three Mac crashes
+      // in the GC marker and a null in a non-null listing).
+      return _decodeListing(
+        await Isolate.run(() => _encodeListing(_listSync(dir, root))),
+      );
     }
     final out = <VaultStorageEntry>[];
     await for (final entity in directory.list(

@@ -1,5 +1,5 @@
 {
- "name": "Resolve sync conflict \u00b7 Dark",
+ "name": "Resolve sync conflict · Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
  "source": "lib/widgets/sync_conflict_dialog.dart",
@@ -46,6 +46,13 @@
        "lead": "radio_button_unchecked",
        "title": "Keep Nextcloud version",
        "sub": "82 bytes"
+      },
+      {
+       "t": "tile",
+       "name": "Version choice",
+       "lead": "radio_button_unchecked",
+       "title": "Keep both",
+       "sub": "Lines from each copy, to edit below"
       }
      ]
     },

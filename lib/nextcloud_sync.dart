@@ -283,6 +283,17 @@ class WebDavStatusException extends HttpException {
 /// A cooperative stop after saving progress for the next run.
 class SyncCancelled implements Exception {}
 
+/// More failed files than this in one run means something every file hits
+/// (a dropped network, a broken server): stop instead of trying them all.
+const maxFailedPathsPerRun = 25;
+
+/// Errors no other file can get past.
+bool _stopsWholeRun(Object error) =>
+    error is SyncCancelled ||
+    error is SyncDeferred ||
+    (error is WebDavStatusException &&
+        const {401, 403, 507}.contains(error.statusCode));
+
 class NextcloudSync {
   NextcloudSync(
     this.config, {
@@ -1059,6 +1070,13 @@ class NextcloudSync {
       var nextPath = 0;
       Object? firstError;
       StackTrace? firstStack;
+      // A file that fails is skipped and retried next run; the rest of the
+      // run goes on (2026-12-18: one bad file stopped a first P2P sync of
+      // 33,612 files after 13,059, before notes/). A run stops only on an
+      // error every file would hit: sign-in, full server, or many failures.
+      final failedPaths = <String>[];
+      Object? fileError;
+      StackTrace? fileStack;
       Future<void> checkpointTail = Future.value();
       var lastCheckpoint = DateTime.now();
       var cancelled = false;
@@ -1159,8 +1177,15 @@ class NextcloudSync {
               lastCheckpoint = DateTime.now();
             }
           } catch (error, stack) {
-            firstError ??= error;
-            firstStack ??= stack;
+            if (_stopsWholeRun(error) ||
+                failedPaths.length + 1 >= maxFailedPathsPerRun) {
+              firstError ??= error;
+              firstStack ??= stack;
+            } else {
+              failedPaths.add(path);
+              fileError ??= error;
+              fileStack ??= stack;
+            }
           }
         }
       }
@@ -1175,6 +1200,14 @@ class NextcloudSync {
         ),
       );
       await checkpointTail;
+      if (firstError == null && failedPaths.isNotEmpty) {
+        // Keep what the run did, then report the first failure as before;
+        // the failed files are retried next run.
+        await _saveSyncState(vault, cursors, rootEtag: freshRootEtag);
+        progress('sync-failed-files ${failedPaths.length}', failedPaths.first);
+        firstError = fileError;
+        firstStack = fileStack;
+      }
       if (firstError != null) {
         Error.throwWithStackTrace(firstError!, firstStack!);
       }

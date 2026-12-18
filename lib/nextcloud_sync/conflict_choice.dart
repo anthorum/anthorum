@@ -125,3 +125,23 @@ String conflictRemoteName({
   }
   return peers[id] ?? 'the other device';
 }
+
+/// Both copies as one text for "Keep both": this device's lines, then the
+/// other copy's lines this one lacks, in their order (2026-12-18: two devices
+/// each added lines to the same daily page; the dialog had no way to keep
+/// both). A starting point the person edits before saving.
+String keepBothLines(String local, String remote) {
+  final localLines = local.split('\n');
+  final seen = localLines.map((line) => line.trimRight()).toSet();
+  final extra = [
+    for (final line in remote.split('\n'))
+      if (line.trim().isNotEmpty && seen.add(line.trimRight())) line,
+  ];
+  if (extra.isEmpty) return local;
+  // Drop the trailing blank or empty "-" bullet before appending.
+  while (localLines.isNotEmpty &&
+      (localLines.last.trim().isEmpty || localLines.last.trim() == '-')) {
+    localLines.removeLast();
+  }
+  return '${[...localLines, ...extra].join('\n')}\n';
+}

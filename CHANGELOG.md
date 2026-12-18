@@ -5,6 +5,13 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Fixed
+
+- Sync: one file that fails no longer stops the rest of the run; it is retried next time, and only sign-in, a full server or many failures stop a run (a first P2P sync of 33,612 files stopped after 13,059, before notes/).
+- Mac/desktop: the app could quit after a sync on a large vault (three crashes on 2026-12-18, a 33k-file vault). The vault listing now crosses to the background worker as one string instead of ~40k objects, which corrupted the worker's memory.
+- Resolve sync conflict: a Keep both choice fills Final version with this device's lines followed by the other copy's new ones, to edit and save (before, one side had to be picked first).
+- Sync: app-written state (`_system/clusters`, `_system/workers`, `_system/enrich`) merges like settings instead of showing "Both copies changed" (the phone showed 3 such conflicts after a vault move).
+
 ### Changed
 
 - Paired devices: a phone shows its own name (the one set in Settings > About phone, else its model) instead of "Android device". Devices paired before keep their old name until you rename them in Settings > Devices.

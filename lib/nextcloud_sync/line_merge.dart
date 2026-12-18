@@ -231,8 +231,8 @@ List<_Entry>? _entries(List<String> lines) {
   return entries;
 }
 
-/// Merges two copies of a vault settings file (`_system/settings/*.json`)
-/// key by key, so two devices that each changed a different setting, or two
+/// Merges two copies of a vault settings file (`_system/settings/*.json`) or
+/// of derived app state ([_mergeableJsonFolders]) key by key, so two devices that each changed a different setting, or two
 /// vaults paired for the first time, sync without a "both copies changed"
 /// stop.
 ///
@@ -241,21 +241,23 @@ List<_Entry>? _entries(List<String> lines) {
 /// either side added and drop the ones either side removed. A value both
 /// sides changed differently keeps this device's choice, except an
 /// extension switched on in either copy of `extensions.json`, which stays on.
-/// Returns null for other files and for copies that aren't JSON objects.
+/// Returns null for other files and for copies that aren't JSON objects or
+/// lists.
 Uint8List? mergeSettingsJson({
   required List<int> local,
   required List<int> remote,
   required String path,
   List<int>? base,
 }) {
-  if (!path.startsWith('_system/settings/') || !path.endsWith('.json')) {
+  if (!path.endsWith('.json') ||
+      !_mergeableJsonFolders.any(path.startsWith)) {
     return null;
   }
-  Map<String, dynamic>? read(List<int>? bytes) {
+  Object? read(List<int>? bytes) {
     if (bytes == null) return null;
     try {
       final json = jsonDecode(utf8.decode(bytes));
-      return json is Map<String, dynamic> ? json : null;
+      return json is Map<String, dynamic> || json is List ? json : null;
     } on FormatException {
       return null;
     }
@@ -264,6 +266,7 @@ Uint8List? mergeSettingsJson({
   final mine = read(local);
   final theirs = read(remote);
   if (mine == null || theirs == null) return null;
+  if ((mine is Map) != (theirs is Map)) return null;
   final extensions = path == '_system/settings/extensions.json';
   final merged = _mergeJson(
     read(base),
@@ -284,6 +287,17 @@ Uint8List? mergeSettingsJson({
     utf8.encode('${const JsonEncoder.withIndent('  ').convert(merged)}\n'),
   );
 }
+
+/// Folders of JSON the app or its workers write: settings, plus derived
+/// state that is rebuilt anyway (topic clusters, worker heartbeats,
+/// enrichment), which conflicted on the first sync of a moved vault
+/// (2026-12-18: snapshot.json, proposals.json, history, workers/Mac.json).
+const _mergeableJsonFolders = [
+  '_system/settings/',
+  '_system/clusters/',
+  '_system/workers/',
+  '_system/enrich/',
+];
 
 bool _sameJson(Object? a, Object? b) =>
     jsonEncode(_sorted(a)) == jsonEncode(_sorted(b));
