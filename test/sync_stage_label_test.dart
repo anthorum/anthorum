@@ -21,7 +21,8 @@ void main() {
       'lib/nextcloud_sync/path_sync.dart',
     ]) {
       for (final m in ids.allMatches(File(file).readAsStringSync())) {
-        if (m[1] == 'sync-file') continue; // carries a counter, tested above
+        // These carry a counter.
+        if (m[1] == 'sync-file' || m[1] == 'sync-failed-files') continue;
         expect(syncStageLabel(m[1]!), isNot(m[1]), reason: m[1]);
       }
     }

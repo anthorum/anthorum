@@ -1730,6 +1730,9 @@ String syncStageLabel(String stage) {
   final id = cut < 0 ? stage : stage.substring(0, cut);
   final detail = cut < 0 ? '' : stage.substring(cut);
   if (id.startsWith('sync-file ')) return 'Syncing ${id.substring(10)}$detail';
+  if (id.startsWith('sync-failed-files ')) {
+    return '${id.substring(18)} files to retry next sync$detail';
+  }
   final label = const {
     'load-local-state': 'Checking local notes',
     'scan-local-shortcut': 'Checking local notes',
