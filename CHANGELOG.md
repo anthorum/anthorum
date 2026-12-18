@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Sync: one file that fails no longer stops the rest of the run; it is retried next time, and only sign-in, a full server or many failures stop a run (a first P2P sync of 33,612 files stopped after 13,059, before notes/).
+- Resolve sync conflict: a Keep both choice fills Final version with this device's lines followed by the other copy's new ones, to edit and save (before, one side had to be picked first).
 - Sync: app-written state (`_system/clusters`, `_system/workers`, `_system/enrich`) merges like settings instead of showing "Both copies changed" (the phone showed 3 such conflicts after a vault move).
 
 ### Changed

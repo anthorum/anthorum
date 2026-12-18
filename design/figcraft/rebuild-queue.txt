@@ -34,6 +34,10 @@ share_editor_dark.json	stale
 share_editor_light.json	stale
 share_remove_dialog_dark.json	missing
 share_remove_dialog_light.json	missing
+sync_conflict_resolve_dark.json	stale
+sync_conflict_resolve_light.json	stale
+sync_conflict_resolve_peer_dark.json	stale
+sync_conflict_resolve_peer_light.json	stale
 sync_device_page_dark.json	missing
 sync_device_page_light.json	missing
 sync_device_remove_dialog_dark.json	missing
