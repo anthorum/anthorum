@@ -3931,3 +3931,11 @@ Owner 15:31 said yes to fixing the missing Undo / "are you sure?" steps before t
 - [x] RM.1 Wave 1, removals that exist: Undo for calendars (`settings_calendars_removed`), whiteboard cards and links (`w64_whiteboard_removed`), built-in extensions switched off (`extension_detail_off`); ask before removing a device (`sync_device_remove_dialog`, was no ask); framed the existing asks for the lock (`anthorum_password_remove`), AI server, page and vault delete (`server_delete_dialog`, `page_delete_dialog`, `vault_delete_dialog`); 9 known_gaps closed
 - [x] RM.2 Wave 2, removals that were missing: scans (`Delete page` in the row menu + Undo, `scan_collection_menu`, `scan_collection_removed`), tasks (`Remove task` in the task options menu + Undo, `task_options_menu`, `task_removed`), news stories (Skip is now Remove, Undo sends `reopen`, `news_peek_removed`) and channels (`Remove channel` sets `rejected`, Undo sets it back, `channel_peek_removed`; owner 15:50: mark as removed, never delete bot records), shares (`Remove share` + ask, `share_remove_dialog`)
 - [ ] RM.3 Still missing: entity, family tree person, library item, Nextcloud disconnect, short commands, document chapter, group member, graph note
+
+## Nextcloud folder picker + default vault name (NF) (2026-12-18)
+
+Owner 11:42: "we need to think folder picker for nextcloud or no? and default folder now must be connected to new app name? save as note-plan. dont do anything now". Plan: `docs/plans/2026-12-18-nextcloud-folder-default-vault.md`.
+
+- [ ] NF.1 Decide: remote folder picker (list server folders after sign-in) vs free text
+- [ ] NF.2 Decide: default remote folder `Anthorum` for new connections; existing `TyLogVault` stays unless the owner renames it on all devices
+- [ ] NF.3 Decide: desktop first start asks for a vault (like Android) instead of creating `Documents/Anthorum/Vault` silently
