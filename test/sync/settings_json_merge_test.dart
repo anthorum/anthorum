@@ -67,7 +67,7 @@ void main() {
     expect(
       mergeSettingsJson(
         local: utf8.encode('[1]'),
-        remote: utf8.encode('[2]'),
+        remote: utf8.encode('{"a": 1}'),
         path: '_system/settings/ai.json',
       ),
       isNull,
@@ -126,5 +126,32 @@ void main() {
       );
       expect(read(merged), {'model': 'qwen'});
     });
+  });
+
+  test('derived app state merges instead of conflicting', () {
+    List<int> json(Object value) => utf8.encode(jsonEncode(value));
+    final merged = mergeSettingsJson(
+      local: json({'clusters': {'a': ['n1']}, 'at': '11:32'}),
+      remote: json({'clusters': {'b': ['n2']}, 'at': '11:40'}),
+      path: '_system/clusters/snapshot.json',
+    );
+    expect(jsonDecode(utf8.decode(merged!)), {
+      'clusters': {'a': ['n1'], 'b': ['n2']},
+      'at': '11:32',
+    });
+    final history = mergeSettingsJson(
+      local: json([{'id': 1}]),
+      remote: json([{'id': 1}, {'id': 2}]),
+      path: '_system/clusters/history/2026-12-18.json',
+    );
+    expect(jsonDecode(utf8.decode(history!)), [{'id': 1}, {'id': 2}]);
+    expect(
+      mergeSettingsJson(
+        local: json({'a': 1}),
+        remote: json({'a': 2}),
+        path: '_system/reading/x.json',
+      ),
+      isNull,
+    );
   });
 }
