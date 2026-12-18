@@ -202,13 +202,19 @@ def reset_vault():
         crawl.adb("push", str(f), f"{PHONE_VAULT}/_system/settings/extensions.json")
 
 
+reset_at = -1  # value of `typed` at the last vault reset
+
+
 def relaunch():
     if DESK:
         desktop.stop()
     else:
         crawl.adb("shell", "am", "force-stop", crawl.PKG)
     time.sleep(1)
-    reset_vault()
+    global reset_at
+    if typed != reset_at:  # only after typing: a reset makes the app index the vault again (slow on the P30)
+        reset_vault()
+        reset_at = typed
     launch()
     unreadable = 0
     for _ in range(30):  # until the app is in front and the vault is open ("Opening vault..." gone)
@@ -242,6 +248,14 @@ def animations(scale):
                     scale if isinstance(scale, list) else [scale] * 3):
         crawl.adb("shell", "settings", "put", "global", k, str(v))
     return old
+
+
+def leaves_app(label):
+    """A button that opened an Android screen (share sheet, file picker, permission dialog) once is
+    not pressed again on other screens: on the P30 such presses and the relaunches after them took
+    half of a 30 min run (2026-12-17 full round: 71 of 145 presses left the app)."""
+    if label and label not in cov.setdefault("leaves_app", []):
+        cov["leaves_app"].append(label)
 
 
 def back():
@@ -353,6 +367,7 @@ def alike(state, k):
 
 def todo(state):
     return [k for k in state["elements"] if k not in state["tried"] and not SKIP.search(state["elements"][k])
+            and state["elements"][k] not in cov.setdefault("leaves_app", [])
             and not alike(state, k)]
 
 
@@ -416,12 +431,19 @@ while time.time() < deadline:
                 if front != crawl.PKG:
                     cov["left_app"].append({"state": state["name"], "element": state["elements"][full], "front": front})
                 state["tried"][full] = result
+                leaves_app(state["elements"][full])
                 save()
-                raise
+                if front == crawl.PKG or not back_in_app():
+                    raise
+                here, els = look()
+                if here != sig:
+                    break
+                continue
             if front_pkg != crawl.PKG:
                 result = result if result == "crash" else "left app"
                 cov["left_app"].append({"state": state["name"], "element": state["elements"][full],
                                         "front": front_pkg or crawl.front()})
+                leaves_app(state["elements"][full])
                 back_in_app()
                 state["tried"][full] = result
                 save()
