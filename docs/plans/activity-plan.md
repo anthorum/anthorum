@@ -3931,3 +3931,13 @@ Owner 15:31 said yes to fixing the missing Undo / "are you sure?" steps before t
 - [x] RM.1 Wave 1, removals that exist: Undo for calendars (`settings_calendars_removed`), whiteboard cards and links (`w64_whiteboard_removed`), built-in extensions switched off (`extension_detail_off`); ask before removing a device (`sync_device_remove_dialog`, was no ask); framed the existing asks for the lock (`anthorum_password_remove`), AI server, page and vault delete (`server_delete_dialog`, `page_delete_dialog`, `vault_delete_dialog`); 9 known_gaps closed
 - [x] RM.2 Wave 2, removals that were missing: scans (`Delete page` in the row menu + Undo, `scan_collection_menu`, `scan_collection_removed`), tasks (`Remove task` in the task options menu + Undo, `task_options_menu`, `task_removed`), news stories (Skip is now Remove, Undo sends `reopen`, `news_peek_removed`) and channels (`Remove channel` sets `rejected`, Undo sets it back, `channel_peek_removed`; owner 15:50: mark as removed, never delete bot records), shares (`Remove share` + ask, `share_remove_dialog`)
 - [ ] RM.3 Still missing: entity, family tree person, library item, Nextcloud disconnect, short commands, document chapter, group member, graph note
+
+## Devices, sync and IoT concept (DV) (2026-12-19)
+
+Owner 21:24: think about device sync and the dashboard for the future (ESP32, cameras, old phones as mesh points, phone sensors), not built now. 21:37: design it in FigCraft with the design system. Concept: `docs/plans/2026-12-19-device-sync-iot-concept.md`.
+
+- [x] DV.1 Concept doc: roles peer/hub/leaf, lanes notes/streams/media, corrections, dashboard columns and labels, sync rules
+- [x] DV.2 Concept frames on the Alternatives page (`devsync_*`, 7 screens, light and dark)
+- [ ] DV.3 Mac FigCraft rebuild (`build.py all --save`) so the frames are in the canonical file
+- [ ] DV.4 Owner answers the open questions (readings as plain files, leaf protocol, first hub, core vs extension)
+- [ ] DV.5 Sync redesign week: add device `kind` and receipts first

@@ -1,0 +1,478 @@
+{
+ "name": "Concept · Devices · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 44,
+ "links": [
+  {
+   "from": "Device · Lab sensor",
+   "to": "Concept · Sensor detail · Light"
+  }
+ ],
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "sub": "Viewing from Nothing Phone",
+   "leading": "arrow_back",
+   "actions": [
+    "add"
+   ]
+  },
+  {
+   "t": "tabs",
+   "items": [
+    "Devices",
+    "Collections",
+    "Activity"
+   ],
+   "sel": 0
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Needs you",
+     "bg": "errorContainer",
+     "border": "none",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s12"
+     ],
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "sync_problem",
+         "size": "small",
+         "color": "onErrorContainer"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "2 versions of Bench notes",
+           "style": "titleSmall",
+           "color": "onErrorContainer"
+          },
+          {
+           "t": "text",
+           "v": "MacBook and Studio PC changed the same paragraph.",
+           "style": "bodySmall",
+           "color": "onErrorContainer",
+           "w": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Action",
+       "main": "end",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "kind": "text",
+         "v": "Compare"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Filter",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 6,
+       "sel": true
+      },
+      {
+       "t": "chip",
+       "v": "Needs me",
+       "count": 2
+      },
+      {
+       "t": "chip",
+       "v": "Sensors",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device · Studio PC",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "desktop_windows",
+         "color": "error"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "row",
+           "name": "Name",
+           "gap": "s8",
+           "cross": "center",
+           "c": [
+            {
+             "t": "text",
+             "v": "Studio PC",
+             "style": "titleMedium",
+             "w": "fill"
+            },
+            {
+             "t": "pill",
+             "v": "Peer",
+             "tone": "neutral"
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "Online · via relay",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "1 conflict · Journal / Bench notes",
+           "style": "bodyMedium",
+           "color": "error",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device · MacBook",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "laptop_mac",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "row",
+           "name": "Name",
+           "gap": "s8",
+           "cross": "center",
+           "c": [
+            {
+             "t": "text",
+             "v": "MacBook",
+             "style": "titleMedium",
+             "w": "fill"
+            },
+            {
+             "t": "pill",
+             "v": "Peer",
+             "tone": "neutral"
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "Online · same Wi-Fi",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Journal synced · 14:07 · rev 812",
+           "style": "bodyMedium",
+           "color": "onSurface",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device · Old P30",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "phone_android",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "row",
+           "name": "Name",
+           "gap": "s8",
+           "cross": "center",
+           "c": [
+            {
+             "t": "text",
+             "v": "Old P30",
+             "style": "titleMedium",
+             "w": "fill"
+            },
+            {
+             "t": "pill",
+             "v": "Hub",
+             "tone": "neutral"
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "Online · same Wi-Fi",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "3 of 5 photos sent",
+           "style": "bodyMedium",
+           "color": "onSurface",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Mic level 1 min old",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device · Archive Pi",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "developer_board",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "row",
+           "name": "Name",
+           "gap": "s8",
+           "cross": "center",
+           "c": [
+            {
+             "t": "text",
+             "v": "Archive Pi",
+             "style": "titleMedium",
+             "w": "fill"
+            },
+            {
+             "t": "pill",
+             "v": "Hub",
+             "tone": "neutral"
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "Offline · last seen 2 h ago",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "4 notes queued · send on reconnect",
+           "style": "bodyMedium",
+           "color": "onSurface",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Device · Lab sensor",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "sensors",
+         "color": "error"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "row",
+           "name": "Name",
+           "gap": "s8",
+           "cross": "center",
+           "c": [
+            {
+             "t": "text",
+             "v": "Lab sensor",
+             "style": "titleMedium",
+             "w": "fill"
+            },
+            {
+             "t": "pill",
+             "v": "Sensor",
+             "tone": "neutral"
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "Online · via Old P30",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Readings saved on Old P30",
+           "style": "bodyMedium",
+           "color": "onSurface",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Reading overdue · 18 min old, due every 5 min",
+           "style": "bodySmall",
+           "color": "error",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

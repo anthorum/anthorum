@@ -1,0 +1,108 @@
+{
+ "name": "Concept · Correct reading · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 50,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Lab sensor",
+   "sub": "ESP32 · shelf C5",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "text",
+     "v": "21.4 °C",
+     "style": "displaySmall"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "w": 360,
+    "h": 800,
+    "bg": "scrim",
+    "opacity": 0.32
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "w": 360,
+    "h": 800,
+    "main": "max",
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Correct reading",
+      "sub": "13:57 · 31.0 °C",
+      "gap": "s12",
+      "c": [
+       {
+        "t": "text",
+        "v": "The original stays. Your correction is added as a new line and reaches every device.",
+        "style": "bodyMedium",
+        "color": "onSurfaceVariant",
+        "w": "fill"
+       },
+       {
+        "t": "segmented",
+        "items": [
+         "New value",
+         "Mark as wrong"
+        ],
+        "sel": 0,
+        "w": "fill"
+       },
+       {
+        "t": "input",
+        "label": "Corrected value",
+        "v": "24.0",
+        "trail": "thermostat"
+       },
+       {
+        "t": "input",
+        "label": "Reason",
+        "v": "Sensor in direct sun"
+       },
+       {
+        "t": "row",
+        "name": "Actions",
+        "main": "end",
+        "gap": "s8",
+        "w": "fill",
+        "c": [
+         {
+          "t": "button",
+          "kind": "text",
+          "v": "Cancel"
+         },
+         {
+          "t": "button",
+          "kind": "filled",
+          "v": "Save correction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

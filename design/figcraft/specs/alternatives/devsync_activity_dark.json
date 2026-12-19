@@ -1,0 +1,97 @@
+{
+ "name": "Concept · Activity · Dark",
+ "page": "Alternatives",
+ "mode": "dark",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 55,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "sub": "Viewing from Nothing Phone",
+   "leading": "arrow_back",
+   "actions": [
+    "add"
+   ]
+  },
+  {
+   "t": "tabs",
+   "items": [
+    "Devices",
+    "Collections",
+    "Activity"
+   ],
+   "sel": 2
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Log",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "section",
+     "v": "Today"
+    },
+    {
+     "t": "tile",
+     "lead": "sync_problem",
+     "title": "2 versions of Bench notes",
+     "sub": "14:07 · MacBook and Studio PC · Compare edits",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "edit_note",
+     "title": "Reading corrected",
+     "sub": "14:05 · Lab sensor 13:57 · 31.0 to 24.0 °C · by you",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "done_all",
+     "title": "Journal synced with MacBook",
+     "sub": "14:07 · rev 812 confirmed",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "photo_library",
+     "title": "3 of 5 photos sent to Studio PC",
+     "sub": "13:58 · 2 waiting",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "schedule",
+     "title": "Lab sensor reading overdue",
+     "sub": "13:52 · due every 5 min",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "cloud_off",
+     "title": "Archive Pi went offline",
+     "sub": "12:04 · 4 notes queued for it",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "section",
+     "v": "Yesterday"
+    },
+    {
+     "t": "tile",
+     "lead": "link",
+     "title": "Old P30 linked as a hub",
+     "sub": "18:40 · shares Lab readings",
+     "trail": "chevron_right"
+    }
+   ]
+  }
+ ]
+}
