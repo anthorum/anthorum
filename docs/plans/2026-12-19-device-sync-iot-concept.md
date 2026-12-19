@@ -16,11 +16,17 @@ Signal and ThingsBoard patterns).
   ("Saved here", "Waiting for Studio PC", "Journal synced with Pi", "Reading overdue · 18 min").
 - Sync rules for the redesign: receipts per peer and collection, pending for every vault, pairing links devices and
   sharing picks collections, a `kind` and `expectedEvery` on the device record.
+- Device jobs (owner 23:50: build this before sensors): each device announces capabilities (local model, GPU, mic,
+  camera, always on, send only). A synced `_system/settings/jobs.json` lists each job with devices in order
+  (screenshots: Studio PC, then MacBook; audio: MacBook, then Studio PC). The running device holds a lease with a
+  heartbeat; after the job's limit (e.g. 10 min) the next device takes over, and the first takes it back when it
+  returns. Items are marked done by whoever processed them, so nothing runs twice. Send-only devices (ESP32) never get
+  jobs, only ping and status. Replaces today's single `tasks.screenshots.host`.
 - Transports: iroh 1.0 between peers and hubs; Zenoh-pico (MQTT first) between hubs and leaves.
 
 ## Concept frames
 
-FigCraft page Alternatives, slots 44-57, specs `design/figcraft/specs/alternatives/devsync_*` (light and dark):
-Devices (phone), Devices wide (desktop table), Sensor detail, Correct reading, Collections, Activity,
-Share after pairing. They have no code yet, so they are not in `screens.json`; when a screen is built, its frame
+FigCraft page Alternatives, slots 44-63, specs `design/figcraft/specs/alternatives/devsync_*` (light and dark):
+Devices (phone), Devices wide (desktop table), Jobs, Job order, Device roles, Sensor detail, Correct reading,
+Collections, Activity, Share after pairing. They have no code yet, so they are not in `screens.json`; when a screen is built, its frame
 moves to its page and joins `screens.json` and a screen test as usual.

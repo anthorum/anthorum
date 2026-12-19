@@ -18,10 +18,11 @@
    "t": "tabs",
    "items": [
     "Devices",
+    "Jobs",
     "Collections",
     "Activity"
    ],
-   "sel": 1
+   "sel": 2
   }
  ],
  "body": [

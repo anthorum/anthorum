@@ -3941,3 +3941,5 @@ Owner 21:24: think about device sync and the dashboard for the future (ESP32, ca
 - [ ] DV.3 Mac FigCraft rebuild (`build.py all --save`) so the frames are in the canonical file
 - [ ] DV.4 Owner answers the open questions (readings as plain files, leaf protocol, first hub, core vs extension)
 - [ ] DV.5 Sync redesign week: add device `kind` and receipts first
+- [x] DV.6 Owner 23:50: device jobs with fallback (screenshots on PC, Mac as backup; audio on Mac), capabilities, send-only devices get no jobs; concept frames `devsync_jobs`, `devsync_job_order`, `devsync_device_caps`
+- [ ] DV.7 Build device jobs: capabilities, `_system/settings/jobs.json`, leases with heartbeat and handover, replacing `tasks.screenshots.host`
