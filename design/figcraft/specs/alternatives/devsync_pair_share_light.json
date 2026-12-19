@@ -1,0 +1,125 @@
+{
+ "name": "Concept · Share after pairing · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 56,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "text",
+     "v": "Pairing done",
+     "style": "titleMedium"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "w": 360,
+    "h": 800,
+    "bg": "scrim",
+    "opacity": 0.32
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "w": 360,
+    "h": 800,
+    "main": "max",
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Share with Old P30",
+      "sub": "Linked as a hub. Nothing is shared yet.",
+      "gap": "s8",
+      "c": [
+       {
+        "t": "section",
+        "v": "Collections"
+       },
+       {
+        "t": "switchrow",
+        "lead": "folder_open",
+        "title": "Lab readings",
+        "sub": "Old P30 collects and sends",
+        "on": true
+       },
+       {
+        "t": "switchrow",
+        "lead": "folder_open",
+        "title": "Scans",
+        "sub": "Photos only",
+        "on": false
+       },
+       {
+        "t": "switchrow",
+        "lead": "folder_open",
+        "title": "Journal",
+        "sub": "Private notes",
+        "on": false
+       },
+       {
+        "t": "section",
+        "v": "Old data"
+       },
+       {
+        "t": "segmented",
+        "items": [
+         "From now",
+         "Everything"
+        ],
+        "sel": 0,
+        "w": "fill"
+       },
+       {
+        "t": "text",
+        "v": "Summary: Old P30 gets Lab readings from now on. It never receives your Journal.",
+        "style": "bodySmall",
+        "color": "onSurfaceVariant",
+        "w": "fill"
+       },
+       {
+        "t": "row",
+        "name": "Actions",
+        "main": "end",
+        "gap": "s8",
+        "w": "fill",
+        "c": [
+         {
+          "t": "button",
+          "kind": "text",
+          "v": "Later"
+         },
+         {
+          "t": "button",
+          "kind": "filled",
+          "v": "Share"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

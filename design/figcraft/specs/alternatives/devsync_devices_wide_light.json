@@ -1,0 +1,331 @@
+{
+ "name": "Concept · Devices wide · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "size": "desktop",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 46,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "sub": "Viewing from MacBook",
+   "leading": "arrow_back",
+   "actions": [
+    "add"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s24",
+   "gap": "s16",
+   "c": [
+    {
+     "t": "row",
+     "name": "Views",
+     "gap": "s16",
+     "cross": "center",
+     "w": "fill",
+     "c": [
+      {
+       "t": "segmented",
+       "items": [
+        "Devices",
+        "Collections",
+        "Activity",
+        "Network"
+       ],
+       "sel": 0,
+       "w": "hug"
+      },
+      {
+       "t": "spacer"
+      },
+      {
+       "t": "chip",
+       "v": "All",
+       "count": 6,
+       "sel": true
+      },
+      {
+       "t": "chip",
+       "v": "Needs me",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Needs you",
+     "bg": "errorContainer",
+     "border": "none",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s12"
+     ],
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "sync_problem",
+         "size": "small",
+         "color": "onErrorContainer"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "2 versions of Bench notes",
+           "style": "titleSmall",
+           "color": "onErrorContainer"
+          },
+          {
+           "t": "text",
+           "v": "MacBook and Studio PC changed the same paragraph at 14:02 and 14:07. Both are kept until you choose.",
+           "style": "bodySmall",
+           "color": "onErrorContainer",
+           "w": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Action",
+       "main": "end",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "kind": "text",
+         "v": "Compare edits"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "gridtable",
+     "name": "Devices table",
+     "lines": 2,
+     "cols": [
+      {
+       "title": "Device",
+       "w": 280,
+       "pin": true
+      },
+      {
+       "title": "Connection",
+       "w": 220
+      },
+      {
+       "title": "Data",
+       "w": 380
+      },
+      {
+       "title": "Freshness",
+       "w": "fill"
+      }
+     ],
+     "rows": [
+      [
+       {
+        "t": "row",
+        "gap": "s8",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "desktop_windows",
+          "color": "onSurfaceVariant"
+         },
+         {
+          "t": "text",
+          "v": "Studio PC",
+          "style": "titleSmall"
+         },
+         {
+          "t": "pill",
+          "v": "Peer",
+          "tone": "neutral"
+         }
+        ]
+       },
+       "Online · via relay",
+       {
+        "t": "text",
+        "v": "1 conflict · Journal / Bench notes",
+        "style": "bodyMedium",
+        "color": "error"
+       },
+       "-"
+      ],
+      [
+       {
+        "t": "row",
+        "gap": "s8",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "laptop_mac",
+          "color": "onSurfaceVariant"
+         },
+         {
+          "t": "text",
+          "v": "MacBook",
+          "style": "titleSmall"
+         },
+         {
+          "t": "pill",
+          "v": "Peer",
+          "tone": "neutral"
+         }
+        ]
+       },
+       "This device",
+       "Saved here · 2 notes waiting for Archive Pi",
+       "-"
+      ],
+      [
+       {
+        "t": "row",
+        "gap": "s8",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "phone_android",
+          "color": "onSurfaceVariant"
+         },
+         {
+          "t": "text",
+          "v": "Nothing Phone",
+          "style": "titleSmall"
+         },
+         {
+          "t": "pill",
+          "v": "Peer",
+          "tone": "neutral"
+         }
+        ]
+       },
+       "Online · same Wi-Fi",
+       "Journal synced · 14:07 · rev 812",
+       "GPS 2 min old"
+      ],
+      [
+       {
+        "t": "row",
+        "gap": "s8",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "phone_android",
+          "color": "onSurfaceVariant"
+         },
+         {
+          "t": "text",
+          "v": "Old P30",
+          "style": "titleSmall"
+         },
+         {
+          "t": "pill",
+          "v": "Hub",
+          "tone": "neutral"
+         }
+        ]
+       },
+       "Online · same Wi-Fi",
+       "3 of 5 photos sent",
+       "Mic level 1 min old"
+      ],
+      [
+       {
+        "t": "row",
+        "gap": "s8",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "developer_board",
+          "color": "onSurfaceVariant"
+         },
+         {
+          "t": "text",
+          "v": "Archive Pi",
+          "style": "titleSmall"
+         },
+         {
+          "t": "pill",
+          "v": "Hub",
+          "tone": "neutral"
+         }
+        ]
+       },
+       "Offline · 2 h",
+       "4 notes queued · send on reconnect",
+       "-"
+      ],
+      [
+       {
+        "t": "row",
+        "gap": "s8",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "sensors",
+          "color": "onSurfaceVariant"
+         },
+         {
+          "t": "text",
+          "v": "Lab sensor",
+          "style": "titleSmall"
+         },
+         {
+          "t": "pill",
+          "v": "Sensor",
+          "tone": "neutral"
+         }
+        ]
+       },
+       "Online · via Old P30",
+       "Readings saved on Old P30",
+       {
+        "t": "text",
+        "v": "Reading overdue · 18 min old",
+        "style": "bodyMedium",
+        "color": "error"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Connection says whether a device is reachable. Data says what it has confirmed. Freshness says when its newest reading was measured.",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "w": "fill"
+    }
+   ]
+  }
+ ]
+}
