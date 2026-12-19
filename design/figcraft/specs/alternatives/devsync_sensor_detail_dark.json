@@ -1,0 +1,218 @@
+{
+ "name": "Concept · Sensor detail · Dark",
+ "page": "Alternatives",
+ "mode": "dark",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 49,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Lab sensor",
+   "sub": "ESP32 · shelf C5",
+   "leading": "arrow_back",
+   "actions": [
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Detail",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Needs you",
+     "bg": "errorContainer",
+     "border": "none",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s12"
+     ],
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "schedule",
+         "size": "small",
+         "color": "onErrorContainer"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Reading overdue",
+           "style": "titleSmall",
+           "color": "onErrorContainer"
+          },
+          {
+           "t": "text",
+           "v": "Last sample 18 min ago. It should arrive every 5 min.",
+           "style": "bodySmall",
+           "color": "onErrorContainer",
+           "w": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Action",
+       "main": "end",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "kind": "text",
+         "v": "Show schedule"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Newest reading"
+    },
+    {
+     "t": "col",
+     "name": "Newest",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "21.4 °C",
+       "style": "displaySmall"
+      },
+      {
+       "t": "text",
+       "v": "Measured 14:02 · received by Old P30 14:02",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Connection"
+    },
+    {
+     "t": "row",
+     "name": "Route",
+     "h": "tap",
+     "gap": "s16",
+     "cross": "center",
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "Route",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": 120
+      },
+      {
+       "t": "text",
+       "v": "Wi-Fi to Old P30, then same Wi-Fi",
+       "style": "bodyMedium",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Heartbeat",
+     "h": "tap",
+     "gap": "s16",
+     "cross": "center",
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "Heartbeat",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": 120
+      },
+      {
+       "t": "text",
+       "v": "Online · 40 s ago",
+       "style": "bodyMedium",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Stored in",
+     "h": "tap",
+     "gap": "s16",
+     "cross": "center",
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "Stored in",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": 120
+      },
+      {
+       "t": "text",
+       "v": "streams/lab-sensor/temp/2026-12-19",
+       "style": "bodyMedium",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Today",
+     "action": "All readings"
+    },
+    {
+     "t": "tile",
+     "lead": "thermostat",
+     "title": "21.4 °C",
+     "sub": "14:02"
+    },
+    {
+     "t": "tile",
+     "lead": "flag_outlined",
+     "title": "31.0 °C · flagged",
+     "sub": "13:57 · sensor in direct sun",
+     "trail": {
+      "t": "button",
+      "kind": "text",
+      "v": "Correct"
+     }
+    },
+    {
+     "t": "tile",
+     "lead": "thermostat",
+     "title": "21.1 °C",
+     "sub": "13:52"
+    }
+   ]
+  }
+ ]
+}

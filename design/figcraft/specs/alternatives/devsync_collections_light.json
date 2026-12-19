@@ -1,0 +1,364 @@
+{
+ "name": "Concept · Collections · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 52,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "sub": "Viewing from Nothing Phone",
+   "leading": "arrow_back",
+   "actions": [
+    "add"
+   ]
+  },
+  {
+   "t": "tabs",
+   "items": [
+    "Devices",
+    "Collections",
+    "Activity"
+   ],
+   "sel": 1
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Collection · Journal",
+     "pad": "s12",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Head",
+       "gap": "s12",
+       "cross": "center",
+       "c": [
+        {
+         "t": "icon",
+         "v": "folder_open",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Journal",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "On 4 devices · 1 needs you",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Copy · This phone",
+       "h": "tap",
+       "gap": "s12",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "This phone",
+         "style": "bodyMedium",
+         "w": 120
+        },
+        {
+         "t": "text",
+         "v": "Saved here · rev 812",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Copy · MacBook",
+       "h": "tap",
+       "gap": "s12",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "MacBook",
+         "style": "bodyMedium",
+         "w": 120
+        },
+        {
+         "t": "text",
+         "v": "Synced · 14:07",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Copy · Studio PC",
+       "h": "tap",
+       "gap": "s12",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Studio PC",
+         "style": "bodyMedium",
+         "w": 120
+        },
+        {
+         "t": "text",
+         "v": "2 versions of Bench notes",
+         "style": "bodyMedium",
+         "color": "error",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Copy · Archive Pi",
+       "h": "tap",
+       "gap": "s12",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Archive Pi",
+         "style": "bodyMedium",
+         "w": 120
+        },
+        {
+         "t": "text",
+         "v": "4 notes queued",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Collection · Lab readings",
+     "pad": "s12",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Head",
+       "gap": "s12",
+       "cross": "center",
+       "c": [
+        {
+         "t": "icon",
+         "v": "folder_open",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Lab readings",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "On 3 devices",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Copy · Old P30",
+       "h": "tap",
+       "gap": "s12",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Old P30",
+         "style": "bodyMedium",
+         "w": 120
+        },
+        {
+         "t": "text",
+         "v": "Collecting · 1 min old",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Copy · MacBook",
+       "h": "tap",
+       "gap": "s12",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "MacBook",
+         "style": "bodyMedium",
+         "w": 120
+        },
+        {
+         "t": "text",
+         "v": "Synced · 14:05",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Copy · Studio PC",
+       "h": "tap",
+       "gap": "s12",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Studio PC",
+         "style": "bodyMedium",
+         "w": 120
+        },
+        {
+         "t": "text",
+         "v": "Waiting for receipt",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Collection · Scans",
+     "pad": "s12",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Head",
+       "gap": "s12",
+       "cross": "center",
+       "c": [
+        {
+         "t": "icon",
+         "v": "folder_open",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Scans",
+           "style": "titleMedium"
+          },
+          {
+           "t": "text",
+           "v": "On 2 devices",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Copy · This phone",
+       "h": "tap",
+       "gap": "s12",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "This phone",
+         "style": "bodyMedium",
+         "w": 120
+        },
+        {
+         "t": "text",
+         "v": "3 of 5 photos sent",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Copy · Studio PC",
+       "h": "tap",
+       "gap": "s12",
+       "cross": "center",
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Studio PC",
+         "style": "bodyMedium",
+         "w": 120
+        },
+        {
+         "t": "text",
+         "v": "Receiving",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
