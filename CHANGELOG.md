@@ -3,11 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.45.0+226
 
 ### Added
 
 - Boards: a Gantt view next to Kanban and Whiteboard. Each task is a bar from its start (`scheduled`) to its due date, grouped by column, with a today line, a Late filter and Week / Month / Quarter zoom. Drag a bar to move it, drag an end to stretch it (long-press on phones); tasks that wait for it are pushed along, and Undo puts every date back. A task with only a due date is a diamond; tasks without dates wait in a tray at the bottom and get dates when dragged onto a day.
+- Sync: a vault remembers which Nextcloud server it syncs with (`_system/settings/nextcloud.json`: server, user, folder, which device; never the password). A phone that got the vault from a paired computer shows "Nextcloud on <server>" and the device its edits reach it through, instead of "Nextcloud not configured"; tapping it opens sign-in with the server filled in, so the phone also syncs when the computer is off.
 
 ### Changed
 
@@ -18,10 +19,6 @@ their history is in the commit log and the GitHub release notes.
 - Mac: Nextcloud stopped syncing after every restart, and paired devices saw the Mac as a new, unknown device. The ad-hoc signed Mac app may not write to the macOS keychain, so the Nextcloud password and the device key were never kept. Saved passwords the keychain refuses now go to an owner-only file on this computer (`secrets.json` in the machine folder, never in the Anthorum folder). After updating, sign in to Nextcloud once more and pair the Mac with your devices again.
 - Send to GitHub: the check for an issue already sent from another device or vault works again (GitHub now rejects issue searches without `is:issue`, so a re-send made a duplicate).
 - Repo map: an empty repository says it has no commits yet instead of "GitHub HTTP 409".
-
-### Added
-
-- Sync: a vault remembers which Nextcloud server it syncs with (`_system/settings/nextcloud.json`: server, user, folder, which device; never the password). A phone that got the vault from a paired computer shows "Nextcloud on <server>" and the device its edits reach it through, instead of "Nextcloud not configured"; tapping it opens sign-in with the server filled in, so the phone also syncs when the computer is off.
 
 ## 0.44.1+225
 
