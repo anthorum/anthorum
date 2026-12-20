@@ -6287,6 +6287,92 @@ void main() {
     expect(metrics.individualGets, 0);
   });
 
+  test('a safe merge with the same server keeps its cursors', () async {
+    // Sign in again to the same server and folder (the Mac lost its password
+    // at every restart): the copy is already in step, so the merge must not
+    // fetch the vault again.
+    final dir = await Directory.systemTemp.createTemp('anthorum_reconnect_');
+    final vault = Vault(dir);
+    await vault.ensureCreated();
+    final remote = <String, _MutableRemoteFile>{
+      '_system/tylog.typ': _remoteBytes(
+        await vault.storage.readBytes('_system/tylog.typ'),
+      ),
+      for (var index = 0; index < 40; index++)
+        'articles/$index.typ': _remoteText('article $index\n' * 50),
+    };
+    final metrics = _WebDavMetrics();
+    final getCounts = <String, int>{};
+    final server = await _mutableWebDavServer(
+      remote,
+      serveArchive: true,
+      metrics: metrics,
+      getCounts: getCounts,
+    );
+    addTearDown(() async {
+      await server.close(force: true);
+      await dir.delete(recursive: true);
+    });
+    await NextcloudSync(_config(server)).sync(vault);
+    final archives = metrics.archiveGets;
+    final gets = metrics.individualGets;
+    final before = {...getCounts};
+
+    final result = await NextcloudSync(
+      _config(server),
+    ).sync(vault, initialMode: InitialSyncMode.safeMerge);
+
+    expect(result.conflicts, 0);
+    expect(result.downloaded, 0);
+    expect(metrics.archiveGets, archives, reason: 'no whole-vault archive');
+    expect(
+      metrics.individualGets,
+      gets,
+      reason: 'no per-file download: $before -> $getCounts',
+    );
+  });
+
+  test('a first safe merge of an equal copy compares by checksum', () async {
+    // A device with its own copy and no cursors (a phone that got the vault
+    // from a paired computer): every file has a server checksum and the same
+    // size, so nothing is downloaded, not even as one archive.
+    final dir = await Directory.systemTemp.createTemp('anthorum_equal_copy_');
+    final vault = Vault(dir);
+    await vault.ensureCreated();
+    for (var index = 0; index < 40; index++) {
+      await vault.storage.writeText(
+        'articles/$index.typ',
+        'article $index\n' * 50,
+      );
+    }
+    final remote = <String, _MutableRemoteFile>{
+      '_system/tylog.typ': _remoteBytes(
+        await vault.storage.readBytes('_system/tylog.typ'),
+      ),
+      for (var index = 0; index < 40; index++)
+        'articles/$index.typ': _remoteText('article $index\n' * 50),
+    };
+    final metrics = _WebDavMetrics();
+    final server = await _mutableWebDavServer(
+      remote,
+      includeChecksums: true,
+      serveArchive: true,
+      metrics: metrics,
+    );
+    addTearDown(() async {
+      await server.close(force: true);
+      await dir.delete(recursive: true);
+    });
+
+    final result = await NextcloudSync(
+      _config(server),
+    ).sync(vault, initialMode: InitialSyncMode.safeMerge);
+
+    expect(result.conflicts, 0);
+    expect(metrics.archiveGets, 0);
+    expect(metrics.individualGets, 0);
+  });
+
   test(
     'lowercase server checksum is self-repaired for an in-sync file',
     () async {
