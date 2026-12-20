@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'constants.dart';
+import 'ds/app_empty_state.dart';
 import 'ds/library_toolbar.dart';
 
 /// One task's new dates, written by [GanttView.onSetDates].
@@ -475,20 +476,13 @@ class _GanttViewState extends State<GanttView> {
             const Divider(height: 1),
             Expanded(
               child: rows.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(kSpace24),
-                        child: Text(
-                          _lateOnly
-                              ? 'No late tasks.'
-                              : 'No tasks with dates yet. Give a task a start '
-                                    'or due date, or drag one from below.',
-                          textAlign: TextAlign.center,
-                          style: text.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
+                  ? AppEmptyState(
+                      icon: Icons.view_timeline_outlined,
+                      title: _lateOnly ? 'No late tasks' : 'No dates yet',
+                      hint: _lateOnly
+                          ? 'Every task with a due date is on time.'
+                          : 'Give a task a start or due date, or drag one '
+                                'from the tray below onto a day.',
                     )
                   : SingleChildScrollView(
                       child: Row(
@@ -731,7 +725,8 @@ class _GanttViewState extends State<GanttView> {
               left: left + dayW / 2 + kMinTapTarget / 2 - kSpace12,
               top: 0,
               bottom: 0,
-              child: Center(
+              child: Align(
+                alignment: Alignment.centerLeft,
                 child: Text(
                   t.text,
                   style: text.labelMedium?.copyWith(
