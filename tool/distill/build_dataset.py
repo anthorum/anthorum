@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import enrich_store  # noqa: E402
 import enrich_worker as enrich  # noqa: E402
 from common import DATA, SYSTEM, target  # noqa: E402
 
@@ -46,8 +47,7 @@ def main():
     ap.add_argument("--vault", default=str(Path.home() / "Nextcloud/TyLogVault"))
     vault = Path(ap.parse_args().vault)
     rows, skipped = [], {"thesis": 0, "missing": 0, "stale": 0, "empty": 0, "long": 0}
-    for path in sorted((vault / "_system/enrich/mentions").rglob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
+    for _, data in enrich_store.items(vault):
         note = data["note"]
         if note.startswith("projects/thesis"):
             skipped["thesis"] += 1

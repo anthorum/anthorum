@@ -7,10 +7,12 @@ import datetime as dt
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import sys
+
+import enrich_store
 import unicodedata
 
 from vault_dedupe import atomic_write, backup_file, require_app_closed
@@ -248,6 +250,14 @@ def update_references(vault, renames, backup_dir, doc):
                 target.parent.mkdir(parents=True, exist_ok=True); os.rename(side, target)
                 doc["ref_moves"].append({"old": side.relative_to(vault).as_posix(), "new": target.relative_to(vault).as_posix()})
                 break
+            # A record in a folder bundle (enrich_store) moves with the note too.
+            record = enrich_store._read(enrich_store.bundle_path(vault, variant)).get(PurePosixPath(variant).name)
+            if isinstance(record, dict) and not enrich_store.read(vault, new):
+                updated, _ = _rewrite_json(json.dumps(record, ensure_ascii=False), mapping)
+                enrich_store.remove(vault, variant)
+                enrich_store.write(vault, new, json.loads(updated))
+                doc["ref_moves"].append({"old": f"{enrich_store.BUNDLES}:{variant}", "new": f"{enrich_store.BUNDLES}:{new}"})
+                break
         target = vault / ".anthorum/local-history" / hashlib.sha256(new.encode("utf-8")).hexdigest()
         for variant in _variants(old):
             source = vault / ".anthorum/local-history" / hashlib.sha256(variant.encode("utf-8")).hexdigest()
@@ -429,7 +439,9 @@ def main(argv=None):
             ref_counts["json-state"][key] = ref_counts["json-state"].get(key, 0) + n
     for r in renames:
         for old in _variants(r["old"]):
-            if (vpath / "_system/enrich/mentions" / (old[:-4] + ".json")).exists(): ref_counts["sidecars"] += 1; break
+            if (vpath / "_system/enrich/mentions" / (old[:-4] + ".json")).exists() or \
+                    PurePosixPath(old).name in enrich_store._read(enrich_store.bundle_path(vpath, old)):
+                ref_counts["sidecars"] += 1; break
             if (vpath / ".anthorum/local-history" / hashlib.sha256(old.encode()).hexdigest()).exists(): ref_counts["local-history"] += 1; break
     for p in vpath.rglob("*.typ"):
         if any(x in ("_system", "_index", ".anthorum", ".tylog") for x in p.relative_to(vpath).parts): continue

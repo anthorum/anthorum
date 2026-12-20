@@ -247,7 +247,7 @@ sidecars. It is not a general-purpose place for producer-owned records.
 | `_system/tag-synonyms.json` | Shared tag normalization data. |
 | `_system/revisions/<envelope-id>.json` | Immutable entity revision envelope files. |
 | `_system/decisions/<device>.jsonl` | Append-only user decision ledger, partitioned by device. |
-| `_system/enrich/mentions/<note-path-without-.typ>.json` | Derived mention and keyword suggestions for a note. |
+| `_system/enrich/by-folder/<note folder>/mentions.json` | Derived mention and keyword suggestions, one file per note folder (note file name -> record). The old `_system/enrich/mentions/<note-path-without-.typ>.json` files are still read and are moved into these bundles. |
 | `_system/enrich/feedback/*.jsonl`, `_system/enrich/shown/*.jsonl` | Enrichment feedback and shown-item records. |
 | `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. |
 | `_system/health/YYYY-MM-DD.json` | Dated vault-health report. |
@@ -366,9 +366,17 @@ and `tylog dedupe --apply` write them; link repair reads them.
 
 ## Enrichment sidecars
 
-The external enrichment worker writes
-`_system/enrich/mentions/<note path without .typ>.json`; it never edits note
-source. The sidecar includes the source note path and `content_sha`, plus
+The external enrichment worker writes one record per note into its folder's
+bundle, `_system/enrich/by-folder/<note folder>/mentions.json` (a JSON object
+from note file name, such as `2026-12-20.typ`, to the record; notes at the
+vault root use `_system/enrich/by-folder/mentions.json`). A journal month is
+one file instead of 30, so a first sync moves hundreds of files, not tens of
+thousands. Sync merges a bundle key by key, so two devices that wrote
+different notes don't conflict. Up to 0.45 each record was its own file,
+`_system/enrich/mentions/<note path without .typ>.json`; readers still take
+those when a bundle has no record for the note, and desktops and the worker
+move them into bundles (`tool/enrich_store.py <vault>` does it by hand). The
+worker never edits note source. The record includes the source note path and `content_sha`, plus
 `mentions`, `keywords`, and optionally `markers`. A mention has a surface,
 type, source line number, optional hints, and an optional entity-id guess. The
 guess is untrusted: the app resolves and verifies it before creating a link.

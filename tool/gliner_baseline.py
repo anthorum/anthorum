@@ -21,11 +21,12 @@ MODEL = "urchade/gliner_multi-v2.1"
 def prepare(vault, gold, out):
     sys.path.insert(0, str(Path(__file__).parent))
     import enrich_worker as enrich
+    import enrich_store
     vault = Path(vault)
     notes = dict.fromkeys(json.loads(line)["note"] for line in open(gold, encoding="utf-8") if line.strip())
     with open(out, "w", encoding="utf-8") as handle:
         for note in notes:
-            mentions = json.loads(enrich.mentions_path(vault, vault / note).read_text(encoding="utf-8"))
+            mentions = enrich_store.read(vault, note)
             lines = enrich.body_lines((vault / note).read_text(encoding="utf-8"))
             handle.write(json.dumps({"note": note, "lines": lines, "llm": mentions["mentions"]},
                                     ensure_ascii=False) + "\n")

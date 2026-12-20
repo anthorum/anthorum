@@ -624,8 +624,7 @@ void main() {
     expect(home.workspace.source, _day);
     expect(await storage.readText(_dayPath), _day);
     expect(home.workspace.source, isNot(contains('// tylog:auto-entities')));
-    final data =
-        jsonDecode(await storage.readText(enrichMentionsPath(_dayPath))) as Map;
+    final data = (await readEnrichRecord(storage, _dayPath))!;
     expect(
       data['content_sha'],
       enrichContentSha(home.workspace.source as String),
@@ -825,8 +824,7 @@ void main() {
       contains('aliases: ("Катя",)'),
     );
     // The worker must not re-extract the note the user just linked.
-    final mentions =
-        jsonDecode(await storage.readText(enrichMentionsPath(_dayPath))) as Map;
+    final mentions = (await readEnrichRecord(storage, _dayPath))!;
     expect(
       mentions['content_sha'],
       enrichContentSha(home.workspace.source as String),
@@ -972,8 +970,7 @@ void main() {
     final ledger = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
     expect(jsonDecode(ledger.trim()), containsPair('entity', 'marker:fx'));
     expect(find.byKey(const ValueKey('enrich-marker-fx-7')), findsNothing);
-    final mentions =
-        jsonDecode(await storage.readText(enrichMentionsPath(_dayPath))) as Map;
+    final mentions = (await readEnrichRecord(storage, _dayPath))!;
     expect(
       mentions['content_sha'],
       enrichContentSha(home.workspace.source as String),
@@ -1005,8 +1002,7 @@ void main() {
     expect(home.workspace.source, contains('"design"'));
     // A tag is an answer, not new text: the mentions file is re-stamped so
     // the day's other suggestions are not treated as stale.
-    final mentions =
-        jsonDecode(await storage.readText(enrichMentionsPath(_dayPath))) as Map;
+    final mentions = (await readEnrichRecord(storage, _dayPath))!;
     expect(
       mentions['content_sha'],
       enrichContentSha(await storage.readText(_dayPath)),
@@ -1112,9 +1108,7 @@ void main() {
       const older = 'daily/2026/10/2026-10-21.typ';
       await tester.runAsync(() async {
         await storage.writeText(older, _day);
-        final data =
-            jsonDecode(await storage.readText(enrichMentionsPath(_dayPath)))
-                as Map;
+        final data = (await readEnrichRecord(storage, _dayPath))!;
         data['note'] = older;
         data['content_sha'] = enrichContentSha(_day);
         await storage.writeText(enrichMentionsPath(older), jsonEncode(data));

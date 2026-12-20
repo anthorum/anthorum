@@ -358,12 +358,9 @@ extension _EnrichFlow on _HomeScreenState {
   }
 
   Future<EnrichMentions?> _readMentions(Vault v, String path) async {
-    final file = enrichMentionsPath(path);
     try {
-      if (!await v.storage.exists(file)) return null;
-      return EnrichMentions.tryParse(
-        jsonDecode(await v.storage.readText(file)),
-      );
+      final record = await readEnrichRecord(v.storage, path);
+      return record == null ? null : EnrichMentions.tryParse(record);
     } catch (_) {
       return null;
     }
@@ -1027,13 +1024,9 @@ extension _EnrichFlow on _HomeScreenState {
       mutationIsCurrent: (tracked) =>
           path != note || workspace.source == tracked,
       readSidecar: () async =>
-          (jsonDecode(await v.storage.readText(enrichMentionsPath(path)))
-                  as Map)
-              .cast<String, Object?>(),
-      writeSidecar: (json) => v.storage.writeText(
-        enrichMentionsPath(path),
-        '${jsonEncode(json)}\n',
-      ),
+          await readEnrichRecord(v.storage, path) ??
+          (throw StateError('No enrichment record for $path')),
+      writeSidecar: (json) => writeEnrichRecord(v.storage, path, json),
     );
     if (accepted) await _refreshEnrichDay(path);
     return accepted;
