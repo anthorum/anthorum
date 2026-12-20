@@ -1,2 +1,16 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+alternatives/devsync_activity_dark.json	stale
+alternatives/devsync_activity_light.json	stale
+alternatives/devsync_collections_dark.json	stale
+alternatives/devsync_collections_light.json	stale
+alternatives/devsync_device_caps_dark.json	missing
+alternatives/devsync_device_caps_light.json	missing
+alternatives/devsync_devices_dark.json	stale
+alternatives/devsync_devices_light.json	stale
+alternatives/devsync_devices_wide_dark.json	stale
+alternatives/devsync_devices_wide_light.json	stale
+alternatives/devsync_job_order_dark.json	missing
+alternatives/devsync_job_order_light.json	missing
+alternatives/devsync_jobs_dark.json	missing
+alternatives/devsync_jobs_light.json	missing

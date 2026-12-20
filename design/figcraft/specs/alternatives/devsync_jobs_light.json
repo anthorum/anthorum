@@ -1,0 +1,338 @@
+{
+ "name": "Concept · Jobs · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 58,
+ "links": [
+  {
+   "from": "Job · Screenshots to notes",
+   "to": "Concept · Job order · Light"
+  }
+ ],
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "sub": "Viewing from Nothing Phone",
+   "leading": "arrow_back",
+   "actions": [
+    "add"
+   ]
+  },
+  {
+   "t": "tabs",
+   "items": [
+    "Devices",
+    "Jobs",
+    "Collections",
+    "Activity"
+   ],
+   "sel": 1
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Moved",
+     "bg": "surfaceContainerHighest",
+     "border": "none",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "swap_horiz",
+         "size": "small",
+         "color": "onSurface"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Screenshots moved to MacBook",
+           "style": "titleSmall"
+          },
+          {
+           "t": "text",
+           "v": "Studio PC unreachable since 14:10. It takes the job back when it returns.",
+           "style": "bodySmall",
+           "w": "fill"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Job · Screenshots to notes",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "image_search",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Screenshots to notes",
+           "style": "titleMedium",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Running on MacBook · backup",
+           "style": "bodyMedium",
+           "color": "tertiary",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Studio PC, then MacBook, then Archive Pi",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "12 waiting · last done 14:22",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Job · Audio to text",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "graphic_eq",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Audio to text",
+           "style": "titleMedium",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Running on MacBook",
+           "style": "bodyMedium",
+           "color": "onSurface",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "MacBook, then Studio PC",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Nothing waiting · last done 13:40",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Job · Enrich notes",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "auto_awesome",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Enrich notes",
+           "style": "titleMedium",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Paused · no device reachable",
+           "style": "bodyMedium",
+           "color": "onSurface",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Studio PC only",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "38 notes waiting",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Job · Collect sensor readings",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "sensors",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Collect sensor readings",
+           "style": "titleMedium",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Running on Old P30",
+           "style": "bodyMedium",
+           "color": "onSurface",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Old P30, then Archive Pi",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "1 sensor · last reading 1 min ago",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Sensors and other send-only devices never get jobs. They still answer ping and status.",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "w": "fill"
+    }
+   ]
+  }
+ ]
+}

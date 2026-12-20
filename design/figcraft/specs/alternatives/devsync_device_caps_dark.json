@@ -1,0 +1,112 @@
+{
+ "name": "Concept · Device roles · Dark",
+ "page": "Alternatives",
+ "mode": "dark",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 63,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "MacBook",
+   "sub": "Peer · online · same Wi-Fi",
+   "leading": "arrow_back",
+   "actions": [
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Detail",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "section",
+     "v": "Can do"
+    },
+    {
+     "t": "row",
+     "name": "Capabilities",
+     "gap": "s8",
+     "wrap": true,
+     "w": "fill",
+     "c": [
+      {
+       "t": "pill",
+       "v": "Ollama · vision",
+       "tone": "secondary"
+      },
+      {
+       "t": "pill",
+       "v": "Whisper",
+       "tone": "secondary"
+      },
+      {
+       "t": "pill",
+       "v": "Mic",
+       "tone": "secondary"
+      },
+      {
+       "t": "pill",
+       "v": "Camera",
+       "tone": "secondary"
+      },
+      {
+       "t": "pill",
+       "v": "Not always on",
+       "tone": "neutral"
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Detected by the app. Edit if something is missing.",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "w": "fill"
+    },
+    {
+     "t": "section",
+     "v": "Jobs"
+    },
+    {
+     "t": "tile",
+     "lead": "graphic_eq",
+     "title": "Audio to text",
+     "sub": "First choice · running",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "image_search",
+     "title": "Screenshots to notes",
+     "sub": "Backup · running while Studio PC is away",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "auto_awesome",
+     "title": "Enrich notes",
+     "sub": "Not assigned",
+     "trail": {
+      "t": "button",
+      "kind": "text",
+      "v": "Add"
+     }
+    },
+    {
+     "t": "section",
+     "v": "Sync"
+    },
+    {
+     "t": "tile",
+     "lead": "done_all",
+     "title": "Journal synced",
+     "sub": "14:07 · rev 812 confirmed"
+    }
+   ]
+  }
+ ]
+}

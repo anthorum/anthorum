@@ -1,0 +1,244 @@
+{
+ "name": "Concept · Job order · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "source": "docs: Devices, sync and IoT design (2026-12-19), concept only",
+ "slot": 60,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Devices",
+   "leading": "arrow_back"
+  },
+  {
+   "t": "tabs",
+   "items": [
+    "Devices",
+    "Jobs",
+    "Collections",
+    "Activity"
+   ],
+   "sel": 1
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "text",
+     "v": "Jobs",
+     "style": "titleMedium"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "w": 360,
+    "h": 800,
+    "bg": "scrim",
+    "opacity": 0.32
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "w": 360,
+    "h": 800,
+    "main": "max",
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Screenshots to notes",
+      "sub": "The first reachable device runs it. Drag to change the order.",
+      "gap": "s8",
+      "c": [
+       {
+        "t": "row",
+        "name": "Order · Studio PC",
+        "minH": 56,
+        "gap": "s12",
+        "cross": "center",
+        "w": "fill",
+        "c": [
+         {
+          "t": "text",
+          "v": "1",
+          "style": "titleMedium",
+          "color": "onSurfaceVariant",
+          "w": 24
+         },
+         {
+          "t": "col",
+          "gap": 0,
+          "w": "fill",
+          "c": [
+           {
+            "t": "text",
+            "v": "Studio PC",
+            "style": "bodyLarge"
+           },
+           {
+            "t": "text",
+            "v": "Qwen 4 vision · unreachable 40 min",
+            "style": "bodySmall",
+            "color": "error",
+            "w": "fill"
+           }
+          ]
+         },
+         {
+          "t": "iconbtn",
+          "v": "drag_handle",
+          "color": "onSurfaceVariant"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Order · MacBook",
+        "minH": 56,
+        "gap": "s12",
+        "cross": "center",
+        "w": "fill",
+        "c": [
+         {
+          "t": "text",
+          "v": "2",
+          "style": "titleMedium",
+          "color": "onSurfaceVariant",
+          "w": 24
+         },
+         {
+          "t": "col",
+          "gap": 0,
+          "w": "fill",
+          "c": [
+           {
+            "t": "text",
+            "v": "MacBook",
+            "style": "bodyLarge"
+           },
+           {
+            "t": "text",
+            "v": "Ollama vision · running now",
+            "style": "bodySmall",
+            "color": "tertiary",
+            "w": "fill"
+           }
+          ]
+         },
+         {
+          "t": "iconbtn",
+          "v": "drag_handle",
+          "color": "onSurfaceVariant"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Order · Archive Pi",
+        "minH": 56,
+        "gap": "s12",
+        "cross": "center",
+        "w": "fill",
+        "c": [
+         {
+          "t": "text",
+          "v": "3",
+          "style": "titleMedium",
+          "color": "onSurfaceVariant",
+          "w": 24
+         },
+         {
+          "t": "col",
+          "gap": 0,
+          "w": "fill",
+          "c": [
+           {
+            "t": "text",
+            "v": "Archive Pi",
+            "style": "bodyLarge"
+           },
+           {
+            "t": "text",
+            "v": "small vision model, slow · online",
+            "style": "bodySmall",
+            "color": "onSurfaceVariant",
+            "w": "fill"
+           }
+          ]
+         },
+         {
+          "t": "iconbtn",
+          "v": "drag_handle",
+          "color": "onSurfaceVariant"
+         }
+        ]
+       },
+       {
+        "t": "tile",
+        "name": "Add device",
+        "lead": "add",
+        "title": "Add device",
+        "sub": "Any number, tried in this order"
+       },
+       {
+        "t": "section",
+        "v": "Can't run this job"
+       },
+       {
+        "t": "tile",
+        "lead": "phone_android",
+        "title": "Nothing Phone",
+        "sub": "No local vision model",
+        "enabled": false
+       },
+       {
+        "t": "tile",
+        "lead": "sensors",
+        "title": "Lab sensor",
+        "sub": "Send only",
+        "enabled": false
+       },
+       {
+        "t": "input",
+        "label": "Hand over after",
+        "v": "10 min without a heartbeat",
+        "trail": "arrow_drop_down"
+       },
+       {
+        "t": "row",
+        "name": "Actions",
+        "main": "end",
+        "gap": "s8",
+        "w": "fill",
+        "c": [
+         {
+          "t": "button",
+          "kind": "text",
+          "v": "Cancel"
+         },
+         {
+          "t": "button",
+          "kind": "filled",
+          "v": "Save"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
