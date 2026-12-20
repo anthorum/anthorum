@@ -20,7 +20,7 @@ Mac index donor: `tool/launchd/org.anthorum.indexer.plist.template (render with 
 Download from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases). Each tagged release ships:
 
 - **Android:** `anthorum-android.apk`. Sideload it; if Play Protect warns, choose install anyway.
-- **macOS:** `Anthorum-macos.zip` (checksum in `Anthorum-macos.zip.sha256`). The app is ad-hoc signed: open it the first time with right-click → Open, or run `xattr -dr com.apple.quarantine /Applications/Anthorum.app`.
+- **macOS:** `Anthorum-macos.zip` (checksum in `Anthorum-macos.zip.sha256`). The app is ad-hoc signed: open it the first time with right-click → Open, or run `xattr -dr com.apple.quarantine /Applications/Anthorum.app`. `Anthorum-macos-symbols.zip` holds the debug symbols for reading crash reports ([docs/crash-symbols.md](docs/crash-symbols.md)).
 - **Linux:** `Anthorum-x86_64.AppImage` or `Anthorum-linux-x64.tar.gz` (x86-64; needs glibc 2.35 or newer: Ubuntu 22.04, Debian 12, MX Linux 23 and later). Make the AppImage executable and run it. Linux does not update itself: install the new release over the old one. Android checks GitHub about once a day and offers the update (one tap on Android's install prompt; off in Settings > About).
 - **Windows:** `Anthorum-windows.exe`.
 - **iOS:** `Anthorum-ios-unsigned.zip` is an unsigned build for development, not an installable release.

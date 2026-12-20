@@ -52,6 +52,7 @@ extension _P2pFlow on _HomeScreenState {
       onPeerWrote: (_) => _queueP2pRescan(),
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
       onOffer: _receiveVaultOffer,
+      onUnpaired: _peerUnpaired,
       isPaused: _devicePaused,
       recipients: () => registry.entries
           .firstWhere((item) => item.id == entry.id, orElse: () => entry)
@@ -200,6 +201,14 @@ extension _P2pFlow on _HomeScreenState {
   Future<void> _removeDevice(String nodeId) async {
     final registry = vaultRegistry;
     if (registry == null) return;
+    // Tell the device first, while the pairing still opens its port, so it
+    // drops this one too. Offline devices keep it until they are removed
+    // there (bounded, so Remove never hangs on them).
+    await Future.wait([
+      for (final service in _p2pServices)
+        if (service.peers().any((peer) => peer.nodeId == nodeId))
+          service.tellUnpaired(nodeId),
+    ]).timeout(const Duration(seconds: 8), onTimeout: () => const []);
     for (final entry in [...registry.entries]) {
       if (!entry.peers.any((peer) => peer.nodeId == nodeId)) continue;
       final service = entry.id == registry.activeId
@@ -262,6 +271,7 @@ extension _P2pFlow on _HomeScreenState {
         syncPeer: (config) => _syncClosedVault(entry, vault, config),
         onPeerAsked: (id) => unawaited(service.syncWith(id)),
         onOffer: _receiveVaultOffer,
+        onUnpaired: _peerUnpaired,
         isPaused: _devicePaused,
         recipients: () => registry.entries
             .firstWhere((item) => item.id == entry.id, orElse: () => entry)
@@ -375,6 +385,25 @@ extension _P2pFlow on _HomeScreenState {
     for (final service in _p2pClosed.values)
       if (service.running) service,
   ];
+
+  /// A paired device removed this one; the vault's service already forgot
+  /// it. Once no vault pairs it, its tags and pause go too, like Remove here.
+  void _peerUnpaired(String nodeId, String name) {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    if (registry.entries.any(
+      (entry) => entry.peers.any((peer) => peer.nodeId == nodeId),
+    )) {
+      return;
+    }
+    unawaited(() async {
+      if (registry.pausedDevices.contains(nodeId)) {
+        await registry.setDevicePaused(nodeId, false);
+      }
+      await registry.setDeviceTags(nodeId, const []);
+      if (mounted) showSnack(context, '$name removed this device.');
+    }());
+  }
 
   /// A paired device offered this one a vault: keep it until the user
   /// answers in Settings > Devices.
@@ -498,13 +527,26 @@ extension _P2pFlow on _HomeScreenState {
 
   /// Android, once per install: when any vault syncs (Nextcloud or another
   /// device) and battery saving may stop Anthorum, ask to let it run.
+  ///
+  /// Also asks for notifications first: without them Android hides the sync's
+  /// progress notification, so a 30,000-file first sync ran with no sign in
+  /// the shade (owner, 20 Dec 2026). Android shows its own prompt only while
+  /// the permission is undecided, so asking at every vault open is harmless.
   Future<void> _askKeepSyncingOnce() async {
     final registry = vaultRegistry;
-    if (registry == null || registry.keepSyncingAsked) return;
+    if (registry == null) return;
     final syncs = registry.entries.any(
       (entry) => entry.cloud != null || entry.peers.isNotEmpty,
     );
     if (!syncs) return;
+    if (Platform.isAndroid) {
+      try {
+        await taskScheduler.requestPermission();
+      } on Object {
+        // No notifications: sync still runs, just without the shade entry.
+      }
+    }
+    if (registry.keepSyncingAsked || !mounted) return;
     final status = await backgroundSyncStatus();
     if (status == null || status.ignoring || !mounted) return;
     // After the vault's first frame, not over the opening screen.

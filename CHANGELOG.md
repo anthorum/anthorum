@@ -3,6 +3,19 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Changed
+
+- Releases: each release has `Anthorum-macos-symbols.zip` (Dart symbols and dSYMs of the same build), so a Mac crash report can be read ([docs/crash-symbols.md](docs/crash-symbols.md)). The app itself is unchanged.
+- Devices: an offline device reads "Not reachable since 09:14" (its last sync with this device; day and month when older) instead of "Offline", and each device card starts with the first 6 characters of its ID, so a re-installed device with the same name can be told apart.
+- Devices: removing a device tells it, when it is reachable, and it drops this device too ("MacBook Air removed this device."), instead of listing it as offline forever. An offline device keeps it until it is removed there.
+
+### Fixed
+
+- Sync: signing in to Nextcloud again (same server and folder) no longer re-fetches the whole vault. The safe merge keeps what the last sync proved unchanged on both sides and compares only the rest. A first safe merge of a copy compares files by the server's checksum instead of downloading the vault as one archive; only files that differ are fetched.
+- Android: the app asks for notifications when a vault syncs (Nextcloud or paired devices). Without them Android hid the sync's progress, so a long first sync showed nothing in the notification shade.
+
 ## 0.45.0+226
 
 ### Added

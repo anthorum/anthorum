@@ -35,6 +35,7 @@ class VaultDavServer {
     this.onWritten,
     this.onNotify,
     this.onOffer,
+    this.onUnpair,
     this.readOnly,
     this.shareAccess,
     this.sharePackage,
@@ -81,6 +82,13 @@ class VaultDavServer {
 
   /// Path of [onOffer].
   static const offerPath = '/tylog-offer';
+
+  /// A paired device removed this one (`POST /tylog-unpair`): [from] is its
+  /// node id, the user its credentials proved. It can only unpair itself.
+  final void Function(String from)? onUnpair;
+
+  /// Path of [onUnpair].
+  static const unpairPath = '/tylog-unpair';
 
   /// Users that may only read (a live share's recipients, docs/sharing.md):
   /// PUT, DELETE, MKCOL, MOVE and PROPPATCH answer 403 and change nothing.
@@ -163,6 +171,18 @@ class VaultDavServer {
           return;
         }
         handler(_user(request) ?? '', offer.cast<String, Object?>());
+        response.statusCode = HttpStatus.noContent;
+        return;
+      }
+      if (request.method == 'POST' && request.uri.path == unpairPath) {
+        await request.drain<void>();
+        final handler = onUnpair;
+        final from = _user(request) ?? '';
+        if (handler == null || from.isEmpty) {
+          response.statusCode = HttpStatus.notFound;
+          return;
+        }
+        handler(from);
         response.statusCode = HttpStatus.noContent;
         return;
       }

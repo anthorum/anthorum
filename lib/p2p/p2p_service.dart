@@ -44,6 +44,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     this.saveRecipients,
     this.sharePackage,
     this.onOffer,
+    this.onUnpaired,
     this.isPaused,
     P2pNode? node,
   }) : node = node ?? P2pNode.instance;
@@ -85,6 +86,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   /// A paired device offered this one another vault (SO.2).
   final void Function(String from, VaultOffer offer)? onOffer;
+
+  /// A paired device removed this one; this vault has already forgotten it.
+  final void Function(String peerId, String name)? onUnpaired;
 
   List<PeerEntry> _recipients() => recipients?.call() ?? const [];
 
@@ -184,6 +188,15 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       onOffer: (from, json) {
         final offer = VaultOffer.fromJson(json);
         if (offer != null) onOffer?.call(from, offer);
+      },
+      onUnpair: (from) {
+        final peer = peers().where((p) => p.nodeId == from).firstOrNull;
+        if (peer == null) return;
+        // After the answer is out: forgetting the peer closes its port.
+        Timer(const Duration(seconds: 1), () async {
+          await removePeer(from);
+          onUnpaired?.call(from, peer.name);
+        });
       },
       onNotify: () {
         // The tunnel hides which peer asked; sync every peer we lead.
@@ -514,6 +527,41 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     } on IOException {
       return false;
     } on TimeoutException {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Tells [peerId] that this device removes it, so it drops this device
+  /// too instead of listing it as offline forever. Best effort: false when
+  /// the device is offline or does not know the call (older versions).
+  Future<bool> tellUnpaired(String peerId) async {
+    if (!running || !peers().any((peer) => peer.nodeId == peerId)) {
+      return false;
+    }
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    try {
+      final config = await peerConfig(
+        peerId,
+      ).timeout(const Duration(seconds: 10));
+      final request = await client.postUrl(
+        Uri.parse(config.serverUrl).replace(path: VaultDavServer.unpairPath),
+      );
+      request.headers.set(
+        HttpHeaders.authorizationHeader,
+        'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
+      );
+      final response = await request.close().timeout(
+        const Duration(seconds: 10),
+      );
+      await response.drain<void>();
+      return response.statusCode == HttpStatus.noContent;
+    } on IOException {
+      return false;
+    } on TimeoutException {
+      return false;
+    } on native.PeerError {
       return false;
     } finally {
       client.close(force: true);

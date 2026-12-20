@@ -600,9 +600,18 @@ class NextcloudSync {
       // the rewrite, so the cursors are bound to this server from the next
       // pass onward and the window is provably one pass wide.
       cursorsDirty = loadedState.legacy;
-      syncState = initialMode == null
-          ? loadedState.cursors
-          : <String, SyncCursor>{};
+      // A re-connect to the same server and folder (a sign-in again after a
+      // lost password) keeps its cursors: they prove exactly which files are
+      // unchanged on both sides, so a safe merge compares only the rest
+      // instead of hashing and downloading the whole vault again. A cursor
+      // only skips a path whose local hash and remote etag both still match.
+      final keepCursors =
+          initialMode == null ||
+          (initialMode == InitialSyncMode.safeMerge &&
+              !loadedState.recovered &&
+              !loadedState.remoteMismatch &&
+              !loadedState.legacy);
+      syncState = keepCursors ? loadedState.cursors : <String, SyncCursor>{};
       checkCancellation();
       final stateRecovered = initialMode == null && loadedState.recovered;
       final canSkipLocalScan =

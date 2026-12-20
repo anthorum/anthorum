@@ -11,11 +11,22 @@ extension _PathSync on NextcloudSync {
     if (initialMode == InitialSyncMode.downloadRemote) return remote.isNotEmpty;
     // Any run with many cursor-less remote files (interrupted bootstrap being
     // resumed, bulk upload from another device) benefits from one ZIP GET.
+    // A file both sides have, the same size, whose server checksum is known
+    // is compared by hash without a download: it does not count toward the
+    // archive (a first safe merge of a 31k-file copy fetched it all).
+    bool comparableByHash(MapEntry<String, _RemoteFile> entry) {
+      final mine = local[entry.key];
+      return mine != null &&
+          entry.value.sha256 != null &&
+          entry.value.length != null &&
+          mine.size == entry.value.length;
+    }
+
     final candidates = remote.entries.where(
       (entry) =>
           !local.containsKey(entry.key) ||
-          stateRecovered ||
-          !state.containsKey(entry.key),
+          ((stateRecovered || !state.containsKey(entry.key)) &&
+              !comparableByHash(entry)),
     );
     final list = candidates.toList();
     if (list.length < 32) return false;

@@ -188,7 +188,7 @@
           },
           {
            "t": "text",
-           "v": "#family · Journal (shared), Family tree",
+           "v": "ID mama · #family · Journal (shared), Family tree",
            "style": "bodySmall",
            "color": "onSurfaceVariant"
           }

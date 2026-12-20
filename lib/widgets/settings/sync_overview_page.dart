@@ -583,9 +583,47 @@ String deviceStatus(OverviewDevice device, String? route) {
   if (route != null && route != 'offline') {
     return 'Online${routeSuffix(route)}';
   }
-  final state = deviceState(device);
-  return route == 'offline' ? 'Offline · ${_lower(state)}' : state;
+  if (route == 'offline') {
+    // The last confirmed contact, not a guess: a phone asleep or a computer
+    // switched off reads as "since" its last sync with this device.
+    final seen = device.lastSeen;
+    final pending = device.pending;
+    return [
+      seen == null
+          ? 'Not reachable'
+          : 'Not reachable since ${deviceSinceLabel(seen)}',
+      if (pending > 0)
+        pending == 1 ? '1 change waiting' : '$pending changes waiting',
+    ].join(' · ');
+  }
+  return deviceState(device);
 }
+
+/// How [deviceStatus] writes a past time; frame tests pin it to one clock.
+@visibleForTesting
+String Function(DateTime at) deviceSinceLabel = sinceLabel;
+
+/// [at] in this device's time: the clock time today, else day and month.
+String sinceLabel(DateTime at, {DateTime? now}) {
+  final local = at.toLocal();
+  final today = (now ?? DateTime.now()).toLocal();
+  if (local.year == today.year &&
+      local.month == today.month &&
+      local.day == today.day) {
+    return '${local.hour.toString().padLeft(2, '0')}:'
+        '${local.minute.toString().padLeft(2, '0')}';
+  }
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  return '${local.day} ${months[local.month - 1]}';
+}
+
+/// The start of a device's key, to tell two devices with one name apart (a
+/// re-installed Mac keeps its name but gets a new key).
+String shortDeviceId(String nodeId) =>
+    nodeId.length <= 6 ? nodeId : nodeId.substring(0, 6);
 
 SyncTone deviceTone(OverviewDevice device, String? route) {
   if (device.paused) return SyncTone.quiet;
@@ -596,6 +634,7 @@ SyncTone deviceTone(OverviewDevice device, String? route) {
 
 /// Tags and the vaults a device gets, for its card.
 String deviceDetail(OverviewDevice device) => [
+  'ID ${shortDeviceId(device.nodeId)}',
   for (final tag in device.tags) '#$tag',
   [
     for (final link in device.links)

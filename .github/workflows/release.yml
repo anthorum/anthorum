@@ -222,7 +222,11 @@ jobs:
       # picker, share, notifications all missing). Force CocoaPods until the
       # project is migrated to SPM deliberately.
       - run: flutter config --no-enable-swift-package-manager
-      - run: flutter build macos --release
+      # Dart symbols and the app's dSYMs go into a separate asset so a Mac
+      # crash report (App.framework frames are raw offsets) can be read with
+      # `atos` / `flutter symbolize` (docs/crash-symbols.md). The shipped app
+      # is unchanged in behaviour; it only drops its own debug info.
+      - run: flutter build macos --release --split-debug-info=build/macos-symbols
       # Gate on bundle contents, not a green build: the SPM regression produced
       # a bootable app with three frameworks and no engine.
       - run: |
@@ -257,6 +261,14 @@ jobs:
           tar czf anthorum-cli-macos-arm64.tar.gz -C anthorum-cli .
           shasum -a 256 anthorum-cli-macos-arm64.tar.gz > anthorum-cli-macos-arm64.tar.gz.sha256
       - run: ditto -c -k --keepParent build/macos/Build/Products/Release/*.app Anthorum-macos.zip
+      - name: Package macOS debug symbols
+        run: |
+          mkdir -p macos-symbols
+          cp -R build/macos-symbols/. macos-symbols/
+          find build/macos/Build/Products/Release -maxdepth 1 -name '*.dSYM' -exec cp -R {} macos-symbols/ \;
+          test -n "$(ls macos-symbols)" || { echo "FAIL: no macOS symbols"; exit 1; }
+          echo "$(sed -n 's/^version: *//p' pubspec.yaml) $(git rev-parse HEAD) $(flutter --version --machine | python3 -c 'import json,sys; print(json.load(sys.stdin)["engineRevision"])')" > macos-symbols/BUILD
+          ditto -c -k --keepParent macos-symbols Anthorum-macos-symbols.zip
       # The in-app updater downloads this zip, deletes the running bundle and
       # replaces it. Publish the digest so it can tell a complete download from
       # a truncated or substituted one before it touches anything. This is an
@@ -277,6 +289,7 @@ jobs:
           path: |
             Anthorum-macos.zip
             Anthorum-macos.zip.sha256
+            Anthorum-macos-symbols.zip
             Anthorum-ios-unsigned.zip
             Anthorum-ios15-unsigned.ipa
             anthorum-cli-macos-arm64.tar.gz
@@ -309,6 +322,7 @@ jobs:
             dist/Anthorum-linux-x64.tar.gz
             dist/Anthorum-macos.zip
             dist/Anthorum-macos.zip.sha256
+            dist/Anthorum-macos-symbols.zip
             dist/Anthorum-ios-unsigned.zip
             dist/Anthorum-ios15-unsigned.ipa
             dist/anthorum-cli-macos-arm64.tar.gz

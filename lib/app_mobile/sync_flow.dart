@@ -53,6 +53,8 @@ extension _SyncFlow on _HomeScreenState {
         if (mode == null || !mounted) return false;
         await registry.setCloud(registry.active, saved);
         if (!mounted) return false;
+        // The first sync is long; ask for notifications so it shows.
+        unawaited(_askKeepSyncingOnce());
         _rebuild(() {
           cloud = saved;
           status = 'Nextcloud connected · starting initial sync';
