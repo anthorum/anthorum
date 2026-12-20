@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- Releases: each release has `Anthorum-macos-symbols.zip` (Dart symbols and dSYMs of the same build), so a Mac crash report can be read ([docs/crash-symbols.md](docs/crash-symbols.md)). The app itself is unchanged.
+
 ### Fixed
 
 - Sync: signing in to Nextcloud again (same server and folder) no longer re-fetches the whole vault. The safe merge keeps what the last sync proved unchanged on both sides and compares only the rest. A first safe merge of a copy compares files by the server's checksum instead of downloading the vault as one archive; only files that differ are fetched.
