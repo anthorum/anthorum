@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- Project board with a GitHub repository: moving a card now moves the issue on GitHub too (Done closes it, Doing reopens it with the `doing` label, Todo reopens it without). Before, the app only said to do it on GitHub. State and labels change in one request; the board re-reads the issue and keeps GitHub's version if it changed meanwhile.
+
 ### Fixed
 
 - Send to GitHub: the check for an issue already sent from another device or vault works again (GitHub now rejects issue searches without `is:issue`, so a re-send made a duplicate).
