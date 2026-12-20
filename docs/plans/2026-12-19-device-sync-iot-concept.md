@@ -17,8 +17,8 @@ Signal and ThingsBoard patterns).
 - Sync rules for the redesign: receipts per peer and collection, pending for every vault, pairing links devices and
   sharing picks collections, a `kind` and `expectedEvery` on the device record.
 - Device jobs (owner 23:50: build this before sensors): each device announces capabilities (local model, GPU, mic,
-  camera, always on, send only). A synced `_system/settings/jobs.json` lists each job with devices in order
-  (screenshots: Studio PC, then MacBook; audio: MacBook, then Studio PC). The running device holds a lease with a
+  camera, always on, send only). A synced `_system/settings/jobs.json` lists each job with any number of devices in
+  order (screenshots: Studio PC, then MacBook, then Archive Pi; audio: MacBook, then Studio PC). The running device holds a lease with a
   heartbeat; after the job's limit (e.g. 10 min) the next device takes over, and the first takes it back when it
   returns. Items are marked done by whoever processed them, so nothing runs twice. Send-only devices (ESP32) never get
   jobs, only ping and status. Replaces today's single `tasks.screenshots.host`.

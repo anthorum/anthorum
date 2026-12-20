@@ -145,6 +145,54 @@
         ]
        },
        {
+        "t": "row",
+        "name": "Order · Archive Pi",
+        "minH": 56,
+        "gap": "s12",
+        "cross": "center",
+        "w": "fill",
+        "c": [
+         {
+          "t": "text",
+          "v": "3",
+          "style": "titleMedium",
+          "color": "onSurfaceVariant",
+          "w": 24
+         },
+         {
+          "t": "col",
+          "gap": 0,
+          "w": "fill",
+          "c": [
+           {
+            "t": "text",
+            "v": "Archive Pi",
+            "style": "bodyLarge"
+           },
+           {
+            "t": "text",
+            "v": "small vision model, slow · online",
+            "style": "bodySmall",
+            "color": "onSurfaceVariant",
+            "w": "fill"
+           }
+          ]
+         },
+         {
+          "t": "iconbtn",
+          "v": "drag_handle",
+          "color": "onSurfaceVariant"
+         }
+        ]
+       },
+       {
+        "t": "tile",
+        "name": "Add device",
+        "lead": "add",
+        "title": "Add device",
+        "sub": "Any number, tried in this order"
+       },
+       {
         "t": "section",
         "v": "Can't run this job"
        },
