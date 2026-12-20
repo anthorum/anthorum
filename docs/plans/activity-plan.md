@@ -1063,9 +1063,9 @@ Plan: `~/.claude/plans/tell-me-updates-on-peaceful-otter.md`. The OpenLabTwin si
 - [x] W36.15 (user) phone try; after a yes, merge `loans` + `storage` into `main` (deploys the office) — merged on the user's yes 2026-11-17 (openlabtwin ad8c6ad + 2cfaf47 PyYAML for seed_places; CI Test + Sync and deploy green, live on Pages); phone try on the real office pending (user) **User 2026-12-02 22:01: closed as passed by daily use since; anything that misbehaves becomes a new line.**
 
 ### Phase 2: real data
-- [ ] W36.16 (user → Claude) confirm `docs/places.yaml`; `seed_places.py --apply`; `labels.py` — places confirmed and applied live 2026-11-28 (zone LEJ: LAB, PHC, BOOTH, STORE; ARM1-4 in STORE, SOLDA-A/B in LAB; LAB moved into LEJ; openlabtwin commit local, not pushed). Left: shelves, Solda open shelves, boxes and labels after the user's reorganisation
-- [ ] W36.17 (user → Claude) [2026-12-04 user: still on hold] `import_pairing.py --apply` (A3); console and box labels — pairing scan done by the user; import on hold 2026-11-28 (new PS4 issues, user to describe)
-- [ ] W36.18 (user) [2026-12-04 user: PARKED, shelf names/connections are part of the move redesign] labels on, count R15 + Vitrine; snapshot before/after; spreadsheet-vs-count difference into the doc
+- [x] (stale, closed in the roadmap triage 2026-12-20) W36.16 (user → Claude) confirm `docs/places.yaml`; `seed_places.py --apply`; `labels.py` — places confirmed and applied live 2026-11-28 (zone LEJ: LAB, PHC, BOOTH, STORE; ARM1-4 in STORE, SOLDA-A/B in LAB; LAB moved into LEJ; openlabtwin commit local, not pushed). Left: shelves, Solda open shelves, boxes and labels after the user's reorganisation
+- [ ] `later` W36.17 (user → Claude) [2026-12-04 user: still on hold] `import_pairing.py --apply` (A3); console and box labels — pairing scan done by the user; import on hold 2026-11-28 (new PS4 issues, user to describe)
+- [ ] `later` W36.18 (user) [2026-12-04 user: PARKED, shelf names/connections are part of the move redesign] labels on, count R15 + Vitrine; snapshot before/after; spreadsheet-vs-count difference into the doc
 
 ### Phase 3: together with TyLog
 - [x] W36.19 (Claude → luna) check on the P30 for places appearing twice; drop place/asset entities from `olt_connector.dart` — real vault scan instead of P30 check: 0 olt: refs, 0 equipment notes, 0 loan tasks; connector entities() empty, cache 7→3 tables; whiteboard reads source: openlabtwin notes; 146 tests green
@@ -1078,9 +1078,9 @@ Plan: `~/.claude/plans/tell-me-updates-on-peaceful-otter.md`. The OpenLabTwin si
 
 ### Phase 4: thesis evidence
 - [x] W36.26 (luna) node cron after the mirror appends the snapshot to `data/storage_metrics.jsonl` — openlabtwin 508aa77: loans {returned, median_hours, open_tagged} + by_channel (tylog/import/office, closed vocabulary); cron 04:00 → ~/storage_metrics.jsonl on the node (takes effect on the next edge-setup run)
-- [ ] W36.27 (Claude) [2026-12-04 user: spreadsheet runs in parallel during the test period to compare old vs new; time both on the same loans] effort table: old office / new office / `/loan` line / TyLog sentence
+- [ ] `G9` W36.27 (Claude) [2026-12-04 user: spreadsheet runs in parallel during the test period to compare old vs new; time both on the same loans] effort table: old office / new office / `/loan` line / TyLog sentence
 - [x] W36.28 (user) label the gold set (40-line template from P9) -> done twice by the user: gold-user-review (66 rows, 2026-11-28) and gold-user-review-2 (39 flagged rows decided, 2026-12-04, 33ade04f); verified gold 130/156 (f5bfe4e1). Stale line, closed 2026-12-05.
-- [ ] W36.29 (Claude) status doc v2 with real numbers [2026-12-04 user: write now, human parts pending] **Draft committed 55484b01: `docs/thesis/2026-12-04-status-v2.pdf` (3 pages, every number sourced). Open until W36.27 human seconds and W36.18 shelf count are filled; vault has 0 loan tasks so loan figures are empty.**
+- [x] (stale, closed in the roadmap triage 2026-12-20) W36.29 (Claude) status doc v2 with real numbers [2026-12-04 user: write now, human parts pending] **Draft committed 55484b01: `docs/thesis/2026-12-04-status-v2.pdf` (3 pages, every number sourced). Open until W36.27 human seconds and W36.18 shelf count are filled; vault has 0 loan tasks so loan figures are empty.**
 
 Later (only if the supervisor confirms): ontology + SHACL + RDF export, typed commands in the office, Godot twin, demand forecast, untagged items as TyLog equipment, A4.
 
@@ -1194,8 +1194,8 @@ Plan: `docs/plans/2026-11-28-graph-atlas/README.md`. Audit: `docs/audits/2026-11
 - [x] P4 Structure map; Network ranked by notes; Timeline window **Done in Wave 60 (W60.23 58732819 network_graph_test.dart, W60.27b 5db07c5b, W60.28b b8272aa3); ticked 2026-12-03.**
 - [x] P5 Recency lens; saved views in `_system/graph/views.json` **Done in Wave 57 (W57.16-22: 79b66dd2 views file, 1c44605c Recency lens, 6a5d1ca8 views menu; test/atlas_views_test.dart, atlas_state_test.dart); ticked 2026-12-03.**
 - [x] P6 docs: manual, ADR 0002, conceptual model, changelog **Done in Wave 60 (W60.30 0132d882 manual and changelog, W60.31 eabb2751 ADR 0002 and conceptual model); ticked 2026-12-03.**
-- [ ] (user) Read the sources in literature sections 7 and 8; ask the supervisor which source he means for anthology, memory layer and conceptual data model
-- [ ] (user) Paste the ScienceDirect conceptual-data-model text if a quote is wanted (page returned 403)
+- [ ] `G3` (user) Read the sources in literature sections 7 and 8; ask the supervisor which source he means for anthology, memory layer and conceptual data model
+- [x] (stale, closed in the roadmap triage 2026-12-20) (user) Paste the ScienceDirect conceptual-data-model text if a quote is wanted (page returned 403)
 
 ## Wave 43 (2026-11-28): issues from the user's review of open items
 
@@ -1425,7 +1425,7 @@ Adopt: propose-never-apply for judgment (tier 2), ignored != rejected, tier 1 to
 
 - [x] W45.0 (from W44.28, 2026-11-29) 93 broken links that wait for the IADE material: 31 Logseq-daily links to `IADE/Classes/{Project I, Creative Programming, Automatic Applied Learning, Physical Computing and Internet of Things, Introduction To Artificial Intelligence}`, 1 `Portuguese for you.pdf`, 61 inside the Obsidian exports GameFrameworks_Obsidian_Vault (28), vault-AI-Generativa-en (27), vault-AI-exam-en (6) — `_assets/pdfs/*.pdf`, `../01Foudos/…` garbled `.md` paths, `05 - GANs.md`-style anchors. Score: `tool/w44_metrics.sh` dead_links_total 93 -> 0 once the packs and PDFs are imported DONE 2026-11-29 18:20 (user OK via plan approval; backup ~/.tylog/backups/w450-20261129-182032): no IADE material was missing. 53 notes rewritten (98 refs): 45 PDF links -> `#tylog.attachment("assets/obsidian/<pack>/X.pdf")` with 19 PDFs (41 MB) copied from ~/Nextcloud/Notes/vaults/<pack>/_assets/pdfs; Portuguese for you.pdf -> existing assets/logseq copy; 13 garbled `.md` links -> their pack note (letter-subsequence match, unique only); 21 IADE class links -> existing pages (Project I -> IADE-Pr01 via its Logseq alias); 2 class pages created (Automatic Applied Learning, Introduction To Artificial Intelligence) for the other 10; folder links and template placeholders -> plain text; `Type` -> page `type`. 11 more were a scanner bug (source:: value written as links taken as one name; fixed, index v26). No note compiles worse. Real vault index v26: dead links 94 -> 0. Prevention: file wikilinks import as attachments (af796483). Indexer CLI reinstalled (v26).
 
-- [ ] Obsidian import = IADE exam materials: each class becomes its own self-contained pack (extension). Full item and duplicate pairs in Wave 43; moved here 2026-11-29 by the user's choice (not a release blocker)
+- [ ] `later` Obsidian import = IADE exam materials: each class becomes its own self-contained pack (extension). Full item and duplicate pairs in Wave 43; moved here 2026-11-29 by the user's choice (not a release blocker)
 
 ## Wave 48 (2026-11-30): journal fixes as small scored tasks (Ornith 35b + codex luna)
 
@@ -1473,10 +1473,10 @@ User 2026-11-30: `#` opens tag suggestions (reverses the line-1169 rule "a typed
 - [x] W48.31 (Claude) gates: flutter analyze, full flutter test -j 4, core dart test, AUDIT_VAULT round-trip (15:35: analyze clean; flutter 2472 pass; core 779 pass; AUDIT_VAULT identity 0/11543; edit-safety 111/51724 reverts = identical to pre-W48 1af97a21 baseline, 6 same patterns, pre-existing)
 - [x] W48.32 (Claude) vault: backup, escaped-bullet dry run (95/21), apply, compile all, thesis untouched; escaped_bullets 0 (15:55: backup ~/.tylog/backups/w48-2026-11-30/escaped-bullets.tgz (21 files); ran the real tylog_core escaped-bullet rule: 95 applied; 21/21 compile before and after; projects/thesis 575 files byte-identical; screenshots/ OCR `\-` lines left alone (outside the approved 95); escaped_bullets 0)
 - [x] W48.33 (Claude) (user OK) release build, A24 install -r, user retries 11-25 lists + 11-30 picture; Windows sync clean (15:35: release APK 0.27.0+184 built from source (libtypst_flutter.so 50 MB), `adb install -r` on A24, firstInstallTime 2026-10-03 unchanged, vault opens; F2 verified on device: 11-30 screenshot full width, "error on windows" on its own line below; Indent/Outdent visible after Undo/Redo. WAITING user: list steps on the phone + Windows sync) (user 2026-11-30: "checked on a24. all looks working")
-- [ ] W48.36 (user) [2026-12-04 user: later, with W51.9] Windows PC: sync completes, Sync screen lists any skipped names (needs a Windows build with W48.6/7)
+- [ ] `G4` W48.36 (user) [2026-12-04 user: later, with W51.9] Windows PC: sync completes, Sync screen lists any skipped names (needs a Windows build with W48.6/7)
   - 2026-12-10 checked over SSH on the Studio (0.38.0+203, self-updated 13:51): sync completes every poll (30,265 files, 0 up/down, 0 errors, 66,638 remote entries listed in ~10 s); no Windows-unstorable names in the vault, so the skipped list is not exercised yet. Found WIN.1 and WIN.2.
-- [ ] WIN.1 (claude) Windows: no single-instance guard; 4 copies of 0.38.0 ran at once on the Studio (13:51, 15:41, 15:44 x2), each syncing the same vault every ~20 s (4x PROPFIND load, ~1 GB RAM each). Fix: named mutex in windows/runner/main.cpp, a second start focuses the running window. Verify: build on CI (release.yml dispatch), then on the Studio a second start of TyLog.exe leaves one process.
-- [ ] WIN.2 (claude) Windows build writes bundled _system files with CRLF (no .gitattributes; the Windows CI checkout converts), so after the update _system/theme.typ and packages/tylog/0.3.0/{typst.toml,README.md} conflict with the LF copies from other devices (equal apart from CR). Fix: .gitattributes `* text=auto eol=lf`. Verify: next Windows build writes LF; resolve the 3 Studio conflicts with "keep remote". (4th conflict, _system/reading/fc2e000ea0a462f9.json, is a real content difference from 11-30.)
+- [ ] `G1` WIN.1 (claude) Windows: no single-instance guard; 4 copies of 0.38.0 ran at once on the Studio (13:51, 15:41, 15:44 x2), each syncing the same vault every ~20 s (4x PROPFIND load, ~1 GB RAM each). Fix: named mutex in windows/runner/main.cpp, a second start focuses the running window. Verify: build on CI (release.yml dispatch), then on the Studio a second start of TyLog.exe leaves one process.
+- [ ] `G1` WIN.2 (claude) Windows build writes bundled _system files with CRLF (no .gitattributes; the Windows CI checkout converts), so after the update _system/theme.typ and packages/tylog/0.3.0/{typst.toml,README.md} conflict with the LF copies from other devices (equal apart from CR). Fix: .gitattributes `* text=auto eol=lf`. Verify: next Windows build writes LF; resolve the 3 Studio conflicts with "keep remote". (4th conflict, _system/reading/fc2e000ea0a462f9.json, is a real content difference from 11-30.)
 - [x] W48.34 (Claude) graphify update; pick the first feature (N1 tables / N2 agent chats / N3 showcase vault) (graphify update done 15:37; WAITING user: pick first feature N1/N2/N3 after the phone check) (first feature = N1 tables, per the user's order from the morning)
 
 ## Wave 49 (2026-11-30): table view N1 (CSV + note tables)
@@ -1577,11 +1577,11 @@ User 2026-11-30 (from the 11:26 daily line): save a chat with a local agent (Her
 - [x] W51.12 (user 2026-11-30) KEEP the 3 W51 test notes and their daily lines; do not delete
 - [x] W51.13 (later) appendAboveAutoBlock trims trailing spaces of the daily's last line (shared with daily_append); keep the user's bytes **Done in Wave 57 (W57.1/1b 5467551e, 8daf2209; packages/tylog_core/test/enrich_append_test.dart); ticked 2026-12-03.**
 - [x] W51.8 (claude+user) add the tool to Unsloth Studio (custom MCP, local command) and test with Ornith 9b (user imported ~/Downloads/tylog-mcp.json via the chat tab's MCP import 22:52; Ternary-Bonsai-2.5-27B saved a dialog 23:11, note + daily compile; agent named itself 'unsloth-studio', no model. Ornith 9B failed: long thread (35 msgs, ~31k chars) + small context window -> 'tools too large for this model's context window', then web_search/terminal loop to the tool-call limit; retry in a new chat with 32k-64k context)
-- [ ] W51.9 (later) Windows: tylog CLI for Windows + PC vault copy; MCP 2026-07-28 support (user 2026-11-30: later; Ornith retry not needed, Bonsai works)
+- [ ] `later` W51.9 (later) Windows: tylog CLI for Windows + PC vault copy; MCP 2026-07-28 support (user 2026-11-30: later; Ornith retry not needed, Bonsai works)
 
 ## N3 feature showcase (LATER, user 2026-11-30)
 User 11:37 daily line: a test vault or file like Logseq's `notes/Feature showcase.typ` (10 sections: formatting, links, headings, lists, blocks, tasks, properties, embeds, queries, callouts) or Tine's. Open question when resumed: who is it for (user page / first-start example vault / CI fixture; proposal: one file set for all three).
-- [ ] N3.0 (later) resume the design talk
+- [ ] `later` N3.0 (later) resume the design talk
 
 ## Wave 52: PT tables, Recent + Favorites, then release 0.28.0 (user 2026-12-01: asked 27.x, then chose "28")
 User 2026-11-30 23:40-23:58: table view for the PT extension; Logseq-like Recent + Favorites (users asked); release a fresh update after all tasks. Executors: codex luna/terra, Ornith 35b on Studio via Tailscale (`ornith` worker), Sonnet/Haiku subagents for reviews and drafts. Device checks on the P30 `.profiletest` only; the A24 updates via Obtainium. Finding: all 175 PT lesson tables use `table.header(...)` (12 also `#strong`), which `typstTableCells` rejects, so none opens in the table view today.
@@ -1614,8 +1614,8 @@ User 2026-12-01 after updating the A24 via Obtainium to 0.28.0: "pt course table
 
 ## U2 PT course audio sounds Brazilian (user 2026-12-01)
 User on the A24, 0.28.1: "audio in brazilian!!! igualmetchi, studanchi" (palatalized t/d = Brazilian). Course clips came from Chatterbox on Studio (2026-10-30, 98 clips). Qwen-Audio-3.1 (Alibaba, 2026-09-23) is a cloud API product; no open weights or GGUF found, so it cannot run in Unsloth Studio. Open candidate: Qwen3-TTS (Apache 2.0, GGUFs exist; voice cloning from a reference clip).
-- [ ] U2.1 (DEFERRED by user 2026-12-01: "wait for new model") A/B on Studio: 6 phrases with BR/PT markers (igualmente, estudante, tarde, Lisboa, leite, dia) through Chatterbox with a pt-PT reference clip vs Qwen3-TTS 1.7B Base with the same clip; user picks by ear
-- [ ] U2.2 regenerate the 98 PT pack clips with the winner; bump the pack version
+- [ ] `later` U2.1 (DEFERRED by user 2026-12-01: "wait for new model") A/B on Studio: 6 phrases with BR/PT markers (igualmente, estudante, tarde, Lisboa, leite, dia) through Chatterbox with a pt-PT reference clip vs Qwen3-TTS 1.7B Base with the same clip; user picks by ear
+- [ ] `later` U2.2 regenerate the 98 PT pack clips with the winner; bump the pack version
 
 ## Wave 54: Hy-MT3 translation models vs the PT champion (U1)
 User 2026-12-01: "wait for new model [for audio]. lets test translation comparison with unsloth new hy 3 models on windows. check all 3 models". Hy-MT3 (Tencent, 2026-11-17): 1.8B, 7B, 30B-A3B, 102 languages, `pt` only (no pt-PT/pt-BR split). Weights from the official tencent/*-GGUF repos (the `unslothai` org hosting copies is not Unsloth's `unsloth` org). Bench: tool/championship/lang_bench (134 items; Hy-MT runs to_pt + from_pt, `fix` = n/a), champion unsloth/Muse-Glimmer-30B-GGUF.
@@ -2197,7 +2197,7 @@ Later lines of 2b as pairs (2026-12-02 23:03; rows and briefs drafted by a Sonne
 - [x] W56.96b (sonnet) Board empty-state button tonal, reads `Group by…` (W56.54a item 9) (tonal Group by… button; layout_switch_test line 165 taps the new label (the brief's grep allowance); gate green 00:28)
 - [x] W56.97 (Claude) select and multi-select pills in the table use the tertiary tone like the side panel and cards; links stay neutral (found in the W56.95 render) **Done 2026-12-03 00:42: test/w56/grid_pill_tone_test.dart failed first (neutral), one change in lib/table/table_grid.dart; gate 609 passed**
 - [x] W56.L13 (A24 fake vault) "Recent · 37" counts every record because the fake vault was pushed today. Check on the P30 .profiletest real-vault copy that Recent stays a minority (plan risk 2); if a sync makes everything recent, drop the chip or base it on a header date, and tell the user **Done 2026-12-03 00:55: P30 .profiletest real-vault copy (no sync): Articles "Recent · 2" of 5,099. Mac synced index (read-only, counts only): person 66 of 89, organization 28 of 32, paper 105 of 105, note 947 of 2,199 changed in 7 days, but by hour they cluster in bulk tool writes on 11-28 and 11-29 (593 notes in one hour), not in sync times; they age out by 12-06. Recent is honest; kept. Later: count only user edits (W56.L15).**
-- [ ] W56.L15 (later) Recent counts bulk tool rewrites (header migrations, typed-field passes) as changes; base it on user edits or on a header date when one exists
+- [ ] `later` W56.L15 (later) Recent counts bulk tool rewrites (header migrations, typed-field passes) as changes; base it on user edits or on a header date when one exists
 - [x] W56.L14 (render after W56.95b, later) small looks left: the desktop table is not inset in a rounded box with 16 margins; the entity page "+ add" is bold blue where the frame has plain grey; entity chips sit 8 apart vertically. Claude's calls kept: peek and sheet rows stay 48 tall (frame 40), the Organization subtitle and "People (Organization)" chip names stay (user: "As built"); read-only column boards keep New (the database takes new records) **Done 2026-12-03 (two looks: entity chip rows 4 apart (runSpacing); entity-page + add already plain grey regular, now pinned by a rendered-style test; desktop table inset stays as built, W58.15c; test/design/gap_entity_chips_test.dart).**
 - [x] W56.L10 (2026-12-02 23:03) the "links to" filter picker keeps its create row: the `PickRelation` typedef has no allow-create flag and seven test closures implement it; choosing Create there makes a note and filters to it (harmless, odd). Add the flag in a later pass with the test closures **Done 2026-12-03 (allowCreate flag; test/w56/relation_picker_test.dart, display_links_to_filter_test.dart).**
 
@@ -2252,8 +2252,8 @@ Audit 2026-12-02 21:45 (two Sonnet agents, read-only, evidence per line in the s
 - [x] F5 Wave 58: complex Typst tables (W55.T5) editable in the database screen **Done in Wave 58 (all W58 rows ticked except W58.R; see line 1671); ticked 2026-12-03.**
   F5 design approved by the user 2026-12-02 22:45: `docs/superpowers/specs/2026-12-02-typst-tables-design.md` (approach A: core parser with source ranges, Typst 0.15 placement checked against `typst query`, range patches; calls C1 to C9; 15 rows). Rows and briefs are drafted after release 2b.
 - [x] F6 Wave 59: self-healing layer **Closed 2026-12-04: every Wave 59 line ticked; W46.20 ran as W59.26 with the user's yes; heal runs every 15 min on the Mac.** (W46.1 to W46.19, W46.21; W46.20 needs the user's yes before it runs on the real vault)
-- [ ] F7 Wave 60 [2026-12-04: every Claude row done; only W60.54 IADE real run (user: later) and W60.55 fitting (open until a class is ready) remain]: full design pipeline (W55.F1) and the Structure map, Network ranking and Timeline window (W42 P4); Wave 40 P4 rest; IADE packs from the Obsidian exports (Wave 45)
-- [ ] F8 [2026-12-04 checked: U3-U5, D0-D5, W47.5/6 done; left only U2.2 (after the user's TTS pick U2.1) and W48.36/W51.9 Windows (user: later)] Studio jobs, in parallel with F3 to F7 (Studio answers over SSH): U3, U4, U5 benches; U2.2 clips after the user's TTS pick (U2.1); W47.5 and W47.6 shadow rerank; distillation pilot D0 to D5 (D4 on the P30); W48.36 Windows sync check and W51.9 Windows CLI with MCP
+- [x] (stale, closed in the roadmap triage 2026-12-20) F7 Wave 60 [2026-12-04: every Claude row done; only W60.54 IADE real run (user: later) and W60.55 fitting (open until a class is ready) remain]: full design pipeline (W55.F1) and the Structure map, Network ranking and Timeline window (W42 P4); Wave 40 P4 rest; IADE packs from the Obsidian exports (Wave 45)
+- [x] (stale, closed in the roadmap triage 2026-12-20) F8 [2026-12-04 checked: U3-U5, D0-D5, W47.5/6 done; left only U2.2 (after the user's TTS pick U2.1) and W48.36/W51.9 Windows (user: later)] Studio jobs, in parallel with F3 to F7 (Studio answers over SSH): U3, U4, U5 benches; U2.2 clips after the user's TTS pick (U2.1); W47.5 and W47.6 shadow rerank; distillation pilot D0 to D5 (D4 on the P30); W48.36 Windows sync check and W51.9 Windows CLI with MCP
 - [x] F9 device lines: A24 backup (line 296) and two-phone concurrent saves (line 1219), both phones attached 2026-12-02; decide in F2 whether they still matter **Closed 2026-12-04 by the user: no longer needed.**
 - [x] F2b decide W56.L2 (one file form for links) and W56.L3 (`olt:` entities in the picker): **both kept, user "Do both"; L3 is W57.27/W57.28, L2 is Wave 61.**
 F2 answers, user 2026-12-02 22:01: the eleven try-it lines (278, 294, 295, 330, 398, 407, W36.15, W37.5, W38.3, W39.2, phrase notes) closed as passed; the four optional lines kept as work (E11 rule, thinking-on enrich pass, daily-format model fallback, Territory lens colour with a search-dims-only mode): E11, the model fallback and the lens go into Wave 57, the thinking-on pass into F8 (Studio); W56.L2 one link form as its own wave with a mixed-version check (Wave 61), W56.L3 `olt:` picker in Wave 57; big waves in the order Typst tables (58), self-healing (59), design pipeline (60).
@@ -2558,8 +2558,8 @@ Design: `docs/superpowers/specs/2026-12-03-wave60-design.md`. Rows and briefs in
 - [x] W60.53 (sonnet) docs: building a class pack from imported notes (From imported notes subsection added; gate green 17:19)
 ### Wave 60, steps that need the user
 - [x] W60.16 (claude) read the `screen:` entries of `knownDrift` in `design/screens.json` after W60.8 to W60.13 and queue one test row and one code row per finding in `docs/plans/w60/tasks.tsv` (fixing the screen, then removing the entry and running `dart run tool/design_ratchet.dart --update`) Done 2026-12-03: 264 `screen:` entries sorted (comparer 181, test scaffold 53, screen 30; `docs/plans/w60/drift-findings.md`, per entry `drift-entries.tsv`); user chose No email, keep the Add field dialog, chips plus caption, keep Review sections; rows W60.59 to W60.84 queued.
-- [ ] W60.54 (user + Claude) [2026-12-04 user: later, not Wave 62] IADE packs, real run: `pack-build --dry-run` per class on the real vault index (read-only), the user confirms the class list (grouping decided 2026-12-03: one pack per class, languages inside), packs written to `~/.tylog/backups/w60-packs/`, installed into a COPY of the vault first and checked (notes compile, no dangling links), then, only with the user's yes, loose notes of each class moved out (backup first) and the pack installed in the real vault; nothing in this step runs from a row
-- [ ] W60.55 (user + Claude) fitting a model for a ready class (Wave 40 P4): user 2026-12-03 "Leave open": stays open until a class is ready; no row
+- [ ] `later` W60.54 (user + Claude) [2026-12-04 user: later, not Wave 62] IADE packs, real run: `pack-build --dry-run` per class on the real vault index (read-only), the user confirms the class list (grouping decided 2026-12-03: one pack per class, languages inside), packs written to `~/.tylog/backups/w60-packs/`, installed into a COPY of the vault first and checked (notes compile, no dangling links), then, only with the user's yes, loose notes of each class moved out (backup first) and the pack installed in the real vault; nothing in this step runs from a row
+- [ ] `later` W60.55 (user + Claude) fitting a model for a ready class (Wave 40 P4): user 2026-12-03 "Leave open": stays open until a class is ready; no row
 - [x] W60.F5 (found 17:20) `dart run tool/design_ratchet.dart --update` refuses new `knownDrift`, so rows 9 to 13, 27b to 29b and 43b raised `baseline.drift` by hand before `--update` (now 74+); decide whether adding drift to a new covered frame should be an `--update --admit-drift` step, and read the `screen:` entries in W60.16 **Done in W60.79 (27ad6b0a, ratchet admits a new frame's drift; test/design/ratchet_test.dart); ticked 2026-12-03.**
 - [x] W60.F6 (found 17:20) **Done as W62.F6 2026-12-04 (user: split): `db_typst_refused_dialog` + `db_merged_row_snackbar`, both checked in typst_frames_test; manual stays 17, covered 29; drift baseline +2 (same Cancel/Typst source drifts as db_typst_rich_cell).** `db_typst_refused` stays `pending`: its frame combines an invalid-Typst dialog and a merged-row snackbar from two screens; split the frame or mark it `manual` Tried 2026-12-03: marking it `manual` makes manual count 18 against baseline 17, so `design_ratchet` exits 1 and `--update` refuses (manual may not rise); needs a decision to raise the manual baseline
 - [x] W60.F7 (found 17:20) **Done as W62.C3 2026-12-04: compareScreen reads CustomPaint semanticsBuilder labels; 9 frame drift entries removed; empty Timeline/Neighbourhood fixtures fixed.** `compareScreen` cannot see canvas-painted text (graph node labels) or text a `Text` widget renders inside `CustomPaint`; the Structure, Timeline and Neighbourhood frames list those labels as `frame:` drift
@@ -2682,7 +2682,7 @@ Found 2026-12-04 (user, A24 0.32.0): Library -> Boards hangs (cause: `BoardsTab.
 - [x] W63.12 split lib/rich_editor/editor_widgets.dart (3,871 -> 1,309 + 5 parts, 2d8e3090; CI + Integration green)
 - [x] W63.13 split lib/app_mobile.dart _HomeScreenState.build: 1,609 -> 557 (ab0a31d2 + 83a41244, home_panes.dart); CI + Integration green
 - [x] W63.14 (poll budget 600 ms -> 3 s real time) flaky test/whiteboard_test.dart 'dragging saves the new snapped position after debounce' (line 594, Actual 30 not > 30) failed once in the full suite under load 2026-12-04, passes 3/3 alone
-- [ ] W63.10 (user) #47.3 macOS signing: A (README right-click/xattr workaround); Apple ID ~3 months away (user 2026-12-04), PARKED until then; #47.2 onboarding: LATER, with Apple ID + 1.0 (user 2026-12-04); #47.6 Russian UI: NOT NOW (user 2026-12-04); #47.4 bump rule DONE (tool/bump_version.py, KIND=build|patch|minor|major, CONTRIBUTING); #48.1-3 big splits: YES one at a time, quiet periods, no release mid-split (user 2026-12-04) -> W63.11-13; #48.9 Typst bridge Dart tests
+- [ ] `G8` W63.10 (user) #47.3 macOS signing: A (README right-click/xattr workaround); Apple ID ~3 months away (user 2026-12-04), PARKED until then; #47.2 onboarding: LATER, with Apple ID + 1.0 (user 2026-12-04); #47.6 Russian UI: NOT NOW (user 2026-12-04); #47.4 bump rule DONE (tool/bump_version.py, KIND=build|patch|minor|major, CONTRIBUTING); #48.1-3 big splits: YES one at a time, quiet periods, no release mid-split (user 2026-12-04) -> W63.11-13; #48.9 Typst bridge Dart tests
 
 ## Wave 64: diagrams on the whiteboard, printable (plan docs/plans/w64/diagram-data.md; questions docs/plans/w64/questions.md)
 Rows run with `bash tool/wave_loop.sh 64` (briefs in docs/plans/w64/briefs/, gates in tool/w64_gate.sh); claude and sonnet rows stop the loop. Twin rows (`f`) are the flint model duel: Claude keeps the better diff, results in docs/plans/w64-runs.tsv.
@@ -2830,18 +2830,18 @@ Rows run with `bash tool/wave_loop.sh 64` (briefs in docs/plans/w64/briefs/, gat
 - [x] W64.46 (user) read docs/plans/w64/questions.md Q1-Q8 (defaults already applied) and veto any you disagree with -> 2026-12-05: user answered Q9 (keep 3 days, ask 2026-12-08), Q15 go, Q16 go; no veto of Q1-Q14.
 
 ## Future: natural capture writes back (finding docs/plans/2026-12-04-findings-natural-capture.md; saved by the user 2026-12-04, not scheduled)
-- [ ] NC.1 (later) design one primitive: sentence -> extracted action -> confirm? -> connector write -> result chip; decide whether loans keep the accept step
-- [ ] NC.2 (later) export untagged OpenLabTwin items (e.g. DJI Phantom 3) as equipment notes, not only TL-xxxx units
-- [ ] NC.3 (later) run extraction soon after a note is saved, not only on the schedule (today: 15:42 read, 17:58 lines unseen)
-- [ ] NC.4 (later) audit every connector (GitHub mounts, OLT, calendars) for write-back: does a sentence create/change an issue, a loan, an event?
-- [ ] NC.5 (later) W36.27 framing: drop the typed `/loan` way from the effort table; time the plain sentence path once NC.1-3 work
+- [ ] `later` NC.1 (later) design one primitive: sentence -> extracted action -> confirm? -> connector write -> result chip; decide whether loans keep the accept step
+- [ ] `later` NC.2 (later) export untagged OpenLabTwin items (e.g. DJI Phantom 3) as equipment notes, not only TL-xxxx units
+- [ ] `later` NC.3 (later) run extraction soon after a note is saved, not only on the schedule (today: 15:42 read, 17:58 lines unseen)
+- [ ] `later` NC.4 (later) audit every connector (GitHub mounts, OLT, calendars) for write-back: does a sentence create/change an issue, a loan, an event?
+- [ ] `later` NC.5 (later) W36.27 framing: drop the typed `/loan` way from the effort table; time the plain sentence path once NC.1-3 work
 - [x] OLT.1 (office) Take back on an untagged item asks for "Holder" even when only one person holds it; preselect the single holder (user 2026-12-04: "why do I need to assign a person on back?"). apps/office/lib/item_page.dart:58 — done bcd6e13 (single holder preselected)
 - [x] OLT.2 (office) on-demand CSV export of loans + movements (all columns, date filter); today only equipment requests (report_screen.dart) and anonymous usage views (scripts/usage_export.py) export — done: Storage > Tools > Loans & movements report, CSV student_number before name (5c580b8, 572af3e, 52c6ac3)
 - [x] OLT.3 (node) nightly backup cron on the Linux node (techlab-01): CSV/SQL dump of items, stock, loans, movements, people, kept N days; check existing node crons first (storage_metrics 04:00) — already running: backup.py 03:30 (30 nightly JSON folders) + mirror.py 03:45, verified 2026-12-05; user: done
 - [x] OLT.4 (office) filtered report like UNIDCOM RIMS: by period, item/category, person/course, place, status; on-screen table + CSV/PDF — done with OLT.2: filters period/item/person or student number/place/kind/course
 - [x] OLT.5 (office) optional course on Hand out: movements.course (migration 20261205100000 applied live, pgTAP 16) + dialog field (66eac37); report prefers it over booking purpose
 - [x] OLT.6 (user 2026-12-05: decouple) deploy now runs when the scrape refuses (openlabtwin ef7647d; live office has the report, 00:41 UTC). Scrape guard itself still fails: someone checks IADE source. Was: office web deploy blocked: sync.yml `deploy` needs `sync`, and scripts/timetable.py check_scrape stops at '10014 lessons scraped vs 3225 stored (more than 25% apart)' (4 of 5 runs failed since 2026-12-03 18:15). Looks like IADE published more weeks, not a bad source; OLT.1-5 are on main but not live until the guard is cleared. Options: confirm source and rerun with a one-off override, or decouple deploy from the scrape.
-- [ ] OLT.7 (user 2026-12-04: "can't request anything") public /kit/ form drops every date/time edit: Jaspr 0.23.4 passes DateTime to onInput of date/time inputs, kit_page.dart _field casts to String; take-home always fails "Pick the date and times.", class/lab stuck at tomorrow 10-12. DB fine (0 open requests, catalogue answers). Same bug in schedule_page.dart:255,259 date filters. Fix = book_page.dart:104-111 raw-value pattern. Plan: openlabtwin/docs/PLAN-kit-dates.md
+- [ ] `G7` OLT.7 (user 2026-12-04: "can't request anything") public /kit/ form drops every date/time edit: Jaspr 0.23.4 passes DateTime to onInput of date/time inputs, kit_page.dart _field casts to String; take-home always fails "Pick the date and times.", class/lab stuck at tomorrow 10-12. DB fine (0 open requests, catalogue answers). Same bug in schedule_page.dart:255,259 date filters. Fix = book_page.dart:104-111 raw-value pattern. Plan: openlabtwin/docs/PLAN-kit-dates.md
 - [x] #46 closed 2026-12-04: integration run 47396937089 green, 9/9 (after fixing the stale communities assertion)
 
 - [x] W64.60 (user 2026-12-06) journal links stopped becoming articles: ai.json tasks.articles is {} (mode off) in every copy since at least 2026-11-25; journal links not queued since ~2026-10-26 (11-12: 1 of 46). Who turned it off is unproven. Risk found: mergeServerTask (lib/ai/ai_settings.dart:459) drops `mode` when a device saves settings whose articles.mode is null, so a device with stale settings can silently switch a task off. Fix: keep the existing mode unless the user changed it; show the Articles mode on the Settings card; user decides whether to turn it on. -> root cause: not proven who set it; earliest copy (2026-11-10 backup) already has `articles: {}`, the only Nextcloud version (12-03) is unreadable (404); collector jobs on 10-27/10-28 suggest it was on briefly, then a null-mode write path (mergeServerTask dropped `mode` for any device whose in-memory mode was null, e.g. stale read or failed read -> const AiSettings(); removeConnection reset the whole task) can silently turn it off; fix: mergeServerTask keeps stored mode/time unless non-null, removeConnection keeps mode/time, Articles dropdown shows "Off (only when I ask)"; connection/model still clear on explicit Auto; the 10-24 53 jobs share one run (11:17:32 UTC, no title, one origin) = one collector or Magic run, indistinguishable; 10-27/11-07/11-11/11-26 single jobs likely manual Magic
@@ -2981,7 +2981,7 @@ User 2026-12-06: plan with trackable tasks and evidence, tiny subtasks (10-15 mi
 - [x] W66.N44 (user 17:53) ASCII folder trees render as a real tree in editor (tree view) and preview (tylog-diagram tree layout); text stays the source (verified done 2026-12-07)
 - [x] W66.N45 (user 17:53) rating sheet: bring back a "junk" verdict (recorded, feeds pipeline source quality) besides Delete (verified done 2026-12-07)
 - [x] W66.N46 (user 17:55) image collapse toggle: same alignment and button position in both states; collapsed = small whole thumbnail, not a centred crop (verified done 2026-12-07)
-- [ ] W66.N47 (user 23:50, Q10) projects/thesis -> TyLog inner format keeping structure + behaviour; Hermes keeps writing there in TyLog format (header contract). Research + reversible dry-run diff + backup in ~/.tylog/backups; user approves before any write (W67.T-1 research; conversion in a later wave)
+- [ ] `G9` W66.N47 (user 23:50, Q10) projects/thesis -> TyLog inner format keeping structure + behaviour; Hermes keeps writing there in TyLog format (header contract). Research + reversible dry-run diff + backup in ~/.tylog/backups; user approves before any write (W67.T-1 research; conversion in a later wave)
 
 ## Wave 67 (next session)
 - [x] W67.0 (Claude) research + root causes for the W66.N rows above, grouped A-H in docs/plans/2026-12-06-w67-handoff.md; ask the 6 open questions once; write tasks.tsv + briefs (10-15 min subtasks, evidence per row)
@@ -3238,7 +3238,7 @@ Plan `~/.claude/plans/go-with-today-page-flickering-wall-of-f05cd887-5c4a-4e82-8
 - [x] W69.4 check: database view lists kind news-item with its properties as columns (widget test on EntityTableSource with an MCP-written fixture) (gpt-6.1-terra, 1 min, attempt 1)
 - [x] W69.5 (found by the Amadora session) upsert_record notes lacked `#import "/_system/tylog.typ" as tylog` and did not compile; the W69.1 test prepended the import itself. Fixed + test compiles the file as written (fails pre-fix); docs/mcp.md: body escaping, ~800-record first sync (done 2026-12-07)
 - [x] W70.1 (user 12-08, A24 + Mac 0.37.0) picked @mention at a line end got no trailing space, so the next @ opened no list: newline counted as whitespace in the W68.3 check; now only a real space/tab skips it (test/w70/chip_space_line_end_test.dart)
-- [ ] PUB.7 (Typst reviewers) typst/packages#6619 ragged-paper and #6620 tylog: checks green, the bot warning (spec permalink) fixed; answer review comments when they come
+- [ ] `G8` PUB.7 (Typst reviewers) typst/packages#6619 ragged-paper and #6620 tylog: checks green, the bot warning (spec permalink) fixed; answer review comments when they come
 - [x] W70.2 (Claude) shipped in 0.38.0+203; release W70.1 with the next batch (fix is on w64-diagrams 4cc9e102, not in 0.37.0+201)
 
 ## Wave 71 (2026-12-08): user answers Q1-Q8, release speed, thesis headers, sync split, carried checks
@@ -3291,15 +3291,15 @@ Memo: docs/plans/2026-12-09-tylog-agent-memo/README.md (decisions 1-9 taken step
 - [x] AM.R2 (merged into memo 2026-12-09) research: query API shape (fixed verbs vs verbs + query language; graphify, GitNexus, Zep, Mem0, OpenViking, MCP tools vs resources)
 - [x] AM.R3 (done 2026-12-10: section 10 of docs/thesis/literature-2026-11.md, since 9 holds the supervisor atlas links; gaps added) research: literature for every new feature -> thesis literature section 9
 - [x] AM.R4 (merged into memo 2026-12-09) research: vocabulary alignment final list (schema.org, PROV-O, SEON/CodeOntology/CodeMeta, SKOS, DC, OWL-Time, Web Annotation, DCAT, Wikidata; clarify "Google open knowledge format")
-- [ ] AM.A contract: ADR derivation/runs/sources, provenance columns, kVaultIndexVersion bump, enrichment re-keyed; gate: same DB hash twice
-- [ ] AM.B core DB move: drift schema + hybrid search into tylog_core (sqlite3); gate: app search unchanged, MCP search hybrid
-- [ ] AM.C sources in core: mounts + manifests in tylog_core, agent source kind; gate: re-pin no-op, per-file re-derive
-- [ ] AM.D extractors: Rust tree-sitter + docs/PDF/media/data registered; gate: graphify parity on 3 pinned commits
-- [ ] AM.E ontology packs: optional relations block, code + memory packs, alignments; gate: HermiT, old packs unchanged
-- [ ] AM.F query service: CLI + stdio MCP per R2; gate: cross-source answer with why chains
-- [ ] AM.G memory mode: episodes, nightly consolidation, bitemporal facts, scopes per R1; gate: recall@k, LongMemEval/LoCoMo, reproducible
-- [ ] AM.H atlas views: origins + Source lens, repo atlas map, memory timeline, cross-links view; gate: macOS verify, no layout shift
-- [ ] AM.I eval ratchet: four gate families in run records + CI
+- [ ] `later` AM.A contract: ADR derivation/runs/sources, provenance columns, kVaultIndexVersion bump, enrichment re-keyed; gate: same DB hash twice
+- [ ] `later` AM.B core DB move: drift schema + hybrid search into tylog_core (sqlite3); gate: app search unchanged, MCP search hybrid
+- [ ] `later` AM.C sources in core: mounts + manifests in tylog_core, agent source kind; gate: re-pin no-op, per-file re-derive
+- [ ] `later` AM.D extractors: Rust tree-sitter + docs/PDF/media/data registered; gate: graphify parity on 3 pinned commits
+- [ ] `later` AM.E ontology packs: optional relations block, code + memory packs, alignments; gate: HermiT, old packs unchanged
+- [ ] `later` AM.F query service: CLI + stdio MCP per R2; gate: cross-source answer with why chains
+- [ ] `later` AM.G memory mode: episodes, nightly consolidation, bitemporal facts, scopes per R1; gate: recall@k, LongMemEval/LoCoMo, reproducible
+- [ ] `later` AM.H atlas views: origins + Source lens, repo atlas map, memory timeline, cross-links view; gate: macOS verify, no layout shift
+- [ ] `later` AM.I eval ratchet: four gate families in run records + CI
 - [x] AM.BS (5 reports in, logged in memo; decision changes await user) blind-spot review (2026-12-09, 5 agents): security+scopes (1,8), HCI attention/vis/ontology cost (2,13,14), code linking/call graphs/communities (3,4,12), method/benchmarks/LLM determinism (6,7,9), erasure/retrieval/tools/sync (5,10,11,15) -> docs/research/2026-12-09-blind-*.md, findings logged into the memo
 
 ### Arena fixes to existing code (2026-12-09, no new features)
@@ -3324,9 +3324,9 @@ Evidence: `audit/2026-12-10-0516/crawl-notes.md` (gitignored, on the Mac only: s
 - [x] AU.2 (done 2026-12-10: readable report page inside Settings, rows open the note in front) Settings > Maintenance > Latest health report: UI unresponsive 35-80 s, no indicator; then opens raw `<date>.json` in the editor behind the Settings pages (2 of 2 tries).
 - [x] AU.3 (done 2026-12-10: Semantic search, Modules, Vaults open over Settings; All tasks closes the sheet; Problems still leaves Settings by design, Typst help too (it edits the open note)) Navigation behind open overlays: Agenda sheet "All tasks →" opens Library > Tasks under the still-open sheet; Back from a sheet/dialog inside Settings pops the whole Settings stack (Blocks, Add vault, Modules, Semantic search, Typst help), next Back leaves the app. Maintenance > Problems jumps to the Search tab and drops the Settings stack.
 - [x] AU.4 (done 2026-12-10: More › Delete page…, not for daily/thesis/articles/screenshots/_system) No delete for a regular page on the phone (only articles/screenshots: `lib/app_mobile/reading_flow.dart:249`).
-- [ ] AU.5 (2026-12-10 done: empty title, Nextcloud https hint + label spacing, Problems count; 2026-12-11: search field label, Add to note tiles read once; Note link picker fixed: the sheet waited for the paged SQLite read before opening, 1.6-1.7 s tap-to-sheet on the P30 (0.38.0), now opens with the index list and fills in, after not measured on the phone yet (release key only on the Mac); clipped last rows not reproduced on the P30 with gesture navigation (Agenda incl. Overdue scrolled, More, Vaults, Vault actions menu; `audit/2026-12-11-p30/`, gitignored, Studio PC)) Small ones: New page with empty title closes silently; Nextcloud form "Check folder" stays disabled without `https://` and says nothing, field labels overlap the field above; Problems count 229 (Search) vs 4 (Maintenance); doubled accessibility labels on Add-to-note tiles; search field and form fields have no accessibility label; "Note link" picker appears ~2 s after the tap with nothing shown; last row of the Agenda sheet and of the vault menu clipped.
-- [ ] AU.6 Finish the audit: `.maestro/run.sh XPH0219904001750 audit/2026-12-10-0516/maestro` (flows 02-05 timed out reading the screen after cold start, cause open; 06-07 not run); 2026-12-11 on the Studio PC (Maestro 2.13.0, Windows port of run.sh) against the installed .profiletest 0.38.0: 01-04, 06, 07 pass, no cold-start timeout; 05 fails at its last step (AU.14). Results in `audit/2026-12-11-p30/maestro-0.38` (gitignored, Studio PC), then the five reviewers and `report.md` (helpers: `tool/app_audit/crawl.py`, `tool/app_audit/merge.py`).
-- [ ] AU.7 Review the other forked save chains: 35 of 439 notes with revisions have two branch ends (scan of `~/Nextcloud/TyLogVault/_system/revisions`, 2026-12-10); only today's daily was checked line by line. Studio pass 2026-12-10 over all 35 (45 side branch ends, each compared with the file on disk): 57 lines in 20 dailies are in a side branch and not in the note; nearly all are metadata (`tags:` rows, empty time bullets, tag lines) or text that was reworded later and is still there. One real candidate: daily 2026-11-04, four timed journal entries (14:58, 15:02, 15:11, 23:42) from the side branch saved 2026-11-05 13:34 UTC are in no note now. Full list: `audit/2026-12-10-au7-review.md` (gitignored, Studio PC). Restored 2026-12-10 (user's go): the four entries appended to `daily/2026/11/2026-11-04.typ` on the Studio PC, uploaded 15:05:49 UTC (`local-newer`, no conflict); copy of the file before the edit in the Studio pre-sync backup. What happened to that note: save a51d0244 (2026-11-05 15:21, parent 0042d999 from 11-04 01:31) is the 01:31 text plus an `auto-entities` block and replaced the full day (tip 6542af6b, 42 lines). Second restore the same day (user's go), uploaded 15:17:14 UTC, no conflict: the task's `status: "done"`, the two voice-note attachment lines (10:42, 11:52; both files are in `assets/`), one note link and the tag row of tip 6542af6b (six more tags). The note now has every line of that tip except its empty time bullets. Open: the one forked non-daily note (2 short lines) was not compared with its file.
+- [x] (stale, closed in the roadmap triage 2026-12-20) AU.5 (2026-12-10 done: empty title, Nextcloud https hint + label spacing, Problems count; 2026-12-11: search field label, Add to note tiles read once; Note link picker fixed: the sheet waited for the paged SQLite read before opening, 1.6-1.7 s tap-to-sheet on the P30 (0.38.0), now opens with the index list and fills in, after not measured on the phone yet (release key only on the Mac); clipped last rows not reproduced on the P30 with gesture navigation (Agenda incl. Overdue scrolled, More, Vaults, Vault actions menu; `audit/2026-12-11-p30/`, gitignored, Studio PC)) Small ones: New page with empty title closes silently; Nextcloud form "Check folder" stays disabled without `https://` and says nothing, field labels overlap the field above; Problems count 229 (Search) vs 4 (Maintenance); doubled accessibility labels on Add-to-note tiles; search field and form fields have no accessibility label; "Note link" picker appears ~2 s after the tap with nothing shown; last row of the Agenda sheet and of the vault menu clipped.
+- [x] (stale, closed in the roadmap triage 2026-12-20) AU.6 Finish the audit: `.maestro/run.sh XPH0219904001750 audit/2026-12-10-0516/maestro` (flows 02-05 timed out reading the screen after cold start, cause open; 06-07 not run); 2026-12-11 on the Studio PC (Maestro 2.13.0, Windows port of run.sh) against the installed .profiletest 0.38.0: 01-04, 06, 07 pass, no cold-start timeout; 05 fails at its last step (AU.14). Results in `audit/2026-12-11-p30/maestro-0.38` (gitignored, Studio PC), then the five reviewers and `report.md` (helpers: `tool/app_audit/crawl.py`, `tool/app_audit/merge.py`).
+- [ ] `G1` AU.7 Review the other forked save chains: 35 of 439 notes with revisions have two branch ends (scan of `~/Nextcloud/TyLogVault/_system/revisions`, 2026-12-10); only today's daily was checked line by line. Studio pass 2026-12-10 over all 35 (45 side branch ends, each compared with the file on disk): 57 lines in 20 dailies are in a side branch and not in the note; nearly all are metadata (`tags:` rows, empty time bullets, tag lines) or text that was reworded later and is still there. One real candidate: daily 2026-11-04, four timed journal entries (14:58, 15:02, 15:11, 23:42) from the side branch saved 2026-11-05 13:34 UTC are in no note now. Full list: `audit/2026-12-10-au7-review.md` (gitignored, Studio PC). Restored 2026-12-10 (user's go): the four entries appended to `daily/2026/11/2026-11-04.typ` on the Studio PC, uploaded 15:05:49 UTC (`local-newer`, no conflict); copy of the file before the edit in the Studio pre-sync backup. What happened to that note: save a51d0244 (2026-11-05 15:21, parent 0042d999 from 11-04 01:31) is the 01:31 text plus an `auto-entities` block and replaced the full day (tip 6542af6b, 42 lines). Second restore the same day (user's go), uploaded 15:17:14 UTC, no conflict: the task's `status: "done"`, the two voice-note attachment lines (10:42, 11:52; both files are in `assets/`), one note link and the tag row of tip 6542af6b (six more tags). The note now has every line of that tip except its empty time bullets. Open: the one forked non-daily note (2 short lines) was not compared with its file.
 - [x] AU.8 (done 2026-12-12: more than 10 new articles at once are only remembered, no "Added: N articles" line; `lib/app_mobile/reading_flow.dart`) A device catching up by sync writes into today's daily: the Studio PC (Windows, 0.38.0+203, first sync after 10 days) appended `- Added: 85 articles` to daily 2026-12-10 at 14:03:42 and uploaded the note.
 - [x] AU.9 (done 2026-12-11: cause was ingest order — envelopes applied in file-name order, a child before its parent was marked a fork for good and the head stalled; receiveRevision returns missingParent and sync retries; seen-files key v2 re-reads all once) That save (revision b05cb754) names 31d9d44b (05:33:38) as its parent, not f0d983f0 (10:33:38) whose text it extends by one line: a third branch end for the daily. Lead for AU.7: a save made after taking in remote revisions can name a stale parent.
 - [x] AU.10 (done 2026-12-11: on 0.38.1 the two package files cleared because the app rewrites `_system/packages/` on open; theme.typ (CRLF only) and the reading list (server newer) resolved by hand to the server copies at Andre's go, Studio shows 0 conflicts; `fastForwardWinner` now settles CRLF-only differences on the LF copy) Windows: after the update the app's own `_system` files conflict with the server on the first sync because the local copies have CRLF (`_system/theme.typ`, `_system/packages/tylog/0.3.0/typst.toml`, `README.md`; same text otherwise). A fourth conflict: `_system/reading/fc2e000ea0a462f9.json` (local 2026-11-30, server 2026-12-10). All four wait in the Sync dashboard on the Studio PC.
@@ -3346,7 +3346,7 @@ Andre chose 2026-12-11: `/` is a menu shortcut, notes keep readable `@`/`#` word
 - [x] SC.6 (done 2026-12-11: MCP tool `short_commands`, docs/mcp.md, mcp_cli_test) MCP server lists the same commands
 - [x] SC.7 (done 2026-12-12 at Andre's yes: org.tylog.lab loaded on the Mac, every 30 min, apply, staff id 4 (people.id, Andrey Dyakov); runs copies in ~/.tylog/lab because launchd cannot read ~/Documents; `tool/install_lab.sh --staff-id 4` reinstalls; lab_sync.sh now hands the OLT .env to the export (UV_ENV_FILE); first run 0 new / 134 unchanged, 0 loans) OLT sync on (W36.25) so loans reach OpenLabTwin
 - [x] SC.9 (done 2026-12-12, Andre chose "match by number, else add"): a typed loan keeps the student number written with the borrower (`student_number` task property, `tylog loans --jsonl`); lab_bridge matches OLT people by student number first, then name (skipping a same-name person with another number), and adds an unknown student with a number to OLT people (kind student); no number = no new person. tool/test_lab_bridge.py, typed_loan_line_test. Live after PR 69 merges and `tool/install_lab.sh --staff-id 4` runs again on the Mac
-- [ ] SC.8 ESP32 (and other untagged items, NC.2) into the OLT inventory so `/loan esp32` resolves; first real loan through the sync, check `_system/lab/results/`
+- [ ] `G7` SC.8 ESP32 (and other untagged items, NC.2) into the OLT inventory so `/loan esp32` resolves; first real loan through the sync, check `_system/lab/results/`
 
 ## Repo map (2026-12-11): first slice of the code atlas
 Andre chose the first use (orient in a clipped repository, then a map for agents) after a vault scan: own notes rarely name code (notes 3%, dailies 1%, thesis 14%), while 326 articles are clipped GitHub pages. Decision: `docs/adr/0004-repo-map-first-slice.md` (own deterministic Dart extractor, areas by folder, map saved in `_system/derived/repo-map@1/`, no mount). Handoff: `docs/plans/2026-12-11-repo-map-handoff.md`.
@@ -3358,7 +3358,7 @@ Andre chose the first use (orient in a clipped repository, then a map for agents
 - [x] RM.7 (done 2026-12-12) note-to-file links, small version (Andre's choice: after RM.8). Mac vault scan: 1 note names a FlowGroove file, 6 thesis notes name 23 TyLog files. A note naming a path with a folder (`lib/src/repo_map.dart:12`, exact or the unique end of a path) in any mapped repo shows "Names N files in owner/name"; it opens the map with "Files this note names" first (line, importers, names; open on GitHub at the pinned commit and line). Bare names (`README.md`) are skipped: they matched the wrong repo. `RepoPathIndex`, `loadRepoPathIndex`; frame `repo_map_page_note`
 - [x] RM.8 (done 2026-12-12) change between pins: Update on a new commit stores `change` in the map (files added, removed, changed in size/names/imports; areas added and removed; lists capped at 300, counts exact); map page "Since <commit>" line opens to the files; MCP/CLI overview prints it. Frame `repo_map_page` (light and dark), `test/design/repo_map_frames_test.dart`
 - [x] RM.9 (2026-12-13) the map is always drawn, as a graph and as a diagram (Andre on 0.38.5: "no real repo map? like graph thet we have?", then "graph and diagrams ... knowledge graph"). Graph view with folded groups that open in place, files of an opened area, notes about the repo and the files a note names; Layers view via `layoutLayers`; `repo:` hubs in the vault graph open the map. ADR 0004 update; `test/repo_map_graph_test.dart`, `packages/tylog_core/test/graph_repo_test.dart`, frame `repo_map_page`
-- [ ] RM.4 Mac visual check of the map page on FlowGroove and TyLog, and the P30 `.profiletest` (download size, time to map)
+- [ ] `G4` RM.4 Mac visual check of the map page on FlowGroove and TyLog, and the P30 `.profiletest` (download size, time to map)
   - 2026-12-13 data check done from the cloud at Andre's ask: `github` added to the project notes `notes/flowgroove.typ` and `projects/TyLog.typ` in the Mac vault; maps saved to `_system/derived/repo-map@1/` (FlowGroove @2cfd2a0: 48 areas, top file `lib/theme/mono_pulse_theme.dart` (198 importers) naming MonoPulsePalette, MonoPulseContext; TypstSeq @61e0556: 23 areas). Thesis note `slm-decision-pilot` names 5 TypstSeq files. Left: the change line after the next FlowGroove push, the in-app look, P30 timing
 
 ## P2P sync port (2026-12-11)
@@ -3374,8 +3374,8 @@ P2P.F1 (2026-12-15): the tunnel test sometimes got back only part of 3 MB. Cause
 - [x] Pairing by QR code (shown everywhere, scanned on Android/iOS/macOS via mobile_scanner; paste still works); a shown code disappears after 10 minutes
 - [x] A 6 s reachability probe before each peer sync (a drop mid-transfer still waits for the 60 s request timeout)
 - [x] Stray `libiroh*.so`: setup script deletes non-engine .so after cargo-ndk; APK packaging excludes `**/libiroh*.so`
-- [ ] Battery and network cost with one paired peer idle (node runs while a peer is paired; 20 s sync timer)
-- [ ] Decide whether to use it on the real vault
+- [ ] `G5` Battery and network cost with one paired peer idle (node runs while a peer is paired; 20 s sync timer)
+- [x] (stale, closed in the roadmap triage 2026-12-20) Decide whether to use it on the real vault
 - [x] Resolve peer conflicts without Nextcloud (2026-12-12): conflict records name the device (`peerId`); a resolve goes to that device through `WorkspaceController.peerConfigFor` (set while P2P runs; an untagged record on a device-only vault goes to its one paired device). The dialog names the device; frame `sync_conflict_resolve_peer`
 
 ## Sync merge (2026-12-11)
@@ -3384,7 +3384,7 @@ Trigger: the A24 (0.38.0+203, AU.1 bug) replaced the PC's 17:38 entry in daily 2
 
 - [x] `mergeAddedLines` (`lib/nextcloud_sync/line_merge.dart`): two copies of a note (`.typ`/`.md`/`.txt`, not `_system/`) that differ only by added lines merge without a conflict; where both sides differ at one place, only timed entries (`- HH:MM`, with continuation lines) are interleaved by time; anything else stays a conflict. Wired into the both-changed branch of path sync after `fastForwardWinner`; upload guarded by the captured remote etag. Covers P2P too (same engine).
 - [x] Three-way with a base (2026-12-12): receipts of local saves and uploads keep the note text (up to 256 KB, `Vault.localRevisionBytes`); the merge uses the text both sides last agreed on (cursor `localSha256`) as the base, so a line one side deleted or rewrote stays deleted. No base kept (an edit outside the app, an old receipt) falls back to the two-way rule, where a deleted line can still come back. A base equal to one side is ignored (that case keeps its own rules).
-- [ ] Watch real dailies for a week: `auto-merged-lines` in `sync_trace.jsonl`.
+- [ ] `G1` Watch real dailies for a week: `auto-merged-lines` in `sync_trace.jsonl`.
 
 ## FigCraft sync screens and screen inventory (2026-12-12)
 
@@ -3394,7 +3394,7 @@ Andre asked whether the FigCraft design covers the new line merge. The merge has
 - [x] `design/screen_inventory.json` + `test/design/screen_inventory_test.dart`: a new screen, sheet or dialog class fails CI until it has a frame; AGENTS.md rule
 - [x] Batch 1 (2026-12-13): Settings home, General, Sync and storage, AI, Calendars, About, Short commands and the Vaults sheet (over Sync and storage), light and dark, `test/design/settings_frames_test.dart`; `unframed` 41 → 33
 - [x] Batch 2 (2026-12-14): Maintenance page; Edit calendar, IADE calendars, View name, Connect Nextcloud and the GitHub sign-in code dialogs, each over the page that opens it (`test/design/settings_dialog_frames_test.dart`); the Nextcloud Backend menu overflowed a phone-width dialog, now expanded; `unframed` 33 → 27
-- [ ] Frame the 27 screens still under `unframed` (Extensions, Health report, Duplicates, Sync dashboard, Knowledge, Processing, PDF reader, Audio, dialogs, ...), lowering `baseline.unframed` each time
+- [ ] `G8` Frame the 27 screens still under `unframed` (Extensions, Health report, Duplicates, Sync dashboard, Knowledge, Processing, PDF reader, Audio, dialogs, ...), lowering `baseline.unframed` each time
 
 ## Family tree board layout (2026-12-13)
 
@@ -3407,7 +3407,7 @@ Andre (P30, real family): the Family tree board did not read as a family tree. A
 - [x] Opening fit: centred across, from the top; a board of only person cards fits down to zoom 0.1
 - [x] Frames `w64_family_tree_board` (fitted) and `w64_family_tree_board_zoom`, covered by `test/w64/family_tree_board_test.dart` (made-up family; `RENDER_DIR` saves PNGs)
 - [x] Partnerships (Andre: second marriage, child with another person): GEDCOM-style unions. Person fields `partners` (every partnership; a link, optionally with status and years, `[[id|Name]] married 1998, divorced 2015`, or a dictionary `(person:, status:, from:, to:)`) and `adoptive_parents`; `spouse` still reads as a marriage. Each couple has its own children (half-siblings under their own parent pair); the partner line is solid (married or unknown), dashed (divorced, separated), dotted (unmarried partner), labelled with years; lines to adopted children dashed. Reader `familyOf(person, notes)` in tylog_core (also for printing a tree in a note). An untouched first `family.json` pack is upgraded with the new fields.
-- [ ] P30 check on the real family with the next build (draw a new board: ⋮ > Family tree; old boards keep their saved layout)
+- [ ] `G4` P30 check on the real family with the next build (draw a new board: ⋮ > Family tree; old boards keep their saved layout)
 
 ## Diagram layout audit (2026-12-13)
 
@@ -3419,13 +3419,13 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [x] DL.4 decision `{}` diamonds, stadium `([])` and circle outlines (card `extra.shape`, whiteboard `cardOutline`, print `outline`); diamond edges clip to the diamond; two-arrow loops split to both sides with `labelAt` 0.3 (FlowGroove user-flow test)
 - [x] DL.5 print: edges carry `via` (`boardDiagramData`), the package draws polylines; `board(..., page: none)` draws inside text, fit to width and 85% of the page height. `withMermaidDrawings` turns fences into drawings for Preview, the note PDF and `tylog export` (CLI copies the package to a temp `--package-path`)
 - [x] DL.12 big diagrams in print: never smaller than about 7 pt; compact mode (default) packs blocks cut at natural breaks into columns or rows on as few pages as fit, numbered with "→ N" tags; `compact: false` gives an overview plus a grid of parts. Layout keeps the main path straight (trunk edges weigh 64). Long-process sample: 19 → 5 pages. Andre's old cheat-sheet Typst skill was not found in the reachable repos
-- [ ] DL.13 print dialog option for compact vs. overview + parts (now only `compact:` in Typst); mind map blocks cut the lines from the root
+- [ ] `later` DL.13 print dialog option for compact vs. overview + parts (now only `compact:` in Typst); mind map blocks cut the lines from the root
 - [x] DL.8 family tree in a note: a ```family fence naming a person (`[[id]]` or the id) draws `familyBoard(familyOf(...))` in Preview, note PDF and `tylog export` (the CLI loads the vault index only when a family fence is present). Wide trees split into vertical strips in print; splitting by branch is open (DL.13)
-- [ ] DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
-- [ ] DL.10 mind maps on both sides of the root (half the height, readable in print)
+- [ ] `G9` DL.9 Mermaid fences in Typst project builds (thesis): the project resolver refuses `_system/packages`
+- [ ] `later` DL.10 mind maps on both sides of the root (half the height, readable in print)
 - [x] DL.11 user journey (`journey`): `parseMermaidJourney` (title, sections, `task: score: actors`), `journeyBoard` (section frames side by side, step height by score, colour red→green via card `color`, now also tinted on the whiteboard by `cardTint`), layout rules in CI, frame `diagram_journey`; compact print never cuts through a frame
 - [x] DL.6 `subgraph` and `A & B` (2026-12-14): `A & B --> C & D` links every node on the left to every one on the right, also inside chains. `subgraph id [Title]` / `subgraph "Title"` / nested subgraphs parse into `MermaidDiagram.groups` (a node belongs to the first subgraph that closes around it, as in Mermaid; `direction` inside a subgraph is skipped; a line to a subgraph goes to its first node, from one leaves its last). `layoutLayerGroups` (`group_layout.dart`) lays each group out on its own and places it as one box in its parent, so a frame never covers another card or frame; lines leave a group through ports on its border. Cards carry `frame`; frames print, and a print block that cuts a wide group still shows its title. Rules in CI (`flow_sync_groups`, `flow_thesis_nested_lr`, TD/BT/LR/RL)
-- [ ] DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
+- [ ] `later` DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
 
 
 ## Self-improve and self-heal audit (2026-12-13)
@@ -3442,17 +3442,17 @@ Findings:
 - [x] SH.2 `tool/vault_dedupe.py` append merges tags/aliases/title into the header; no metadata comment, no repeated title
 - [x] SH.3 app tier-1 heal: undo the whole run when broken links or problems on touched pages rise (CLI parity)
 - [x] SH.4 real vault repaired 2026-12-13 10:26 (Andre's ok, Mac, app closed, commit 243442e): 120 pages, 152 merge notes, 156 repeated titles, 236 property lines, 0 put back; all compile; re-run finds 0. Backups: ~/.tylog/backups/vault-pre-repair-merges-202612131023.tgz and repair-merges-20261213102621635170/
-- [ ] SH.4b split "google.com - Google Search" back into its 17 searches (if Andre wants); article-internal leftovers (second `= Title` after `#line`, `+ 1. 2. 3.` on one line, dead relative links, off-topic Related blocks) stay
+- [ ] `later` SH.4b split "google.com - Google Search" back into its 17 searches (if Andre wants); article-internal leftovers (second `= Title` after `#line`, `+ 1. 2. 3.` on one line, dead relative links, off-topic Related blocks) stay
 - [x] SH.5 mention linker: never link a name inside `word.word` (lisbon.pike, amadora.pt) or before `(`/`[` (`_linkableIndex`)
 - [x] SH.5b repaired the 3 broken screenshots (shot-e9ef16e00b38ae8c, shot-4e32888f763c4ce1, shot-3fc124938de9210e: unlink the label) with SH.4
 - [x] SH.6 health compile check: pages changed since the last run (up to 200, cursor `checkedAt`) every run, plus the rotating batch of 20
-- [ ] SH.6b nightly full compile pass (~15 min with 8 parallel compiles)
-- [ ] SH.7 heal on the Mac while the app is open: let the app's own tier-1 run cover it, or let the CLI apply when no page it touches is open
-- [ ] SH.8 self-improve feedback: count repeated "ignored" as weak negative, learn rejects by pattern (short/ambiguous names, same target), track "page broken or reverted after a machine edit" as a negative signal
+- [ ] `later` SH.6b nightly full compile pass (~15 min with 8 parallel compiles)
+- [ ] `later` SH.7 heal on the Mac while the app is open: let the app's own tier-1 run cover it, or let the CLI apply when no page it touches is open
+- [ ] `later` SH.8 self-improve feedback: count repeated "ignored" as weak negative, learn rejects by pattern (short/ambiguous names, same target), track "page broken or reverted after a machine edit" as a negative signal
 - [x] SH.1b real-vault dry run: 154 pages flagged, scratch apply on 3 pages compiles. Narrowed to merged sections only (it would have turned a prompt template's placeholders and a movie log's `tag:: #tylog.ref-note(…)` into header tags), never touches lines with secrets, dedupes aliases, also drops repeated titles later in a merged section
-- [ ] SH.10 the 34 pages with `key::` lines stranded outside merges (Omnivore, lecture notes, movie logs): decide per kind; templates and per-block data must stay
+- [ ] `later` SH.10 the 34 pages with `key::` lines stranded outside merges (Omnivore, lecture notes, movie logs): decide per kind; templates and per-block data must stay
 - [x] SH.11 health: flag pages with plaintext credentials (`pswrd::`, password, backup code); report only page, line and fixed message, never the secret value
-- [ ] SH.9 health detectors for content: repeated top-level titles, missing assets with a fix card (re-fetch or drop the image)
+- [ ] `later` SH.9 health detectors for content: repeated top-level titles, missing assets with a fix card (re-fetch or drop the image)
 
 ## Graph topic cards in Incoming (2026-12-13)
 
@@ -3461,7 +3461,7 @@ Andre (P30): Incoming asked to merge `open-source` + `unsloth` + `ошибка`,
 - [x] TG.1 tag link needs cosine >= 0.2 (`kCommunityMinCosine`); snapshot records `grouping`, a new rule regroups once without cards
 - [x] TG.2 cards only when two real topics (2+ tags) merge or split (`isTopicChange`)
 - [x] TG.3 compact two-line cards (`TopicChangeTile`, frame `incoming_topic_changes`)
-- [ ] TG.4 P30 check after the next build: Incoming shows no topic cards from the regroup, Territory still reads well with more one-tag cells
+- [ ] `G4` TG.4 P30 check after the next build: Incoming shows no topic cards from the regroup, Territory still reads well with more one-tag cells
 - [x] TG.5 `software` page kind (Andre: "Nextcloud is an organisation and software"): New pages? may propose it, Change type / New entity / missing pages offer it, enrich worker type; decision `docs/adr/0008-software-page-kind.md`, frame `incoming_new_page_type`
 
 ## Agent memory: verify-first slice (2026-12-13)
@@ -3474,7 +3474,7 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [x] AMS.R review fixes (Andre's review 2026-12-13): human decision rows with content hash (`_system/decisions/facts.jsonl`, `tylog facts add|accept|retract|supersede`), `upsert_record` refuses `kind: fact`, repo map sha per file (rules 3) and hash-based change list, labels same/changed/missing/unchecked, no stale, `remember` off, recall lists the repo's ADRs; ADR 0009 Revision
 - [x] AMS.4 (done 2026-12-14) work-log entries keep the PR link and transcript path: `save_conversation` takes `prs` (https links) and `transcript` as note properties; `session-log` passes both, and when the agent logged itself it adds the transcript path and missing PR links to the notes its `save_conversation` calls wrote (paths read from the call results). `session_log_test.dart`, `mcp_cli_test.dart`; docs/mcp.md
 - [x] AMS.5 (done 2026-12-14) Incoming card to accept or retract decisions: facts that are `proposed` or `edited` show as two-line tiles (`FactDecisionTile`: statement; why it waits, who, first citation) with accept and retract icons, which write the same human decision row as `tylog facts` (`recordFactDecision` in `tylog_core` `fact_store.dart`, through `VaultStorage`, now also used by the CLI). Frame `incoming_fact_decisions` (light and dark), `test/design/incoming_fact_frames_test.dart`, `test/enrich_flow_test.dart`, `packages/tylog_core/test/fact_store_test.dart`
-- [ ] AMS.6 four-arm pilot on 20-30 past TyLog tasks with Codex on the Mac (A instructions, B + map, C + decisions unchecked, D + decisions checked; leakage rules, repeats, stop rules first; ADR 0009 Revision 5). Stage 2 with gpt-6.1-terra done 2026-12-15: B, C and D each solve 9/24, 0 rescued, 0 harmed, verdict G (`tool/memory_pilot/RESULTS-stage2.md`). Open: arm A and a second model, or tasks whose knowledge exists only in memory (Andre decides)
+- [ ] `G9` AMS.6 four-arm pilot on 20-30 past TyLog tasks with Codex on the Mac (A instructions, B + map, C + decisions unchecked, D + decisions checked; leakage rules, repeats, stop rules first; ADR 0009 Revision 5). Stage 2 with gpt-6.1-terra done 2026-12-15: B, C and D each solve 9/24, 0 rescued, 0 harmed, verdict G (`tool/memory_pilot/RESULTS-stage2.md`). Open: arm A and a second model, or tasks whose knowledge exists only in memory (Andre decides)
   - Kit committed before any run (tool/memory_pilot: build.py, run.py, score.py, PREREGISTRATION.md, 24 tasks, all 24 valid: base fails, solution passes). Stage 1 (arms B, C, D, gpt-6.1-terra) started on the Mac 2026-12-13.
   - Stage 1 stopped 2026-12-13 22:11 at Andre's request (`tool/memory_pilot/RESULTS-stage1.md`): Codex gpt-6.1-terra 72/72 and Claude opus 65/72 runs, all solved in every arm (B, C, D), rule G. Ceiling effect: with the solution's tests given, B already solves everything, so success can't differ. Tokens: Codex C/D about 9% fewer than B; opus C about 2% fewer, D about 12% more. Next if resumed: harder tasks (hide tests or pick B-failing tasks), then arm A and repeats.
   - Stage 2 kit (2026-12-14, Andre's go): tests hidden, the signatures the hidden tests call given in the task text (`stage2.py`, `tasks/<id>/hidden.json`; 11 of 24 tasks get signatures), calibration with arm B (3 runs, keep tasks solved 1 or 2 of 3, at least 16, `score.py --calibration`), then B/C/D x 3 repeats and arm A; Claude token counts kept on timeout. Pre-registration "Stage 2". Next: calibration on the Mac (`run.py --stage 2 --calibrate --rep 1-3 --model gpt-6.1-terra`).
@@ -3491,7 +3491,7 @@ Research `docs/research/2026-12-13-agent-memory-foundation.md`: 2026 coding-agen
 - [x] FT.1 family tree reads spouse/parents/partners as ids, `[[Title]]`, titles and aliases (People chip's rule). PR 79 (0.38.4) read only `[[id…]]` links, so Logseq-imported plain `lsq-…` ids dropped out and the tree showed one person. Tests `packages/tylog_core/test/family_notes_test.dart`
 - [x] FT.2 Family tree keeps a saved tree with more people instead of saving a smaller one. Test `test/w64/family_tree_board_test.dart`
 - [x] FT.3 body `key:: value` lines with a linked key (`#tylog.ref-note("…")[key]::`) below link-only tag lines become properties; `in_relation_with` + `relation_to_me` count as partners. Index version 29 (derive-only). Test `packages/tylog_core/test/body_properties_test.dart`
-- [ ] FT.4 optional: move a page's body `key:: value` lines into its header fields (dry run, backup), as `repair-merges` does for merged sections
+- [ ] `later` FT.4 optional: move a page's body `key:: value` lines into its header fields (dry run, backup), as `repair-merges` does for merged sections
 
 ## Entity page compact header (2026-12-14)
 
@@ -3503,9 +3503,9 @@ Andre (Nothing Phone 3, project page): "There's no room for real information. Ou
 - [x] EP.3 "Mark public to search the web" leaves the page; it becomes the Fill info item's hint in the entity menu
 - [x] EP.4 Details becomes a chip in that row (expands fields under it as today)
 - [x] EP.5 linked references open from the Mentioned chip in a sheet; the fixed panel (40% cap) goes on entity pages
-- [ ] EP.6 content: strip the "Merged from … (2026-11-13)" heading and the repeated "Project: …" heading that `repair-merges` left on some pages
+- [ ] `later` EP.6 content: strip the "Merged from … (2026-11-13)" heading and the repeated "Project: …" heading that `repair-merges` left on some pages
 - [x] EP.7 guard: header height test at 360 x 800 (≤ 49 dp with every action, `test/entity_page_test.dart`), frames `main_entity_page`, `main_entity_page_reverse`, `db_reverse_list_sheet` redrawn (light/dark); `screens.json` `unordered` for one-line chip rows; frame digest honours `titleStyle`. The proposal frame `alt_entity_page_compact` is removed (now the main frame)
-- [ ] EP.8 P30 / Nothing Phone check after the next build: page text share, chip row scroll, Mentioned sheet
+- [ ] `G4` EP.8 P30 / Nothing Phone check after the next build: page text share, chip row scroll, Mentioned sheet
 
 ## Extensions list, GitHub sign-in, OpenLabTwin optional (2026-12-14)
 
@@ -3519,7 +3519,7 @@ Andre (Nothing Phone 3, Settings > Extensions): "Why my Portuguese extension are
 - [x] EXT.2 sign-in dialog keeps the code on screen (large, selectable) until GitHub accepts it; "Copy and open GitHub" copies it, then opens the page; Cancel stops polling; plain messages for expired or declined codes. Frame `github_sign_in_code` redrawn, `GitHubCodeDialog` framed
 - [x] EXT.3 OpenLabTwin is an optional built-in: `_system/settings/extensions.json` `{"enabled": {"olt": true}}` per vault, off by default; off hides its Sources section and `/loan` (menu, Commands page, MCP); a pack still cannot take `/loan`. A vault with no choice yet turns it on when the device has an OpenLabTwin sign-in, so lab devices keep it. Switch under Extensions > Built in
 - [x] EXT.4 one row per source (compact rule): a GitHub source is one line "ref · commit · fetched · pending" with Refresh and a menu (Allow editing, Push now, Remove); the separate switch row, pending row and raw `sha · ISO timestamp` text are gone; Packs / Built in / Sources section headers. Frame `settings_extensions` (unframed 27 → 26)
-- [ ] EXT.5 phone check after the next build: Meu português under Packs, sign-in with the copied code, OpenLabTwin switch (turn it on if this phone has no OpenLabTwin sign-in)
+- [ ] `G4` EXT.5 phone check after the next build: Meu português under Packs, sign-in with the copied code, OpenLabTwin switch (turn it on if this phone has no OpenLabTwin sign-in)
 - [x] EXT.6 `/pt`, `/pt-audio`, `/pt-ask`, `/pt-ask-audio` show only when the vault has the Meu português record (`_system/modules/my-portuguese.json`); Andre 2026-12-14: "yes". Typing the `#pt` tags by hand still works, and the Mac worker writes the record on the first phrase
 
 ## Logo and name story (2026-12-14)
@@ -3531,11 +3531,11 @@ Andre: "lets improve our logo in figcraft + add a note about name, meanings." Th
 - [x] LG.3 `app_icon.py` draws the Android adaptive foreground and themed icon at 68% (they overflowed the 66 dp safe zone before); every platform icon re-rendered
 - [x] LG.4 brand note `docs/brand/name-and-logo.md`: name meaning, tagline, logo and muses, drawing rules, names rejected, Hermes stays internal
 - [x] LG.5 frames built in the live FigCraft document on the Mac (2026-12-14, `build.py screen`, 0 failures; saved copy on the Mac), vault work log written
-- [ ] LG.6 phone check after the next build: launcher icon, themed icon, round mask
+- [ ] `G4` LG.6 phone check after the next build: launcher icon, themed icon, round mask
 - [x] LG.7 variant matrix (2026-12-15, Andre: legs running right to left, kneed legs, hollow head, bigger gap): frames `logo_legs_matrix_{light,dark}` (Alternatives 40/41), 12 variants A1-F2 (E, F: B and D with the hollow head in the accent colour), head at the exact centre; shipped icon unchanged
 - [x] LG.7b family tree frames `logo_legs_tree_{light,dark}` (Alternatives 42/43): from the shipped icon (head 6% low) to Centred, then A1, then one change per step to A2-F2
 - [x] LG.7c G1/G2 (2026-12-15, Andre: head circle thicker than the legs, both directions): E with an 11.5 accent ring (legs 9.5) and a wider gap, in matrix row G and the tree under E1
-- [ ] LG.8 Andre picks a variant (or keeps Three muses); then redraw `app_icon_*` and re-run `app_icon.py`
+- [ ] `G8` LG.8 Andre picks a variant (or keeps Three muses); then redraw `app_icon_*` and re-run `app_icon.py`
 
 ## Notes from other tools show up live (2026-12-14)
 
@@ -3544,18 +3544,18 @@ Andre: "do we fix app re-reading when (for example You) add new note to vault?" 
 - [x] VW.1 `VaultWatcher` (`lib/vault_watcher.dart`): recursive watch on macOS/Windows, one watch per folder on Linux (new folders added live); only `.typ` files and folders outside `_system/` and dot folders; 1.5 s debounce, one batch at a time
 - [x] VW.2 `WorkspaceController.applyExternalChanges`: the open note reloads when clean and changed on disk, unsaved edits are kept, the app's own autosave causes no rescan; everything else goes through the incremental `refreshIndex`. Watch starts on vault open, stops on close/switch/dispose. Tests `test/w74/vault_watcher_test.dart`
 - [x] VW.3 Android: a shared-storage (`android-tree`) vault rescans on resume, at most every 5 min
-- [ ] VW.4 device check after the next build: Mac with the app in front while an agent writes a work-log note; Windows; Linux (MX nodes) when installed
+- [ ] `G4` VW.4 device check after the next build: Mac with the app in front while an agent writes a work-log note; Windows; Linux (MX nodes) when installed
 
 ## Digitisation extension: scan + collections (2026-12-14)
 
 Andre: phone scanning with paper detection and distortion correction, a B/W contrast/gamma filter, and a digitisation section (scan + collections) for the paper archive, as an optional extension. Eight choices made step by step; plan and tasks DS.1–DS.15 in [2026-12-14-digitisation-extension-plan.md](2026-12-14-digitisation-extension-plan.md). Summary: own Archive vault synced by P2P to the Studio PC; our own Scan screen with OpenCV on the phone; original + flat colour page kept; tylog-form-ocr watches the vault and reads with Gemma; review in TyLog, reviewed text rows to openlabtwin (decision 0055 there); the 113 existing photos are imported too; `packages/tylog_scan`, off by default.
 
 - [x] DS.1 layout and status model (tylog_core)
-- [ ] DS.2 speed of the pure-Dart detection and flattening on the P30 `.profiletest` and Windows (opencv_dart dropped: builds OpenCV from source)
-- [ ] DS.9 PC side of P2P for a second vault (second profile or serving a not-open vault)
+- [ ] `G6` DS.2 speed of the pure-Dart detection and flattening on the P30 `.profiletest` and Windows (opencv_dart dropped: builds OpenCV from source)
+- [ ] `G5` DS.9 PC side of P2P for a second vault (second profile or serving a not-open vault)
 - [x] DS.3, DS.6–DS.8 package, switch, filter, Collections, Review; DS.4 specs and frame tests (live FigCraft document on the Mac left); DS.5 camera screen (P30 run left)
 - [x] DS.10 PC watch reader (tylog-form-ocr PR 2), DS.12 send to openlabtwin (openlabtwin PR 6)
-- [ ] DS.11 import of the 113 photos, DS.13 accuracy table
+- [ ] `G6` DS.11 import of the 113 photos, DS.13 accuracy table
 - [x] DS.16 review on the PC (Andre 2026-12-15: no counts, B/W took minutes in a debug build, no zoom, wants correction statistics, screenshot layout): counts line and Check next on the collection (Mark reviewed/Skip move to the next scan in place); B/W decoded by the platform at 2400 px and filtered off the UI isolate, no Dart JPEG round trip, cached per scan, next scan's made ahead, progress text; zoom by wheel, pinch, double click; on a wide window page left and fields right (`PictureSplit`, shared with the screenshot view, new frame `scan_review_desktop`); fields that differ from the reader's show Corrected and are stored as `corrections` in scan.json, the collection shows the reader's accuracy (feeds DS.13)
 - [x] DS.17 (Andre 2026-12-15 15:20) layout switch on the picture (side by side or stacked) and a draggable divider, remembered per device in `picture_split.json` (screenshot view too); Prev/Next scan in the review header (Alt+Left/Right) without marking; new frame `scan_review_desktop_stacked`. Swipe on the phone left out: it fights the page's pan and zoom
 - [x] DS.18 (Andre 2026-12-15 16:27) viewer helpers on the page (`PictureViewer`): one Fit menu (page, width, height, 100%, crop to text, center), Rotate 90°, Pin (zoom, crop, position and turn carry to the next scan), a navigator in the corner while zoomed (tap or drag to move); Alt+0/W/H/1/T/C/R/P/B; the photo's time beside its date in the list and the review. Common viewer helpers checked (Preview, IrfanView, Lightroom, ScanTailor, PDF readers): compare = the B&W toggle; a shortcuts overlay left out (the keys are in the tooltips and menu)
@@ -3572,7 +3572,7 @@ Andre: "Focus mode on one person. Show layout in different ways ... we have time
 - [x] FV.5 the 16 family frames built into `design/figcraft/tylog-screens.figcraft` (2026-12-15, PR 138); the specs had empty trees (origin sign, `extra` keys), fixed in the same PR
 - [x] FV.4 phone check on the real family (P30 `.profiletest` 0.40.0, 2026-12-15): the tree draws, Home (12 people), Down/Right, Years, Filters, long-press Focus and How are we related all work, no crash
 - [x] FV.6 (P30) the whole tree opens too small to read, in the top third of the screen: open on Focus for the person instead. Done: opens focused on its own person at zoom 0.7 or more when the fitted tree would be smaller; a saved readable zoom is kept
-- [ ] FV.7 (P30) the Surname filter lists words that are not surnames (Муж, Андрей, Анна, Галина)
+- [ ] `later` FV.7 (P30) the Surname filter lists words that are not surnames (Муж, Андрей, Анна, Галина)
 
 ## News desk extension (2026-12-14)
 
@@ -3588,11 +3588,11 @@ Plan section C and D9 of the Amadora revised plan (Claude Doc "Amadora news bot:
 - [x] ND.10 (P30) News desk opens on All with To decide last, after seven automatic "No ..." chips: open on To decide (Channels on To review) and put saved views first. Done: opens on To decide / To review, chip scrolled into view; no "No ..." chips when every record is locked
 - [x] ND.11 (P30) the peek has the decision buttons but not the draft text; the text is only on Open page, which has no buttons. Show the draft text in the peek, and shorten long Google News links. Done: `newsDraftText` above the buttons, links shortened in the text
 - [x] ND.12 (P30) titles read "news-item" and "channel", not "News desk" and "Channels"; the New button makes no sense on records the bot keeps. Done: News items and Channels, no New button
-- [ ] ND.13 (P30) a database opened while the index is rebuilding stays at 0 records after it finishes, until it is reopened
+- [ ] `G8` ND.13 (P30) a database opened while the index is rebuilding stays at 0 records after it finishes, until it is reopened
 - [x] ND.14 Edit and Reopen for drafts: outbox `edit` (text, then) and `reopen`, in the peek; bot side in amadora-news-bot PR 3 («Исправить», «Вернуть», name rules, places to leave out, heal of waiting drafts). The bot must run PR 3 before a TyLog release offers Edit: an older bot ignores the event
-- [ ] P2P.F1 `bytes_round_trip_through_the_tunnel` fails now and then in CI (twice on 2026-12-15, PR 153): only 32360 and 193520 of 3000000 bytes came back, each time the same commit passed in the other run. Find out whether only the test is unsteady or the tunnel can end a transfer early
+- [ ] `G1` P2P.F1 `bytes_round_trip_through_the_tunnel` fails now and then in CI (twice on 2026-12-15, PR 153): only 32360 and 193520 of 3000000 bytes came back, each time the same commit passed in the other run. Find out whether only the test is unsteady or the tunnel can end a transfer early
 - [x] ND.7 user guide `docs/news-bot-guide.md`
-- [ ] ND.8 bot: act on the Monitor, Archive and Competitor ticks (today only Source and Disabled/Rejected change what it does)
+- [ ] `G7` ND.8 bot: act on the Monitor, Archive and Competitor ticks (today only Source and Disabled/Rejected change what it does)
 
 ## Android updates itself (2026-12-14)
 
@@ -3601,8 +3601,8 @@ Andre: "We discussed automatically update android app. Is it possible to do?" Ch
 - [x] AU-UP.1 `lib/android_updater.dart` + `AppUpdater.kt`: GitHub latest release, `tylog-android.apk` download, SHA-256 (release `.sha256` file or GitHub's asset digest), package + signer + newer versionCode check, PackageInstaller session, system prompt; failures (not Cancel) come back as a snackbar
 - [x] AU-UP.2 daily automatic check on start and resume (20 h apart, `vaults.json` `autoUpdate`/`updateCheckedAt`), only on the `org.tylog.tylog` release build; Settings > About: Update automatically switch and Check for updates
 - [x] AU-UP.3 `UpdateAvailableDialog` shared with macOS/Windows, frames `update_available_dialog` (Sheets & Dialogs 54/55) and `settings_about` updated; release workflow publishes `tylog-android.apk.sha256`
-- [ ] AU-UP.4 phone check by Andre: 0.38.9 has no updater, so the first release with it is installed by hand; the release after it is the first one the app offers. `.profiletest` and debug builds never offer updates (other package)
-- [ ] AU-UP.5 Play Store build (if it comes): drop `REQUEST_INSTALL_PACKAGES` and the updater; Play forbids self-updates
+- [x] (stale, closed in the roadmap triage 2026-12-20) AU-UP.4 phone check by Andre: 0.38.9 has no updater, so the first release with it is installed by hand; the release after it is the first one the app offers. `.profiletest` and debug builds never offer updates (other package)
+- [ ] `G8` AU-UP.5 Play Store build (if it comes): drop `REQUEST_INSTALL_PACKAGES` and the updater; Play forbids self-updates
 
 ## Linked references collapsed by default (2026-12-15)
 
@@ -3622,22 +3622,22 @@ Choices: recipients view read-only and add their own notes (`mine/`); file and l
 - [x] SH.4 package format: schema 2 `kind: share` manifest, parser and validation in `tylog_core` (`share.dart`, `test/share_test.dart`)
 - [x] SH.5 exporter in `tylog_core`: share record, selection rules, link cutting, field drop, living rule, board cards outside the share dropped, deterministic ZIP; CLI `tylog share-build` / `share-open`
 - [x] SH.6 Share settings + "What leaves" preview screens (FigCraft frames light/dark, screen tests): Shares sheet, Share editor, passphrase dialogs (slots 54-61), Shares tile in Sync & storage
-- [ ] SH.7 encryption: core done (`age.dart`, interop with rage checked both ways, `test/age_test.dart` opens a rage-made file; `lockSharePackage`, `readShareFile`, generated passphrases, CLI); left: device age key in the keystore and its exchange during pairing
+- [ ] `G5` SH.7 encryption: core done (`age.dart`, interop with rage checked both ways, `test/age_test.dart` opens a rage-made file; `lockSharePackage`, `readShareFile`, generated passphrases, CLI); left: device age key in the keystore and its exchange during pairing
 - [x] SH.8 importer: core `installShare` (safe updates, `mine/` untouched, older versions refused); app: Vaults → "Open shared file", passphrase prompt, shared space as an app-local vault with a "Shared by" line, read-only bar
 - [x] SH.9 open-with: Android (VIEW filter for octet-stream, Share to TyLog; renamed files recognised by manifest); desktop double-click (macOS document type + open-files channel, Windows HKCU association + open inbox for a running app, Linux AppImage MIME type); device checks with SH.11
-- [ ] SH.10 recipient comments under `mine/` survive updates
-- [ ] SH.11 device test: P30 `.profiletest` 0.40.0 done 2026-12-15 for an unencrypted CLI-made package through Vaults > Open shared file (space created, 3 people readable, read-only bar, deleted again); left: Mac/PC export from the app, a password, Windows open, opening from a messenger or file manager
-- [ ] SH.21 (P30) a share without a board opens on an empty Today page with "Start writing…": open the first shared note or a list instead; the bar reads "extension · shared by", drop "extension"
-- [ ] SH.22 (thesis share for the supervisor, 2026-12-16) shares carry non-note files a shared note needs (`.bib`, images, included `.typ` files) and a whole Typst project (a Document from `typst-projects.json`: root, main, chapters, template, bibliography), so a thesis compiles in the recipient's space; today only indexed notes travel, and the review protocol had to embed its references in the note
-- [ ] SH.23 optional PDF fallback in every package: the share editor's "Add a PDF copy" switch compiles each shared note or Document into `view/<name>.pdf` (and `view/index.html` linking them), so a reader without Anthorum can still read it; the importer already ignores `view/`
+- [ ] `later` SH.10 recipient comments under `mine/` survive updates
+- [ ] `G4` SH.11 device test: P30 `.profiletest` 0.40.0 done 2026-12-15 for an unencrypted CLI-made package through Vaults > Open shared file (space created, 3 people readable, read-only bar, deleted again); left: Mac/PC export from the app, a password, Windows open, opening from a messenger or file manager
+- [ ] `G8` SH.21 (P30) a share without a board opens on an empty Today page with "Start writing…": open the first shared note or a list instead; the bar reads "extension · shared by", drop "extension"
+- [ ] `G9` SH.22 (thesis share for the supervisor, 2026-12-16) shares carry non-note files a shared note needs (`.bib`, images, included `.typ` files) and a whole Typst project (a Document from `typst-projects.json`: root, main, chapters, template, bibliography), so a thesis compiles in the recipient's space; today only indexed notes travel, and the review protocol had to embed its references in the note
+- [ ] `later` SH.23 optional PDF fallback in every package: the share editor's "Add a PDF copy" switch compiles each shared note or Document into `view/<name>.pdf` (and `view/index.html` linking them), so a reader without Anthorum can still read it; the importer already ignores `view/`
 - [x] SH.12 live updates over P2P: the owner's device serves the newest package (`/tylog-share/<id>`, rebuilt when the content digest changes), recipients join with a one-time code and fetch only newer versions; no second vault served (docs/sharing.md → Live updates)
 - [x] SH.13 read-only peers: DAV refuses PUT/DELETE/MOVE/MKCOL/PROPPATCH (`readOnly`); share recipients reach only their packages
-- [ ] SH.14 sync timing per share (default Wi-Fi + charging): check on opening the space and Check for updates done; left: background checks on Wi-Fi + charging
-- [ ] SH.15 idle battery and data with one family peer
-- [ ] SH.16 invite by QR or from the package ("get live updates")
-- [ ] SH.17 Nextcloud delivery (phase 3)
-- [ ] SH.18 GitHub delivery (phase 3)
-- [ ] SH.19 later: iroh-docs read/write tickets
+- [ ] `G5` SH.14 sync timing per share (default Wi-Fi + charging): check on opening the space and Check for updates done; left: background checks on Wi-Fi + charging
+- [ ] `G5` SH.15 idle battery and data with one family peer
+- [ ] `G5` SH.16 invite by QR or from the package ("get live updates")
+- [ ] `later` SH.17 Nextcloud delivery (phase 3)
+- [ ] `later` SH.18 GitHub delivery (phase 3)
+- [ ] `later` SH.19 later: iroh-docs read/write tickets
 
 ## Linux quarter-window rendering (2026-12-15)
 
@@ -3647,7 +3647,7 @@ Choices: recipients view read-only and add their own notes (`mine/`); file and l
 - [x] LQ.2 `TYLOG_GTK` lines (allocation, scale, GdkWindow size, monitor, GDK_SCALE) from the runner and `TYLOG_STARTUP view-metrics` lines (physical size, dpr, display) from Dart
 - [x] LQ.3 `.github/workflows/linux.yml`: AppImage job reused by release.yml, and on a push touching `linux/` it also builds a stock `flutter create` app on Flutter 3.50.0 (artifact `flutter-stock-linux`)
 - [x] LQ.5 stock `flutter create` app (3.50.0) checked on the lab node: same quarter with GL, so it is a Flutter bug; with the software renderer and Impeller on it aborts ("Impeller DlText cannot be drawn to a Skia canvas"), so the runner forces Impeller off with the software renderer. Upstream issue draft: project files `linux-quarter/flutter-issue-draft.md`
-- [ ] LQ.4 lab node runs the next bundled release (or this branch's `tylog-linux` artifact) and checks the window is full
+- [ ] `G4` LQ.4 lab node runs the next bundled release (or this branch's `tylog-linux` artifact) and checks the window is full
 
 ## PKM comparison and articles (2026-12-15)
 
@@ -3657,16 +3657,16 @@ Comparison of TyLog with InkyCap, Logseq, Obsidian and Zettlr, with a chapter on
 - [x] PC.2 blog draft `docs/articles/2026-12-15-blog-day-log-is-a-typst-program.md` (Typst Forum Showcase + dev blog)
 - [x] PC.3 CHI 2027 Posters draft `docs/articles/2026-12-15-chi27-poster-draft.md` (due 21 Jan 2027 AoE, 4 pages, anonymous)
 - [x] PC.4 MIT licence at the repo root, matching `typst/tylog` (`packages/typst_flutter` stays Apache-2.0)
-- [ ] PC.5 fill the poster's `[TODO]` counts from the link-decision files (`_system/enrich/feedback/*.jsonl`), no names; one synthetic-day figure; move into the ACM template
-- [ ] PC.6 publish the blog post after screenshots and a compile check of the example note
-- [ ] PC.7 later: Zotero bridge (Better BibTeX `.bib` to paper pages), PDF/A export, contact InkyCap about a shared metadata convention
+- [ ] `G9` PC.5 fill the poster's `[TODO]` counts from the link-decision files (`_system/enrich/feedback/*.jsonl`), no names; one synthetic-day figure; move into the ACM template
+- [ ] `G8` PC.6 publish the blog post after screenshots and a compile check of the example note
+- [ ] `later` PC.7 later: Zotero bridge (Better BibTeX `.bib` to paper pages), PDF/A export, contact InkyCap about a shared metadata convention
 
 ## Terminal view and Typst Universe check (2026-12-15)
 
 - [x] TV.1 Universe check: `@preview/tylog:0.3.0` is identical to `typst/tylog` on main (only the README spec link differs: Universe pins a commit), so no update is due. `tylog-diagram` is not on Universe; notes that import `@preview/tylog-diagram` compile only inside TyLog or `tylog export`.
 - [x] TV.2 `tylog show <file | id | title>`: glow-like terminal view of a note (source-only, no compile), `lib/src/terminal_render.dart`, tests in `test/terminal_render_test.dart`
 - [x] TV.4 CLI downloads for Linux x64 and Windows x64 next to the macOS one in each release (linux.yml, release.yml)
-- [ ] TV.3 owner: publish `tylog-diagram` 0.1.0 to Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst
+- [ ] `G8` TV.3 owner: publish `tylog-diagram` 0.1.0 to Typst Universe (PR to typst/packages), so vault notes with boards and trees compile in stock Typst
 
 ## Core and extensions (CX) (2026-12-15)
 
@@ -3681,18 +3681,18 @@ Andre: "openlabtwin and digitalizator must be excluded from default app ... more
 - [x] CX.6 first-run purpose picker; a share package can ask for an extension (frame `first_run_purpose`)
 - [x] CX.7 registry (`registry/index.json` in this repo, not a separate repo yet), Browse and detail screens (frames `extensions_browse`, `extension_detail`)
 - [x] CX.8 developer guideline (plan section 7): docs/modules/README.md entry page, WORKERS.md, news desk contract moved to docs/modules/workers/, manifest schema (`requires`, `commands`, `category`, `homepage`, `permissions`), `tylog pack-validate` prints `requires`
-- [ ] CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
+- [ ] `G4` CX.9 device checks: fresh vault on a phone, Andre's vault loses nothing, P30 `.profiletest`
 
 ## Design system back in one place (DS1) (2026-12-15)
 
 Andre: "tylog screens? its outdated totally ... why do we have different variant all over the place? we were working on full design-system with tokens, component library." Finding: the specs are current, the saved `tylog-screens.figcraft` is not. `build.py all` never saved, threads rebuilt only their own frames and saved wherever they worked: main's file had 81 of 213 frames and the pre-critique Entity page; the Mac had three more copies (checkout 29 commits behind, `Documents/FigCraft/tylog-screens-2026-12-14.figcraft`, `TypstSeq-rt6`). The main pages are `manual` in `design/screens.json`, so no test compares them with the code.
 
 - [x] DS1.1 one canonical file: frames stamped with a spec+tokens hash, `build.py audit [--queue|--check]`, `design/figcraft/rebuild-queue.txt` checked in CI (`tool/test_figcraft_audit.py`), `build.py all --save`; rule in AGENTS.md and SPEC.md
-- [ ] DS1.2 Mac: `git pull`, `build.py all --save`, commit the file and the empty queue; confirm the stamps survive a save (audit shows `fresh`)
+- [x] (stale, closed in the roadmap triage 2026-12-20) DS1.2 Mac: `git pull`, `build.py all --save`, commit the file and the empty queue; confirm the stamps survive a save (audit shows `fresh`)
 - [x] DS1.3 Search inside Library (Andre's pick 2026-12-15 13:23): the magnifier turns the Library header into a search field over the open tab; the separate Search page and its chips that repeat the Library tabs go away (frames `main_library_sections` with search open, `main_search` retired) Done: the search view carries the Library title and the Library tab row (All first) as its one shelf filter and opens on the tab it came from; the List/Tree toggle never stands on a row of its own (Search, Library toolbars, empty Notes tab); the Search failed banner sits at the bottom, not over the field.
-- [ ] DS1.4 bring the `manual` main pages (Today, Journal, Library, note, More) under screen tests, so a page cannot drift from its frame again
-- [ ] DS1.5 delete the stray copies on the Mac once DS1.2 lands (`Documents/FigCraft/tylog-screens-2026-12-14.figcraft`, worktree copies)
-- [ ] DS1.6 persona fleet P30 findings for the design system (`docs/audits/personas/2026-12-15-p30/report.md`, PR 157): F-001 Today checkboxes 18-25 dp, F-003 Library pinned view/sort buttons cover chips at text 1.5, F-002 family tree cards ignore system font, F-006 Tasks date chip cut, F-007 person header cut, F-008/F-009 inline link sizes, F-012 Search controls, F-015 empty agenda icons, F-022/F-023 empty states, F-024/F-025 calendar, F-026 Articles shelf has no frame
+- [ ] `G8` DS1.4 bring the `manual` main pages (Today, Journal, Library, note, More) under screen tests, so a page cannot drift from its frame again
+- [ ] `G8` DS1.5 delete the stray copies on the Mac once DS1.2 lands (`Documents/FigCraft/tylog-screens-2026-12-14.figcraft`, worktree copies)
+- [ ] `G8` DS1.6 persona fleet P30 findings for the design system (`docs/audits/personas/2026-12-15-p30/report.md`, PR 157): F-001 Today checkboxes 18-25 dp, F-003 Library pinned view/sort buttons cover chips at text 1.5, F-002 family tree cards ignore system font, F-006 Tasks date chip cut, F-007 person header cut, F-008/F-009 inline link sizes, F-012 Search controls, F-015 empty agenda icons, F-022/F-023 empty states, F-024/F-025 calendar, F-026 Articles shelf has no frame
 
 ## Review tools and spaces (2026-12-15)
 
@@ -3701,25 +3701,25 @@ Plan (Claude Doc): https://claude.ai/artifact/T8a4e8KNpTtUarDDonwpTf. The vault 
 - [x] RT.1 core: annotations (`annotations.dart`: quote/prefix/suffix anchoring, review notes `notes/reviews/`, `mine/reviews/` in shared spaces) and `.tylogreview` (`review_package.dart`, CLI `review-build`, `review-open`), tests `packages/tylog_core/test/annotations_test.dart`
 - [x] RT.2 app: reading mode selection menu Highlight / Comment / Tag / Entity on notes, chapters and shared notes (`lib/app_mobile/review_flow.dart`, `lib/review/review_store.dart`); annotations drawn as backgrounds where they still anchor (`applyReadMarks`, `annotationMarks`); tests `test/review_tools_test.dart`. ReadingMode is still unframed in FigCraft (it was before; framing it is RT.6)
 - [x] RT.3 Tag (annotation with `#tylog.tag`, so the tag finds the review note) and Entity (pick an entity or create one named after the selection)
-- [ ] RT.3b Tag on own headered notes also adds the tag to the note's header
+- [ ] `later` RT.3b Tag on own headered notes also adds the tag to the note's header
 - [x] RT.6 FigCraft frame `reading_review` (light, dark, page Notes): reading mode with comment, highlight, entity and tag marks plus the selection menu; new spec node `mark` (highlight run, colours from `kHighlight*`); screen test `test/design/reading_review_frames_test.dart`; ReadingMode moved to `framed`. Review actions now come first in the selection menu, before Copy
 - [x] RT.4 review layer: Review button in reading mode (open count) opens `ReviewSheet` (yours + per reviewer, Resolve / Reopen, `setAnnotationResolved` rewrites one line); shared space Shares sheet: Send review back (name once in `mine/reviewer.json`, `reviewerIdFromName`); Vaults → Open shared file also installs a `.tylogreview` into the open vault. Frames `review_sheet` (new), `shares_sheet_space`, `vaults_sheet`, `reading_review` updated
 - [x] RT.4b Make task from a review row: adds `#tylog.task` to today's page with the comment, quote and document title (`reviewTaskText`)
-- [ ] RT.4c `.tylogreview` opened by double-click / Android VIEW / Share to TyLog like `.tylogshare` (needs device checks); tap a mark in the text to open its row
-- [ ] RT.5 `mine/` notes of shared spaces are not a note root yet, so a recipient's own notes are not indexed; make `mine/` searchable in shared spaces
+- [ ] `later` RT.4c `.tylogreview` opened by double-click / Android VIEW / Share to TyLog like `.tylogshare` (needs device checks); tap a mark in the text to open its row
+- [ ] `later` RT.5 `mine/` notes of shared spaces are not a note root yet, so a recipient's own notes are not indexed; make `mine/` searchable in shared spaces
 - [x] DV.1 Documents record: optional `name`, `style`, `bibliography`, `template`, `deadline` on each `typst-projects.json` entry (old entries unchanged), `encodeTypstProjects`. Was: Documents record (schema 2 of `typst-projects.json`): several per project, template, style, bibliography, deadline
 - [x] DV.2 templates: core `listDocumentTemplates` / `createDocumentFromTemplate`; More → New document (`NewDocumentSheet`, surface `moreNewDocument`, Research extension), frame `new_document_sheet`. Template folders `templates/<name>/` in core; extension packs ship `templates/<pack id>/`
 - [x] DV.3 style and bibliography passed to the build as `sys.inputs`; Final build checks citations (`checkCitations`, `checkProjectCitations`) and names missing keys
 - [x] DV.4 document page: More → Document (was Build PDF, same Research gate) opens `DocumentSheet`: deadline, days left, words, chapters in include order (loose `chapters/` files last), Inbox of daily lines tagged with the name or root folder, Build PDF inside; core `document_status.dart`; frame `document_sheet`
-- [ ] SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
+- [ ] `G7` SPC.1 spaces `spaces/<id>/` mounted as `ext/<id>/`, owned by an extension; SPC.2 search chips All / My vault / Spaces / Shared; SPC.3 lean lists; SPC.4 move family notes to `spaces/family/` (same ids, dry run first)
 - [x] GW.1a group space core: `_system/group.json` (members, transports per member), agreed state, `.tylogsync` bundles, changes deduplicated by id, keep-both copies (`group_space.dart`, CLI `group-sync-build` / `group-sync-open`, docs/sharing.md → Group spaces)
 - [x] GW.1b app: Vaults → New group space (name, your name; app-storage vault); Shares in a group space = `GroupSheet` (Send changes, Invite, members and their transports, Kept both → Keep mine / Take theirs); Open shared file reads `.tylogsync` (changes into their space, an invite joins as a new vault); core `buildGroupInvite`, `joinGroupSpace`, `peekGroupBundle`, `resolveGroupCopy`; frames `group_sheet` (new), `vaults_sheet`
-- [ ] GW.1c mount a group space into the personal vault as `ext/<id>/` (links from daily pages); edit a member's transports; `.tylogsync` by double-click / Android VIEW
-- [ ] GW.2 carriers: the same bundles over P2P (pairing code per member, any member relays), a shared Nextcloud folder and a GitHub repo
-- [ ] RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
-- [ ] RV.2 teaching course (owner, 2026-12-15: may teach a class next term): course project with private `prep/` and paperwork Documents (FUC, PUC, reports), `materials/` published by a share with GitHub delivery (students all have GitHub); guard `share: never` on prep notes and paperwork, shown in the share preview and left out
+- [ ] `later` GW.1c mount a group space into the personal vault as `ext/<id>/` (links from daily pages); edit a member's transports; `.tylogsync` by double-click / Android VIEW
+- [ ] `later` GW.2 carriers: the same bundles over P2P (pairing code per member, any member relays), a shared Nextcloud folder and a GitHub repo
+- [ ] `later` RV.1 share selection `linkDepth` + Document outputs, optional RO-Crate metadata
+- [ ] `later` RV.2 teaching course (owner, 2026-12-15: may teach a class next term): course project with private `prep/` and paperwork Documents (FUC, PUC, reports), `materials/` published by a share with GitHub delivery (students all have GitHub); guard `share: never` on prep notes and paperwork, shown in the share preview and left out
 - [x] PG.1 graph Scope: Filters → Scope (Whole vault, each Document folder with notes, each mounted space `ext/<id>/`); a scope keeps its notes plus notes one link away either direction (`atlasScopes`, `atlasScopePaths`, `filterIndexForAtlas`), counts as a filter, saved in views (`scope` key); frame `graph_scope`
-- [ ] PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
+- [ ] `later` PG.2 Territory by any property; PG.3 repo map as a graph map; PG.4 family charts
 
 ## Search recents and board print layouts (2026-12-15)
 
@@ -3729,7 +3729,7 @@ User (Mac, 11:32): an empty Search started with every item A-Z, no recent notes;
 - [x] BP.1 tylog-diagram `fit: "a4" | "a3" | "poster"`: the whole board on one page (`packages/tylog_core/test/board_source_test.dart`)
 - [x] BP.2 Print asks for the layout (`BoardPrintSheet`, frame `board_print_sheet` light/dark); desktop saves with a save dialog, then Share on the snack (macOS/Windows); phones keep the share sheet
 - [x] SR.2 (user 11:52 "takes too long") measured on the Mac vault's search cache (13,965 notes, 16 MB gzip): one-letter queries 3-14 s (`a` 13.7 s), load 1.8 s, save 2.0 s. Fix: text hits walk the note's own terms when the prefix matches many words (`a` 0.2 s, results identical on 17 queries); the worker answers before flushing the cache; desktop keeps the index 10 min (phones 60 s)
-- [ ] BP.3 Mac check: Print > One page, A4 on the real family tree, Save, then Share to Telegram
+- [ ] `G4` BP.3 Mac check: Print > One page, A4 on the real family tree, Save, then Share to Telegram
 
 
 ## Persona test fleet (PT) (2026-12-15)
@@ -3740,27 +3740,27 @@ Andre (13:26): persona test agents like FlowGroove's roles (mama, professor, lab
 - [x] PT.1 persona schema, loader, format test; wave-1 persona files (`test/personas/`)
 - [x] PT.2 L1 harness `test/personas/persona_screens_test.dart` with `known_findings` ratchet; first run `docs/audits/personas/2026-12-15/report.md` (P-001..P-008)
 - [x] PT.2b professor walks the desktop shell (side rail, 1280 dp, WCAG 24 px targets); persona `extensions` switch the CX extensions on; re-run on main after PR 152: Library 6 tabs
-- [ ] PT.3 L1 journeys: mama, light student, professor (full student after CX.6)
+- [ ] `G8` PT.3 L1 journeys: mama, light student, professor (full student after CX.6)
 - [x] PT.4 designer auditor lenses + dispatch in `tool/persona_audit/` (Andre 13:32: here first, extract later); merge.py reads any `findings-*.json`
-- [ ] PT.3b fix P-001..P-008 (P-001, P-002, P-004 with CX.3; P-006 also breaks the stacked-rows rule)
+- [ ] `G8` PT.3b fix P-001..P-008 (P-001, P-002, P-004 with CX.3; P-006 also breaks the stacked-rows rule)
 - [x] PT.5 Persona journeys and lens runs on the P30 `.profiletest` (2026-12-15): light lens run `docs/audits/personas/2026-12-15-p30/report.md` (F-001..F-026); journeys and dark theme `docs/audits/personas/2026-12-15-round3/report.md` (8 journeys: 5 pass, 1 misses its tap limit, 2 fail; J-001..J-007, D-001..D-007). Flows run over adb (`adb_run.py`), Maestro hangs on the P30
-- [ ] PT.5b fix J-001..J-007 and D-001..D-007 (first: J-001 due date in a line makes no task, J-002 New on Tasks makes a page, J-003 saved articles hidden without Research)
-- [ ] PT.5c `tool/app_audit/merge.py` writes the 2026-12-10 run's version and date into `findings.json`
-- [ ] PT.5c local reviewer (`tool/persona_audit/local_review.py`, Qwen 4 on Studio) and overnight loop (`night.py`); first night run on the Windows PC (emulator) or the P30
-- [ ] PT.5d night run survives the Windows PC's crashes: per-screen review checkpoint, `.done/` step markers and `state.json` in `night.py`, scheduled task `night_task.ps1` (CPU Qwen 4 on port 8899, emulator 1080x2340, Android 10). Results: report PR in `docs/audits/personas/` and a vault note written once after the run
+- [ ] `G8` PT.5b fix J-001..J-007 and D-001..D-007 (first: J-001 due date in a line makes no task, J-002 New on Tasks makes a page, J-003 saved articles hidden without Research)
+- [x] (stale, closed in the roadmap triage 2026-12-20) PT.5c `tool/app_audit/merge.py` writes the 2026-12-10 run's version and date into `findings.json`
+- [ ] `G4` PT.5c local reviewer (`tool/persona_audit/local_review.py`, Qwen 4 on Studio) and overnight loop (`night.py`); first night run on the Windows PC (emulator) or the P30
+- [ ] `G4` PT.5d night run survives the Windows PC's crashes: per-screen review checkpoint, `.done/` step markers and `state.json` in `night.py`, scheduled task `night_task.ps1` (CPU Qwen 4 on port 8899, emulator 1080x2340, Android 10). Results: report PR in `docs/audits/personas/` and a vault note written once after the run
 - [x] PT.5e night findings fixed here (2026-12-16): N-004 task status box named after its task with its state; N-010 board links, cards and family-tree generation buttons named for screen readers (48 dp steppers); N-013 a text match shows the line it found; N-015 every editor dock button 48 dp; N-016 Tasks upcoming headers and Search daily titles in the Journal's date format. The other 12 (N-001-003, 005-009, 011, 012, 014, 017) are in their own thread
 - [x] PT.8 team roles (owner, 2026-12-16 card: all 13): test/personas/team/*.yaml (3 beta by level, 3 QA by zone, 3 designers by layer, performance, privacy, product owner, chaos monkey); `night.py --team` runs lens roles through `local_review.py team/<id>`, cold starts and the monkey per round, `triage.py` fix list at the end; 14th role `explorer` (owner, same day): presses every reachable button, menu and list item, formats text in every field, coverage kept across rounds until 100% (`tool/persona_audit/explorer.py`)
-- [ ] PT.8b first night with the team, after the 17 night fixes merge (Anthorum build reinstalled on the emulator, ANTHORUM_LLM_* after rename part 2)
-- [ ] PT.6 wave 2 personas
-- [ ] PT.7 shared repo when FlowGroove adopts it
+- [ ] `G4` PT.8b first night with the team, after the 17 night fixes merge (Anthorum build reinstalled on the emulator, ANTHORUM_LLM_* after rename part 2)
+- [ ] `later` PT.6 wave 2 personas
+- [ ] `later` PT.7 shared repo when FlowGroove adopts it
 
 ## Sync overview (SO) (2026-12-15)
 
 User (15:34): a P2P manager like Syncthing: vaults and devices, what syncs and what does not, devices, a "family" tag.
 
 - [x] SO.1 Settings > Devices opens `SyncOverviewPage` (`lib/widgets/settings/sync_overview_page.dart`, model `lib/p2p/sync_overview.dart`): vaults with their devices, devices across vaults (node id is app-wide) with state, vaults they get and miss, last sync; device sheet with Sync now (open vault) and tags; tags app-wide in `vaults.json` `deviceTags`; tag filter row. Frames `sync_overview_page`, `sync_device_sheet` (light/dark)
-- [ ] SO.2 tag-based choices: give a tag a vault or a share once (pairing secrets are per vault today, so a tagged device still pairs once per vault)
-- [ ] SO.3 closed vaults: show a vault's peers as online/offline without opening it (needs the node running app-wide)
+- [ ] `G5` SO.2 tag-based choices: give a tag a vault or a share once (pairing secrets are per vault today, so a tagged device still pairs once per vault)
+- [ ] `G5` SO.3 closed vaults: show a vault's peers as online/offline without opening it (needs the node running app-wide)
 ## AI setups as packs (AIP) (2026-12-15)
 
 Andre (15:02): share AI settings as a package too, so mama and papa get the family tree plus settings that process their screenshots on Andre's unsloth machine; a modular library of settings. Plan: [2026-12-15-ai-setup-packs.md](2026-12-15-ai-setup-packs.md); decision openlabtwin 0059.
@@ -3773,21 +3773,21 @@ Andre (15:02): share AI settings as a package too, so mama and papa get the fami
 - [x] AIP.6 `tool/drop_worker.py` reads `_system/drops/` with `tasks.screenshots` and this machine's key, writes notes to `_system/drops-out/`; `GET /tylog-drop/<share>/results` serves them (`tool/test_drop_worker.py`)
 - [x] AIP.7 recipient: shared space > Shares > Send screenshots (pick images); Check for updates brings finished notes into `mine/screenshots/`
 - [x] AIP.7b Android: shared space > Shares > Send new screenshots (asks for photo access, starts from that moment); each update check on Wi-Fi sends screenshots added since, 20 at a time (`ScreenshotsBridge.kt`, `lib/screenshots_auto_send.dart`, `test/screenshots_auto_send_test.dart`)
-- [ ] AIP.9 audio transcription for family by the same route
-- [ ] AIP.8 device check: parent Android + Andre's PC (drop_worker running), one screenshot end to end
+- [ ] `later` AIP.9 audio transcription for family by the same route
+- [ ] `G4` AIP.8 device check: parent Android + Andre's PC (drop_worker running), one screenshot end to end
 - [x] SO.2 give a vault to a tag: Give a vault (tag selected) offers it over an existing pairing (`POST /tylog-offer`, new random pair secret inside the tunnel); the other device lists it under "Offered to this device" (`vaults.json` `vaultOffers`, secret in the keystore) and Accept makes an app-storage vault paired with the giver. Frames `sync_overview_tag`, `sync_give_vault_sheet`, `sync_vault_offer_sheet`
-- [ ] SO.2b give a live share to a tag the same way
+- [ ] `G5` SO.2b give a live share to a tag the same way
 - [x] SN.1 sync status for people (user 16:08): `lib/sync_notices.dart` (`SyncActivity` app-wide state, `SyncForeground` shared Android service, `SyncNotices` desktop notices with a 10 min quiet period per vault); peer syncs start the Android notification once files move, with a progress bar; one-time `KeepSyncingDialog` (Huawei App launch steps, frame `keep_syncing_dialog`); Windows initializes the notifications plugin for sync notices only
-- [ ] SN.2 tray icon/tooltip from `SyncActivity` once PR 166 (tray) merges: channel `org.tylog.tylog/tray` `setStatus(tooltip)` in the macOS, Windows and Linux runners
+- [ ] `G5` SN.2 tray icon/tooltip from `SyncActivity` once PR 166 (tray) merges: channel `org.tylog.tylog/tray` `setStatus(tooltip)` in the macOS, Windows and Linux runners
 - [x] LAN.1 offline on one router (user 16:14, decentralised framework): pairing code already carries local IPs and the node waits at most 3 s for a relay; Android holds a `WifiManager.MulticastLock` while P2P runs so mDNS (`iroh-mdns-address-lookup`) finds paired computers with no internet; route `lan` (private, link-local, loopback path) next to `direct`/`relay`, shown as "on this network" in Devices and the sync overview
-- [ ] LAN.2 device check: Windows PC on cable + P30 on Wi-Fi, router unplugged from the internet: pair, restart both, sync, route reads "on this network"
-- [ ] LAN.3 remember each peer's last LAN addresses across restarts (needs a native API change) if mDNS is blocked on some routers
-- [ ] LAN.4 later, not now: ESP32/IoT sensors on Wi-Fi found by mDNS (`_tylog._udp`) and paired by the same first handshake, as read-only sources into a vault
-- [ ] SN.3 device check: P30 notification during a 113-photo Archive sync, the battery prompt, Windows and Mac notices
+- [ ] `G4` LAN.2 device check: Windows PC on cable + P30 on Wi-Fi, router unplugged from the internet: pair, restart both, sync, route reads "on this network"
+- [ ] `G5` LAN.3 remember each peer's last LAN addresses across restarts (needs a native API change) if mDNS is blocked on some routers
+- [ ] `later` LAN.4 later, not now: ESP32/IoT sensors on Wi-Fi found by mDNS (`_tylog._udp`) and paired by the same first handshake, as read-only sources into a vault
+- [ ] `G4` SN.3 device check: P30 notification during a 113-photo Archive sync, the battery prompt, Windows and Mac notices
 - [x] SO.3 closed vaults keep syncing: one app-wide `P2pNode` (`lib/p2p/p2p_node.dart`) owns the iroh node and routes each tunnel request to the vault whose pair secret it carries; a background `P2pService` per closed vault with peers serves it and syncs headless (`NextcloudSync` + `VaultLock` 'service', handover to the UI), every 2 min desktop / 5 min phone (`test/p2p/p2p_node_routing_test.dart`)
-- [ ] SO.3b device check: Mac + Windows paired in two vaults, edit the closed one on Windows, see it arrive on the Mac without opening it
+- [ ] `G4` SO.3b device check: Mac + Windows paired in two vaults, edit the closed one on Windows, see it arrive on the Mac without opening it
 - [x] SO.4 dashboard rework (owner 2026-12-17: "dashboard like Syncthing, by vault and by device, tap a card to edit, notification area"): activity card, device/vault cards (list on phone, grids side by side from 840 px, owner's pick), SyncDevicePage (Sync now, Give a vault, Rename, Pause, Remove, tags), SyncVaultPage (devices, Add device, Pause), Add device = pairing (+ in the app bar), online check via `P2pNode.peerRoute`, pause in `vaults.json` (`pausedDevices`, `pausedVaults`)
-- [ ] SO.4b device check: pause on the PC stops the phone syncing; rename survives restart; online dot matches reality on one router with no internet
+- [ ] `G4` SO.4b device check: pause on the PC stops the phone syncing; rename survives restart; online dot matches reality on one router with no internet
 
 ## Editor language server (LSP) (2026-12-15)
 
@@ -3798,15 +3798,15 @@ Andre: "there's only one option Tinymist to use it with console and IDE, maybe w
 - [x] LSP.3 Typst completion, hover, go to definition (`typst-ide`)
 - [x] LSP.4 CLI downloads ship the engine
 - [x] LSP.5 `tylog preview` in the browser with click-to-source
-- [ ] LSP.6 preview images in the terminal (kitty / sixel)
-- [ ] LSP.7 export PDF/PNG/SVG/HTML from the engine, Export code lens
-- [ ] LSP.8 formatting, folding, semantic highlighting
-- [ ] LSP.9 rename notes and symbols; "create note" on a dead link
-- [ ] LSP.10 tags, tasks, dates in the editor
-- [ ] LSP.11 VS Code and Zed extensions
-- [ ] LSP.12 `tylog mcp` on any Typst project
-- [ ] LSP.13 agent memory in the editor
-- [ ] LSP.14 Typst Forum post and awesome-typst entry
+- [ ] `later` LSP.6 preview images in the terminal (kitty / sixel)
+- [ ] `later` LSP.7 export PDF/PNG/SVG/HTML from the engine, Export code lens
+- [ ] `later` LSP.8 formatting, folding, semantic highlighting
+- [ ] `later` LSP.9 rename notes and symbols; "create note" on a dead link
+- [ ] `later` LSP.10 tags, tasks, dates in the editor
+- [ ] `G8` LSP.11 VS Code and Zed extensions
+- [ ] `later` LSP.12 `tylog mcp` on any Typst project
+- [ ] `later` LSP.13 agent memory in the editor
+- [ ] `G8` LSP.14 Typst Forum post and awesome-typst entry
 
 Practices from Tinymist (Andre 13:08: "we have our own set of self-healing and improvement ... capturing best practices on example of tinymist ... will help main app"): [../research/2026-12-15-tinymist-practices.md](../research/2026-12-15-tinymist-practices.md).
 
@@ -3831,7 +3831,7 @@ Andre 15:43: "on macbook tylog are running in background with icon of book ... o
 - [x] BG.2 Windows tray icon (app_icon.ico), close hides, Open/Quit menu, re-added after Explorer restarts; a second start shows the hidden window
 - [x] BG.3 Linux tray (GtkStatusIcon, XEmbed: Xfce status tray), close hides only while a tray shows the icon; one copy per session, a second start hands `.tylogshare` paths over `org.tylog.tylog/open`
 - [x] BG.5 Settings > General > Start at login (Andre 15:48 "lets add run on system start option too"): Mac LaunchAgent (`open -a ... --args --hidden`), Windows HKCU Run, Linux XDG autostart; `--hidden` keeps the window in the tray (`lib/login_start.dart`)
-- [ ] BG.4 device check: Windows PC (close, tray, quit, second start, login start), TechLAB-01 Xfce, Mac menu bar icon and login start
+- [ ] `G4` BG.4 device check: Windows PC (close, tray, quit, second start, login start), TechLAB-01 Xfce, Mac menu bar icon and login start
 
 ## Faster, cheaper TyLog MCP (2026-12-16)
 
@@ -3842,8 +3842,8 @@ Andre 23:38: "For our agent memory, should we improve this connection to speed u
 - [x] MCP.3 pages: 25 items (`limit` up to 100) for search, list_tasks, backlinks, incoming_list; 8,000 characters for get_note, health_report; cursor in a last text block; compact task JSON; `list_tasks` `status`
 - [x] MCP.4 `tylog call <vault> <tool> '<json>'` and the `tylog` agent skill (`skills/tylog/SKILL.md`, in the CLI downloads)
 - [x] MCP.5 `tool/mcp_tokens.dart` before/after: list_tasks 43k -> 0.7k tokens a page, setup 1.6k -> 60 tokens with the skill
-- [ ] MCP.6 WebMCP only when TyLog has a web version
-- [ ] MCP.7 keep the vault index in the server between calls (each call scans the vault: about 0.1-0.2 s on 300 notes)
+- [ ] `later` MCP.6 WebMCP only when TyLog has a web version
+- [ ] `later` MCP.7 keep the vault index in the server between calls (each call scans the vault: about 0.1-0.2 s on 300 notes)
 
 ## Persona round 3 fixes (2026-12-15)
 
@@ -3865,7 +3865,7 @@ Findings from `docs/audits/personas/2026-12-15-night/report.md` (PR 201). N-004,
 - [x] N-007 Library and Search tab rows fade at the edge while more tabs lie past it
 - [x] N-008 Tasks, tables and other widgets inside a page no longer scale their text twice at large text sizes (the paragraph already scales them)
 - [x] N-009 Plain names: Add a line with the time, Read or edit, Only on this device, Add a frame, Draw a line between cards
-- [ ] N-011 The capture button waits for Today to finish opening instead of dropping the tap, and says so if it still cannot. Phone check: tap capture right after a cold start
+- [ ] `G8` N-011 The capture button waits for Today to finish opening instead of dropping the tap, and says so if it still cannot. Phone check: tap capture right after a cold start
 - [x] N-011b (persona explorer 2026-12-16, 6 of 6 starts on the PC emulator): start-up showed "Choose a vault folder to continue" until the vault opened, and a capture tap then did nothing (`vault == null`). Now the empty editor says "Opening vault..." until start-up finishes, and capture waits for it (up to 20 s), then says "Open a vault first." if there is still none. Phone check stays with N-011.
 - [x] N-012 Task rows show only fields with a value; one "more" chip sets the others (also fixes mama's `overflow library/tasks` finding)
 - [x] N-014 Search: Save and List/Tree on the field's row, only filters under it; Library > Tasks: the project filter is a folder button at the chip row's end
@@ -3882,7 +3882,7 @@ Owner: TyLog-prefixed folders all over the PC and Mac drives. Layout and moves: 
 - [x] FD.6 One Anthorum folder (owner 2026-12-16 18:39): first-start sheet (frame `anthorum_home`), `System/` + `Vault/`, pointer only for a non-default folder, Flutter app-support redirected, old OS app-support state and `Documents/vaults.json` moved in
 - [x] FD.7 Saved passwords in `System/`, locked with one Anthorum password (age), unlocked once per computer (Settings › Lock and backup, frames `settings_folder_lock`, `anthorum_password_set`, `anthorum_password_unlock`)
 - [x] FD.8 Backup: one age-encrypted file of the whole Anthorum folder; Restore opens it (streamed age, opens with `age -d`)
-- [ ] FD.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`; lock check: set the password, copy the folder to the other computer, unlock once, sync still signs in; backup + restore round trip
+- [ ] `G4` FD.5 Mac check: `make install-indexer`, `tool/install_worker.sh`, `anthorum clean-legacy`; PC check: app start moves `%USERPROFILE%\.tylog`; lock check: set the password, copy the folder to the other computer, unlock once, sync still signs in; backup + restore round trip
 
 ## Website anthorum.org (WEB) (2026-12-16)
 
@@ -3890,17 +3890,17 @@ Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen
 
 - [x] WEB.1 landing page, blog with the first post (TyLog is now Anthorum), roadmap board from `site/data/roadmap.yaml`
 - [x] WEB.2 `site.yml` workflow: Hugo build on PRs, publish to Pages on main
-- [ ] WEB.3 owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
-- [ ] WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
-- [ ] WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
+- [ ] `G8` WEB.3 owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
+- [ ] `G8` WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
+- [ ] `later` WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
 
 ## Open-source app stores (STORE) (2026-12-16, next step, not now)
 
 Andre 22:52: "Not now, just put it in next step plan". Android installs from open-source stores, in this order:
 
-- [ ] STORE.1 IzzyOnDroid: list Anthorum from the GitHub release APKs (no rebuild; their repo picks up each tagged release)
-- [ ] STORE.2 F-Droid, after the public test: reproducible build from source including the Rust (Typst) library, and a build flavor without the built-in self-updater (F-Droid updates the app itself)
-- [ ] STORE.3 Document installing and updating with Obtainium from the GitHub releases, in README and on anthorum.org
+- [ ] `G8` STORE.1 IzzyOnDroid: list Anthorum from the GitHub release APKs (no rebuild; their repo picks up each tagged release)
+- [ ] `later` STORE.2 F-Droid, after the public test: reproducible build from source including the Rust (Typst) library, and a build flavor without the built-in self-updater (F-Droid updates the app itself)
+- [ ] `G8` STORE.3 Document installing and updating with Obtainium from the GitHub releases, in README and on anthorum.org
 
 ## Desktop persona design fixes + M3 alignment (DP) (2026-12-17)
 
@@ -3910,7 +3910,7 @@ From the desktop persona round (PC `persona-night\2026-12-17-desktop\triage.md`,
 - [x] DP.2 Share diagnostics says what it shares and where it goes; Sync dashboard framed (`sync_dashboard_page`), status card spacing on the 4 dp grid
 - [x] DP.3 Formatting dock: about five tools and a More menu (desktop: Undo, H1, Bold, Italic, Bulleted; phone keeps Indent/Outdent for W48.15), frames `note_editing_dock`, `note_editing_dock_desktop`, `note_editing_more`
 - [x] DP.4 M3 tokens: shape scale 4/8/12/16/28 + full (buttons stadium, dialogs and sheets 28, menus 4), elevation levels, motion durations and easing in tokens.json and the generator
-- [ ] DP.5 Sweep the code literals onto the new elevation and motion tokens (Codex on the Mac), review (Qwen on the PC); Mac FigCraft rebuild (`build.py all --save`) for the token change
+- [ ] `G8` DP.5 Sweep the code literals onto the new elevation and motion tokens (Codex on the Mac), review (Qwen on the PC); Mac FigCraft rebuild (`build.py all --save`) for the token change
 
 ## Feature tester: expected flows first (FT) (2026-12-17)
 
@@ -3918,11 +3918,11 @@ Andre 13:21: "there is no option to delete on phone. we need to add more roles f
 
 - [x] FT.1 Devices overview: Remove device in the device sheet (every vault it syncs); pairing page names the vault (frames `sync_device_sheet`, `sync_devices_page`)
 - [x] FT.2 Role `feature_tester` (run `features`, in CI): `test/features/<id>.yaml` maps written from the human checklist (add, view, edit, remove, undo, empty, error), checked against the FigCraft frames by `feature_map_test.dart`; `known_gaps` ratchet (`missing` / `unframed`); `index.yaml` lists 22 features
-- [ ] FT.3 Devices gaps: Rename device (missing; the ask before Remove is done in RM.1); Sync now, empty state, error state unframed
+- [ ] `G5` FT.3 Devices gaps: Rename device (missing; the ask before Remove is done in RM.1); Sync now, empty state, error state unframed
 - [x] FT.4a Maps for the other 21 features drafted by PC Qwen 4 (471 flows, 178 gaps; first sort by the screen's source file: 160 missing, 18 unframed)
 - [x] FT.4b Gaps sorted by PC Qwen 4, checked by Claude (`test/features/gap-sort.md`): 98 missing (2 of them Devices), 82 unframed, 3 closed
-- [ ] FT.4c Check the missing ones on the running app (Undo after remove first), then fix through FigCraft + code
-- [ ] FT.5 Device layer: Qwen reviews the explorer's real screenshots against each map (frames can miss actions inside menus)
+- [ ] `G8` FT.4c Check the missing ones on the running app (Undo after remove first), then fix through FigCraft + code
+- [ ] `G4` FT.5 Device layer: Qwen reviews the explorer's real screenshots against each map (frames can miss actions inside menus)
 
 ## Undo and ask on removals (RM) (2026-12-17)
 
@@ -3930,7 +3930,7 @@ Owner 15:31 said yes to fixing the missing Undo / "are you sure?" steps before t
 
 - [x] RM.1 Wave 1, removals that exist: Undo for calendars (`settings_calendars_removed`), whiteboard cards and links (`w64_whiteboard_removed`), built-in extensions switched off (`extension_detail_off`); ask before removing a device (`sync_device_remove_dialog`, was no ask); framed the existing asks for the lock (`anthorum_password_remove`), AI server, page and vault delete (`server_delete_dialog`, `page_delete_dialog`, `vault_delete_dialog`); 9 known_gaps closed
 - [x] RM.2 Wave 2, removals that were missing: scans (`Delete page` in the row menu + Undo, `scan_collection_menu`, `scan_collection_removed`), tasks (`Remove task` in the task options menu + Undo, `task_options_menu`, `task_removed`), news stories (Skip is now Remove, Undo sends `reopen`, `news_peek_removed`) and channels (`Remove channel` sets `rejected`, Undo sets it back, `channel_peek_removed`; owner 15:50: mark as removed, never delete bot records), shares (`Remove share` + ask, `share_remove_dialog`)
-- [ ] RM.3 Still missing: entity, family tree person, library item, Nextcloud disconnect, short commands, document chapter, group member, graph note
+- [ ] `G8` RM.3 Still missing: entity, family tree person, library item, Nextcloud disconnect, short commands, document chapter, group member, graph note
 
 ## Devices, sync and IoT concept (DV) (2026-12-19)
 
@@ -3938,11 +3938,11 @@ Owner 21:24: think about device sync and the dashboard for the future (ESP32, ca
 
 - [x] DV.1 Concept doc: roles peer/hub/leaf, lanes notes/streams/media, corrections, dashboard columns and labels, sync rules
 - [x] DV.2 Concept frames on the Alternatives page (`devsync_*`, 7 screens, light and dark)
-- [ ] DV.3 Mac FigCraft rebuild (`build.py all --save`) so the frames are in the canonical file
-- [ ] DV.4 Owner answers the open questions (readings as plain files, leaf protocol, first hub, core vs extension)
-- [ ] DV.5 Sync redesign week: add device `kind` and receipts first
+- [ ] `G5` DV.3 Mac FigCraft rebuild (`build.py all --save`) so the frames are in the canonical file
+- [ ] `G5` DV.4 Owner answers the open questions (readings as plain files, leaf protocol, first hub, core vs extension)
+- [ ] `G5` DV.5 Sync redesign week: add device `kind` and receipts first
 - [x] DV.6 Owner 23:50: device jobs with fallback (screenshots on PC, Mac as backup; audio on Mac), capabilities, send-only devices get no jobs; concept frames `devsync_jobs`, `devsync_job_order`, `devsync_device_caps`
-- [ ] DV.7 Build device jobs: capabilities, `_system/settings/jobs.json`, leases with heartbeat and handover, replacing `tasks.screenshots.host`
+- [ ] `G5` DV.7 Build device jobs: capabilities, `_system/settings/jobs.json`, leases with heartbeat and handover, replacing `tasks.screenshots.host`
 
 ## Gantt view and roadmap (GR) (2026-12-20)
 
@@ -3953,15 +3953,15 @@ Owner 2026-12-20: add a Gantt chart as another view of the board data, research 
 - [x] GR.3 roadmap draft: 9 goals with exit tests, working rules, rename fallout
 - [x] GR.4 owner 2026-12-20 13:23: build the Gantt now, one release with the sync fix; other questions take the suggested defaults
 - [x] GR.5 Gantt view in code (third board view, drag writes `scheduled`/`due`, Undo, followers pushed, tray, Late filter, zoom); frames `gantt_board`, `gantt_board_desktop` with screen test
-- [ ] GR.5b device check after the release: phone long-press drag, Mac drag, tray drop
-- [ ] GR.6 roadmap level (projects as bars, milestones)
-- [ ] GR.7 triage the open items of this file into goals G1-G9 or `later`
-- [ ] GR.8 `gantt` shape in `tylog-diagram` for print
-- [ ] GR.9 baseline snapshot (plan vs reality)
+- [ ] `G2` GR.5b device check after the release: phone long-press drag, Mac drag, tray drop
+- [ ] `G2` GR.6 roadmap level (projects as bars, milestones)
+- [x] GR.7 triage the open items of this file into goals G1-G9 or `later` (done 2026-12-20: `docs/plans/2026-12-20-roadmap-triage.md`)
+- [ ] `later` GR.8 `gantt` shape in `tylog-diagram` for print
+- [ ] `G2` GR.9 baseline snapshot (plan vs reality)
 
 ## GitHub board two-way (2026-12-20)
 
 Live end-to-end test on `berlogabob/tylog-test-issues`: project note `github:` → repo map, board ↔ issues. Fixes in PR 257 (issue search `is:issue`, empty-repo map).
 
 - [x] GB.1 `updateIssueColumn` writes to GitHub in one PATCH (done = closed; doing = open + `doing`; todo = open without), verified live on issue #2 (6 moves) and by a board drag
-- [ ] GB.2 device check: drag a GitHub card on phone and desktop, see it move on GitHub
+- [ ] `G4` GB.2 device check: drag a GitHub card on phone and desktop, see it move on GitHub

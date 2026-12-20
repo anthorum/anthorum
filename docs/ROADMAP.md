@@ -51,10 +51,12 @@ IoT sensors and hubs, Syncthing-style introducer, vault merge, own small model (
 
 Every open item in `docs/plans/activity-plan.md` gets one goal tag (G1-G9) or `later`. Items with neither are closed as stale. Device checks go to G4 in one batch instead of one per feature.
 
+Done 2026-12-20 (`docs/plans/2026-12-20-roadmap-triage.md`): 164 open items -> G1 5, G2 3, G3 1, G4 24, G5 16, G6 2, G7 4, G8 25, G9 6, later 66, 11 closed as stale. A new item takes its goal tag when it is added.
+
 ## Questions for the owner (suggested answers)
 
 1. Is the MSc submission date known? Suggested: plan for end of June 2027; tell me the real date.
 2. Three goals at a time and a Monday review? Suggested: yes.
 3. ~~G1 sync before any new feature?~~ Owner 20 Dec: build the Gantt now and ship it in the same release as the sync fix.
 4. Should the roadmap live as tasks on a vault board (dogfooding) instead of GitHub issues? Suggested: vault board; GitHub stays one-way for bugs.
-5. Triage the 158 open items with local Qwen 4 on the PC? Suggested: yes once the PC is back (4 Jan); until then Claude does a first pass.
+5. ~~Triage the open items?~~ Owner 20 Dec: go; done by Claude (PC frozen), see the triage file.
