@@ -108,10 +108,12 @@ void main() {
       await a.saveNote('notes/x.typ', 'x');
       await a.storage.writeText('.anthorum/secret.json', '{}');
       var notified = 0;
+      final unpaired = <String>[];
       final server = VaultDavServer(
         storage: a.storage,
         password: 'secret',
         onNotify: () => notified++,
+        onUnpair: unpaired.add,
       );
       final port = await server.start();
       addTearDown(server.close);
@@ -146,6 +148,11 @@ void main() {
       expect(await a.storage.exists('.anthorum/secret.json'), isTrue);
       expect(await call('POST', '/tylog-notify'), 204);
       expect(notified, 1);
+      // Unpair names only the device whose credentials came with it.
+      expect(await call('POST', '/tylog-unpair', password: 'nope'), 401);
+      expect(unpaired, isEmpty);
+      expect(await call('POST', '/tylog-unpair'), 204);
+      expect(unpaired, ['peer']);
     },
   );
 

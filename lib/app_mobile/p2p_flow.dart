@@ -52,6 +52,7 @@ extension _P2pFlow on _HomeScreenState {
       onPeerWrote: (_) => _queueP2pRescan(),
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
       onOffer: _receiveVaultOffer,
+      onUnpaired: _peerUnpaired,
       isPaused: _devicePaused,
       recipients: () => registry.entries
           .firstWhere((item) => item.id == entry.id, orElse: () => entry)
@@ -200,6 +201,14 @@ extension _P2pFlow on _HomeScreenState {
   Future<void> _removeDevice(String nodeId) async {
     final registry = vaultRegistry;
     if (registry == null) return;
+    // Tell the device first, while the pairing still opens its port, so it
+    // drops this one too. Offline devices keep it until they are removed
+    // there (bounded, so Remove never hangs on them).
+    await Future.wait([
+      for (final service in _p2pServices)
+        if (service.peers().any((peer) => peer.nodeId == nodeId))
+          service.tellUnpaired(nodeId),
+    ]).timeout(const Duration(seconds: 8), onTimeout: () => const []);
     for (final entry in [...registry.entries]) {
       if (!entry.peers.any((peer) => peer.nodeId == nodeId)) continue;
       final service = entry.id == registry.activeId
@@ -262,6 +271,7 @@ extension _P2pFlow on _HomeScreenState {
         syncPeer: (config) => _syncClosedVault(entry, vault, config),
         onPeerAsked: (id) => unawaited(service.syncWith(id)),
         onOffer: _receiveVaultOffer,
+        onUnpaired: _peerUnpaired,
         isPaused: _devicePaused,
         recipients: () => registry.entries
             .firstWhere((item) => item.id == entry.id, orElse: () => entry)
@@ -375,6 +385,25 @@ extension _P2pFlow on _HomeScreenState {
     for (final service in _p2pClosed.values)
       if (service.running) service,
   ];
+
+  /// A paired device removed this one; the vault's service already forgot
+  /// it. Once no vault pairs it, its tags and pause go too, like Remove here.
+  void _peerUnpaired(String nodeId, String name) {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    if (registry.entries.any(
+      (entry) => entry.peers.any((peer) => peer.nodeId == nodeId),
+    )) {
+      return;
+    }
+    unawaited(() async {
+      if (registry.pausedDevices.contains(nodeId)) {
+        await registry.setDevicePaused(nodeId, false);
+      }
+      await registry.setDeviceTags(nodeId, const []);
+      if (mounted) showSnack(context, '$name removed this device.');
+    }());
+  }
 
   /// A paired device offered this one a vault: keep it until the user
   /// answers in Settings > Devices.
