@@ -154,6 +154,10 @@
     "SyncStoragePage": [
       "settings_sync_storage"
     ],
+    "UnifiedBoard": [
+      "gantt_board",
+      "gantt_board_desktop"
+    ],
     "UpdateAvailableDialog": [
       "update_available_dialog"
     ],
@@ -258,7 +262,6 @@
     "ProcessingScreen": "lib/widgets/processing_screen.dart",
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
     "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
-    "UnifiedBoard": "lib/widgets/unified_board.dart",
     "VoronoiView": "lib/voronoi_view.dart",
     "_ArticlesShelf": "lib/widgets/work_surface.dart",
     "_DuplicatesPage": "lib/widgets/settings/maintenance_page.dart",
@@ -268,6 +271,6 @@
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 22
+    "unframed": 21
   }
 }

@@ -4,7 +4,7 @@ alternatives/devsync_jobs_dark.json	stale
 alternatives/devsync_jobs_light.json	stale
 alternatives/devsync_memory_server_dark.json	missing
 alternatives/devsync_memory_server_light.json	missing
-alternatives/gantt_board_dark.json	missing
-alternatives/gantt_board_desktop_dark.json	missing
-alternatives/gantt_board_desktop_light.json	missing
-alternatives/gantt_board_light.json	missing
+gantt_board_dark.json	missing
+gantt_board_desktop_dark.json	missing
+gantt_board_desktop_light.json	missing
+gantt_board_light.json	missing

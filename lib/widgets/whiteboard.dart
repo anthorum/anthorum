@@ -311,7 +311,8 @@ class _BoardsTabState extends State<BoardsTab> {
     }
     if (board.scopeEntity != null ||
         board.scopeExtra['github_project'] is Map ||
-        board.layout == 'columns') {
+        board.layout == 'columns' ||
+        board.layout == 'gantt') {
       if (mounted) widget.onOpenColumns?.call(context, board);
       return;
     }

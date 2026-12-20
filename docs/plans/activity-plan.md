@@ -3949,10 +3949,11 @@ Owner 21:24: think about device sync and the dashboard for the future (ESP32, ca
 Owner 2026-12-20: add a Gantt chart as another view of the board data, research OpenProject / ClickUp, and build a long-term roadmap with a working plan. Research: `docs/research-gantt-roadmap-tools.md`. Design: `docs/plans/2026-12-20-gantt-view-design.md`. Roadmap: `docs/ROADMAP.md`.
 
 - [x] GR.1 research note (OpenProject, ClickUp, Linear, GitHub, Mermaid) and what to copy
-- [x] GR.2 Gantt design + 4 concept frames (`specs/alternatives/gantt_board*`)
+- [x] GR.2 Gantt design + 4 frames (`specs/gantt_board*`)
 - [x] GR.3 roadmap draft: 9 goals with exit tests, working rules, rename fallout
-- [ ] GR.4 owner answers the design and roadmap questions
-- [ ] GR.5 Gantt view in code (third board view, drag writes `scheduled`/`due`, Undo, followers move); frames move to `specs/` with a screen test
+- [x] GR.4 owner 2026-12-20 13:23: build the Gantt now, one release with the sync fix; other questions take the suggested defaults
+- [x] GR.5 Gantt view in code (third board view, drag writes `scheduled`/`due`, Undo, followers pushed, tray, Late filter, zoom); frames `gantt_board`, `gantt_board_desktop` with screen test
+- [ ] GR.5b device check after the release: phone long-press drag, Mac drag, tray drop
 - [ ] GR.6 roadmap level (projects as bars, milestones)
 - [ ] GR.7 triage the open items of this file into goals G1-G9 or `later`
 - [ ] GR.8 `gantt` shape in `tylog-diagram` for print
