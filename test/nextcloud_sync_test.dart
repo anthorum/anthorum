@@ -287,6 +287,54 @@ void main() {
     },
   );
 
+  test("an agent's record both sides changed takes the server's copy", () async {
+    // 2026-12-20: a phone got news items from a Mac that had stopped
+    // syncing, while the bot kept updating them on Nextcloud: 117 "both
+    // copies changed" stops. The bot owns them; the server copy is newer.
+    const path = 'notes/records/news-item/amadora-1783.typ';
+    String record(String status, {String owner = 'amadora-news'}) =>
+        '#import "/_system/tylog.typ" as tylog\n\n'
+        '#show: tylog.note.with(\n  id: "amadora-1783",\n  kind: "news-item",\n'
+        '  properties: ("status": "$status", "owner": "$owner",),\n)\n\nText\n';
+    final remote = <String, _MutableRemoteFile>{};
+    final server = await _mutableWebDavServer(remote);
+    final root = await Directory.systemTemp.createTemp('agent-record-');
+    addTearDown(() => server.close(force: true));
+    addTearDown(() => deleteTempDir(root));
+    final vault = Vault(root);
+    await vault.ensureCreated();
+    await vault.storage.createDirectory('notes/records/news-item');
+    await vault.storage.writeText(path, record('pending'));
+    await NextcloudSync(_config(server)).sync(vault);
+    await NextcloudSync(_config(server)).sync(vault);
+
+    remote[path] = _MutableRemoteFile(
+      bytes: utf8.encode(record('published')),
+      etag: '"bot"',
+      modified: DateTime.now().toUtc(),
+    );
+    await vault.storage.writeText(path, record('queued'));
+    var result = await NextcloudSync(_config(server)).sync(Vault(root));
+    expect(result.conflicts, 0);
+    expect(await vault.storage.readText(path), record('published'));
+    expect(
+      ((await _traceEvents(vault)).last['decisions'] as List)
+          .cast<Map>()
+          .singleWhere((d) => d['path'] == path)['reason'],
+      'auto-resolved-agent-record',
+    );
+
+    // A record a person took over (another owner) still asks.
+    remote[path] = _MutableRemoteFile(
+      bytes: utf8.encode(record('skipped')),
+      etag: '"bot-2"',
+      modified: DateTime.now().toUtc(),
+    );
+    await vault.storage.writeText(path, record('pending', owner: 'me'));
+    result = await NextcloudSync(_config(server)).sync(Vault(root));
+    expect(result.conflicts, 1);
+  });
+
   test('A24 lost push checkpoint recognises the last PUT bytes', () async {
     const path = 'notes/receipt.typ';
     final remote = <String, _MutableRemoteFile>{};
@@ -341,7 +389,10 @@ void main() {
         jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
             as Map;
     (state['cursors'][path] as Map).remove('uploadedSha256');
-    await vault.storage.writeText('.anthorum/sync_state.json', jsonEncode(state));
+    await vault.storage.writeText(
+      '.anthorum/sync_state.json',
+      jsonEncode(state),
+    );
     for (var i = 0; i < 34; i++) {
       await vault.saveNote(path, 'local version $i');
     }
@@ -800,7 +851,8 @@ void main() {
         });
         expect(chunks.last['ifNoneMatch'], '*');
         final state =
-            jsonDecode(await storage.readText('.anthorum/sync_state.json')) as Map;
+            jsonDecode(await storage.readText('.anthorum/sync_state.json'))
+                as Map;
         expect(
           state['cursors'][path]['remoteEtag'],
           remote[path]!.etag.replaceAll('"', ''),
@@ -863,7 +915,8 @@ void main() {
       storage.changeSnapshot = true;
       await NextcloudSync(_config(server)).sync(vault);
       var state =
-          jsonDecode(await storage.readText('.anthorum/sync_state.json')) as Map;
+          jsonDecode(await storage.readText('.anthorum/sync_state.json'))
+              as Map;
       expect(
         state['cursors']['notes/receipt.typ']['recordedAt'],
         lessThanOrEqualTo(storage.readStarted!),
@@ -873,7 +926,8 @@ void main() {
         _config(server),
       ).sync(Vault.withStorage(storage), remoteChanged: true);
       state =
-          jsonDecode(await storage.readText('.anthorum/sync_state.json')) as Map;
+          jsonDecode(await storage.readText('.anthorum/sync_state.json'))
+              as Map;
       expect(
         state['cursors']['notes/receipt.typ']['recordedAt'],
         lessThanOrEqualTo(storage.hashStarted!),
@@ -1695,7 +1749,10 @@ void main() {
         'sync-${now.subtract(const Duration(days: 31)).microsecondsSinceEpoch}';
     final recent = 'sync-${now.microsecondsSinceEpoch}';
     for (final name in [old, recent, 'manual', 'sync-invalid']) {
-      await vault.storage.writeText('.anthorum/undo/$name/notes/a.typ', 'backup');
+      await vault.storage.writeText(
+        '.anthorum/undo/$name/notes/a.typ',
+        'backup',
+      );
     }
     await NextcloudSync(_config(server)).sync(vault);
     expect(await vault.storage.exists('.anthorum/undo/$old'), isFalse);
@@ -1706,7 +1763,10 @@ void main() {
       );
     }
     expect(isSyncableVaultPath('.anthorum/undo/$recent/notes/a.typ'), isFalse);
-    expect(remote.keys.any((path) => path.startsWith('.anthorum/undo/')), isFalse);
+    expect(
+      remote.keys.any((path) => path.startsWith('.anthorum/undo/')),
+      isFalse,
+    );
   });
 
   group('seamless sync', () {
@@ -1785,7 +1845,9 @@ void main() {
       expect(upload.uploaded, 2);
       expect(s.metrics.individualGets, 0);
       final state =
-          jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
+          jsonDecode(
+                await s.vault.storage.readText('.anthorum/sync_state.json'),
+              )
               as Map;
       expect(state['cursors'][note]['remoteConfirmed'], isNull);
       expect(state['cursors'][revision]['remoteConfirmed'], isNull);
@@ -1831,7 +1893,9 @@ void main() {
         final s = await synced();
         const path = 'notes/other.typ';
         final state =
-            jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
+            jsonDecode(
+                  await s.vault.storage.readText('.anthorum/sync_state.json'),
+                )
                 as Map;
         state['cursors'][path]['remoteConfirmed'] = false;
         await s.vault.storage.writeText(
@@ -1941,7 +2005,9 @@ void main() {
         final conflict = (await loadSyncConflicts(s.vault)).single;
         expect(conflict.path, path);
         final state =
-            jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
+            jsonDecode(
+                  await s.vault.storage.readText('.anthorum/sync_state.json'),
+                )
                 as Map;
         expect((state['cursors'] as Map).containsKey(path), isFalse);
         s.remote.remove(path);
@@ -2214,7 +2280,9 @@ void main() {
           'local daily',
         );
         final state =
-            jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
+            jsonDecode(
+                  await s.vault.storage.readText('.anthorum/sync_state.json'),
+                )
                 as Map;
         expect(
           state['cursors']['daily/2026/10/day.typ']['remoteEtag'],
@@ -2244,7 +2312,9 @@ void main() {
         await s.vault.saveNote(path, 'local upload');
         await NextcloudSync(_config(s.server)).sync(s.vault, pushOnly: true);
         final state =
-            jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
+            jsonDecode(
+                  await s.vault.storage.readText('.anthorum/sync_state.json'),
+                )
                 as Map;
         expect(state['cursors'][path]['remoteEtag'], isNull);
         expect(s.metrics.listedFolders, isNotEmpty);
@@ -2431,7 +2501,9 @@ void main() {
           '_system/workers/mac.json': _remoteText('{"heartbeat":1}'),
         };
         final server = await _mutableWebDavServer(remote);
-        final root = await Directory.systemTemp.createTemp('anthorum_heartbeat_');
+        final root = await Directory.systemTemp.createTemp(
+          'anthorum_heartbeat_',
+        );
         addTearDown(() async {
           await server.close(force: true);
           await root.delete(recursive: true);
@@ -2482,7 +2554,10 @@ void main() {
           expect(result.deletedRemote, 0);
           expect(await s.vault.readText(path), '{"revision":"new"}');
           expect(await loadSyncConflicts(s.vault), isEmpty);
-          expect(await s.vault.storage.list(path: '.anthorum/conflicts'), isEmpty);
+          expect(
+            await s.vault.storage.list(path: '.anthorum/conflicts'),
+            isEmpty,
+          );
         },
       );
     }
@@ -2623,7 +2698,9 @@ void main() {
     test('absence in an unchanged folder never proves deletion', () async {
       final s = await synced();
       final state =
-          jsonDecode(await s.vault.storage.readText('.anthorum/sync_state.json'))
+          jsonDecode(
+                await s.vault.storage.readText('.anthorum/sync_state.json'),
+              )
               as Map;
       s.folderEtags['notes/'] = state['folders']['notes/'] as String;
       s.remote.remove('notes/other.typ');
@@ -3167,7 +3244,9 @@ void main() {
       };
       final metrics = _WebDavMetrics();
       final server = await _mutableWebDavServer(remote, metrics: metrics);
-      final dir = await Directory.systemTemp.createTemp('anthorum_shortcut_noop_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_shortcut_noop_',
+      );
       final storage = _CheckpointCountingStorage(dir);
       final vault = Vault.withStorage(storage);
       addTearDown(() async {
@@ -3306,7 +3385,9 @@ void main() {
       };
       final metrics = _WebDavMetrics();
       final server = await _mutableWebDavServer(remote, metrics: metrics);
-      final dir = await Directory.systemTemp.createTemp('anthorum_outside_write_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_outside_write_',
+      );
       final vault = Vault(dir);
       addTearDown(() async {
         await server.close(force: true);
@@ -3368,7 +3449,9 @@ void main() {
       // Force full passes: a root shortcut would conceal the cursor mismatch.
       for (var i = 0; i < 2; i++) {
         final state =
-            jsonDecode(await vault.storage.readText('.anthorum/sync_state.json'))
+            jsonDecode(
+                  await vault.storage.readText('.anthorum/sync_state.json'),
+                )
                 as Map;
         state.remove('rootEtag');
         if (i == 1) {
@@ -3485,7 +3568,9 @@ void main() {
           return false;
         },
       );
-      final dir = await Directory.systemTemp.createTemp('anthorum_windows_name_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_windows_name_',
+      );
       final vault = Vault(dir);
       addTearDown(() async {
         await server.close(force: true);
@@ -3647,7 +3732,9 @@ void main() {
       // it says which server its cursors describe. The pass now rewrites it, so
       // the ambiguity lasts one pass rather than until something else changes.
       final server = await _webDavServer(remoteContent: 'remote note');
-      final dir = await Directory.systemTemp.createTemp('anthorum_legacy_bind_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_legacy_bind_',
+      );
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -3921,7 +4008,9 @@ void main() {
 
   test('legacy identical and empty conflict copies are cleaned', () async {
     final server = await _webDavServer(remoteContent: 'keep note');
-    final dir = await Directory.systemTemp.createTemp('anthorum_old_conflicts_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_old_conflicts_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -3998,7 +4087,9 @@ void main() {
     'corrupt sync state preserves differing local and remote copies',
     () async {
       final server = await _webDavServer(remoteContent: 'remote note');
-      final dir = await Directory.systemTemp.createTemp('anthorum_corrupt_state_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_corrupt_state_',
+      );
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -4029,7 +4120,10 @@ void main() {
         jsonDecode(await vault.storage.readText('.anthorum/sync_state.json')),
         isA<Map>(),
       );
-      expect(await vault.storage.exists('.anthorum/sync_state.json.tmp'), isFalse);
+      expect(
+        await vault.storage.exists('.anthorum/sync_state.json.tmp'),
+        isFalse,
+      );
     },
   );
 
@@ -4037,7 +4131,9 @@ void main() {
     'corrupt sync state repairs identical copies without conflict',
     () async {
       final server = await _webDavServer(remoteContent: 'same note');
-      final dir = await Directory.systemTemp.createTemp('anthorum_corrupt_same_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_corrupt_same_',
+      );
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -4153,7 +4249,9 @@ void main() {
       ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('anthorum_recovery_sides_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_recovery_sides_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4202,7 +4300,9 @@ void main() {
     NextcloudSync.propfindBodyTimeout = const Duration(milliseconds: 100);
     addTearDown(() => NextcloudSync.propfindBodyTimeout = originalTimeout);
     final server = await _webDavServer(propfindStalled: true);
-    final dir = await Directory.systemTemp.createTemp('anthorum_propfind_stall_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_propfind_stall_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4219,7 +4319,9 @@ void main() {
       propfindStatus: HttpStatus.ok,
       propfindBody: '<html>login</html>',
     );
-    final dir = await Directory.systemTemp.createTemp('anthorum_html_propfind_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_html_propfind_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4628,7 +4730,9 @@ void main() {
       interrupted: true,
       remoteContent: 'remote note',
     );
-    final dir = await Directory.systemTemp.createTemp('anthorum_broken_remote_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_broken_remote_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4683,7 +4787,9 @@ void main() {
   test('local deletion removes an unchanged remote file', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('anthorum_delete_remote_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_delete_remote_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4835,7 +4941,9 @@ void main() {
     () async {
       final remote = <String, _MutableRemoteFile>{};
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('anthorum_delete_local_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_delete_local_',
+      );
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -4896,7 +5004,9 @@ void main() {
   test('delete versus edit creates a structured conflict', () async {
     final remote = <String, _MutableRemoteFile>{};
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('anthorum_delete_conflict_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_delete_conflict_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4960,7 +5070,9 @@ void main() {
       ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('anthorum_binary_conflict_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_binary_conflict_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -4994,7 +5106,9 @@ void main() {
       ),
     };
     final server = await _mutableWebDavServer(remote);
-    final dir = await Directory.systemTemp.createTemp('anthorum_live_conflict_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_live_conflict_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5517,7 +5631,9 @@ void main() {
         'notes/live.typ': _remoteText('remote note'),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('anthorum_moved_remote_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_moved_remote_',
+      );
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -5607,7 +5723,9 @@ void main() {
         ),
       };
       final server = await _mutableWebDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('anthorum_gone_remote_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_gone_remote_',
+      );
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -5703,7 +5821,9 @@ void main() {
     };
     final metrics = _WebDavMetrics();
     final server = await _mutableWebDavServer(remote, metrics: metrics);
-    final dir = await Directory.systemTemp.createTemp('anthorum_resolve_probe_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_resolve_probe_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -5972,7 +6092,9 @@ void main() {
         includeChecksums: true,
         metrics: metrics,
       );
-      final dir = await Directory.systemTemp.createTemp('anthorum_local_rename_');
+      final dir = await Directory.systemTemp.createTemp(
+        'anthorum_local_rename_',
+      );
       addTearDown(() async {
         await server.close(force: true);
         await dir.delete(recursive: true);
@@ -6077,7 +6199,9 @@ void main() {
       includeChecksums: true,
       metrics: metrics,
     );
-    final dir = await Directory.systemTemp.createTemp('anthorum_remote_rename_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_remote_rename_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -6439,7 +6563,9 @@ void main() {
       lowercaseChecksums: true,
       uploads: uploads,
     );
-    final dir = await Directory.systemTemp.createTemp('anthorum_checksum_guard_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_checksum_guard_',
+    );
     addTearDown(() async {
       await server.close(force: true);
       await dir.delete(recursive: true);
@@ -6743,7 +6869,9 @@ void main() {
       }
       await request.response.close();
     });
-    final dir = await Directory.systemTemp.createTemp('anthorum_nested_remote_');
+    final dir = await Directory.systemTemp.createTemp(
+      'anthorum_nested_remote_',
+    );
     addTearDown(() => deleteTempDir(dir));
     final config = NextcloudConfig(
       serverUrl: 'http://${server.address.address}:${server.port}',

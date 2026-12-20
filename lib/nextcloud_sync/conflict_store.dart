@@ -77,6 +77,34 @@ SyncConflictResolution? revisionEnvelopeWinner({
   }
 }
 
+/// Whether a both-sides-changed record is an agent's, so the server's copy
+/// wins without asking. An agent (the News desk bot, any MCP `upsert_record`
+/// writer) owns `notes/records/<kind>/<id>.typ`: the record's properties say `"owner": "<agent>"`, the
+/// app never edits it (decisions go through the outbox), and the agent's new
+/// versions reach the vault one way, through the server. A device that got an
+/// older copy another way (a paired device that had stopped syncing) is the
+/// stale side by definition. Both copies must name the same owner, so a record
+/// a person took over still asks.
+bool agentRecordFromServer({
+  required List<int> local,
+  required List<int> remote,
+  required String path,
+}) {
+  if (!path.startsWith('notes/records/') || !path.endsWith('.typ')) {
+    return false;
+  }
+  String? owner(List<int> bytes) {
+    final text = utf8.decode(
+      bytes.length > 8192 ? bytes.sublist(0, 8192) : bytes,
+      allowMalformed: true,
+    );
+    return RegExp(r'"owner":\s*"([^"\n]+)"').firstMatch(text)?.group(1);
+  }
+
+  final mine = owner(local);
+  return mine != null && mine == owner(remote);
+}
+
 /// Which side to keep when one copy is byte-for-byte the other plus more
 /// appended — an append-only edit, where keeping the longer side is lossless
 /// by definition. Null when neither extends the other.
