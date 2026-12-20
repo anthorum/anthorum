@@ -4,7 +4,7 @@ The News desk extension (built-in `news`, off by default) shows a bot's records 
 
 ## Records (bot → vault)
 
-Written with MCP `upsert_record` ([docs/mcp.md](../../mcp.md)), owner = the bot's name (`amadora-news`). The record files reach the synced vault one way (rclone copy), so a field the user changes is never written into the file by Anthorum.
+Written with MCP `upsert_record` ([docs/mcp.md](../../mcp.md)), owner = the bot's name (`amadora-news`). The record files reach the synced vault one way (rclone copy), so a field the user changes is never written into the file by Anthorum. When a record changed both on Nextcloud and on a device (the device got an older copy from a paired device), Nextcloud sync keeps the Nextcloud copy without asking, as long as both copies name the same `owner` (`agentRecordFromServer` in `lib/nextcloud_sync/conflict_store.dart`).
 
 `news-item`, `notes/records/news-item/<id>.typ`:
 

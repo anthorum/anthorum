@@ -737,12 +737,13 @@ extension _PathSync on NextcloudSync {
           downloaded++;
           repaired++;
           reason = 'cache-refetched';
-        } else if (fastForwardWinner(
+        } else if (_bothChangedWinner(
               local: localBytes ?? await vault.storage.readBytes(path),
               remote: await captured.file.readAsBytes(),
               path: path,
+              fromServer: !config.isPeer,
             )
-            case final winner?) {
+            case (final winner, final why)?) {
           // One copy is the other plus an appended block. Keeping the longer
           // side is lossless by definition, so stopping the user for a
           // decision with one safe answer only invites the wrong one — and
@@ -769,7 +770,7 @@ extension _PathSync on NextcloudSync {
             observedRemoteEtag = download.etag;
             downloadedHash = download.localSha256;
             downloaded++;
-            reason = 'auto-resolved-remote-extends-local';
+            reason = why ?? 'auto-resolved-remote-extends-local';
           } else {
             action = SyncAction.upload;
             await snapshotForUpload();
@@ -1482,6 +1483,25 @@ extension _PathSync on NextcloudSync {
       return false;
     }
   }
+}
+
+/// A copy both sides changed where one side is safe to keep without asking:
+/// an append-only edit ([fastForwardWinner]), or an agent's record coming from
+/// the server ([agentRecordFromServer]). The second value names the agent rule
+/// for the trace.
+(SyncConflictResolution, String?)? _bothChangedWinner({
+  required List<int> local,
+  required List<int> remote,
+  required String path,
+  required bool fromServer,
+}) {
+  final winner = fastForwardWinner(local: local, remote: remote, path: path);
+  if (winner != null) return (winner, null);
+  if (fromServer &&
+      agentRecordFromServer(local: local, remote: remote, path: path)) {
+    return (SyncConflictResolution.keepRemote, 'auto-resolved-agent-record');
+  }
+  return null;
 }
 
 /// A copy both sides changed, merged where the file type has a safe rule:

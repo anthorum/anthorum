@@ -16,6 +16,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Sync: signing in to Nextcloud again (same server and folder) no longer re-fetches the whole vault. The safe merge keeps what the last sync proved unchanged on both sides and compares only the rest. A first safe merge of a copy compares files by the server's checksum instead of downloading the vault as one archive; only files that differ are fetched.
+- Sync: a record an agent keeps (News desk items and channels, any MCP `upsert_record` record with an `owner`) that changed on both sides now takes the Nextcloud copy without asking. The agent's new versions only arrive through Nextcloud, so a copy that came another way (a paired device that had stopped syncing) is the older one; this was 117 of the 120 conflicts of a phone's first sync. A record whose owner differs between the copies still asks. Conflicts already listed: Resolve all > Keep Nextcloud's version.
 - Android: the app asks for notifications when a vault syncs (Nextcloud or paired devices). Without them Android hid the sync's progress, so a long first sync showed nothing in the notification shade.
 
 ## 0.45.0+226
