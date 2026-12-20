@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- Project board with a GitHub repository: moving a card now moves the issue on GitHub too (Done closes it, Doing reopens it with the `doing` label, Todo reopens it without). Before, the app only said to do it on GitHub. State and labels change in one request; the board re-reads the issue and keeps GitHub's version if it changed meanwhile.
+
 ### Fixed
 
 - Mac: Nextcloud stopped syncing after every restart, and paired devices saw the Mac as a new, unknown device. The ad-hoc signed Mac app may not write to the macOS keychain, so the Nextcloud password and the device key were never kept. Saved passwords the keychain refuses now go to an owner-only file on this computer (`secrets.json` in the machine folder, never in the Anthorum folder). After updating, sign in to Nextcloud once more and pair the Mac with your devices again.

@@ -51,108 +51,76 @@ void main() {
     },
   );
 
-  test('issue moves never send unguarded writes', () async {
-    var requests = 0;
+  test('issue moves change state and labels in one request', () async {
+    final sent = <(String, String, Map<String, dynamic>?)>[];
     server.listen((request) async {
-      requests++;
-      await request.drain<void>();
-      request.response.write('{}');
+      final body = await utf8.decoder.bind(request).join();
+      sent.add((
+        request.method,
+        request.uri.path,
+        body.isEmpty ? null : jsonDecode(body) as Map<String, dynamic>,
+      ));
+      request.response.write('{"number":42}');
       await request.response.close();
     });
     final client = GitHubClient(null, http, base);
     for (final move in [
-      (from: 'todo', to: 'doing', labels: <String>[]),
-      (from: 'doing', to: 'todo', labels: <String>['doing']),
+      (from: 'todo', to: 'doing', labels: ['bug']),
+      (from: 'doing', to: 'todo', labels: ['doing', 'bug']),
       (from: 'todo', to: 'done', labels: <String>[]),
-      (from: 'doing', to: 'done', labels: <String>['doing']),
+      (from: 'doing', to: 'done', labels: ['doing']),
+      (from: 'done', to: 'doing', labels: <String>[]),
+      (from: 'done', to: 'todo', labels: ['doing']),
+      (from: 'done', to: 'todo', labels: <String>[]),
     ]) {
-      await expectLater(
-        client.updateIssueColumn(
-          'a/b',
-          42,
-          move.to,
-          move.labels,
-          currentColumn: move.from,
-        ),
-        throwsA(
-          isA<StateError>().having(
-            (error) => error.message,
-            'message',
-            contains('GitHub'),
-          ),
-        ),
+      await client.updateIssueColumn(
+        'a/b',
+        42,
+        move.to,
+        move.labels,
+        currentColumn: move.from,
       );
     }
-    expect(requests, 0);
+    expect(sent.map((r) => (r.$1, r.$2)).toSet(), {
+      ('PATCH', '/repos/a/b/issues/42'),
+    });
+    expect(sent.map((r) => r.$3).toList(), [
+      {
+        'labels': ['bug', 'doing'],
+      },
+      {
+        'labels': ['bug'],
+      },
+      {'state': 'closed', 'state_reason': 'completed'},
+      {'state': 'closed', 'state_reason': 'completed', 'labels': <String>[]},
+      {
+        'state': 'open',
+        'state_reason': 'reopened',
+        'labels': ['doing'],
+      },
+      {'state': 'open', 'state_reason': 'reopened', 'labels': <String>[]},
+      {'state': 'open', 'state_reason': 'reopened'},
+    ]);
   });
 
-  test('reopening never submits separate state and label changes', () async {
-    var requests = 0;
+  test('a move to the same column or an unknown one sends no write', () async {
+    final methods = <String>[];
     server.listen((request) async {
-      requests++;
+      methods.add(request.method);
       await request.drain<void>();
-      request.response.write('{}');
+      request.response.write('{"number":42}');
       await request.response.close();
     });
     final client = GitHubClient(null, http, base);
-    for (final move in [
-      (column: 'doing', labels: <String>[]),
-      (column: 'todo', labels: <String>['doing']),
-    ]) {
-      await expectLater(
-        client.updateIssueColumn(
-          'a/b',
-          42,
-          move.column,
-          move.labels,
-          currentColumn: 'done',
-        ),
-        throwsA(
-          isA<StateError>().having(
-            (error) => error.message,
-            'message',
-            contains('GitHub'),
-          ),
-        ),
-      );
-    }
-    expect(requests, 0);
+    await client.updateIssueColumn('a/b', 42, 'doing', [
+      'doing',
+    ], currentColumn: 'doing');
+    await expectLater(
+      client.updateIssueColumn('a/b', 42, 'review', [], currentColumn: 'todo'),
+      throwsStateError,
+    );
+    expect(methods, ['GET']);
   });
-
-  test(
-    'reopening with an already matching label never overwrites GitHub',
-    () async {
-      var requests = 0;
-      server.listen((request) async {
-        requests++;
-        await request.drain<void>();
-        await request.response.close();
-      });
-      final client = GitHubClient(null, http, base);
-      for (final move in [
-        (column: 'todo', labels: <String>[]),
-        (column: 'doing', labels: <String>['doing']),
-      ]) {
-        await expectLater(
-          client.updateIssueColumn(
-            'a/b',
-            42,
-            move.column,
-            move.labels,
-            currentColumn: 'done',
-          ),
-          throwsA(
-            isA<StateError>().having(
-              (error) => error.message,
-              'message',
-              contains('GitHub'),
-            ),
-          ),
-        );
-      }
-      expect(requests, 0);
-    },
-  );
 
   test('issue search encodes spaces in the query', () async {
     server.listen((request) async {
