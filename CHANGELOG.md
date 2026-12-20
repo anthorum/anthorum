@@ -3,6 +3,13 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Send to GitHub: the check for an issue already sent from another device or vault works again (GitHub now rejects issue searches without `is:issue`, so a re-send made a duplicate).
+- Repo map: an empty repository says it has no commits yet instead of "GitHub HTTP 409".
+
 ## 0.44.1+225
 
 ### Fixed

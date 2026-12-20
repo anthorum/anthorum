@@ -255,7 +255,8 @@ class GitHubClient {
   ) async {
     final data = await _json(
       'GET',
-      _uri('/search/issues', {'q': 'repo:$repo "$marker" in:body'}),
+      // GitHub requires is:issue or is:pull-request in this query (422 without).
+      _uri('/search/issues', {'q': 'repo:$repo is:issue "$marker" in:body'}),
     );
     return (data['items'] as List).cast<Map<String, dynamic>>();
   }
