@@ -130,7 +130,7 @@
           },
           {
            "t": "text",
-           "v": "Journal",
+           "v": "ID mac · Journal",
            "style": "bodySmall",
            "color": "onSurfaceVariant"
           }
@@ -176,7 +176,7 @@
           },
           {
            "t": "text",
-           "v": "#family · Journal (shared), Family tree",
+           "v": "ID mama · #family · Journal (shared), Family tree",
            "style": "bodySmall",
            "color": "onSurfaceVariant"
           }
@@ -216,13 +216,13 @@
           },
           {
            "t": "text",
-           "v": "Offline · 2 changes waiting",
+           "v": "Not reachable since 09:14 · 2 changes waiting",
            "style": "bodyMedium",
            "color": "onSurfaceVariant"
           },
           {
            "t": "text",
-           "v": "Journal, Family tree",
+           "v": "ID pixel · Journal, Family tree",
            "style": "bodySmall",
            "color": "onSurfaceVariant"
           }

@@ -187,6 +187,18 @@ Future<void> _phone(WidgetTester tester, {double height = 800}) async {
 }
 
 void main() {
+  // "Not reachable since HH:MM" follows the clock; frames need one text.
+  setUp(() => deviceSinceLabel = (_) => '09:14');
+  tearDown(() => deviceSinceLabel = sinceLabel);
+
+  test('since labels: clock time today, else day and month', () {
+    final now = DateTime(2026, 12, 20, 18, 30);
+    expect(sinceLabel(DateTime(2026, 12, 20, 9, 5), now: now), '09:05');
+    expect(sinceLabel(DateTime(2026, 12, 19, 23, 59), now: now), '19 Dec');
+    expect(shortDeviceId('3fa9c1d2e8'), '3fa9c1');
+    expect(shortDeviceId('mac'), 'mac');
+  });
+
   test('one device across vaults: links, missing vaults, state', () {
     final data = overview();
     expect(data.devices.map((d) => d.name), [
@@ -279,7 +291,7 @@ void main() {
     expect(deviceStatus(data.devices[0], 'relay'), 'Online · via relay');
     expect(
       deviceStatus(data.devices[2], 'offline'),
-      'Offline · 2 changes waiting',
+      'Not reachable since 09:14 · 2 changes waiting',
     );
   });
 

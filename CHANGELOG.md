@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - Releases: each release has `Anthorum-macos-symbols.zip` (Dart symbols and dSYMs of the same build), so a Mac crash report can be read ([docs/crash-symbols.md](docs/crash-symbols.md)). The app itself is unchanged.
+- Devices: an offline device reads "Not reachable since 09:14" (its last sync with this device; day and month when older) instead of "Offline", and each device card starts with the first 6 characters of its ID, so a re-installed device with the same name can be told apart.
 
 ### Fixed
 
