@@ -133,6 +133,13 @@ class P2pNode {
           ).invokeMethod<String>('deviceName');
         } catch (_) {}
       }
+      if (Platform.isIOS) {
+        try {
+          _phoneName = await const MethodChannel(
+            'org.anthorum.app/device',
+          ).invokeMethod<String>('deviceName');
+        } catch (_) {}
+      }
       final front = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       front.listen((request) => unawaited(_route(request)));
       _front = front;
@@ -196,8 +203,9 @@ class P2pNode {
     return null;
   }
 
-  /// The phone's own name (Settings > About phone) or model, read at start;
-  /// Android reports "localhost" as its host name.
+  /// The phone's own name (Android: Settings > About phone, else its model;
+  /// iOS: the device name, or "iPhone"/"iPad" from iOS 16), read at start;
+  /// both report "localhost" as their host name.
   static String? _phoneName;
 
   static String _deviceName() {

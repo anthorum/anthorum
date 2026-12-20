@@ -10,6 +10,7 @@ their history is in the commit log and the GitHub release notes.
 - Releases: each release has `Anthorum-macos-symbols.zip` (Dart symbols and dSYMs of the same build), so a Mac crash report can be read ([docs/crash-symbols.md](docs/crash-symbols.md)). The app itself is unchanged.
 - Devices: an offline device reads "Not reachable since 09:14" (its last sync with this device; day and month when older) instead of "Offline", and each device card starts with the first 6 characters of its ID, so a re-installed device with the same name can be told apart.
 - Devices: removing a device tells it, when it is reachable, and it drops this device too ("MacBook Air removed this device."), instead of listing it as offline forever. An offline device keeps it until it is removed there.
+- Devices: an iPhone or iPad pairs under its own device name (iOS 15 and older) or its kind ("iPhone", "iPad"; iOS 16+ hides the name from apps) instead of "iPhone or iPad". Devices paired before keep the old name until renamed or paired again.
 
 ### Fixed
 
