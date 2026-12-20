@@ -287,6 +287,33 @@ extension _WorkspaceSync on WorkspaceController {
     }
   }
 
+  /// Keeps the vault's Nextcloud hint ([nextcloudHintPath]) current so
+  /// devices that got the vault by pairing can offer the same server. A
+  /// failed write never stops the sync.
+  Future<void> _recordNextcloudHint(
+    Vault opened,
+    NextcloudConfig config,
+  ) async {
+    try {
+      final device = thisDevice?.call();
+      final wrote = await writeNextcloudHint(
+        opened.storage,
+        config,
+        deviceName: device?.name,
+        nodeId: device?.nodeId,
+      );
+      if (wrote) {
+        opened.restoreWriteMarkers(
+          nextcloudHintPath,
+          stale: false,
+          pendingSync: true,
+        );
+      }
+    } catch (error) {
+      debugPrint('Nextcloud hint not written: $error');
+    }
+  }
+
   Future<bool> _syncNow({
     String trigger = 'manual',
     NextcloudConfig? configOverride,
@@ -425,6 +452,7 @@ extension _WorkspaceSync on WorkspaceController {
       final revisionDatabase = prepared.database;
       final revisionPublisher = prepared.publisher;
       final materializedRevisionIds = prepared.ids;
+      if (!config.isPeer) await _recordNextcloudHint(opened, config);
       final sync = NextcloudSync(
         config,
         onProgress: (stage, path) {

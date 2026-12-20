@@ -15,9 +15,13 @@ extension _SyncFlow on _HomeScreenState {
       return false;
     }
     final vaultId = vaultRegistry?.activeId;
+    final opened = vault;
     var cfg =
         await NextcloudConfig.load(vaultId: vaultId) ??
         cloud ??
+        (opened == null
+            ? null
+            : (await readNextcloudHint(opened.storage))?.toConfig()) ??
         await NextcloudConfig.load();
     if (!mounted) return false;
     while (true) {
@@ -183,6 +187,7 @@ extension _SyncFlow on _HomeScreenState {
     }
     final entry = vaultRegistry!.active;
     final healthy = storageHealthy ?? await workspace.probeStorage();
+    final hint = await _cloudHintFor(entry, v);
     return SyncDashboardData(
       storageName: entry.name,
       storageLocation: switch (entry.storageKind) {
@@ -205,7 +210,24 @@ extension _SyncFlow on _HomeScreenState {
       conflicts: syncConflicts,
       events: events.reversed.toList(),
       pairedDevices: entry.peers.length,
+      cloudHint: hint,
+      cloudVia: hint == null ? null : cloudHintVia(hint, entry.peers),
     );
+  }
+
+  /// The vault's Nextcloud hint when this device has no server of its own.
+  Future<NextcloudHint?> _cloudHintFor(VaultEntry entry, Vault opened) async {
+    if (cloud?.isReady ?? false) return null;
+    final cached = _cloudHintCache;
+    final now = DateTime.now();
+    if (cached != null &&
+        cached.vaultId == entry.id &&
+        now.difference(cached.at) < const Duration(seconds: 10)) {
+      return cached.hint;
+    }
+    final hint = await readNextcloudHint(opened.storage);
+    _cloudHintCache = (vaultId: entry.id, at: now, hint: hint);
+    return hint;
   }
 
   /// Nextcloud, or the paired device a conflict came from.

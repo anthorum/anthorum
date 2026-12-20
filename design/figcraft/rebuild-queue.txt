@@ -4,3 +4,5 @@ alternatives/devsync_jobs_dark.json	stale
 alternatives/devsync_jobs_light.json	stale
 alternatives/devsync_memory_server_dark.json	missing
 alternatives/devsync_memory_server_light.json	missing
+sync_dashboard_paired_cloud_dark.json	missing
+sync_dashboard_paired_cloud_light.json	missing

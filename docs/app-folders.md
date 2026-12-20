@@ -27,12 +27,14 @@ What stays outside the Anthorum folder, and why:
 | Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder |
 | Developer tooling: installed Mac workers, CLI Typst copy, launchd job state, benchmark and persona output | machine folder | owner-only tools; launchd jobs cannot read `~/Documents` on macOS |
 | Saved passwords | system password store | always kept there too; with an Anthorum password also locked inside `System/` (see Passwords) |
+| Saved passwords the password store refuses | machine folder `secrets.json` (owner-only) | the Mac build is signed ad hoc, so the macOS keychain refuses its writes; a Linux session may have no keyring. Without this file the Nextcloud password and the peer-to-peer device key were lost at every restart |
 | CLI command name | link `~/.local/bin/anthorum` → `System/bin/anthorum` (macOS, Linux); `System\bin` on the user `Path` (Windows) | a terminal finds commands only there; the tool itself is in `System/bin` |
 
 The machine folder is the OS app folder: `~/Library/Application
 Support/org.anthorum.app` (macOS), `%LOCALAPPDATA%\Anthorum` (Windows),
 `~/.local/share/org.anthorum.app` (Linux). A normal user's machine folder
-stays empty or holds only `keys.json`.
+stays empty or holds only `keys.json` (and `secrets.json` where the
+password store refuses writes).
 
 Code: `AppPaths` in `packages/anthorum_core/lib/src/app_paths.dart` (and
 `tool/app_paths.py` for the Python workers) resolves the folders;

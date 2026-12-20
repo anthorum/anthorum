@@ -1154,6 +1154,10 @@
       "status": "covered",
       "test": "test/design/sync_dashboard_frames_test.dart"
     },
+    "sync_dashboard_paired_cloud": {
+      "status": "covered",
+      "test": "test/design/sync_dashboard_frames_test.dart"
+    },
     "note_editing_dock": {
       "status": "covered",
       "test": "test/design/editor_dock_frames_test.dart"
@@ -1268,7 +1272,7 @@
     }
   },
   "baseline": {
-    "covered": 137,
+    "covered": 138,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1381,6 +1385,7 @@
       "anthorum_password_unlock": "93fceb8cf815660772502bb140c51945854180d7c24105dc9f44b1ca1cb0a61d",
       "anthorum_password_set": "890540f00038d2ca6c5233affc3263198bab4bed069feb2d201aae4da1211f39",
       "sync_dashboard_page": "2128df0c53e7b13b9ed2bfcd25a8b21ff92f1d3ba6e6a4ad1ffc093d57410b0f",
+      "sync_dashboard_paired_cloud": "31d0a83096a5f55caa793c5d4a31fb715e007866a8e9d6cf2abd2b023dd8249d",
       "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
       "note_editing_dock_desktop": "98472b4d6a5fdce578b56b1319d7f3a52875b0e8ac95e5227675effcd35bb523",
       "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",

@@ -1,0 +1,159 @@
+{
+ "name": "Sync dashboard, paired vault on Nextcloud \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/sync_dashboard.dart",
+ "slot": 119,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Sync",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s16",
+   "gap": "s12",
+   "c": [
+    {
+     "t": "card",
+     "name": "Status card",
+     "bg": "primaryContainer",
+     "border": "none",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s12"
+     ],
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Status",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "devices_outlined",
+         "size": "small",
+         "color": "onSurface"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Syncing with paired devices",
+           "style": "titleSmall"
+          },
+          {
+           "t": "text",
+           "v": "Edits travel directly between your paired devices. Nextcloud is set up on MacBook, not here.",
+           "style": "bodySmall"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Action",
+       "main": "end",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "kind": "text",
+         "v": "Devices"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Paired devices",
+     "pad": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "lead": "devices_outlined",
+       "title": "Paired devices",
+       "sub": "3 devices sync this vault directly",
+       "trail": "chevron_right"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Vault folder",
+     "pad": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "lead": "folder_open",
+       "title": "Vault",
+       "sub": "App storage\nPermission and safe writes verified"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Nextcloud",
+     "pad": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "tile",
+       "lead": "cloud_outlined",
+       "title": "Nextcloud on cloud.example.org",
+       "sub": "Edits reach it through MacBook. Sign in to sync here directly.",
+       "trail": "chevron_right"
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Diagnostics log",
+     "style": "titleLarge"
+    },
+    {
+     "t": "tile",
+     "title": "No sync events recorded"
+    },
+    {
+     "t": "col",
+     "name": "Share diagnostics",
+     "gap": 4,
+     "w": "fill",
+     "c": [
+      {
+       "t": "button",
+       "kind": "outlined",
+       "v": "Share diagnostics",
+       "icon": "copy_all_outlined"
+      },
+      {
+       "t": "text",
+       "v": "Opens your share menu with one text file: the sync trace and app errors on this device. Nothing is sent until you pick where it goes.",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
