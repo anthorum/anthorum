@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Sync: signing in to Nextcloud again (same server and folder) no longer re-fetches the whole vault. The safe merge keeps what the last sync proved unchanged on both sides and compares only the rest. A first safe merge of a copy compares files by the server's checksum instead of downloading the vault as one archive; only files that differ are fetched.
+- Android: the app asks for notifications when a vault syncs (Nextcloud or paired devices). Without them Android hid the sync's progress, so a long first sync showed nothing in the notification shade.
 
 ## 0.45.0+226
 

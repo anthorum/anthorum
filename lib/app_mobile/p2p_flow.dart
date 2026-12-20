@@ -498,13 +498,26 @@ extension _P2pFlow on _HomeScreenState {
 
   /// Android, once per install: when any vault syncs (Nextcloud or another
   /// device) and battery saving may stop Anthorum, ask to let it run.
+  ///
+  /// Also asks for notifications first: without them Android hides the sync's
+  /// progress notification, so a 30,000-file first sync ran with no sign in
+  /// the shade (owner, 20 Dec 2026). Android shows its own prompt only while
+  /// the permission is undecided, so asking at every vault open is harmless.
   Future<void> _askKeepSyncingOnce() async {
     final registry = vaultRegistry;
-    if (registry == null || registry.keepSyncingAsked) return;
+    if (registry == null) return;
     final syncs = registry.entries.any(
       (entry) => entry.cloud != null || entry.peers.isNotEmpty,
     );
     if (!syncs) return;
+    if (Platform.isAndroid) {
+      try {
+        await taskScheduler.requestPermission();
+      } on Object {
+        // No notifications: sync still runs, just without the shade entry.
+      }
+    }
+    if (registry.keepSyncingAsked || !mounted) return;
     final status = await backgroundSyncStatus();
     if (status == null || status.ignoring || !mounted) return;
     // After the vault's first frame, not over the opening screen.
