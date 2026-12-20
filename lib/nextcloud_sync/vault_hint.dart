@@ -1,0 +1,142 @@
+import 'dart:convert';
+
+import 'package:anthorum_core/anthorum_core.dart' show VaultStorage;
+
+import '../nextcloud_sync.dart';
+import '../p2p/peer_entry.dart';
+
+/// Where a vault records the Nextcloud server it syncs with.
+///
+/// The file syncs with the vault, so a device that got the vault from a paired
+/// device (and so never set Nextcloud up) still knows the vault is on
+/// Nextcloud: its Sync page names the server and offers to sign in. The
+/// password never goes in it; it stays in the keychain of each device.
+const nextcloudHintPath = '_system/settings/nextcloud.json';
+
+/// The Nextcloud server another device set up for this vault.
+class NextcloudHint {
+  const NextcloudHint({
+    required this.serverUrl,
+    required this.username,
+    required this.remoteFolder,
+    this.deviceName,
+    this.nodeId,
+  });
+
+  final String serverUrl;
+  final String username;
+  final String remoteFolder;
+
+  /// The device that last synced the vault with this server.
+  final String? deviceName;
+
+  /// That device's P2P node id, to match it against paired devices.
+  final String? nodeId;
+
+  /// The server's host, for labels ("cloud.example.org").
+  String get host {
+    final uri = Uri.tryParse(serverUrl.trim());
+    return uri == null || uri.host.isEmpty ? serverUrl.trim() : uri.host;
+  }
+
+  /// A login form start: everything but the password.
+  NextcloudConfig toConfig() => NextcloudConfig(
+    serverUrl: serverUrl,
+    username: username,
+    password: '',
+    remoteFolder: remoteFolder,
+  );
+
+  Map<String, Object?> toJson() => {
+    'schema': 1,
+    'serverUrl': serverUrl,
+    'username': username,
+    'remoteFolder': remoteFolder,
+    if (deviceName != null) 'device': deviceName,
+    if (nodeId != null) 'nodeId': nodeId,
+  };
+
+  static NextcloudHint? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final server = json['serverUrl'];
+    if (server is! String || server.trim().isEmpty) return null;
+    final user = json['username'];
+    final folder = json['remoteFolder'];
+    final device = json['device'];
+    final node = json['nodeId'];
+    return NextcloudHint(
+      serverUrl: server,
+      username: user is String ? user : '',
+      remoteFolder: folder is String && folder.isNotEmpty
+          ? folder
+          : 'TyLogVault',
+      deviceName: device is String && device.isNotEmpty ? device : null,
+      nodeId: node is String && node.isNotEmpty ? node : null,
+    );
+  }
+
+  /// The hint for [config], or null when [config] is not a Nextcloud server
+  /// (a paired device or plain WebDAV says nothing about Nextcloud).
+  static NextcloudHint? of(
+    NextcloudConfig config, {
+    String? deviceName,
+    String? nodeId,
+  }) {
+    if (config.kind != 'nextcloud' || !config.isReady) return null;
+    return NextcloudHint(
+      serverUrl: config.serverUrl.trim(),
+      username: config.username.trim(),
+      remoteFolder: config.remoteFolder.trim(),
+      deviceName: deviceName,
+      nodeId: nodeId,
+    );
+  }
+}
+
+/// The vault's Nextcloud hint, or null when it has none or it is unreadable.
+Future<NextcloudHint?> readNextcloudHint(VaultStorage storage) async {
+  try {
+    if (!await storage.exists(nextcloudHintPath)) return null;
+    return NextcloudHint.fromJson(
+      jsonDecode(await storage.readText(nextcloudHintPath)),
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Records [config] as the vault's Nextcloud server. Writes only when the
+/// stored hint differs, so a sync pass does not keep making a new change.
+/// Returns whether it wrote.
+Future<bool> writeNextcloudHint(
+  VaultStorage storage,
+  NextcloudConfig config, {
+  String? deviceName,
+  String? nodeId,
+}) async {
+  final hint = NextcloudHint.of(config, deviceName: deviceName, nodeId: nodeId);
+  if (hint == null) return false;
+  final text = '${const JsonEncoder.withIndent('  ').convert(hint.toJson())}\n';
+  try {
+    if (await storage.exists(nextcloudHintPath) &&
+        await storage.readText(nextcloudHintPath) == text) {
+      return false;
+    }
+  } catch (_) {
+    // An unreadable hint is replaced.
+  }
+  await storage.createDirectory('_system/settings');
+  await storage.writeText(nextcloudHintPath, text);
+  return true;
+}
+
+/// The name of the paired device in [peers] that wrote [hint], or null when
+/// the writer is not paired with this vault here.
+String? cloudHintVia(NextcloudHint hint, Iterable<PeerEntry> peers) {
+  final node = hint.nodeId;
+  if (node == null) return null;
+  for (final peer in peers) {
+    if (peer.nodeId == node) return peer.name;
+  }
+  return null;
+}

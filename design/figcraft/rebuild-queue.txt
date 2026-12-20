@@ -8,3 +8,5 @@ alternatives/gantt_board_dark.json	missing
 alternatives/gantt_board_desktop_dark.json	missing
 alternatives/gantt_board_desktop_light.json	missing
 alternatives/gantt_board_light.json	missing
+sync_dashboard_paired_cloud_dark.json	missing
+sync_dashboard_paired_cloud_light.json	missing
