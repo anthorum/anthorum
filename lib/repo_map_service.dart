@@ -4,6 +4,14 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import 'github/github_client.dart';
 
+/// The repository has no commits yet, so there is nothing to map.
+class EmptyRepoError implements Exception {
+  const EmptyRepoError();
+  @override
+  String toString() =>
+      'the repository is empty. Push a first commit, then map it.';
+}
+
 /// The saved map of [repo], or null when it was never mapped (or the file is
 /// unreadable).
 Future<RepoMap?> readSavedRepoMap(
@@ -34,7 +42,14 @@ Future<(RepoMap, String?)> updateRepoMap(
   void Function(String step)? onStep,
 }) async {
   onStep?.call('Checking the latest commit');
-  final sha = await client.commitSha(repo.slug, 'HEAD');
+  final String sha;
+  try {
+    sha = await client.commitSha(repo.slug, 'HEAD');
+  } on GitHubHttpError catch (error) {
+    // GitHub answers 409 for a repository with no commits yet.
+    if (error.statusCode == 409) throw const EmptyRepoError();
+    rethrow;
+  }
   final saved = await readSavedRepoMap(storage, repo);
   if (saved != null && saved.commit == sha && saved.rules >= repoMapRules) {
     return (saved, null);
