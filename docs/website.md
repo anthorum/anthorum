@@ -6,14 +6,15 @@ The project website lives in `site/`: a plain Hugo site with its own small layou
 |---|---|
 | Landing `/` | `site/content/_index.md` (lead, platforms, feature cards in the front matter; body below them) |
 | Blog `/blog/` | one Markdown file per post in `site/content/blog/`, named `YYYY-MM-DD-slug.md`; RSS at `/blog/index.xml` |
-| Roadmap `/roadmap/` | `site/data/roadmap.yaml`: columns Now, Next, Later, Shipped; cards with `title`, optional `text`, `link`, `version` |
+| Roadmap `/roadmap/` | generated at build by `site/scripts/roadmap.py` into `site/data/roadmap.json` (not committed): timeline and Now/Next from the roadmap board `docs/roadmap/anthorum-roadmap-board.typ`, Shipped from `CHANGELOG.md`; which goals are public and their public wording in `site/roadmap-public.toml` |
 
 Write site text for users, not for the repo: no task ids, no personal names, no private data.
 
 ## Local preview
 
 ```sh
-hugo server --source site      # http://localhost:1313
+python3 site/scripts/roadmap.py   # roadmap data, needed before the first preview
+hugo server --source site         # http://localhost:1313
 ```
 
 Hugo extended 0.152 or newer (the version CI uses is `HUGO_VERSION` in `.github/workflows/site.yml`).
@@ -39,3 +40,7 @@ Without a custom domain the site is served at `https://berlogabob.github.io/Typs
 ## Search engines
 
 Every page carries a description, a canonical link and Open Graph tags (link previews); the home page adds a `SoftwareApplication` JSON-LD block. Hugo writes `sitemap.xml` and `robots.txt`. Google Search Console: verify `anthorum.org` with its DNS `TXT` record (cPanel Zone Editor) and submit `https://anthorum.org/sitemap.xml`. A page's search snippet comes from its `description` front matter, else its first lines.
+
+## Roadmap sync
+
+The roadmap board is a project note in the owner's vault ("Anthorum roadmap board", id `20261220-anthorum-roadmap-board`), shown in the app as a Gantt chart. Its master copy is the vault; `docs/roadmap/anthorum-roadmap-board.typ` is the repo copy the site reads. After moving a bar or changing a status in the app, copy the note over that file and merge: the workflow publishes the new roadmap. Task status maps to the columns (`doing` Now, `todo` Next, `done` Shipped), `scheduled`..`due` to the timeline. Thesis and lab goals are left out by `site/roadmap-public.toml` `show`.
