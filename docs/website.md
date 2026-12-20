@@ -35,3 +35,7 @@ One-time setup (done by the owner):
 When the repository is renamed, Pages and the custom domain move with it; only the `repo` and `download` links in `site/hugo.toml` and the GitHub links in the content need the new name.
 
 Without a custom domain the site is served at `https://berlogabob.github.io/TypstSeq/`: the workflow takes the base URL from Pages (`actions/configure-pages`), so links in layouts and content must stay relative to it (`relURL`, `relref`, roadmap `link: blog/...` without a leading slash). Setting the custom domain again and re-running the workflow moves the site to it.
+
+## Search engines
+
+Every page carries a description, a canonical link and Open Graph tags (link previews); the home page adds a `SoftwareApplication` JSON-LD block. Hugo writes `sitemap.xml` and `robots.txt`. Google Search Console: verify `anthorum.org` with its DNS `TXT` record (cPanel Zone Editor) and submit `https://anthorum.org/sitemap.xml`. A page's search snippet comes from its `description` front matter, else its first lines.
