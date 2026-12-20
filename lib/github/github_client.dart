@@ -289,6 +289,13 @@ class GitHubClient {
 
   Future<Map<String, dynamic>> issue(String repo, int number) =>
       _json('GET', _uri('/repos/${_repo(repo)}/issues/$number'));
+
+  /// Moves an issue to a board column on GitHub in one request, so state and
+  /// labels never change apart: done = closed, doing = open with the `doing`
+  /// label, todo = open without it. [labels] are the issue's labels as just
+  /// read; the board re-reads the issue after the move and records a
+  /// conflict when it ended somewhere else. A move to the same column sends
+  /// nothing.
   Future<Map<String, dynamic>> updateIssueColumn(
     String repo,
     int number,
@@ -296,7 +303,31 @@ class GitHubClient {
     List<String> labels, {
     required String currentColumn,
   }) async {
-    throw GitHubManualMoveRequired();
+    if (!const ['todo', 'doing', 'done'].contains(column)) {
+      throw StateError('GitHub issues move only to Todo, Doing or Done');
+    }
+    final next = [
+      for (final label in labels)
+        if (label != 'doing') label,
+      if (column == 'doing') 'doing',
+    ];
+    final body = <String, Object>{
+      if (column == 'done' && currentColumn != 'done') ...{
+        'state': 'closed',
+        'state_reason': 'completed',
+      },
+      if (column != 'done' && currentColumn == 'done') ...{
+        'state': 'open',
+        'state_reason': 'reopened',
+      },
+      if (labels.contains('doing') != next.contains('doing')) 'labels': next,
+    };
+    if (body.isEmpty) return issue(repo, number);
+    return _json(
+      'PATCH',
+      _uri('/repos/${_repo(repo)}/issues/$number'),
+      body: body,
+    );
   }
 
   Future<Map<String, dynamic>> closeIssue(String repo, int number) => _json(

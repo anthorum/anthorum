@@ -3958,3 +3958,10 @@ Owner 2026-12-20: add a Gantt chart as another view of the board data, research 
 - [ ] GR.7 triage the open items of this file into goals G1-G9 or `later`
 - [ ] GR.8 `gantt` shape in `tylog-diagram` for print
 - [ ] GR.9 baseline snapshot (plan vs reality)
+
+## GitHub board two-way (2026-12-20)
+
+Live end-to-end test on `berlogabob/tylog-test-issues`: project note `github:` → repo map, board ↔ issues. Fixes in PR 257 (issue search `is:issue`, empty-repo map).
+
+- [x] GB.1 `updateIssueColumn` writes to GitHub in one PATCH (done = closed; doing = open + `doing`; todo = open without), verified live on issue #2 (6 moves) and by a board drag
+- [ ] GB.2 device check: drag a GitHub card on phone and desktop, see it move on GitHub

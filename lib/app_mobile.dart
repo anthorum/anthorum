@@ -145,6 +145,7 @@ import 'widgets/settings/devices_page.dart';
 import 'p2p/sync_overview.dart';
 import 'widgets/settings/sync_overview_page.dart';
 import 'nextcloud_sync/conflict_choice.dart';
+import 'nextcloud_sync/vault_hint.dart';
 
 import 'package:anthorum_core/validation.dart';
 
@@ -1020,6 +1021,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   set zoteroBibSource(String value) => workspace.zoteroBibSource = value;
   NextcloudConfig? get cloud => workspace.cloud;
   set cloud(NextcloudConfig? value) => workspace.cloud = value;
+
+  /// The open vault's Nextcloud hint, re-read at most every 10 s: the Sync
+  /// page reloads twice a second and a SAF read is slow.
+  ({String vaultId, DateTime at, NextcloudHint? hint})? _cloudHintCache;
   PkmsSearchIndex get searchIndex => workspace.searchIndex;
   PkmsValidationReport? get validation => workspace.validation;
   SyncResult? get lastSync => workspace.lastSync;
@@ -1401,6 +1406,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       isComposing: () => richController.isComposing,
       databaseForVault: _databaseForVault,
     )..addListener(_workspaceChanged);
+    workspace.thisDevice = () =>
+        (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
     kindRegistry.addListener(_kindRegistryChanged);
     labResultsNotifier.addListener(_kindRegistryChanged);
     WidgetsBinding.instance.addObserver(this);

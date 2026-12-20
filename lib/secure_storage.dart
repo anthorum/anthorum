@@ -1,5 +1,9 @@
 import 'dart:io';
 
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -84,7 +88,9 @@ class SafeSecureStorage extends FlutterSecureStorage {
     } catch (error) {
       _log('read', key, error);
     }
-    return value ?? FolderSecrets.saved(key);
+    return value ??
+        await KeychainFallback.read(key) ??
+        FolderSecrets.saved(key);
   }
 
   @override
@@ -109,8 +115,11 @@ class SafeSecureStorage extends FlutterSecureStorage {
         mOptions: mOptions,
         wOptions: wOptions,
       );
+      // The keychain has it now; an older copy in the fallback file goes.
+      await KeychainFallback.forget(key);
     } catch (error) {
       _log('write', key, error);
+      await KeychainFallback.put(key, value);
     }
     await FolderSecrets.put(key, value);
   }
@@ -138,6 +147,121 @@ class SafeSecureStorage extends FlutterSecureStorage {
     } catch (error) {
       _log('delete', key, error);
     }
+    await KeychainFallback.forget(key);
     await FolderSecrets.put(key, null);
+  }
+}
+
+/// Saved passwords the keychain refused, in an owner-only file on this
+/// computer (`<machine folder>/secrets.json`, never in the Anthorum folder or
+/// a vault).
+///
+/// The Mac build is signed ad hoc, without a team or keychain access group,
+/// so the data protection keychain refuses every write (errSecMissingEntitlement)
+/// and nothing was kept between launches: the Nextcloud password was gone
+/// after a restart (sync stopped, the Sync page said "not configured") and the
+/// peer-to-peer device key changed on every launch (paired devices saw a new,
+/// unknown device). A Linux session without a keyring had the same gap.
+/// Phones have no machine folder and keep using their keystore.
+abstract final class KeychainFallback {
+  /// The folder for the file; null uses the machine folder (tests set it).
+  @visibleForTesting
+  static String? directory;
+
+  static Map<String, String>? _cache;
+  static Future<void> _queue = Future.value();
+
+  static File? get _file {
+    // Tests never touch the real machine folder unless they point it away.
+    if (directory == null && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return null;
+    }
+    final dir = directory ?? AppPaths.resolve()?.machine;
+    return dir == null ? null : File('$dir/secrets.json');
+  }
+
+  /// Forgets what was read, so the next call reads the file again (tests).
+  @visibleForTesting
+  static void reset() => _cache = null;
+
+  static Future<Map<String, String>> _load(File file) async {
+    final cached = _cache;
+    if (cached != null) return cached;
+    final values = <String, String>{};
+    try {
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is Map) {
+        for (final e in decoded.entries) {
+          if (e.key is String && e.value is String) {
+            values[e.key as String] = e.value as String;
+          }
+        }
+      }
+    } catch (_) {
+      // Missing or unreadable: nothing saved here.
+    }
+    return _cache = values;
+  }
+
+  /// One read-modify-write at a time: two saves in a row must both land.
+  static Future<T> _serial<T>(Future<T> Function() body) {
+    final result = _queue.then((_) => body());
+    _queue = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  static Future<String?> read(String key) async {
+    final file = _file;
+    if (file == null) return null;
+    return _serial(() async => (await _load(file))[keychainKey(key)]);
+  }
+
+  /// Saves [value] for [key]; a null or empty value removes it.
+  static Future<void> put(String key, String? value) async {
+    final file = _file;
+    if (file == null) return;
+    await _serial(() async {
+      final values = await _load(file);
+      final name = keychainKey(key);
+      if (value == null || value.isEmpty) {
+        if (values.remove(name) == null) return;
+      } else {
+        if (values[name] == value) return;
+        values[name] = value;
+      }
+      try {
+        await _write(file, values);
+      } catch (error) {
+        debugPrint('Saving "$key" outside the keychain failed: $error');
+      }
+    });
+  }
+
+  static Future<void> forget(String key) async {
+    final file = _file;
+    if (file == null) return;
+    // Cheap when the file never held it: no write.
+    if (!(await _serial(
+      () async => (await _load(file)).containsKey(keychainKey(key)),
+    ))) {
+      return;
+    }
+    await put(key, null);
+  }
+
+  static Future<void> _write(File file, Map<String, String> values) async {
+    await file.parent.create(recursive: true);
+    final temp = File('${file.path}.tmp');
+    // Owner-only before any secret is written into it.
+    await temp.writeAsString('');
+    if (!Platform.isWindows) {
+      final chmod = await Process.run('chmod', ['600', temp.path]);
+      if (chmod.exitCode != 0) {
+        await temp.delete();
+        throw FileSystemException('chmod 600 failed', temp.path);
+      }
+    }
+    await temp.writeAsString(jsonEncode(values), flush: true);
+    await temp.rename(file.path);
   }
 }

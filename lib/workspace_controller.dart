@@ -76,6 +76,7 @@ import 'models.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
 import 'nextcloud_sync/push_client.dart';
+import 'nextcloud_sync/vault_hint.dart';
 import 'package:anthorum_core/validation.dart';
 import 'scanner.dart';
 import 'settings_path.dart';
@@ -594,6 +595,10 @@ class WorkspaceController extends ChangeNotifier {
   /// then just stays local.
   String? deviceId;
   NextcloudConfig? cloud;
+
+  /// This device's P2P name and node id, written into the vault's Nextcloud
+  /// hint so a paired device can say which device reaches the server.
+  ({String name, String? nodeId}) Function()? thisDevice;
   PkmsSearchIndex searchIndex = PkmsSearchIndex.empty();
   bool searchReady = false;
   int searchRevision = 0;

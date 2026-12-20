@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_icons.dart';
 import 'background_sync_notice.dart';
 import '../nextcloud_sync.dart';
+import '../nextcloud_sync/vault_hint.dart';
 import '../vault_registry.dart';
 import 'constants.dart';
 import 'loading.dart';
@@ -30,10 +31,20 @@ class SyncDashboardData {
     this.result,
     this.lastSyncAt,
     this.pairedDevices = 0,
+    this.cloudHint,
+    this.cloudVia,
   });
 
   /// Devices paired with this vault for P2P sync.
   final int pairedDevices;
+
+  /// The Nextcloud server another device set up for this vault, when this
+  /// device has none ([nextcloudHintPath]).
+  final NextcloudHint? cloudHint;
+
+  /// The paired device that syncs this vault with [cloudHint]'s server, when
+  /// it is one of this vault's paired devices.
+  final String? cloudVia;
   final String storageName;
   final String storageLocation;
   final String? backupPath;
@@ -347,6 +358,9 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                     error: value.error,
                     conflicts: value.conflicts.length,
                     pairedDevices: value.pairedDevices,
+                    cloudElsewhere: value.cloud?.isReady ?? false
+                        ? null
+                        : value.cloudVia ?? value.cloudHint?.deviceName,
                     onDevices: widget.onDevices == null
                         ? null
                         : () => unawaited(widget.onDevices!()),
@@ -410,11 +424,20 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                       title: Text(
                         value.cloud?.isReady ?? false
                             ? value.cloud!.serverUrl
+                            : value.cloudHint != null
+                            ? 'Nextcloud on ${value.cloudHint!.host}'
                             : 'Nextcloud not configured',
                       ),
                       subtitle: value.cloud?.isReady ?? false
                           ? Text(
                               '${value.cloud!.username} · ${value.cloud!.remoteFolder}',
+                            )
+                          : value.cloudHint != null
+                          ? Text(
+                              cloudHintSubtitle(
+                                value.cloudHint!,
+                                via: value.cloudVia,
+                              ),
                             )
                           : const Text(
                               'Local folder remains available offline.',
@@ -817,9 +840,13 @@ class _SyncStatusCard extends StatelessWidget {
     required this.onSetup,
     this.pairedDevices = 0,
     this.onDevices,
+    this.cloudElsewhere,
   });
 
   final int pairedDevices;
+
+  /// The device that has Nextcloud for this vault when this one does not.
+  final String? cloudElsewhere;
   final VoidCallback? onDevices;
 
   final bool syncing;
@@ -871,7 +898,7 @@ class _SyncStatusCard extends StatelessWidget {
       SyncStatusKind.notConfigured => 'Connect Nextcloud to sync this vault.',
       SyncStatusKind.devicesOnly =>
         'Edits travel directly between your paired devices. '
-            'Nextcloud is not connected.',
+            '${cloudElsewhere == null ? 'Nextcloud is not connected.' : 'Nextcloud is set up on $cloudElsewhere, not here.'}',
       SyncStatusKind.syncing => 'Checking this device and Nextcloud.',
       // Not the error text: it has its own card above, and printing it twice
       // just makes the screen noisier without making it clearer.
@@ -968,3 +995,9 @@ class _SyncStatusCard extends StatelessWidget {
     return 'Checked $minutes minutes ago';
   }
 }
+
+/// The Nextcloud card's line when only another device has the server.
+String cloudHintSubtitle(NextcloudHint hint, {String? via}) => via != null
+    ? 'Edits reach it through $via. Sign in to sync here directly.'
+    : 'Set up on ${hint.deviceName ?? 'another device'}. '
+          'Sign in to sync here directly.';

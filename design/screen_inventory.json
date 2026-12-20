@@ -227,7 +227,8 @@
       "settings_folder_lock"
     ],
     "SyncDashboardScreen": [
-      "sync_dashboard_page"
+      "sync_dashboard_page",
+      "sync_dashboard_paired_cloud"
     ],
     "SyncDevicePage": [
       "sync_device_page"
