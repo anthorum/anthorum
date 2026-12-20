@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- App icon and website logo: the head sits exactly at the centre again, so the three limbs turn around the middle of the icon (the head was 6% low).
+
 ## 0.45.1+227
 
 ### Changed

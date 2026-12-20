@@ -3965,3 +3965,4 @@ Live end-to-end test on `berlogabob/tylog-test-issues`: project note `github:` â
 
 - [x] GB.1 `updateIssueColumn` writes to GitHub in one PATCH (done = closed; doing = open + `doing`; todo = open without), verified live on issue #2 (6 moves) and by a board drag
 - [ ] `G4` GB.2 device check: drag a GitHub card on phone and desktop, see it move on GitHub
+- [x] LG.9 (2026-12-20, Andre: "looks like its again off center") the shipped icon's head was 6% below the centre (glyph box centred); app icon and mascot now turn around the exact centre. `app_icon.py` also writes the website icons (`site/static/`)
