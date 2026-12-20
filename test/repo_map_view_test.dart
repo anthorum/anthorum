@@ -38,6 +38,13 @@ class _GitHub extends GitHubClient {
   }
 }
 
+class _EmptyGitHub extends _GitHub {
+  _EmptyGitHub() : super('', Uint8List(0));
+  @override
+  Future<String> commitSha(String repo, String ref) async =>
+      throw GitHubHttpError(409, 'Git Repository is empty.');
+}
+
 Uint8List _zip(Map<String, String> files) {
   final archive = Archive();
   for (final e in files.entries) {
@@ -128,6 +135,23 @@ void main() {
     await tester.tap(find.text('Map this repository'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Commit abcdef0'), findsOneWidget);
+  });
+
+  test('updateRepoMap explains an empty repository', () async {
+    final dir = await Directory.systemTemp.createTemp('repo_map_empty_');
+    addTearDown(() => dir.delete(recursive: true));
+    final client = _EmptyGitHub();
+    await expectLater(
+      updateRepoMap(LocalVaultStorage(dir), client, _repo),
+      throwsA(
+        isA<EmptyRepoError>().having(
+          (e) => '$e',
+          'message',
+          contains('the repository is empty'),
+        ),
+      ),
+    );
+    expect(client.downloads, 0);
   });
 
   test('updateRepoMap saves the map and skips an unchanged commit', () async {
