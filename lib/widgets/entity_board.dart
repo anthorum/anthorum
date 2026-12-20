@@ -16,6 +16,7 @@ import 'loading.dart';
 import 'task_clock.dart';
 import 'task_edit_sheet.dart';
 import 'task_fields.dart' show setOneTaskField;
+import 'gantt_view.dart';
 import 'ds/app_sheet.dart';
 
 class EntityBoard extends StatefulWidget {
@@ -33,10 +34,14 @@ class EntityBoard extends StatefulWidget {
     this.onTaskAdded,
     this.boardId,
     this.embedded = false,
+    this.gantt = false,
   });
 
   final String? boardId;
   final bool embedded;
+
+  /// Shows the board's tasks as a Gantt timeline instead of columns.
+  final bool gantt;
   final Future<GitHubClient> Function()? githubClient;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
@@ -62,8 +67,9 @@ class _EntityBoardState extends State<EntityBoard> {
     required Widget child,
   }) {
     final desktop = switch (defaultTargetPlatform) {
-      TargetPlatform.macOS || TargetPlatform.windows || TargetPlatform.linux =>
-        true,
+      TargetPlatform.macOS ||
+      TargetPlatform.windows ||
+      TargetPlatform.linux => true,
       _ => false,
     };
     if (desktop) {
@@ -561,6 +567,33 @@ class _EntityBoardState extends State<EntityBoard> {
     } catch (e) {
       if (mounted) showSnack(context, 'Could not update that task: $e');
     }
+  }
+
+  /// Writes Gantt date changes into their notes, with one Undo for all.
+  Future<void> _setDates(List<GanttChange> changes) async {
+    Future<void> apply(List<GanttChange> list) async {
+      for (final c in list) {
+        await _writeTask(
+          c.task,
+          (s) =>
+              setTaskFields(s, c.task.id, scheduled: c.scheduled, due: c.due),
+        );
+      }
+    }
+
+    await apply(changes);
+    if (!mounted) return;
+    final first = changes.first.task.text;
+    showUndoSnack(
+      context,
+      changes.length == 1
+          ? 'Moved $first'
+          : 'Moved $first and ${changes.length - 1} more',
+      () => apply([
+        for (final c in changes)
+          (task: c.task, scheduled: c.task.scheduled, due: c.task.due),
+      ]),
+    );
   }
 
   Future<void> _editTask(TaskRef task) => showAppSheet<void>(
@@ -1146,6 +1179,16 @@ class _EntityBoardState extends State<EntityBoard> {
           !board.columns.values.contains('cancelled'))
         'cancelled',
     ];
+    if (widget.gantt) {
+      return loading
+          ? const Center(child: LoadingIndicator())
+          : GanttView(
+              tasks: [for (final list in tasksByStatus.values) ...list],
+              columns: columns,
+              onOpen: _editTask,
+              onSetDates: _setDates,
+            );
+    }
     return Scaffold(
       appBar: AppBar(
         // Embedded in the board screen, which already has the back arrow.

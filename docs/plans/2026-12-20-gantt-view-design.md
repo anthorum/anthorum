@@ -1,6 +1,6 @@
 # Gantt view of a board (design, 2026-12-20)
 
-Status: design and concept frames only. No code until the owner answers the questions below.
+Status: built (GR.5, owner 2026-12-20: ship it with the sync fix release). Code: `lib/widgets/gantt_view.dart`, hosted by `EntityBoard(gantt: true)` from the board's view switch. Open questions were answered with the suggested defaults.
 Research behind it: `docs/research-gantt-roadmap-tools.md`.
 
 ## What it is
@@ -29,12 +29,13 @@ A task with `scheduled` but no `due` is drawn one day long. Dates without a time
 - Followers (tasks that list it in `dependencies`) move with it, keeping their gap; done tasks never move (question 2).
 - Drag a task from the tray onto a day: `scheduled` = that day, `due` = +2 days.
 - Today line; weekends shaded at week zoom.
-- Zoom chips at the end of the chip row: Week, Month, Quarter. Phone opens on Week, desktop on Month.
+- Zoom: a Week / Month / Quarter menu button at the end of the chip row (a segmented control does not fit a phone next to the Late chip). Phone (under 720 wide) opens on Week, wider screens on Month, scrolled so a little of the past stays in view.
+- Late chip: only tasks past their due date and not done.
 - GitHub-backed boards are read-only here as in the Kanban (GitHub issues have no start date).
 
 ## Layout
 
-- **Phone** (360 wide): no name column. Each row is the bar with the task name inside or after it; the timeline scrolls sideways; the date header is pinned. Tray is a collapsed row at the bottom ("4 without dates").
+- **Phone** (under 720 wide): no name column. Each row is the bar with the task name inside (bars 96 px or wider) or after it; the timeline scrolls sideways; the date header follows it; column headers stay at the left edge. Tray is a collapsed row at the bottom ("4 tasks without dates"); open it to drag a task onto a day (it gets 3 days) or tap it to edit.
 - **Desktop**: a 240 px name column pinned left, timeline right, arrows drawn.
 - Compact rule: zoom and group sit at the end of the chip row, never on a row of their own.
 
@@ -48,7 +49,7 @@ The same widget on a list of projects: each row is a project note (bar from its 
 
 ## Concept frames
 
-`design/figcraft/specs/alternatives/gantt_board_{light,dark}.json` (phone) and `gantt_board_desktop_{light,dark}.json`. Concept frames: exempt from `screens.json` and the ratchet until code exists; then they move to `specs/` with a screen test.
+`design/figcraft/specs/gantt_board_{light,dark}.json` (phone) and `gantt_board_desktop_{light,dark}.json`, covered by `test/design/gantt_frames_test.dart` (frames UnifiedBoard in the screen inventory). Behaviour tests: `test/gantt_view_test.dart`, `test/gantt_board_test.dart`.
 
 ## Questions for the owner (suggested answers)
 

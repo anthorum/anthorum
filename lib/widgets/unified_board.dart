@@ -93,7 +93,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
       // A board saved in the old Tree view opens as its whiteboard.
       layout = saved.layout == 'tree'
           ? 'free'
-          : {'columns', 'free'}.contains(saved.layout)
+          : {'columns', 'gantt', 'free'}.contains(saved.layout)
           ? saved.layout
           : 'columns';
       board = await canvasBoard(saved);
@@ -248,6 +248,11 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                   tooltip: 'Kanban',
                 ),
                 ButtonSegment(
+                  value: 'gantt',
+                  icon: Icon(Icons.view_timeline_outlined),
+                  tooltip: 'Gantt',
+                ),
+                ButtonSegment(
                   value: 'free',
                   icon: Icon(Icons.gesture),
                   tooltip: 'Whiteboard',
@@ -264,9 +269,10 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
         : Column(
             children: [
               Expanded(
-                child: layout == 'columns'
+                child: layout == 'columns' || layout == 'gantt'
                     ? EntityBoard(
-                        key: const ValueKey('kanban'),
+                        key: ValueKey(layout == 'gantt' ? 'gantt' : 'kanban'),
+                        gantt: layout == 'gantt',
                         boardId: widget.entity.id,
                         embedded: true,
                         entity: widget.entity,

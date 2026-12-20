@@ -1269,10 +1269,18 @@
     "keep_syncing_dialog": {
       "status": "covered",
       "test": "test/sync_notices_test.dart"
+    },
+    "gantt_board": {
+      "status": "covered",
+      "test": "test/design/gantt_frames_test.dart"
+    },
+    "gantt_board_desktop": {
+      "status": "covered",
+      "test": "test/design/gantt_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 138,
+    "covered": 140,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1413,7 +1421,9 @@
       "sync_device_page": "f3f30c2fe0232ed0758e6390545c3c9f2b8621de368b1cbcd469caeb7b61e3ce",
       "sync_vault_page": "69d2703b0e0deadd96f3e2c3ed8e04ba16bfcb102f2296638b28db82ca5ab9ea",
       "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e",
-      "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72"
+      "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
+      "gantt_board": "959ebb9076c81846ff45ddb1424c2051151e55685bd2cde35dbafd7e5223c30b",
+      "gantt_board_desktop": "a235f9df344eacb3b7a35edf58489c997765554bbd0e40a55dc7287db62125b1"
     }
   }
 }

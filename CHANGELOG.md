@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Boards: a Gantt view next to Kanban and Whiteboard. Each task is a bar from its start (`scheduled`) to its due date, grouped by column, with a today line, a Late filter and Week / Month / Quarter zoom. Drag a bar to move it, drag an end to stretch it (long-press on phones); tasks that wait for it are pushed along, and Undo puts every date back. A task with only a due date is a diamond; tasks without dates wait in a tray at the bottom and get dates when dragged onto a day.
+
 ### Changed
 
 - Project board with a GitHub repository: moving a card now moves the issue on GitHub too (Done closes it, Doing reopens it with the `doing` label, Todo reopens it without). Before, the app only said to do it on GitHub. State and labels change in one request; the board re-reads the issue and keeps GitHub's version if it changed meanwhile.

@@ -1,10 +1,10 @@
 {
- "name": "Concept · Gantt board wide · Light",
- "page": "Alternatives",
- "mode": "light",
+ "name": "Gantt board wide · Dark",
+ "page": "Main pages",
+ "mode": "dark",
  "size": "desktop",
- "source": "docs/plans/2026-12-20-gantt-view-design.md, concept only",
- "slot": 68,
+ "source": "lib/widgets/gantt_view.dart",
+ "slot": 121,
  "top": [
   {
    "t": "appbar",
@@ -20,14 +20,13 @@
      ],
      "icons": [
       "view_kanban_outlined",
-      "view_timeline",
+      "view_timeline_outlined",
       "gesture"
      ],
      "labels": false,
      "sel": 1,
      "w": "hug"
-    },
-    "more_vert"
+    }
    ]
   },
   {
@@ -50,14 +49,10 @@
      "t": "spacer"
     },
     {
-     "t": "segmented",
-     "items": [
-      "Week",
-      "Month",
-      "Quarter"
-     ],
-     "sel": 1,
-     "w": "hug"
+     "t": "button",
+     "kind": "text",
+     "v": "Month",
+     "icon": "arrow_drop_down"
     }
    ]
   },
@@ -87,15 +82,30 @@
      ]
     },
     {
-     "t": "box",
-     "w": 1,
-     "h": 32,
-     "bg": "outlineVariant"
+     "t": "row",
+     "w": 112,
+     "pad": [
+      0,
+      0,
+      0,
+      "s4"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "7 Dec",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
     },
     {
      "t": "row",
      "w": 112,
      "pad": [
+      0,
+      0,
       0,
       "s4"
      ],
@@ -114,6 +124,8 @@
      "w": 112,
      "pad": [
       0,
+      0,
+      0,
       "s4"
      ],
      "c": [
@@ -130,6 +142,8 @@
      "t": "row",
      "w": 112,
      "pad": [
+      0,
+      0,
       0,
       "s4"
      ],
@@ -148,6 +162,8 @@
      "w": 112,
      "pad": [
       0,
+      0,
+      0,
       "s4"
      ],
      "c": [
@@ -164,6 +180,8 @@
      "t": "row",
      "w": 112,
      "pad": [
+      0,
+      0,
       0,
       "s4"
      ],
@@ -182,6 +200,8 @@
      "w": 112,
      "pad": [
       0,
+      0,
+      0,
       "s4"
      ],
      "c": [
@@ -193,42 +213,11 @@
        "maxLines": 1
       }
      ]
-    },
-    {
-     "t": "row",
-     "w": 112,
-     "pad": [
-      0,
-      "s4"
-     ],
-     "c": [
-      {
-       "t": "text",
-       "v": "25 Jan",
-       "style": "labelSmall",
-       "color": "onSurfaceVariant",
-       "maxLines": 1
-      }
-     ]
-    },
-    {
-     "t": "row",
-     "w": 112,
-     "pad": [
-      0,
-      "s4"
-     ],
-     "c": [
-      {
-       "t": "text",
-       "v": "1 Feb",
-       "style": "labelSmall",
-       "color": "onSurfaceVariant",
-       "maxLines": 1
-      }
-     ]
     }
    ]
+  },
+  {
+   "t": "divider"
   }
  ],
  "body": [
@@ -246,216 +235,25 @@
        "w": 240,
        "c": [
         {
-         "t": "section",
-         "v": "Doing · 2"
-        }
-       ]
-      },
-      {
-       "t": "box",
-       "w": 1,
-       "h": 48,
-       "bg": "outlineVariant"
-      }
-     ]
-    },
-    {
-     "t": "row",
-     "name": "Line/Order parts",
-     "gap": 0,
-     "w": "fill",
-     "cross": "center",
-     "c": [
-      {
-       "t": "row",
-       "name": "Name",
-       "w": 240,
-       "h": 48,
-       "cross": "center",
-       "gap": "s8",
-       "pad": [
-        0,
-        "s16"
-       ],
-       "c": [
-        {
-         "t": "text",
-         "v": "Order parts",
-         "style": "bodyMedium",
-         "color": "onSurface",
-         "maxLines": 1,
-         "w": "fill"
-        },
-        {
-         "t": "text",
-         "v": "Ana",
-         "style": "labelSmall",
-         "color": "onSurfaceVariant",
-         "maxLines": 1
-        }
-       ]
-      },
-      {
-       "t": "box",
-       "w": 1,
-       "h": 48,
-       "bg": "outlineVariant"
-      },
-      {
-       "t": "col",
-       "name": "Lane",
-       "w": "fill",
-       "gap": 0,
-       "c": [
-        {
          "t": "row",
-         "name": "Task/Order parts",
+         "name": "Section",
          "h": 48,
          "cross": "center",
-         "gap": 0,
-         "w": "fill",
+         "pad": [
+          0,
+          "s16"
+         ],
          "c": [
           {
-           "t": "row",
-           "name": "Bar",
-           "w": 160,
-           "h": 32,
-           "radius": "small",
-           "bg": "primary",
-           "gap": "s4",
-           "pad": [
-            0,
-            "s8"
-           ],
-           "cross": "center",
-           "c": [
-            {
-             "t": "text",
-             "v": "Order parts",
-             "style": "labelMedium",
-             "color": "onPrimary",
-             "maxLines": 1,
-             "w": "fill"
-            }
-           ]
+           "t": "text",
+           "v": "Todo · 3",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant",
+           "maxLines": 1
           }
          ]
         }
        ]
-      }
-     ]
-    },
-    {
-     "t": "row",
-     "name": "Line/Wire the hub",
-     "gap": 0,
-     "w": "fill",
-     "cross": "center",
-     "c": [
-      {
-       "t": "row",
-       "name": "Name",
-       "w": 240,
-       "h": 48,
-       "cross": "center",
-       "gap": "s8",
-       "pad": [
-        0,
-        "s16"
-       ],
-       "c": [
-        {
-         "t": "text",
-         "v": "Wire the hub",
-         "style": "bodyMedium",
-         "color": "onSurface",
-         "maxLines": 1,
-         "w": "fill"
-        },
-        {
-         "t": "text",
-         "v": "Ben",
-         "style": "labelSmall",
-         "color": "onSurfaceVariant",
-         "maxLines": 1
-        }
-       ]
-      },
-      {
-       "t": "box",
-       "w": 1,
-       "h": 48,
-       "bg": "outlineVariant"
-      },
-      {
-       "t": "col",
-       "name": "Lane",
-       "w": "fill",
-       "gap": 0,
-       "c": [
-        {
-         "t": "row",
-         "name": "Task/Wire the hub",
-         "h": 48,
-         "cross": "center",
-         "gap": 0,
-         "w": "fill",
-         "c": [
-          {
-           "t": "box",
-           "name": "Offset",
-           "w": 112,
-           "h": 8
-          },
-          {
-           "t": "row",
-           "name": "Bar",
-           "w": 160,
-           "h": 32,
-           "radius": "small",
-           "bg": "primary",
-           "gap": "s4",
-           "pad": [
-            0,
-            "s8"
-           ],
-           "cross": "center",
-           "c": [
-            {
-             "t": "text",
-             "v": "Wire the hub",
-             "style": "labelMedium",
-             "color": "onPrimary",
-             "maxLines": 1,
-             "w": "fill"
-            }
-           ]
-          }
-         ]
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "t": "row",
-     "w": "fill",
-     "c": [
-      {
-       "t": "col",
-       "w": 240,
-       "c": [
-        {
-         "t": "section",
-         "v": "Todo · 3"
-        }
-       ]
-      },
-      {
-       "t": "box",
-       "w": 1,
-       "h": 48,
-       "bg": "outlineVariant"
       }
      ]
     },
@@ -496,12 +294,6 @@
        ]
       },
       {
-       "t": "box",
-       "w": 1,
-       "h": 48,
-       "bg": "outlineVariant"
-      },
-      {
        "t": "col",
        "name": "Lane",
        "w": "fill",
@@ -518,7 +310,7 @@
           {
            "t": "box",
            "name": "Offset",
-           "w": 200,
+           "w": 296,
            "h": 8
           },
           {
@@ -531,7 +323,7 @@
           {
            "t": "row",
            "name": "Bar",
-           "w": 192,
+           "w": 64,
            "h": 32,
            "radius": "small",
            "bg": "surfaceContainerHigh",
@@ -541,18 +333,21 @@
             "s8"
            ],
            "cross": "center",
-           "c": [
-            {
-             "t": "text",
-             "v": "Write firmware",
-             "style": "labelMedium",
-             "color": "onSurface",
-             "maxLines": 1,
-             "w": "fill"
-            }
-           ],
+           "c": [],
            "border": "outline",
            "borderW": 1
+          },
+          {
+           "t": "box",
+           "w": 8,
+           "h": 8
+          },
+          {
+           "t": "text",
+           "v": "Write firmware",
+           "style": "labelMedium",
+           "color": "onSurface",
+           "maxLines": 1
           }
          ]
         }
@@ -597,12 +392,6 @@
        ]
       },
       {
-       "t": "box",
-       "w": 1,
-       "h": 48,
-       "bg": "outlineVariant"
-      },
-      {
        "t": "col",
        "name": "Lane",
        "w": "fill",
@@ -619,7 +408,7 @@
           {
            "t": "box",
            "name": "Offset",
-           "w": 424,
+           "w": 360,
            "h": 8
           },
           {
@@ -632,7 +421,7 @@
           {
            "t": "row",
            "name": "Bar",
-           "w": 192,
+           "w": 112,
            "h": 32,
            "radius": "small",
            "bg": "surfaceContainerHigh",
@@ -687,21 +476,8 @@
          "color": "onSurface",
          "maxLines": 1,
          "w": "fill"
-        },
-        {
-         "t": "text",
-         "v": "",
-         "style": "labelSmall",
-         "color": "onSurfaceVariant",
-         "maxLines": 1
         }
        ]
-      },
-      {
-       "t": "box",
-       "w": 1,
-       "h": 48,
-       "bg": "outlineVariant"
       },
       {
        "t": "col",
@@ -720,7 +496,7 @@
           {
            "t": "box",
            "name": "Offset",
-           "w": 662,
+           "w": 502,
            "h": 8
           },
           {
@@ -751,16 +527,231 @@
        "w": 240,
        "c": [
         {
-         "t": "section",
-         "v": "Done · 1"
+         "t": "row",
+         "name": "Section",
+         "h": 48,
+         "cross": "center",
+         "pad": [
+          0,
+          "s16"
+         ],
+         "c": [
+          {
+           "t": "text",
+           "v": "In progress · 2",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant",
+           "maxLines": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line/Order parts",
+     "gap": 0,
+     "w": "fill",
+     "cross": "center",
+     "c": [
+      {
+       "t": "row",
+       "name": "Name",
+       "w": 240,
+       "h": 48,
+       "cross": "center",
+       "gap": "s8",
+       "pad": [
+        0,
+        "s16"
+       ],
+       "c": [
+        {
+         "t": "text",
+         "v": "Order parts",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Ana",
+         "style": "labelSmall",
+         "color": "onSurfaceVariant",
+         "maxLines": 1
         }
        ]
       },
       {
-       "t": "box",
-       "w": 1,
+       "t": "col",
+       "name": "Lane",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "row",
+         "name": "Task/Order parts",
+         "h": 48,
+         "cross": "center",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "box",
+           "name": "Offset",
+           "w": 144,
+           "h": 8
+          },
+          {
+           "t": "row",
+           "name": "Bar",
+           "w": 64,
+           "h": 32,
+           "radius": "small",
+           "bg": "primary",
+           "gap": "s4",
+           "pad": [
+            0,
+            "s8"
+           ],
+           "cross": "center",
+           "c": []
+          },
+          {
+           "t": "box",
+           "w": 8,
+           "h": 8
+          },
+          {
+           "t": "text",
+           "v": "Order parts",
+           "style": "labelMedium",
+           "color": "onSurface",
+           "maxLines": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line/Wire the hub",
+     "gap": 0,
+     "w": "fill",
+     "cross": "center",
+     "c": [
+      {
+       "t": "row",
+       "name": "Name",
+       "w": 240,
        "h": 48,
-       "bg": "outlineVariant"
+       "cross": "center",
+       "gap": "s8",
+       "pad": [
+        0,
+        "s16"
+       ],
+       "c": [
+        {
+         "t": "text",
+         "v": "Wire the hub",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Ben",
+         "style": "labelSmall",
+         "color": "onSurfaceVariant",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "name": "Lane",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "row",
+         "name": "Task/Wire the hub",
+         "h": 48,
+         "cross": "center",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "box",
+           "name": "Offset",
+           "w": 224,
+           "h": 8
+          },
+          {
+           "t": "row",
+           "name": "Bar",
+           "w": 96,
+           "h": 32,
+           "radius": "small",
+           "bg": "primary",
+           "gap": "s4",
+           "pad": [
+            0,
+            "s8"
+           ],
+           "cross": "center",
+           "c": [
+            {
+             "t": "text",
+             "v": "Wire the hub",
+             "style": "labelMedium",
+             "color": "onPrimary",
+             "maxLines": 1,
+             "w": "fill"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": "fill",
+     "c": [
+      {
+       "t": "col",
+       "w": 240,
+       "c": [
+        {
+         "t": "row",
+         "name": "Section",
+         "h": 48,
+         "cross": "center",
+         "pad": [
+          0,
+          "s16"
+         ],
+         "c": [
+          {
+           "t": "text",
+           "v": "Done · 1",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant",
+           "maxLines": 1
+          }
+         ]
+        }
+       ]
       }
      ]
     },
@@ -801,12 +792,6 @@
        ]
       },
       {
-       "t": "box",
-       "w": 1,
-       "h": 48,
-       "bg": "outlineVariant"
-      },
-      {
        "t": "col",
        "name": "Lane",
        "w": "fill",
@@ -820,6 +805,12 @@
          "gap": 0,
          "w": "fill",
          "c": [
+          {
+           "t": "box",
+           "name": "Offset",
+           "w": 128,
+           "h": 8
+          },
           {
            "t": "row",
            "name": "Bar",
@@ -873,6 +864,8 @@
    "w": "fill",
    "pad": [
     0,
+    0,
+    0,
     "s16"
    ],
    "bg": "surfaceContainer",
@@ -900,13 +893,13 @@
  ],
  "overlay": [
   {
-   "x": 345,
-   "y": 144,
+   "x": 455,
+   "y": 145,
    "node": {
     "t": "box",
     "name": "Today line",
     "w": 2,
-    "h": 600,
+    "h": 599,
     "bg": "primary"
    }
   }

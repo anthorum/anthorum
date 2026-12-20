@@ -22,7 +22,7 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 | # | Goal | Window | Exit test | Depends on |
 |---|---|---|---|---|
 | G1 | **Sync works again** (Nextcloud + P2P, rename fallout fixed) | 21 Dec - 3 Jan | Phone, Mac and Linux sync one vault for 3 days with no "no server", no crash, no freeze; release 0.45 | - |
-| G2 | **Plan in the app**: Gantt view + roadmap level | 21 Dec - 10 Jan | This roadmap is a board in the vault, shown as Gantt on Mac and phone | design answers |
+| G2 | **Plan in the app**: Gantt view + roadmap level (Gantt view built 20 Dec, ships with G1's release) | 21 Dec - 10 Jan | This roadmap is a board in the vault, shown as Gantt on Mac and phone | design answers |
 | G3 | **Thesis proposal approved** (gap from literature, Rui Ramos feedback) | 21 Dec - 15 Jan | Fernando's written OK on the proposal | supervisor |
 | G4 | **Lab back**: device checks and PC jobs | 5 - 31 Jan | PC and Linux node restarted; the device-check backlog (about 46) is run once and closed or re-filed | campus opens 4 Jan |
 | G5 | **Sync and devices redesign** (dashboard, roles, jobs, pairing as devices only) | Jan - Feb | Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac | G1 |
@@ -55,6 +55,6 @@ Every open item in `docs/plans/activity-plan.md` gets one goal tag (G1-G9) or `l
 
 1. Is the MSc submission date known? Suggested: plan for end of June 2027; tell me the real date.
 2. Three goals at a time and a Monday review? Suggested: yes.
-3. G1 sync before any new feature, including the Gantt code? Suggested: Gantt design now, Gantt code after G1's release.
+3. ~~G1 sync before any new feature?~~ Owner 20 Dec: build the Gantt now and ship it in the same release as the sync fix.
 4. Should the roadmap live as tasks on a vault board (dogfooding) instead of GitHub issues? Suggested: vault board; GitHub stays one-way for bugs.
 5. Triage the 158 open items with local Qwen 4 on the PC? Suggested: yes once the PC is back (4 Jan); until then Claude does a first pass.

@@ -1,0 +1,641 @@
+{
+ "name": "Gantt board · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/gantt_view.dart",
+ "slot": 119,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Garden sensors Board",
+   "leading": "arrow_back",
+   "actions": [
+    {
+     "t": "segmented",
+     "items": [
+      "Kanban",
+      "Gantt",
+      "Whiteboard"
+     ],
+     "icons": [
+      "view_kanban_outlined",
+      "view_timeline_outlined",
+      "gesture"
+     ],
+     "labels": false,
+     "sel": 1,
+     "w": "hug"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Chips",
+   "gap": "s8",
+   "cross": "center",
+   "w": "fill",
+   "pad": [
+    0,
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "chip",
+     "v": "Late",
+     "count": 1
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "button",
+     "kind": "text",
+     "v": "Week",
+     "icon": "arrow_drop_down"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Days",
+   "gap": 0,
+   "h": 32,
+   "cross": "center",
+   "c": [
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 17",
+     "c": [
+      {
+       "t": "text",
+       "v": "17",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 18",
+     "c": [
+      {
+       "t": "text",
+       "v": "18",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 19",
+     "c": [
+      {
+       "t": "text",
+       "v": "19",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 20",
+     "c": [
+      {
+       "t": "text",
+       "v": "20",
+       "style": "labelSmall",
+       "color": "primary",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 21",
+     "c": [
+      {
+       "t": "text",
+       "v": "21",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 22",
+     "c": [
+      {
+       "t": "text",
+       "v": "22",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 23",
+     "c": [
+      {
+       "t": "text",
+       "v": "23",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 24",
+     "c": [
+      {
+       "t": "text",
+       "v": "24",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 25",
+     "c": [
+      {
+       "t": "text",
+       "v": "25",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 26",
+     "c": [
+      {
+       "t": "text",
+       "v": "26",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 27",
+     "c": [
+      {
+       "t": "text",
+       "v": "27",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 28",
+     "c": [
+      {
+       "t": "text",
+       "v": "28",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 29",
+     "c": [
+      {
+       "t": "text",
+       "v": "29",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 30",
+     "c": [
+      {
+       "t": "text",
+       "v": "30",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 24,
+     "cross": "center",
+     "gap": 0,
+     "name": "Day 31",
+     "c": [
+      {
+       "t": "text",
+       "v": "31",
+       "style": "labelSmall",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "divider"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Timeline",
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "name": "Section",
+     "h": 48,
+     "cross": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Todo · 3",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task/Write firmware",
+     "h": 48,
+     "cross": "center",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "box",
+       "name": "Offset",
+       "w": 216,
+       "h": 8
+      },
+      {
+       "t": "icon",
+       "v": "subdirectory_arrow_right",
+       "size": "small",
+       "color": "onSurfaceVariant",
+       "name": "Waits for"
+      },
+      {
+       "t": "row",
+       "name": "Bar",
+       "w": 96,
+       "h": 32,
+       "radius": "small",
+       "bg": "surfaceContainerHigh",
+       "gap": "s4",
+       "pad": [
+        0,
+        "s8"
+       ],
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Write firmware",
+         "style": "labelMedium",
+         "color": "onSurface",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ],
+       "border": "outline",
+       "borderW": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task/Field test",
+     "h": 48,
+     "cross": "center",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "box",
+       "name": "Offset",
+       "w": 312,
+       "h": 8
+      },
+      {
+       "t": "icon",
+       "v": "subdirectory_arrow_right",
+       "size": "small",
+       "color": "onSurfaceVariant",
+       "name": "Waits for"
+      },
+      {
+       "t": "row",
+       "name": "Bar",
+       "w": 24,
+       "h": 32,
+       "radius": "small",
+       "bg": "surfaceContainerHigh",
+       "gap": "s4",
+       "pad": [
+        0,
+        "s8"
+       ],
+       "cross": "center",
+       "c": [],
+       "border": "outline",
+       "borderW": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task/Demo day",
+     "h": 48,
+     "w": "fill",
+     "c": []
+    },
+    {
+     "t": "row",
+     "name": "Section",
+     "h": 48,
+     "cross": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "In progress · 2",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task/Order parts",
+     "h": 48,
+     "cross": "center",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Bar",
+       "w": 72,
+       "h": 32,
+       "radius": "small",
+       "bg": "primary",
+       "gap": "s4",
+       "pad": [
+        0,
+        "s8"
+       ],
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Order parts",
+         "style": "labelMedium",
+         "color": "onPrimary",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task/Wire the hub",
+     "h": 48,
+     "cross": "center",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "box",
+       "name": "Offset",
+       "w": 96,
+       "h": 8
+      },
+      {
+       "t": "row",
+       "name": "Bar",
+       "w": 144,
+       "h": 32,
+       "radius": "small",
+       "bg": "primary",
+       "gap": "s4",
+       "pad": [
+        0,
+        "s8"
+       ],
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Wire the hub",
+         "style": "labelMedium",
+         "color": "onPrimary",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Section",
+     "h": 48,
+     "cross": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Done · 1",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task/Pick sensors",
+     "h": 48,
+     "cross": "center",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Bar",
+       "w": 24,
+       "h": 32,
+       "radius": "small",
+       "bg": "surfaceContainerHighest",
+       "gap": "s4",
+       "pad": [
+        0,
+        "s8"
+       ],
+       "cross": "center",
+       "c": [
+        {
+         "t": "icon",
+         "v": "check",
+         "size": "dense",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      },
+      {
+       "t": "box",
+       "w": 8,
+       "h": 8
+      },
+      {
+       "t": "text",
+       "v": "Pick sensors",
+       "style": "labelMedium",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "name": "Unscheduled tray",
+   "h": 56,
+   "cross": "center",
+   "gap": "s12",
+   "w": "fill",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "bg": "surfaceContainer",
+   "c": [
+    {
+     "t": "icon",
+     "v": "inbox",
+     "size": "small",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "4 tasks without dates · drag one onto a day",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant",
+     "maxLines": 1,
+     "w": "fill"
+    },
+    {
+     "t": "iconbtn",
+     "v": "expand_less"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 83,
+   "y": 169,
+   "node": {
+    "t": "box",
+    "name": "Today line",
+    "w": 2,
+    "h": 551,
+    "bg": "primary"
+   }
+  }
+ ]
+}
