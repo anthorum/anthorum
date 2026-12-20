@@ -3943,3 +3943,17 @@ Owner 21:24: think about device sync and the dashboard for the future (ESP32, ca
 - [ ] DV.5 Sync redesign week: add device `kind` and receipts first
 - [x] DV.6 Owner 23:50: device jobs with fallback (screenshots on PC, Mac as backup; audio on Mac), capabilities, send-only devices get no jobs; concept frames `devsync_jobs`, `devsync_job_order`, `devsync_device_caps`
 - [ ] DV.7 Build device jobs: capabilities, `_system/settings/jobs.json`, leases with heartbeat and handover, replacing `tasks.screenshots.host`
+
+## Gantt view and roadmap (GR) (2026-12-20)
+
+Owner 2026-12-20: add a Gantt chart as another view of the board data, research OpenProject / ClickUp, and build a long-term roadmap with a working plan. Research: `docs/research-gantt-roadmap-tools.md`. Design: `docs/plans/2026-12-20-gantt-view-design.md`. Roadmap: `docs/ROADMAP.md`.
+
+- [x] GR.1 research note (OpenProject, ClickUp, Linear, GitHub, Mermaid) and what to copy
+- [x] GR.2 Gantt design + 4 concept frames (`specs/alternatives/gantt_board*`)
+- [x] GR.3 roadmap draft: 9 goals with exit tests, working rules, rename fallout
+- [ ] GR.4 owner answers the design and roadmap questions
+- [ ] GR.5 Gantt view in code (third board view, drag writes `scheduled`/`due`, Undo, followers move); frames move to `specs/` with a screen test
+- [ ] GR.6 roadmap level (projects as bars, milestones)
+- [ ] GR.7 triage the open items of this file into goals G1-G9 or `later`
+- [ ] GR.8 `gantt` shape in `tylog-diagram` for print
+- [ ] GR.9 baseline snapshot (plan vs reality)

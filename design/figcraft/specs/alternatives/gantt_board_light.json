@@ -1,0 +1,576 @@
+{
+ "name": "Concept · Gantt board · Light",
+ "page": "Alternatives",
+ "mode": "light",
+ "source": "docs/plans/2026-12-20-gantt-view-design.md, concept only",
+ "slot": 66,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Garden sensors Board",
+   "leading": "arrow_back",
+   "actions": [
+    {
+     "t": "segmented",
+     "items": [
+      "Kanban",
+      "Gantt",
+      "Whiteboard"
+     ],
+     "icons": [
+      "view_kanban_outlined",
+      "view_timeline",
+      "gesture"
+     ],
+     "labels": false,
+     "sel": 1,
+     "w": "hug"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Chips",
+   "gap": "s8",
+   "cross": "center",
+   "w": "fill",
+   "pad": [
+    0,
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "chip",
+     "v": "Late",
+     "count": 1
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "segmented",
+     "items": [
+      "Week",
+      "Month",
+      "Quarter"
+     ],
+     "sel": 0,
+     "w": "hug"
+    }
+   ]
+  },
+  {
+   "t": "col",
+   "name": "Dates",
+   "gap": 0,
+   "w": "fill",
+   "pad": [
+    0,
+    "s12"
+   ],
+   "c": [
+    {
+     "t": "text",
+     "v": "December 2026",
+     "style": "labelLarge",
+     "color": "onSurfaceVariant",
+     "maxLines": 1
+    },
+    {
+     "t": "row",
+     "name": "Days",
+     "gap": 0,
+     "c": [
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 14",
+       "c": [
+        {
+         "t": "text",
+         "v": "14",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 15",
+       "c": [
+        {
+         "t": "text",
+         "v": "15",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 16",
+       "c": [
+        {
+         "t": "text",
+         "v": "16",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 17",
+       "c": [
+        {
+         "t": "text",
+         "v": "17",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 18",
+       "c": [
+        {
+         "t": "text",
+         "v": "18",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 19",
+       "c": [
+        {
+         "t": "text",
+         "v": "19",
+         "style": "labelSmall",
+         "color": "onSurfaceVariant",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 20",
+       "c": [
+        {
+         "t": "text",
+         "v": "20",
+         "style": "labelSmall",
+         "color": "primary",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 21",
+       "c": [
+        {
+         "t": "text",
+         "v": "21",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 22",
+       "c": [
+        {
+         "t": "text",
+         "v": "22",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 23",
+       "c": [
+        {
+         "t": "text",
+         "v": "23",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 24",
+       "c": [
+        {
+         "t": "text",
+         "v": "24",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 25",
+       "c": [
+        {
+         "t": "text",
+         "v": "25",
+         "style": "labelSmall",
+         "color": "onSurface",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 26",
+       "c": [
+        {
+         "t": "text",
+         "v": "26",
+         "style": "labelSmall",
+         "color": "onSurfaceVariant",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "w": 24,
+       "cross": "center",
+       "gap": 0,
+       "name": "Day 27",
+       "c": [
+        {
+         "t": "text",
+         "v": "27",
+         "style": "labelSmall",
+         "color": "onSurfaceVariant",
+         "maxLines": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Timeline",
+   "gap": 0,
+   "pad": [
+    0,
+    "s12"
+   ],
+   "c": [
+    {
+     "t": "section",
+     "v": "Doing · 2"
+    },
+    {
+     "t": "row",
+     "name": "Task/Order parts",
+     "h": 48,
+     "cross": "center",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Bar",
+       "w": 240,
+       "h": 32,
+       "radius": "small",
+       "bg": "primary",
+       "gap": "s4",
+       "pad": [
+        0,
+        "s8"
+       ],
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Order parts",
+         "style": "labelMedium",
+         "color": "onPrimary",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Task/Wire the hub",
+     "h": 48,
+     "cross": "center",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "box",
+       "name": "Offset",
+       "w": 168,
+       "h": 8
+      },
+      {
+       "t": "row",
+       "name": "Bar",
+       "w": 168,
+       "h": 32,
+       "radius": "small",
+       "bg": "primary",
+       "gap": "s4",
+       "pad": [
+        0,
+        "s8"
+       ],
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Wire the hub",
+         "style": "labelMedium",
+         "color": "onPrimary",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Todo · 3"
+    },
+    {
+     "t": "row",
+     "name": "Later/Write firmware",
+     "h": 48,
+     "cross": "center",
+     "w": "fill",
+     "main": "end",
+     "gap": "s4",
+     "c": [
+      {
+       "t": "text",
+       "v": "Write firmware · 28 Dec",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      },
+      {
+       "t": "icon",
+       "v": "chevron_right",
+       "size": "small",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Later/Field test",
+     "h": 48,
+     "cross": "center",
+     "w": "fill",
+     "main": "end",
+     "gap": "s4",
+     "c": [
+      {
+       "t": "text",
+       "v": "Field test · 11 Jan",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      },
+      {
+       "t": "icon",
+       "v": "chevron_right",
+       "size": "small",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Later/Demo day",
+     "h": 48,
+     "cross": "center",
+     "w": "fill",
+     "main": "end",
+     "gap": "s4",
+     "c": [
+      {
+       "t": "text",
+       "v": "Demo day · 25 Jan",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      },
+      {
+       "t": "icon",
+       "v": "chevron_right",
+       "size": "small",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "Done · 1"
+    },
+    {
+     "t": "row",
+     "name": "Task/Pick sensors",
+     "h": 48,
+     "cross": "center",
+     "gap": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Bar",
+       "w": 72,
+       "h": 32,
+       "radius": "small",
+       "bg": "surfaceContainerHighest",
+       "gap": "s4",
+       "pad": [
+        0,
+        "s8"
+       ],
+       "cross": "center",
+       "c": [
+        {
+         "t": "icon",
+         "v": "check",
+         "size": "dense",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      },
+      {
+       "t": "box",
+       "w": 8,
+       "h": 8
+      },
+      {
+       "t": "text",
+       "v": "Pick sensors",
+       "style": "labelMedium",
+       "color": "onSurface",
+       "maxLines": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "name": "Unscheduled tray",
+   "h": 56,
+   "cross": "center",
+   "gap": "s12",
+   "w": "fill",
+   "pad": [
+    0,
+    "s16"
+   ],
+   "bg": "surfaceContainer",
+   "c": [
+    {
+     "t": "icon",
+     "v": "inbox",
+     "size": "small",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "4 tasks without dates · drag one onto a day",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant",
+     "maxLines": 1,
+     "w": "fill"
+    },
+    {
+     "t": "iconbtn",
+     "v": "expand_less"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 168,
+   "y": 184,
+   "node": {
+    "t": "box",
+    "name": "Today line",
+    "w": 2,
+    "h": 480,
+    "bg": "primary"
+   }
+  }
+ ]
+}

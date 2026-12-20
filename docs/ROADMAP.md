@@ -1,0 +1,60 @@
+# Anthorum roadmap (draft 2026-12-20)
+
+Status: draft for the owner. Dates are suggestions until the owner answers the questions at the end.
+Master copy: the owner's vault (note `20261220-anthorum-roadmap`); this file is the repo copy.
+Day-to-day tasks stay in `docs/plans/activity-plan.md`; this file says which of them matter and when.
+
+## Why this exists
+
+From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, sharing, P2P, scanner, persona fleet, devices dashboard concept), but without a plan above the task list. The activity plan now holds **158 open items** (about 46 are device checks, about 23 are "later" or "optional"), so nothing says what comes first. The rename added new breakage (Android P2P name, Mac jobs, Nextcloud "no server" on the phone, sync crashes). This roadmap puts the work into a few goals with an end date and an exit test.
+
+## Working rules
+
+1. **Three goals at a time.** A new idea goes to the Later list, not into the current goals.
+2. **Each goal has an exit test** (what is true when it is done) and an end date.
+3. **Weekly review, Monday 09:00 Lisbon:** done, late, next week's three goals. Ten minutes, one vault note.
+4. **Stabilise before new features:** a goal that adds features does not start while a sync or data-loss bug is open.
+5. **Release per goal, not per fix** (owner rules of 15 and 17 Dec).
+6. **The Gantt view shows this file** once it exists; until then the table below is the plan.
+
+## Goals
+
+| # | Goal | Window | Exit test | Depends on |
+|---|---|---|---|---|
+| G1 | **Sync works again** (Nextcloud + P2P, rename fallout fixed) | 21 Dec - 3 Jan | Phone, Mac and Linux sync one vault for 3 days with no "no server", no crash, no freeze; release 0.45 | - |
+| G2 | **Plan in the app**: Gantt view + roadmap level | 21 Dec - 10 Jan | This roadmap is a board in the vault, shown as Gantt on Mac and phone | design answers |
+| G3 | **Thesis proposal approved** (gap from literature, Rui Ramos feedback) | 21 Dec - 15 Jan | Fernando's written OK on the proposal | supervisor |
+| G4 | **Lab back**: device checks and PC jobs | 5 - 31 Jan | PC and Linux node restarted; the device-check backlog (about 46) is run once and closed or re-filed | campus opens 4 Jan |
+| G5 | **Sync and devices redesign** (dashboard, roles, jobs, pairing as devices only) | Jan - Feb | Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac | G1 |
+| G6 | **Paper archive results** (113 GoPro photos + 32 PS4 scans) | Feb | Fields extracted on the PC, accuracy table (DS.11, DS.13) in the thesis | G4 |
+| G7 | **Extensions and marketplace** (core vs extensions plan of 15 Dec) | Feb - Mar | Digitisation, News desk, OpenLabTwin install from the Installed list | G5 |
+| G8 | **Public test** (website, stores, Universe packages, editor extensions) | Mar - Apr | anthorum.org download, `@preview/anthorum` on Universe, VS Code / Zed extension, forum post | G7 |
+| G9 | **Thesis evaluation and writing** | Mar - Jun | Chapters drafted from the vault; evaluation data from G6 and the persona fleet | G3, G6 |
+
+Order of the next two weeks (campus closed, remote only): G1 first, G2 and G3 in parallel.
+
+## Rename fallout (part of G1)
+
+| Problem | State |
+|---|---|
+| Android P2P broken by the old JNI name | fixed in 0.43 |
+| Mac background jobs used `org.tylog.*` | switched to `org.anthorum.*` 16 Dec |
+| Nextcloud shows "no server" on the phone again | open, sync thread |
+| Mac app crashes after a Nextcloud sync; Linux freezes at sync end | open |
+| GitHub repo still named TypstSeq; sibling repos; `@preview/anthorum` and vault rewrite | open, needs owner yes |
+
+## Later (parked, not in any goal)
+
+IoT sensors and hubs, Syncthing-style introducer, vault merge, own small model (distilled Gemma), memory pilot stage 3, LSP P3 items, iroh-docs tickets, Play Store build, teaching course space.
+
+## Activity plan triage
+
+Every open item in `docs/plans/activity-plan.md` gets one goal tag (G1-G9) or `later`. Items with neither are closed as stale. Device checks go to G4 in one batch instead of one per feature.
+
+## Questions for the owner (suggested answers)
+
+1. Is the MSc submission date known? Suggested: plan for end of June 2027; tell me the real date.
+2. Three goals at a time and a Monday review? Suggested: yes.
+3. G1 sync before any new feature, including the Gantt code? Suggested: Gantt design now, Gantt code after G1's release.
+4. Should the roadmap live as tasks on a vault board (dogfooding) instead of GitHub issues? Suggested: vault board; GitHub stays one-way for bugs.
+5. Triage the 158 open items with local Qwen 4 on the PC? Suggested: yes once the PC is back (4 Jan); until then Claude does a first pass.

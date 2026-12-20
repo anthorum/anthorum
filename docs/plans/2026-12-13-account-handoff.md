@@ -5,8 +5,9 @@ Andre continues this project from a different Claude account from 2026-12-14. Th
 Read order for a fresh session:
 1. This file.
 2. `AGENTS.md` (dev rules) and `CONTEXT.md` (engineering rules).
-3. `docs/plans/activity-plan.md`: the live tracker. The newest sections are at the bottom.
-4. The handoff of the area you work on (list under "Handoffs" below).
+3. `docs/ROADMAP.md`: goals, order and exit tests (draft 2026-12-20).
+4. `docs/plans/activity-plan.md`: the live tracker. The newest sections are at the bottom.
+5. The handoff of the area you work on (list under "Handoffs" below).
 
 State at handoff: `main` at `3653f1a` (PR 102), version `0.38.6+212` published. PR 104 (memory pilot results) and PR 105 (this file) merged on 2026-12-13.
 
