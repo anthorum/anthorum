@@ -1,2 +1,6 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+alternatives/gantt_board_dark.json	missing
+alternatives/gantt_board_desktop_dark.json	missing
+alternatives/gantt_board_desktop_light.json	missing
+alternatives/gantt_board_light.json	missing

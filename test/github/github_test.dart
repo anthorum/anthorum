@@ -159,7 +159,7 @@ void main() {
       expect(request.uri.path, '/search/issues');
       expect(
         request.uri.queryParameters['q'],
-        'repo:a/b "tylog-issue: path#hash" in:body',
+        'repo:a/b is:issue "tylog-issue: path#hash" in:body',
       );
       expect(request.uri.query, contains('%20'));
       expect(request.uri.query, isNot(contains('%2B')));
