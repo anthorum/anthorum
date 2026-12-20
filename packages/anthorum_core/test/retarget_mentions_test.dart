@@ -9,6 +9,8 @@ void main() {
   late LocalVaultStorage storage;
   const notePath = 'daily/a.typ';
   final mentionsPath = enrichMentionsPath(notePath);
+  // A retargeted record moves into its folder bundle.
+  final bundlePath = enrichBundlePath(notePath);
   const original =
       '{"schema":1,"note":"daily/a.typ","content_sha":"old",'
       '"prompt":8,"mentions":[{"surface":"Ana","type":"person",'
@@ -20,23 +22,29 @@ void main() {
   });
   tearDown(() async => dir.delete(recursive: true));
 
-  test('updates content hash and preserves remaining data and key order', () async {
-    await storage.writeText(mentionsPath, original);
-    const newSource = 'Edited note text\n';
+  test(
+    'updates content hash and preserves remaining data and key order',
+    () async {
+      await storage.writeText(mentionsPath, original);
+      const newSource = 'Edited note text\n';
 
-    expect(await retargetMentions(storage, notePath, newSource), isTrue);
+      expect(await retargetMentions(storage, notePath, newSource), isTrue);
 
-    final text = await storage.readText(mentionsPath);
-    final decoded = jsonDecode(text) as Map<String, Object?>;
-    final before = jsonDecode(original) as Map<String, Object?>;
-    expect(decoded['content_sha'], enrichContentSha(newSource));
-    for (final key in ['mentions', 'keywords', 'prompt', 'schema', 'note']) {
-      expect(decoded[key], before[key], reason: 'key $key is preserved');
-    }
-    expect(decoded.keys.toList(), before.keys.toList());
-    expect(text.endsWith('\n'), isTrue);
-    expect(text.endsWith('\n\n'), isFalse);
-  });
+      expect(await storage.exists(mentionsPath), isFalse);
+      final text = await storage.readText(bundlePath);
+      final decoded =
+          (jsonDecode(text) as Map<String, Object?>)['a.typ']
+              as Map<String, Object?>;
+      final before = jsonDecode(original) as Map<String, Object?>;
+      expect(decoded['content_sha'], enrichContentSha(newSource));
+      for (final key in ['mentions', 'keywords', 'prompt', 'schema', 'note']) {
+        expect(decoded[key], before[key], reason: 'key $key is preserved');
+      }
+      expect(decoded.keys.toList(), before.keys.toList());
+      expect(text.endsWith('\n'), isTrue);
+      expect(text.endsWith('\n\n'), isFalse);
+    },
+  );
 
   test('missing file returns false and creates nothing', () async {
     expect(await retargetMentions(storage, notePath, 'new source'), isFalse);
@@ -57,8 +65,8 @@ void main() {
     const newSource = 'Edited note text\n';
 
     expect(await retargetMentions(storage, notePath, newSource), isTrue);
-    final once = await storage.readBytes(mentionsPath);
+    final once = await storage.readBytes(bundlePath);
     expect(await retargetMentions(storage, notePath, newSource), isTrue);
-    expect(await storage.readBytes(mentionsPath), once);
+    expect(await storage.readBytes(bundlePath), once);
   });
 }
