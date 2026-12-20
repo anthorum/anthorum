@@ -11,11 +11,13 @@ import 'origin.dart';
 import 'scanner.dart';
 import 'storage.dart';
 
-Future<EnrichMentions> _readMentions(VaultStorage storage, String path) async {
-  final mentions = EnrichMentions.tryParse(
-    jsonDecode(await storage.readText(path)),
-  );
-  if (mentions == null) throw FormatException('Invalid mentions file: $path');
+Future<EnrichMentions> _readMentions(
+  VaultStorage storage,
+  String notePath,
+) async {
+  final record = await readEnrichRecord(storage, notePath);
+  final mentions = record == null ? null : EnrichMentions.tryParse(record);
+  if (mentions == null) throw FormatException('Invalid mentions: $notePath');
   return mentions;
 }
 
@@ -52,16 +54,16 @@ Future<List<Map<String, Object?>>> sampleLinks(
   bool ambiguous = false,
 }) async {
   if (count <= 0) throw ArgumentError.value(count, 'count', 'must be positive');
-  final files =
-      (await storage.list(path: enrichMentionsDir, recursive: true))
-          .where((file) => !file.isDirectory && file.path.endsWith('.json'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+  final records = await loadAllEnrichRecords(storage);
+  final notes = records.keys.toList()..sort();
   final memory = EnrichMemory.build(index, await loadEnrichFeedback(storage));
   final rows = <Map<String, Object?>>[];
   final seen = <(String, String)>{};
-  for (final file in files) {
-    final extracted = await _readMentions(storage, file.path);
+  for (final notePath in notes) {
+    final extracted = EnrichMentions.tryParse(records[notePath]);
+    if (extracted == null) {
+      throw FormatException('Invalid mentions: $notePath');
+    }
     // A mentions file can outlive its note (renamed or deleted day).
     if (!index.notesByPath.containsKey(extracted.note)) continue;
     var lines = <String>[];
@@ -223,7 +225,7 @@ Future<String> evaluateLinks(
     if (entity != 'none' && !baseline.entities.containsKey(entity)) {
       throw FormatException('Unknown gold entity: $entity');
     }
-    final extracted = await _readMentions(storage, enrichMentionsPath(note));
+    final extracted = await _readMentions(storage, note);
     if (extracted.note != note) {
       throw FormatException('Mentions note mismatch: $note');
     }

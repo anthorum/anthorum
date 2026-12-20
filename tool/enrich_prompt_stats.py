@@ -6,14 +6,13 @@ from pathlib import Path
 import re
 import statistics
 
+import enrich_store
 import enrich_worker as enrich
 
 
 def _truth(note, vault, index):
     names = enrich._entity_name_map(index)
-    relative = note.relative_to(vault)
-    sidecar = vault / "_system/enrich/mentions" / relative.with_suffix(".json")
-    data = enrich.tw._read_json(sidecar)
+    data = enrich_store.read(vault, note.relative_to(vault))
     found = {item.get("entity") for item in data.get("mentions", []) if isinstance(item, dict)}
     text = note.read_text(encoding="utf-8")
     found.update(names[name] for name in re.findall(r'#tylog\.ref-note\("([^"\\]+)"\)', text) if name in names)
@@ -28,8 +27,7 @@ def _linked_lines(lines, entity, vault, note):
              if any(f'"{needle}"' in text.lower() for needle in needles)]
     if found:
         return [enrich._plain(text) for text in found]
-    relative = note.relative_to(vault)
-    data = enrich.tw._read_json(vault / "_system/enrich/mentions" / relative.with_suffix(".json"))
+    data = enrich_store.read(vault, note.relative_to(vault))
     by_line = dict(lines)
     return [f'{item.get("surface", "")!r} (sidecar) in: ' + enrich._plain(by_line.get(item.get("line"), ""))
             for item in data.get("mentions", [])

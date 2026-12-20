@@ -10,6 +10,8 @@ import argparse, gzip, hashlib, json, sys, unicodedata, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+import enrich_store
+
 DETECTOR = "shadow-rerank"
 
 
@@ -49,10 +51,9 @@ def run(vault, url, date, limit=None):
     vault = Path(vault)
     notes = [n for n in read_index(vault).get("notes", []) if n.get("id") and n.get("title")]
     out, now = [], datetime.now(timezone.utc).isoformat(timespec="seconds")
-    for sidecar in sorted((vault / "_system/enrich/mentions").rglob("*.json")):
-        rel = sidecar.relative_to(vault / "_system/enrich/mentions").with_suffix(".typ").as_posix()
+    for rel, record in enrich_store.items(vault):
         try:
-            mentions = json.loads(sidecar.read_text(encoding="utf-8")).get("mentions", [])
+            mentions = record.get("mentions", [])
             text = (vault / rel).read_text(encoding="utf-8").split("\n")
         except (OSError, ValueError):
             continue

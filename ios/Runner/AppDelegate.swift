@@ -7,6 +7,7 @@ import UIKit
   static let vaultSyncTaskId = "org.anthorum.app.vault-sync"
   private var backgroundEngine: FlutterEngine?
   private var powerChannel: FlutterMethodChannel?
+  private var deviceChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -32,6 +33,22 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     registerPowerChannel(engineBridge.applicationRegistrar.messenger())
+    registerDeviceChannel(engineBridge.applicationRegistrar.messenger())
+  }
+
+  // The name paired devices show for this one: the name the owner gave it
+  // (iOS 15 and older) or, on iOS 16+ without Apple's device-name
+  // entitlement, its kind ("iPhone", "iPad"). Same method as Android's.
+  private func registerDeviceChannel(_ messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "org.anthorum.app/device", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "deviceName" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(UIDevice.current.name)
+    }
+    deviceChannel = channel
   }
 
   // Battery mode (LSP.16b): Low Power Mode and the battery level, so the Dart

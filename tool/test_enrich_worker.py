@@ -3,6 +3,7 @@ import os
 
 import pytest
 
+import enrich_store
 import enrich_worker as enrich
 
 
@@ -89,7 +90,7 @@ def test_run_once_writes_mentions_and_is_idempotent(tmp_path):
                            "keywords": []}), "m", "c"
 
     assert enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json") == 1
-    out = json.loads((vault / "_system/enrich/mentions/daily/2026/10/2026-10-22.json").read_text())
+    out = enrich_store.read(vault, "daily/2026/10/2026-10-22.typ")
     assert out["note"] == "daily/2026/10/2026-10-22.typ"
     assert out["mentions"][0]["surface"] == "Катя"
     # Legacy marker edits must trigger a re-extraction.
@@ -179,7 +180,7 @@ def test_notes_only_with_include_notes(tmp_path):
     chat = lambda messages: (json.dumps({"mentions": [], "keywords": []}), "m", "c")
     assert enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json") == 1
     assert enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json", include_notes=True) == 1
-    assert (vault / "_system/enrich/mentions/notes/Logseq page.json").exists()
+    assert enrich_store.read(vault, "notes/Logseq page.typ")
 
 
 def test_long_pages_are_cut_to_fit_the_context():
@@ -219,11 +220,10 @@ def test_old_prompt_version_is_read_again(tmp_path):
         return json.dumps({"mentions": [], "keywords": []}), "m", "c"
 
     enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json")
-    target = vault / "_system/enrich/mentions/daily/2026/10/2026-10-22.json"
-    data = json.loads(target.read_text())
+    data = enrich_store.read(vault, "daily/2026/10/2026-10-22.typ")
     assert data["prompt"] == enrich.PROMPT_VERSION and data["markers"] == []
     data["prompt"] = 1
-    target.write_text(json.dumps(data))
+    enrich_store.write(vault, "daily/2026/10/2026-10-22.typ", data)
     enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json")
     assert len(calls) == 2
 
@@ -313,7 +313,7 @@ def test_run_once_writes_loans_and_preserves_content_sha(tmp_path):
                            "loans": [{"line": line, "borrower": "Student 2031", "purpose": "consultation",
                                       "topic": "ESP32 library"}]}), "m", "c"
     assert enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json") == 1
-    out = json.loads((vault / "_system/enrich/mentions/daily/2026/10/2026-10-22.json").read_text())
+    out = enrich_store.read(vault, "daily/2026/10/2026-10-22.typ")
     assert out["prompt"] == enrich.PROMPT_VERSION and out["content_sha"] == expected_sha
     assert out["loans"] == [{"line": 3, "borrower": "Student 2031", "purpose": "consultation",
                              "topic": "ESP32 library"}]
@@ -482,7 +482,7 @@ def test_domain_mention_run_once_writes_expected_type(tmp_path, with_ontology, e
         return json.dumps({"mentions": [{"surface": "FabLab", "type": "lab", "line": 3}]}), "m", "c"
 
     assert enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json") == 1
-    out = json.loads((vault / "_system/enrich/mentions/daily/2026/10/2026-10-22.json").read_text())
+    out = enrich_store.read(vault, "daily/2026/10/2026-10-22.typ")
     assert out["mentions"][0]["type"] == expected
 
 
@@ -499,7 +499,7 @@ def test_record_keeps_the_full_request_key(tmp_path):
         return json.dumps({"mentions": [], "keywords": []}), "model-a", "c"
 
     assert enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json") == 1
-    out = json.loads((vault / "_system/enrich/mentions/daily/2026/10/2026-10-22.json").read_text())
+    out = enrich_store.read(vault, "daily/2026/10/2026-10-22.typ")
     # The rendered request (lines, candidates, markers) plus the model that answered.
     assert out["request_sha"] == enrich.request_sha(sent[0])
     assert out["model"] == "model-a"
@@ -512,8 +512,7 @@ def test_reviewed_record_is_kept_when_overwritten(tmp_path):
         return json.dumps({"mentions": [], "keywords": []}), "m", "c"
 
     assert enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json") == 1
-    target = vault / "_system/enrich/mentions/daily/2026/10/2026-10-22.json"
-    first = json.loads(target.read_text())
+    first = enrich_store.read(vault, "daily/2026/10/2026-10-22.typ")
     ledger = vault / "_system/enrich/feedback"
     ledger.mkdir(parents=True)
     (ledger / "dev.jsonl").write_text(json.dumps(
@@ -524,4 +523,4 @@ def test_reviewed_record_is_kept_when_overwritten(tmp_path):
     assert enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json") == 1
     kept = vault / "_system/enrich/reviewed" / f"{first['request_sha']}.json"
     assert json.loads(kept.read_text()) == first
-    assert json.loads(target.read_text())["request_sha"] != first["request_sha"]
+    assert enrich_store.read(vault, "daily/2026/10/2026-10-22.typ")["request_sha"] != first["request_sha"]

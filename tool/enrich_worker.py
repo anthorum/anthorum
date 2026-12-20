@@ -21,6 +21,7 @@ import time
 import unicodedata
 from urllib.request import Request, urlopen
 
+import enrich_store
 import fill_worker
 import transcribe_worker as tw
 
@@ -500,7 +501,8 @@ def due(task, state, now, force=False):
 
 
 def mentions_path(vault, note):
-    return vault / "_system/enrich/mentions" / note.relative_to(vault).with_suffix(".json")
+    """The note's folder bundle (enrich_store), where its record is written."""
+    return enrich_store.bundle_path(vault, note.relative_to(vault))
 
 
 def _entity_name_map(index):
@@ -524,8 +526,7 @@ def recent_entity_ids(vault, index, day_iso, days=7):
         relative = Path("daily") / f"{date:%Y}" / f"{date:%m}" / f"{date.isoformat()}.typ"
         note = vault / relative
         ids = []
-        sidecar = vault / "_system/enrich/mentions" / relative.with_suffix(".json")
-        data = tw._read_json(sidecar)
+        data = enrich_store.read(vault, relative)
         ids.extend(item.get("entity") for item in data.get("mentions", []) if isinstance(item, dict))
         ids.extend(match.group(1) for match in re.finditer(r'#tylog\.ref-note\("([^"\\]+)"\)',
                                                            note.read_text(encoding="utf-8") if note.exists() else ""))
@@ -549,6 +550,8 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
     vault = Path(vault).resolve()
     now = now or datetime.now(timezone.utc)
     state_path = Path(state_path or app_paths.workers_dir() / "enrich-state.json")
+    # Old one-file-per-note records go into folder bundles (no-op once done).
+    enrich_store.bundle(vault)
     state = tw._read_json(state_path)
     task, connections = load_task(vault)
     requested = tw._read_json(vault / "_system/enrich/run-request.json").get("requested_at")
@@ -590,12 +593,11 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
             continue  # still being typed
         text = note.read_text(encoding="utf-8")
         sha = content_sha(text)
-        target = mentions_path(vault, note)
         relative = note.relative_to(vault).as_posix()
         # A failure (server down, timeout) waits for the note to change or for
         # tomorrow: retrying every run would hammer a broken server.
         today = now.astimezone().date().isoformat()
-        previous = tw._read_json(target)
+        previous = enrich_store.read(vault, relative)
         if (previous.get("content_sha") == sha and previous.get("prompt") == PROMPT_VERSION) \
                 or failures.get(relative) == [sha, today]:
             continue
@@ -623,7 +625,6 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
                   # entity appears); request_sha + model make the record replayable.
                   "model": model, "connection": connection, "request_sha": request,
                   "mentions": mentions, "keywords": keywords, "markers": marked, "loans": loans}
-        target.parent.mkdir(parents=True, exist_ok=True)
         # A record a decision was made on is kept, write-once, before it is replaced.
         if previous.get("request_sha") in reviewed:
             kept = vault / "_system/enrich/reviewed" / f"{previous['request_sha']}.json"
@@ -631,9 +632,7 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 kept.write_text(json.dumps(previous, ensure_ascii=False, indent=2) + "\n",
                                 encoding="utf-8")
-        temporary = target.with_suffix(".json.tmp")
-        temporary.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        temporary.replace(target)
+        enrich_store.write(vault, relative, result)
         done += 1
     if force:
         state["last_run_request"] = requested

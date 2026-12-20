@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import statistics
 
+import enrich_store
 import enrich_worker as enrich
 
 
@@ -33,11 +34,9 @@ def _load_gold(path):
 
 
 def _sidecar(vault, note):
-    path = vault / "_system/enrich/mentions" / Path(note).with_suffix("").with_suffix(".json")
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-        return value if isinstance(value, dict) else {}
-    except (OSError, ValueError, TypeError):
+        return enrich_store.read(vault, note)
+    except (ValueError, TypeError):
         return {}
 
 

@@ -859,6 +859,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _semanticRefreshTimer;
   Timer? _screenshotsApplyTimer;
   Timer? _screenshotsPullTimer;
+  Timer? _enrichBundleTimer;
   bool _screenshotsPulling = false;
   bool _screenshotsPulledOnce = false;
   SemanticSearchController? _semantic;
@@ -996,6 +997,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Vault? get vault => workspace.vault;
+
+  Future<void> _bundleEnrichRecords() async {
+    final v = workspace.vault;
+    if (v == null) return;
+    try {
+      final moved = await bundleEnrichRecords(v.storage);
+      if (moved > 0) debugPrint('enrich: bundled $moved records');
+    } catch (error) {
+      debugPrint('enrich: bundling failed: $error');
+    }
+  }
   VaultIndex? get index => workspace.entityIndex;
   set index(VaultIndex? value) => workspace.index = value;
 
@@ -1335,6 +1347,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         () => unawaited(_pullScreenshotsHere()),
       );
     }
+    if ((Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
+        !Platform.environment.containsKey('FLUTTER_TEST')) {
+      // Old one-file-per-note enrichment records go into folder bundles, so
+      // a first sync fetches a few hundred files instead of ten thousand.
+      // Desktops only (phones sync what desktops bundled); a no-op once done.
+      _enrichBundleTimer = Timer.periodic(
+        const Duration(minutes: 30),
+        (_) => unawaited(_bundleEnrichRecords()),
+      );
+      Timer(
+        const Duration(minutes: 1),
+        () => unawaited(_bundleEnrichRecords()),
+      );
+    }
     richController = AnthorumEditingController(
       source: '',
       onSourceChanged: _acceptRichSource,
@@ -1453,6 +1479,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_stopClosedP2p());
     _screenshotsApplyTimer?.cancel();
     _screenshotsPullTimer?.cancel();
+    _enrichBundleTimer?.cancel();
     _openGeneration++;
     _databaseController?.dispose();
     _captureFocus.dispose();

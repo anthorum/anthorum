@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'enrich.dart';
@@ -35,24 +34,13 @@ Future<Map<String, EnrichMentions>> loadAllEnrichMentions(
 ) async {
   final mentionsByNote = <String, EnrichMentions>{};
   try {
-    for (final file in await storage.list(
-      path: enrichMentionsDir,
-      recursive: true,
-    )) {
-      if (file.isDirectory || !file.path.endsWith('.json')) continue;
-      try {
-        final value = jsonDecode(await storage.readText(file.path));
-        final mentions = EnrichMentions.tryParse(value);
-        if (mentions == null) continue;
-        final relativePath = file.path.substring(enrichMentionsDir.length + 1);
-        final notePath = '${relativePath.substring(0, relativePath.length - 5)}.typ';
-        mentionsByNote[notePath] = mentions;
-      } catch (_) {
-        // A missing or malformed sidecar should not prevent loading others.
-      }
+    for (final MapEntry(key: notePath, value: record)
+        in (await loadAllEnrichRecords(storage)).entries) {
+      final mentions = EnrichMentions.tryParse(record);
+      if (mentions != null) mentionsByNote[notePath] = mentions;
     }
   } catch (_) {
-    // Missing or unavailable mentions directory means there are no mentions.
+    // Missing or unavailable records mean there are no mentions.
   }
   return mentionsByNote;
 }

@@ -87,9 +87,175 @@ List<List<NoteRef>> findDuplicates(VaultIndex index) {
   ];
 }
 
-/// `_system/enrich/mentions/<note path without .typ>.json`.
+/// The old one-file-per-note place of a note's record:
+/// `_system/enrich/mentions/<note path without .typ>.json`. Read while a
+/// vault still has them; new records go to [enrichBundlePath].
 String enrichMentionsPath(String notePath) =>
     '$enrichMentionsDir/${notePath.replaceFirst(RegExp(r'\.typ$'), '')}.json';
+
+/// Enrichment records, one file per note folder (a journal month is one
+/// file, not 30): thousands of tiny files made a first sync slow.
+const enrichBundlesDir = '_system/enrich/by-folder';
+
+/// `_system/enrich/by-folder/<note folder>/mentions.json`: a JSON object
+/// from note file name (`2026-12-20.typ`) to that note's record. Sync merges
+/// it key by key, so two devices writing different notes don't conflict.
+String enrichBundlePath(String notePath) {
+  final slash = notePath.lastIndexOf('/');
+  return slash < 0
+      ? '$enrichBundlesDir/mentions.json'
+      : '$enrichBundlesDir/${notePath.substring(0, slash)}/mentions.json';
+}
+
+String _bundleKey(String notePath) =>
+    notePath.substring(notePath.lastIndexOf('/') + 1);
+
+Future<Map<String, Object?>> _readJsonObject(
+  VaultStorage storage,
+  String path,
+) async {
+  try {
+    if (!await storage.exists(path)) return {};
+    final json = jsonDecode(await storage.readText(path));
+    return json is Map ? json.cast<String, Object?>() : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+/// [notePath]'s enrichment record from its folder bundle, else its old
+/// per-note file; null when it has none.
+Future<Map<String, Object?>?> readEnrichRecord(
+  VaultStorage storage,
+  String notePath,
+) async {
+  final bundled = (await _readJsonObject(
+    storage,
+    enrichBundlePath(notePath),
+  ))[_bundleKey(notePath)];
+  if (bundled is Map) return bundled.cast<String, Object?>();
+  final legacy = enrichMentionsPath(notePath);
+  if (!await storage.exists(legacy)) return null;
+  final record = await _readJsonObject(storage, legacy);
+  return record.isEmpty ? null : record;
+}
+
+/// Writes [notePath]'s record into its folder bundle and drops its old
+/// per-note file.
+Future<void> writeEnrichRecord(
+  VaultStorage storage,
+  String notePath,
+  Map<String, Object?> record,
+) async {
+  final path = enrichBundlePath(notePath);
+  final bundle = await _readJsonObject(storage, path);
+  bundle[_bundleKey(notePath)] = record;
+  await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
+  await storage.writeText(path, _encodeBundle(bundle));
+  final legacy = enrichMentionsPath(notePath);
+  if (await storage.exists(legacy)) await storage.delete(legacy);
+}
+
+/// Indented like the sync's JSON merge writes it, so a merge doesn't churn.
+String _encodeBundle(Map<String, Object?> bundle) =>
+    '${const JsonEncoder.withIndent('  ').convert(bundle)}\n';
+
+/// Every note's record, note path -> raw JSON: bundles first, then old
+/// per-note files a bundle doesn't already hold.
+Future<Map<String, Map<String, Object?>>> loadAllEnrichRecords(
+  VaultStorage storage,
+) async {
+  final records = <String, Map<String, Object?>>{};
+  Future<List<String>> files(String dir) async {
+    try {
+      return [
+        for (final file in await storage.list(path: dir, recursive: true))
+          if (!file.isDirectory && file.path.endsWith('.json')) file.path,
+      ]..sort();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  for (final path in await files(enrichBundlesDir)) {
+    if (!path.endsWith('/mentions.json') ||
+        path == '$enrichBundlesDir/mentions.json') {
+      continue;
+    }
+    final folder = path.substring(
+      enrichBundlesDir.length + 1,
+      path.length - '/mentions.json'.length,
+    );
+    for (final MapEntry(:key, :value) in (await _readJsonObject(
+      storage,
+      path,
+    )).entries) {
+      if (value is! Map) continue;
+      records['$folder/$key'] = value.cast<String, Object?>();
+    }
+  }
+  if (await storage.exists('$enrichBundlesDir/mentions.json')) {
+    for (final MapEntry(:key, :value) in (await _readJsonObject(
+      storage,
+      '$enrichBundlesDir/mentions.json',
+    )).entries) {
+      if (value is Map) records[key] = value.cast<String, Object?>();
+    }
+  }
+  for (final path in await files(enrichMentionsDir)) {
+    final relative = path.substring(enrichMentionsDir.length + 1);
+    final note = '${relative.substring(0, relative.length - 5)}.typ';
+    if (records.containsKey(note)) continue;
+    final record = await _readJsonObject(storage, path);
+    if (record.isNotEmpty) records[note] = record;
+  }
+  return records;
+}
+
+/// Moves old per-note files into folder bundles (a record already in a
+/// bundle wins) and deletes them. Returns how many files it moved.
+Future<int> bundleEnrichRecords(VaultStorage storage) async {
+  final List<VaultStorageEntry> files;
+  try {
+    files = await storage.list(path: enrichMentionsDir, recursive: true);
+  } catch (_) {
+    return 0; // no old records
+  }
+  final byBundle = <String, Map<String, Map<String, Object?>>>{};
+  final moved = <String>[];
+  for (final file in files) {
+    if (file.isDirectory || !file.path.endsWith('.json')) continue;
+    final relative = file.path.substring(enrichMentionsDir.length + 1);
+    final note = '${relative.substring(0, relative.length - 5)}.typ';
+    final record = await _readJsonObject(storage, file.path);
+    if (record.isNotEmpty) {
+      (byBundle[enrichBundlePath(note)] ??= {})[_bundleKey(note)] = record;
+    }
+    moved.add(file.path);
+  }
+  for (final MapEntry(key: path, value: records) in byBundle.entries) {
+    final bundle = await _readJsonObject(storage, path);
+    for (final MapEntry(:key, :value) in records.entries) {
+      bundle.putIfAbsent(key, () => value);
+    }
+    await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
+    await storage.writeText(path, _encodeBundle(bundle));
+  }
+  for (final path in moved) {
+    await storage.delete(path);
+  }
+  // Empty folders left behind, deepest first.
+  final folders = [
+    for (final file in files)
+      if (file.isDirectory) file.path,
+  ]..sort((a, b) => b.length.compareTo(a.length));
+  for (final folder in [...folders, enrichMentionsDir]) {
+    try {
+      await storage.deleteEmptyDirectory(folder);
+    } catch (_) {}
+  }
+  return moved.length;
+}
 
 /// Must equal `content_sha` in tool/enrich_worker.py, including legacy blocks.
 String enrichContentSha(String source) {
@@ -109,18 +275,10 @@ Future<bool> retargetMentions(
   String notePath,
   String newSource,
 ) async {
-  final file = enrichMentionsPath(notePath);
-  if (!await storage.exists(file)) return false;
-  final Object? json;
-  try {
-    json = jsonDecode(await storage.readText(file));
-  } on FormatException {
-    return false;
-  }
-  if (json is! Map) return false;
-  final map = json.cast<String, Object?>();
+  final map = await readEnrichRecord(storage, notePath);
+  if (map == null) return false;
   map['content_sha'] = enrichContentSha(newSource);
-  await storage.writeText(file, '${jsonEncode(map)}\n');
+  await writeEnrichRecord(storage, notePath, map);
   return true;
 }
 
@@ -372,12 +530,8 @@ Future<LinkEvidence> linkEvidence(
       .where((event) => event.note == notePath && event.entity == entityId)
       .toList();
   final surfaces = decisions.map((event) => enrichKey(event.surface)).toSet();
-  EnrichMentions? parsed;
-  try {
-    parsed = EnrichMentions.tryParse(
-      jsonDecode(await storage.readText(enrichMentionsPath(notePath))),
-    );
-  } catch (_) {}
+  final record = await readEnrichRecord(storage, notePath);
+  final parsed = record == null ? null : EnrichMentions.tryParse(record);
   return LinkEvidence([
     for (final mention in parsed?.mentions ?? <EnrichMention>[])
       if (mention.entity == entityId ||

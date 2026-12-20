@@ -1,6 +1,6 @@
 """What the day-log mentions say across the whole vault, as Markdown.
 
-Reads _system/enrich/mentions/** (written by enrich_worker.py) and the vault
+Reads the enrichment records (enrich_store, written by enrich_worker.py) and the vault
 index; changes nothing. Names are grouped across case forms and nicknames
 when they share a hint starting the same way ("Рома", "Ромой" -> "Роман").
 """
@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import re
 
+import enrich_store
 import enrich_worker as enrich
 
 PEOPLE_LIKE = ("person", "place", "organization", "project", "event")
@@ -23,11 +24,7 @@ def key(text):
 
 def load(vault):
     mentions = []
-    for path in sorted((vault / "_system/enrich/mentions").rglob("*.json")):
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except ValueError:
-            continue
+    for _, data in enrich_store.items(vault):
         if data.get("schema") == 1:
             mentions.append(data)
     return mentions
