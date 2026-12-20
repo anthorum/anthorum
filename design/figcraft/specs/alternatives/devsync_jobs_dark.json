@@ -8,6 +8,10 @@
   {
    "from": "Job · Screenshots to notes",
    "to": "Concept · Job order · Dark"
+  },
+  {
+   "from": "Job · Memory server",
+   "to": "Concept · Memory server order · Dark"
   }
  ],
  "top": [
@@ -249,6 +253,67 @@
           {
            "t": "text",
            "v": "38 notes waiting",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "icon",
+         "v": "chevron_right",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "name": "Job · Memory server",
+     "pad": "s12",
+     "w": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Content",
+       "gap": "s12",
+       "cross": "start",
+       "c": [
+        {
+         "t": "icon",
+         "v": "dns",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "col",
+         "name": "Text",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Memory server",
+           "style": "titleMedium",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Running on Studio PC · reachable over HTTPS",
+           "style": "bodyMedium",
+           "color": "onSurface",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Studio PC, then Archive Pi",
+           "style": "bodySmall",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "text",
+           "v": "Lets cloud agents read your vault memory",
            "style": "bodySmall",
            "color": "onSurfaceVariant",
            "w": "fill"

@@ -86,6 +86,19 @@ Decided by the owner: build this before sensors. The backup takes over by itself
 1. **No double work**: each item is marked done by whoever processed it.
 1. Replaces today's single `tasks.screenshots.host` in `ai.json`.
 
+### Memory server for other people and cloud agents
+
+Local agents on each computer read that computer's copy, so they need no server. Cloud agents (claude.ai, phone apps) need one reachable address, so serving memory is one more job in the same list as audio and screenshots (owner, 20 Dec 2026).
+
+- **Job "Memory server"**: ordered devices with the same self-acting fallback, for example Studio PC, then Archive Pi.
+- **Who can serve**: only always-on devices that can expose HTTPS (Tailscale Funnel today). A laptop or a sensor is greyed out.
+- **Use Anthorum relay**: shown greyed as "later", for people without an always-on device.
+
+Three levels for any user:
+1. Local agents only: `anthorum agents install` connects Claude Code, Codex, pi and Hermes on each computer. Works for everyone.
+2. Own server: one always-on device runs the Memory server job behind Tailscale Funnel; cloud agents reach it over HTTPS with sign-in.
+3. Hosted relay (later, optional): Anthorum passes requests to the user's own device; the vault stays on the user's devices.
+
 ## Agent memory on several computers
 
 Agent memory is vault files (decisions in `_system/decisions/facts.jsonl`, notes), so it syncs like any note. Each computer's agents read their local copy through that computer's Anthorum MCP server.
