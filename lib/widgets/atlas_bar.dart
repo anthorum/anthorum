@@ -30,6 +30,7 @@ class AtlasBar extends StatefulWidget {
     this.onSaveView,
     this.onApplyView,
     this.onDeleteView,
+    this.onExport,
     this.scopes = const [],
   });
 
@@ -48,6 +49,10 @@ class AtlasBar extends StatefulWidget {
   final ValueChanged<String>? onSaveView;
   final ValueChanged<AtlasView>? onApplyView;
   final ValueChanged<AtlasView>? onDeleteView;
+
+  /// Exports the claims of the shown notes as `mermaid` or `graphml`
+  /// (graph format GF.6); null leaves the menu without Export.
+  final ValueChanged<String>? onExport;
 
   /// Documents and spaces the graph can be narrowed to (PG.1); none hides
   /// the Scope section.
@@ -95,6 +100,8 @@ class _AtlasBarState extends State<AtlasBar> {
     onSelected: (value) {
       if (value is AtlasView) {
         widget.onApplyView?.call(value);
+      } else if (value is String) {
+        widget.onExport?.call(value);
       } else {
         _askViewName();
       }
@@ -128,6 +135,17 @@ class _AtlasBarState extends State<AtlasBar> {
         value: _saveView,
         child: Text('Save current view…'),
       ),
+      if (widget.onExport != null) ...const [
+        PopupMenuDivider(),
+        PopupMenuItem<Object>(
+          value: 'mermaid',
+          child: Text('Export as Mermaid'),
+        ),
+        PopupMenuItem<Object>(
+          value: 'graphml',
+          child: Text('Export as GraphML'),
+        ),
+      ],
     ],
   );
 

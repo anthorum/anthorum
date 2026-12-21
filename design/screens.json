@@ -1281,10 +1281,14 @@
     "gantt_board_desktop": {
       "status": "covered",
       "test": "test/design/gantt_frames_test.dart"
+    },
+    "pick_link_target_sheet": {
+      "status": "covered",
+      "test": "test/design/pick_link_target_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 141,
+    "covered": 142,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1331,7 +1335,7 @@
       "sync_conflict_resolve_peer": "480d184417bd357cd14eb8f86b9093996a106a05df2859e1772aadbeaa8aed9b",
       "incoming_topic_changes": "1103522c59a9226fe54ad13261666d53be5e0311289ac9104dc434dae01b087b",
       "incoming_new_page_type": "c96d3ce7d3e17e0c0450d8194d9c6edfcf4c8d3458505c52ab0703198b2fe58e",
-      "incoming_fact_decisions": "459247182710a9db0ea077326acc329d57c74cae0d874f8d4a9b4acb0e75a145",
+      "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",
       "repo_map_page": "fdf922ecf8948115538292445226e86c7f03fae49e8b1e636a4037128c027c5a",
       "repo_map_page_note": "33c757e67c5a658d831cf67ce4d136ee9495fbad3396a1b55a1a3903af616f41",
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
@@ -1428,7 +1432,8 @@
       "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e",
       "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
       "gantt_board": "959ebb9076c81846ff45ddb1424c2051151e55685bd2cde35dbafd7e5223c30b",
-      "gantt_board_desktop": "a235f9df344eacb3b7a35edf58489c997765554bbd0e40a55dc7287db62125b1"
+      "gantt_board_desktop": "a235f9df344eacb3b7a35edf58489c997765554bbd0e40a55dc7287db62125b1",
+      "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455"
     }
   }
 }

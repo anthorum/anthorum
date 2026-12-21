@@ -134,6 +134,7 @@ class KnowledgeScreen extends StatefulWidget {
     'duplicate-note-id',
     'duplicate-alias',
     'broken-link',
+    'ambiguous-link',
     'app-sync-failed',
     'app-index-failed',
   };
@@ -210,6 +211,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
     'metadata-fallback' => 'Convert',
     'metadata-query-failed' => 'Repair',
     'broken-link' => 'Triage',
+    'ambiguous-link' => 'Pick',
     'app-sync-failed' => 'Open Sync',
     'app-index-failed' => 'Re-index',
     _ => 'Open files',
@@ -1185,6 +1187,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
                 // Neither of these fixes anything on its own: they open a
                 // review UI, so don't promise "Fix all".
                 'broken-link' => 'Triage',
+                'ambiguous-link' => 'Pick',
                 _ when code.startsWith('duplicate-') => 'Open files',
                 _ => 'Fix all ${group.length}',
               }),

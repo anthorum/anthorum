@@ -26,6 +26,7 @@ void main() {
     ValueChanged<String>? onSaveView,
     ValueChanged<AtlasView>? onApplyView,
     ValueChanged<AtlasView>? onDeleteView,
+    ValueChanged<String>? onExport,
   }) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -43,6 +44,7 @@ void main() {
             onSaveView: onSaveView,
             onApplyView: onApplyView,
             onDeleteView: onDeleteView,
+            onExport: onExport,
           ),
         ),
       ),
@@ -61,10 +63,22 @@ void main() {
     expect(find.byTooltip('Views'), findsNothing);
   });
 
+  testWidgets('Export is in the views menu when the screen can export', (
+    tester,
+  ) async {
+    final exported = <String>[];
+    await pumpBar(tester, views: const [], onExport: exported.add);
+    await openViews(tester);
+    await tester.tap(find.text('Export as GraphML'));
+    await tester.pumpAndSettle();
+    expect(exported, ['graphml']);
+  });
+
   testWidgets('empty views menu offers only save', (tester) async {
     await pumpBar(tester, views: const []);
     await openViews(tester);
     expect(find.text('Save current view…'), findsOneWidget);
+    expect(find.textContaining('Export'), findsNothing);
     expect(find.text('Work'), findsNothing);
     expect(find.text('Reading'), findsNothing);
   });

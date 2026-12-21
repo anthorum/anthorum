@@ -14,6 +14,8 @@ const List<({String function, String cli, String? mcp})> doors = [
   // GF.4b: agents propose decisions; recall answers as of a day.
   (function: 'checkFactProposal', cli: 'facts propose', mcp: 'remember'),
   (function: 'factIsMemoryOn', cli: 'recall', mcp: 'recall'),
+  // GF.6: exports; MCP through explore's `format` (no new tool).
+  (function: 'exportClaims', cli: 'graph export', mcp: 'explore'),
 ];
 
 void main() {
