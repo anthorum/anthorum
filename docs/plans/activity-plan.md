@@ -3843,7 +3843,7 @@ Andre 23:38: "For our agent memory, should we improve this connection to speed u
 - [x] MCP.4 `tylog call <vault> <tool> '<json>'` and the `tylog` agent skill (`skills/tylog/SKILL.md`, in the CLI downloads)
 - [x] MCP.5 `tool/mcp_tokens.dart` before/after: list_tasks 43k -> 0.7k tokens a page, setup 1.6k -> 60 tokens with the skill
 - [ ] `later` MCP.6 WebMCP only when TyLog has a web version
-- [ ] `later` MCP.7 keep the vault index in the server between calls (each call scans the vault: about 0.1-0.2 s on 300 notes)
+- [x] MCP.7 keep the vault index in the server between calls: done for `explore` in GF.4a (`ExploreCache`, invalidated by the saved index, claim folders, repo maps, facts and decisions); other tools still read per call
 
 ## Persona round 3 fixes (2026-12-15)
 
@@ -3994,7 +3994,8 @@ Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. 
 - [ ] `later` GF.2b-2 call edges for the other languages; Go folder imports as per-file claims
 - [x] GF.3a the vault's own links read as claims: `graph_note_claims.dart` (`noteClaims`: `links_to`, accepted `mentions`, entity slots, `cites`, `about`; dead links kept as `?target`; `allClaims` = note claims + claim files, human over parser over model), `anthorum graph claims`, mapping table in `docs/graph-format.md`; parity test against `buildNoteGraph` on a 16-note fixture (`test/graph_note_claims_test.dart`). Owner's vault, read-only: 30 679 note claims, 270 unresolved, `allClaims` 0.28 s; vs the graph: +126 self-links, +54 accepted mentions with no link left, -2 edges of duplicate-id notes, 831 header-only slot edges not drawn. Graph screen unchanged.
 - [ ] `later` GF.3b graph screen and index pages read from `allClaims`; repository files a note names (`RepoFileMention`) as `about` claims; index page per area
-- [ ] `later` GF.4 memory onto claims: valid from/until, replaces, as-of recall, `explore` tool (CLI and MCP), token budgets, MCP.7 index kept between calls, agent proposals in Incoming (owner accepts)
+- [x] GF.4a `explore` (core `graph_explore.dart`, `anthorum explore`, MCP `explore`, in the server instructions and the skill): resolve by id, title or alias, declaration or file name, words; candidates list; freshness line(s); accepted decisions with `recall`'s labels; groups by relation and direction with markers; round-robin token budget with `... N more`; depth 2. MCP.7 cache: TypstSeq map claims (33 139), second call 95-150 ms -> 1-3 ms. Fact and repo-map loaders moved to core (`loadRepoMaps`, `loadVaultFacts`, `loadVaultFactDecisions`).
+- [ ] `later` GF.4b memory onto claims: valid from/until, replaces, as-of recall, `remember` as a proposal in Incoming (owner accepts)
 - [ ] `later` GF.5 local-model text extraction under the fixed schema with the quote check (RM-OA.2), colleague's thesis data test (RM-OA.4)
 - [ ] `later` GF.6 review screen for waiting claims with evidence, exports (RM-OA.3), FigCraft frames
 - [ ] `later` GF.7 measure: memory pilot stage 3, `explore` vs graphify on the same questions

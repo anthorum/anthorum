@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'repo_map.dart';
+import 'scanner.dart';
+import 'storage.dart';
 
 /// Record kind of a fact: `notes/records/fact/<id>.typ`.
 const factKind = 'fact';
@@ -330,4 +332,53 @@ String newFactId(String statement, DateTime now) {
   final room = 80 - base.length - 1;
   final cut = slug.length <= room ? slug : slug.substring(0, room);
   return '$base-${cut.replaceAll(RegExp(r'-+$'), '')}';
+}
+
+/// Loads readable saved repository maps, keyed by lower-case repository name.
+Future<Map<String, RepoMap>> loadRepoMaps(
+  VaultStorage storage, [
+  Set<String>? repos,
+]) async {
+  final maps = <String, RepoMap>{};
+  for (final entry in await storage.list(path: repoMapDir)) {
+    if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
+    final name = entry.path.split('/').last;
+    final key = name
+        .replaceFirst(RegExp(r'\.json$'), '')
+        .replaceFirst('__', '/')
+        .toLowerCase();
+    if (repos != null && !repos.contains(key)) continue;
+    try {
+      maps[key] = RepoMap.decode(await storage.readText(entry.path));
+    } catch (_) {
+      // A damaged map counts as no map.
+    }
+  }
+  return maps;
+}
+
+/// Loads fact records from the vault.
+Future<List<AgentFact>> loadVaultFacts(VaultStorage storage) async {
+  final facts = <AgentFact>[];
+  for (final entry in await storage.list(path: 'notes/records/$factKind')) {
+    if (entry.isDirectory || !entry.path.endsWith('.typ')) continue;
+    final note = scanNote(entry.path, await storage.readText(entry.path));
+    if (note.kind != factKind) continue;
+    facts.add(
+      AgentFact.fromRecord(
+        id: note.id,
+        path: entry.path,
+        title: note.title,
+        properties: note.properties,
+      ),
+    );
+  }
+  facts.sort((a, b) => a.id.compareTo(b.id));
+  return facts;
+}
+
+/// Loads human fact decisions, skipping malformed rows.
+Future<List<FactDecision>> loadVaultFactDecisions(VaultStorage storage) async {
+  if (!await storage.exists(factDecisionsPath)) return [];
+  return parseFactDecisions(await storage.readText(factDecisionsPath));
 }

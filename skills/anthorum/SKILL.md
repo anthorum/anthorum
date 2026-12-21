@@ -43,6 +43,16 @@ A decision marked `changed` or `missing` must be checked against the code
 before you rely on it. `anthorum recall <vault> <words> --repo owner/name` is the
 same as plain text.
 
+To see what a note, file or function connects to (calls, callers, imports,
+links, decisions citing it), explore it:
+
+```sh
+anthorum explore "$VAULT" checkClaims --budget 1500
+```
+
+Several matches list ids; call again with one. `--relation calls` shows one
+relation, `--depth 2` adds the most connected neighbours.
+
 ## Reading
 
 | Need | Call |

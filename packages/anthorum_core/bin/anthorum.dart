@@ -69,6 +69,7 @@ Future<int> runTylog(List<String> arguments) async {
     'repo-map' => _repoMap(args),
     'facts' => _facts(args),
     'graph' => _graph(args),
+    'explore' => _explore(args),
     'recall' => _recallCli(args),
     _ => throw _UsageException('Unknown command: $command'),
   };
@@ -2648,6 +2649,47 @@ String _toolText(Object result) {
   return (content.single as Map)['text'] as String;
 }
 
+/// `anthorum explore <vault> <what> [--depth 1|2] [--relation r] [--budget n]`:
+/// [exploreGraph] as text; reads only.
+Future<int> _explore(List<String> args) async {
+  const usage =
+      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]';
+  if (args.length < 2 || args[0].startsWith('-') || args[1].startsWith('-')) {
+    throw _UsageException(usage);
+  }
+  var depth = 1, budget = 1500;
+  String? relation;
+  for (var i = 2; i < args.length; i += 2) {
+    if (i + 1 >= args.length) throw _UsageException(usage);
+    final value = args[i + 1];
+    switch (args[i]) {
+      case '--depth' when value == '1' || value == '2':
+        depth = int.parse(value);
+      case '--relation':
+        relation = value;
+      case '--budget' when int.tryParse(value) != null:
+        budget = int.parse(value);
+      default:
+        throw _UsageException(usage);
+    }
+  }
+  final storage = LocalVaultStorage(Directory(args[0]).absolute);
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  stdout.writeln(
+    await exploreGraph(
+      storage,
+      what: args[1],
+      depth: depth,
+      relation: relation,
+      budget: budget,
+    ),
+  );
+  return 0;
+}
+
 /// `anthorum graph check <vault> [--json]`: lists problems in the graph
 /// claim files (docs/graph-format.md); exit 1 when any is an error.
 /// `anthorum graph claims <vault>`: prints [allClaims], filtered; reads only.
@@ -2932,6 +2974,8 @@ Usage:
     checks the claim files in _system/derived/graph@1 and _system/graph/model; exit 1 on errors
   anthorum graph claims <vault> [--about <id>] [--relation <r>] [--limit <n>] [--json]
     lists the notes' own claims (from the saved index) and the claim files; reads only
+  anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]
+    a note, repository, file or declaration with its claims grouped by relation; reads only
   anthorum facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
   anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S]
   anthorum facts <vault> accept|retract|supersede <fact-id>

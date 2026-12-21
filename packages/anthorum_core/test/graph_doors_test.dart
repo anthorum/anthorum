@@ -10,6 +10,7 @@ const List<({String function, String cli, String? mcp})> doors = [
   (function: 'repoMapFreshness', cli: 'repo-map', mcp: 'repo_map'),
   // No MCP tool until `explore` (GF.4).
   (function: 'allClaims', cli: 'graph claims', mcp: null),
+  (function: 'exploreGraph', cli: 'explore', mcp: 'explore'),
 ];
 
 void main() {
