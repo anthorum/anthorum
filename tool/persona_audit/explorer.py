@@ -85,6 +85,8 @@ if any("ident" not in s for s in cov["states"].values()):  # written before scre
     cov_file.rename(cov_file.with_name("coverage-old.json"))
     cov = {"states": {}, "crashes": [], "left_app": [], "runs": 0}
 cov["runs"] += 1
+for _state in cov["states"].values():
+    _state.pop("missed", None)  # given up in an earlier run: a new run tries again
 deadline = time.time() + minutes * 60  # a safety cap: the run stops when its goal is met
 
 
@@ -169,6 +171,7 @@ def identity(root, els):
     of 43 "screens", one per typed text)."""
     overlay = any(e["name"].lower() in OVERLAY for e in els)
     controls = {f"{e['cls']}|{e['name']}" for e in els if not e["inrow"] and e["name"].lower() not in PASSING
+                and "protected typst" not in e["name"].lower()  # a link, a date, a page break in the text
                 and (overlay or not e["row"]) and " tab # of #" not in e["name"].lower()}
     selected = sorted(e["name"] for e in els if e["sel"] and " tab # of #" in e["name"].lower())
     heading = []
@@ -485,10 +488,24 @@ def route(here, target):
     return None
 
 
+def borrowed(els, target):
+    """The press on this screen that led towards `target` from other screens (a tab, Search): a screen
+    whose own buttons were all skipped as known has no ways of its own, and the explorer reopened
+    the app there 50 times (2026-12-21)."""
+    names, best = {st["name"]: sig for sig, st in cov["states"].items()}, None
+    for e in els:
+        results = cov.get("shared", {}).get(f"{e['gid']}\ttap", [])
+        to = names.get(results[-1][3:]) if len(results) >= 2 and results[-1] == results[-2] else None
+        way = route(to, target) if to else None
+        if way is not None and (best is None or len(way) < best[0]):
+            best = (len(way), e, to)
+    return best and best[1:]
+
+
 def go(target, here, els):
     """Get to `target` by known presses, Back and the tabs; the app is reopened only when lost.
     Returns (screen it is on, its elements)."""
-    backs = 0
+    backs, lent = 0, 0
     for _ in range(14):
         if here == target:
             return here, els
@@ -509,6 +526,13 @@ def go(target, here, els):
                 lost[way] = lost.get(way, 0) + 1
                 if lost[way] >= 2:
                     cov["edges"][frm].pop(f"{key}\t{how}", None)
+        elif here and lent < 3 and (hop := borrowed(els, target)):
+            lent += 1
+            press(hop[0], "tap")
+            here, els = look()
+            log_step("go", frm, here, hop[0], "tap")
+            if here == hop[1]:
+                add_edge(frm, hop[0]["key"], "tap", here)
         elif here is None and not DESK:  # the app is behind another one: bring it to the front as it is
             if backs >= 4:
                 break

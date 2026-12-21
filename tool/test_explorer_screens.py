@@ -82,6 +82,13 @@ def test_only_the_app_is_pressed_and_another_app_is_not_a_screen(explorer):
     assert explorer["front_of"](root) == "com.android.permissioncontroller"
 
 
+def test_what_is_inserted_in_a_page_is_not_another_screen(explorer):
+    first = learn(explorer, screen(*DAY, *tabs("Today")))
+    inserted = [(f"{t}, protected Typst\n{t}", (100, 400 + 100 * i, 400, 480 + 100 * i))
+                for i, t in enumerate(["2026-12-21", "Page break", "Design history class", "Heading"])]
+    assert learn(explorer, screen(*DAY, *inserted, *tabs("Today"))) == first
+
+
 def test_the_way_to_a_screen_uses_known_presses(explorer):
     explorer["add_edge"]("a", "Button|More|1", "tap", "b")
     explorer["add_edge"]("b", "Button|Settings|2", "tap", "c")
@@ -89,6 +96,19 @@ def test_the_way_to_a_screen_uses_known_presses(explorer):
     assert explorer["route"]("a", "c") == [("Button|More|1", "tap"), ("Button|Settings|2", "tap")]
     assert explorer["route"]("c", "b") == [("BACK", "tap")]
     assert explorer["route"]("c", "a") is None
+
+
+def test_a_new_screen_without_ways_of_its_own_uses_the_tabs(explorer):
+    x = explorer
+    library = learn(x, screen(("Search the library", (100, 100, 900, 200)), *tabs("Library")))
+    x["add_edge"](library, "Button|Tree|1", "tap", "tree")
+    here = screen(("Something new", (100, 100, 900, 200)), *tabs("Today"))
+    lost = learn(x, here)
+    els = x["elements"](here)
+    assert x["route"](lost, "tree") is None and x["borrowed"](els, "tree") is None
+    tab = next(e for e in els if e["label"].startswith("Library"))
+    x["cov"]["shared"] = {f"{tab['gid']}\ttap": [f"-> {library}"] * 2}
+    assert x["borrowed"](els, "tree") == (tab, library)
 
 
 def test_the_same_button_with_the_same_result_twice_is_not_pressed_again(explorer):
@@ -116,11 +136,12 @@ class FakeApp:
     PKG, W, H = PKG, 1080, 2340
 
     def __init__(self):
-        self.now, self.at, self.scrolled, self.presses = 1000.0, "today", False, []
+        self.now, self.at, self.scrolled, self.presses, self.written = 1000.0, "today", False, [], False
 
     def page(self):
         rows = {
-            "today": [*DAY, *tabs("Today")],
+            "today": [*DAY, *tabs("Today"), *([] if not self.written else [
+                (f"Block {c}", (100, 400 + 200 * i, 400, 500 + 200 * i)) for i, c in enumerate("abcdef")])],
             "journal": [("Pick a date", (100, 100, 400, 200)), *tabs("Journal")],
             "search": [("Library", (200, 100, 500, 180), "text"), ("Back", (0, 100, 100, 200)),
                        ("Results, 9 notes", (0, 400, 1080, 2300), "text", "scroll"),
@@ -152,6 +173,7 @@ class FakeApp:
                     label = node.get("content-desc").split("\n")[0]
                     self.presses.append(label)
                     goes = {"Search": "search", "Journal": "journal", "Today": "today", "Back": "today"}
+                    self.written = self.written or label == "Pick a date"  # Today is another page from now on
                     if label in goes:
                         self.at, self.scrolled = goes[label], False
                     break
