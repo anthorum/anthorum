@@ -248,8 +248,16 @@ void main() {
     // The panel starts collapsed; open it to see who cites the paper.
     expect(find.text('Cited in (1)'), findsNothing);
     await tester.tap(find.textContaining('Thoughts elsewhere'));
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    // The backlinks come from the index worker (real IO): wait for them
+    // instead of a fixed number of frames.
+    for (
+      var i = 0;
+      i < 200 && find.text('Cited in (1)').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text('Cited in (1)'), findsOneWidget);
@@ -368,6 +376,9 @@ void main() {
     }
     expect(find.text('Chapters'), findsOneWidget);
     expect(find.text('Inbox'), findsOneWidget);
+    // When the IO finishes at once the loop above never pumps, and the sheet
+    // is still sliding in: let it land before tapping inside it.
+    await settle();
     await tester.tap(find.text('Build PDF'));
     await settle();
     expect(find.text('Draft'), findsOneWidget);
