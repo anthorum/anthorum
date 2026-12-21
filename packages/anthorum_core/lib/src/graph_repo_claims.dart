@@ -141,7 +141,54 @@ Map<String, String> repoMapClaimFiles(RepoMap map, {required String at}) {
     final path = repoAreaClaimPath(map.repo, areas[claim.src.id]!);
     (grouped[path] ??= []).add(claim);
   }
+  // Each area file names the map it was made from (GF.3c), so a reader can
+  // tell whether it is current for the saved map.
+  if (map.commit case final commit? when commit.isNotEmpty) {
+    for (final area in {...areas.values}) {
+      final path = repoAreaClaimPath(map.repo, area);
+      grouped[path]?.add(
+        Claim(
+          s: map.repo,
+          r: 'mapped_at',
+          o: 'commit:$commit',
+          src: ClaimSource(id: '${map.repo}:$area', sha: commit),
+          by: 'parser:repo-map@${map.rules}',
+          sure: 'extracted',
+          at: at,
+        ),
+      );
+    }
+  }
   return {for (final e in grouped.entries) e.key: claimFileText(e.value)};
+}
+
+/// The file paths of [map]'s repository read from its area claim files
+/// ([areaTexts], claim file path to text, null when missing), or null when
+/// any area file is missing or was made from another map commit or rules
+/// (then read the map itself).
+List<String>? repoPathsFromClaims(RepoMap map, Map<String, String?> areaTexts) {
+  final commit = map.commit;
+  if (commit == null || commit.isEmpty || !map.repo.contains('/')) {
+    return null;
+  }
+  final stamp = 'commit:$commit', by = 'parser:repo-map@${map.rules}';
+  final paths = <String>[];
+  for (final area in {for (final f in map.files) f.area}) {
+    final text = areaTexts[repoAreaClaimPath(map.repo, area)];
+    if (text == null) return null;
+    var current = false;
+    for (final line in const LineSplitter().convert(text)) {
+      if (line.isEmpty) continue;
+      final claim = Claim.fromJson(jsonDecode(line) as Map);
+      if (claim.r == 'mapped_at') {
+        current = claim.o == stamp && claim.by == by;
+      } else if (claim.r == 'part_of' && claim.o == map.repo) {
+        paths.add(claim.s.substring(map.repo.length + 1));
+      }
+    }
+    if (!current) return null;
+  }
+  return paths;
 }
 
 class RepoClaimsWrite {

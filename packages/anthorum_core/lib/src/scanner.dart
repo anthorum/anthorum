@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
+import 'graph_note_claims.dart' show NoteClaimsCache, claimsByNote;
 import 'models.dart';
 import 'ontology.dart';
 import 'part_of.dart';
@@ -464,6 +465,7 @@ Future<VaultIndex> scanVaultStorage(
   void Function(int complete, int total)? onProgress,
   bool Function()? isCancelled,
   bool syntaxOnly = false,
+  NoteClaimsCache? claimsCache,
 }) async {
   stageMillis?['support-files'] = 0;
   stageMillis?['support-publish'] = 0;
@@ -972,6 +974,7 @@ Future<VaultIndex> scanVaultStorage(
     tasks: tasks,
     issues: issues,
     issueLines: issueLines,
+    claimsCache: claimsCache,
   );
   stageMillis?['scan-finalize'] = stageTimer.elapsedMilliseconds;
   return index;
@@ -1267,9 +1270,26 @@ VaultIndex _buildVaultIndex(
   List<IssueRef> issues = const [],
   Map<String, List<String>> issueLines = const {},
   Ontology? ontology,
+  NoteClaimsCache? claimsCache,
 }) {
   final resolver = LinkResolver(notes.values);
   final backlinks = <String, Set<String>>{};
+  // Backlinks are the notes' `links_to` claims (graph format GF.3c), made
+  // here where the index is built; [claimsCache] keeps the claims of notes
+  // that did not change.
+  final byNote = claimsByNote(
+    VaultIndex(notesByPath: notes, backlinksByTarget: const {}),
+    relations: const {'links_to'},
+    cache: claimsCache,
+    resolver: resolver,
+  );
+  for (final entry in byNote.entries) {
+    for (final c in entry.value) {
+      if (c.target case final target?) {
+        backlinks.putIfAbsent(target, () => {}).add(entry.key);
+      }
+    }
+  }
   final attachmentBacklinks = <String, Set<String>>{};
   final tasksByEntity = <String, List<TaskRef>>{};
   final taskReference = RegExp(
@@ -1326,7 +1346,7 @@ VaultIndex _buildVaultIndex(
       if (target.contains('://')) continue;
       final resolved = resolver.resolve(target);
       if (resolved.status == LinkResolutionStatus.resolved) {
-        backlinks.putIfAbsent(resolved.path!, () => {}).add(source.path);
+        continue; // a backlink, from the claims above
       } else if (target.startsWith('olt-')) {
         // External OpenLabTwin entity (user decision 2026-12-02): never broken.
         continue;

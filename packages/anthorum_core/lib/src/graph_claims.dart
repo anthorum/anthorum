@@ -25,6 +25,7 @@ const coreGraphRelations = [
   'about',
   'states',
   'replaces',
+  'mapped_at',
 ];
 const claimSureValues = ['extracted', 'inferred', 'ambiguous', 'held'];
 
@@ -428,6 +429,12 @@ Future<List<GraphProblem>> checkClaims(VaultStorage storage) async {
         // checked here (spec review item 12).
         if (claim.by.startsWith('model:') && claim.sure != 'held') {
           add('quote-unchecked', 'Quote on a code source', warning: true);
+        }
+        if (claim.r == 'mapped_at' &&
+            map != null &&
+            (claim.o != 'commit:${map.commit}' ||
+                claim.by != 'parser:repo-map@${map.rules}')) {
+          add('stale-map', 'Made from another map', warning: true);
         }
       } else {
         if (name != '${sourceKey(claim.src.id)}.jsonl') {

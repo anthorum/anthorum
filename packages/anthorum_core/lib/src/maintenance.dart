@@ -6,6 +6,8 @@ import 'package:crypto/crypto.dart';
 
 import 'index_donor.dart';
 import 'models.dart';
+import 'duplicate_ids.dart' show giveDuplicateIdsNewIds;
+import 'graph_note_claims.dart' show NoteClaimsCache;
 import 'scanner.dart';
 import 'search_index.dart';
 import 'storage.dart';
@@ -154,6 +156,10 @@ class VaultMaintenance {
   DateTime? _lastSearchWrite;
   Future<void>? _searchFlush;
   final Map<String, int> stageMillis = {};
+
+  /// Each note's claims between scans (graph format GF.3c): a save resolves
+  /// only the links of the notes it changed.
+  final NoteClaimsCache claimsCache = NoteClaimsCache();
 
   Future<PkmsSearchIndex> loadSearch() async {
     if (_lastSearch != null) return _lastSearch!;
@@ -325,7 +331,7 @@ class VaultMaintenance {
     stageMillis['dirty-markers'] = stage.elapsedMilliseconds;
     stage.reset();
     final hashStaleNow = {...stale, ...?hashStale, ...dirtyMarkers.values};
-    final knownHashes = await _syncedHashes(storage, entries, hashStaleNow);
+    final knownHashesNow = await _syncedHashes(storage, entries, hashStaleNow);
     stageMillis['sync-receipts'] = stage.elapsedMilliseconds;
     stage.reset();
     final staleNow = {...stale, ...hashStaleNow};
@@ -348,25 +354,45 @@ class VaultMaintenance {
     stage.reset();
     var reusedNotes = 0;
     var reusedTasks = 0;
-    var index = await scanVaultStorage(
+    Future<VaultIndex> scan(
+      VaultIndex? previous,
+      Set<String> stale, {
+      bool force = false,
+      Map<String, String>? knownHashes,
+    }) => scanVaultStorage(
       storage,
       entries: entries,
       stageMillis: stageMillis,
       inspector: inspector,
       previous: previous,
       donor: publishDonor && force ? null : donor,
-      knownHashes: knownHashes,
+      knownHashes: knownHashes ?? knownHashesNow,
       onParsed: () => parsedNotes++,
       onDonorReused: (tasks) {
         reusedNotes++;
         reusedTasks += tasks;
       },
       force: force,
-      stale: staleNow,
+      claimsCache: claimsCache,
+      stale: stale,
       onProgress: onProgress,
       isCancelled: isCancelled,
       syntaxOnly: syntaxOnly,
     );
+    var index = await scan(previous, staleNow, force: force);
+    // A note that arrived with another note's id gets its own (GF.3c); the
+    // notes it rewrote are read again.
+    if (!syntaxOnly) {
+      final renamed = await giveDuplicateIdsNewIds(storage, index);
+      if (renamed.isNotEmpty) {
+        index = await scan(
+          index,
+          renamed.toSet(),
+          knownHashes: {...knownHashesNow}
+            ..removeWhere((path, _) => renamed.contains(path)),
+        );
+      }
+    }
     stageMillis['scan'] =
         stage.elapsedMilliseconds -
         (stageMillis['support-files'] ?? 0) -
