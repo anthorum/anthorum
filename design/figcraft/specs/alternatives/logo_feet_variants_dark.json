@@ -2,14 +2,14 @@
  "name": "Logo feet variants · Dark",
  "page": "Alternatives",
  "mode": "dark",
- "size": "desktop",
+ "size": "desktop-tall",
  "slot": 45,
  "source": "variants only; the shipped icon is app_icon_{light,dark}.json",
  "top": [
   {
    "t": "appbar",
    "v": "Logo variants: the three feet",
-   "sub": "From the shipped icon (centred): separate feet, fused feet, drop feet. Sizes 160, 48, 24 and themed"
+   "sub": "From the shipped icon (centred): cut feet, separate feet, fused feet, drop feet. Sizes 160, 48, 24 and themed"
   }
  ],
  "pad": "s24",
@@ -40,6 +40,695 @@
      "style": "titleMedium",
      "color": "onSurface",
      "w": 340
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "gap": "s24",
+   "cross": "center",
+   "w": "fill",
+   "c": [
+    {
+     "t": "col",
+     "gap": "s4",
+     "w": 200,
+     "c": [
+      {
+       "t": "text",
+       "v": "Cut feet",
+       "style": "titleSmall",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "each foot is cut from its leg by a ring, like the head",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s8",
+     "w": "hug",
+     "c": [
+      {
+       "t": "row",
+       "gap": "s12",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Variant K1",
+         "size": 160,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 44.05 C35.28 33.65 39.31 18.78 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 48.34 C71.52 45.43 82.38 56.35 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 57.61 C43.20 70.92 28.31 74.87 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Variant K1 48",
+         "size": 48,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 44.05 C35.28 33.65 39.31 18.78 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 48.34 C71.52 45.43 82.38 56.35 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 57.61 C43.20 70.92 28.31 74.87 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Variant K1 24",
+         "size": 24,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 44.05 C35.28 33.65 39.31 18.78 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 48.34 C71.52 45.43 82.38 56.35 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 57.61 C43.20 70.92 28.31 74.87 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Variant K1 themed",
+         "size": 48,
+         "bg": "surfaceContainerHigh",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M44.65 44.05 C35.28 33.65 39.31 18.78 50.00 16.00",
+           "stroke": "onSurface",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M57.83 48.34 C71.52 45.43 82.38 56.35 79.44 67.00",
+           "stroke": "onSurface",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M47.53 57.61 C43.20 70.92 28.31 74.87 20.56 67.00",
+           "stroke": "onSurface",
+           "sw": 10
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onSurface",
+           "stroke": "surfaceContainerHigh",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onSurface",
+           "stroke": "surfaceContainerHigh",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onSurface",
+           "stroke": "surfaceContainerHigh",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 13.5,
+           "fill": "onSurface",
+           "stroke": "surfaceContainerHigh",
+           "sw": 3.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "K1",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "hug"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "gap": "s8",
+     "w": "hug",
+     "c": [
+      {
+       "t": "row",
+       "gap": "s12",
+       "cross": "max",
+       "w": "hug",
+       "c": [
+        {
+         "t": "logo",
+         "name": "Variant K2",
+         "size": 160,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M 55.35 44.05 C 64.72 33.65 60.69 18.78 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M 42.17 48.34 C 28.48 45.43 17.62 56.35 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M 52.47 57.61 C 56.80 70.92 71.69 74.87 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Variant K2 48",
+         "size": 48,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M 55.35 44.05 C 64.72 33.65 60.69 18.78 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M 42.17 48.34 C 28.48 45.43 17.62 56.35 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M 52.47 57.61 C 56.80 70.92 71.69 74.87 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Variant K2 24",
+         "size": 24,
+         "bg": "primary",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M 55.35 44.05 C 64.72 33.65 60.69 18.78 50.00 16.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M 42.17 48.34 C 28.48 45.43 17.62 56.35 20.56 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M 52.47 57.61 C 56.80 70.92 71.69 74.87 79.44 67.00",
+           "stroke": "onPrimary",
+           "sw": 10
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onPrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 13.5,
+           "fill": "inversePrimary",
+           "stroke": "primary",
+           "sw": 3.5
+          }
+         ]
+        },
+        {
+         "t": "logo",
+         "name": "Variant K2 themed",
+         "size": 48,
+         "bg": "surfaceContainerHigh",
+         "shapes": [
+          {
+           "k": "path",
+           "name": "Mneme",
+           "d": "M 55.35 44.05 C 64.72 33.65 60.69 18.78 50.00 16.00",
+           "stroke": "onSurface",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Aoide",
+           "d": "M 42.17 48.34 C 28.48 45.43 17.62 56.35 20.56 67.00",
+           "stroke": "onSurface",
+           "sw": 10
+          },
+          {
+           "k": "path",
+           "name": "Melete",
+           "d": "M 52.47 57.61 C 56.80 70.92 71.69 74.87 79.44 67.00",
+           "stroke": "onSurface",
+           "sw": 10
+          },
+          {
+           "k": "circle",
+           "name": "Mneme foot",
+           "c": [
+            50.0,
+            16.0
+           ],
+           "r": 7.5,
+           "fill": "onSurface",
+           "stroke": "surfaceContainerHigh",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Aoide foot",
+           "c": [
+            20.56,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onSurface",
+           "stroke": "surfaceContainerHigh",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Melete foot",
+           "c": [
+            79.44,
+            67.0
+           ],
+           "r": 7.5,
+           "fill": "onSurface",
+           "stroke": "surfaceContainerHigh",
+           "sw": 3.5
+          },
+          {
+           "k": "circle",
+           "name": "Head",
+           "c": [
+            50,
+            50
+           ],
+           "r": 13.5,
+           "fill": "onSurface",
+           "stroke": "surfaceContainerHigh",
+           "sw": 3.5
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "K2",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "hug"
+      }
+     ]
     }
    ]
   },

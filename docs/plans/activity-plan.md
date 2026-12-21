@@ -3966,5 +3966,5 @@ Live end-to-end test on `berlogabob/tylog-test-issues`: project note `github:` â
 - [x] GB.1 `updateIssueColumn` writes to GitHub in one PATCH (done = closed; doing = open + `doing`; todo = open without), verified live on issue #2 (6 moves) and by a board drag
 - [ ] `G4` GB.2 device check: drag a GitHub card on phone and desktop, see it move on GitHub
 - [x] LG.9 (2026-12-20, Andre: "looks like its again off center") the shipped icon's head was 6% below the centre (glyph box centred); app icon and mascot now turn around the exact centre. `app_icon.py` also writes the website icons (`site/static/`)
-- [x] LG.10 (2026-12-21, Andre: the feet joined to the legs can read as phallic from a distance) feet variants from the centred icon: H separate feet, I fused feet (big fillet), J drop feet, both directions. Frames `logo_feet_variants_{light,dark}` (Alternatives 44/45); shipped icon unchanged
+- [x] LG.10 (2026-12-21, Andre: the feet joined to the legs can read as phallic from a distance) feet variants from the centred icon: K cut feet (foot cut from the leg by a background ring, like the head; Andre 2026-12-21), H separate feet, I fused feet (big fillet), J drop feet, both directions. Frames `logo_feet_variants_{light,dark}` (Alternatives 44/45, desktop-tall); shipped icon unchanged
 
