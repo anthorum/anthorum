@@ -4002,3 +4002,18 @@ Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. 
 - [ ] `later` GF.5 local-model text extraction under the fixed schema with the quote check (RM-OA.2), colleague's thesis data test (RM-OA.4)
 - [ ] `later` GF.6 review screen for waiting claims with evidence, exports (RM-OA.3), FigCraft frames
 - [ ] `later` GF.7 measure: memory pilot stage 3, `explore` vs graphify on the same questions
+
+## Article series (AR) (2026-12-21)
+
+Plan: `docs/plans/2026-12-21-article-series-plan.md` (vault note `20261221-article-series-plan`). Owner 2026-12-21: 5 to 7 articles over time from the thesis and the app, reputable venues only. Plan only; dates marked "expected" are guesses from the last edition until the 2027 call is out.
+
+- [x] AR.0 series plan: seven articles mapped to venue, deadline, evidence and state; 2027 deadlines checked on the web
+- [ ] `G3` AR.1 A1 gap and conceptual model: preprint (Jan-Feb 2027), then ACM Hypertext 2027 (expected Mar-Apr)
+- [ ] `G9` AR.2 A2 systematic review: register the protocol, search, screen, extract; journal, own target June 2027
+- [ ] `G8` AR.3 A3 system paper: measurements on two machines, figures; ACM DocEng 2027 (abstract 13 Apr, paper 20 Apr; short paper 4 Jun)
+- [ ] `G9` AR.4 A4 graph format and agent memory (uses GF.5, GF.7): second code base and vault, questions by another person; K-CAP 2027 (expected Jun-Jul)
+- [ ] `G9` AR.5 A5 main experiment: IUI 2028 or CHIIR 2028 (expected Oct 2027)
+- [ ] `G9` AR.6 A6 local models on a MacBook and a generic Windows laptop, with and without the app, 4-6 other tools, own small model; EPIA 2027 (expected May)
+- [ ] `G6` AR.7 A7 paper archive digitisation (uses DS.11, DS.13); TPDL 2027 (expected May) or DocEng 2027 short (4 Jun)
+- [ ] `G3` AR.8 recheck every "expected" deadline in February 2027 when the calls are out
+- [ ] `later` AR.9 reserve: software paper (JOSS after six months of public history, needs proof of research use), sync without a server (PaPoC)
