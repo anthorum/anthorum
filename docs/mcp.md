@@ -180,6 +180,10 @@ anthorum recall <vault> retries --repo berlogabob/TypstSeq
 
 The server's instructions ask agents to call `recall` before working on a repository.
 
+### Graph claims check
+
+`anthorum graph check <vault> [--json]` reads the claim files in `_system/derived/graph@1/` and `_system/graph/model/` ([graph format](graph-format.md)) and lists problems as `<severity> <code> <file>:<line> <message>`: bad JSON, a missing required field, unknown `sure`, `why` or `maybe` missing, a maker not of the form `human`, `parser:<name>@<rules>`, `model:<name>`, `agent:<name>`, a model claim in the rebuildable `derived` folder, an unresolved `?name` object marked `extracted`, a relation that is neither core nor an entity slot of the ontology, unsorted or duplicate lines, a claim in the wrong file, a model claim without a quote, a quote not found word for word in the cited note, a cited note that does not exist, `replaces` naming no known claim, and (warning) `changed` when a code source's hash differs from the saved repo map. Exit 0 with no errors (warnings allowed), 1 otherwise. No MCP tool.
+
 ### `upsert_record`
 
 Arguments: `kind`, `id`, `title`, `properties`, and `owner` are required. `body` is optional and defaults to an empty string. The record path is `notes/records/<kind>/<id>.typ`.

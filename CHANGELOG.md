@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- `anthorum graph check <vault>`: checks the graph claim files (`_system/derived/graph@1/`, `_system/graph/model/`) for format, schema and evidence problems (graph format GF.1).
+
 ### Changed
 
 - Mac menu bar: the Anthorum icon is a plain white (or black) mark like the other menu bar icons, instead of the coloured app tile.
