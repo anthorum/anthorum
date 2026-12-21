@@ -503,8 +503,11 @@ def go(target, here, els):
             back() if key == BACK else press(e, how)
             here, els = look()
             log_step("back" if key == BACK else "go", frm, here, e, how)
-            if here != expected:
-                cov["edges"][frm].pop(f"{key}\t{how}", None)
+            if here != expected:  # once may be chance; twice, and the way is forgotten
+                lost, way = cov.setdefault("lost", {}), f"{frm}\t{key}\t{how}"
+                lost[way] = lost.get(way, 0) + 1
+                if lost[way] >= 2:
+                    cov["edges"][frm].pop(f"{key}\t{how}", None)
         elif here is None and not DESK:  # the app is behind another one: bring it to the front as it is
             if backs >= 4:
                 break

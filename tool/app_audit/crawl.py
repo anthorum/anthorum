@@ -103,17 +103,23 @@ def close_others():
         time.sleep(1)
 
 
+def open_cmd():
+    """Not `monkey -p PKG 1`: its rotation event switched the screen's rotation lock off, and the
+    app turned sideways in the middle of a run (Nothing Phone 3, 2026-12-21)."""
+    return f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {PKG}/org.anthorum.app.MainActivity"
+
+
 def launch():
     """Open the app while a screen dump is already running. On the P30 (Android 10), once the home
     screen was the last window dumped, an app opened with no dump running gives "null root node" on
     every later dump, also after a restart (seen 2026-12-16)."""
     close_others()
     if fast():  # the helper keeps its own UiAutomation, so a plain launch is enough
-        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        adb("shell", open_cmd())
         time.sleep(2)
         return
     adb("shell", "(uiautomator dump /sdcard/audit_launch.xml >/dev/null 2>&1 &); sleep 0.4; "
-              f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 2")
+              f"{open_cmd()} >/dev/null 2>&1; sleep 2")
 
 
 def to_json(n):
@@ -158,7 +164,7 @@ def main():
         f = front()
         if f != PKG and "launcher" not in f.lower() and "home" not in f.lower():
             sys.exit(f"REFUSED: front app is {f}; press home first")
-        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        adb("shell", open_cmd())
         time.sleep(3)
         print("front:", front())
         return

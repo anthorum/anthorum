@@ -12,7 +12,7 @@ for f in 0*.yaml; do
   n=${f%.yaml}
   $ADB shell am force-stop $PKG; sleep 3   # every flow starts cold, so one failure cannot derail the next
   case $(front) in $PKG|*launcher*) ;; *) echo "REFUSED: $(front) is in front"; exit 1;; esac
-  $ADB shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  $ADB shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $PKG/org.anthorum.app.MainActivity >/dev/null 2>&1
   t0=$(date +%s)
   ~/.maestro/bin/maestro --device $SERIAL test $f --format junit --output $OUT/$n.xml --debug-output $OUT/debug-$n > $OUT/$n.log 2>&1
   echo "$n exit=$? wall=$(( $(date +%s) - t0 ))s"
