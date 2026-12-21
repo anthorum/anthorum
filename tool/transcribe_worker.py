@@ -26,7 +26,7 @@ LLM_DEADLINE = 900
 CONTEXT_MAX_TOKENS = 8000  # Stage 5 reply (summary, scenes, glossary, references); translate uses 3000
 PROBE_DEADLINE = 30
 MAC_FALLBACK_MIN_FREE = 4 * 1024**3
-LOCAL_MODEL_CAP = "small"  # the largest Whisper model this Mac runs, whatever the settings say
+LOCAL_MODEL_CAP = "large-v3-turbo"  # the largest Whisper model this Mac runs (int8 ~1.6 GB), whatever the settings say
 FAILED_TRANSLATION = "[sem tradução]"  # written for a line the model could not translate
 TRANSLATION_WINDOW = 40  # lines per translation call; each call also carries the summary and glossary
 TRANSLATION_PREVIOUS = 10  # source/translation pairs before a window, shown as context only
@@ -221,7 +221,7 @@ def lower_priority():
 
 
 def transcribe_local(audio, model, lang=None, *, diarize=False, studio_failed=False):
-    """Every local transcription on this Mac: refused under low memory, capped at small, niced."""
+    """Every local transcription on this Mac: refused under low memory, capped at LOCAL_MODEL_CAP, niced."""
     if not mac_fallback_allowed():
         prefix = "Studio unreachable; " if studio_failed else ""
         raise RuntimeError(prefix + "Mac fallback refused (low memory)")
@@ -417,7 +417,7 @@ def cli_chat(kind, messages, seconds=LLM_DEADLINE):
 def llm_chat(settings, *, max_tokens=3000, thinking=False, seconds=LLM_DEADLINE):
     """(model, chat) for the translate task. With a `priority` list the chat asks the first connection and moves
     to the next when one fails; a connection that could not start is not tried again by this chat. The task's
-    model belongs to the first connection, the others choose their own."""
+    model belongs to the first connection; a later one uses its own `model` (connection entry), else chooses."""
     task = settings.get("tasks", {}).get("translate", {})
     order = task_connections(settings, task)
 
@@ -426,7 +426,8 @@ def llm_chat(settings, *, max_tokens=3000, thinking=False, seconds=LLM_DEADLINE)
         if connection and connection.get("kind") in CLI:
             return connection["kind"], lambda messages, json_mode=False: cli_chat(connection["kind"], messages, seconds)
         own = settings if index == 0 else {**settings, "tasks": {**settings["tasks"], "translate": {
-            key: value for key, value in task.items() if key != "model"}}}
+            **{key: value for key, value in task.items() if key != "model"},
+            **({"model": connection["model"]} if connection and connection.get("model") else {})}}}
         return _server_chat(own, connection, max_tokens=max_tokens, thinking=thinking, seconds=seconds)
 
     if len(order) == 1:
@@ -496,6 +497,8 @@ def _server_chat(settings, connection, *, max_tokens=3000, thinking=False, secon
             "chat_template_kwargs": {"enable_thinking": thinking},
             "messages": messages,
         }
+        if not thinking:
+            payload["reasoning_effort"] = "none"  # Ollama's switch; it ignores chat_template_kwargs
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
         return request("/chat/completions", payload)["choices"][0]["message"]["content"] or ""

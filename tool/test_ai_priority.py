@@ -51,6 +51,23 @@ def test_translate_chat_falls_to_the_next_and_skips_a_dead_one(monkeypatch):
         worker.llm_chat(settings)[1]([{"role": "user", "content": "x"}])
 
 
+def test_translate_fallback_server_uses_its_own_model(monkeypatch):
+    models = []
+
+    def server(settings, connection, **options):
+        models.append((connection["id"], settings["tasks"]["translate"].get("model")))
+        if connection["id"] == "studio":
+            raise ValueError("server is off")
+        return "gemma4:12b", lambda messages, json_mode=False: "from mac"
+
+    monkeypatch.setattr(worker, "_server_chat", server)
+    mac = {"id": "mac", "kind": "openai-compatible", "url": "http://127.0.0.1:11434/v1", "model": "gemma4:12b"}
+    settings = {"connections": [CONNECTIONS[0], mac],
+                "tasks": {"translate": {"priority": ["studio", "mac"], "model": "big"}}}
+    assert worker.llm_chat(settings)[1]([{"role": "user", "content": "x"}]) == "from mac"
+    assert models == [("studio", "big"), ("mac", "gemma4:12b")]
+
+
 def test_enrich_chat_uses_priority(monkeypatch):
     monkeypatch.setattr(enrich.tw, "probe_connection", lambda base, key: (_ for _ in ()).throw(OSError("off")))
     monkeypatch.setattr(enrich.tw, "cli_chat", lambda kind, messages: {"claude-cli": "{}"}[kind])

@@ -415,8 +415,39 @@ def test_chat_asks_for_short_json_without_thinking(monkeypatch):
     connection = {"id": "studio", "url": "http://studio/v1"}
     enrich.make_chat({"connection": "studio", "model": "m"}, [connection])([])
     assert sent["chat_template_kwargs"] == {"enable_thinking": False}
+    assert sent["reasoning_effort"] == "none"
     assert sent["response_format"] == {"type": "json_object"}
     assert sent["max_tokens"] == enrich.MAX_REPLY_TOKENS
+
+
+def test_fallback_connection_uses_its_own_model(monkeypatch):
+    # The Mac's Ollama has gemma4:12b, not the studio model: a down studio falls back to the Mac's model.
+    sent = []
+
+    class Reply:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self): return json.dumps({"choices": [{"message": {"content": "{}"}}]}).encode()
+
+    def urlopen(request, timeout):
+        if "studio" in request.full_url:
+            raise OSError("studio down")
+        sent.append(json.loads(request.data)["model"])
+        return Reply()
+
+    monkeypatch.delenv("ANTHORUM_LLM_MODEL", raising=False)
+    monkeypatch.setattr(enrich, "urlopen", urlopen)
+    monkeypatch.setattr(enrich.tw, "connection_credentials", lambda connection: (connection["url"], ""))
+    monkeypatch.setattr(enrich.tw, "probe_connection",
+                        lambda base, key: {"loaded": ["big", "gemma4:12b", "fallback"]})
+    connections = [{"id": "studio", "url": "http://studio/v1"},
+                   {"id": "mac", "url": "http://mac/v1", "model": "gemma4:12b"},
+                   {"id": "other", "url": "http://other/v1"}]
+    task = {"priority": ["studio", "mac"], "model": "big", "fallback_model": "fallback"}
+    assert enrich.make_chat(task, connections)([])[1:] == ("gemma4:12b", "mac")
+    task["priority"] = ["studio", "other"]
+    assert enrich.make_chat(task, connections)([])[1:] == ("fallback", "other")
+    assert sent == ["gemma4:12b", "fallback"]
 
 
 def test_prompt_keeps_distinguishing_words_in_equipment_surface():
