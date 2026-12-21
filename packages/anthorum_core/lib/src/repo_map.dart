@@ -250,8 +250,12 @@ class RepoMap {
     this.skipped = 0,
     this.rules = repoMapRules,
     this.change,
+    this.at,
   });
   final String repo;
+
+  /// Date the map was made (`YYYY-MM-DD`); null in maps saved before GF.2a.
+  String? at;
 
   /// [repoMapRules] when the map was built; 1 for maps saved before it.
   final int rules;
@@ -285,6 +289,7 @@ class RepoMap {
     'rules': rules,
     'repo': repo,
     'commit': ?commit,
+    'at': ?at,
     'inputSha': inputSha,
     'readme': ?readme,
     'skipped': skipped,
@@ -304,6 +309,7 @@ class RepoMap {
     return RepoMap(
       repo: json['repo'] as String,
       commit: json['commit'] as String?,
+      at: json['at'] as String?,
       inputSha: json['inputSha'] as String,
       readme: json['readme'] as String?,
       skipped: json['skipped'] as int? ?? 0,
@@ -1846,6 +1852,20 @@ String _files(int n) => n == 1 ? '1 file' : '$n files';
 String _short(String? sha) => sha == null
     ? 'unpinned'
     : sha.substring(0, sha.length < 7 ? sha.length : 7);
+
+/// The first line of every repo map answer (docs/graph-format.md rule 2):
+/// which commit and date it shows. The state is `current` or `behind` only
+/// when the caller knows the repository's head ([head]); otherwise the map is
+/// labelled "as of" its date.
+String repoMapFreshness(RepoMap map, {String? date, String? head}) {
+  final when = date ?? map.at;
+  final line = 'Map of ${map.repo} at ${_short(map.commit)}';
+  if (head != null && map.commit != null) {
+    return '$line${when == null ? '' : ', $when'}; state: '
+        '${head == map.commit ? 'current' : 'behind (head ${_short(head)})'}';
+  }
+  return when == null ? '$line; state: unknown' : '$line, as of $when';
+}
 
 /// A plain-text overview within [budget] characters, for the CLI and MCP:
 /// areas with what they depend on, the most imported files, outside packages.

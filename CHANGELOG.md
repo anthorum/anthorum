@@ -7,6 +7,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Repo map writes graph claims: saving a map (app "Update", `anthorum repo-map --out` into a vault's `_system/derived/repo-map@1/`) writes `declares`, `imports` and `part_of` claims, one file per repository area, only the files that changed. The claim folder `_system/derived/graph@1/` does not sync; each device rebuilds it (graph format GF.2a).
+- `anthorum repo-map` and the MCP `repo_map` tool start with a freshness line: which commit and date the map shows. Saved maps carry their date (`at`).
 - `anthorum graph check <vault>`: checks the graph claim files (`_system/derived/graph@1/`, `_system/graph/model/`) for format, schema and evidence problems (graph format GF.1).
 
 ### Changed

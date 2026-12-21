@@ -8,7 +8,8 @@ import 'package:anthorum_core/anthorum_core.dart';
 void main() {
   late Directory temp;
   setUp(
-    () async => temp = await Directory.systemTemp.createTemp('anthorum_repo_map_'),
+    () async =>
+        temp = await Directory.systemTemp.createTemp('anthorum_repo_map_'),
   );
   tearDown(() => temp.delete(recursive: true));
 
@@ -39,11 +40,50 @@ void main() {
         out,
       ]);
       expect(result.exitCode, 0, reason: '${result.stderr}');
-      expect(result.stdout, startsWith('me/repo @ 0123456 · 2 files'));
+      final today = DateTime.now().toIso8601String().substring(0, 10);
+      expect(
+        result.stdout,
+        startsWith(
+          'Map of me/repo at 0123456, as of $today\nme/repo @ 0123456 · 2 files',
+        ),
+      );
       expect(result.stdout, contains('- lib/b.dart (1): B'));
       final map = RepoMap.decode(await File(out).readAsString());
       expect(map.files.map((f) => f.path), ['lib/a.dart', 'lib/b.dart']);
       expect(map.commit, '0123456789');
+      expect(map.at, today);
+    },
+  );
+
+  test(
+    'repo-map saved into a vault writes its graph claims beside it',
+    () async {
+      await write('repo/lib/a.dart', "import 'b.dart';\nclass A {}\n");
+      await write('repo/lib/b.dart', 'class B {}\n');
+      final out =
+          '${temp.path}/vault/${repoMapPath(const GitHubRepoRef('me', 'repo'))}';
+      await File(out).parent.create(recursive: true);
+      final result = await Process.run(Platform.resolvedExecutable, [
+        'run',
+        'bin/anthorum.dart',
+        'repo-map',
+        '${temp.path}/repo',
+        '--repo',
+        'me/repo',
+        '--commit',
+        '0123456789',
+        '--out',
+        out,
+      ]);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      expect(result.stderr, contains('Graph claims: '));
+      final claims = File(
+        '${temp.path}/vault/${repoAreaClaimPath('me/repo', 'lib')}',
+      );
+      expect(
+        claims.readAsStringSync(),
+        contains('"r":"imports","o":"me/repo:lib/b.dart"'),
+      );
     },
   );
 
@@ -96,7 +136,8 @@ void main() {
     );
     expect(text(await tool({})), 'Mapped repositories:\n- Org/Tool');
     final overview = text(await tool({'repo': 'https://github.com/Org/Tool'}));
-    expect(overview, startsWith('Org/Tool @ feedbee · 2 files'));
+    expect(overview, startsWith('Map of Org/Tool at feedbee, as of '));
+    expect(overview.split('\n')[1], startsWith('Org/Tool @ feedbee · 2 files'));
     expect(
       text(await tool({'repo': 'Org/Tool', 'area': 'src'})),
       contains('- src/b.py (python, 2 lines, imported by 1): function go:1'),

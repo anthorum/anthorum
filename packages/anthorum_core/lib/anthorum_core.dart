@@ -95,4 +95,5 @@ export 'src/mounts.dart';
 export 'src/repo_map.dart';
 export 'src/agent_facts.dart';
 export 'src/graph_claims.dart';
+export 'src/graph_repo_claims.dart';
 export 'src/fact_store.dart';

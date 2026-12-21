@@ -168,7 +168,16 @@ void main() {
     expect(map.commit, 'c1');
     expect(map.files.map((f) => f.path), ['a.py', 'b.py']);
     expect((await readSavedRepoMap(storage, _repo))!.encode(), map.encode());
+    // The map's graph claims are written beside it (one file per area).
+    final claims = repoAreaClaimPath('me/demo', '(root)');
+    expect(
+      await storage.readText(claims),
+      contains('"r":"part_of","o":"me/demo"'),
+    );
+    // A map that arrived without its claims (they never sync) gets them back.
+    await storage.delete(claims);
     final (again, none) = await updateRepoMap(storage, client, _repo);
+    expect(await storage.exists(claims), isTrue);
     expect(none, isNull);
     expect(again.commit, 'c1');
     expect(client.downloads, 1);
