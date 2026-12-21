@@ -30,7 +30,7 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 | G7 | **Extensions and marketplace** (core vs extensions plan of 15 Dec) | Feb - Mar | Digitisation, News desk, OpenLabTwin install from the Installed list | G5 |
 | G8 | **Public test** (website, stores, Universe packages, editor extensions) | Mar - Apr | anthorum.org download, `@preview/anthorum` on Universe, VS Code / Zed extension, forum post | G7 |
 | G9 | **Thesis evaluation and writing** | Mar - Jun | Chapters drafted from the vault; evaluation data from G6, G10 and the persona fleet | G3, G6 |
-| G10 | **Local AI benchmark** (model alone vs Anthorum vs 5 local-first apps, Mac + generic Windows laptop, own small model, yearly competition; plan `docs/plans/2026-12-21-local-ai-benchmark-plan.md`) | Jan - Mar | Results tables for B1-B4 on both tiers; "Recommended for this device" packs in the app; data in G9 and the articles | G1, GF |
+| G10 | **Local AI benchmark** (model alone vs Anthorum vs 5 local-first apps, Mac + generic Windows laptop, own small model, yearly competition; plan `docs/plans/2026-12-21-local-ai-benchmark-plan.md`) | Later (owner 21 Dec: future task) | Results tables for B1-B4 on both tiers; "Recommended for this device" packs in the app; data in G9 and the articles | G1, GF |
 
 Order of the next two weeks (campus closed, remote only): G1 first, G2 and G3 in parallel.
 

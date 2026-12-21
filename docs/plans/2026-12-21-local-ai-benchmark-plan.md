@@ -1,6 +1,6 @@
 # Local AI benchmark plan (2026-12-21)
 
-Status: plan only, nothing run yet. Owner request 21 Dec 17:07. Vault master copy: note `20261221-local-ai-benchmark-plan`.
+Status: plan only, nothing run yet. **Later:** owner 21 Dec 17:19 made it a future task (focus on current work, MacBook only); the questions below wait. Owner request 21 Dec 17:07. Vault master copy: note `20261221-local-ai-benchmark-plan`.
 Roadmap: goal G10, after the graph format work (GF) and sync (G1). Activity plan: section LB.
 
 ## Why
