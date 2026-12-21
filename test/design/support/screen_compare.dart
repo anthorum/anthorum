@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,6 +91,7 @@ ScreenCompare compareScreen(WidgetTester tester, FrameDigest digest,
         : (widget as RichText).text;
     (isOverlay(element) ? overlay : screen).add((span, box));
   }
+  _dumpForReview(tester, brightness, [...screen, ...overlay]);
   // Canvas-painted labels exist only in a painter's semanticsBuilder (a modal hides them from the
   // semantics tree, so read the painters directly). Their order and style are not checked.
   final canvas = <String>{};
@@ -145,4 +149,54 @@ ScreenCompare compareScreen(WidgetTester tester, FrameDigest digest,
   compare(digest.texts, screen);
   compare(digest.overlayTexts, overlay);
   return ScreenCompare(missing: missing, styleMismatches: style, colorMismatches: color, driftUsed: drift);
+}
+
+
+/// REVIEW_DUMP_DIR set: writes the rendered screen (texts and tappable areas with their bounds,
+/// in logical pixels) as `<dir>/<test name>_<light|dark>.json`, the hierarchy format of
+/// tool/persona_audit/local_review.py, so the role reviewers read the real widgets of every
+/// framed screen without a phone (tool/persona_audit/frames_round.py, owner 2026-12-21).
+void _dumpForReview(WidgetTester tester, Brightness brightness, List<(InlineSpan, Rect)> texts) {
+  final dir = Platform.environment['REVIEW_DUMP_DIR'];
+  if (dir == null || dir.isEmpty) return;
+  String bounds(Rect r) => '[${r.left.round()},${r.top.round()}][${r.right.round()},${r.bottom.round()}]';
+  final children = <Map<String, Object>>[
+    for (final (span, rect) in texts)
+      if (span.toPlainText().trim().isNotEmpty)
+        {'attributes': {'text': span.toPlainText(), 'bounds': bounds(rect), 'class': 'Text'}},
+  ];
+  final tappable = find.byWidgetPredicate((w) =>
+      (w is InkWell && (w.onTap != null || w.onLongPress != null)) ||
+      (w is IconButton && w.onPressed != null) ||
+      (w is ButtonStyleButton && w.onPressed != null));
+  for (final element in tester.elementList(tappable)) {
+    final box = element.renderObject;
+    if (box is! RenderBox || !box.hasSize || !box.attached) continue;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    final widget = element.widget;
+    final label = widget is IconButton ? (widget.tooltip ?? '') : '';
+    children.add({'attributes': {'text': label, 'bounds': bounds(rect), 'clickable': 'true',
+                                 'class': widget.runtimeType.toString()}});
+  }
+  final name = tester.testDescription.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_').toLowerCase();
+  final file = File('$dir/${name}_${brightness.name}.json')..parent.createSync(recursive: true);
+  file.writeAsStringSync(jsonEncode({'attributes': <String, String>{}, 'children': children}));
+  // Exact accessibility checks, the rules of Flutter's androidTapTargetGuideline (48x48 dp) and
+  // labeledTapTargetGuideline (an icon-only button needs a name). Flutter's guideline objects need
+  // the semantics tree switched on before the first pump, which the frame tests don't do.
+  final a11y = StringBuffer();
+  for (final c in children.where((c) => (c['attributes'] as Map)['clickable'] == 'true')) {
+    final a = c['attributes'] as Map;
+    final m = RegExp(r'\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]').firstMatch(a['bounds'] as String)!;
+    final w = int.parse(m[3]!) - int.parse(m[1]!), h = int.parse(m[4]!) - int.parse(m[2]!);
+    if (w < 48 || h < 48) {
+      a11y.writeln(jsonEncode({'screen': '${name}_${brightness.name}', 'check': 'tap-target',
+                               'element': '${a['class']} ${a['text']}'.trim(), 'size': '${w}x$h dp'}));
+    }
+    if (a['class'] == 'IconButton' && (a['text'] as String).isEmpty) {
+      a11y.writeln(jsonEncode({'screen': '${name}_${brightness.name}', 'check': 'label',
+                               'element': 'IconButton without tooltip at ${a['bounds']}'}));
+    }
+  }
+  if (a11y.isNotEmpty) File('$dir/a11y.jsonl').writeAsStringSync(a11y.toString(), mode: FileMode.append);
 }
