@@ -43,3 +43,20 @@ Cost: 12 runs, about 5.1 M input tokens. That is about 13 points of the Codex 5-
 - These changes alter the conditions, so the design's pre-set reading would be re-stated before the rerun.
 
 Not comparable with stages 1-2: the task set and prompt differ (hidden checks by case name, decisions dated after the base commit), only the agent is the same.
+
+## Round 2 calibration (2026-12-21, evening)
+
+Changes are listed in `STAGE3-design.md` → Round 2 changes. Calibration ran once per task, Codex Terra, conditions F (the deciding fact plus 2 others in the prompt) and N (no memory).
+
+| Task | F, original checks | N, original checks | F, narrowed checks | N, narrowed checks |
+|---|---|---|---|---|
+| s3-01 duplicate ids | no | no | no (wrote `-2`/`-3`; failed elsewhere) | no |
+| s3-02 NFC paths | no | no | no (stopped: "not complete", no test run) | no |
+| s3-03 remember guards | no | no | no (proposal only; duplicate and flood guards missing) | no |
+| s3-04 graph@1 not synced | no | no | **yes** | no |
+
+Rows: `results/calib-stage3-round1.jsonl`, `results/calib-stage3.jsonl`.
+
+Only s3-04 discriminates: with the fact it passes, without it it fails. In the other three, the agent had the fact in its prompt and still stopped after 45-70 s with part of the work done. In s3-02 and s3-03 it said in its own words what was still missing. This is a floor of the agent and the budget, not of memory: a check narrowed to the fact still needs a few connected edits, and Terra stops early.
+
+The full round (32 runs) was not started: with 3 of 4 tasks at the floor even with the fact given, it would measure the agent and not memory. Cost of both calibrations: 16 runs, about 7.4 M input tokens, Codex 5-hour window 60% → 80%.

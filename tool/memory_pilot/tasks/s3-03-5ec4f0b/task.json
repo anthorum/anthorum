@@ -6,15 +6,19 @@
   "as_of": "2026-12-21T14:44:48Z",
   "given_tests": [],
   "check_tests": [
-    "packages/anthorum_core/test/agent_memory_gf4b_test.dart"
+    "packages/anthorum_core/test/pilot_check_test.dart"
   ],
-  "check_names": [
-    "remember proposes only, with every guard"
-  ],
+  "check_names": [],
   "solution_lib_files": [
     "packages/anthorum_core/lib/src/agent_facts.dart",
     "packages/anthorum_core/lib/src/fact_store.dart",
     "packages/anthorum_core/lib/src/graph_explore.dart"
   ],
-  "text": "Task: MCP remember comes back, safely."
+  "text": "Task: MCP remember comes back, safely.",
+  "check_tests_round1": [
+    "packages/anthorum_core/test/agent_memory_gf4b_test.dart"
+  ],
+  "check_names_round1": [
+    "remember proposes only, with every guard"
+  ]
 }

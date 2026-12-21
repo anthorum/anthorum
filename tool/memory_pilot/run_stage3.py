@@ -5,7 +5,10 @@
   python3 tool/memory_pilot/run_stage3.py --cli <anthorum> --work DIR --model haiku --rep 1-2
 
 Conditions: N (task text only), R (+ `pilot-recall` over the task's decision
-store), RE (+ `pilot-explore` over a repo map of the base tree). Each run
+store), RE (+ `tool/explore.sh`, as AGENTS.md describes it), F (the 3
+decisions recall ranks best for the task text, in the prompt). Every tree
+carries the current AGENTS.md; N, R and F get it without its explore
+section and without tool/explore.sh. Each run
 gets a history-free copy of the base (run.fresh_tree), the agent works in it
 headless, then the hidden checks are copied in and only the named cases run.
 One JSON line per run in results/runs-stage3.jsonl; the agent log is kept
@@ -41,16 +44,52 @@ TOOLS = {
     "R": "Memory: `pilot-recall [query]` prints decisions the user accepted "
          "earlier in this project. Use it if it helps.",
     "RE": "Memory: `pilot-recall [query]` prints decisions the user accepted "
-          "earlier in this project, and `pilot-explore <name or path>` shows "
-          "a declaration or file of this repository with its callers, type "
-          "uses and imports. Use them if they help.",
+          "earlier in this project. Use it if it helps.",
+    "F": "",
 }
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent
+
+
+def current_agents_md(tree, cond):
+    """Today's AGENTS.md (and tool/explore.sh for RE): what a real agent
+    gets. N, R and F get AGENTS.md without its explore section."""
+    text = (REPO / "AGENTS.md").read_text()
+    if cond != "RE":
+        text = re.sub(r"## explore\n.*?(?=\n## |\Z)", "", text, flags=re.S)
+        assert "explore" not in text
+    else:
+        (tree / "tool").mkdir(exist_ok=True)
+        shutil.copy2(REPO / "tool/explore.sh", tree / "tool/explore.sh")
+    (tree / "AGENTS.md").write_text(text)
+    with open(tree / ".git/info/exclude", "a") as f:
+        f.write(".anthorum-explore/\n")
+
+
+def best_decisions(cli, vault, text, n=3):
+    """The first n decisions `recall` returns for text, statement and why."""
+    out = subprocess.run([cli, "recall", str(vault), text], capture_output=True,
+                         text=True, check=True).stdout.splitlines()
+    picked = []
+    for line in out:
+        m = re.match(r"- \[\w+\] (.*) · fact-\S+$", line)
+        if m:
+            if len(picked) == n:
+                break
+            picked.append([m.group(1)])
+        elif picked and line.startswith("  why: "):
+            picked[-1].append(line[2:])
+    return picked
 
 
 def check(task, tree):
     """Copy the hidden checks in and run only the named cases."""
     for path in task["check_tests"]:
-        data = run.git_bytes("show", f"{task['solution']}:{path}")
+        # A narrowed check kept in the task folder (round 2), else the
+        # solution's own test file.
+        own = run.TASKS / task["id"] / "check" / path
+        data = own.read_bytes() if own.exists() else \
+            run.git_bytes("show", f"{task['solution']}:{path}")
         (tree / path).parent.mkdir(parents=True, exist_ok=True)
         (tree / path).write_bytes(data)
     names = task.get("check_names") or []
@@ -63,6 +102,10 @@ def check(task, tree):
         cwd, tool, files = tree, ["flutter"], task["check_tests"]
     start = time.time()
     try:
+        if tool == ["flutter"] and "unorm_dart" not in (tree / "pubspec.yaml").read_text():
+            # s3-02's check imports unorm_dart, which its solution added.
+            subprocess.run(["flutter", "pub", "add", "unorm_dart:^0.3.2", "--offline"],
+                           cwd=cwd, capture_output=True, timeout=TEST_TIMEOUT)
         subprocess.run([*tool, "pub", "get", "--offline"], cwd=cwd,
                        capture_output=True, timeout=TEST_TIMEOUT)
         r = subprocess.run([*tool, "test", "-r", "expanded", *names, *files],
@@ -86,6 +129,12 @@ def deps(task, tree):
         cwd, tool = tree, "flutter"
     subprocess.run([tool, "pub", "get", "--offline"], cwd=cwd,
                    capture_output=True, timeout=TEST_TIMEOUT)
+    if tool == "flutter":
+        # Build hooks (PDFium) download on the first test build, which the
+        # sandbox cannot: build once here, running no test.
+        subprocess.run(["flutter", "test", "--no-pub", *task["check_tests"],
+                        "--plain-name", "pilot-no-such-test"], cwd=cwd,
+                       capture_output=True, timeout=TEST_TIMEOUT)
     # The checkout's git commit must not show the resolved files as edits.
     subprocess.run(["git", "add", "-A"], cwd=tree, capture_output=True)
     subprocess.run(["git", "-c", "user.name=pilot", "-c", "user.email=pilot@local",
@@ -99,7 +148,7 @@ def tools_for(task, cond, run_dir, cli):
     bin_dir = run_dir / "bin"
     bin_dir.mkdir(parents=True)
     if cond == "N":
-        return bin_dir
+        return bin_dir, None
     subprocess.run([cli, "init", str(vault)], check=True, capture_output=True)
     decisions = json.loads((run.TASKS / task["id"] / "decisions.json").read_text())
     for d in decisions:
@@ -112,24 +161,18 @@ def tools_for(task, cond, run_dir, cli):
     recall.write_text(f'#!/bin/sh\nexec {shlex.quote(cli)} recall '
                       f'{shlex.quote(str(vault))} "$@"\n')
     recall.chmod(0o755)
-    if cond == "RE":
-        tree = run_dir / "maptree"
-        run.fresh_tree(task, tree, give_tests=False)
-        out = vault / "_system/derived/repo-map@1/berlogabob__TypstSeq.json"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run([cli, "repo-map", str(tree), "--repo", "berlogabob/TypstSeq",
-                        "--commit", task["base"], "--out", str(out)],
-                       check=True, capture_output=True)
-        shutil.rmtree(tree)
-        explore = bin_dir / "pilot-explore"
-        explore.write_text(f'#!/bin/sh\nexec {shlex.quote(cli)} explore '
-                           f'{shlex.quote(str(vault))} "$@"\n')
-        explore.chmod(0o755)
-    return bin_dir
+    if cond == "F":
+        recall.unlink()
+    return bin_dir, vault
+
+
+def counts(cmd):
+    return {"recall": "pilot-recall" in cmd, "explore": "explore.sh" in cmd,
+            "tests": bool(re.search(r"\b(dart|flutter) (test|run test)\b", cmd))}
 
 
 def tool_calls(log):
-    calls = {"recall": 0, "explore": 0, "bash": 0, "read": 0}
+    calls = {"recall": 0, "explore": 0, "tests": 0, "bash": 0, "read": 0}
     for line in log.splitlines():
         try:
             e = json.loads(line)
@@ -139,8 +182,8 @@ def tool_calls(log):
         if e.get("type") == "item.completed" and \
                 item.get("type") == "command_execution":
             cmd = str(item.get("command", ""))
-            calls["recall"] += "pilot-recall" in cmd
-            calls["explore"] += "pilot-explore" in cmd
+            for k, v in counts(cmd).items():
+                calls[k] += v
             calls["bash"] += 1
             continue
         if e.get("type") != "assistant":
@@ -150,8 +193,8 @@ def tool_calls(log):
                 continue
             if c.get("name") == "Bash":
                 cmd = c.get("input", {}).get("command", "")
-                calls["recall"] += "pilot-recall" in cmd
-                calls["explore"] += "pilot-explore" in cmd
+                for k, v in counts(cmd).items():
+                    calls[k] += v
                 calls["bash"] += 1
             elif c.get("name") in ("Read", "Grep", "Glob"):
                 calls["read"] += 1
@@ -165,7 +208,8 @@ def main():
     ap.add_argument("--agent", default="codex", choices=("codex", "claude"))
     ap.add_argument("--model", default="gpt-6.1-terra")
     ap.add_argument("--rep", default="1")
-    ap.add_argument("--conds", default="N,R,RE")
+    ap.add_argument("--conds", default="N,R,RE,F")
+    ap.add_argument("--out", default="runs-stage3.jsonl")
     ap.add_argument("--tasks", default="s3-")
     ap.add_argument("--validate", action="store_true")
     args = ap.parse_args()
@@ -186,7 +230,7 @@ def main():
         return
     lo, _, hi = args.rep.partition("-")
     done = set()
-    results = run.RESULTS / "runs-stage3.jsonl"
+    results = run.RESULTS / args.out
     if results.exists():
         for line in results.read_text().splitlines():
             r = json.loads(line)
@@ -211,12 +255,19 @@ def main():
                 shutil.rmtree(run_dir, ignore_errors=True)
                 tree = run_dir / "tree"
                 run.fresh_tree(task, tree, give_tests=False)
+                current_agents_md(tree, cond)
                 deps(task, tree)
-                bin_dir = tools_for(task, cond, run_dir, args.cli)
+                bin_dir, vault = tools_for(task, cond, run_dir, args.cli)
                 prompt = json.loads((run.TASKS / task["id"] / "hidden.json")
                                     .read_text())["text"]
                 if TOOLS[cond]:
                     prompt += "\n\n" + TOOLS[cond]
+                given = None
+                if cond == "F":
+                    given = best_decisions(args.cli, vault, prompt)
+                    prompt += ("\n\nDecisions the user accepted earlier in this "
+                               "project (the 3 that best match this task):\n" +
+                               "\n".join("- " + "\n  ".join(d) for d in given))
                 # The Dart and Flutter tools write config and telemetry under
                 # HOME and the Flutter wrapper updates its cache: inside the
                 # sandbox HOME is a folder of the tree (not committed), the
@@ -229,6 +280,7 @@ def main():
                 env = {**os.environ, "HOME": str(home),
                        "CODEX_HOME": os.environ.get("CODEX_HOME", f"{real_home}/.codex"),
                        "PUB_CACHE": os.environ.get("PUB_CACHE", f"{real_home}/.pub-cache"),
+                       "ANTHORUM_CLI": args.cli,
                        "PATH": f"{bin_dir}:{DART_SDK}:{os.environ['PATH']}"}
                 template = CODEX if args.agent == "codex" else CLAUDE
                 cmd = shlex.split(template.format(
@@ -259,7 +311,11 @@ def main():
                        "agent_timeout": timed_out, "agent_seconds": seconds,
                        "resolved": result["passed"], "check": result,
                        "calls": tool_calls(log), **usage}
-                run.append("runs-stage3.jsonl", row)
+                if given is not None:
+                    decisions = json.loads((run.TASKS / task["id"] / "decisions.json").read_text())
+                    deciding = next(d["statement"] for d in decisions if d.get("deciding"))
+                    row["given_deciding"] = any(d[0] == deciding for d in given)
+                run.append(args.out, row)
                 print(json.dumps(row), flush=True)
                 shutil.rmtree(run_dir, ignore_errors=True)
 

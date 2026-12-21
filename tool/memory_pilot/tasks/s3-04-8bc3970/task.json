@@ -6,12 +6,9 @@
   "as_of": "2026-12-21T13:57:34Z",
   "given_tests": [],
   "check_tests": [
-    "packages/anthorum_core/test/graph_repo_claims_test.dart"
+    "packages/anthorum_core/test/pilot_check_test.dart"
   ],
-  "check_names": [
-    "groups claims by area and writes updates and deletions",
-    "validates area placement and sync paths"
-  ],
+  "check_names": [],
   "solution_lib_files": [
     "lib/repo_map_service.dart",
     "packages/anthorum_core/lib/anthorum_core.dart",
@@ -20,5 +17,12 @@
     "packages/anthorum_core/lib/src/repo_map.dart",
     "packages/anthorum_core/lib/sync_paths.dart"
   ],
-  "text": "Task: The repo map writes graph claims into the vault."
+  "text": "Task: The repo map writes graph claims into the vault.",
+  "check_tests_round1": [
+    "packages/anthorum_core/test/graph_repo_claims_test.dart"
+  ],
+  "check_names_round1": [
+    "groups claims by area and writes updates and deletions",
+    "validates area placement and sync paths"
+  ]
 }
