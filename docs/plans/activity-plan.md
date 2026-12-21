@@ -4030,9 +4030,10 @@ Plan: `docs/plans/2026-12-21-local-ai-benchmark-plan.md` (vault note `20261221-l
 
 ## OpenBoard ideas (OB) (2026-12-21)
 
-Comparison and rethink: `docs/research/2026-12-21-openboard-comparison.md` (vault note `20261221-openboard-ideas`). Owner 2026-12-21: add to the plan as later items, "may need rethink"; six questions with suggested answers in the comparison file.
+Comparison and rethink: `docs/research/2026-12-21-openboard-comparison.md` (vault note `20261221-openboard-ideas`). Owner 2026-12-21: add to the plan as later items, "may need rethink"; 19:22: "no need to work on it now. only add to plan with reference. we need to compare analogs, alternatives, and what our app will be able to do in that future time." The rethink and six questions in the comparison file are a first draft for that later step.
 
 - [x] OB.0 compare OpenBoard with our board; rethink each idea for plain files, P2P/Nextcloud sync and GitHub
+- [ ] `later` OB.5 first step when OB leaves Later: compare analogs and alternatives at that time (OpenBoard, other agent-ready boards and task tools) with what Anthorum can do by then, and redo the rethink before building OB.1-OB.4
 - [ ] `later` OB.1 agents claim a card: assignee + lease in the task's fields (`claimed-at`, `lease`), earliest claim wins after sync, GitHub assignee as referee on linked boards, agent badge on the card; MCP/CLI `claim_task`, `release_task`, `move_task`
 - [ ] `later` OB.2 change history per card: append-only `_system/history/<device-id>.jsonl` (task, field, old, new, who, time), History tab merges all devices; GitHub moves logged as `who: github`
 - [ ] `later` OB.3 ⌘K / Ctrl K command palette for every action (notes, tasks, board, vault, sync); extensions register their commands; same list behind search on phones; FigCraft frame light/dark + screen test

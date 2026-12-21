@@ -56,4 +56,4 @@ OpenBoard can lock a row in one database. We can't: the same task note can chang
 5. Commits: from GitHub issues only, or also a commit ID typed on any task? Suggested: GitHub first, typed ID later.
 6. Which goes first when this leaves Later? Suggested: OB.1 claims, because the agent fleet (persona runs, Qwen 4 jobs, Claude threads) already works on the same tasks.
 
-Owner 2026-12-21: add to the plan as later items; "may need rethink". Items: `docs/plans/activity-plan.md` section "OpenBoard ideas (OB)".
+Owner 2026-12-21: add to the plan as later items; "may need rethink". 19:22: no work now, plan with reference only; when it comes up, first compare analogs and alternatives with what the app can do by then (OB.5). The rethink above is a first draft for that. Items: `docs/plans/activity-plan.md` section "OpenBoard ideas (OB)".
