@@ -81,7 +81,8 @@ void main() {
         for (final t in (await call('tools/list', {}))['tools']) t['name'],
       ];
       expect(names, contains('recall'));
-      expect(names, isNot(contains('remember')));
+      // remember proposes only (ADR 0009 Revision 2026-12-21).
+      expect(names, contains('remember'));
       expect(
         (await tool('remember', {'statement': 'x', 'agent': 'a'}))['isError'],
         true,

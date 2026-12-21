@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'agent_facts.dart';
 import 'enrich.dart' show enrichFeedbackDir;
+import 'fact_store.dart';
 import 'graph_claims.dart';
 import 'graph_note_claims.dart';
 import 'maintenance.dart';
@@ -84,8 +85,8 @@ Future<ExploreData> loadExploreData(VaultStorage storage) async {
         : await allClaims(storage, index),
     maps: maps,
     mapDates: mapDates,
-    facts: await loadVaultFacts(storage),
-    decisions: await loadVaultFactDecisions(storage),
+    facts: await readFactRecords(storage),
+    decisions: await readFactDecisions(storage),
   );
 }
 
