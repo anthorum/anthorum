@@ -201,4 +201,42 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
+
+  test(
+    'recall ranks decisions by matching words, best and newest first',
+    () async {
+      Future<void> add(String text, String from) async {
+        final r = await cli(['facts', vault.path, 'add', text, '--from', from]);
+        expect(r.exitCode, 0, reason: '${r.stderr}');
+      }
+
+      await add(
+        'Sync compares local and remote paths by their NFC form; an NFD local '
+            'name and its NFC remote name are the same file.',
+        '2026-09-01',
+      );
+      await add(
+        'Sync never deletes another device\'s index file.',
+        '2026-10-01',
+      );
+      await add('Journal shows today first.', '2026-11-01');
+      // Stage 3's natural query: not every word is in the deciding fact.
+      var out =
+          (await cli([
+                'recall',
+                vault.path,
+                'macOS local remote file names sync',
+              ])).stdout
+              as String;
+      expect(out, isNot(contains('No accepted decisions match.')));
+      expect(out.indexOf('NFC form'), lessThan(out.indexOf('another device')));
+      expect(out, isNot(contains('Journal')));
+      // A tie goes to the newer decision; stop words alone match nothing.
+      out = (await cli(['recall', vault.path, 'sync'])).stdout as String;
+      expect(out.indexOf('another device'), lessThan(out.indexOf('NFC form')));
+      out = (await cli(['recall', vault.path, 'the of flux'])).stdout as String;
+      expect(out, contains('No accepted decisions match.'));
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }

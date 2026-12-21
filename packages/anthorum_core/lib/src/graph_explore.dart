@@ -605,38 +605,15 @@ int _distance(String a, String b) {
   return previous[b.length];
 }
 
-const _stopWords = {
-  'a', 'an', 'and', 'are', 'by', 'do', 'does', 'for', 'from', 'how', 'in', //
-  'into', 'is', 'it', 'its', 'of', 'on', 'or', 'the', 'this', 'that', 'to', //
-  'what', 'when', 'where', 'which', 'who', 'why', 'with',
-};
-
-/// Lowercase words of [text], camelCase and snake_case split, a plural `s`
-/// dropped, stop words left out.
-Set<String> _words(String text) => {
-  for (final w
-      in text
-          .replaceAllMapped(
-            RegExp(r'([a-z0-9])([A-Z])'),
-            (m) => '${m[1]} ${m[2]}',
-          )
-          .toLowerCase()
-          .split(RegExp(r'[^a-z0-9]+')))
-    if (w.length > 1 && !_stopWords.contains(w))
-      w.length > 3 && w.endsWith('s') && !w.endsWith('ss')
-          ? w.substring(0, w.length - 1)
-          : w,
-};
-
 /// When no name matches (GF.7b): up to 5 declarations, files and notes whose
 /// name, path or title share the most words with [query], each with the
 /// words it shares. Word matches, not graph facts.
 List<(String, List<String>)> _wordMatches(ExploreData data, String query) {
-  final want = _words(query);
+  final want = plainWords(query);
   if (want.isEmpty) return const [];
   final scored = <(String, List<String>, int)>[];
   void consider(String id, String text, int weight) {
-    final have = _words(text);
+    final have = plainWords(text);
     final shared = [
       for (final w in want)
         if (have.contains(w)) w,

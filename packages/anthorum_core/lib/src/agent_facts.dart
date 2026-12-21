@@ -226,20 +226,25 @@ class AgentFact {
       if (!c.isNote) c.repo!.toLowerCase(),
   };
 
-  /// Whether every word of [query] appears in the statement, reason or
-  /// citations (case ignored). An empty query matches.
-  bool matches(String query) {
+  /// How many content words of [query] ([plainWords]) appear in the
+  /// statement, reason or citations (case ignored).
+  int matchScore(String query) {
     final hay = [
       statement,
       reason ?? '',
       ...cites.map((c) => '$c'),
     ].join(' ').toLowerCase();
-    return query
-        .toLowerCase()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .every(hay.contains);
+    return plainWords(query).where(hay.contains).length;
   }
+
+  /// Whether at least one content word of [query] matches. A query with no
+  /// content words matches everything.
+  bool matches(String query) =>
+      plainWords(query).isEmpty || matchScore(query) > 0;
+
+  /// The day this decision holds from, else the day it was recorded.
+  String get since =>
+      validFrom ?? recordedAt?.toIso8601String().substring(0, 10) ?? '';
 }
 
 /// One human decision row from [factDecisionsPath].
@@ -413,3 +418,26 @@ Future<Map<String, RepoMap>> loadRepoMaps(
   }
   return maps;
 }
+
+const plainStopWords = {
+  'a', 'an', 'and', 'are', 'by', 'do', 'does', 'for', 'from', 'how', 'in', //
+  'into', 'is', 'it', 'its', 'of', 'on', 'or', 'the', 'this', 'that', 'to', //
+  'what', 'when', 'where', 'which', 'who', 'why', 'with',
+};
+
+/// Lowercase content words of [text] (explore's free text and recall), camelCase and snake_case split, a plural `s`
+/// dropped, stop words left out.
+Set<String> plainWords(String text) => {
+  for (final w
+      in text
+          .replaceAllMapped(
+            RegExp(r'([a-z0-9])([A-Z])'),
+            (m) => '${m[1]} ${m[2]}',
+          )
+          .toLowerCase()
+          .split(RegExp(r'[^a-z0-9]+')))
+    if (w.length > 1 && !plainStopWords.contains(w))
+      w.length > 3 && w.endsWith('s') && !w.endsWith('ss')
+          ? w.substring(0, w.length - 1)
+          : w,
+};

@@ -193,12 +193,16 @@ void main() {
       expect(verify(fact(['not a citation']), map('3')).label, 'missing');
     });
 
-    test('matches needs every query word', () {
+    test('matches needs one content word; matchScore counts them', () {
       final f = fact(['me/app:lib/sync.dart#SyncMerge']);
       expect(f.matches(''), true);
       expect(f.matches('retries'), true);
       expect(f.matches('syncmerge'), true);
-      expect(f.matches('retries photos'), false);
+      expect(f.matches('retries photos'), true);
+      expect(f.matches('photos'), false);
+      expect(f.matches('the of'), true);
+      expect(f.matchScore('retries photos'), 1);
+      expect(f.matchScore('retries syncmerge photos'), 2);
       expect(f.repos, {'me/app'});
     });
   });
