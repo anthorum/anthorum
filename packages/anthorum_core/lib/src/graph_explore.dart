@@ -131,6 +131,7 @@ const _headings = {
   'links_to': ('links to', 'linked from'),
   'mentions': ('mentions', 'mentioned in'),
   'calls': ('calls', 'called by'),
+  'uses_type': ('uses type', 'type used by'),
   'imports': ('imports', 'imported by'),
   'declares': ('declares', 'declared in'),
   'part_of': ('part of', 'has parts'),
@@ -333,7 +334,9 @@ String exploreText(
     // A declaration's id already names its file: only the line is new. A
     // caller is shown at its call, not at the declaration holding it.
     final def = data.defs[other];
-    final callLine = !outgoing && c.r == 'calls' ? c.src.line : null;
+    final callLine = !outgoing && (c.r == 'calls' || c.r == 'uses_type')
+        ? c.src.line
+        : null;
     final place = callLine != null
         ? 'line $callLine'
         : def != null
