@@ -4038,3 +4038,12 @@ Comparison and rethink: `docs/research/2026-12-21-openboard-comparison.md` (vaul
 - [ ] `later` OB.2 change history per card: append-only `_system/history/<device-id>.jsonl` (task, field, old, new, who, time), History tab merges all devices; GitHub moves logged as `who: github`
 - [ ] `later` OB.3 ⌘K / Ctrl K command palette for every action (notes, tasks, board, vault, sync); extensions register their commands; same list behind search on phones; FigCraft frame light/dark + screen test
 - [ ] `later` OB.4 commits on a card: read the linked GitHub issue's timeline (short hash, time, link); optional `commit:` property on other tasks via the project note's `github:`; changed files open in the repo map
+
+## Screenshot models on the Mac (SM) (2026-12-21)
+
+Vault note `20261221-mac-local-models` (section "Screenshot models compared"). On 16 December screenshots with the pipeline's prompts, thinking off: Ollama `gemma4:12b` 15.4 s average with exact text; Unsloth Gemma 4 12B UD-Q4_K_XL 23.2 s with misreads; Qwen4-35B-A3B UD-IQ1_S (MTP 2) 54.8 s with good text. Screenshots stay on Ollama `gemma4:12b`. Owner 21 Dec 20:02: "add to plan not to forget". These wait for the PC after 4 Jan; no work now.
+
+- [ ] `later` SM.1 Muse Glimmer 1.5 30B (dense, vision) on the PC: the UD-Q4_K_XL file (15.7 GB) is in the Mac's Hugging Face cache, copy it over; reasoning lowest is `low`
+- [ ] `later` SM.2 Qwen4-35B-A3B at UD-Q4_K_XL or higher on the PC (1-bit on the Mac read well but at 55 s per screenshot)
+- [ ] `later` SM.3 Mistral 5 Nano (about 95B, 7B active, vision): smallest GGUF about 34 GB; waits on llama.cpp support
+- [ ] `later` SM.4 Unsloth Gemma 4 12B UD-Q4_K_XL: recheck only after a Studio/llama.cpp engine update (lost on the Mac with b13171)
