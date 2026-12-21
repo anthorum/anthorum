@@ -3965,3 +3965,12 @@ Live end-to-end test on `berlogabob/tylog-test-issues`: project note `github:` â
 
 - [x] GB.1 `updateIssueColumn` writes to GitHub in one PATCH (done = closed; doing = open + `doing`; todo = open without), verified live on issue #2 (6 moves) and by a board drag
 - [ ] `G4` GB.2 device check: drag a GitHub card on phone and desktop, see it move on GitHub
+
+## Ontology-anything ideas (RM-OA) (2026-12-21)
+
+Comparison: `docs/research/2026-12-21-ontology-anything-comparison.md`. Owner 2026-12-21: add to the plan, not now; a colleague will help test on her thesis project data. Vault note `20261221-ontology-anything-test-plan` says how that test could run.
+
+- [ ] `later` RM-OA.1 call edges in the repo map (Dart first, then the other languages), measured against the analyzer like RM.5
+- [ ] `later` RM-OA.2 quote check for every LLM extraction (digitiser fields, journal mentions): keep a fact only if its quote is found in the source, else hold it with a reason; record file/page/line
+- [ ] `later` RM-OA.3 export the repo map (and the entity graph) as Mermaid and GraphML
+- [ ] `later` RM-OA.4 test run on the colleague's thesis project data (her documents, private, never in the repo)
