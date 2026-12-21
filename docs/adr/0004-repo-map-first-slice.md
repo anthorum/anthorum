@@ -50,3 +50,6 @@ Decision 4 is replaced. Andre on 0.38.5, looking at FlowGroove's 48 areas as a l
 - A second view, Layers, draws the same nodes with the diagram engine's layered layout (`layoutLayers`): an area sits above the areas it imports, so entry points are on top and foundations at the bottom.
 - The repository is a hub (`repo:owner/name`, a work node) in both graphs. On the map page the notes about the repository link to it, and the note the map was opened from links to the files it names. In the vault graph, a repository named in a note's `github` property, or clipped two or more times, becomes a hub linked from those notes; Open on it opens the map. A single clipped page adds no hub, so the 326 clipped repositories do not bury the graph.
 
+## Update 2026-12-21: call sites (rules 4)
+
+Dart files in a map carry each top-level declaration's calls to repository names (`calls`) and their `export`/`part` targets; the map writes them as `calls` graph claims (GF.2b, `docs/graph-format.md`). Measured against the Dart analyzer: precision 99.9%, recall 96.0% ([research](../research/2026-12-21-call-edges-parity.md)). Maps with older rules rebuild on Update.
