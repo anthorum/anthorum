@@ -1,6 +1,6 @@
 # Graph format (draft spec, GF.0)
 
-Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
+Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). GF.2b built: Dart call edges. GF.3a built: a note's own links read as claims (`graph_note_claims.dart`, `anthorum graph claims`). Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
 
 One format for the three graphs Anthorum has today (repo map, vault graph, agent memory), kept in plain files that a person and an agent both read.
 
@@ -19,6 +19,26 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 1. **Written by a person: in the note.** A link (`#tylog.ref-note`), a mention, or an ontology slot of type `entity` in a note header is a claim with maker `human`. It is read from the note and is not copied anywhere.
 2. **Derived by a machine: claim files.** `_system/derived/graph@1/<file-key>.jsonl`, one claim per line, lines sorted, UTF-8, `\n`. A note source has its own file (file key = `sourceKey(<note id>)`). Code sources are grouped, one file per repository area (file key = `sourceKey('<owner>/<name>:<area id>')`, the area as in the saved repo map), because thousands of small files are slow to write on Android: the TypstSeq map gives about 25 200 claims in 29 files. Each claim still names its own exact `src.id`. A changed source rewrites only its own file (a code file: its area's file); a file whose bytes would not change is not written. The folder can be deleted; the next scan rebuilds it from sources, except lines whose maker is a model (those are kept in `_system/graph/model/<source-key>.jsonl`, because re-running a model costs time and does not give the same answer twice).
 3. **Decided by a person: decision rows.** As today (ADR 0009): `{at, fact, decision, hash, by: human}` in `_system/decisions/facts.jsonl`, and the mention decisions beside it. No tool an agent can call writes these files.
+
+### Claims a note holds (GF.3a)
+
+`noteClaims(index)` computes them from the saved vault index on every call; they are never written. Maker `human`, `src.id` the note id, no `src.sha`, no `src.line` (the index keeps no positions for links, slots or citations). `at` is the note's `date` (its first 10 characters when it is a day), else the day of its last edit (`modifiedMillis`, UTC), else `unknown`. A target is resolved the way the scanner resolves links (id, alias, title, file name): resolved is `extracted` with the note id as object; not found is `?<target as written>`, `inferred`, `why: target not found`; several notes is `?<target>`, `ambiguous`, `maybe` the candidate ids.
+
+| Index data | Relation | Object |
+|---|---|---|
+| `NoteRef.outgoingLinks`: `#tylog.ref-note`, `[[wiki]]`, legacy `source::` (targets with `://` are skipped, as in the scanner) | `links_to` | the target note, or `?target` |
+| An accepted mention: the last row for (note, entity) in `_system/enrich/feedback/*.jsonl` is `accept` (`at` = that row's day). Proposed but undecided mentions (`_system/enrich/mentions/`) and rejected ones are not claims | `mentions` | the entity note |
+| An ontology slot of type `entity` for the note's kind (`slotFor`), from `NoteRef.properties` and `NoteRef.partOf` | the slot name (`part_of`, `location`, ...) | the target note, or `?target` |
+| `NoteRef.citations` (`@key`, `#cite(<key>)`) | `cites` | `cite:<key>` |
+| `github:` or a GitHub `url:` property (`repoOfProperties`) | `about` | `owner/name` |
+
+Not claims: tags (a property of the note; tag hubs, the concept map and communities stay views), dates, attachments, tasks. A repository file a note names (`RepoFileMention`) needs the note's text and the saved repo maps, which the index does not hold; it is left to GF.3b.
+
+`allClaims(storage, index)` is the one reader: note claims plus the claim files (`readVaultClaims`), one claim per key, the maker's rank deciding: `human` over `parser:` over `model:` and `agent:`; on equal rank the note's own claim, then the first file in path order.
+
+**Against the graph screen.** `buildNoteGraph` draws the same edges from the same index: a link edge per resolved `links_to` (a mutual pair once), a citation hub `cite:<key>` per `cites`, a repository hub `repo:owner/name` per `about`, except a repository with one clipped page and no `github:` note (a view rule). It draws no edge for a slot set only in a note's header (`properties: (location: "lab")`): body slots (`location:: [[lab]]`) are also wiki links and are drawn as links, without the slot name. Accepted mentions are drawn because accepting writes the link into the note. Dead links are not drawn. Checked by `test/graph_note_claims_test.dart`.
+
+On the owner's vault (read-only, 2026-12-21: 14 006 notes, 437 feedback rows): 30 679 note claims (`links_to` 28 837, `part_of` 699, `mentions` 380, `about` 352, `parents` 174, `cites` 140, `spouse` 92, other slots 5); 268 `inferred` (`part_of` 109, `links_to` 92, `mentions` 69) and 2 `ambiguous`. `noteClaims` 0.23 s, `allClaims` 0.28 s, after 0.35 s to load the index. Against `buildNoteGraph`: 29 015 claim edges, 28 837 graph edges; only in claims 126 self-links (the graph drops a note's link to itself) and 54 accepted mentions whose link is no longer in the note; only in the graph 2 edges of the 2 note ids that two notes share (a claim names a note by id, so such notes cannot be told apart). 831 of 861 slot edges are header-only and not drawn.
 
 `<source-key>` is the source id made safe as a file name on every system, and reversible: first `%` becomes `%25` and `~` becomes `%7E`; then `/` becomes `~`; then `< > : " \ | ? * #`, control characters, a trailing dot or space, and the first letter of a Windows reserved name (`CON`, `NUL`, `COM1`, ...) become `%XX` (`berlogabob~TypstSeq%3Alib~graph.dart`, or a note id, which is usually unchanged). Ids that differ only by case and names over 255 bytes are not handled yet.
 
@@ -61,8 +81,19 @@ Written by `writeRepoMapClaims` whenever a map is saved into a vault (the app's 
 | `imports` | file, imported file | resolved imports; Go folder imports are skipped until GF.2b | none | `extracted` |
 | `imports` | file, `?<package>` | imports from outside the repository, `why: outside the repository` | none | `inferred` |
 | `part_of` | file, `owner/name` | every file | none | `extracted` |
+| `calls` | `owner/name:path#from`, `owner/name:path2#name` | Dart only (GF.2b, rules 4): `name(`, `name<T>(`, `Type(`, `Type.named(` and `Type.static(` inside the top-level declaration `from` (a method's call counts for its class) | first line of that call in `from` | see below |
 
-Area files of the repository that no longer have claims are deleted. Call edges are GF.2b.
+Area files of the repository that no longer have claims are deleted.
+
+**Calls (GF.2b).** The map keeps, per Dart file, each top-level declaration's calls to names that some Dart file of the repository declares at top level, once per (caller, name) at its first line, plus the file's `export` and `part` targets. Text-based: comments and string contents are skipped (code inside `${...}` is read), keywords, declarations (`void f(`, `String? f(`), constructor declarations, switch-arm patterns (`Foo() =>`), annotations and member calls on an object (`x.f(`, `x..f(`) are not calls; `Type.member(` counts only when `Type` is a top-level type of the repository. The call is resolved to a declaration:
+
+| Where the name is declared | `sure` | `why` |
+|---|---|---|
+| the calling file, or another file of its library (`part` / `part of`) | `extracted` | |
+| exactly one file the library imports or exports (or a file that one of those exports, one level only; `show`/`hide` are not read); a `_name` never through an import | `inferred` | `by name through an import` |
+| several such files | `ambiguous`, `maybe` lists them all, `o` is the first in path order | `several imported files declare this name` |
+
+Not recorded: calls to names outside the repository's top-level declarations (SDK and package functions, instance, extension and local methods), calls through an import prefix (`p.f()`), calls in a top-level variable's initializer, and names reached only through a second re-export. Self-calls (recursion) are kept. Measured against the Dart analyzer on TypstSeq: `extracted` precision 100%, `extracted`+`inferred` precision 99.9% and recall 96.0% ([research/2026-12-21-call-edges-parity.md](research/2026-12-21-call-edges-parity.md)). Other languages come later.
 
 ## 4. Ids
 
@@ -73,6 +104,7 @@ Area files of the repository that no longer have claims are deleted. Call edges 
 | File | `owner/name:path` | `berlogabob/TypstSeq:lib/graph.dart` |
 | Declaration | `owner/name:path#name` | `berlogabob/TypstSeq:lib/graph.dart#layoutLayers` |
 | Scan page, PDF page | `<note id>#p<page>` | `20261217-ps4-loan-07#p1` |
+| Cited work (no note) | `cite:<key>` | `cite:smith2020` |
 
 These follow the citation forms of ADR 0009 with two differences: a note is cited there as `note:<id>` and here as the bare id, and a code citation there may carry `@<commit>` after the repository while a graph id never does (the version is in `src.sha`). So `note:X` is `X`, and `owner/name@abc1234:path#decl` is `owner/name:path#decl`.
 
@@ -101,6 +133,7 @@ Every graph feature is one function in `anthorum_core` with three doors, added i
 | Function | App | CLI | MCP |
 |---|---|---|---|
 | Check the claim files | Problems list | `anthorum graph check <vault>` | none |
+| Read all claims (note claims + claim files) | Graph screen (GF.3b) | `anthorum graph claims <vault>` | none until `explore` (GF.4) |
 | Map of a repository | Repo map page | `anthorum repo-map` | `repo_map` |
 | Explore around a node, with proof, in a token budget | Graph screen, neighbourhood | `anthorum explore <vault> <what>` | `explore` |
 | Memory, also "as of a date" | Review list | `anthorum recall --as-of` | `recall` |

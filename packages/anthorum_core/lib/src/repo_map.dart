@@ -19,8 +19,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// (Rust `use` groups and crate names, TS path aliases, multi-line C/C++
 /// signatures, header prototypes, constants and macros). 3: a content hash
 /// per file, so "unchanged" means byte-identical (agent memory citations,
-/// ADR 0009).
-const repoMapRules = 3;
+/// ADR 0009). 4: Dart call sites per top-level declaration (calls), exports and parts per Dart file.
+const repoMapRules = 4;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -131,6 +131,16 @@ class RepoDef {
       RepoDef(json[0] as String, json[1] as String, json[2] as int);
 }
 
+/// A call from top-level declaration [from] to the name [name], first seen at [line].
+class RepoCall {
+  const RepoCall(this.from, this.name, this.line);
+  final String from, name;
+  final int line;
+  List<Object> toJson() => [from, name, line];
+  factory RepoCall.fromJson(List<dynamic> json) =>
+      RepoCall(json[0] as String, json[1] as String, json[2] as int);
+}
+
 class RepoFile {
   RepoFile({
     required this.path,
@@ -140,6 +150,9 @@ class RepoFile {
     this.defs = const [],
     this.imports = const [],
     this.external = const [],
+    this.calls = const [],
+    this.exports = const [],
+    this.parts = const [],
     this.importedBy = 0,
     this.sha,
   });
@@ -157,6 +170,8 @@ class RepoFile {
 
   /// Packages from outside the repository.
   final List<String> external;
+  List<RepoCall> calls;
+  final List<String> exports, parts;
   int importedBy;
 
   /// Declarations worth naming first: public names (no leading `_`) before
@@ -177,6 +192,9 @@ class RepoFile {
     if (defs.isNotEmpty) 'defs': [for (final d in defs) d.toJson()],
     if (imports.isNotEmpty) 'imports': imports,
     if (external.isNotEmpty) 'external': external,
+    if (calls.isNotEmpty) 'calls': [for (final c in calls) c.toJson()],
+    if (exports.isNotEmpty) 'exports': exports,
+    if (parts.isNotEmpty) 'parts': parts,
     if (importedBy > 0) 'importedBy': importedBy,
     'sha': ?sha,
   };
@@ -192,6 +210,12 @@ class RepoFile {
     ],
     imports: [...(json['imports'] as List? ?? const []).cast<String>()],
     external: [...(json['external'] as List? ?? const []).cast<String>()],
+    calls: [
+      for (final c in (json['calls'] as List? ?? const []))
+        RepoCall.fromJson(c as List),
+    ],
+    exports: [...(json['exports'] as List? ?? const []).cast<String>()],
+    parts: [...(json['parts'] as List? ?? const []).cast<String>()],
     importedBy: json['importedBy'] as int? ?? 0,
     sha: json['sha'] as String?,
   );
@@ -777,6 +801,7 @@ RepoMap buildRepoMap(
     var defs = const <RepoDef>[];
     var imports = const <String>[];
     var external = const <String>[];
+    var exports = const <String>[], parts = const <String>[];
     if (text != null && text.length <= _maxParseBytes) {
       defs = _defs(
         lang,
@@ -786,6 +811,8 @@ RepoMap buildRepoMap(
       final found = _imports(lang, path, text, ctx);
       imports = (found.internal.toSet()..remove(path)).toList()..sort();
       external = found.external.toSet().toList()..sort();
+      exports = (found.exports.toSet()..remove(path)).toList()..sort();
+      parts = (found.parts.toSet()..remove(path)).toList()..sort();
     }
     for (final name in external) {
       // Standard libraries say little about what a repository depends on.
@@ -803,9 +830,28 @@ RepoMap buildRepoMap(
             : defs,
         imports: imports,
         external: external,
+        exports: exports,
+        parts: parts,
         sha: shas[path],
       ),
     );
+  }
+  final dartFiles = files.where((f) => f.lang == 'dart');
+  final names = {
+    for (final f in dartFiles)
+      for (final d in f.defs)
+        if (d.kind != 'heading') d.name,
+  };
+  final types = {
+    for (final f in dartFiles)
+      for (final d in f.defs)
+        if ({'class', 'enum', 'extension', 'type'}.contains(d.kind)) d.name,
+  };
+  for (final f in dartFiles) {
+    final text = texts[f.path];
+    if (text != null && text.length <= _maxParseBytes) {
+      f.calls = dartCallSites(text, f.defs, names: names, types: types);
+    }
   }
   final byPath = {for (final f in files) f.path: f};
   final edgeCounts = <String, int>{};
@@ -981,6 +1027,18 @@ final _defRules = <String, List<(RegExp, String)>>{
       RegExp(
         r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,\[\] ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
       ),
+      'function',
+    ),
+    // A long return type on the line before (`Future<({...})>`), or a
+    // record return type: `(int, int)? f(`.
+    (
+      RegExp(
+        r'^(?!(?:if|for|while|switch|return|assert)\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\(',
+      ),
+      'function',
+    ),
+    (
+      RegExp(r'^\([^;=]*\)\??\s+([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\('),
       'function',
     ),
     // One-line arrow functions: `int f(int x) => x;`.
@@ -1264,6 +1322,7 @@ void _addDef(
 
 class _Found {
   final internal = <String>[];
+  final exports = <String>[], parts = <String>[];
   final external = <String>[];
 }
 
@@ -1456,7 +1515,7 @@ String? _normalize(String path) {
 }
 
 final _dartImport = RegExp(
-  r'''^\s*(?:import|export|part)\s+['"]([^'"]+)['"]''',
+  r'''^\s*(import|export|part)\s+['"]([^'"]+)['"]''',
   multiLine: true,
 );
 final _pyImport = RegExp(r'^\s*import\s+([\w., ]+)', multiLine: true);
@@ -1551,7 +1610,14 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
   switch (lang) {
     case 'dart':
       for (final m in _dartImport.allMatches(text)) {
-        final uri = m.group(1)!;
+        final uri = m.group(2)!;
+        void dartInternal(String? target) {
+          internal(target);
+          if (target == null) return;
+          if (m.group(1) == 'export') found.exports.add(target);
+          if (m.group(1) == 'part') found.parts.add(target);
+        }
+
         if (uri.startsWith('dart:')) {
           found.external.add('dart:${uri.substring(5).split('/').first}');
         } else if (uri.startsWith('package:')) {
@@ -1563,14 +1629,14 @@ _Found _imports(String lang, String path, String text, _Resolver r) {
           if (root == null) {
             found.external.add(pkg);
           } else {
-            internal(
+            dartInternal(
               r.firstExisting([
                 _join(root, 'lib/${rest.substring(slash + 1)}'),
               ]),
             );
           }
         } else if (!uri.contains(':')) {
-          internal(r.firstExisting([_join(dir, uri)]));
+          dartInternal(r.firstExisting([_join(dir, uri)]));
         }
       }
     case 'python':
@@ -2058,4 +2124,300 @@ class RepoPathIndex {
     }
     return out;
   }
+}
+
+/// Calls from each top-level declaration of the Dart source [text] to names
+/// in [names], one per (from, name) at its first line. `X.y(` counts as a
+/// call to X only when X is in [types] (a constructor or static member).
+List<RepoCall> dartCallSites(
+  String text,
+  List<RepoDef> defs, {
+  required Set<String> names,
+  required Set<String> types,
+}) {
+  final lines = _dartCode(text).split('\n');
+  final starts = {
+    for (final d in defs.reversed)
+      if (d.kind != 'heading') d.line: d,
+  };
+  const skip = {
+    'if',
+    'for',
+    'while',
+    'switch',
+    'catch',
+    'assert',
+    'super',
+    'this',
+    'return',
+    'await',
+    'new',
+    'const',
+    'throw',
+    'yield',
+    'else',
+    'case',
+    'in',
+    'do',
+    'when',
+    'is',
+    'as',
+    'on',
+    'try',
+    'sync',
+    'async',
+    'final',
+    'var',
+    'late',
+    'void',
+    'factory',
+    'get',
+    'set',
+    'operator',
+    'typedef',
+    'required',
+    'covariant',
+    'external',
+    'static',
+    'abstract',
+    'extends',
+    'with',
+    'implements',
+    'Function',
+  };
+  const allowed = {
+    'return',
+    'await',
+    'new',
+    'const',
+    'throw',
+    'yield',
+    'else',
+    'in',
+    'do',
+    'when',
+  };
+  final out = <RepoCall>[], seen = <String>{};
+  RepoDef? from;
+  var declSeen = false;
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    if (_dartItemStart.hasMatch(line)) {
+      from = starts[i + 1];
+      declSeen = false;
+    }
+    if (from == null || !line.contains('(')) continue;
+    for (final m in _dartCallsIn(line)) {
+      final (:name, :member, :start, :end) = m;
+      if (skip.contains(name)) continue;
+      if (member != null ? !types.contains(name) : !names.contains(name)) {
+        continue;
+      }
+      final before = line.substring(0, start).trimRight();
+      final word = _dartLastWord.firstMatch(before);
+      if (word != null && !allowed.contains(word.group(1))) continue;
+      // `String? f(` and `List<int> f(` declare; `c ? f(` and `a > f(` call.
+      if (_dartTypeEnd.hasMatch(before)) continue;
+      // The declaration itself (first on its own line; a recursive call
+      // later on that line counts), or a constructor declaration.
+      if (name == from.name &&
+          ((i + 1 == from.line && !declSeen) ||
+              (from.kind != 'function' &&
+                  _dartCtorStart.hasMatch(line.substring(0, start))))) {
+        declSeen = true;
+        continue;
+      }
+      // `Foo() => ...` in a switch arm, or a local `helper() {`: not a call.
+      if (_dartDeclAfter.hasMatch(_afterParens(line, end))) continue;
+      if (seen.add('${from.name}\u0000$name')) {
+        out.add(RepoCall(from.name, name, i + 1));
+      }
+    }
+  }
+  return out;
+}
+
+bool _identUnit(int c) =>
+    (c >= 0x30 && c <= 0x39) ||
+    (c >= 0x41 && c <= 0x5A) ||
+    (c >= 0x61 && c <= 0x7A) ||
+    c == 0x5F ||
+    c == 0x24;
+
+/// `name(`, `name<T>(` and `Type.member(` on one line of masked Dart code,
+/// read backwards from each `(`: [start] is where the name begins, [end] just
+/// after the `(`. A name after a single `.` or a `..` cascade (a member of an
+/// object) or after `@` (an annotation) is left out; a `...` spread is kept.
+Iterable<({String name, String? member, int start, int end})> _dartCallsIn(
+  String line,
+) sync* {
+  var p = line.indexOf('(');
+  while (p >= 0) {
+    var j = p - 1;
+    while (j >= 0 && line.codeUnitAt(j) == 0x20) {
+      j--;
+    }
+    if (j >= 0 && line.codeUnitAt(j) == 0x3E) {
+      // Type arguments: `<...>`, nested.
+      var depth = 0;
+      for (; j >= 0; j--) {
+        final c = line.codeUnitAt(j);
+        if (c == 0x3E) depth++;
+        if (c == 0x3C && --depth == 0) break;
+        if (c == 0x28 || c == 0x29 || c == 0x3B || c == 0x3D) j = 0;
+      }
+      j--;
+      while (j >= 0 && line.codeUnitAt(j) == 0x20) {
+        j--;
+      }
+    }
+    String? word() {
+      final end = j + 1;
+      while (j >= 0 && _identUnit(line.codeUnitAt(j))) {
+        j--;
+      }
+      if (j + 1 == end) return null;
+      final c = line.codeUnitAt(j + 1);
+      if (c >= 0x30 && c <= 0x39) return null;
+      return line.substring(j + 1, end);
+    }
+
+    final next = p + 1;
+    var name = word();
+    String? member;
+    if (name != null &&
+        j > 0 &&
+        line.codeUnitAt(j) == 0x2E &&
+        _identUnit(line.codeUnitAt(j - 1))) {
+      member = name;
+      j--;
+      name = word();
+    }
+    final dots = j >= 2 && line.startsWith('...', j - 2) ? 3 : 0;
+    final c = j >= 0 ? line.codeUnitAt(j) : 0x20;
+    if (name != null && (c != 0x2E || dots == 3) && c != 0x40) {
+      yield (name: name, member: member, start: j + 1, end: next);
+    }
+    p = line.indexOf('(', next);
+  }
+}
+
+final _dartItemStart = RegExp(r'^[A-Za-z_$(]');
+final _dartLastWord = RegExp(r'(?<![\w$])([\w$]+)$');
+final _dartTypeEnd = RegExp(r'(?:[\w$>]\?|[^=\- ]>)$');
+final _dartCtorStart = RegExp(r'^\s*(?:const\s+)?$');
+final _dartDeclAfter = RegExp(r'^\s*(?:=>|(?:async\*?|sync\*)?\s*\{)');
+
+/// The rest of [line] after the parenthesis opened just before [start] closes;
+/// empty when it does not close on this line.
+String _afterParens(String line, int start) {
+  var depth = 1;
+  for (var i = start; i < line.length; i++) {
+    final c = line.codeUnitAt(i);
+    if (c == 0x28) depth++;
+    if (c == 0x29 && --depth == 0) return line.substring(i + 1);
+  }
+  return '';
+}
+
+/// [text] with comments and string contents blanked to spaces (line breaks
+/// kept); code inside `${...}` stays, since it can hold calls.
+String _dartCode(String text) {
+  final s = text.codeUnits;
+  final out = List<int>.of(s);
+  final n = s.length;
+  const slash = 0x2F, star = 0x2A, quote1 = 0x27, quote2 = 0x22;
+  const backslash = 0x5C, dollar = 0x24, open = 0x7B, close = 0x7D;
+  const newline = 0x0A, cr = 0x0D, space = 0x20;
+  bool ident(int c) =>
+      (c >= 0x30 && c <= 0x39) ||
+      (c >= 0x41 && c <= 0x5A) ||
+      (c >= 0x61 && c <= 0x7A) ||
+      c == 0x5F ||
+      c == dollar;
+  void blank(int from, int to) {
+    for (var k = from; k < to && k < n; k++) {
+      if (s[k] != newline && s[k] != cr) out[k] = space;
+    }
+  }
+
+  var i = 0;
+  bool at(int k, int c) => k < n && s[k] == c;
+  late void Function(bool interpolation) code;
+  void string(bool raw) {
+    if (raw) blank(i, ++i);
+    final q = s[i];
+    final triple = at(i + 1, q) && at(i + 2, q);
+    final width = triple ? 3 : 1;
+    blank(i, i += width);
+    while (i < n) {
+      final c = s[i];
+      if (c == q && (!triple || (at(i + 1, q) && at(i + 2, q)))) {
+        blank(i, i += width);
+        return;
+      }
+      if (!triple && c == newline) return;
+      if (!raw && c == backslash) {
+        blank(i, i += 2);
+        continue;
+      }
+      if (!raw && c == dollar && at(i + 1, open)) {
+        blank(i, i += 2);
+        code(true);
+        continue;
+      }
+      blank(i, ++i);
+    }
+  }
+
+  code = (bool interpolation) {
+    var depth = 0;
+    while (i < n) {
+      final c = s[i];
+      if (c == slash && at(i + 1, slash)) {
+        final from = i;
+        while (i < n && s[i] != newline) {
+          i++;
+        }
+        blank(from, i);
+        continue;
+      }
+      if (c == slash && at(i + 1, star)) {
+        final from = i;
+        var nested = 0;
+        while (i < n) {
+          if (s[i] == slash && at(i + 1, star)) {
+            nested++;
+            i += 2;
+          } else if (s[i] == star && at(i + 1, slash)) {
+            i += 2;
+            if (--nested == 0) break;
+          } else {
+            i++;
+          }
+        }
+        blank(from, i);
+        continue;
+      }
+      final raw =
+          (c == 0x72 || c == 0x52) &&
+          (at(i + 1, quote1) || at(i + 1, quote2)) &&
+          (i == 0 || !ident(s[i - 1]));
+      if (raw || c == quote1 || c == quote2) {
+        string(raw);
+        continue;
+      }
+      if (interpolation && c == open) depth++;
+      if (interpolation && c == close) {
+        if (depth == 0) {
+          blank(i, ++i);
+          return;
+        }
+        depth--;
+      }
+      i++;
+    }
+  };
+  code(false);
+  return String.fromCharCodes(out);
 }
