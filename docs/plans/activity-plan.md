@@ -3974,3 +3974,4 @@ Comparison: `docs/research/2026-12-21-ontology-anything-comparison.md`. Owner 20
 - [ ] `later` RM-OA.2 quote check for every LLM extraction (digitiser fields, journal mentions): keep a fact only if its quote is found in the source, else hold it with a reason; record file/page/line
 - [ ] `later` RM-OA.3 export the repo map (and the entity graph) as Mermaid and GraphML
 - [ ] `later` RM-OA.4 test run on the colleague's thesis project data (her documents, private, never in the repo)
+- [ ] `later` RM-OA.5 graph view like Obsidian's (owner 2026-12-21, screenshot of a large Obsidian vault graph): force-directed layout that settles into clusters, hub nodes sized by link count, colour groups (by tag, kind or folder), orphans and small islands kept at the edge, dark background with thin edges, smooth pan/zoom and drag on thousands of nodes; same look for the vault graph and the repo map graph. Plan only

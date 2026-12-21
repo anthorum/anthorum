@@ -45,7 +45,7 @@ Order of the next two weeks (campus closed, remote only): G1 first, G2 and G3 in
 
 ## Later (parked, not in any goal)
 
-IoT sensors and hubs, Syncthing-style introducer, ontology-anything ideas (RM-OA: call edges, quote check, Mermaid/GraphML export, colleague data test), vault merge, own small model (distilled Gemma), memory pilot stage 3, LSP P3 items, iroh-docs tickets, Play Store build, teaching course space.
+IoT sensors and hubs, Syncthing-style introducer, ontology-anything ideas (RM-OA: call edges, quote check, Mermaid/GraphML export, colleague data test, Obsidian-like graph view), vault merge, own small model (distilled Gemma), memory pilot stage 3, LSP P3 items, iroh-docs tickets, Play Store build, teaching course space.
 
 ## Activity plan triage
 
