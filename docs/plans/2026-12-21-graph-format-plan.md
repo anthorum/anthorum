@@ -71,7 +71,8 @@ Order: GF.0 can be written any time (text only). GF.1 to GF.7 wait for sync (G1)
 
 ## Risks
 
-- The Codex reports had a 26% correction rate where checked; 15 of 20 were not checked. Before copying a mechanism in GF.2 to GF.5, read that tool's code for that mechanism.
+- All 20 Codex reports were re-checked against the code (31% of claims corrected) and the mechanisms we copy were confirmed with file and line. Two were only partly true and the spec is stricter than the original: ontology-anything lets an empty quote through, and git-based freshness in GitNexus and code-review-graph misses uncommitted edits.
+- Users of these tools ask for working setup, a correct index and speed far more than for proof (4 of 104 top issues). Proof is our own requirement; it must not make the graph slow or hard to set up.
 - JSON lines are readable but not pretty. People read the views (pages, review list); the lines are for agents, grep and sync.
 - Per-source files can become many small files; sync cost must be measured in GF.1 on the real vault.
 - Our pilot showed no gain from memory yet. GF.7 decides how much of GF.4 is worth keeping.

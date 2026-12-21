@@ -38,10 +38,12 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 | `src.quote` | for model claims | The exact words in the source that support the claim |
 | `src.sha` | yes for files | First 16 hex of the content hash of the source when the claim was made (same hash as repo map rules 3) |
 | `by` | yes | `human`, `parser:<name>@<rules>`, `model:<name>`, `agent:<name>` |
-| `sure` | yes | `extracted`: read directly. `inferred`: a guess, with `why`. `held`: a model's claim whose quote was not found in the source, with `why` |
-| `why` | for inferred, held | One short reason |
+| `sure` | yes | `extracted`: read directly. `inferred`: a guess, with `why`. `ambiguous`: several targets fit, listed in `maybe`. `held`: a model's claim whose quote was not found in the source, with `why` |
+| `maybe` | for ambiguous | The candidate object ids |
+| `why` | for inferred, ambiguous, held | One short reason |
 | `at` | yes | Date recorded |
 | `from`, `until` | optional | When the statement starts and stops being true in the world |
+| `closed` | optional | Date the claim was marked ended or replaced (the record's time, separate from `until`, as in Graphiti) |
 | `replaces` | optional | The claim (by its key) this one supersedes. The old line stays and gets `until` |
 | `text` | optional | A sentence, for claims that are a decision or a fact in words (`r: "states"`) |
 
@@ -70,16 +72,16 @@ The schema is the ontology that already exists (`docs/ontology/README.md`, `anth
 ## 6. Rules
 
 1. **Sources are never changed by the graph.**
-2. **Fresh or labelled.** Every answer to an agent starts with one line: what was read, at which commit or date, and how many sources changed since. A claim whose `src.sha` no longer matches is labelled `changed`, as `recall` does today.
+2. **Fresh or labelled.** Every answer to an agent starts with one line: what was read, at which commit or date, and how many sources changed since. The state is one of `current`, `behind` (commits since the map), `edited` (local files changed since the last read, named in the answer) or `unknown`. Comparing commits is not enough: uncommitted edits count. A claim whose `src.sha` no longer matches is labelled `changed`, as `recall` does today.
 3. **Only changed sources are re-read**, found by content hash. Local folders can be watched.
 4. **No merging by name.** Two ids become one thing only through an alias a person wrote on the entity page or a merge a person accepted in Incoming.
-5. **Unresolved is kept** as `o: "?name"` with `sure: inferred`.
-6. **A model never writes truth.** A model's claim without its quote in the source is `held`. A memory needs a decision row.
+5. **Unresolved is kept** as `o: "?name"` with `sure: inferred`, or `ambiguous` with the candidates.
+6. **A model never writes truth.** A model's claim is kept only when its quote is found word for word in the cited source; a missing or empty quote means `held`. No fuzzy acceptance. A memory needs a decision row.
 7. **Nothing is deleted.** A claim that stops being true gets `until`; a replaced one is pointed to by `replaces`.
 
 ## 7. Doors: app, CLI, MCP
 
-Every graph feature is one function in `anthorum_core` with three doors, added in the same change. A test lists the core graph functions and fails when one has no CLI command or, where agents need it, no MCP tool.
+Every graph feature is one function in `anthorum_core` with three doors, added in the same change. `anthorum call <vault> <tool>` and the agent skill already run the MCP server's own tool code, so a new MCP tool reaches the shell at once; what must move in the same change is the named CLI command, `skills/anthorum/SKILL.md` and `docs/mcp.md`. A test lists the core graph functions and fails when one has no CLI command or, where agents need it, no MCP tool.
 
 | Function | App | CLI | MCP |
 |---|---|---|---|
@@ -102,3 +104,4 @@ People do not read claim lines. They read: the entity page (links grouped by rel
 - File count: one claim file per source can mean thousands of small files; measure sync cost in GF.1 on a real vault and group by folder if needed.
 - `from` / `until` on code claims are not used (the commit is the time).
 - Where model claims are kept (section 2) trades a clean "delete and rebuild" for cost; revisit after GF.5.
+- Users of the compared tools complain most about setup, wrong indexes and speed, not about missing proof. The check command and the freshness line must stay fast on a large vault; measure in GF.1.
