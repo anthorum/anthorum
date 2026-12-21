@@ -19,20 +19,32 @@ Map<String, Object?> _spec(Brightness brightness) =>
             as Map)
         .cast<String, Object?>();
 
-AgentFact _fact(String id, String statement, List<String> cites) =>
-    AgentFact.fromRecord(
-      id: id,
-      path: 'notes/records/fact/$id.typ',
-      title: statement,
-      properties: {'statement': statement, 'agent': 'user', 'cites': cites},
-    );
+AgentFact _fact(
+  String id,
+  String statement,
+  List<String> cites, {
+  Map<String, Object?> more = const {},
+}) => AgentFact.fromRecord(
+  id: id,
+  path: 'notes/records/fact/$id.typ',
+  title: statement,
+  properties: {
+    'statement': statement,
+    'agent': 'user',
+    'cites': cites,
+    ...more,
+  },
+);
 
 void main() {
   final facts = [
     (
-      _fact('fact-a', 'Search lives inside Library, not as its own tab', [
-        'berlogabob/TypstSeq@61e0556:docs/adr/0007-search-in-library.md',
-      ]),
+      _fact(
+        'fact-a',
+        'Search lives inside Library, not as its own tab',
+        ['berlogabob/TypstSeq@61e0556:docs/adr/0007-search-in-library.md'],
+        more: {'source': 'session', 'valid_from': '2026-12-01'},
+      ),
       'proposed',
     ),
     (
@@ -47,7 +59,7 @@ void main() {
   test('the second line says why the decision waits and what it cites', () {
     expect(
       factDecisionSubtitle(facts.first.$1, 'proposed'),
-      'New decision · user · berlogabob/TypstSeq:docs/adr/0007-search-in-library.md',
+      'New decision · user · session · from 2026-12-01 · berlogabob/TypstSeq:docs/adr/0007-search-in-library.md',
     );
     expect(
       factDecisionSubtitle(facts.last.$1, 'edited'),

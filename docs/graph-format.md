@@ -157,7 +157,7 @@ Every graph feature is one function in `anthorum_core` with three doors, added i
 | Memory, also "as of a date" | Review list | `anthorum recall --as-of` | `recall` |
 | Propose a memory (waits for the owner) | Incoming | `anthorum facts propose` | `remember` (proposal only) |
 | Accept, retract, replace a memory | Review list | `anthorum facts accept|retract|supersede` | none, by design |
-| Export Mermaid, GraphML | Share menu | `anthorum graph export` | none |
+| Export Mermaid, GraphML (GF.6) | Graph screen, Views menu: Export as Mermaid / GraphML | `anthorum graph export` | `explore` with `format` (no new tool) |
 
 MCP stays on the 2026-07-28 spec (decision of 15 Dec 2026); agents that prefer a shell use `anthorum call` and the skill. Agents get two graph tools (`explore`, `recall`) plus `repo_map`; no tool per query type. Budgets count tokens. The server keeps the index, claims, maps and decisions between calls (MCP.7, built with `explore`).
 
@@ -181,6 +181,25 @@ The MCP server (MCP.7) keeps what explore reads (index, claims, maps, decisions)
 Shorter ids and the `outside:` line cut `explore checkClaims` on the TypstSeq map from 1 801 to 1 543 characters and `explore packages/anthorum_core/lib/src/graph_claims.dart` from 2 180 to 1 714.
 
 Cost on a temp vault holding the TypstSeq repo map claims (33 139 claims, no notes): an `explore` call that loads everything takes 95-150 ms in process; with the cache a second call takes 1-2 ms in process and 2-3 ms as an MCP round trip (the first round trip, 1.9 s, includes starting `dart run`).
+
+### Exports (GF.6)
+
+`exportClaims(claims, format:, unsure:)` (`graph_export.dart`) writes claims as `mermaid` (a `graph LR` flowchart) or `graphml`. One edge per claim, sorted, so the same claims give the same text. `extracted` claims are solid (`-->`, GraphML `style` `solid`), `inferred` dashed (`-.->`, `dashed`); `ambiguous` and `held` are left out unless `unsure` is set, and then an ambiguous claim also draws a dashed edge to each `maybe` id. Labels are the ids; GraphML edges keep `relation`, `sure` and `by`. `claimsAround(claims, id, depth:)` keeps the claims within 1-2 steps of a node.
+
+Doors: `anthorum graph export <vault> [--format mermaid|graphml] [--about <id>] [--depth 1|2] [--unsure] [--out <file>]` (`--about` resolves like `explore`; several or no matches print explore's list and exit 1); MCP `explore` with `format: mermaid|graphml` (and `unsure`) returns the export around the one matching node instead of the text answer, so agents get no extra tool; the graph screen's Views menu has Export as Mermaid and Export as GraphML for the claims touching the notes on screen (save dialog on desktop, share sheet on phones).
+
+### Review of unsure claims (GF.6)
+
+No new screen: each kind waits where its kind already lives.
+
+| Kind | Where | Row | Action |
+|---|---|---|---|
+| A note's link that fits several notes (`ambiguous`) | Problems, `ambiguous-link` | note, `ambiguous link: <target>` | Pick: a sheet lists the notes it may mean; the pick rewrites that note's `#tylog.ref-note("<target>")` calls and `[[<target>]]` links to the id (label kept, `[[id|target]]`) as a heal record (`pickTargetRecords`, detector `pick-target`, tier 2) through the heal ledger, with Undo on the snack bar |
+| A link to no note (`?name`) | Problems, `broken-link` | note, `unresolved link: <target>` | tap opens the note; Triage creates pages |
+| A model or agent claim `held`, or `ambiguous` with `maybe` | Problems, `unsure-claim` (info) | the note it comes from, `s r o`, then `Held` or `Could be a, b`, who made it, why, the quote, the line | tap opens the note; deciding waits for GF.5 (none exist yet) |
+| A proposed memory | Incoming, decision tiles | statement; `New decision · agent · source · from/until · cites` | Accept, Retract (existing) |
+
+The parser's own ambiguous code calls (repo map) are not listed: nothing in the app can settle them. With no claim files the `unsure-claim` group is simply absent.
 
 ## 8. What a person sees
 

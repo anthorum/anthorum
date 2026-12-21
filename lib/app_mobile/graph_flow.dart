@@ -186,6 +186,59 @@ extension _GraphFlow on _HomeScreenState {
     ),
   );
 
+  /// The claims of the notes on screen as Mermaid or GraphML (GF.6): a save
+  /// dialog on desktop, the share sheet on phones.
+  Future<void> _exportGraph(
+    Vault v,
+    VaultIndex index,
+    NoteGraph shown,
+    String format,
+  ) async {
+    try {
+      final ids = {
+        for (final node in shown.nodes)
+          if (index.notesByPath[node.path] case final note?)
+            note.id.isEmpty ? note.path : note.id,
+      };
+      final claims = [
+        for (final c in await allClaims(v.storage, index))
+          if (ids.contains(c.s) || ids.contains(c.o)) c,
+      ];
+      final bytes = Uint8List.fromList(
+        utf8.encode(exportClaims(claims, format: format)),
+      );
+      final ext = format == 'mermaid' ? 'mmd' : 'graphml';
+      final filename = 'graph.$ext';
+      if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+        final saved = await FilePicker.saveFile(
+          fileName: filename,
+          bytes: bytes,
+          allowedExtensions: [ext],
+          type: FileType.custom,
+        );
+        if (mounted) {
+          showSnack(context, saved == null ? 'Not saved' : 'Saved $filename');
+        }
+        return;
+      }
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              mimeType: 'text/plain',
+              name: filename,
+              length: bytes.length,
+            ),
+          ],
+          fileNameOverrides: [filename],
+        ),
+      );
+    } catch (error) {
+      if (mounted) showSnack(context, 'Could not export: $error');
+    }
+  }
+
   Widget _graphPane(VaultIndex? index, String? current) {
     final v = vault;
     if (v == null || index == null) {
@@ -234,6 +287,10 @@ extension _GraphFlow on _HomeScreenState {
           onSaveView: _saveAtlasView,
           onApplyView: _applyAtlasView,
           onDeleteView: _deleteAtlasView,
+          onExport: v == null || index == null || graph == null
+              ? null
+              : (format) =>
+                    unawaited(_exportGraph(v, index, graph.graph, format)),
           scopes: index == null
               ? const []
               : atlasScopes(

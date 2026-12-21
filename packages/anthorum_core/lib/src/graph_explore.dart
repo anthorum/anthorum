@@ -571,3 +571,7 @@ int _distance(String a, String b) {
   }
   return previous[b.length];
 }
+
+/// The node ids [what] names, as explore resolves them (GF.6 exports).
+List<String> exploreMatches(ExploreData data, String what) =>
+    _resolve(data, what.trim());

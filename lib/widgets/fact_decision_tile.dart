@@ -4,12 +4,15 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'app_icons.dart';
 import 'constants.dart';
 
-/// The second line of a decision tile: why it waits, who wrote it and what
-/// it cites, as `Edited since accepted · user · owner/name:path +1`.
+/// The second line of a decision tile: why it waits, who wrote it, where it
+/// came from, when it holds and what it cites, as
+/// `New decision · user · session · from 2026-12-01 · owner/name:path +1`.
 String factDecisionSubtitle(AgentFact fact, String status) {
   final parts = <String>[
     status == 'edited' ? 'Edited since accepted' : 'New decision',
     ?fact.agent,
+    ?fact.source,
+    ?factValidity(fact),
     if (fact.citeTexts.isNotEmpty)
       fact.citeTexts.length == 1
           ? _shortCite(fact.citeTexts.first)
@@ -17,6 +20,16 @@ String factDecisionSubtitle(AgentFact fact, String status) {
   ];
   return parts.join(' · ');
 }
+
+/// When [fact] holds (GF.4b): `2026-12-01 – 2026-12-31`, `from 2026-12-01`,
+/// `until 2026-12-31`, or null when it has no dates.
+String? factValidity(AgentFact fact) =>
+    switch ((fact.validFrom, fact.validUntil)) {
+      (final from?, final until?) => '$from – $until',
+      (final from?, null) => 'from $from',
+      (null, final until?) => 'until $until',
+      (null, null) => null,
+    };
 
 // Drops the pinned commit: `o/r@abc1234:lib/a.dart` reads `o/r:lib/a.dart`.
 String _shortCite(String cite) =>

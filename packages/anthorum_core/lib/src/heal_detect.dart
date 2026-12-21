@@ -1108,3 +1108,61 @@ Future<List<HealRecord>> detectDropLink(HealContext context) =>
     _detectDrops(context, 'drop-link');
 Future<List<HealRecord>> detectDeletedTarget(HealContext context) =>
     _detectDrops(context, 'deleted-target');
+
+/// The fixes for a link of note [path] that matches several notes (graph
+/// format GF.6): one record per note it may mean (its id in [ids]), each
+/// rewriting the note's `#tylog.ref-note("<target>")` calls and
+/// `[[<target>]]` / `[[<target>|label]]` links to that id, the label kept.
+/// Applied and undone like any heal record (the person picks one).
+List<HealRecord> pickTargetRecords({
+  required String path,
+  required String source,
+  required String target,
+  required List<String> ids,
+  required String at,
+  required String device,
+}) {
+  final records = <HealRecord>[];
+  for (final id in ids) {
+    final edits = <HealEdit>[
+      for (final call in refNoteCalls(source))
+        if (call.target == target)
+          HealEdit(
+            path: path,
+            start: call.start,
+            before: source.substring(call.start, call.end),
+            after:
+                '#tylog.ref-note(${typstString(id)}${call.args})'
+                '${call.labelStart == null ? '' : '[${source.substring(call.labelStart!, call.labelEnd!)}]'}',
+          ),
+      for (final m in RegExp(
+        '\\[\\[${RegExp.escape(target)}(\\|[^\\]]*)?\\]\\]',
+      ).allMatches(source))
+        HealEdit(
+          path: path,
+          start: m.start,
+          before: m[0]!,
+          after: '[[$id${m[1] ?? '|$target'}]]',
+        ),
+    ]..sort((a, b) => a.start.compareTo(b.start));
+    if (edits.isEmpty) continue;
+    records.add(
+      HealRecord.proposed(
+        detector: 'pick-target',
+        tier: 2, // a person's pick, not a detector
+        at: at,
+        device: device,
+        subject: path,
+        edits: edits,
+        shaBefore: {path: healSha(source)},
+        evidence: {
+          'problem': 'ambiguous-link',
+          'target': target,
+          'candidate': id,
+          'by': 'person',
+        },
+      ),
+    );
+  }
+  return records;
+}

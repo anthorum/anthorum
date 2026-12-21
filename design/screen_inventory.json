@@ -120,6 +120,9 @@
     "PairConfirmSheet": [
       "pair_confirm_sheet"
     ],
+    "PickLinkTargetSheet": [
+      "pick_link_target_sheet"
+    ],
     "ReadingMode": [
       "reading_review"
     ],
