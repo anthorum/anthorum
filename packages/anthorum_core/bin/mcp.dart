@@ -2043,8 +2043,13 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
       for (final f in accepted)
         f.id: verifyFact(f, maps: maps, noteExists: ids.contains),
     };
+    // Best match first (most query words), then the newest decision; with
+    // no query words, sources-checked order as before.
+    final score = {for (final f in accepted) f.id: f.matchScore(text)};
     accepted.sort((a, b) {
-      final r = verdicts[a.id]!.rank.compareTo(verdicts[b.id]!.rank);
+      var r = score[b.id]!.compareTo(score[a.id]!);
+      if (r == 0 && score[a.id]! > 0) r = b.since.compareTo(a.since);
+      if (r == 0) r = verdicts[a.id]!.rank.compareTo(verdicts[b.id]!.rank);
       return r != 0 ? r : a.id.compareTo(b.id);
     });
     final out = StringBuffer();
