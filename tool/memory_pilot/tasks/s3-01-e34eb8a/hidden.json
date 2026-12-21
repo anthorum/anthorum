@@ -1,6 +1,8 @@
 {
-  "text": "Task: Notes that share an id must not break the index.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- Map<String, List<String>> sharedNoteIds(Iterable<NoteRef> notes)\n- Future<List<String>> giveDuplicateIdsNewIds( VaultStorage storage, VaultIndex index, ) async\n\nTests will check the result after you stop; they are not in the working tree. Make the change without breaking the existing tests. You may add your own tests.",
-  "api": [
+  "text": "Task: Notes that share an id must not break the index.\n\nAt the next index build (`VaultMaintenance.buildIndex` in packages/anthorum_core), when notes share an id, the index decides which note keeps it and rewrites the id in the header (`id: \"...\"`) of each other one; nothing else in those notes changes.\n\nTests will check the result after you stop; they are not in the working tree. Make the change without breaking the existing tests. You may add your own tests.",
+  "api": [],
+  "text_round1": "Task: Notes that share an id must not break the index.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- Map<String, List<String>> sharedNoteIds(Iterable<NoteRef> notes)\n- Future<List<String>> giveDuplicateIdsNewIds( VaultStorage storage, VaultIndex index, ) async\n\nTests will check the result after you stop; they are not in the working tree. Make the change without breaking the existing tests. You may add your own tests.",
+  "api_round1": [
     "Map<String, List<String>> sharedNoteIds(Iterable<NoteRef> notes)",
     "Future<List<String>> giveDuplicateIdsNewIds( VaultStorage storage, VaultIndex index, ) async"
   ]
