@@ -198,18 +198,9 @@
      "w": "fill"
     },
     {
-     "t": "segmented",
-     "items": [
-      "List",
-      "Tree"
-     ],
-     "icons": [
-      "view_list",
-      "account_tree_outlined"
-     ],
-     "sel": 0,
-     "labels": false,
-     "w": "hug"
+     "t": "iconbtn",
+     "v": "view_list",
+     "name": "List view, switch to Tree"
     }
    ],
    "cross": "center",

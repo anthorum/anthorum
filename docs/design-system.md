@@ -228,8 +228,10 @@ overflow). The theme gives menus and `MenuAnchor` the extra-small radius (Materi
 Compact layout: show content, not UI. Controls that belong to a list (Save,
 a List/Tree toggle, Open database) go at the end of its chip row
 (`FilterChipRow.trailing`, `LibraryToolbar.chipsTrailing`) or in the app bar,
-never on a row of their own under the field or chips. View toggles are
-icon-only `SegmentedButton`s with tooltips (`EntityTreeToggle`).
+never on a row of their own under the field or chips. The List/Tree toggle is
+one 48 dp `IconButton` (`EntityTreeToggle`): each tap goes to the next view, the
+icon shows the current one, and the tooltip names both. The board and repo map
+switches are icon-only `SegmentedButton`s with tooltips.
 The entity page header is one 48 dp chip row and nothing else (EP, 2026-12-14):
 title and kind sit in the app bar; Details, Part of, Contains, Mentioned and
 the reverse-relation chips scroll sideways on one line; Timeline and the entity

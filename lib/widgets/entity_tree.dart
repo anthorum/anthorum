@@ -135,6 +135,8 @@ class EntityTree extends StatelessWidget {
       Column(children: [for (final node in nodes) _row(context, node)]);
 }
 
+/// One button that steps through the views on each tap. The icon is the view
+/// on screen now; the tooltip says it and the one a tap switches to.
 class EntityTreeToggle extends StatelessWidget {
   const EntityTreeToggle({
     super.key,
@@ -144,19 +146,9 @@ class EntityTreeToggle extends StatelessWidget {
   final bool tree;
   final ValueChanged<bool> onChanged;
   @override
-  // Icon-only so it fits at the end of a chip row instead of taking a row of
-  // its own (compact layout: show content, not controls).
-  Widget build(BuildContext context) => SegmentedButton<bool>(
-    segments: const [
-      ButtonSegment(value: false, icon: Icon(Icons.view_list), tooltip: 'List'),
-      ButtonSegment(
-        value: true,
-        icon: Icon(Icons.account_tree_outlined),
-        tooltip: 'Tree',
-      ),
-    ],
-    showSelectedIcon: false,
-    selected: {tree},
-    onSelectionChanged: (value) => onChanged(value.single),
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tree ? 'Tree view, switch to List' : 'List view, switch to Tree',
+    icon: Icon(tree ? Icons.account_tree_outlined : Icons.view_list),
+    onPressed: () => onChanged(!tree),
   );
 }
