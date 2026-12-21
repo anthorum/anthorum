@@ -3987,11 +3987,11 @@ Comparison: `docs/research/2026-12-21-ontology-anything-comparison.md`. Owner 20
 
 Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. Plan: `docs/plans/2026-12-21-graph-format-plan.md`. Owner 2026-12-21 (card): one readable graph format first, repo map and agent memory then move onto it. Plan only; build after sync (G1). Absorbs RM-OA.1-4.
 
-- [ ] `later` GF.0 spec `docs/graph-format.md`, schema file, ADR 0010 (claim = subject, relation, object + evidence, maker, sureness, time)
-- [ ] `later` GF.1 core reader/writer and `anthorum graph check` (schema, evidence, hash, quote)
+- [x] GF.0 draft spec `docs/graph-format.md` and ADR 0010 (claim = subject, relation, object + proof, maker, sureness, time; schema = the existing ontology; three doors app/CLI/MCP)
+- [ ] `later` GF.1 core reader/writer and `anthorum graph check` (schema, evidence, hash, quote); doors test (every core graph function has its CLI command and, where agents need it, its MCP tool)
 - [ ] `later` GF.2 repo map onto claims: line numbers, call edges (RM-OA.1), unresolved kept, freshness line, changed-files-only update
 - [ ] `later` GF.3 vault graph onto claims, index page per area
-- [ ] `later` GF.4 memory onto claims: valid from/until, replaces, as-of recall, `explore` tool, token budgets, agent proposals in Incoming (owner accepts)
+- [ ] `later` GF.4 memory onto claims: valid from/until, replaces, as-of recall, `explore` tool (CLI and MCP), token budgets, MCP.7 index kept between calls, agent proposals in Incoming (owner accepts)
 - [ ] `later` GF.5 local-model text extraction under the fixed schema with the quote check (RM-OA.2), colleague's thesis data test (RM-OA.4)
 - [ ] `later` GF.6 review screen for waiting claims with evidence, exports (RM-OA.3), FigCraft frames
 - [ ] `later` GF.7 measure: memory pilot stage 3, `explore` vs graphify on the same questions

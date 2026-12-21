@@ -37,7 +37,7 @@ Three layers, so that nothing a person wrote is ever rewritten by a machine:
 2. **Claims**: text files, one claim per line, sorted, one small file per source (`_system/derived/graph@1/<source-id>.jsonl`). Line-per-claim means `grep` works, sync and git merge line by line, and a changed source rewrites only its own file. Links a person writes in a note (`#tylog.ref-note`, properties, mentions) stay in the note and are read as claims with `by: human`; they are not copied.
 3. **Views**: the graph screen, the repo map, an index page per repo and per area (one line per item, read first by agents, like the LLM wiki's `index.md`), exports (Mermaid, GraphML). All can be deleted and rebuilt.
 
-Schema: a short fixed list in one readable file (`_system/graph-schema.json`, documented in `docs/graph-format.md`). Node kinds come from the kind registry plus `file`, `declaration`, `repo`. Relations: `links_to`, `mentions`, `part_of`, `declares`, `imports`, `calls`, `cites`, `about`, `replaces`. Extension packs add their own kinds and relations (the `docs/ontology/*.json` packs already have this shape). A claim with an unknown relation fails the check; no free extraction.
+Schema: the ontology that already exists (`docs/ontology/README.md`): a node's kind is its ontology class, a relation is an entity slot or one of a few core relations (`links_to`, `mentions`, `declares`, `imports`, `calls`, `cites`, `about`, `states`, `replaces`). Packs add classes and slots as they do today. A claim with an unknown relation fails the check; no free extraction. Full spec: [`docs/graph-format.md`](../graph-format.md), decision: ADR 0010.
 
 Rules taken from what users complain about in the other tools:
 
@@ -76,9 +76,13 @@ Order: GF.0 can be written any time (text only). GF.1 to GF.7 wait for sync (G1)
 - Per-source files can become many small files; sync cost must be measured in GF.1 on the real vault.
 - Our pilot showed no gain from memory yet. GF.7 decides how much of GF.4 is worth keeping.
 
-## Open questions for the owner (with a suggested answer)
+## Doors: app, CLI, MCP
 
-1. Derived claims as one-line-per-claim text files, people read the pages built from them? Suggested: yes.
-2. Agents may propose memories again, but only you accept them in Incoming? Suggested: yes.
-3. Start: write the spec (GF.0) now, build after sync? Suggested: yes.
-4. Keep graphify in the repo until our `explore` is measured as equal or better? Suggested: yes.
+Every graph feature is one core function with three doors added in the same change (table in `docs/graph-format.md` section 7), with a test that fails when a door is missing. MCP stays on the 2026-07-28 spec (decision of 15 Dec 2026); no protocol change is needed. MCP.7 (keep the index between calls) moves into GF.4, before `explore`.
+
+## Answered by the owner (2026-12-21, 11:22)
+
+1. Claims as one-line-per-claim text files, people read the pages built from them: yes.
+2. Agents may propose memories again, only the owner accepts them in Incoming: yes.
+3. Write the spec (GF.0) now, build after sync: yes.
+4. Keep graphify until our `explore` is measured as equal or better: yes.
