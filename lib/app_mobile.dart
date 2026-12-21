@@ -95,6 +95,7 @@ import 'package:anthorum_core/values.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         HealOutcome,
+        applyEdits,
         allClaims,
         exportClaims,
         healPreview,

@@ -10,6 +10,11 @@ class RefNoteCall {
   final int? labelStart, labelEnd; // inside the brackets; null when the call has no `[..]`
 }
 
+/// [source] with raw spans, comments and header bookkeeping strings blanked
+/// to spaces (same length), so offsets of `[[..]]` found in it are offsets in
+/// [source] and code samples are not links.
+String linkMarkupText(String source) => _markupText(source);
+
 /// `#tylog.ref-note("...")` calls in markup (not in raw spans or comments), in source order.
 List<RefNoteCall> refNoteCalls(String source) {
   final calls = <RefNoteCall>[];

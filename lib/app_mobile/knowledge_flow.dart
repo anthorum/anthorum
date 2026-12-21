@@ -323,17 +323,23 @@ extension _KnowledgeFlow on _HomeScreenState {
       showSnack(context, 'The link has changed; open the note');
       return _knowledgeProblems();
     }
-    final applied = record.copyWith(
-      shaAfter: {problem.subject: healSha(await v.readText(problem.subject))},
-    );
+    // Undo only while the note holds exactly what the pick wrote.
+    final written = applyEdits(source, record);
+    final now = await v.readText(problem.subject);
     if (!mounted) return null;
     showSnack(
       context,
       'Linked to ${candidates.firstWhere((c) => c.id == id).title}',
-      action: SnackBarAction(
-        label: 'Undo',
-        onPressed: () => unawaited(workspace.undoHealFix(applied)),
-      ),
+      action: written == null || now != written
+          ? null
+          : SnackBarAction(
+              label: 'Undo',
+              onPressed: () => unawaited(
+                workspace.undoHealFix(
+                  record.copyWith(shaAfter: {problem.subject: healSha(now)}),
+                ),
+              ),
+            ),
     );
     return _knowledgeProblems();
   }
