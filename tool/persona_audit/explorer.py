@@ -575,6 +575,11 @@ def todo(state, phase=None):
             and (phase is None or how_of(k) == phase) and not alike(state, k)]
 
 
+def misses(state, phase):
+    """Visits in a row that got nothing done, per phase: after three the screen is left alone."""
+    return state.get("missed", {}).get(phase, 0)
+
+
 def scroll():
     """One page down in the largest scrolling area; True when the screen changed."""
     area = None
@@ -608,15 +613,15 @@ while time.time() < deadline:
             print(f"explorer: every flow of {', '.join(FEATURES)} seen", flush=True)
             break
         # taps everywhere first, then long presses, then typing; nearest screen first
-        phase = next((p for p in PHASES if any(todo(s, p) and s.get("misses", 0) < 3 for s in cov["states"].values())), None)
-        unscrolled = [k for k, s in cov["states"].items() if not s.get("scrolled") and s.get("misses", 0) < 3]
+        phase = next((p for p in PHASES if any(todo(s, p) and misses(s, p) < 3 for s in cov["states"].values())), None)
+        unscrolled = [k for k, s in cov["states"].items() if not s.get("scrolled") and misses(s, "tap") < 3]
         if phase in (None, "edit") and unscrolled:
             phase = "tap"
         if phase is None:
             break
         best = None
         for k, st in cov["states"].items():
-            if st.get("misses", 0) >= 3 or not (todo(st, phase) or (phase == "tap" and not st.get("scrolled"))):
+            if misses(st, phase) >= 3 or not (todo(st, phase) or (phase == "tap" and not st.get("scrolled"))):
                 continue
             way = route(here, k) if here else None
             rank = (-relevance(st) if keywords else 0, 99 if way is None else len(way))
@@ -626,10 +631,10 @@ while time.time() < deadline:
         state = cov["states"][sig]
         here, els = go(sig, here, els)
         if here != sig:
-            state["misses"] = state.get("misses", 0) + 1
+            state.setdefault("missed", {})[phase] = misses(state, phase) + 1
             save()
             continue
-        state["misses"] = 0
+        done = (len(state["tried"]), state.get("scrolled"))
         pages = 0
         while time.time() < deadline and here == sig:
             on_screen = {x["key"]: x for x in els}
@@ -660,7 +665,8 @@ while time.time() < deadline:
             elif after is None:
                 result = "left app"
                 cov["left_app"].append({"state": state["name"], "element": state["elements"][full], "front": front_pkg})
-                leaves_app(state["elements"][full])
+                if front_pkg != "com.android.systemui" and "launcher" not in front_pkg:  # a person at the phone
+                    leaves_app(state["elements"][full])
             elif after != sig:
                 result = f"-> {cov['states'][after]['name']}"
                 add_edge(sig, base(full), how, after)
@@ -685,6 +691,10 @@ while time.time() < deadline:
                 state.setdefault("absent", {})[k] = state.setdefault("absent", {}).get(k, 0) + 1
                 if state["absent"][k] >= 2:
                     state["tried"][k] = "gone"
+        # Only a visit that got something done counts: a page that turns into another one when it scrolls was
+        # reached and left 600 times in 36 minutes (2026-12-21).
+        moved = (len(state["tried"]), state.get("scrolled")) != done
+        state.setdefault("missed", {})[phase] = 0 if moved else misses(state, phase) + 1
         save()
 
     except (SystemExit, subprocess.TimeoutExpired, *((Exception,) if DESK else ())) as error:
@@ -714,7 +724,7 @@ found = sum(len(s["elements"]) for s in cov["states"].values())
 skipped = sum(1 for s in cov["states"].values() for k, v in s["elements"].items()
               if k not in s["tried"] and (SKIP.search(v) or alike(s, k)))
 tried = sum(len(s["tried"]) for s in cov["states"].values())
-unreached = sum(1 for s in cov["states"].values() if s.get("misses", 0) >= 3)
+unreached = sum(1 for s in cov["states"].values() if any(n >= 3 for n in s.get("missed", {}).values()))
 pct = 100 * tried / max(found - skipped, 1)
 cov["coverage_pct"] = round(pct, 1)
 save()
@@ -722,7 +732,7 @@ dead = [(s["name"], s["elements"][k]) for s in cov["states"].values()
         for k, v in s["tried"].items() if v == "no change"]
 lines = [f"# Explorer: {pct:.0f}% pressed\n",
          f"{len(cov['states'])} screen states, {found} pressable elements, {tried} tried, "
-         f"{skipped} skipped on purpose (risky, or list rows like the first {SAME_KIND}), {unreached} states not reachable again, {cov['runs']} runs.\n",
+         f"{skipped} skipped on purpose (risky, or list rows like the first {SAME_KIND}), {unreached} states given up (not reachable again, or nothing left that could be pressed), {cov['runs']} runs.\n",
          timing_line,
          f"## Crashes ({len(cov['crashes'])})\n", "| State | Element | Log |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['element']} | {c['log'][0][:120]} |" for c in cov["crashes"]]

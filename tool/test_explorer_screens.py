@@ -108,3 +108,74 @@ def test_android_17_front_app_line(explorer, monkeypatch):
     for line in ("    mResumedActivity: ActivityRecord{1 u0 org.x/.Main t1}", "  ResumedActivity: ActivityRecord{1 u0 org.x/.Main t1}"):
         monkeypatch.setattr(crawl, "adb", lambda *a, **k: line)
         assert crawl.front() == "org.x"
+
+
+class FakeApp:
+    """A small app behind crawl.py's functions, with its own clock. Search is the trap of 2026-12-21:
+    its List and Tree buttons leave when the page scrolls, so it then looks like another screen."""
+    PKG, W, H = PKG, 1080, 2340
+
+    def __init__(self):
+        self.now, self.at, self.scrolled, self.presses = 1000.0, "today", False, []
+
+    def page(self):
+        rows = {
+            "today": [*DAY, *tabs("Today")],
+            "journal": [("Pick a date", (100, 100, 400, 200)), *tabs("Journal")],
+            "search": [("Library", (200, 100, 500, 180), "text"), ("Back", (0, 100, 100, 200)),
+                       ("Results, 9 notes", (0, 400, 1080, 2300), "text", "scroll"),
+                       *([] if self.scrolled else [("List", (100, 300, 200, 380), "long"), ("Tree", (250, 300, 350, 380)),
+                                                   ("Clear the search", (600, 300, 900, 380))])],
+        }[self.at]
+        root = screen(*rows)
+        for node, row in zip(root, rows):
+            if "scroll" in row:
+                node.set("scrollable", "true")
+            if "long" in row:
+                node.set("long-clickable", "true")
+        return root
+
+    def dump(self):
+        self.now += 0.05
+        return self.page()
+
+    def adb(self, *args, **kwargs):
+        if args[:2] == ("exec-out", "screencap"):
+            return b"png"
+        if args[:3] == ("shell", "input", "swipe") and args[-1] == "500":
+            self.scrolled = self.at == "search"
+        elif args[:3] == ("shell", "input", "tap"):
+            x, y = int(args[3]), int(args[4])
+            for node in reversed(list(self.page())):
+                x1, y1, x2, y2 = map(int, node.get("bounds")[1:-1].replace("][", ",").split(","))
+                if node.get("clickable") == "true" and x1 <= x < x2 and y1 <= y < y2:
+                    label = node.get("content-desc").split("\n")[0]
+                    self.presses.append(label)
+                    goes = {"Search": "search", "Journal": "journal", "Today": "today", "Back": "today"}
+                    if label in goes:
+                        self.at, self.scrolled = goes[label], False
+                    break
+        elif args[:4] == ("shell", "input", "keyevent", "4") or "force-stop" in args:
+            self.at, self.scrolled = "today", False
+        return ""
+
+
+def test_a_run_on_a_fake_app_ends_and_presses_everything(tmp_path, monkeypatch):
+    import time
+    import types
+    app = FakeApp()
+    fake = types.ModuleType("crawl")
+    for name, value in {"PKG": PKG, "W": app.W, "H": app.H, "dump": app.dump, "adb": app.adb, "fast": lambda: False,
+                        "front": lambda: PKG, "launch": lambda: None, "u2_stop": lambda: None,
+                        "to_json": lambda root: {}}.items():
+        setattr(fake, name, value)
+    monkeypatch.setitem(sys.modules, "crawl", fake)
+    monkeypatch.setattr(sys, "argv", ["explorer.py", "x", str(tmp_path), "--minutes", "45"])
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    for name in ("ANDROID_SERIAL", "RUN_DIR"):
+        monkeypatch.setenv(name, "x")
+    monkeypatch.setattr(time, "time", lambda: app.now)
+    monkeypatch.setattr(time, "sleep", lambda s: setattr(app, "now", app.now + s))
+    exec(compile(SCRIPT.read_text(encoding="utf-8"), str(SCRIPT), "exec"), {"__file__": str(SCRIPT), "__name__": "__main__"})
+    assert app.now < 1000 + 10 * 60, "it went on walking with nothing left to press"
+    assert {"Search", "Journal", "Pick a date", "Read or edit", "List", "Tree", "Clear the search"} <= set(app.presses)
