@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -58,7 +59,9 @@ void main() {
   });
 
   test('flags plaintext credentials without including their text', () async {
-    final vault = await Directory.systemTemp.createTemp('anthorum_health_secret_');
+    final vault = await Directory.systemTemp.createTemp(
+      'anthorum_health_secret_',
+    );
     addTearDown(() => vault.delete(recursive: true));
     File('${vault.path}/.anthorum/settings.json')
       ..parent.createSync(recursive: true)
@@ -102,7 +105,9 @@ void main() {
   });
 
   test('reports auto-entities only on standalone non-list lines', () async {
-    final vault = await Directory.systemTemp.createTemp('anthorum_health_marker_');
+    final vault = await Directory.systemTemp.createTemp(
+      'anthorum_health_marker_',
+    );
     addTearDown(() => vault.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
@@ -165,7 +170,9 @@ Screenshot text: // tylog:auto-entities
   });
 
   test('compiles a bounded batch and resumes at the next note', () async {
-    final vault = await Directory.systemTemp.createTemp('anthorum_health_batch_');
+    final vault = await Directory.systemTemp.createTemp(
+      'anthorum_health_batch_',
+    );
     addTearDown(() => vault.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
@@ -295,5 +302,49 @@ exit 0
     final task = issues.singleWhere((i) => i['code'] == 'markdown-task');
     expect(task['fix'], contains('id: "2026-11-28-l3"'));
     expect(day.readAsStringSync(), source, reason: 'health never edits notes');
+  });
+
+  test('lists notes that share an id (GF.3c)', () async {
+    final vault = await Directory.systemTemp.createTemp('anthorum_health_');
+    addTearDown(() => vault.delete(recursive: true));
+    final settings = File('${vault.path}/.anthorum/settings.json');
+    await settings.parent.create(recursive: true);
+    await settings.writeAsString('{"version":5}');
+    const note = '#show: tylog.note.with(id: "x", title: "X")\n= X\n';
+    await Directory('${vault.path}/notes').create();
+    await File('${vault.path}/notes/x.typ').writeAsString(note);
+    await File('${vault.path}/notes/x copy.typ').writeAsString(note);
+    // A group keep-both copy keeps its id, so the clash stays to report.
+    final conflicts = File('${vault.path}/_system/group/conflicts.json');
+    await conflicts.parent.create(recursive: true);
+    await conflicts.writeAsString(
+      jsonEncode({
+        'notes/x copy.typ': {'of': 'notes/x.typ', 'from': 'ana'},
+      }),
+    );
+    await VaultMaintenance(
+      LocalVaultStorage(vault),
+      publishDonor: false,
+    ).buildIndex();
+    final result = await Process.run(Platform.resolvedExecutable, [
+      'run',
+      'bin/anthorum.dart',
+      'vault-health',
+      vault.path,
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    final report = await Directory('${vault.path}/_system/health')
+        .list()
+        .firstWhere(
+          // Not typst-cursor.json, which sits in the same folder when Typst runs.
+          (f) => RegExp(r'\d{4}-\d{2}-\d{2}\.json$').hasMatch(f.path),
+        );
+    final issues =
+        ((jsonDecode(await File(report.path).readAsString()) as Map)['issues']
+                as List)
+            .cast<Map>()
+            .where((i) => i['code'] == 'duplicate-note-id');
+    expect(issues.map((i) => i['path']), ['notes/x copy.typ', 'notes/x.typ']);
+    expect(issues.first['message'], 'Shares the id x with notes/x.typ');
   });
 }

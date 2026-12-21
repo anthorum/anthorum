@@ -199,14 +199,16 @@ void main() {
         isNot(contains('articles/Home.typ')),
         reason: 'peers must not inherit a note this machine deleted',
       );
-      // Same-title pair untouched even with --apply.
+      // dedupe leaves the same-title pair; the index that --apply rebuilds
+      // gives the copy its own id and puts it in Incoming (GF.3c), and keeps
+      // both files.
       expect(
         await File('${root.path}/articles/Twin title.typ').readAsString(),
-        contains('id: "same-title",'),
+        allOf(contains('id: "same-title",'), contains('alpha')),
       );
       expect(
         await File('${root.path}/articles/Twin title (2).typ').readAsString(),
-        contains('id: "same-title",'),
+        allOf(contains('id: "same-title-2",'), contains('beta')),
       );
     },
   );

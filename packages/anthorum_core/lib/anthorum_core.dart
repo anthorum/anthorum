@@ -81,6 +81,7 @@ export 'src/storage.dart';
 export 'src/typst_projects.dart';
 export 'src/document_templates.dart';
 export 'src/document_status.dart';
+export 'src/duplicate_ids.dart';
 export 'src/group_space.dart';
 export 'src/tree_layout.dart';
 export 'src/ascii_tree.dart';

@@ -4,6 +4,8 @@ import 'models.dart';
 import 'scanner.dart' show normalizeTag;
 import 'knowledge.dart';
 import 'origin.dart';
+import 'graph_claims.dart' show Claim;
+import 'graph_note_claims.dart' show noteClaims;
 import 'repo_map.dart' show repoOfProperties;
 
 /// Append only: edges sort by `kind.index`.
@@ -104,7 +106,94 @@ class NoteGraph {
   final List<GraphEdge> edges;
 }
 
-NoteGraph buildNoteGraph(VaultIndex index) {
+/// The relations [NoteLinks] reads.
+const graphRelations = {'links_to', 'cites', 'about'};
+
+/// The resolved links, citations and repositories of the notes of [index],
+/// all made from note claims: by default the index's backlinks, which the
+/// indexer makes from the notes' `links_to` claims (graph format GF.3c), so
+/// reading them resolves nothing again; or the given [claims] ([noteClaims],
+/// [allClaims]), of which only notes of [index] are kept. A target not found
+/// (`?name`) or matching several notes (`ambiguous`) is no link (the review
+/// screen is GF.6); a note's link to itself is left out.
+class NoteLinks {
+  NoteLinks._(this.outgoing, this.backlinks, this.citations, this.repos);
+
+  factory NoteLinks(VaultIndex index, {List<Claim>? claims}) {
+    final outgoing = <String, Set<String>>{};
+    final citations = <String, List<String>>{};
+    final repos = <String, String>{};
+    if (claims == null) {
+      index.backlinksByTarget.forEach((to, sources) {
+        if (!index.notesByPath.containsKey(to)) return;
+        for (final from in sources) {
+          if (from != to && index.notesByPath.containsKey(from)) {
+            (outgoing[from] ??= {}).add(to);
+          }
+        }
+      });
+      for (final note in index.notes) {
+        if (note.citations.isNotEmpty) {
+          citations[note.path] = note.citations.toSet().toList();
+        }
+        if (repoOfProperties(note.properties) case final repo?) {
+          repos[note.path] = repo.slug;
+        }
+      }
+    } else {
+      // A claim names a note by id: an id two notes share cannot say which,
+      // so their claims are left out rather than given to the wrong note
+      // (the health report lists shared ids).
+      final pathOf = <String, String?>{};
+      for (final note in index.notes) {
+        final id = note.id.isEmpty ? note.path : note.id;
+        pathOf[id] = pathOf.containsKey(id) ? null : note.path;
+      }
+      for (final claim in claims) {
+        if (claim.sure != 'extracted') continue;
+        final from = pathOf[claim.s];
+        if (from == null) continue;
+        switch (claim.r) {
+          case 'links_to':
+            final to = pathOf[claim.o];
+            if (to != null && to != from) (outgoing[from] ??= {}).add(to);
+          case 'cites' when claim.o.startsWith('cite:'):
+            (citations[from] ??= []).add(claim.o.substring(5));
+          case 'about':
+            repos[from] = claim.o;
+        }
+      }
+    }
+    final backlinks = <String, List<String>>{};
+    for (final entry in outgoing.entries) {
+      for (final to in entry.value) {
+        (backlinks[to] ??= []).add(entry.key);
+      }
+    }
+    for (final list in backlinks.values) {
+      list.sort();
+    }
+    return NoteLinks._(outgoing, backlinks, citations, repos);
+  }
+
+  /// Note path to the paths it links to.
+  final Map<String, Set<String>> outgoing;
+
+  /// Note path to the paths linking to it, sorted.
+  final Map<String, List<String>> backlinks;
+
+  /// Note path to its citation keys.
+  final Map<String, List<String>> citations;
+
+  /// Note path to the repository (`owner/name`) it is about.
+  final Map<String, String> repos;
+
+  /// Whether [from] links to [to].
+  bool links(String from, String to) => outgoing[from]?.contains(to) ?? false;
+}
+
+NoteGraph buildNoteGraph(VaultIndex index, {List<Claim>? claims}) {
+  final links = NoteLinks(index, claims: claims);
   final problemCounts = <String, int>{};
   for (final problem in index.problems) {
     problemCounts.update(
@@ -125,15 +214,13 @@ NoteGraph buildNoteGraph(VaultIndex index) {
       ),
   ];
 
-  bool links(String from, String to) =>
-      index.backlinksByTarget[to]?.contains(from) ?? false;
   final edges = <GraphEdge>[
-    for (final entry in index.backlinksByTarget.entries)
-      for (final source in entry.value)
-        if (!links(entry.key, source))
-          GraphEdge(from: source, to: entry.key)
-        else if (source.compareTo(entry.key) < 0)
-          GraphEdge(from: source, to: entry.key, mutual: true),
+    for (final entry in links.outgoing.entries)
+      for (final target in entry.value)
+        if (!links.links(target, entry.key))
+          GraphEdge(from: entry.key, to: target)
+        else if (entry.key.compareTo(target) < 0)
+          GraphEdge(from: entry.key, to: target, mutual: true),
   ];
   // Tags and citations become their own hub nodes with note->entity spokes,
   // rather than fanning every co-occurring pair of notes into a clique. Single-
@@ -150,14 +237,14 @@ NoteGraph buildNoteGraph(VaultIndex index) {
   );
   _addEntityNodes(
     index.notes,
-    (note) => note.citations,
+    (note) => links.citations[note.path] ?? const [],
     GraphNodeKind.work,
     'cite',
     GraphEdgeKind.citation,
     nodes,
     edges,
   );
-  _addRepoNodes(index.notes, nodes, edges);
+  _addRepoNodes(index.notes, links, nodes, edges);
   edges.sort((a, b) {
     final byFrom = a.from.compareTo(b.from);
     if (byFrom != 0) return byFrom;
@@ -178,16 +265,17 @@ const repoNodePrefix = 'repo:';
 /// would bury the graph).
 void _addRepoNodes(
   Iterable<NoteRef> notes,
+  NoteLinks links,
   List<GraphNode> nodes,
   List<GraphEdge> edges,
 ) {
   final notesByRepo = <String, List<String>>{};
   final declared = <String>{};
   for (final note in notes) {
-    final repo = repoOfProperties(note.properties);
-    if (repo == null) continue;
-    (notesByRepo[repo.slug] ??= []).add(note.path);
-    if (note.properties['github'] is String) declared.add(repo.slug);
+    final slug = links.repos[note.path];
+    if (slug == null) continue;
+    (notesByRepo[slug] ??= []).add(note.path);
+    if (note.properties['github'] is String) declared.add(slug);
   }
   for (final slug in notesByRepo.keys.toList()..sort()) {
     final paths = notesByRepo[slug]!..sort();
@@ -656,11 +744,12 @@ NoteGraph buildLocalNoteGraph(
   int limit = 100,
   int hubFanout = 12,
   List<(String from, String to)> pending = const [],
+  List<Claim>? claims,
 }) {
   if (currentPath == null) {
     return const NoteGraph(nodes: [], edges: []);
   }
-  final full = buildNoteGraph(index);
+  final full = buildNoteGraph(index, claims: claims);
   // A busy hub (#journal on every daily) reached past the root is shown but
   // not expanded, otherwise one shared tag pulls the whole vault in.
   final degree = <String, int>{};
@@ -746,8 +835,12 @@ GraphStats computeGraphStats(NoteGraph graph) {
 }
 
 /// The [maxNotes] best-connected notes of [buildNoteGraph], plus the hubs that join at least two of them (at most maxNotes ~/ 4).
-NoteGraph buildNetworkGraph(VaultIndex index, {int maxNotes = 160}) {
-  final graph = buildNoteGraph(index);
+NoteGraph buildNetworkGraph(
+  VaultIndex index, {
+  int maxNotes = 160,
+  List<Claim>? claims,
+}) {
+  final graph = buildNoteGraph(index, claims: claims);
   final notes = graph.nodes
       .where((node) => node.kind == GraphNodeKind.note)
       .toList();

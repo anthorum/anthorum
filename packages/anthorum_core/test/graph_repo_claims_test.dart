@@ -108,7 +108,9 @@ void main() {
     for (final e in files.entries) {
       for (final line in const LineSplitter().convert(e.value)) {
         final id = (jsonDecode(line) as Map)['src']['id'] as String;
-        expect(e.key, repoAreaClaimPath('acme/tool', areaOf[id]!));
+        // A file's area, or the area a `mapped_at` line names.
+        final area = areaOf[id] ?? id.substring('acme/tool:'.length);
+        expect(e.key, repoAreaClaimPath('acme/tool', area));
       }
     }
     expect(
@@ -191,5 +193,50 @@ void main() {
       isSyncableVaultPath('_system/derived/repo-map@1/acme__tool.json'),
       isTrue,
     );
+  });
+
+  test('area files name their map; file paths come from current claims '
+      '(GF.3c)', () async {
+    final map = makeMap();
+    final files = repoMapClaimFiles(map, at: '2026-12-21');
+    for (final text in files.values) {
+      expect(
+        text,
+        contains(
+          '"r":"mapped_at","o":"commit:abc1234def","src":{"id":"acme/tool:',
+        ),
+      );
+    }
+    expect(repoPathsFromClaims(map, files)!.toSet(), {
+      for (final f in map.files) f.path,
+    });
+    // Another commit, other rules or a missing area file: read the map.
+    final moved = RepoMap.decode(
+      map.encode().replaceFirst('abc1234def', 'fff0000aaa'),
+    );
+    expect(repoPathsFromClaims(moved, files), isNull);
+    final newer = RepoMap.decode(
+      map.encode().replaceFirst(
+        '"rules":${map.rules}',
+        '"rules":${map.rules + 1}',
+      ),
+    );
+    expect(repoPathsFromClaims(newer, files), isNull);
+    expect(
+      repoPathsFromClaims(map, {
+        ...files,
+        repoAreaClaimPath('acme/tool', 'tool'): null,
+      }),
+      isNull,
+    );
+    // graph check warns when the files are from another map.
+    await storage.writeText(
+      repoMapPath(const GitHubRepoRef('acme', 'tool')),
+      moved.encode(),
+    );
+    await writeRepoClaimFiles(storage, 'acme/tool', files);
+    final problems = await checkClaims(storage);
+    expect(problems.where((p) => !p.warning), isEmpty);
+    expect(problems.where((p) => p.code == 'stale-map').length, 3);
   });
 }

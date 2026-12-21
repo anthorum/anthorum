@@ -6,6 +6,8 @@ import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 
 import 'dart:io';
 
+import 'support/index_links.dart';
+
 NoteRef _note(String path) => NoteRef(
   id: path,
   path: path,
@@ -14,7 +16,9 @@ NoteRef _note(String path) => NoteRef(
   modifiedMillis: 0,
 );
 
-VaultIndex _index() {
+VaultIndex _index() => withOutgoingLinks(_bare());
+
+VaultIndex _bare() {
   final paths = [
     'projects/thesis/thesis/chapters/01-intro.typ',
     'projects/thesis/thesis/chapters/02-method.typ',

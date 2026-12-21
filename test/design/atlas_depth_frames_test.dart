@@ -12,6 +12,7 @@ import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
+import '../support/index_links.dart';
 
 NoteRef _note(String path, String title) => NoteRef(
   id: path,
@@ -21,7 +22,9 @@ NoteRef _note(String path, String title) => NoteRef(
   modifiedMillis: DateTime(2026, 12, 1).millisecondsSinceEpoch,
 );
 
-VaultIndex _index() {
+VaultIndex _index() => withOutgoingLinks(_bare());
+
+VaultIndex _bare() {
   final notes = [
     _note('lab.typ', 'Lab'),
     _note('bench.typ', 'Bench'),
