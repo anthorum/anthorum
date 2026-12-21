@@ -20,7 +20,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// signatures, header prototypes, constants and macros). 3: a content hash
 /// per file, so "unchanged" means byte-identical (agent memory citations,
 /// ADR 0009). 4: Dart call sites per top-level declaration (calls), exports and parts per Dart file.
-const repoMapRules = 4;
+/// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
+const repoMapRules = 5;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -1025,7 +1026,7 @@ final _defRules = <String, List<(RegExp, String)>>{
     ),
     (
       RegExp(
-        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,\[\] ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
+        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
       ),
       'function',
     ),
@@ -1041,10 +1042,24 @@ final _defRules = <String, List<(RegExp, String)>>{
       RegExp(r'^\([^;=]*\)\??\s+([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\('),
       'function',
     ),
+    // Top-level constants and variables (rules 5): `const a = 1;`,
+    // `final Map<String, int> b = {`, `late var c;`.
+    (
+      RegExp(
+        r'^const\s+(?:[\w<>?,.\[\]() ]+?\s+)?([a-zA-Z_$][\w$]*)\s*(?:=|;)',
+      ),
+      'constant',
+    ),
+    (
+      RegExp(
+        r'^(?:late\s+)?(?:final|var)\s+(?:[\w<>?,.\[\]() ]+?\s+)?([a-zA-Z_$][\w$]*)\s*(?:=|;)',
+      ),
+      'variable',
+    ),
     // One-line arrow functions: `int f(int x) => x;`.
     (
       RegExp(
-        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,\[\] ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^)]*\)\s*(?:async\s*)?=>',
+        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^)]*\)\s*(?:async\s*)?=>',
       ),
       'function',
     ),

@@ -36,14 +36,15 @@ void main(List<String> args) async {
   final edges = <String, Map<String, dynamic>>{};
   for (final raw in gold['edges'] as List) {
     final e = raw as Map<String, dynamic>;
-    final k = '${e['file']}|${e['from']}|${e['toFile']}|${e['to']}';
+    // Rules 5 maps top-level variables, so their calls are ours to find.
+    final from = (e['from'] as String).replaceFirst('var:', '');
+    final k = '${e['file']}|$from|${e['toFile']}|${e['to']}';
     edges.putIfAbsent(k, () => e);
   }
   final vars = edges.values
       .where((e) => (e['from'] as String).startsWith('var:'))
       .length;
-  final eligible = Map.of(edges)
-    ..removeWhere((_, e) => (e['from'] as String).startsWith('var:'));
+  final eligible = Map.of(edges);
   final defs = {
     for (final f in map.files) f.path: f.defs.map((d) => d.name).toSet(),
   };

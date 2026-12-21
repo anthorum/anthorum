@@ -170,7 +170,7 @@ c() async {
     });
 
     test(
-      'top-level variables give no calls; recursion is kept, also on the declaration line',
+      'a top-level variable calls from its initializer (rules 5); recursion is kept, also on the declaration line',
       () {
         expect(
           _calls(
@@ -185,7 +185,7 @@ int fib(int n) => n < 2 ? n : fib(n - 1) + fib(n - 2);
 ''',
             names: {'helper', 'fact', 'fib'},
           ),
-          ['fact:fact:4', 'fib:fib:7'],
+          ['x:helper:1', 'fact:fact:4', 'fib:fib:7'],
         );
       },
     );
@@ -211,7 +211,7 @@ void go() {
         }),
         repo: 'me/demo',
       );
-      expect(map.rules, 4);
+      expect(map.rules, 5);
       final a = map.files.singleWhere((f) => f.path == 'lib/a.dart');
       expect(a.calls.map((c) => c.toJson()), [
         ['go', 'helper', 6],
@@ -347,4 +347,38 @@ void inPart() {
       }
     });
   });
+
+  test(
+    'rules 5: top-level constants, variables and record return types are declarations',
+    () {
+      final map = buildRepoMap(
+        _files({
+          'lib/x.dart': '''
+const coreRelations = ['a'];
+final Map<String, String> snippets = {};
+late var counter;
+final _pattern = RegExp('x');
+Future<(int, String?)> update(
+  int a,
+) async => (a, null);
+Future<({String device, DateTime at})?> readWriter(
+  String path,
+) async => null;
+''',
+        }),
+        repo: 'me/x',
+      );
+      final defs = map.files.single.defs.map(
+        (d) => '${d.kind} ${d.name} ${d.line}',
+      );
+      expect(defs, [
+        'constant coreRelations 1',
+        'variable snippets 2',
+        'variable counter 3',
+        'variable _pattern 4',
+        'function update 5',
+        'function readWriter 8',
+      ]);
+    },
+  );
 }
