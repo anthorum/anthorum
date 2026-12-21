@@ -3982,3 +3982,16 @@ Comparison: `docs/research/2026-12-21-ontology-anything-comparison.md`. Owner 20
   - Family tree board (`lib/widgets/family_tree_view.dart`), entity timeline and agenda timeline (`lib/widgets/entity_timeline.dart`, `agenda_timeline.dart`), whiteboard tree layout, Kanban, sequence board, Gantt
   - Known limits in code: every force map is cut to the 200 best-linked notes and 500 links (`boundGraphForLayout`), so Network never shows the whole vault the way Obsidian does; the layout is O(n²) Fruchterman-Reingold (comment says Barnes-Hut needed past ~2k); zoomed out, each community collapses into one glyph instead of showing the nodes
   - Output per map: screenshot light/dark on a real vault, works / broken / looks wrong, then the fix list for RM-OA.5
+
+## One readable graph format (GF) (2026-12-21)
+
+Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. Plan: `docs/plans/2026-12-21-graph-format-plan.md`. Owner 2026-12-21 (card): one readable graph format first, repo map and agent memory then move onto it. Plan only; build after sync (G1). Absorbs RM-OA.1-4.
+
+- [ ] `later` GF.0 spec `docs/graph-format.md`, schema file, ADR 0010 (claim = subject, relation, object + evidence, maker, sureness, time)
+- [ ] `later` GF.1 core reader/writer and `anthorum graph check` (schema, evidence, hash, quote)
+- [ ] `later` GF.2 repo map onto claims: line numbers, call edges (RM-OA.1), unresolved kept, freshness line, changed-files-only update
+- [ ] `later` GF.3 vault graph onto claims, index page per area
+- [ ] `later` GF.4 memory onto claims: valid from/until, replaces, as-of recall, `explore` tool, token budgets, agent proposals in Incoming (owner accepts)
+- [ ] `later` GF.5 local-model text extraction under the fixed schema with the quote check (RM-OA.2), colleague's thesis data test (RM-OA.4)
+- [ ] `later` GF.6 review screen for waiting claims with evidence, exports (RM-OA.3), FigCraft frames
+- [ ] `later` GF.7 measure: memory pilot stage 3, `explore` vs graphify on the same questions
