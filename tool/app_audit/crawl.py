@@ -29,7 +29,7 @@ def adb(*a, binary=False):
 
 
 def front():
-    m = re.search(r"mResumedActivity: ActivityRecord\{\S+ \S+ (\S+)/", adb("shell", "dumpsys", "activity", "activities"))
+    m = re.search(r"ResumedActivity: ActivityRecord\{\S+ \S+ (\S+)/", adb("shell", "dumpsys", "activity", "activities"))
     return m.group(1) if m else "?"
 
 
@@ -54,6 +54,9 @@ def u2_device():
     global _u2
     if _u2 is None:
         import uiautomator2
+        # its own push fails on Android 17 (Nothing Phone 3, 2026-12-21); plain adb push works, and it
+        # then finds the file in place (it is a file in /data/local/tmp, not an installed app)
+        adb("push", str(Path(uiautomator2.__file__).parent / "assets/u2.apk"), "/data/local/tmp/u2.apk")
         _u2 = uiautomator2.connect(ADB[-1])
     return _u2
 

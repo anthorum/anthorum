@@ -66,11 +66,10 @@ def run(cmd, **kw):
     return subprocess.run(cmd, cwd=ROOT, **kw)
 
 
-def review_explored(final: bool) -> int:
+def review_explored() -> int:
     """The local model reviews every state the explorer reached (menus and sheets no journey
-    visits), with each --explore-lenses lens. Reviews are kept per screen, so a pass only sends
-    new states: night.py runs passes while the explorer presses and a final one after it.
-    Returns the failed lenses of a final pass."""
+    visits), with each --explore-lenses lens. Reviews are kept per screen, so a
+    later round only sends new states. Returns the failed lenses."""
     ex = out / "explore"
     (ex / "hierarchy").mkdir(parents=True, exist_ok=True)
     names = sorted(s.stem for s in (ex / "states").glob("*.json") if (ex / "states" / f"{s.stem}.png").is_file())
@@ -82,7 +81,7 @@ def review_explored(final: bool) -> int:
     failed = 0
     for lens in [l for l in opt("--explore-lenses", "accessibility,design-system").split(",") if l]:
         if run(py + [str(ROOT / "tool/persona_audit/local_review.py"), str(ex), lens, "--keep"]).returncode != 0:
-            failed += final
+            failed += 1
     return failed
 
 
@@ -335,6 +334,31 @@ try:
                     (d / "audit_set.txt").write_text("".join(f"shots/{s.name}\n" for s in shots),
                                                      encoding="utf-8")
                     mark(d, "journeys")
+        extra = out / f"r{rnd}-extra"
+        if any(r["id"] == "explorer" for r in team) and not done(extra, "explorer") and not (rnd > 1 and late()):
+            # every extension on, a fresh seed vault (its all-content page included); coverage
+            # carries over between rounds in <out>/explore
+            run(adb + ["shell", "settings", "put", "system", "font_scale", fonts[0]])
+            reset_vault("explorer", extensions=EXTENSIONS)
+            minutes = opt("--explore-minutes", "45") if end is None else str(max(5, min(45, int((end - dt.datetime.now()).total_seconds() // 60))))
+            explorer = subprocess.Popen(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial,
+                                              str(out / "explore"), "--minutes", minutes]
+                                             + (["--features", opt("--explore-features", "")] if opt("--explore-features", "") else [])
+                                             + (["--phone-vault", vault] if vault else [])
+                                             + (["--fast-dump"] if "--fast-dump" in sys.argv else []), cwd=ROOT)
+            explorer.wait()
+            mark(extra, "explorer")
+        for role, check in [("performance", coldstart), ("chaos_monkey", monkey)]:
+            if any(r["id"] == role for r in team) and not done(extra, role) and not (rnd > 1 and late()):
+                name = "perf" if role == "performance" else "monkey"
+                (out / f"r{rnd}-{name}.json").write_text(json.dumps(check(rnd), indent=1), encoding="utf-8")
+                mark(extra, role)
+        # all phone work is done: now the model reviews what was captured
+        for font in fonts:
+            for p in personas:
+                d = out / f"r{rnd}-f{font}" / p
+                if not done(d, "journeys"):
+                    continue
                 review = py + [str(ROOT / "tool/persona_audit/local_review.py"), str(d)]
                 for step, a in steps_for(p):
                     if not done(d, step):
@@ -343,34 +367,9 @@ try:
                         else:
                             failures += 1
                 write_summary()
-        extra = out / f"r{rnd}-extra"
-        if any(r["id"] == "explorer" for r in team) and not done(extra, "explorer") and not (rnd > 1 and late()):
-            # every extension on, a fresh seed vault (its all-content page included); coverage
-            # carries over between rounds in <out>/explore
-            run(adb + ["shell", "settings", "put", "system", "font_scale", fonts[0]])
-            reset_vault("explorer", extensions=EXTENSIONS)
-            minutes = opt("--explore-minutes", "45") if end is None else str(max(5, min(45, int((end - dt.datetime.now()).total_seconds() // 60))))
-            # the GPU is idle while the explorer presses: Qwen 4 reviews new screens meanwhile
-            explorer = subprocess.Popen(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial,
-                                              str(out / "explore"), "--minutes", minutes]
-                                             + (["--features", opt("--explore-features", "")] if opt("--explore-features", "") else [])
-                                             + (["--phone-vault", vault] if vault else [])
-                                             + (["--fast-dump"] if "--fast-dump" in sys.argv else []), cwd=ROOT)
-            while explorer.poll() is None:
-                review_explored(final=False)
-                for _ in range(60):  # a pass every few minutes; reviews already done are skipped
-                    if explorer.poll() is not None:
-                        break
-                    time.sleep(5)
-            mark(extra, "explorer")
         if any(r["id"] == "explorer" for r in team) and (out / "explore" / "states").is_dir() \
                 and not (rnd > 1 and late()):
-            failures += review_explored(final=True)
-        for role, check in [("performance", coldstart), ("chaos_monkey", monkey)]:
-            if any(r["id"] == role for r in team) and not done(extra, role) and not (rnd > 1 and late()):
-                name = "perf" if role == "performance" else "monkey"
-                (out / f"r{rnd}-{name}.json").write_text(json.dumps(check(rnd), indent=1), encoding="utf-8")
-                mark(extra, role)
+            failures += review_explored()
         if late() or end is None:
             break
         rnd += 1

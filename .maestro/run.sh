@@ -7,7 +7,7 @@ SERIAL=$1; OUT=$2; PKG=org.anthorum.app.profiletest
 ADB=(~/Library/Android/sdk/platform-tools/adb -s $SERIAL)
 export JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@17} MAESTRO_CLI_NO_ANALYTICS=1
 cd ${0:A:h}; mkdir -p $OUT
-front() { $ADB shell dumpsys activity activities | grep -m1 mResumedActivity | sed -E 's/.* ([^ ]+)\/.*/\1/' }
+front() { $ADB shell dumpsys activity activities | grep -m1 ResumedActivity | sed -E 's/.* ([^ ]+)\/.*/\1/' }
 for f in 0*.yaml; do
   n=${f%.yaml}
   $ADB shell am force-stop $PKG; sleep 3   # every flow starts cold, so one failure cannot derail the next
