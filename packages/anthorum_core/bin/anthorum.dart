@@ -2650,18 +2650,68 @@ String _toolText(Object result) {
 
 /// `anthorum graph check <vault> [--json]`: lists problems in the graph
 /// claim files (docs/graph-format.md); exit 1 when any is an error.
+/// `anthorum graph claims <vault>`: prints [allClaims], filtered; reads only.
 Future<int> _graph(List<String> args) async {
+  const usage =
+      'Expected graph check <vault> [--json] or graph claims <vault> [--about <id>] [--relation <r>] [--limit <n>] [--json]';
   if (args.length < 2 ||
-      args.length > 3 ||
-      args[0] != 'check' ||
-      args[1].startsWith('-') ||
-      (args.length == 3 && args[2] != '--json')) {
-    throw _UsageException('Expected graph check <vault> [--json]');
+      !['check', 'claims'].contains(args[0]) ||
+      args[1].startsWith('-')) {
+    throw _UsageException(usage);
+  }
+  String? about, relation;
+  int? limit;
+  var json = false;
+  for (var i = 2; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--json' && !json) {
+      json = true;
+    } else if (args[0] == 'claims' &&
+        ['--about', '--relation', '--limit'].contains(arg) &&
+        i + 1 < args.length &&
+        !args[i + 1].startsWith('-')) {
+      final value = args[++i];
+      switch (arg) {
+        case '--about':
+          about = value;
+        case '--relation':
+          relation = value;
+        case '--limit':
+          limit = int.tryParse(value);
+          if (limit == null || limit <= 0) throw _UsageException(usage);
+      }
+    } else {
+      throw _UsageException(usage);
+    }
   }
   final storage = LocalVaultStorage(Directory(args[1]).absolute);
   if ((await inspectVaultStorage(storage)).kind !=
       VaultStorageKind.validVault) {
     throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  if (args[0] == 'claims') {
+    final index = await loadVaultIndex(storage);
+    if (index == null) {
+      stderr.writeln('Run anthorum index first');
+      return 1;
+    }
+    var claims = (await allClaims(storage, index))
+        .where(
+          (c) =>
+              (about == null || c.s == about || c.o == about) &&
+              (relation == null || c.r == relation),
+        )
+        .toList();
+    if (limit != null) claims = claims.take(limit).toList();
+    for (final c in claims) {
+      stdout.writeln(
+        json
+            ? c.toLine()
+            : '${c.s} -${c.r}-> ${c.o}  (${c.src.id}${c.src.line == null ? '' : ':${c.src.line}'}, ${c.by}, ${c.sure})',
+      );
+    }
+    if (!json) stdout.writeln('${claims.length} claims');
+    return 0;
   }
   final problems = await checkClaims(storage);
   final errors = problems.where((p) => !p.warning).length;
@@ -2880,6 +2930,8 @@ Usage:
   anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
   anthorum graph check <vault> [--json]
     checks the claim files in _system/derived/graph@1 and _system/graph/model; exit 1 on errors
+  anthorum graph claims <vault> [--about <id>] [--relation <r>] [--limit <n>] [--json]
+    lists the notes' own claims (from the saved index) and the claim files; reads only
   anthorum facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
   anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S]
   anthorum facts <vault> accept|retract|supersede <fact-id>
