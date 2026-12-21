@@ -524,12 +524,13 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
       );
     }
     final map = RepoMap.decode(await file.readAsString());
+    // Maps saved before GF.2a carry no date: the file's own date stands in.
+    final date =
+        map.at ??
+        (await file.lastModified()).toIso8601String().substring(0, 10);
     return reply(
-      repoMapSummary(
-        map,
-        area: area as String?,
-        budget: budget as int? ?? 6000,
-      ),
+      '${repoMapFreshness(map, date: date)}\n'
+      '${repoMapSummary(map, area: area as String?, budget: budget as int? ?? 6000)}',
     );
   }
   if (name == 'upsert_record') {

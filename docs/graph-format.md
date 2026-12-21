@@ -1,6 +1,6 @@
 # Graph format (draft spec, GF.0)
 
-Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
+Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
 
 One format for the three graphs Anthorum has today (repo map, vault graph, agent memory), kept in plain files that a person and an agent both read.
 
@@ -17,7 +17,7 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 ## 2. Where claims live
 
 1. **Written by a person: in the note.** A link (`#tylog.ref-note`), a mention, or an ontology slot of type `entity` in a note header is a claim with maker `human`. It is read from the note and is not copied anywhere.
-2. **Derived by a machine: claim files.** `_system/derived/graph@1/<source-key>.jsonl`, one file per source, one claim per line, lines sorted, UTF-8, `\n`. A changed source rewrites only its own file. The folder can be deleted; the next scan rebuilds it from sources, except lines whose maker is a model (those are kept in `_system/graph/model/<source-key>.jsonl`, because re-running a model costs time and does not give the same answer twice).
+2. **Derived by a machine: claim files.** `_system/derived/graph@1/<file-key>.jsonl`, one claim per line, lines sorted, UTF-8, `\n`. A note source has its own file (file key = `sourceKey(<note id>)`). Code sources are grouped, one file per repository area (file key = `sourceKey('<owner>/<name>:<area id>')`, the area as in the saved repo map), because thousands of small files are slow to write on Android: the TypstSeq map gives about 25 200 claims in 29 files. Each claim still names its own exact `src.id`. A changed source rewrites only its own file (a code file: its area's file); a file whose bytes would not change is not written. The folder can be deleted; the next scan rebuilds it from sources, except lines whose maker is a model (those are kept in `_system/graph/model/<source-key>.jsonl`, because re-running a model costs time and does not give the same answer twice).
 3. **Decided by a person: decision rows.** As today (ADR 0009): `{at, fact, decision, hash, by: human}` in `_system/decisions/facts.jsonl`, and the mention decisions beside it. No tool an agent can call writes these files.
 
 `<source-key>` is the source id made safe as a file name on every system, and reversible: first `%` becomes `%25` and `~` becomes `%7E`; then `/` becomes `~`; then `< > : " \ | ? * #`, control characters, a trailing dot or space, and the first letter of a Windows reserved name (`CON`, `NUL`, `COM1`, ...) become `%XX` (`berlogabob~TypstSeq%3Alib~graph.dart`, or a note id, which is usually unchanged). Ids that differ only by case and names over 255 bytes are not handled yet.
@@ -51,6 +51,19 @@ A claim's key is the first 16 hex of sha256 over the UTF-8 of the JSON array `[s
 
 One line is canonical: keys in the table's order (`src` inside in the order `id, line, page, cell, quote, sha`), fields without a value left out (never `null`), no spaces. Lines in a file are sorted by UTF-8 byte order and an identical line appears once.
 
+### Repo map claims (GF.2a)
+
+Written by `writeRepoMapClaims` whenever a map is saved into a vault (the app's Repo map "Update", `anthorum repo-map --out <vault>/_system/derived/repo-map@1/<owner>__<name>.json`). Maker `parser:repo-map@<rules>`, `at` the date the claim was first recorded (a later map keeps it while the line is otherwise unchanged, so a new map date does not rewrite every file), `src.sha` the file's hash in the map. A map without hashes (rules below 3) gives no claims.
+
+| Relation | Subject, object | Extractor | `src.line` | `sure` |
+|---|---|---|---|---|
+| `declares` | file, `owner/name:path#name` | top-level declarations (headings left out) | declaration line | `extracted` |
+| `imports` | file, imported file | resolved imports; Go folder imports are skipped until GF.2b | none | `extracted` |
+| `imports` | file, `?<package>` | imports from outside the repository, `why: outside the repository` | none | `inferred` |
+| `part_of` | file, `owner/name` | every file | none | `extracted` |
+
+Area files of the repository that no longer have claims are deleted. Call edges are GF.2b.
+
 ## 4. Ids
 
 | Thing | Id | Example |
@@ -74,7 +87,7 @@ The schema is the ontology that already exists (`docs/ontology/README.md`, `anth
 ## 6. Rules
 
 1. **Sources are never changed by the graph.**
-2. **Fresh or labelled.** Every answer to an agent starts with one line: what was read, at which commit or date, and how many sources changed since. The state is one of `current`, `behind` (commits since the map), `edited` (local files changed since the last read, named in the answer) or `unknown`. Comparing commits is not enough: uncommitted edits count. A claim whose `src.sha` no longer matches is labelled `changed`, as `recall` does today.
+2. **Fresh or labelled.** Every answer to an agent starts with one line: what was read, at which commit or date, and how many sources changed since. The state is one of `current`, `behind` (commits since the map), `edited` (local files changed since the last read, named in the answer) or `unknown`. Comparing commits is not enough: uncommitted edits count. The repo map's line (GF.2a, `repoMapFreshness`) is `Map of owner/name at <commit>, as of <date>` when nothing newer is known, and `...; state: current` or `behind` only when the caller knows the repository's head. A claim whose `src.sha` no longer matches is labelled `changed`, as `recall` does today.
 3. **Only changed sources are re-read**, found by content hash. Local folders can be watched.
 4. **No merging by name.** Two ids become one thing only through an alias a person wrote on the entity page or a merge a person accepted in Incoming.
 5. **Unresolved is kept** as `o: "?name"` with `sure: inferred`, or `ambiguous` with the candidates.
@@ -107,7 +120,7 @@ Review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-
 
 | Review item | Choice | Built in |
 |---|---|---|
-| 1. Claim folders would sync and conflict | `_system/derived/graph@1/` stays local: it is left out of sync and each device rebuilds it from its own sources (cheap, no model). `_system/graph/model/` syncs, with a line-union merge (lines are sorted and unique, so a union is safe) | GF.2 (exclusion), GF.5 (merge) |
+| 1. Claim folders would sync and conflict | `_system/derived/graph@1/` stays local: it is left out of sync (`sync_paths.dart`, which Nextcloud and P2P both use) and each device rebuilds it from its own sources (cheap, no model); the app writes a repo map's claims also when the saved map is current, so a map synced from another device gets them. `_system/graph/model/` syncs, with a line-union merge (lines are sorted and unique, so a union is safe) | exclusion done in GF.2a, merge GF.5 |
 | 2. Rewrite vs nothing deleted | Rule 7 now covers model claims and decisions only | done in this spec |
 | 5. Same key at several lines | One key per subject, relation, object and source; `src.line` is the first place | GF.2 |
 | 6. Decision rows decide facts, not claims | A memory stays a fact record (ADR 0009 unchanged) that cites graph ids; decision rows keep their shape. No new row type | GF.4 |
@@ -118,7 +131,7 @@ Review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-
 
 ## 10. Open points
 
-- File count: one claim file per source can mean thousands of small files; measure sync cost in GF.1 on a real vault and group by folder if needed.
+- File count: code sources are grouped by repository area (GF.2a, section 2); notes still have one file each. Measure on a real vault before grouping notes.
 - `from` / `until` on code claims are not used (the commit is the time).
 - Where model claims are kept (section 2) trades a clean "delete and rebuild" for cost; revisit after GF.5.
 - Users of the compared tools complain most about setup, wrong indexes and speed, not about missing proof. The check command and the freshness line must stay fast on a large vault; measure in GF.1.

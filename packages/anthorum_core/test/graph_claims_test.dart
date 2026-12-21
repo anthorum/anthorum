@@ -279,17 +279,18 @@ void main() {
       src: ClaimSource(id: 'me/app:lib/sync.dart', sha: hash),
       by: 'parser:repo-map@4',
     );
-    await raw('me/app:lib/sync.dart', [repoClaim(sha).toLine()]);
+    // Code claims live in their area's file (graph format section 2).
+    await raw('me/app:lib', [repoClaim(sha).toLine()]);
     expect(await check(), isEmpty);
-    await raw('me/app:lib/sync.dart', [repoClaim('0000000000000000').toLine()]);
+    await raw('me/app:lib', [repoClaim('0000000000000000').toLine()]);
     final changed = await check();
     expect(changed.single.code, 'changed');
     expect(changed.single.warning, isTrue);
-    await raw('me/app:lib/sync.dart', [repoClaim(null).toLine()]);
+    await raw('me/app:lib', [repoClaim(null).toLine()]);
     expect(codes(await check()), ['missing-field']);
-    await storage.delete(claimFilePath('me/app:lib/sync.dart'));
+    await storage.delete(claimFilePath('me/app:lib'));
     // A model's quote on a code file cannot be checked in the vault.
-    await raw('me/app:lib/sync.dart', [
+    await raw('me/app:lib', [
       good(
         s: 'me/app:lib/sync.dart#retries',
         src: ClaimSource(id: 'me/app:lib/sync.dart', sha: sha, quote: 'x'),

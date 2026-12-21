@@ -253,8 +253,27 @@ Future<int> _repoMap(List<String> args) async {
         repo ?? root.absolute.uri.pathSegments.where((s) => s.isNotEmpty).last,
     commit: commit,
     skipped: tooBig,
-  );
-  if (out != null) await File(out).writeAsString(map.encode());
+  )..at = DateTime.now().toIso8601String().substring(0, 10);
+  if (out != null) {
+    final file = File(out).absolute;
+    await file.writeAsString(map.encode());
+    // Saved into a vault's repo map folder: write the map's claims beside it
+    // (docs/graph-format.md section 2). A failure never undoes the map.
+    if (file.parent.uri.path.endsWith('/$repoMapDir/')) {
+      try {
+        final vault = file.parent.parent.parent.parent;
+        final written = await writeRepoMapClaims(
+          LocalVaultStorage(vault),
+          map,
+          at: map.at!,
+        );
+        stderr.writeln('Graph claims: $written');
+      } catch (e) {
+        stderr.writeln('Graph claims not written: $e');
+      }
+    }
+  }
+  stdout.writeln(repoMapFreshness(map));
   stdout.write(repoMapSummary(map, area: area, budget: budget));
   return 0;
 }

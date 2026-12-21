@@ -5,6 +5,9 @@ import 'package:test/test.dart';
 // This table grows with every core graph function (docs/graph-format.md section 7).
 const List<({String function, String cli, String? mcp})> doors = [
   (function: 'checkClaims', cli: 'graph check', mcp: null),
+  // Repo map claims are written whenever `repo-map` saves into a vault.
+  (function: 'writeRepoMapClaims', cli: 'repo-map', mcp: null),
+  (function: 'repoMapFreshness', cli: 'repo-map', mcp: 'repo_map'),
 ];
 
 void main() {

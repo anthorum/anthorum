@@ -1,6 +1,7 @@
 import 'dart:isolate';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:flutter/foundation.dart';
 
 import 'github/github_client.dart';
 
@@ -52,6 +53,7 @@ Future<(RepoMap, String?)> updateRepoMap(
   }
   final saved = await readSavedRepoMap(storage, repo);
   if (saved != null && saved.commit == sha && saved.rules >= repoMapRules) {
+    await writeRepoMapClaimsOffUi(storage, saved);
     return (saved, null);
   }
   onStep?.call('Downloading');
@@ -59,9 +61,11 @@ Future<(RepoMap, String?)> updateRepoMap(
   onStep?.call('Mapping');
   final slug = repo.slug;
   final previous = saved?.encode();
+  final today = DateTime.now().toIso8601String().substring(0, 10);
   final encoded = await Isolate.run(() {
     final (files, tooBig) = readRepoZip(zip);
-    final map = buildRepoMap(files, repo: slug, commit: sha, skipped: tooBig);
+    final map = buildRepoMap(files, repo: slug, commit: sha, skipped: tooBig)
+      ..at = today;
     if (previous != null) {
       final before = RepoMap.decode(previous);
       // A new commit records what changed; a rebuild on the same commit
@@ -77,7 +81,23 @@ Future<(RepoMap, String?)> updateRepoMap(
   }
   final path = repoMapPath(repo);
   await storage.writeText(path, encoded);
-  return (RepoMap.decode(encoded), path);
+  final map = RepoMap.decode(encoded);
+  await writeRepoMapClaimsOffUi(storage, map);
+  return (map, path);
+}
+
+/// Writes the graph claims of [map] (docs/graph-format.md section 2), built
+/// off the UI isolate. Claims stay on this device, so a map synced from
+/// another device gets its claims here too. A failure is logged and never
+/// undoes the map.
+Future<void> writeRepoMapClaimsOffUi(VaultStorage storage, RepoMap map) async {
+  try {
+    final at = map.at ?? DateTime.now().toIso8601String().substring(0, 10);
+    final files = await Isolate.run(() => repoMapClaimFiles(map, at: at));
+    await writeRepoClaimFiles(storage, map.repo, files);
+  } catch (error) {
+    debugPrint('Repo map claims for ${map.repo} not written: $error');
+  }
 }
 
 /// Notes about [repo]: projects naming it in `github`, clipped pages whose

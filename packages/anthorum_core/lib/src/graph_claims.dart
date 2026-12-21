@@ -188,16 +188,21 @@ int _compare(String a, String b) {
   return x.length.compareTo(y.length);
 }
 
+String claimFileText(Iterable<Claim> claims) {
+  final lines = claims.map((c) => c.toLine()).toSet().toList()..sort(_compare);
+  return lines.isEmpty ? '' : '${lines.join('\n')}\n';
+}
+
 Future<void> writeClaimFile(
   VaultStorage storage,
   String path,
   Iterable<Claim> claims,
 ) async {
-  final lines = claims.map((c) => c.toLine()).toSet().toList()..sort(_compare);
-  if (lines.isEmpty) {
+  final text = claimFileText(claims);
+  if (text.isEmpty) {
     if (await storage.exists(path)) await storage.delete(path);
   } else {
-    await storage.writeBytes(path, utf8.encode('${lines.join('\n')}\n'));
+    await storage.writeBytes(path, utf8.encode(text));
   }
 }
 
@@ -299,6 +304,7 @@ Future<List<GraphProblem>> checkClaims(VaultStorage storage) async {
 
   final maps = <String, RepoMap>{};
   final mapShas = <RepoMap, Map<String, String?>>{};
+  final mapAreas = <RepoMap, Map<String, String>>{};
   for (final e in await storage.list(path: repoMapDir)) {
     final p = e.path.startsWith('$repoMapDir/')
         ? e.path
@@ -369,9 +375,7 @@ Future<List<GraphProblem>> checkClaims(VaultStorage storage) async {
           !ontology.isEntitySlot(claim.r)) {
         add('unknown-relation', claim.r);
       }
-      if (file.split('/').last != '${sourceKey(claim.src.id)}.jsonl') {
-        add('wrong-file', claim.src.id);
-      }
+
       if (!RegExp(
         r'^(human|parser:.+@.+|model:.+|agent:.+)$',
       ).hasMatch(claim.by)) {
@@ -395,8 +399,20 @@ Future<List<GraphProblem>> checkClaims(VaultStorage storage) async {
       final code = RegExp(
         r'^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+):([^#]+)(#.*)?$',
       ).firstMatch(claim.src.id);
+      final name = file.split('/').last;
       if (code != null) {
         final map = maps[code[1]!.toLowerCase()];
+        final area = map == null
+            ? null
+            : (mapAreas[map] ??= {
+                for (final f in map.files) f.path: f.area,
+              })[code[2]];
+        final prefix = sourceKey('${code[1]}:');
+        if (area == null
+            ? !name.startsWith(prefix)
+            : name != '${sourceKey('${code[1]}:$area')}.jsonl') {
+          add('wrong-file', claim.src.id);
+        }
         if (claim.src.sha == null || claim.src.sha!.isEmpty) {
           add('missing-field', 'src.sha');
         } else if (map != null) {
@@ -414,6 +430,9 @@ Future<List<GraphProblem>> checkClaims(VaultStorage storage) async {
           add('quote-unchecked', 'Quote on a code source', warning: true);
         }
       } else {
+        if (name != '${sourceKey(claim.src.id)}.jsonl') {
+          add('wrong-file', claim.src.id);
+        }
         final id = claim.src.id.split('#').first;
         final path = await notePath(id);
         if (path == null) {
