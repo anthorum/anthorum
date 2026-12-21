@@ -2731,6 +2731,7 @@ def test_context_request_uses_translate_endpoint_with_thinking_off(tmp_path, mon
     assert url == "https://studio.example/v1/chat/completions"
     assert payload["model"] == "translator"
     assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+    assert payload["reasoning_effort"] == "none"
     assert payload["temperature"] == 0
     assert payload["max_tokens"] == worker.CONTEXT_MAX_TOKENS
 

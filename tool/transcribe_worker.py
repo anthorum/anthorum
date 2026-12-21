@@ -496,6 +496,8 @@ def _server_chat(settings, connection, *, max_tokens=3000, thinking=False, secon
             "chat_template_kwargs": {"enable_thinking": thinking},
             "messages": messages,
         }
+        if not thinking:
+            payload["reasoning_effort"] = "none"  # Ollama's switch; it ignores chat_template_kwargs
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
         return request("/chat/completions", payload)["choices"][0]["message"]["content"] or ""

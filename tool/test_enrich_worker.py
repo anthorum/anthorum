@@ -415,6 +415,7 @@ def test_chat_asks_for_short_json_without_thinking(monkeypatch):
     connection = {"id": "studio", "url": "http://studio/v1"}
     enrich.make_chat({"connection": "studio", "model": "m"}, [connection])([])
     assert sent["chat_template_kwargs"] == {"enable_thinking": False}
+    assert sent["reasoning_effort"] == "none"
     assert sent["response_format"] == {"type": "json_object"}
     assert sent["max_tokens"] == enrich.MAX_REPLY_TOKENS
 
