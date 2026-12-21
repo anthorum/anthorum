@@ -43,11 +43,11 @@ Order of the next two weeks (campus closed, remote only): G1 first, G2 and G3 in
 | Mac app crashes after a Nextcloud sync; Linux freezes at sync end | open |
 | GitHub repo still named TypstSeq; sibling repos; `@preview/anthorum` and vault rewrite | open, needs owner yes |
 
-## Publications (article series, added 2026-12-21)
+## Publications (article series, added 2026-12-21, parked)
 
-Seven articles (A1-A7) run beside the goals; each is also a thesis chapter. Plan with venues, deadlines, evidence and state: `docs/plans/2026-12-21-article-series-plan.md` (vault note `20261221-article-series-plan`). Tasks: activity plan section AR.
+Owner 2026-12-21: future task, not in the current goals; every AR item is tagged `later`. Seven articles (A1-A7); each is also a thesis chapter. Plan with venues, deadlines, evidence and state: `docs/plans/2026-12-21-article-series-plan.md` (vault note `20261221-article-series-plan`). Tasks: activity plan section AR.
 
-| Article | Goal it belongs to | Venue | Deadline |
+| Article | Goal it will belong to | Venue | Deadline |
 |---|---|---|---|
 | A1 gap and conceptual model | G3 | ACM Hypertext 2027 (preprint first) | expected Mar-Apr 2027 |
 | A2 systematic review | G9 | journal | own target Jun 2027 |
@@ -59,7 +59,7 @@ Seven articles (A1-A7) run beside the goals; each is also a thesis chapter. Plan
 
 ## Later (parked, not in any goal)
 
-IoT sensors and hubs, Syncthing-style introducer, ontology-anything ideas (RM-OA: call edges, quote check, Mermaid/GraphML export, colleague data test, Obsidian-like graph view), vault merge, own small model (distilled Gemma), memory pilot stage 3, LSP P3 items, iroh-docs tickets, Play Store build, teaching course space.
+IoT sensors and hubs, Syncthing-style introducer, ontology-anything ideas (RM-OA: call edges, quote check, Mermaid/GraphML export, colleague data test, Obsidian-like graph view), vault merge, own small model (distilled Gemma), memory pilot stage 3, the article series (AR, see Publications), LSP P3 items, iroh-docs tickets, Play Store build, teaching course space.
 
 ## Activity plan triage
 

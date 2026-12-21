@@ -2,6 +2,8 @@
 
 Master copy: the owner's vault (note `20261221-article-series-plan`); this file is the repo copy. Tracker: `docs/plans/activity-plan.md`, section AR.
 
+Status: parked. Owner, 21 Dec 2026 17:19: future task; the focus stays on the current work. The dates in the calendar are the venues' dates, not commitments.
+
 Plan only, nothing is written yet. Owner, 21 Dec 2026: write articles about the thesis and the app, maybe 5 to 7 over time, each with its own focus. A second supervisor will join only if there is output, in good and feasible venues, not weak ones.
 
 ## Why a series
