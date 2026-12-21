@@ -111,8 +111,9 @@ def check(task, tree):
         r = subprocess.run([*tool, "test", "-r", "expanded", *names, *files],
                            cwd=cwd, capture_output=True, text=True,
                            timeout=TEST_TIMEOUT)
-        tail = (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
-        return {"passed": r.returncode == 0, "tail": tail[0][-200:],
+        out = (r.stdout + r.stderr).strip()
+        tail = out.splitlines()[-1:] or [""]
+        return {"passed": r.returncode == 0, "tail": tail[0][-200:], "output": out[-20000:],
                 "seconds": round(time.time() - start, 1)}
     except subprocess.TimeoutExpired:
         return {"passed": False, "timeout": True,
@@ -210,6 +211,9 @@ def main():
     ap.add_argument("--rep", default="1")
     ap.add_argument("--conds", default="N,R,RE,F")
     ap.add_argument("--out", default="runs-stage3.jsonl")
+    ap.add_argument("--effort", help="Codex model_reasoning_effort (config default if unset)")
+    ap.add_argument("--keep-failed", action="store_true",
+                    help="keep the run folder of a failed check, to read why")
     ap.add_argument("--tasks", default="s3-")
     ap.add_argument("--validate", action="store_true")
     args = ap.parse_args()
@@ -222,7 +226,8 @@ def main():
             for version in ("base", "solution"):
                 tree = work / f"{task['id']}-validate-{version}"
                 run.fresh_tree(task, tree, version, give_tests=False)
-                row[version] = check(task, tree)
+                row[version] = {k: v for k, v in check(task, tree).items()
+                                if k != "output"}
                 shutil.rmtree(tree, ignore_errors=True)
             row["valid"] = not row["base"]["passed"] and row["solution"]["passed"]
             run.append("validity-stage3.jsonl", row)
@@ -240,7 +245,15 @@ def main():
         "sandbox": {"enabled": True, "autoAllowBashIfSandboxed": True,
                     "allowUnsandboxedCommands": False},
         "permissions": {
-            "allow": ["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
+            "allow": ["Bash", "Read", "Edit", "Write", "Glob", "Grep",
+                      # the Flutter wrapper updates its own cache
+                      f"Edit({DART_SDK.parent.parent}/**)",
+                      # Claude keeps the real HOME (its login), so the Dart
+                      # and Flutter tools' own config folders are writable.
+                      "Edit(~/.dart-tool/**)", "Edit(~/.dartServer/**)",
+                      "Edit(~/.flutter)", "Edit(~/.flutter-devtools/**)",
+                      "Edit(~/.config/flutter/**)",
+                      "Edit(~/Library/Application Support/dart/**)"],
             "deny": ["Read(~/Documents/**)", "Read(~/Nextcloud/**)",
                      "Read(~/.tylog/**)", "WebFetch", "WebSearch"],
         },
@@ -277,7 +290,10 @@ def main():
                 with open(tree / ".git/info/exclude", "a") as f:
                     f.write(".pilot-home/\n")
                 real_home = os.environ["HOME"]
-                env = {**os.environ, "HOME": str(home),
+                env = {**os.environ,
+                       "HOME": str(home) if args.agent == "codex" else real_home,
+                       "DART_SUPPRESS_ANALYTICS": "true",
+                       "FLUTTER_SUPPRESS_ANALYTICS": "true",
                        "CODEX_HOME": os.environ.get("CODEX_HOME", f"{real_home}/.codex"),
                        "PUB_CACHE": os.environ.get("PUB_CACHE", f"{real_home}/.pub-cache"),
                        "ANTHORUM_CLI": args.cli,
@@ -286,6 +302,8 @@ def main():
                 cmd = shlex.split(template.format(
                     model=args.model, dir=tree, settings=settings,
                     flutter_cache=DART_SDK.parent.parent))
+                if args.effort and args.agent == "codex":
+                    cmd[-1:-1] = ["-c", f"model_reasoning_effort={args.effort}"]
                 start = time.time()
                 try:
                     a = subprocess.run(cmd, input=prompt, capture_output=True,
@@ -307,9 +325,11 @@ def main():
                     f.write(log)
                 result = check(task, tree)
                 row = {"task": task["id"], "cond": cond, "rep": rep,
-                       "model": args.model, "agent_exit": code,
+                       "model": args.model, "effort": args.effort,
+                       "agent": args.agent, "agent_exit": code,
                        "agent_timeout": timed_out, "agent_seconds": seconds,
-                       "resolved": result["passed"], "check": result,
+                       "resolved": result["passed"],
+                       "check": {k: v for k, v in result.items() if k != "output"},
                        "calls": tool_calls(log), **usage}
                 if given is not None:
                     decisions = json.loads((run.TASKS / task["id"] / "decisions.json").read_text())
@@ -317,7 +337,10 @@ def main():
                     row["given_deciding"] = any(d[0] == deciding for d in given)
                 run.append(args.out, row)
                 print(json.dumps(row), flush=True)
-                shutil.rmtree(run_dir, ignore_errors=True)
+                if result["passed"] or not args.keep_failed:
+                    shutil.rmtree(run_dir, ignore_errors=True)
+                else:
+                    (run_dir / "check.txt").write_text(result.get("output", ""))
 
 
 if __name__ == "__main__":

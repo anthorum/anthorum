@@ -60,3 +60,34 @@ Rows: `results/calib-stage3-round1.jsonl`, `results/calib-stage3.jsonl`.
 Only s3-04 discriminates: with the fact it passes, without it it fails. In the other three, the agent had the fact in its prompt and still stopped after 45-70 s with part of the work done. In s3-02 and s3-03 it said in its own words what was still missing. This is a floor of the agent and the budget, not of memory: a check narrowed to the fact still needs a few connected edits, and Terra stops early.
 
 The full round (32 runs) was not started: with 3 of 4 tasks at the floor even with the fact given, it would measure the agent and not memory. Cost of both calibrations: 16 runs, about 7.4 M input tokens, Codex 5-hour window 60% → 80%.
+
+## Round 2 calibration with stronger setups, and the stage 3 result
+
+**Harness against stage 2** (`run.py`, 9/24): the same Codex command, model (`gpt-6.1-terra`), reasoning effort (config default `medium`), sandbox, 25 min limit and the same closing sentence ("Tests will check the result after you stop ..."). Stage 2 prompts also carried a repo map, and its tasks were smaller. Median agent time was 102 s in stage 2 and about 60 s in stage 3, so both stop on their own well inside the limit. No harness difference explains the early stop. Stage 3 also gives what stage 2 lacked: packages resolved and tests runnable.
+
+Calibration 3 (narrowed checks, one F run per task; a setup qualifies with F at least 3/4 and N at most 1/4). Failed run folders were kept until the failing assertion was read:
+
+| Setup | s3-01 | s3-02 | s3-03 | s3-04 | F | Median time | Input tokens |
+|---|---|---|---|---|---|---|---|
+| Codex Terra, effort high | fail: no Incoming mark | fail: cursor kept under the NFD name | fail: unresolved declaration citation accepted | fail: folder path `graph@1` (no slash) still syncs | 0/4 | 88 s | 2.0 M |
+| Claude Sonnet, headless | fail: no Incoming mark | **pass** | fail: source made optional (the fact says it is needed) | fail: folder path `graph@1` still syncs | 1/4 | 716 s | 7.4 M |
+| Claude Haiku, headless | fail: copy got `x-3`, not `x-2` | fail: renamed the local file (the fact says never) | not run | not run | 0/2, stopped | | 3.9 M |
+
+N was not run for any setup: none could reach F 3/4. Rows: `results/calib-stage3-{terra-high,sonnet,haiku}.jsonl`. For Claude the runs keep the real HOME (its login) with the Dart and Flutter config folders writable in its sandbox; Codex runs use a HOME inside the run folder.
+
+Two of the failures are on a check detail next to the fact, not on the fact itself:
+- s3-04: both agents left out `_system/derived/graph@1/` (with a slash) and not the folder path itself.
+- s3-01: no agent found that "shown in Incoming" means the attention state `new`. The fact does not say how Incoming is marked.
+
+With those two assertions dropped, Sonnet would be 2/4 and Terra-high 1/4, still short of 3/4. Per the brief the checks were not narrowed again.
+
+**Stage 3 result:** stage 3 could not measure memory. Even with the deciding decision in the prompt, no tested agent turns it into a passing change on 3 of 4 tasks. Each agent half-applies the fact, or applies it next to the asserted detail, or goes against it (Sonnet made the source optional, Haiku renamed the file). Memory delivery is no longer the bottleneck: the fixed recall finds the deciding fact (top 3 for all 4 task texts). What remains is the agent applying it, and the harness's ability to tell "applied" from "passed this exact assertion".
+
+**What a stage 4 would need:**
+1. Checks that test only the decision's observable consequence, and are reviewed against the fact's wording before any run. Each assertion must name the words of the fact it checks; an assertion that needs knowledge from neither the fact nor the task text (the Incoming mark, the folder path) is removed or the fact gets those words.
+2. Smaller tasks: one decision, one function or rule, solvable in about 5 minutes by Sonnet with the fact given. Calibrate F and N on 8-10 candidates and keep the ones with F ≥ 2/2 and N ≤ 0/2.
+3. A stronger default agent (Sonnet or better, since Terra stops after 1-2 minutes even at high effort), fixed for the whole stage, with 3 runs per cell because single runs swing.
+4. A per-run record of whether the agent's diff applies the fact (a scripted grep or a short review), separate from pass/fail, so "did not apply" and "applied but missed a detail" are told apart.
+5. A public benchmark next to our tasks (LoCoMo or a coding-memory set) for evidence outside our own questions.
+
+Cost of calibration 3: 10 runs, 13.3 M input tokens; Codex window 80% → 86%, Claude runs on the subscription.
