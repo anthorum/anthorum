@@ -189,51 +189,52 @@ void main() {
     },
   );
 
-  test('parity: note-to-note and note-to-entity edges of buildNoteGraph', () async {
-    final graph = buildNoteGraph(index);
-    final pathOf = {for (final n in index.notes) n.id: n.path};
-    // Tag hubs are a view of a note property, not claims: left out on both sides.
-    final graphEdges = <String>{
+  // Was the GF.3a parity test (claims against the graph's own link
+  // computation); since GF.3b the graph reads the claims, so the drawn
+  // edges are fixed here.
+  test('the graph draws the resolved claims (GF.3b)', () async {
+    List<String> drawn(NoteGraph graph) => [
       for (final e in graph.edges)
-        if (e.kind == GraphEdgeKind.link) ...[
-          '${e.from} > ${e.to}',
-          // A mutual link is drawn once; it stands for both directions.
-          if (e.mutual) '${e.to} > ${e.from}',
-        ] else if (e.kind == GraphEdgeKind.citation)
-          '${e.from} > ${e.to}',
-    };
+        if (e.kind != GraphEdgeKind.tag)
+          '${e.from} > ${e.to}${e.mutual ? ' (mutual)' : ''}',
+    ];
+    final graph = buildNoteGraph(index);
+    expect(drawn(graph), [
+      'notes/a.typ > notes/b.typ (mutual)',
+      'notes/a.typ > notes/c.typ',
+      'notes/bench.typ > notes/lab.typ',
+      // The accepted mention: accepting wrote the link into the note.
+      'notes/day.typ > notes/ada.typ',
+      'notes/essay.typ > cite:doe2019',
+      'notes/essay.typ > cite:smith2020',
+      'notes/laser.typ > notes/bench.typ',
+      'notes/paper.typ > cite:smith2020',
+      // One clipped page of x/once and no github note: no hub.
+      'notes/proj.typ > repo:acme/tool',
+    ]);
+    // Not drawn: [[missing-page]] and [[nowhere]] (?target), the header-only
+    // slot of printer, Ben (rejected) and Cleo (undecided).
     final cs = await claims();
-    final repoNotes = <String, int>{};
-    for (final c in cs.where((c) => c.r == 'about')) {
-      repoNotes[c.o] = (repoNotes[c.o] ?? 0) + 1;
-    }
-    final declared = {
-      for (final n in index.notes)
-        if (n.properties['github'] is String)
-          repoOfProperties(n.properties)!.slug,
-    };
-    final claimEdges = <String>{
-      for (final c in cs)
-        if (!c.o.startsWith('?'))
-          if (c.r == 'links_to' || c.r == 'mentions')
-            '${pathOf[c.s]} > ${pathOf[c.o]}'
-          else if (c.r == 'cites')
-            '${pathOf[c.s]} > ${c.o}'
-          // The graph's view rule: a repository hub needs a `github:` note or two notes.
-          else if (c.r == 'about' &&
-              (declared.contains(c.o) || repoNotes[c.o]! >= 2))
-            '${pathOf[c.s]} > $repoNodePrefix${c.o}',
-    };
-    expect(claimEdges, graphEdges);
-    // Slot claims the graph does not draw: a slot set in the header only.
-    final slotEdges = {
-      for (final c in cs)
-        if (c.r == 'part_of' || c.r == 'location')
-          if (!c.o.startsWith('?')) '${pathOf[c.s]} > ${pathOf[c.o]}',
-    };
-    expect(slotEdges.difference(graphEdges), {
-      'notes/printer.typ > notes/lab.typ',
+    expect(triples(cs.where((c) => c.o.startsWith('?'))), {
+      'a links_to ?missing-page',
+      'old-scope links_to ?nowhere',
+      'old-scope location ?nowhere',
     });
+    expect(triples(cs, 'location'), contains('printer location lab'));
+    // A filtered index reads the whole vault's claims: links to notes left
+    // out are dropped, nothing resolves differently.
+    final kept = VaultIndex(
+      notesByPath: {
+        for (final e in index.notesByPath.entries)
+          if (e.key != 'notes/c.typ') e.key: e.value,
+      },
+      backlinksByTarget: const {},
+    );
+    expect(
+      drawn(buildNoteGraph(kept, claims: cs)),
+      drawn(graph).where((e) => !e.contains('notes/c.typ')).toList(),
+    );
+    expect(NoteLinks(index).backlinks['notes/b.typ'], ['notes/a.typ']);
   });
 
   test('graph claims CLI reads the saved index and filters', () async {

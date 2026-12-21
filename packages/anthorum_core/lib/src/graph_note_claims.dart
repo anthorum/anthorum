@@ -21,29 +21,28 @@ String _at(NoteRef note) => _date.hasMatch(note.date ?? '')
       ).toIso8601String().substring(0, 10);
 
 int _compare(Claim a, Claim b) {
-  for (final pair in [
-    (a.s, b.s),
-    (a.r, b.r),
-    (a.o, b.o),
-    (a.src.id, b.src.id),
-  ]) {
-    final c = pair.$1.compareTo(pair.$2);
-    if (c != 0) return c;
-  }
-  return 0;
+  var c = a.s.compareTo(b.s);
+  if (c == 0) c = a.r.compareTo(b.r);
+  if (c == 0) c = a.o.compareTo(b.o);
+  if (c == 0) c = a.src.id.compareTo(b.src.id);
+  return c;
 }
 
 /// Links, accepted mentions, entity slots, citations and repositories of
 /// every note in [index]; [feedback] is the mention ledger
-/// ([loadEnrichFeedback]).
+/// ([loadEnrichFeedback]). [relations], when given, keeps only those
+/// relations (the graph reads `links_to`, `cites` and `about`).
 List<Claim> noteClaims(
   VaultIndex index, {
   Ontology? ontology,
   List<EnrichFeedback> feedback = const [],
+  Set<String>? relations,
 }) {
+  bool keeps(String relation) => relations?.contains(relation) ?? true;
   final resolver = LinkResolver(index.notes);
   final o = ontology ?? Ontology(const [kCoreOntology]);
   final claims = <String, Claim>{};
+  final entitySlot = <String, bool>{}; // slotFor per note is most of the time
   void add(
     NoteRef note,
     String relation,
@@ -84,31 +83,46 @@ List<Claim> noteClaims(
       maybe: maybe,
       at: at ?? _at(note),
     );
-    claims.putIfAbsent(claim.key, () => claim);
+    // The fields [Claim.key] hashes; a sha256 per claim costs more here.
+    claims.putIfAbsent('$id\u0000$relation\u0000$object', () => claim);
   }
 
   for (final note in index.notes) {
-    for (final target in note.outgoingLinks) {
-      if (!target.contains('://')) add(note, 'links_to', target, resolve: true);
+    final at = _at(note);
+    for (final target in keeps('links_to') ? note.outgoingLinks : const []) {
+      if (!target.contains('://')) {
+        add(note, 'links_to', target, resolve: true, at: at);
+      }
     }
-    for (final entry in {...note.properties, 'part_of': note.partOf}.entries) {
-      if (o.slotFor(note.kind, entry.key)?['type'] == 'entity') {
-        for (final target in Ontology.slotValues(entry.value, entity: true)) {
-          add(note, entry.key, target, resolve: true);
+    void slot(String key, Object? value) {
+      if (keeps(key) &&
+          entitySlot.putIfAbsent(
+            '${note.kind}\u0000$key',
+            () => o.slotFor(note.kind, key)?['type'] == 'entity',
+          )) {
+        for (final target in Ontology.slotValues(value, entity: true)) {
+          add(note, key, target, resolve: true, at: at);
         }
       }
     }
-    for (final key in note.citations) {
-      add(note, 'cites', 'cite:$key');
+
+    // The order of `{...properties, 'part_of': partOf}`, without the copy.
+    for (final entry in note.properties.entries) {
+      slot(entry.key, entry.key == 'part_of' ? note.partOf : entry.value);
+    }
+    if (!note.properties.containsKey('part_of')) slot('part_of', note.partOf);
+    for (final key in keeps('cites') ? note.citations : const <String>[]) {
+      add(note, 'cites', 'cite:$key', at: at);
     }
     final repo = repoOfProperties(note.properties);
-    if (repo != null) add(note, 'about', repo.slug);
+    if (repo != null && keeps('about')) add(note, 'about', repo.slug, at: at);
   }
   final last = <(String, String), EnrichFeedback>{};
   for (final row in feedback) {
     last[(row.note, row.entity)] = row;
   }
-  for (final row in last.values) {
+  for (final row
+      in keeps('mentions') ? last.values : const <EnrichFeedback>[]) {
     final note = index.notesByPath[row.note];
     if (note == null ||
         !row.accepted ||
