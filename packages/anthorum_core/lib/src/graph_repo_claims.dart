@@ -15,17 +15,45 @@ String repoAreaClaimPath(String repo, String area) =>
 List<Claim> repoMapClaims(RepoMap map, {required String at}) {
   if (!map.repo.contains('/')) return [];
   final claims = <String, Claim>{};
+  final byPath = {
+    for (final f in map.files.where((f) => f.lang == 'dart')) f.path: f,
+  };
+  final partOf = <String, String>{};
+  final declared = <String, List<String>>{};
+  for (final f in byPath.values) {
+    for (final p in f.parts) {
+      partOf[p] = f.path;
+    }
+    for (final d in f.defs.where((d) => d.kind != 'heading')) {
+      final paths = declared.putIfAbsent(d.name, () => []);
+      if (!paths.contains(f.path)) paths.add(f.path);
+    }
+  }
+  for (final paths in declared.values) {
+    paths.sort();
+  }
+  String lib(String path) => partOf[path] ?? path;
+  Set<String> libFiles(String path) => {path, ...?byPath[path]?.parts};
   for (final f in map.files) {
     if (f.sha == null) continue;
     final id = '${map.repo}:${f.path}';
-    void add(String relation, String object, {int? line, String? why}) {
+    void add(
+      String relation,
+      String object, {
+      int? line,
+      String? why,
+      String? subject,
+      String? certainty,
+      List<String>? maybe,
+    }) {
       final claim = Claim(
-        s: id,
+        s: subject ?? id,
         r: relation,
         o: object,
         src: ClaimSource(id: id, sha: f.sha, line: line),
         by: 'parser:repo-map@${map.rules}',
-        sure: why == null ? 'extracted' : 'inferred',
+        sure: certainty ?? (why == null ? 'extracted' : 'inferred'),
+        maybe: maybe,
         why: why,
         at: at,
       );
@@ -45,6 +73,60 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
     }
     for (final name in f.external) {
       add('imports', '?$name', why: 'outside the repository');
+    }
+    if (f.lang == 'dart') {
+      final library = lib(f.path);
+      final local = libFiles(library);
+      final root = byPath[library];
+      final scope = <String>{};
+      if (root != null) {
+        for (final g in root.imports) {
+          // An exported file counts too: the map does not tell whether it is
+          // also imported, and a file rarely exports what it does not use.
+          if (root.parts.contains(g)) continue;
+          scope.addAll(libFiles(lib(g)));
+          for (final e in byPath[g]?.exports ?? <String>[]) {
+            scope.addAll(libFiles(lib(e)));
+          }
+        }
+      }
+      for (final c in f.calls) {
+        final paths = declared[c.name] ?? const <String>[];
+        String? target;
+        String? certainty, why;
+        List<String>? maybe;
+        if (paths.contains(f.path)) {
+          target = f.path;
+        } else {
+          final same = paths.where(local.contains).toList();
+          if (same.isNotEmpty) {
+            target = same.first;
+          } else {
+            // A `_name` is private to its library.
+            if (c.name.startsWith('_')) continue;
+            final candidates = paths.where(scope.contains).toList();
+            if (candidates.isEmpty) continue;
+            target = candidates.first;
+            if (candidates.length == 1) {
+              certainty = 'inferred';
+              why = 'by name through an import';
+            } else {
+              certainty = 'ambiguous';
+              why = 'several imported files declare this name';
+              maybe = [for (final p in candidates) '${map.repo}:$p#${c.name}'];
+            }
+          }
+        }
+        add(
+          'calls',
+          '${map.repo}:$target#${c.name}',
+          subject: '$id#${c.from}',
+          line: c.line,
+          certainty: certainty,
+          why: why,
+          maybe: maybe,
+        );
+      }
     }
     add('part_of', map.repo);
   }

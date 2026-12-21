@@ -1,6 +1,6 @@
 # Graph format (draft spec, GF.0)
 
-Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
+Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). GF.2b built: Dart call edges. Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
 
 One format for the three graphs Anthorum has today (repo map, vault graph, agent memory), kept in plain files that a person and an agent both read.
 
@@ -61,8 +61,19 @@ Written by `writeRepoMapClaims` whenever a map is saved into a vault (the app's 
 | `imports` | file, imported file | resolved imports; Go folder imports are skipped until GF.2b | none | `extracted` |
 | `imports` | file, `?<package>` | imports from outside the repository, `why: outside the repository` | none | `inferred` |
 | `part_of` | file, `owner/name` | every file | none | `extracted` |
+| `calls` | `owner/name:path#from`, `owner/name:path2#name` | Dart only (GF.2b, rules 4): `name(`, `name<T>(`, `Type(`, `Type.named(` and `Type.static(` inside the top-level declaration `from` (a method's call counts for its class) | first line of that call in `from` | see below |
 
-Area files of the repository that no longer have claims are deleted. Call edges are GF.2b.
+Area files of the repository that no longer have claims are deleted.
+
+**Calls (GF.2b).** The map keeps, per Dart file, each top-level declaration's calls to names that some Dart file of the repository declares at top level, once per (caller, name) at its first line, plus the file's `export` and `part` targets. Text-based: comments and string contents are skipped (code inside `${...}` is read), keywords, declarations (`void f(`, `String? f(`), constructor declarations, switch-arm patterns (`Foo() =>`), annotations and member calls on an object (`x.f(`, `x..f(`) are not calls; `Type.member(` counts only when `Type` is a top-level type of the repository. The call is resolved to a declaration:
+
+| Where the name is declared | `sure` | `why` |
+|---|---|---|
+| the calling file, or another file of its library (`part` / `part of`) | `extracted` | |
+| exactly one file the library imports or exports (or a file that one of those exports, one level only; `show`/`hide` are not read); a `_name` never through an import | `inferred` | `by name through an import` |
+| several such files | `ambiguous`, `maybe` lists them all, `o` is the first in path order | `several imported files declare this name` |
+
+Not recorded: calls to names outside the repository's top-level declarations (SDK and package functions, instance, extension and local methods), calls through an import prefix (`p.f()`), calls in a top-level variable's initializer, and names reached only through a second re-export. Self-calls (recursion) are kept. Measured against the Dart analyzer on TypstSeq: `extracted` precision 100%, `extracted`+`inferred` precision 99.9% and recall 96.0% ([research/2026-12-21-call-edges-parity.md](research/2026-12-21-call-edges-parity.md)). Other languages come later.
 
 ## 4. Ids
 
