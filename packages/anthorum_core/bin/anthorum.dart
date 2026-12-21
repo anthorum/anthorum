@@ -883,6 +883,25 @@ Future<String> generateHealthReport(Directory root) async {
       }
     }
   }
+  // Notes that share an id (GF.3c), from the saved index: the indexer gives
+  // a copy its own id, so what is left here it could not rewrite.
+  try {
+    final index = await loadVaultIndex(LocalVaultStorage(root));
+    for (final MapEntry(key: id, value: paths) in sharedNoteIds(
+      index?.notes ?? const [],
+    ).entries) {
+      for (final path in paths) {
+        issues.add({
+          'path': path,
+          'code': 'duplicate-note-id',
+          'message':
+              'Shares the id $id with ${paths.where((p) => p != path).join(', ')}',
+        });
+      }
+    }
+  } on Object {
+    // No readable index: nothing to compare.
+  }
   final typstCompile = await _checkTypstBatch(root, noteFiles, issues);
   issues.sort((a, b) {
     final byName = '${a['path']}/${a['code']}'.compareTo(

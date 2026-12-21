@@ -28,6 +28,198 @@ int _compare(Claim a, Claim b) {
   return c;
 }
 
+/// One claim of a note with the note path its object resolved to (null
+/// when the object is not a note of the index).
+typedef NoteClaim = ({Claim claim, String? target});
+
+/// Keeps each note's claims between index builds (graph format GF.3c): a
+/// note whose bytes did not change keeps its claims as long as no note was
+/// added, removed or renamed (ids, titles, aliases and paths decide how a
+/// link resolves). The indexer holds one per vault.
+class NoteClaimsCache {
+  Object? _signature;
+  final _notes = <String, (Object, List<NoteClaim>)>{};
+
+  /// Notes whose claims the last [claimsByNote] call reused or computed.
+  int reused = 0, computed = 0;
+}
+
+/// What makes a note's claims the same as last time: its bytes, how they
+/// were read, and its file stamp (`at` is its modified day).
+Object? _noteKey(NoteRef note) => note.fingerprint == null
+    ? null
+    : (
+        note.fingerprint,
+        note.contentHash,
+        note.metadataSource,
+        note.modifiedMillis,
+      );
+
+/// The claims of each note of [index] (path to claims, in [index.notes]
+/// order), without accepted mentions. [cache] reuses the claims of notes
+/// that did not change; [resolver] must be built from the same notes.
+Map<String, List<NoteClaim>> claimsByNote(
+  VaultIndex index, {
+  Ontology? ontology,
+  Set<String>? relations,
+  NoteClaimsCache? cache,
+  LinkResolver? resolver,
+}) {
+  final o = ontology ?? Ontology(const [kCoreOntology]);
+  if (cache != null) {
+    var names = 0;
+    for (final note in index.notes) {
+      names ^= Object.hash(
+        note.id,
+        note.title,
+        note.path,
+        note.aliases.isEmpty ? 0 : Object.hashAll(note.aliases),
+      );
+    }
+    final signature = (
+      names,
+      index.notes.length,
+      index.version,
+      ontology == null ? null : identityHashCode(ontology),
+      relations == null ? null : (relations.toList()..sort()).join(','),
+    );
+    if (signature != cache._signature) {
+      cache._notes.clear();
+      cache._signature = signature;
+    }
+    cache.reused = cache.computed = 0;
+  }
+  LinkResolver? built = resolver;
+  final entitySlot = <String, bool>{}; // slotFor per note is most of the time
+  final result = <String, List<NoteClaim>>{};
+  for (final note in index.notes) {
+    final key = cache == null ? null : _noteKey(note);
+    final kept = key == null ? null : cache!._notes[note.path];
+    if (kept != null && kept.$1 == key) {
+      result[note.path] = kept.$2;
+      cache!.reused++;
+      continue;
+    }
+    final claims = _claimsOfNote(
+      note,
+      index,
+      built ??= LinkResolver(index.notes),
+      o,
+      entitySlot,
+      relations,
+    );
+    result[note.path] = claims;
+    if (cache != null) {
+      cache.computed++;
+      if (key != null) cache._notes[note.path] = (key, claims);
+    }
+  }
+  if (cache != null) cache._notes.removeWhere((p, _) => !result.containsKey(p));
+  return result;
+}
+
+NoteClaim _claim(
+  VaultIndex index,
+  LinkResolver resolver,
+  NoteRef note,
+  String relation,
+  String target, {
+  bool resolve = false,
+  required String at,
+}) {
+  var object = target, sure = 'extracted';
+  String? why, path;
+  List<String>? maybe;
+  if (resolve) {
+    final result = resolver.resolve(target);
+    switch (result.status) {
+      case LinkResolutionStatus.resolved:
+        path = result.path;
+        object = _id(index.notesByPath[path]!);
+      case LinkResolutionStatus.ambiguous:
+        object = '?$target';
+        sure = 'ambiguous';
+        why = 'several notes match';
+        maybe =
+            result.candidates.map((p) => _id(index.notesByPath[p]!)).toList()
+              ..sort();
+      case LinkResolutionStatus.unresolved:
+        object = '?$target';
+        sure = 'inferred';
+        why = 'target not found';
+    }
+  }
+  final id = _id(note);
+  return (
+    claim: Claim(
+      s: id,
+      r: relation,
+      o: object,
+      src: ClaimSource(id: id),
+      by: 'human',
+      sure: sure,
+      why: why,
+      maybe: maybe,
+      at: at,
+    ),
+    target: path,
+  );
+}
+
+List<NoteClaim> _claimsOfNote(
+  NoteRef note,
+  VaultIndex index,
+  LinkResolver resolver,
+  Ontology o,
+  Map<String, bool> entitySlot,
+  Set<String>? relations,
+) {
+  bool keeps(String relation) => relations?.contains(relation) ?? true;
+  final at = _at(note);
+  final out = <NoteClaim>[];
+  final seen = <String>{};
+  void add(String relation, String target, {bool resolve = false}) {
+    final c = _claim(
+      index,
+      resolver,
+      note,
+      relation,
+      target,
+      resolve: resolve,
+      at: at,
+    );
+    // By path when resolved: two notes sharing an id are two targets.
+    if (seen.add('${c.claim.r}\u0000${c.target ?? c.claim.o}')) out.add(c);
+  }
+
+  for (final target in keeps('links_to') ? note.outgoingLinks : const []) {
+    if (!target.contains('://')) add('links_to', target, resolve: true);
+  }
+  void slot(String key, Object? value) {
+    if (keeps(key) &&
+        entitySlot.putIfAbsent(
+          '${note.kind}\u0000$key',
+          () => o.slotFor(note.kind, key)?['type'] == 'entity',
+        )) {
+      for (final target in Ontology.slotValues(value, entity: true)) {
+        add(key, target, resolve: true);
+      }
+    }
+  }
+
+  // The order of `{...properties, 'part_of': partOf}`, without the copy.
+  for (final entry in note.properties.entries) {
+    slot(entry.key, entry.key == 'part_of' ? note.partOf : entry.value);
+  }
+  if (!note.properties.containsKey('part_of')) slot('part_of', note.partOf);
+  for (final key in keeps('cites') ? note.citations : const <String>[]) {
+    add('cites', 'cite:$key');
+  }
+  final repo = repoOfProperties(note.properties);
+  if (repo != null && keeps('about')) add('about', repo.slug);
+  return out;
+}
+
 /// Links, accepted mentions, entity slots, citations and repositories of
 /// every note in [index]; [feedback] is the mention ledger
 /// ([loadEnrichFeedback]). [relations], when given, keeps only those
@@ -37,106 +229,52 @@ List<Claim> noteClaims(
   Ontology? ontology,
   List<EnrichFeedback> feedback = const [],
   Set<String>? relations,
+  NoteClaimsCache? cache,
 }) {
-  bool keeps(String relation) => relations?.contains(relation) ?? true;
-  final resolver = LinkResolver(index.notes);
-  final o = ontology ?? Ontology(const [kCoreOntology]);
   final claims = <String, Claim>{};
-  final entitySlot = <String, bool>{}; // slotFor per note is most of the time
-  void add(
-    NoteRef note,
-    String relation,
-    String target, {
-    bool resolve = false,
-    String? at,
-  }) {
-    var object = target, sure = 'extracted';
-    String? why;
-    List<String>? maybe;
-    if (resolve) {
-      final result = resolver.resolve(target);
-      switch (result.status) {
-        case LinkResolutionStatus.resolved:
-          object = _id(index.notesByPath[result.path]!);
-        case LinkResolutionStatus.ambiguous:
-          object = '?$target';
-          sure = 'ambiguous';
-          why = 'several notes match';
-          maybe =
-              result.candidates.map((p) => _id(index.notesByPath[p]!)).toList()
-                ..sort();
-        case LinkResolutionStatus.unresolved:
-          object = '?$target';
-          sure = 'inferred';
-          why = 'target not found';
-      }
+  void keep(Claim claim) =>
+      // The fields [Claim.key] hashes; a sha256 per claim costs more here.
+      claims.putIfAbsent(
+        '${claim.s}\u0000${claim.r}\u0000${claim.o}',
+        () => claim,
+      );
+  final byNote = claimsByNote(
+    index,
+    ontology: ontology,
+    relations: relations,
+    cache: cache,
+  );
+  for (final list in byNote.values) {
+    for (final c in list) {
+      keep(c.claim);
     }
-    final id = _id(note);
-    final claim = Claim(
-      s: id,
-      r: relation,
-      o: object,
-      src: ClaimSource(id: id),
-      by: 'human',
-      sure: sure,
-      why: why,
-      maybe: maybe,
-      at: at ?? _at(note),
-    );
-    // The fields [Claim.key] hashes; a sha256 per claim costs more here.
-    claims.putIfAbsent('$id\u0000$relation\u0000$object', () => claim);
   }
-
-  for (final note in index.notes) {
-    final at = _at(note);
-    for (final target in keeps('links_to') ? note.outgoingLinks : const []) {
-      if (!target.contains('://')) {
-        add(note, 'links_to', target, resolve: true, at: at);
+  if (relations?.contains('mentions') ?? true) {
+    final last = <(String, String), EnrichFeedback>{};
+    for (final row in feedback) {
+      last[(row.note, row.entity)] = row;
+    }
+    LinkResolver? resolver;
+    for (final row in last.values) {
+      final note = index.notesByPath[row.note];
+      if (note == null ||
+          !row.accepted ||
+          row.shown ||
+          row.entity == enrichIgnoreEntity) {
+        continue;
       }
+      keep(
+        _claim(
+          index,
+          resolver ??= LinkResolver(index.notes),
+          note,
+          'mentions',
+          row.entity,
+          resolve: true,
+          at: _date.hasMatch(row.at) ? row.at.substring(0, 10) : _at(note),
+        ).claim,
+      );
     }
-    void slot(String key, Object? value) {
-      if (keeps(key) &&
-          entitySlot.putIfAbsent(
-            '${note.kind}\u0000$key',
-            () => o.slotFor(note.kind, key)?['type'] == 'entity',
-          )) {
-        for (final target in Ontology.slotValues(value, entity: true)) {
-          add(note, key, target, resolve: true, at: at);
-        }
-      }
-    }
-
-    // The order of `{...properties, 'part_of': partOf}`, without the copy.
-    for (final entry in note.properties.entries) {
-      slot(entry.key, entry.key == 'part_of' ? note.partOf : entry.value);
-    }
-    if (!note.properties.containsKey('part_of')) slot('part_of', note.partOf);
-    for (final key in keeps('cites') ? note.citations : const <String>[]) {
-      add(note, 'cites', 'cite:$key', at: at);
-    }
-    final repo = repoOfProperties(note.properties);
-    if (repo != null && keeps('about')) add(note, 'about', repo.slug, at: at);
-  }
-  final last = <(String, String), EnrichFeedback>{};
-  for (final row in feedback) {
-    last[(row.note, row.entity)] = row;
-  }
-  for (final row
-      in keeps('mentions') ? last.values : const <EnrichFeedback>[]) {
-    final note = index.notesByPath[row.note];
-    if (note == null ||
-        !row.accepted ||
-        row.shown ||
-        row.entity == enrichIgnoreEntity) {
-      continue;
-    }
-    add(
-      note,
-      'mentions',
-      row.entity,
-      resolve: true,
-      at: _date.hasMatch(row.at) ? row.at.substring(0, 10) : _at(note),
-    );
   }
   return claims.values.toList()..sort(_compare);
 }

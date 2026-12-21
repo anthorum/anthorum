@@ -6,6 +6,7 @@ import 'knowledge.dart';
 import 'origin.dart';
 import 'graph_claims.dart' show Claim;
 import 'graph_note_claims.dart' show noteClaims;
+import 'repo_map.dart' show repoOfProperties;
 
 /// Append only: edges sort by `kind.index`.
 /// `added` joins a day to a note created then (Timeline); `cooccurs` joins two
@@ -105,44 +106,62 @@ class NoteGraph {
   final List<GraphEdge> edges;
 }
 
-/// The resolved links, citations and repositories of the notes of [index],
-/// read from their claims (graph format GF.3b): the one source the graph,
-/// its scopes and the backlinks lists share. Pass the [claims] of the whole
-/// vault ([noteClaims] or [allClaims]) to read a filtered index without
-/// resolving its links again; only notes of [index] are kept. A target not
-/// found (`?name`) or matching several notes (`ambiguous`) is no link here
-/// (the review screen is GF.6); a note's link to itself is dropped.
 /// The relations [NoteLinks] reads.
 const graphRelations = {'links_to', 'cites', 'about'};
 
+/// The resolved links, citations and repositories of the notes of [index],
+/// all made from note claims: by default the index's backlinks, which the
+/// indexer makes from the notes' `links_to` claims (graph format GF.3c), so
+/// reading them resolves nothing again; or the given [claims] ([noteClaims],
+/// [allClaims]), of which only notes of [index] are kept. A target not found
+/// (`?name`) or matching several notes (`ambiguous`) is no link (the review
+/// screen is GF.6); a note's link to itself is left out.
 class NoteLinks {
   NoteLinks._(this.outgoing, this.backlinks, this.citations, this.repos);
 
   factory NoteLinks(VaultIndex index, {List<Claim>? claims}) {
-    // A claim names a note by id: an id two notes share cannot say which,
-    // so their claims are left out rather than given to the wrong note (the
-    // scanner reports duplicate ids as a problem).
-    final pathOf = <String, String?>{};
-    for (final note in index.notes) {
-      final id = note.id.isEmpty ? note.path : note.id;
-      pathOf[id] = pathOf.containsKey(id) ? null : note.path;
-    }
     final outgoing = <String, Set<String>>{};
     final citations = <String, List<String>>{};
     final repos = <String, String>{};
-    for (final claim
-        in claims ?? noteClaims(index, relations: graphRelations)) {
-      if (claim.sure != 'extracted') continue;
-      final from = pathOf[claim.s];
-      if (from == null) continue;
-      switch (claim.r) {
-        case 'links_to':
-          final to = pathOf[claim.o];
-          if (to != null && to != from) (outgoing[from] ??= {}).add(to);
-        case 'cites' when claim.o.startsWith('cite:'):
-          (citations[from] ??= []).add(claim.o.substring(5));
-        case 'about':
-          repos[from] = claim.o;
+    if (claims == null) {
+      index.backlinksByTarget.forEach((to, sources) {
+        if (!index.notesByPath.containsKey(to)) return;
+        for (final from in sources) {
+          if (from != to && index.notesByPath.containsKey(from)) {
+            (outgoing[from] ??= {}).add(to);
+          }
+        }
+      });
+      for (final note in index.notes) {
+        if (note.citations.isNotEmpty) {
+          citations[note.path] = note.citations.toSet().toList();
+        }
+        if (repoOfProperties(note.properties) case final repo?) {
+          repos[note.path] = repo.slug;
+        }
+      }
+    } else {
+      // A claim names a note by id: an id two notes share cannot say which,
+      // so their claims are left out rather than given to the wrong note
+      // (the health report lists shared ids).
+      final pathOf = <String, String?>{};
+      for (final note in index.notes) {
+        final id = note.id.isEmpty ? note.path : note.id;
+        pathOf[id] = pathOf.containsKey(id) ? null : note.path;
+      }
+      for (final claim in claims) {
+        if (claim.sure != 'extracted') continue;
+        final from = pathOf[claim.s];
+        if (from == null) continue;
+        switch (claim.r) {
+          case 'links_to':
+            final to = pathOf[claim.o];
+            if (to != null && to != from) (outgoing[from] ??= {}).add(to);
+          case 'cites' when claim.o.startsWith('cite:'):
+            (citations[from] ??= []).add(claim.o.substring(5));
+          case 'about':
+            repos[from] = claim.o;
+        }
       }
     }
     final backlinks = <String, List<String>>{};

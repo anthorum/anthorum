@@ -107,8 +107,10 @@ List<NoteRef> notesAboutRepo(Iterable<NoteRef> notes, GitHubRepoRef repo) =>
       ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 
 /// File paths of every repository mapped in the vault, for linking the files
-/// a note names ([RepoPathIndex.mentionsIn]). Big maps are decoded off the UI
-/// isolate; an unreadable map is skipped.
+/// a note names ([RepoPathIndex.mentionsIn]): read from the repository's
+/// claim files when they were made from the saved map (GF.3c), else from the
+/// map. Big maps are decoded off the UI isolate; an unreadable map is
+/// skipped.
 Future<RepoPathIndex> loadRepoPathIndex(VaultStorage storage) async {
   final index = RepoPathIndex();
   if (!await storage.exists(repoMapDir)) return index;
@@ -117,16 +119,34 @@ Future<RepoPathIndex> loadRepoPathIndex(VaultStorage storage) async {
     if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
     try {
       final text = await storage.readText(entry.path);
-      (String, List<String>) read() {
+      final big = text.length >= 256 * 1024;
+      // Small maps decode in place; big ones (a large repository is a few
+      // megabytes) off the UI isolate, so twice there rather than copying
+      // the decoded map between isolates.
+      List<String> areaFiles() {
         final map = RepoMap.decode(text);
-        return (map.repo, [for (final f in map.files) f.path]);
+        return [
+          for (final area in {for (final f in map.files) f.area})
+            repoAreaClaimPath(map.repo, area),
+        ];
       }
 
-      // Small maps decode in place; big ones (a large repository is a few
-      // megabytes) off the UI isolate.
-      final (repo, paths) = text.length < 256 * 1024
-          ? read()
-          : await Isolate.run(read);
+      final claimTexts = <String, String?>{};
+      for (final path in big ? await Isolate.run(areaFiles) : areaFiles()) {
+        claimTexts[path] = await storage.exists(path)
+            ? await storage.readText(path)
+            : null;
+      }
+      (String, List<String>) read() {
+        final map = RepoMap.decode(text);
+        return (
+          map.repo,
+          repoPathsFromClaims(map, claimTexts) ??
+              [for (final f in map.files) f.path],
+        );
+      }
+
+      final (repo, paths) = big ? await Isolate.run(read) : read();
       index.add(repo, paths);
     } catch (_) {
       continue;
