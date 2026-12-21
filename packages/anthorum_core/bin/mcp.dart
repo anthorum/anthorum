@@ -246,7 +246,36 @@ const _tools = [
           'maximum': 40000,
           'description': 'Characters, default 6000',
         },
+        'as_of': {
+          'type': 'string',
+          'description': 'YYYY-MM-DD: what was memory on that day',
+        },
       },
+    },
+  },
+  {
+    'name': 'remember',
+    'description':
+        'Propose a decision for the user to review in Incoming; it is not memory until the user accepts it. Needs a source and at least one citation that exists now (owner/name:path[#declaration] in a mapped repository, or note:<id>).',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'statement': {'type': 'string', 'minLength': 1},
+        'reason': {'type': 'string'},
+        'cites': {
+          'type': 'array',
+          'items': {'type': 'string'},
+          'minItems': 1,
+        },
+        'source': {
+          'type': 'string',
+          'minLength': 1,
+          'description': 'Work-log note id, PR link or transcript',
+        },
+        'valid_from': {'type': 'string', 'description': 'YYYY-MM-DD'},
+        'valid_until': {'type': 'string', 'description': 'YYYY-MM-DD'},
+      },
+      'required': ['statement', 'cites', 'source'],
     },
   },
   {
@@ -293,6 +322,14 @@ const mcpLegacyVersions = [
 const _serverInfo = {'name': 'anthorum', 'version': '0.2.0'};
 const _metaVersion = 'io.modelcontextprotocol/protocolVersion';
 const _metaCapabilities = 'io.modelcontextprotocol/clientCapabilities';
+const _metaClientInfo = 'io.modelcontextprotocol/clientInfo';
+
+/// The client's name from a stateless request's `_meta`, when it gives one.
+String? _clientName(Object? meta) {
+  final info = meta is Map ? meta[_metaClientInfo] : null;
+  final name = info is Map ? info['name'] : null;
+  return name is String && name.trim().isNotEmpty ? name.trim() : null;
+}
 
 /// Server instructions: clients that support them add them to the agent's
 /// context, so logging does not depend on an agent or a prompt remembering
@@ -302,7 +339,7 @@ const mcpInstructions = '''Anthorum is the user's journal and thesis work log.
 
 Work log: when you finish a piece of work (a change, fix, decision, or opened or merged pull request), call save_conversation once with mode "summary", unasked, before the session ends. title: a few words. summary: at most 6 short lines (what, why, decision, link). Also prs, date (YYYY-MM-DD), project (project note ID, found with search), agent and model. Never write personal or family names or other private details.
 
-Memory: before working on a repository, call recall with the task and the repository. A decision marked changed or missing must be checked against the code before you rely on it. To see what a note, file or function connects to, call explore.
+Memory: before working on a repository, call recall with the task and the repository. A decision marked changed or missing must be checked against the code before you rely on it. remember only proposes a decision; the user accepts it. To see what a note, file or function connects to, call explore.
 
 Long results come in pages; call again with the cursor given.''';
 
@@ -324,6 +361,7 @@ Future<void> serveMcp(
     throw StateError('Anthorum vault marker is missing or invalid');
   }
   final cache = ExploreCache();
+  String? clientName;
   void error(Object? id, int code, String message, [Object? data]) =>
       output.writeln(
         jsonEncode({
@@ -370,6 +408,10 @@ Future<void> serveMcp(
           result = _discoverResult();
         case 'initialize':
           final asked = params is Map ? params['protocolVersion'] : null;
+          final info = params is Map ? params['clientInfo'] : null;
+          if (info is Map && info['name'] is String) {
+            clientName = info['name'] as String;
+          }
           result = {
             'protocolVersion': mcpLegacyVersions.contains(asked)
                 ? asked as String
@@ -387,7 +429,12 @@ Future<void> serveMcp(
           };
         case 'tools/call':
           result = Map.of(
-            await callMcpTool(root, params, cache: cache)
+            await callMcpTool(
+                  root,
+                  params,
+                  cache: cache,
+                  client: _clientName(meta) ?? clientName,
+                )
                 as Map<String, Object>,
           );
         default:
@@ -486,11 +533,13 @@ Map<String, Object> _textPage(String text, int offset, String what) {
 }
 
 /// Runs one `tools/call` request; `params` holds `name` and `arguments`.
-/// [cache] keeps explore's data between calls of one server (MCP.7).
+/// [cache] keeps explore's data between calls of one server (MCP.7);
+/// [client] is the MCP client's name, recorded as a proposal's agent.
 Future<Object> callMcpTool(
   Directory root,
   Object? params, {
   ExploreCache? cache,
+  String? client,
 }) async {
   Map<String, Object> reply(String text, {bool error = false}) => {
     'content': [
@@ -504,13 +553,43 @@ Future<Object> callMcpTool(
   final name = params['name'];
   final args = params['arguments'] as Map;
   if (name == 'remember') {
-    // Off during the pilot (ADR 0009): decisions come from the user, through
-    // `anthorum facts add`, until the measurement shows agent proposals help.
-    return reply(
-      'remember is off during the memory pilot; tell the user the decision '
-      'instead, so they can record it with anthorum facts add.',
-      error: true,
-    );
+    // A proposal only (ADR 0009 Revision 2026-12-21): a record with no
+    // decision row; the user accepts it in Incoming or with anthorum facts.
+    final statement = args['statement'], reason = args['reason'];
+    final cites = args['cites'], source = args['source'];
+    final from = args['valid_from'], until = args['valid_until'];
+    if (statement is! String ||
+        (reason != null && reason is! String) ||
+        cites is! List ||
+        cites.any((c) => c is! String) ||
+        source is! String ||
+        (from != null && from is! String) ||
+        (until != null && until is! String)) {
+      return reply('Invalid arguments', error: true);
+    }
+    try {
+      final id = await proposeFact(
+        root,
+        statement: statement,
+        reason: reason as String?,
+        cites: cites.cast<String>(),
+        source: source,
+        // The client names itself: one short line, never trusted further.
+        agent: switch (client?.replaceAll(RegExp(r'\s+'), ' ').trim()) {
+          final String c when c.isNotEmpty =>
+            c.length > 60 ? c.substring(0, 60) : c,
+          _ => 'unknown',
+        },
+        validFrom: from as String?,
+        validUntil: until as String?,
+      );
+      return reply(
+        'Proposed $id. It is not memory until the user accepts it in '
+        'Incoming.',
+      );
+    } on FormatException catch (error) {
+      return reply(error.message, error: true);
+    }
   }
   if (name == 'recall') return _recall(root, args, reply);
   if (name == 'explore') {
@@ -1656,7 +1735,7 @@ Future<Map<String, RepoMap>> _loadRepoMaps(
 
 /// Every fact record in the vault.
 Future<List<AgentFact>> _loadFacts(Directory root) =>
-    loadVaultFacts(LocalVaultStorage(root));
+    readFactRecords(LocalVaultStorage(root));
 
 /// Lets [writeFactRecord] through `upsert_record`'s refusal of fact
 /// records; JSON from a client can never be this object.
@@ -1673,8 +1752,11 @@ Future<String> writeFactRecord(
   List<String> cites = const [],
   String? source,
   required String agent,
+  String? validFrom,
+  String? validUntil,
 }) async {
   final controls = RegExp(r'[\x00-\x1f\x7f-\x9f]');
+  _checkDates(validFrom, validUntil);
   bool line(String? v, {int max = 2000}) =>
       v != null &&
       v.trim().isNotEmpty &&
@@ -1725,7 +1807,15 @@ Future<String> writeFactRecord(
     );
   }
   final now = DateTime.now().toUtc();
-  final id = newFactId(statement, now);
+  var id = newFactId(statement, now);
+  // Never reuse a record path: two writes in one second with one slug.
+  for (
+    var n = 2;
+    await File('${root.path}/$factRecordsFolder/$id.typ').exists();
+    n++
+  ) {
+    id = '${newFactId(statement, now)}-$n';
+  }
   final title = statement.trim().length <= 120
       ? statement.trim()
       : '${statement.trim().substring(0, 119)}…';
@@ -1744,6 +1834,8 @@ Future<String> writeFactRecord(
         if (shas.any((s) => s.isNotEmpty)) 'cite_shas': shas,
         'source': ?source?.trim(),
         'agent': agent.trim(),
+        'valid_from': ?validFrom,
+        'valid_until': ?validUntil,
         'recorded_at': now.toIso8601String(),
       },
     },
@@ -1756,16 +1848,88 @@ Future<String> writeFactRecord(
   return id;
 }
 
+void _checkDates(String? from, String? until) {
+  for (final v in [?from, ?until]) {
+    if (!isFactDay(v)) throw FormatException('Not a date (YYYY-MM-DD): $v');
+  }
+  if (from != null && until != null && from.compareTo(until) >= 0) {
+    throw const FormatException('valid_from must be before valid_until');
+  }
+}
+
+/// Writes a proposed fact (no decision row: status `proposed`) for the user
+/// to accept or retract, or throws a [FormatException] the agent can act
+/// on. Used by MCP `remember` and `anthorum facts propose`.
+Future<String> proposeFact(
+  Directory root, {
+  required String statement,
+  String? reason,
+  required List<String> cites,
+  required String source,
+  required String agent,
+  String? validFrom,
+  String? validUntil,
+}) async {
+  await checkFactProposal(
+    LocalVaultStorage(root),
+    statement: statement,
+    cites: cites,
+    source: source,
+  );
+  return writeFactRecord(
+    root,
+    statement: statement,
+    reason: reason,
+    cites: cites,
+    source: source,
+    agent: agent,
+    validFrom: validFrom,
+    validUntil: validUntil,
+  );
+}
+
+/// Adds [properties] to an existing fact record (its owner and title kept):
+/// `replaces` on a new fact, `valid_until` on a superseded one.
+Future<void> amendFactRecord(
+  Directory root,
+  AgentFact fact,
+  Map<String, Object> properties,
+) async {
+  final note = scanNote(
+    fact.path,
+    await File('${root.path}/${fact.path}').readAsString(),
+  );
+  final owner = note.properties['owner'];
+  final result = await callMcpTool(root, {
+    'name': 'upsert_record',
+    'trusted': _factWrite,
+    'arguments': {
+      'kind': factKind,
+      'id': fact.id,
+      'title': note.title,
+      'owner': owner is String ? owner : 'user',
+      'properties': properties,
+    },
+  });
+  if (result is Map && result['isError'] == true) {
+    throw FormatException(
+      ((result['content'] as List).single as Map)['text'] as String,
+    );
+  }
+}
+
 /// Human decisions on facts, oldest first.
 Future<List<FactDecision>> loadFactDecisions(Directory root) =>
-    loadVaultFactDecisions(LocalVaultStorage(root));
+    readFactDecisions(LocalVaultStorage(root));
 
 /// Every fact record in the vault.
 Future<List<AgentFact>> loadFactRecords(Directory root) => _loadFacts(root);
 
 Future<Object> _recall(Directory root, Map args, _Reply reply) async {
   final query = args['query'], repo = args['repo'], budget = args['budget'];
-  if ((query != null && query is! String) ||
+  final asOf = args['as_of'];
+  if ((asOf != null && (asOf is! String || !isFactDay(asOf))) ||
+      (query != null && query is! String) ||
       (repo != null && (repo is! String || parseGitHubRepo(repo) == null)) ||
       (budget != null && (budget is! int || budget < 500 || budget > 40000))) {
     return reply('Invalid arguments', error: true);
@@ -1779,14 +1943,30 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
     final decisions = await loadFactDecisions(root);
     final maps = await _loadRepoMaps(root);
     final status = {for (final f in facts) f.id: factStatus(f, decisions)};
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final day = asOf as String? ?? today;
     final accepted = facts
-        .where((f) => status[f.id] == 'accepted')
+        .where((f) => factIsMemoryOn(f, decisions, day, asOf: asOf != null))
         .where((f) => repoKey == null || f.repos.contains(repoKey))
         .where((f) => f.matches(text))
         .toList();
     final waiting = facts
         .where((f) => status[f.id] == 'proposed' || status[f.id] == 'edited')
         .length;
+    // Decided facts whose valid time has ended: history, not memory now.
+    final earlier = asOf != null
+        ? 0
+        : facts
+              .where(
+                (f) =>
+                    (status[f.id] == 'accepted' ||
+                        status[f.id] == 'superseded') &&
+                    f.validUntil != null &&
+                    f.validUntil!.compareTo(today) <= 0,
+              )
+              .where((f) => repoKey == null || f.repos.contains(repoKey))
+              .where((f) => f.matches(text))
+              .length;
     // One pass over the notes: ids (for note citations) and query matches.
     final ids = <String>{};
     final hits = <({String id, String title, String path})>[];
@@ -1849,14 +2029,18 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
     }
 
     add(
-      'Memory${text.isEmpty ? '' : ' for "$text"'}'
+      'Memory${asOf == null ? '' : ' as of $asOf'}'
+      '${text.isEmpty ? '' : ' for "$text"'}'
       '${repo == null ? '' : ' in $repo'}:',
     );
     if (accepted.isEmpty) {
       add('No accepted decisions match.');
     } else {
       add(
-        'Decisions the user accepted (sources checked against the repo map):',
+        asOf == null
+            ? 'Decisions the user accepted (sources checked against the repo map):'
+            : 'Decisions accepted and valid on $asOf (labels: sources checked '
+                  'against the repo map today, not as of $asOf):',
       );
       for (final f in accepted) {
         final v = verdicts[f.id]!;
@@ -1881,6 +2065,7 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
         }
       }
     }
+    if (earlier > 0) add('$earlier earlier decisions (ask with as_of)');
     if (waiting > 0) {
       add('Not yet decided by the user: $waiting (not returned as memory).');
     }

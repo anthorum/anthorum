@@ -11,6 +11,9 @@ const List<({String function, String cli, String? mcp})> doors = [
   // No MCP tool until `explore` (GF.4).
   (function: 'allClaims', cli: 'graph claims', mcp: null),
   (function: 'exploreGraph', cli: 'explore', mcp: 'explore'),
+  // GF.4b: agents propose decisions; recall answers as of a day.
+  (function: 'checkFactProposal', cli: 'facts propose', mcp: 'remember'),
+  (function: 'factIsMemoryOn', cli: 'recall', mcp: 'recall'),
 ];
 
 void main() {
