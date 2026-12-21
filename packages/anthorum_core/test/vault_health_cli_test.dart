@@ -333,9 +333,12 @@ exit 0
       vault.path,
     ]);
     expect(result.exitCode, 0, reason: '${result.stderr}');
-    final report = await Directory(
-      '${vault.path}/_system/health',
-    ).list().firstWhere((f) => f.path.endsWith('.json'));
+    final report = await Directory('${vault.path}/_system/health')
+        .list()
+        .firstWhere(
+          // Not typst-cursor.json, which sits in the same folder when Typst runs.
+          (f) => RegExp(r'\d{4}-\d{2}-\d{2}\.json$').hasMatch(f.path),
+        );
     final issues =
         ((jsonDecode(await File(report.path).readAsString()) as Map)['issues']
                 as List)
