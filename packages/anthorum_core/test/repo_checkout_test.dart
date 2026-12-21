@@ -54,6 +54,11 @@ void main() {
     );
   });
 
+  test('a staged rename of a mapped file away counts as an edit', () async {
+    await git(['mv', 'a.dart', 'b.dart']);
+    expect(await note(), 'STALE: uncommitted edits to 1 mapped file (a.dart)');
+  });
+
   test('no checkout on disk: freshness not checked', () async {
     final map = buildRepoMap(const {}, repo: 'me/other', commit: 'abc1234');
     final found = await findRepoCheckouts({'me/other': map}, [dir.path]);

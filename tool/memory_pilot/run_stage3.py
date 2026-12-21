@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Run stage 3 of the agent memory pilot (STAGE3-design.md).
+
+  python3 tool/memory_pilot/run_stage3.py --validate --cli <anthorum> --work DIR
+  python3 tool/memory_pilot/run_stage3.py --cli <anthorum> --work DIR --model haiku --rep 1-2
+
+Conditions: N (task text only), R (+ `pilot-recall` over the task's decision
+store), RE (+ `pilot-explore` over a repo map of the base tree). Each run
+gets a history-free copy of the base (run.fresh_tree), the agent works in it
+headless, then the hidden checks are copied in and only the named cases run.
+One JSON line per run in results/runs-stage3.jsonl; the agent log is kept
+gzipped in results/logs-stage3/.
+"""
+
+import argparse
+import gzip
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import run
+
+TEST_TIMEOUT = 15 * 60
+AGENT_TIMEOUT = 25 * 60
+# Claude Code as the agent under test, sandboxed to the run folder.
+CLAUDE = ("claude -p --model {model} --output-format stream-json --verbose "
+          "--permission-mode acceptEdits --settings {settings}")
+TOOLS = {
+    "N": "",
+    "R": "Memory: `pilot-recall [query]` prints decisions the user accepted "
+         "earlier in this project. Use it if it helps.",
+    "RE": "Memory: `pilot-recall [query]` prints decisions the user accepted "
+          "earlier in this project, and `pilot-explore <name or path>` shows "
+          "a declaration or file of this repository with its callers, type "
+          "uses and imports. Use them if they help.",
+}
+
+
+def check(task, tree):
+    """Copy the hidden checks in and run only the named cases."""
+    for path in task["check_tests"]:
+        data = run.git_bytes("show", f"{task['solution']}:{path}")
+        (tree / path).parent.mkdir(parents=True, exist_ok=True)
+        (tree / path).write_bytes(data)
+    names = task.get("check_names") or []
+    names = ["--name", "|".join(re.escape(n) for n in names)] if names else []
+    first = task["check_tests"][0]
+    if first.startswith("packages/"):
+        pkg = "/".join(first.split("/")[:2])
+        cwd, tool, files = tree / pkg, ["dart"], [p[len(pkg) + 1:] for p in task["check_tests"]]
+    else:
+        cwd, tool, files = tree, ["flutter"], task["check_tests"]
+    start = time.time()
+    try:
+        subprocess.run([*tool, "pub", "get", "--offline"], cwd=cwd,
+                       capture_output=True, timeout=TEST_TIMEOUT)
+        r = subprocess.run([*tool, "test", "-r", "expanded", *names, *files],
+                           cwd=cwd, capture_output=True, text=True,
+                           timeout=TEST_TIMEOUT)
+        tail = (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
+        return {"passed": r.returncode == 0, "tail": tail[0][-200:],
+                "seconds": round(time.time() - start, 1)}
+    except subprocess.TimeoutExpired:
+        return {"passed": False, "timeout": True,
+                "seconds": round(time.time() - start, 1)}
+
+
+def tools_for(task, cond, run_dir, cli):
+    """A vault with the task's decisions (R, RE) and the base map (RE), and
+    pilot-recall / pilot-explore wrappers in run_dir/bin."""
+    vault = run_dir / "vault"
+    bin_dir = run_dir / "bin"
+    bin_dir.mkdir(parents=True)
+    if cond == "N":
+        return bin_dir
+    subprocess.run([cli, "init", str(vault)], check=True, capture_output=True)
+    decisions = json.loads((run.TASKS / task["id"] / "decisions.json").read_text())
+    for d in decisions:
+        args = [cli, "facts", str(vault), "add", d["statement"],
+                "--from", d["recorded_at"][:10]]
+        if d.get("reason"):
+            args += ["--reason", d["reason"]]
+        subprocess.run(args, check=True, capture_output=True)
+    recall = bin_dir / "pilot-recall"
+    recall.write_text(f'#!/bin/sh\nexec {shlex.quote(cli)} recall '
+                      f'{shlex.quote(str(vault))} "$@"\n')
+    recall.chmod(0o755)
+    if cond == "RE":
+        tree = run_dir / "maptree"
+        run.fresh_tree(task, tree, give_tests=False)
+        out = vault / "_system/derived/repo-map@1/berlogabob__TypstSeq.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([cli, "repo-map", str(tree), "--repo", "berlogabob/TypstSeq",
+                        "--commit", task["base"], "--out", str(out)],
+                       check=True, capture_output=True)
+        shutil.rmtree(tree)
+        explore = bin_dir / "pilot-explore"
+        explore.write_text(f'#!/bin/sh\nexec {shlex.quote(cli)} explore '
+                           f'{shlex.quote(str(vault))} "$@"\n')
+        explore.chmod(0o755)
+    return bin_dir
+
+
+def tool_calls(log):
+    calls = {"recall": 0, "explore": 0, "bash": 0, "read": 0}
+    for line in log.splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("type") != "assistant":
+            continue
+        for c in e.get("message", {}).get("content") or []:
+            if not isinstance(c, dict) or c.get("type") != "tool_use":
+                continue
+            if c.get("name") == "Bash":
+                cmd = c.get("input", {}).get("command", "")
+                calls["recall"] += "pilot-recall" in cmd
+                calls["explore"] += "pilot-explore" in cmd
+                calls["bash"] += 1
+            elif c.get("name") in ("Read", "Grep", "Glob"):
+                calls["read"] += 1
+    return calls
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cli", required=True, help="compiled anthorum CLI")
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--model", default="haiku")
+    ap.add_argument("--rep", default="1")
+    ap.add_argument("--conds", default="N,R,RE")
+    ap.add_argument("--tasks", default="s3-")
+    ap.add_argument("--validate", action="store_true")
+    args = ap.parse_args()
+    work = Path(args.work)
+    work.mkdir(parents=True, exist_ok=True)
+    tasks = run.load_tasks(args.tasks.split(","))
+    if args.validate:
+        for task in tasks:
+            row = {"task": task["id"]}
+            for version in ("base", "solution"):
+                tree = work / f"{task['id']}-validate-{version}"
+                run.fresh_tree(task, tree, version, give_tests=False)
+                row[version] = check(task, tree)
+                shutil.rmtree(tree, ignore_errors=True)
+            row["valid"] = not row["base"]["passed"] and row["solution"]["passed"]
+            run.append("validity-stage3.jsonl", row)
+            print(json.dumps(row), flush=True)
+        return
+    lo, _, hi = args.rep.partition("-")
+    done = set()
+    results = run.RESULTS / "runs-stage3.jsonl"
+    if results.exists():
+        for line in results.read_text().splitlines():
+            r = json.loads(line)
+            done.add((r["task"], r["cond"], r["rep"], r["model"]))
+    settings = work / "agent-settings.json"
+    settings.write_text(json.dumps({
+        "sandbox": {"enabled": True, "autoAllowBashIfSandboxed": True,
+                    "allowUnsandboxedCommands": False},
+        "permissions": {
+            "allow": ["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
+            "deny": ["Read(~/Documents/**)", "Read(~/Nextcloud/**)",
+                     "Read(~/.tylog/**)", "WebFetch", "WebSearch"],
+        },
+    }))
+    for rep in range(int(lo), int(hi or lo) + 1):
+        for task in tasks:
+            for cond in args.conds.split(","):
+                key = (task["id"], cond, rep, args.model)
+                if key in done:
+                    continue
+                run_dir = work / f"{task['id']}-{cond}-r{rep}"
+                shutil.rmtree(run_dir, ignore_errors=True)
+                tree = run_dir / "tree"
+                run.fresh_tree(task, tree, give_tests=False)
+                bin_dir = tools_for(task, cond, run_dir, args.cli)
+                prompt = json.loads((run.TASKS / task["id"] / "hidden.json")
+                                    .read_text())["text"]
+                if TOOLS[cond]:
+                    prompt += "\n\n" + TOOLS[cond]
+                env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+                cmd = shlex.split(CLAUDE.format(model=args.model, settings=settings))
+                start = time.time()
+                try:
+                    a = subprocess.run(cmd, input=prompt, capture_output=True,
+                                       text=True, timeout=AGENT_TIMEOUT,
+                                       cwd=tree, env=env)
+                    log, code, timed_out = a.stdout, a.returncode, False
+                except subprocess.TimeoutExpired as e:
+                    log = e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
+                    code, timed_out = None, True
+                seconds = round(time.time() - start, 1)
+                usage = run.usage_from(log)
+                if run.not_started(code, usage):
+                    sys.exit(f"{run_dir.name}: agent did not start (exit {code}): "
+                             f"{(a.stderr or '')[:300]}")
+                logs = run.RESULTS / "logs-stage3"
+                logs.mkdir(parents=True, exist_ok=True)
+                with gzip.open(logs / f"{run_dir.name}-{args.model}.jsonl.gz", "wt") as f:
+                    f.write(log)
+                result = check(task, tree)
+                row = {"task": task["id"], "cond": cond, "rep": rep,
+                       "model": args.model, "agent_exit": code,
+                       "agent_timeout": timed_out, "agent_seconds": seconds,
+                       "resolved": result["passed"], "check": result,
+                       "calls": tool_calls(log), **usage}
+                run.append("runs-stage3.jsonl", row)
+                print(json.dumps(row), flush=True)
+                shutil.rmtree(run_dir, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
