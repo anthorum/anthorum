@@ -186,7 +186,7 @@ def test_cli_core(tmp_path, monkeypatch):
 
     def fake_transcribe(audio, model, lang):
         assert audio == tmp_path / "audio.wav"
-        assert (model, lang) == ("small", "pt")
+        assert (model, lang) == ("large-v3-turbo", "pt")
         assert json.loads(job_path.read_text())["status"] == "processing"
         return [(65, "Fixed text")], "pt", ["pt"]
 
@@ -1555,7 +1555,7 @@ def test_run_resolves_settings_each_time(sweep_vault, monkeypatch):
         write_ai(sweep_vault, tasks={"transcribe": task})
         add_audio_note(sweep_vault, f"{index}.wav")
         worker.run_once(sweep_vault, model=cli, now=NOW)
-    assert calls == ["small", "explicit", "cli"]  # MacSTT applies the small cap itself
+    assert calls == ["small", "explicit", "cli"]  # MacSTT applies the Mac cap itself
 
 
 @pytest.mark.parametrize("quality, explicit, env_model, prefer, expected, automatic", [
@@ -2128,6 +2128,13 @@ def test_min_model_never_exceeds_cap(model, cap, expected):
     assert worker.min_model(model, cap) == expected
 
 
+def test_mac_cap_is_turbo():
+    # The Mac runs turbo locally so audio works while Studio is off; large-v3 and Studio names cap to it.
+    assert worker.min_model("large-v3", worker.LOCAL_MODEL_CAP) == "large-v3-turbo"
+    assert worker.min_model("unsloth/whisper-large-v3-turbo", worker.LOCAL_MODEL_CAP) == "large-v3-turbo"
+    assert worker.min_model("small", worker.LOCAL_MODEL_CAP) == "small"
+
+
 def test_fallback_refused_when_memory_low(tmp_path, monkeypatch):
     write_ai(tmp_path, connections=[{"id": "studio", "url": "https://studio/v1"}])
     monkeypatch.setenv("ANTHORUM_KEY_STUDIO", "secret")
@@ -2150,7 +2157,7 @@ def test_fallback_refused_when_memory_low(tmp_path, monkeypatch):
     assert note.read_text() == "= Note\n"
 
 
-def test_local_fallback_caps_model_at_small(tmp_path, monkeypatch):
+def test_local_fallback_caps_model_at_turbo(tmp_path, monkeypatch):
     write_ai(tmp_path, connections=[{"id": "studio", "url": "https://studio/v1"}],
              tasks={"transcribe": {"model": "large-v3"}})
     monkeypatch.setenv("ANTHORUM_KEY_STUDIO", "secret")
@@ -2174,7 +2181,7 @@ def test_local_fallback_caps_model_at_small(tmp_path, monkeypatch):
     worker.lower_priority.cache_clear()
     worker.run_once(tmp_path, probe=lambda *args: {"reachable": False, "loaded": []})
     job = json.loads(path.read_text())
-    assert calls == ["small"]
+    assert calls == ["large-v3-turbo"]
     assert nice == [19]
     assert (job["status"], job["engine"]) == ("done", "local")
 
@@ -2194,7 +2201,7 @@ def test_local_transcription_without_studio_is_capped_and_niced(tmp_path, monkey
     monkeypatch.setattr(worker.os, "nice", nice.append)
     worker.lower_priority.cache_clear()
     worker.run_once(tmp_path)
-    assert calls == ["small"]
+    assert calls == ["large-v3-turbo"]
     assert nice == [19]
     assert json.loads(path.read_text())["status"] == "done"
 
@@ -2586,7 +2593,7 @@ def test_mac_fallback_refused_when_memory_low_and_never_loads(tmp_path, monkeypa
     assert mac(tmp_path / "chunk.wav", SECONDARY) is None
 
 
-def test_mac_fallback_loads_small_once_for_all_chunks(tmp_path, monkeypatch):
+def test_mac_fallback_loads_turbo_once_for_all_chunks(tmp_path, monkeypatch):
     loads = []
 
     class Model:
@@ -2599,7 +2606,7 @@ def test_mac_fallback_loads_small_once_for_all_chunks(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=Model))
     mac = audio_v2.MacSTT("large-v3", None)
     assert [mac(tmp_path / "chunk.wav", PRIMARY) for _ in range(3)] == ["Olá"] * 3
-    assert loads == [("small", {"local_files_only": True, "device": "cpu", "compute_type": "int8"})]
+    assert loads == [("large-v3-turbo", {"local_files_only": True, "device": "cpu", "compute_type": "int8"})]
     assert mac.language == "pt"
 
 

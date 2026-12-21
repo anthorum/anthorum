@@ -26,7 +26,7 @@ LLM_DEADLINE = 900
 CONTEXT_MAX_TOKENS = 8000  # Stage 5 reply (summary, scenes, glossary, references); translate uses 3000
 PROBE_DEADLINE = 30
 MAC_FALLBACK_MIN_FREE = 4 * 1024**3
-LOCAL_MODEL_CAP = "small"  # the largest Whisper model this Mac runs, whatever the settings say
+LOCAL_MODEL_CAP = "large-v3-turbo"  # the largest Whisper model this Mac runs (int8 ~1.6 GB), whatever the settings say
 FAILED_TRANSLATION = "[sem tradução]"  # written for a line the model could not translate
 TRANSLATION_WINDOW = 40  # lines per translation call; each call also carries the summary and glossary
 TRANSLATION_PREVIOUS = 10  # source/translation pairs before a window, shown as context only
@@ -221,7 +221,7 @@ def lower_priority():
 
 
 def transcribe_local(audio, model, lang=None, *, diarize=False, studio_failed=False):
-    """Every local transcription on this Mac: refused under low memory, capped at small, niced."""
+    """Every local transcription on this Mac: refused under low memory, capped at LOCAL_MODEL_CAP, niced."""
     if not mac_fallback_allowed():
         prefix = "Studio unreachable; " if studio_failed else ""
         raise RuntimeError(prefix + "Mac fallback refused (low memory)")
