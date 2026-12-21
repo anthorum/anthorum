@@ -13,6 +13,8 @@ List<String> _names(CompilationUnitMember d) => switch (d) {
   MixinDeclaration() => [d.name.lexeme],
   EnumDeclaration() => [d.namePart.typeName.lexeme],
   ExtensionDeclaration() => [?d.name?.lexeme],
+  // `namePart` exists only in newer analyzers; CI resolves an older one.
+  // ignore: deprecated_member_use
   ExtensionTypeDeclaration() => [d.primaryConstructor.typeName.lexeme],
   FunctionDeclaration() => [d.name.lexeme],
   TypeAlias() => [d.name.lexeme],

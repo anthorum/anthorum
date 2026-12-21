@@ -1,6 +1,6 @@
 # Agent memory pilot: stage 3 design (2026-12-21, GF.7)
 
-Written before any stage 3 run. Not run yet: see "Budget" for why.
+Written before any stage 3 run. Not run yet: see "Budget" for why. Task folders built in GF.7b by `build_stage3.py` (`tasks/s3-01..04`): checks run only the named test cases (`check_names`), and recall runs as of `as_of`, the solution's commit time, because the s3-01 decision (15:09) came after its base commit (15:03). `run.py` does not read either field yet.
 
 ## Why a stage 3
 Stage 2 (`RESULTS-stage2.md`) showed no gain and no harm: every arm solved the same 9 of 24 tasks, because the task texts did not say what the hidden tests check and the candidate decisions did not carry it either. Stage 3 tests the case memory is for: tasks whose deciding fact exists **only in an accepted decision** - not in the task text, not readable from the base tree, not guessable from names.

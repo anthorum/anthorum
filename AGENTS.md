@@ -31,17 +31,11 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:47821 claude   # in a new terminal
 Caveat: imaging is lossy — byte-exact recall of long hex/IDs/secrets is imperfect, so keep those as text. Metrics log to `~/.pxpipe/events.jsonl`.
 
 ## Sessions
-`/session:end` (plugin `session@berloga`) closes a session; `/session:continue` resumes. Task list: `docs/plans/activity-plan.md`. Handoffs: `docs/plans/YYYY-MM-DD-<topic>-handoff.md`. Project steps: `.claude/session-end.sh` (graphify before the commit; main fast-forwarded after the push). Work log: log each finished piece of work with Anthorum MCP `save_conversation` (mode summary: what, why, decision, PR; `date`, `project`; no personal names). If you don't, the `SessionEnd` hook `.claude/session-log.sh` logs the session's commits and PRs (docs/mcp.md → Work log).
+`/session:end` (plugin `session@berloga`) closes a session; `/session:continue` resumes. Task list: `docs/plans/activity-plan.md`. Handoffs: `docs/plans/YYYY-MM-DD-<topic>-handoff.md`. Project steps: `.claude/session-end.sh` (main fast-forwarded after the push). Work log: log each finished piece of work with Anthorum MCP `save_conversation` (mode summary: what, why, decision, PR; `date`, `project`; no personal names). If you don't, the `SessionEnd` hook `.claude/session-log.sh` logs the session's commits and PRs (docs/mcp.md → Work log).
 
-## graphify
+## explore
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
-
-When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
-
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+For code questions (who calls X, what breaks if X changes, where X is declared, where type X is used, what a file imports and who imports it) run `tool/explore.sh <name | path | path#decl>` before grep. It maps this checkout from the files on disk (only the Dart SDK needed; about 9 s the first time, then 0.2 s, 3 s after an edit) and answers from the map with line numbers.
+- Read the first line: `STALE` means the map is older than HEAD or mapped files have uncommitted edits. The script rebuilds when HEAD or tracked files change, so its map already holds your edits; trust a STALE line from a saved vault map less.
+- "Word matches (not graph facts)" are hints from names and paths. Check them before you rely on them.
+- Free text, string literals, design JSON and widget internals are not in the map: use grep for those.

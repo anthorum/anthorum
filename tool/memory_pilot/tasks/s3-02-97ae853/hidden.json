@@ -1,0 +1,6 @@
+{
+  "text": "Task: Local and remote file names must match on macOS.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- class NextcloudSync: static List<Duration> busyRetryDelays = const [ Duration(seconds: 2), Duration(seconds: 8), Duration(seconds: 15), Duration(seconds: 25), ]\n\nTests will check the result after you stop; they are not in the working tree. Make the change without breaking the existing tests. You may add your own tests.",
+  "api": [
+    "class NextcloudSync: static List<Duration> busyRetryDelays = const [ Duration(seconds: 2), Duration(seconds: 8), Duration(seconds: 15), Duration(seconds: 25), ]"
+  ]
+}

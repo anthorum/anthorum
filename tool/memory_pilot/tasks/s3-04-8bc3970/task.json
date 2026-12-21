@@ -1,0 +1,24 @@
+{
+  "id": "s3-04-8bc3970",
+  "base": "5bad095167840068c6c159185b11bbaaf1c1ee08",
+  "solution": "8bc39706baf4f64485bcd0c737e119aa98c5f584",
+  "base_date": "2026-12-21T12:53:54Z",
+  "as_of": "2026-12-21T13:57:34Z",
+  "given_tests": [],
+  "check_tests": [
+    "packages/anthorum_core/test/graph_repo_claims_test.dart"
+  ],
+  "check_names": [
+    "groups claims by area and writes updates and deletions",
+    "validates area placement and sync paths"
+  ],
+  "solution_lib_files": [
+    "lib/repo_map_service.dart",
+    "packages/anthorum_core/lib/anthorum_core.dart",
+    "packages/anthorum_core/lib/src/graph_claims.dart",
+    "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+    "packages/anthorum_core/lib/src/repo_map.dart",
+    "packages/anthorum_core/lib/sync_paths.dart"
+  ],
+  "text": "Task: The repo map writes graph claims into the vault."
+}

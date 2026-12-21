@@ -1,0 +1,26 @@
+{
+  "id": "s3-01-e34eb8a",
+  "base": "df104e5ba17081fba80c95969f8791a2e4c430d9",
+  "solution": "e34eb8a86dff88f3354300a8fe90ec0306ed6be5",
+  "base_date": "2026-12-21T15:03:36Z",
+  "as_of": "2026-12-21T15:34:53Z",
+  "given_tests": [],
+  "check_tests": [
+    "packages/anthorum_core/test/duplicate_ids_test.dart"
+  ],
+  "check_names": [],
+  "solution_lib_files": [
+    "lib/app_mobile.dart",
+    "lib/app_mobile/graph_flow.dart",
+    "lib/repo_map_service.dart",
+    "packages/anthorum_core/lib/anthorum_core.dart",
+    "packages/anthorum_core/lib/src/duplicate_ids.dart",
+    "packages/anthorum_core/lib/src/graph.dart",
+    "packages/anthorum_core/lib/src/graph_claims.dart",
+    "packages/anthorum_core/lib/src/graph_note_claims.dart",
+    "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+    "packages/anthorum_core/lib/src/maintenance.dart",
+    "packages/anthorum_core/lib/src/scanner.dart"
+  ],
+  "text": "Task: Notes that share an id must not break the index."
+}

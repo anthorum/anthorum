@@ -11,6 +11,7 @@ import 'graph_note_claims.dart';
 import 'maintenance.dart';
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
+import 'repo_checkout.dart';
 import 'repo_map.dart';
 import 'storage.dart';
 import 'vault.dart' show AnthorumVaultPaths;
@@ -131,6 +132,7 @@ const _headings = {
   'links_to': ('links to', 'linked from'),
   'mentions': ('mentions', 'mentioned in'),
   'calls': ('calls', 'called by'),
+  'uses_type': ('uses type', 'type used by'),
   'imports': ('imports', 'imported by'),
   'declares': ('declares', 'declared in'),
   'part_of': ('part of', 'has parts'),
@@ -149,6 +151,7 @@ Future<String> exploreGraph(
   String? relation,
   int budget = 1500,
   ExploreCache? cache,
+  Iterable<String>? checkoutDirs,
 }) async {
   final data = cache == null
       ? await loadExploreData(storage)
@@ -159,16 +162,23 @@ Future<String> exploreGraph(
     depth: depth,
     relation: relation,
     budget: budget,
+    checkouts: checkoutDirs == null
+        ? null
+        : await findRepoCheckouts(data.maps, checkoutDirs),
   );
 }
 
 /// [exploreGraph] on data already loaded.
+/// With [checkouts] (from [findRepoCheckouts]) the first line of a repository
+/// answer also says whether the map is stale against the checkout on disk,
+/// or that no checkout was found.
 String exploreText(
   ExploreData data, {
   required String what,
   int depth = 1,
   String? relation,
   int budget = 1500,
+  Map<String, RepoCheckout>? checkouts,
 }) {
   final query = what.trim();
   final room = budget.clamp(200, 10000) * 4;
@@ -202,8 +212,15 @@ String exploreText(
   // a. Resolve.
   final candidates = _resolve(data, query);
   if (candidates.isEmpty) {
-    return 'Nothing matches "$query". Nearest names: '
-        '${_nearest(data, query).join(', ')}';
+    final nearest = 'Nearest names: ${_nearest(data, query).join(', ')}';
+    final hits = _wordMatches(data, query);
+    if (hits.isEmpty) return 'Nothing matches "$query". $nearest';
+    return [
+      'No node is named "$query". Word matches (not graph facts):',
+      for (final (id, words) in hits)
+        '- $id  (${kindOf(id)}${placeOf(id) == null ? '' : ', ${placeOf(id)}'}; ${words.join(', ')})',
+      'Call explore again with one of these ids. $nearest',
+    ].join('\n');
   }
   if (candidates.length > 1) {
     final top = candidates.toList()
@@ -235,7 +252,15 @@ String exploreText(
   final map = mapOf(id);
   final codeSource = RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+:');
   if (map != null) {
-    out.add(repoMapFreshness(map, date: data.mapDates[map.repo.toLowerCase()]));
+    final line = repoMapFreshness(
+      map,
+      date: data.mapDates[map.repo.toLowerCase()],
+    );
+    out.add(
+      checkouts == null
+          ? line
+          : '$line; ${repoCheckoutNote(map, checkouts[map.repo.toLowerCase()])}',
+    );
   }
   if (data.notes.containsKey(id) ||
       around.any((c) => !codeSource.hasMatch(c.src.id))) {
@@ -333,7 +358,9 @@ String exploreText(
     // A declaration's id already names its file: only the line is new. A
     // caller is shown at its call, not at the declaration holding it.
     final def = data.defs[other];
-    final callLine = !outgoing && c.r == 'calls' ? c.src.line : null;
+    final callLine = !outgoing && (c.r == 'calls' || c.r == 'uses_type')
+        ? c.src.line
+        : null;
     final place = callLine != null
         ? 'line $callLine'
         : def != null
@@ -576,6 +603,65 @@ int _distance(String a, String b) {
     previous = current;
   }
   return previous[b.length];
+}
+
+const _stopWords = {
+  'a', 'an', 'and', 'are', 'by', 'do', 'does', 'for', 'from', 'how', 'in', //
+  'into', 'is', 'it', 'its', 'of', 'on', 'or', 'the', 'this', 'that', 'to', //
+  'what', 'when', 'where', 'which', 'who', 'why', 'with',
+};
+
+/// Lowercase words of [text], camelCase and snake_case split, a plural `s`
+/// dropped, stop words left out.
+Set<String> _words(String text) => {
+  for (final w
+      in text
+          .replaceAllMapped(
+            RegExp(r'([a-z0-9])([A-Z])'),
+            (m) => '${m[1]} ${m[2]}',
+          )
+          .toLowerCase()
+          .split(RegExp(r'[^a-z0-9]+')))
+    if (w.length > 1 && !_stopWords.contains(w))
+      w.length > 3 && w.endsWith('s') && !w.endsWith('ss')
+          ? w.substring(0, w.length - 1)
+          : w,
+};
+
+/// When no name matches (GF.7b): up to 5 declarations, files and notes whose
+/// name, path or title share the most words with [query], each with the
+/// words it shares. Word matches, not graph facts.
+List<(String, List<String>)> _wordMatches(ExploreData data, String query) {
+  final want = _words(query);
+  if (want.isEmpty) return const [];
+  final scored = <(String, List<String>, int)>[];
+  void consider(String id, String text, int weight) {
+    final have = _words(text);
+    final shared = [
+      for (final w in want)
+        if (have.contains(w)) w,
+    ];
+    if (shared.isNotEmpty) {
+      scored.add((id, shared, shared.length * 4 + weight));
+    }
+  }
+
+  for (final e in data.notes.entries) {
+    consider(e.key, [e.value.title, ...e.value.aliases].join(' '), 2);
+  }
+  for (final e in data.files.entries) {
+    consider(e.key, e.value.path, 1);
+  }
+  for (final id in data.defs.keys) {
+    consider(id, id.substring(id.lastIndexOf('#') + 1), 0);
+  }
+  scored.sort((a, b) {
+    final c = b.$3.compareTo(a.$3);
+    if (c != 0) return c;
+    final l = a.$1.length.compareTo(b.$1.length);
+    return l != 0 ? l : a.$1.compareTo(b.$1);
+  });
+  return [for (final s in scored.take(5)) (s.$1, s.$2)];
 }
 
 /// The node ids [what] names, as explore resolves them (GF.6 exports).

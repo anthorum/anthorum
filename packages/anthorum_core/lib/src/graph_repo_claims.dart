@@ -90,7 +90,10 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
           }
         }
       }
-      for (final c in f.calls) {
+      for (final (relation, c) in [
+        for (final c in f.calls) ('calls', c),
+        for (final c in f.uses) ('uses_type', c),
+      ]) {
         final paths = declared[c.name] ?? const <String>[];
         String? target;
         String? certainty, why;
@@ -118,7 +121,7 @@ List<Claim> repoMapClaims(RepoMap map, {required String at}) {
           }
         }
         add(
-          'calls',
+          relation,
           '${map.repo}:$target#${c.name}',
           subject: '$id#${c.from}',
           line: c.line,

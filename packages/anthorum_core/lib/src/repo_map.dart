@@ -20,7 +20,8 @@ const repoMapDir = '_system/derived/$repoMapExtractor@$repoMapVersion';
 /// signatures, header prototypes, constants and macros). 3: a content hash
 /// per file, so "unchanged" means byte-identical (agent memory citations,
 /// ADR 0009). 4: Dart call sites per top-level declaration (calls), exports and parts per Dart file.
-const repoMapRules = 4;
+/// 5: Dart top-level constants and variables, record return types, type uses (GF.7b).
+const repoMapRules = 5;
 
 /// A GitHub repository named by a note: `owner/name`.
 class GitHubRepoRef {
@@ -151,6 +152,7 @@ class RepoFile {
     this.imports = const [],
     this.external = const [],
     this.calls = const [],
+    this.uses = const [],
     this.exports = const [],
     this.parts = const [],
     this.importedBy = 0,
@@ -171,6 +173,11 @@ class RepoFile {
   /// Packages from outside the repository.
   final List<String> external;
   List<RepoCall> calls;
+
+  /// Types of this repository each top-level declaration names outside a
+  /// call (parameter, field, return, generic, `extends`/`implements`/`with`,
+  /// `is`/`as`), one per (declaration, type) at its first line (rules 5).
+  List<RepoCall> uses;
   final List<String> exports, parts;
   int importedBy;
 
@@ -193,6 +200,7 @@ class RepoFile {
     if (imports.isNotEmpty) 'imports': imports,
     if (external.isNotEmpty) 'external': external,
     if (calls.isNotEmpty) 'calls': [for (final c in calls) c.toJson()],
+    if (uses.isNotEmpty) 'uses': [for (final c in uses) c.toJson()],
     if (exports.isNotEmpty) 'exports': exports,
     if (parts.isNotEmpty) 'parts': parts,
     if (importedBy > 0) 'importedBy': importedBy,
@@ -212,6 +220,10 @@ class RepoFile {
     external: [...(json['external'] as List? ?? const []).cast<String>()],
     calls: [
       for (final c in (json['calls'] as List? ?? const []))
+        RepoCall.fromJson(c as List),
+    ],
+    uses: [
+      for (final c in (json['uses'] as List? ?? const []))
         RepoCall.fromJson(c as List),
     ],
     exports: [...(json['exports'] as List? ?? const []).cast<String>()],
@@ -492,6 +504,7 @@ const _skipDirs = {
   'node_modules',
   '.dart_tool',
   '.pub-cache',
+  '.anthorum-explore',
   'build',
   'dist',
   'target',
@@ -851,6 +864,7 @@ RepoMap buildRepoMap(
     final text = texts[f.path];
     if (text != null && text.length <= _maxParseBytes) {
       f.calls = dartCallSites(text, f.defs, names: names, types: types);
+      f.uses = dartTypeUses(text, f.defs, types: types);
     }
   }
   final byPath = {for (final f in files) f.path: f};
@@ -1025,7 +1039,7 @@ final _defRules = <String, List<(RegExp, String)>>{
     ),
     (
       RegExp(
-        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,\[\] ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
+        r'^(?!(?:import|export|part|library|return|if|for|while|switch|const|final|var|late|class|enum|mixin|typedef|extension)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^;]*$',
       ),
       'function',
     ),
@@ -1041,10 +1055,24 @@ final _defRules = <String, List<(RegExp, String)>>{
       RegExp(r'^\([^;=]*\)\??\s+([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\('),
       'function',
     ),
+    // Top-level constants and variables (rules 5): `const a = 1;`,
+    // `final Map<String, int> b = {`, `late var c;`.
+    (
+      RegExp(
+        r'^const\s+(?:[\w<>?,.\[\]() ]+?\s+)?([a-zA-Z_$][\w$]*)\s*(?:=|;)',
+      ),
+      'constant',
+    ),
+    (
+      RegExp(
+        r'^(?:late\s+)?(?:final|var)\s+(?:[\w<>?,.\[\]() ]+?\s+)?([a-zA-Z_$][\w$]*)\s*(?:=|;)',
+      ),
+      'variable',
+    ),
     // One-line arrow functions: `int f(int x) => x;`.
     (
       RegExp(
-        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,\[\] ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^)]*\)\s*(?:async\s*)?=>',
+        r'^(?!(?:return|const|final|var|late)\b)[A-Za-z_][\w<>?,\[\](){} ]*?\s+(?!Function\b)([a-zA-Z_]\w*)\s*(?:<[^>]*>)?\s*\([^)]*\)\s*(?:async\s*)?=>',
       ),
       'function',
     ),
@@ -2236,6 +2264,60 @@ List<RepoCall> dartCallSites(
   }
   return out;
 }
+
+/// Type uses in the Dart source [text]: for each top-level declaration, the
+/// names in [types] it writes outside a call, one per (declaration, type) at
+/// its first line. `X(`, `X<T>(`, `X.y` and `@X` are calls, members or
+/// annotations, not type uses; a declaration naming itself is left out.
+List<RepoCall> dartTypeUses(
+  String text,
+  List<RepoDef> defs, {
+  required Set<String> types,
+}) {
+  final lines = _dartCode(text).split('\n');
+  final starts = {
+    for (final d in defs.reversed)
+      if (d.kind != 'heading') d.line: d,
+  };
+  final out = <RepoCall>[], seen = <String>{};
+  RepoDef? from;
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    if (_dartItemStart.hasMatch(line)) from = starts[i + 1];
+    if (from == null) continue;
+    for (final m in _dartIdent.allMatches(line)) {
+      final name = m[1]!;
+      if (name == from.name || !types.contains(name)) continue;
+      var j = m.end;
+      while (j < line.length && line.codeUnitAt(j) == 0x20) {
+        j++;
+      }
+      if (j < line.length && line.codeUnitAt(j) == 0x3C) {
+        // `X<T>(` constructs; `X<T> name` is a type.
+        var depth = 0;
+        for (; j < line.length; j++) {
+          final c = line.codeUnitAt(j);
+          if (c == 0x3C) depth++;
+          if (c == 0x3E && --depth == 0) break;
+        }
+        j++;
+        while (j < line.length && line.codeUnitAt(j) == 0x20) {
+          j++;
+        }
+      }
+      if (j < line.length &&
+          (line.codeUnitAt(j) == 0x28 || line.codeUnitAt(j) == 0x2E)) {
+        continue;
+      }
+      if (seen.add('${from.name}\u0000$name')) {
+        out.add(RepoCall(from.name, name, i + 1));
+      }
+    }
+  }
+  return out;
+}
+
+final _dartIdent = RegExp(r'(?<![\w$.@])([A-Za-z_$][\w$]*)');
 
 bool _identUnit(int c) =>
     (c >= 0x30 && c <= 0x39) ||

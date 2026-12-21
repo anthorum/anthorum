@@ -3,7 +3,7 @@
 set -u
 case "$1" in
   pre)
-    graphify update . >/dev/null 2>&1 || echo "warn: graphify update failed"
+    # Nothing before the commit: tool/explore.sh rebuilds its map on demand.
     ;;
   post)
     # main mirrors the working branch; fast-forward only. (w59-heal is gone from GitHub since 2026-12-10.)

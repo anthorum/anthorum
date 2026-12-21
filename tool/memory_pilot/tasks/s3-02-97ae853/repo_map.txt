@@ -1,0 +1,40 @@
+Map of berlogabob/TypstSeq at 6c31cc7, as of 2026-12-21
+berlogabob/TypstSeq @ 6c31cc7 · 704 files · 160638 lines · dart 81%, python 4%, rust 4%, swift 3%
+README: README.md
+Areas (files, main language, uses):
+- docs: 162 files, dart → lib (1)
+- test: 111 files, dart → lib (98), packages/tylog_core (23), packages/typst_flutter (3), integration_test (1)
+- lib: 91 files, dart → packages/tylog_core (29), packages/typst_flutter (5)
+- packages/tylog_core: 64 files, dart
+- packages/typst_flutter: 52 files, dart
+- ios: 48 files, swift
+- android: 35 files, kotlin
+- macos: 35 files, swift
+- integration_test: 34 files, dart → lib (30), packages/typst_flutter (4), packages/tylog_core (2)
+- tool: 28 files, python → lib (1)
+- linux: 10 files, cpp
+- packages/tylog_import_core: 5 files, rust
+- scripts: 1 file, shell
+- test_driver: 1 file, dart
+- (root): 13 files
+- typst: 10 files
+- .github: 2 files
+- graphify-out: 1 file
+- spec: 1 file
+Most imported files:
+- lib/database/tylog_database.dart (57): DatabaseMetadata, Nodes, Edges, Sources
+- packages/tylog_core/lib/storage.dart (33)
+- lib/vault.dart (30): Vault, defaultVaultDirectory, noteHeaderMarker, isPristineStarterNote
+- lib/models.dart (28)
+- lib/vault_storage.dart (28): AndroidTreeSelection, AndroidTreeVaultStorage
+- lib/vault_registry.dart (25): readableVaultLocation, RecentNote, VaultEntry, vaultNeedsAndroidTreeMigration
+- packages/tylog_core/lib/tylog_core.dart (22)
+- lib/nextcloud_sync.dart (21): NextcloudConfig, RemoteVaultKind, InitialSyncMode, initialSyncModeFor
+- packages/tylog_core/lib/models.dart (20)
+- packages/tylog_core/lib/scanner.dart (20)
+- lib/scanner.dart (19)
+- lib/rich_editor.dart (15): shouldUseVirtualPlainEditor
+- lib/app_mobile.dart (14): stripAutoRelated, refNoteHeading, relinkCandidates, vaultEntryLocation
+- lib/widgets/constants.dart (14): kSeedColor, kLightSurface, kLightOnSurfaceVariant, kLightHint
+- packages/typst_flutter/lib/src/rust/frb_generated.dart (14): RustLib, RustLibApi, RustLibApiImpl, CompiledDocumentImpl
+Outside packages: flutter_test (135), flutter (83), drift (45), integration_test (33), crypto (31), test (31), path_provider (13), flutter_rust_bridge (11), archive (7), numpy (6), pdfrx (5), FlutterMacOS (4), io.flutter (4), java.io (4), java.util (4)

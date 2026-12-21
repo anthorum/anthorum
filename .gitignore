@@ -116,3 +116,6 @@ graphify-out/GRAPH_REPORT.md
 .w48-logs/
 .w[0-9]*-logs/
 design/figcraft/.frames.json
+
+# tool/explore.sh: repo map and graph for this checkout
+.anthorum-explore/
