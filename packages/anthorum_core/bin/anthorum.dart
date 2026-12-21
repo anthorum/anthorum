@@ -2672,12 +2672,14 @@ String _toolText(Object result) {
 /// [exploreGraph] as text; reads only.
 Future<int> _explore(List<String> args) async {
   const usage =
-      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]';
+      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout <dir>]';
   if (args.length < 2 || args[0].startsWith('-') || args[1].startsWith('-')) {
     throw _UsageException(usage);
   }
   var depth = 1, budget = 1500;
   String? relation;
+  // The working directory counts as a checkout when it is one (GF.7b).
+  final checkouts = [Directory.current.path];
   for (var i = 2; i < args.length; i += 2) {
     if (i + 1 >= args.length) throw _UsageException(usage);
     final value = args[i + 1];
@@ -2688,6 +2690,8 @@ Future<int> _explore(List<String> args) async {
         relation = value;
       case '--budget' when int.tryParse(value) != null:
         budget = int.parse(value);
+      case '--checkout':
+        checkouts.add(value);
       default:
         throw _UsageException(usage);
     }
@@ -2704,6 +2708,7 @@ Future<int> _explore(List<String> args) async {
       depth: depth,
       relation: relation,
       budget: budget,
+      checkoutDirs: checkouts,
     ),
   );
   return 0;
