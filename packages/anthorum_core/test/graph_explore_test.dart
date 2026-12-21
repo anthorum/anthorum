@@ -26,7 +26,7 @@ void main() {
       {
         'lib/sync.dart': utf8.encode(
           "import 'package:http/http.dart';\nimport 'util.dart';\nimport 'other.dart';\n\n"
-          'class SyncMerge {}\n\nint retries() => helper() + helper2();\n\nint run() =>\n    retries();\n',
+          'class SyncMerge {}\n\nint retries() => helper() + helper2();\n\nint run() =>\n    retries();\n\nfinal SyncMerge? last = null;\n',
         ),
         'lib/util.dart': utf8.encode(
           'int helper() => 1;\n\nint helper2() => 2;\n',
@@ -208,6 +208,23 @@ void main() {
     final links = await explore('sync-notes', relation: 'links_to');
     expect(links, isNot(contains('about\n')));
     expect(links, contains('linked from'));
+  });
+
+  test('a type lists who uses it, at the line of the use (GF.7b)', () async {
+    final out = await explore('me/app:lib/sync.dart#SyncMerge');
+    expect(out, contains('type used by\n- lib/sync.dart#last  line 12'));
+  });
+
+  test('free text: word matches, marked as not graph facts (GF.7b)', () async {
+    final out = await explore('how many retries does sync do');
+    expect(out, startsWith('No node is named'));
+    expect(out, contains('Word matches (not graph facts):'));
+    expect(out, contains('lib/sync.dart#retries'));
+    expect(
+      out.split('\n').where((l) => l.startsWith('- ')).length,
+      lessThanOrEqualTo(5),
+    );
+    expect(await explore('zebra quantum'), startsWith('Nothing matches'));
   });
 
   test('depth 2 adds one step further', () async {

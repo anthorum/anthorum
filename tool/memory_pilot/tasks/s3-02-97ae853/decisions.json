@@ -1,0 +1,121 @@
+[
+  {
+    "id": "d-f4b87736",
+    "commit": "f4b87736440a3d230ad4be0eee434c6fa23f4e59",
+    "recorded_at": "2026-08-21T10:29:22+01:00",
+    "statement": "fix(journal): today first in the feed; coalesce day navigation",
+    "reason": "Journal was stuck days behind. Five daily notes carry no date: in their header, and the feed sorted on `date ?? path` \u2014 so their key became `daily/2026/08/2026-08-17.typ`, and in a descending sort 'd' beats '2'. Every undated note therefore outranked every dated one: the feed opened on 08-17, then 08-03, 08-01, 07-30, 07-23, with today sixth in a list that loads one day at a time. The same five we",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "c18602c0d522eb15"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "9fd2ad581696c9ce"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-s3-02",
+    "commit": null,
+    "recorded_at": "2026-10-03T12:00:00+01:00",
+    "statement": "Sync compares local and remote paths by their NFC form and never renames local files to match the server; an NFD local name and its NFC remote name are the same file.",
+    "reason": "decision after the NFD-name data loss (day known, hour not)",
+    "cites": [],
+    "labels": [],
+    "verdict": "same",
+    "deciding": true
+  },
+  {
+    "id": "d-2a1ec491",
+    "commit": "2a1ec491b1661beb095a2ec2ed9638fc5bd10c18",
+    "recorded_at": "2026-07-16T21:22:45+01:00",
+    "statement": "fix: post-audit repair pass \u2014 sync, indexing, editor, and journal feed",
+    "reason": "Bundles the accumulated post-audit fixes tracked in FIXLOG.md: Nextcloud sync bootstrap/perf/conflict-resolution overhaul, vault-open and search index pipeline freezes, task chip redesigned as an editable checklist line, rich editor formatting expansion (strike/underline/mono/highlight, heading levels), journal feed windowing, and a macOS Quick Look extension for .typ files.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "440ddbe3ff488fbd"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-ef8968bf",
+    "commit": "ef8968bfbb3266eec846df06582f3f09cb2491a5",
+    "recorded_at": "2026-08-22T12:06:57+01:00",
+    "statement": "fix: close the parity and silent-failure holes the audit found",
+    "reason": "The CLI was the unfixed fourth context. It rewrote the whole index and the whole search index on every run while the app skips both when nothing changed - and on a Nextcloud-managed desktop vault those rewrites are then uploaded by the desktop client for nothing. More seriously, `tylog dedupe` scanned with no inspector, so every note fell to the source parser and the command decided which files to",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/index_donor.dart",
+        "sha": "61afd1318b90d25e"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/index_donor.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-78f2b386",
+    "commit": "78f2b386518240cb5145e48f6246b592484a21d8",
+    "recorded_at": "2026-07-19T15:47:49+01:00",
+    "statement": "Graph: Timeline mode (articles by day added / read)",
+    "reason": "A 4th graph mode viewing the corpus over time. buildTimelineGraph links each article to the day it was added (note.date or file mtime, a 'link' edge) and the day it was read (from reading-state openedAt, a new 'read' edge), anchored to day nodes and bounded to the most recent ~45 active days so it never becomes the whole corpus.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "sha": "0bc1e4b6de6ad0b0"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/graph.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-260e4405",
+    "commit": "260e4405f3591879ac175c78eed896d5eda79994",
+    "recorded_at": "2026-08-21T17:13:40+01:00",
+    "statement": "fix(sync): a device must never delete another device's index donor",
+    "reason": "The P30 deleted the desktop's donor from Nextcloud - the one file the whole fleet was waiting on to skip the version-10 recompile. Two steps, each reasonable alone: its pruneUnusable dropped the unusable local replica seconds after the desktop had replaced it with a readable one, and the next sync read that absence as a user deletion and propagated it. The trace records it plainly as reason 'local",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/index_donor.dart",
+        "sha": "4a841726d3f922b3"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/index_donor.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  }
+]

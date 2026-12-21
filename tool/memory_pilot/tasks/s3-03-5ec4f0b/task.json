@@ -1,0 +1,20 @@
+{
+  "id": "s3-03-5ec4f0b",
+  "base": "1303d926ac43647e5c313a519cf711f47f615007",
+  "solution": "5ec4f0b7b30b062002e1d34660f791804f8d3871",
+  "base_date": "2026-12-21T14:44:48Z",
+  "as_of": "2026-12-21T14:44:48Z",
+  "given_tests": [],
+  "check_tests": [
+    "packages/anthorum_core/test/agent_memory_gf4b_test.dart"
+  ],
+  "check_names": [
+    "remember proposes only, with every guard"
+  ],
+  "solution_lib_files": [
+    "packages/anthorum_core/lib/src/agent_facts.dart",
+    "packages/anthorum_core/lib/src/fact_store.dart",
+    "packages/anthorum_core/lib/src/graph_explore.dart"
+  ],
+  "text": "Task: MCP remember comes back, safely."
+}

@@ -1,0 +1,7 @@
+{
+  "text": "Task: Notes that share an id must not break the index.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- Map<String, List<String>> sharedNoteIds(Iterable<NoteRef> notes)\n- Future<List<String>> giveDuplicateIdsNewIds( VaultStorage storage, VaultIndex index, ) async\n\nTests will check the result after you stop; they are not in the working tree. Make the change without breaking the existing tests. You may add your own tests.",
+  "api": [
+    "Map<String, List<String>> sharedNoteIds(Iterable<NoteRef> notes)",
+    "Future<List<String>> giveDuplicateIdsNewIds( VaultStorage storage, VaultIndex index, ) async"
+  ]
+}
