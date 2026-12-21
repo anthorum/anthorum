@@ -24,13 +24,15 @@ before and after: the explorer deletes and edits whatever it finds). Writes in <
   coverage.json   every screen state and every element on it: tried or not, and what happened
   states/         screenshot + element tree of each new state (fed to the lens reviewers)
   steps.jsonl     every press in order: from, button, to, how, where
+  progress.log    one line per step (a page, up to 30 presses): expected and real time, what is left, ETA
   routes.json     the presses that lead from the start to every screen
   explore.md      coverage %, crashes, dead buttons, taps that left the app, skipped elements
 A state is a page: its heading, selected tabs and fixed controls. List rows, typed text and the text
 selection menu are its content, not another state (identity()). A button that gave the same result
 on two screens (a tab, Search) is not pressed on every other one (alike()).
 
---minutes full (a full round, owner 2026-12-21): no time limit. It ends when every reachable element
+--minutes full (a full round, owner 2026-12-21): no time limit, and known buttons (a tab, a row like the
+others) are pressed on every page too, after everything new. It ends when every reachable element
 was tried and one more try of the given-up screens finds nothing; after --stall minutes with
 nothing new it stops with exit code 3. explore.md lists everything not pressed with the reason.
 
@@ -467,6 +469,8 @@ def relaunch():  # noqa: F811  timed, for "where the time went" in explore.md
 def log_step(kind, frm, to, e=None, how="", label=""):
     """steps.jsonl: every press in order, so a flow can be read back and played again."""
     name = lambda sig: cov["states"][sig]["name"] if sig in cov["states"] else front_pkg  # noqa: E731
+    if "steps" in globals():
+        steps["actions"] += 1
     with (out / "steps.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps({"t": round(time.time() - timing["started"], 1), "run": cov["runs"], "kind": kind,
                             "from": name(frm), "to": name(to), "how": how, "label": e["label"] if e else label,
@@ -562,9 +566,12 @@ def go(target, here, els):
             log_step("front", None, here)
         elif backs < 4 and not quits(here):
             backs += 1
+            before = content
             back()
             here, els = look()
             log_step("back", frm, here)
+            if here == frm and content == before:
+                backs = 4  # Back does nothing here
             learn_back(frm, here)
         else:
             break
@@ -615,13 +622,20 @@ PHASES = ["tap", "long", "edit"]  # typing comes last: it changes the pages
 
 def phases():
     """The last third of the time belongs to long presses and typing: the taps alone filled 50 minutes."""
-    return PHASES if minutes == math.inf or deadline - time.time() > minutes * 60 / 3 else ["long", "edit", "tap"]
+    return PHASES if FULL or deadline - time.time() > minutes * 60 / 3 else ["long", "edit", "tap"]
+
+
+FULL = minutes == math.inf
+if FULL:  # every button on every page (owner, 2026-12-21); the known ones come last
+    PHASES.append("again")
 
 
 def todo(state, phase=None):
-    return [k for k in state["elements"] if k not in state["tried"] and not SKIP.search(state["elements"][k])
-            and state["elements"][k] not in cov.setdefault("leaves_app", [])
-            and (phase is None or how_of(k) == phase) and not alike(state, k)]
+    keys = [k for k in state["elements"] if k not in state["tried"] and not SKIP.search(state["elements"][k])]
+    known = {k for k in keys if state["elements"][k] in cov.setdefault("leaves_app", []) or alike(state, k)}
+    if phase == "again":
+        return [k for k in keys if k in known]
+    return [k for k in keys if (phase is None or how_of(k) == phase) and (k not in known or FULL and phase is None)]
 
 
 def misses(state, phase):
@@ -663,20 +677,48 @@ def gained():
     return len(cov["states"]) + sum(len(s["tried"]) for s in cov["states"].values())
 
 
-ended, last_pass = "the time was up", None
-progress = {"n": gained(), "at": time.time(), "said": time.time()}
+# A run is a row of steps: go to one page and press up to STEP_PRESSES buttons there. Each has an
+# expected time from the pace so far; a step that takes twice as long, or PROBE seconds with nothing
+# new, is stuck: the explorer notes the page, leaves it alone and goes on from the start screen.
+STEP_PRESSES, PROBE = 30, 120
+steps = {"n": 0, "actions": 0, "began": time.time()}
+
+
+def step_line(sig, pressed, took, expected, note=""):
+    """progress.log: one line per step, for whoever watches the run."""
+    now = time.time()
+    counts = [len(todo(s)) for s in cov["states"].values()]
+    ahead = sum(math.ceil(c / STEP_PRESSES) for c in counts)
+    pace = (now - steps["began"]) / max(timing["presses"], 1)
+    eta = time.strftime("%H:%M", time.localtime(now + sum(counts) * pace))
+    with (out / "progress.log").open("a", encoding="utf-8") as f:
+        f.write(f"{time.strftime('%H:%M:%S', time.localtime(now))} step {steps['n']}/{steps['n'] + ahead} "
+                f"{cov['states'][sig]['name'][:4]} {pressed} presses in {took:.0f} s (expected {expected:.0f}); total "
+                f"{timing['presses']} presses, {len(counts)} screens, {sum(counts)} left, ETA {eta} for what is known now{note}\n")
+
+
+def escape(sig, phase, why, here, els):
+    name = cov["states"][sig]["name"]
+    cov.setdefault("stuck", []).append({"state": name, "why": why, "at": round(time.time() - timing["started"])})
+    cov["states"][sig].setdefault("missed", {})[phase] = 3
+    print(f"explorer: stuck on {name}: {why}; going on from the start screen", flush=True)
+    return go(next(iter(cov["states"])), here, els)
+
+
+ended, last_pass, target_sig, target_phase = "the time was up", None, None, "tap"
+progress = {"n": gained(), "at": time.time(), "probe": time.time()}
 while time.time() < deadline:
     now = time.time()
     if gained() != progress["n"]:
-        progress.update(n=gained(), at=now)
+        progress.update(n=gained(), at=now, probe=now)
     elif now - progress["at"] > STALL:
         ended = f"STALLED: nothing new for {STALL / 60:.0f} minutes"
         break
-    if now - progress["said"] > 600:
-        progress["said"] = now
-        print(f"explorer: {(now - timing['started']) / 60:.0f} min, {timing['presses']} presses, {len(cov['states'])} states, "
-              f"{sum(len(todo(s)) for s in cov['states'].values())} left", flush=True)
     try:
+        if now - progress["probe"] > PROBE and target_sig:
+            progress["probe"] = now
+            here, els = escape(target_sig, target_phase, f"nothing new for {now - progress['at']:.0f} s", here, els)
+            continue
         if targets and not flows_left():
             print(f"explorer: every flow of {', '.join(FEATURES)} seen", flush=True)
             ended = "every expected flow was seen"
@@ -687,10 +729,11 @@ while time.time() < deadline:
         if (phase is None or phase == "edit" and phases() is PHASES) and unscrolled:
             phase = "tap"
         if phase is None:
-            if minutes == math.inf and gained() != last_pass and any(s.get("missed") for s in cov["states"].values()):
+            if FULL and gained() != last_pass and any(s.get("missed") for s in cov["states"].values()):
                 last_pass = gained()  # a full round tries the given-up screens again until that finds nothing
                 for s in cov["states"].values():
                     s.pop("missed", None)
+                reset_at = -1  # on the seed vault again: pages the explorer's own edits replaced come back
                 relaunch()
                 here, els = look()
                 log_step("reopen", None, here)
@@ -707,14 +750,24 @@ while time.time() < deadline:
                 best = (rank, k)
         sig = best[1]
         state = cov["states"][sig]
+        target_sig, target_phase = sig, phase
+        steps["n"] += 1
+        began, pressed = time.time(), 0
+        planned = min(STEP_PRESSES, len(todo(state, phase)))
+        expected = (planned + min(best[0][1], 5) + 1) * max((began - steps["began"]) / max(steps["actions"], 1) if steps["actions"] > 20 else 1.5, 0.5)
         here, els = go(sig, here, els)
         if here != sig:
+            step_line(sig, 0, time.time() - began, expected, "; page not reached")
             state.setdefault("missed", {})[phase] = misses(state, phase) + 1
             save()
             continue
         done = (len(state["tried"]), state.get("scrolled"))
         pages = 0
-        while time.time() < deadline and here == sig:
+        stuck = None
+        while time.time() < deadline and here == sig and pressed < STEP_PRESSES:
+            if time.time() - began > max(2 * expected, 30):
+                stuck = f"step took {time.time() - began:.0f} s, expected {expected:.0f}"
+                break
             on_screen = {x["key"]: x for x in els}
             full = next((k for k in todo(state, phase) if base(k) in on_screen), None)
             if full is None:  # nothing left in view: one page down
@@ -735,6 +788,7 @@ while time.time() < deadline:
             how, e = how_of(full), on_screen[base(full)]
             before = content
             timing["presses"] += 1
+            pressed += 1
             press(e, how)
             crash = crashed()
             after, after_els = look()
@@ -778,6 +832,9 @@ while time.time() < deadline:
         # reached and left 600 times in 36 minutes (2026-12-21).
         moved = (len(state["tried"]), state.get("scrolled")) != done
         state.setdefault("missed", {})[phase] = 0 if moved else misses(state, phase) + 1
+        step_line(sig, pressed, time.time() - began, expected, f"; STUCK: {stuck}" if stuck else "")
+        if stuck and not moved:
+            here, els = escape(sig, phase, stuck, here, els)
         save()
 
     except (SystemExit, subprocess.TimeoutExpired, *((Exception,) if DESK else ())) as error:
@@ -805,7 +862,7 @@ timing_line = (f"Where the time went this run: {spent / 60:.0f} min, {timing['pr
 cov.setdefault("timings", []).append({k: round(v, 1) for k, v in timing.items()})
 found = sum(len(s["elements"]) for s in cov["states"].values())
 skipped = sum(1 for s in cov["states"].values() for k, v in s["elements"].items()
-              if k not in s["tried"] and (SKIP.search(v) or alike(s, k)))
+              if k not in s["tried"] and (SKIP.search(v) or not FULL and alike(s, k)))
 tried = sum(len(s["tried"]) for s in cov["states"].values())
 unreached = sum(1 for s in cov["states"].values() if any(n >= 3 for n in s.get("missed", {}).values()))
 pct = 100 * tried / max(found - skipped, 1)
@@ -819,13 +876,13 @@ for sig, st in cov["states"].items():
             why = "no longer on the page" if st["tried"][k] == "gone" else None
         elif SKIP.search(v):
             why = "risky: it could end the test or reach outside the test vault"
-        elif v in cov.get("leaves_app", []):
+        elif not FULL and v in cov.get("leaves_app", []):
             why = "opens another Android app, tried once elsewhere"
-        elif alike(st, k):
+        elif not FULL and alike(st, k):
             why = "the same button or kind of row gave the same result twice"
         else:
             why = "no known way to the page" if route(start, sig) is None else "given up after 3 visits" \
-                if misses(st, how_of(k)) >= 3 else ended
+                if any(n >= 3 for n in st.get("missed", {}).values()) else ended
         if why:
             left.append((why, st["name"], v))
 dead = [(s["name"], s["elements"][k]) for s in cov["states"].values()
@@ -841,6 +898,8 @@ if targets:
     left = flows_left()
     lines += [f"\n## Features {', '.join(FEATURES)}: {len(targets) - len(left)} of {len(targets)} flows seen\n"]
     lines += [f"- not seen: {fid} \"{targets[fid]}\"" for fid in left]
+lines += [f"\n## Stuck ({len(cov.get('stuck', []))})\n", "| State | Why | After |", "|---|---|---|"]
+lines += [f"| {c['state']} | {c['why']} | {c['at'] // 60} min |" for c in cov.get("stuck", [])]
 lines += [f"\n## Left the app ({len(cov['left_app'])})\n", "| State | Element | Now in front |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['element']} | {c['front']} |" for c in cov["left_app"][:50]]
 lines += [f"\n## Pressed, nothing changed ({len(dead)})\n",

@@ -189,6 +189,8 @@ class FakeApp:
                     break
         elif args[:4] == ("shell", "input", "keyevent", "4") or "force-stop" in args:
             self.at, self.scrolled = "today", False
+        elif "-mindepth 1 -delete" in args[-1]:  # the seed vault is copied in again
+            self.written = False
         return ""
 
 
@@ -201,7 +203,7 @@ def run_on(app, tmp_path, monkeypatch, *options):
                         "to_json": lambda root: {}}.items():
         setattr(fake, name, value)
     monkeypatch.setitem(sys.modules, "crawl", fake)
-    monkeypatch.setattr(sys, "argv", ["explorer.py", "x", str(tmp_path), *options])
+    monkeypatch.setattr(sys, "argv", ["explorer.py", "x", str(tmp_path), "--phone-vault", "/sdcard/TyLogPersonaVault", *options])
     monkeypatch.setattr(sys, "path", list(sys.path))
     for name in ("ANDROID_SERIAL", "RUN_DIR"):
         monkeypatch.setenv(name, "x")
@@ -216,6 +218,12 @@ def test_a_run_on_a_fake_app_ends_and_presses_everything(tmp_path, monkeypatch, 
     app = FakeApp()
     report = run_on(app, tmp_path, monkeypatch, "--minutes", minutes)
     assert "Ended because nothing reachable was left" in report and "## Not pressed" in report
+    if minutes == "full":  # the tabs too, on every page that has them
+        pressed = {(r["from"], r["label"]) for r in map(json.loads, (tmp_path / "steps.jsonl").read_text().splitlines())
+                   if r["kind"] == "press"}
+        states = json.loads((tmp_path / "coverage.json").read_text())["states"].values()
+        assert {(s["name"], label) for s in states for label in s["elements"].values() if "Tab" in label} <= pressed
+        assert "the same button" not in report
     assert app.now < 1000 + 10 * 60, "it went on walking with nothing left to press"
     kinds = [json.loads(line)["how"] for line in (tmp_path / "steps.jsonl").read_text().splitlines() if '"press"' in line]
     assert {"tap", "long"} <= set(kinds)
@@ -228,3 +236,19 @@ def test_a_full_run_that_finds_nothing_new_stops_with_an_alarm(tmp_path, monkeyp
     with pytest.raises(SystemExit) as stop:
         run_on(app, tmp_path, monkeypatch, "--minutes", "full")
     assert stop.value.code == 3 and "STALLED" in (tmp_path / "explore.md").read_text(encoding="utf-8")
+
+
+def test_a_page_that_swallows_time_is_left_and_the_run_goes_on(tmp_path, monkeypatch):
+    app = FakeApp()
+    good = app.adb
+
+    def slow(*args, **kwargs):  # every press on Search hangs until adb gives up
+        if app.at == "search" and args[:3] == ("shell", "input", "tap"):
+            app.now += 200
+            return ""
+        return good(*args, **kwargs)
+    app.adb = slow
+    report = run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    assert "STUCK" in (tmp_path / "progress.log").read_text(encoding="utf-8")
+    assert {"Journal", "Pick a date", "Read or edit"} <= set(app.presses)
+    assert "Ended because nothing reachable was left" in report
