@@ -76,6 +76,7 @@ Order: GF.0 can be written any time (text only). GF.1 to GF.7 wait for sync (G1)
 - JSON lines are readable but not pretty. People read the views (pages, review list); the lines are for agents, grep and sync.
 - Per-source files can become many small files; sync cost must be measured in GF.1 on the real vault.
 - Our pilot showed no gain from memory yet. GF.7 decides how much of GF.4 is worth keeping.
+- GF.7 verdict (2026-12-21, explore vs graphify, 30 questions, blind scoring): **explore is better** (24/30 vs 11/30 right, 168 vs 36 of 189 gold items); better on callers, impact and type uses, equal on imports, slightly worse on declarations (no top-level constants), both fail free text. Memory stage 3: designed, not run (Codex budget). `docs/research/2026-12-21-explore-vs-graphify.md`
 
 ## Doors: app, CLI, MCP
 

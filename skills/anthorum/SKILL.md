@@ -62,7 +62,9 @@ anthorum explore "$VAULT" checkClaims --budget 1500
 ```
 
 Several matches list ids; call again with one. `--relation calls` shows one
-relation, `--depth 2` adds the most connected neighbours.
+relation, `--depth 2` adds the most connected neighbours. For a diagram of
+the same neighbourhood, `anthorum graph export "$VAULT" --about checkClaims
+--format mermaid` (or `graphml`; MCP: `explore` with `format`).
 
 ## Reading
 

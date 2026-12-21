@@ -2713,6 +2713,7 @@ Future<int> _explore(List<String> args) async {
 /// claim files (docs/graph-format.md); exit 1 when any is an error.
 /// `anthorum graph claims <vault>`: prints [allClaims], filtered; reads only.
 Future<int> _graph(List<String> args) async {
+  if (args.isNotEmpty && args[0] == 'export') return _graphExport(args);
   const usage =
       'Expected graph check <vault> [--json] or graph claims <vault> [--about <id>] [--relation <r>] [--limit <n>] [--json]';
   if (args.length < 2 ||
@@ -2794,6 +2795,66 @@ Future<int> _graph(List<String> args) async {
     stdout.writeln('$errors errors, $warnings warnings');
   }
   return errors == 0 ? 0 : 1;
+}
+
+/// `anthorum graph export <vault>`: the claims, or those around one node, as
+/// Mermaid or GraphML (GF.6); reads only.
+Future<int> _graphExport(List<String> args) async {
+  const usage =
+      'Expected graph export <vault> [--format mermaid|graphml] [--about <id>] [--depth 1|2] [--unsure] [--out <file>]';
+  if (args.length < 2 || args[1].startsWith('-')) throw _UsageException(usage);
+  var format = 'mermaid';
+  String? about, out;
+  var depth = 1;
+  var unsure = false;
+  for (var i = 2; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--unsure') {
+      unsure = true;
+    } else if (['--format', '--about', '--depth', '--out'].contains(arg) &&
+        i + 1 < args.length) {
+      final value = args[++i];
+      switch (arg) {
+        case '--format':
+          if (!graphExportFormats.contains(value)) {
+            throw _UsageException(usage);
+          }
+          format = value;
+        case '--about':
+          about = value;
+        case '--depth':
+          depth = int.tryParse(value) ?? 0;
+          if (depth != 1 && depth != 2) throw _UsageException(usage);
+        case '--out':
+          out = value;
+      }
+    } else {
+      throw _UsageException(usage);
+    }
+  }
+  final storage = LocalVaultStorage(Directory(args[1]).absolute);
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  final data = await loadExploreData(storage);
+  var claims = data.claims;
+  if (about != null) {
+    final ids = exploreMatches(data, about);
+    if (ids.length != 1) {
+      stderr.write(exploreText(data, what: about));
+      return 1;
+    }
+    claims = claimsAround(claims, ids.single, depth: depth);
+  }
+  final text = exportClaims(claims, format: format, unsure: unsure);
+  if (out == null) {
+    stdout.write(text);
+  } else {
+    await File(out).writeAsString(text);
+    stdout.writeln('Wrote $out');
+  }
+  return 0;
 }
 
 /// `anthorum facts`: list agent memory decisions, add one (the user's own,
@@ -3065,6 +3126,7 @@ Usage:
   anthorum graph check <vault> [--json]
     checks the claim files in _system/derived/graph@1 and _system/graph/model; exit 1 on errors
   anthorum graph claims <vault> [--about <id>] [--relation <r>] [--limit <n>] [--json]
+  anthorum graph export <vault> [--format mermaid|graphml] [--about <id>] [--depth 1|2] [--unsure] [--out <file>]
     lists the notes' own claims (from the saved index) and the claim files; reads only
   anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]
     a note, repository, file or declaration with its claims grouped by relation; reads only

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/atlas.dart';
+import 'package:anthorum/atlas_views.dart';
 import 'package:anthorum/graph.dart' show GraphView;
 import 'package:anthorum/widgets/atlas_bar.dart';
 import 'package:anthorum/widgets/constants.dart' show anthorumTheme;
@@ -306,6 +307,106 @@ void main() {
           jsonDecode(File('design/screens.json').readAsStringSync()) as Map;
       final drift =
           ((screens['frames'] as Map)['graph_scope'] as Map)['knownDrift']
+              as List? ??
+          const [];
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+        knownDrift: drift.cast<String>().toSet(),
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+    });
+  }
+  for (final brightness in Brightness.values) {
+    testWidgets('Graph views menu frame (GF.7) · ${brightness.name}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final atlas = const AtlasState(map: 'local', scope: 'projects/thesis/');
+      final index = _index();
+      final graph = buildAtlasMap(atlas, index, focusPath: 'lab.typ');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Scaffold(
+            appBar: AppBar(
+              title: const Text('Graph'),
+              actions: const [Icon(Icons.more_vert)],
+            ),
+            body: Column(
+              children: [
+                AtlasBar(
+                  atlas: atlas,
+                  onChanged: (_) {},
+                  kinds: const {'article': 12, 'audio': 3, 'daily': 40},
+                  origins: const {
+                    NoteOrigin.typed: 12,
+                    NoteOrigin.extracted: 9,
+                    NoteOrigin.institutional: 6,
+                    NoteOrigin.imported: 3,
+                  },
+                  scopes: const [
+                    AtlasScope('Dissertation', 'projects/thesis/'),
+                    AtlasScope('UX group project', 'ext/ux-group/'),
+                  ],
+                  views: const [
+                    AtlasView(
+                      name: 'Work',
+                      state: AtlasState(map: 'local'),
+                    ),
+                  ],
+                  onSaveView: (_) {},
+                  onApplyView: (_) {},
+                  onDeleteView: (_) {},
+                  onExport: (_) {},
+                ),
+                Expanded(
+                  child: GraphView(
+                    graph: graph,
+                    currentPath: null,
+                    onOpenPath: (_) {},
+                    atlas: atlas,
+                  ),
+                ),
+              ],
+            ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: 2,
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
+                NavigationDestination(
+                  icon: Icon(Icons.search),
+                  label: 'Search',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.more_horiz),
+                  label: 'More',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Views'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final mode = brightness.name;
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/graph_views_menu_$mode.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      final screens =
+          jsonDecode(File('design/screens.json').readAsStringSync()) as Map;
+      final drift =
+          ((screens['frames'] as Map)['graph_views_menu'] as Map)['knownDrift']
               as List? ??
           const [];
       final result = compareScreen(

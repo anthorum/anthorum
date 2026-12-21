@@ -258,6 +258,8 @@ extension _KnowledgeFlow on _HomeScreenState {
         return null;
       case 'broken-link':
         return _triageMissingPages(toFix);
+      case 'ambiguous-link':
+        return _pickLinkTarget(toFix.first);
       case 'app-sync-failed':
         await _showSyncDashboard();
         return _knowledgeProblems();
@@ -267,6 +269,79 @@ extension _KnowledgeFlow on _HomeScreenState {
       default:
         return null;
     }
+  }
+
+  /// A link that matches several notes (GF.6): the person picks the note;
+  /// the link is rewritten to its id through the heal ledger, with Undo.
+  Future<List<PkmsProblem>?> _pickLinkTarget(PkmsProblem problem) async {
+    final v = vault;
+    final ix = index;
+    final target = RegExp(
+      r'^ambiguous link: (.*)$',
+    ).firstMatch(problem.message)?[1];
+    if (v == null || ix == null || target == null) return null;
+    final paths = LinkResolver(ix.notes).resolve(target).candidates;
+    final candidates = [
+      for (final path in paths)
+        if (ix.notesByPath[path] case final note?)
+          (
+            id: note.id.isEmpty ? note.path : note.id,
+            title: note.title,
+            path: note.path,
+          ),
+    ];
+    if (candidates.length < 2) return _knowledgeProblems();
+    final id = await showAppSheet<String>(
+      context,
+      isScrollControlled: true,
+      builder: (_) => PickLinkTargetSheet(
+        target: target,
+        notePath: problem.subject,
+        candidates: candidates,
+      ),
+    );
+    if (id == null || !mounted) return null;
+    final source = await v.readText(problem.subject);
+    final record = pickTargetRecords(
+      path: problem.subject,
+      source: source,
+      target: target,
+      ids: [id],
+      at: DateTime.now().toIso8601String(),
+      device: workspace.deviceId ?? 'unknown',
+    ).firstOrNull;
+    if (record == null) {
+      if (mounted) showSnack(context, 'The link has changed; open the note');
+      return null;
+    }
+    final preview = healPreview(source, record);
+    final outcome = await workspace.acceptHealCard(
+      HealCard(record, preview.before, preview.after),
+    );
+    if (!mounted) return null;
+    if (outcome != HealOutcome.done) {
+      showSnack(context, 'The link has changed; open the note');
+      return _knowledgeProblems();
+    }
+    // Undo only while the note holds exactly what the pick wrote.
+    final written = applyEdits(source, record);
+    final now = await v.readText(problem.subject);
+    if (!mounted) return null;
+    showSnack(
+      context,
+      'Linked to ${candidates.firstWhere((c) => c.id == id).title}',
+      action: written == null || now != written
+          ? null
+          : SnackBarAction(
+              label: 'Undo',
+              onPressed: () => unawaited(
+                workspace.undoHealFix(
+                  record.copyWith(shaAfter: {problem.subject: healSha(now)}),
+                ),
+              ),
+            ),
+    );
+    return _knowledgeProblems();
   }
 
   /// Materialises the pages behind Logseq wikilinks that never had a file.
