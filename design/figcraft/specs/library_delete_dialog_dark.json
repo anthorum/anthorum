@@ -1,0 +1,56 @@
+{
+ "name": "Delete library item \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/remove_asks.dart",
+ "slot": 99,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Delete Rain on the Tagus?",
+      "action": "Delete",
+      "destructive": true,
+      "c": [
+       {
+        "t": "text",
+        "v": "\"Rain on the Tagus\" will be removed from the vault. There is no recovery.",
+        "style": "bodyMedium",
+        "w": "fill"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

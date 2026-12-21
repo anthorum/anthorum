@@ -36,4 +36,3 @@ lens: >-
 known_findings:
   - 'budget more_entries: 9 > 6'
   - 'overflow library/audio: RenderFlex'
-  - 'tap-target library/calendar: targets under 48 dp'

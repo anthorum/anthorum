@@ -254,14 +254,10 @@ extension _ReadingFlow on _HomeScreenState {
   Future<void> _deleteArticle(NoteRef ref, {bool logDeleted = true}) async {
     final v = vault;
     if (v == null) return;
-    final confirmed = await showConfirmDialog(
+    final confirmed = await confirmDeleteLibraryItem(
       context,
-      title: ref.kind == 'screenshot' ? 'Delete screenshot?' : 'Delete article',
-      message:
-          '"${ref.title}" will be removed from the vault. '
-          'There is no recovery.',
-      confirmLabel: 'Delete',
-      destructive: true,
+      ref.title,
+      screenshot: ref.kind == 'screenshot',
     );
     if (!confirmed || !mounted) return;
     if (note == ref.path) {

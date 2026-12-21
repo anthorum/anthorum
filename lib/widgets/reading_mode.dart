@@ -392,7 +392,7 @@ class _ReadingModeState extends State<ReadingMode> {
                             kEditorInset,
                             64,
                             kEditorInset,
-                            22,
+                            kFabClearance,
                           ),
                           child: MediaQuery(
                             data: MediaQuery.of(context).copyWith(

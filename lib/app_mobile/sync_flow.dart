@@ -361,10 +361,12 @@ extension _SyncFlow on _HomeScreenState {
     final appLog = appLogFile != null && await appLogFile.exists()
         ? await appLogFile.readAsString()
         : 'No app errors recorded.\n';
-    final text =
+    final text = redactHomePaths(
         'Anthorum ${await appVersion()}\n'
         'Platform: ${Platform.operatingSystem}\n'
-        '$state== sync_trace.jsonl\n$trace\n== app_log.jsonl\n$appLog';
+        '$state== sync_trace.jsonl\n$trace\n== app_log.jsonl\n$appLog',
+        Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'],
+      );
     if (!mounted) return;
     // A phone clipboard cannot carry half a megabyte usefully (#45).
     final box = context.findRenderObject() as RenderBox?;

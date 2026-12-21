@@ -1198,6 +1198,10 @@
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
+    "library_delete_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
     "vault_delete_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
@@ -1280,7 +1284,7 @@
     }
   },
   "baseline": {
-    "covered": 140,
+    "covered": 141,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1404,6 +1408,7 @@
       "anthorum_password_remove": "2eb07d66017226d3c3e74006ae6743dbb87c938c0f9b714b40b3049c0b71d686",
       "server_delete_dialog": "a71a8811d5a6805c2c8c928049b730285c4505c6f7e627de33863135ea21b053",
       "page_delete_dialog": "723828166976e1541663c648d83032f125aafc76137e06da374a2ceae641cd81",
+      "library_delete_dialog": "d0c06f8b620165ad19b34e66bbfcf66dfb7f8cdbbab9f3e0aca45a907cb81dbc",
       "vault_delete_dialog": "51f977d60f8c76e6c4cd1433a9bb622ef2647c69f4c9e880582fa8b820082296",
       "scan_collection_menu": "5f9d727f06ceefec05ca19bca3ba0d9ebb53b8286ce07cf8380e304a0e1c4a25",
       "scan_collection_removed": "257363f27a4d493e9ef5719af5737c7d4a27ce8a88d2c75e4de031c4bfab62c3",
