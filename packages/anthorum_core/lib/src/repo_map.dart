@@ -504,6 +504,7 @@ const _skipDirs = {
   'node_modules',
   '.dart_tool',
   '.pub-cache',
+  '.anthorum-explore',
   'build',
   'dist',
   'target',

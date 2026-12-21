@@ -28,7 +28,10 @@ import run
 
 TEST_TIMEOUT = 15 * 60
 AGENT_TIMEOUT = 25 * 60
-# Claude Code as the agent under test, sandboxed to the run folder.
+# Codex as in stages 1-2 (writes only in the run folder); Claude Code as the
+# fallback when Codex is at its limit, sandboxed to the run folder.
+CODEX = ("codex exec --model {model} --sandbox workspace-write "
+         "--skip-git-repo-check --json -C {dir} -")
 CLAUDE = ("claude -p --model {model} --output-format stream-json --verbose "
           "--permission-mode acceptEdits --settings {settings}")
 TOOLS = {
@@ -114,6 +117,14 @@ def tool_calls(log):
             e = json.loads(line)
         except ValueError:
             continue
+        item = e.get("item") if isinstance(e.get("item"), dict) else {}
+        if e.get("type") == "item.completed" and \
+                item.get("type") == "command_execution":
+            cmd = str(item.get("command", ""))
+            calls["recall"] += "pilot-recall" in cmd
+            calls["explore"] += "pilot-explore" in cmd
+            calls["bash"] += 1
+            continue
         if e.get("type") != "assistant":
             continue
         for c in e.get("message", {}).get("content") or []:
@@ -133,7 +144,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cli", required=True, help="compiled anthorum CLI")
     ap.add_argument("--work", required=True)
-    ap.add_argument("--model", default="haiku")
+    ap.add_argument("--agent", default="codex", choices=("codex", "claude"))
+    ap.add_argument("--model", default="gpt-6.1-terra")
     ap.add_argument("--rep", default="1")
     ap.add_argument("--conds", default="N,R,RE")
     ap.add_argument("--tasks", default="s3-")
@@ -187,7 +199,9 @@ def main():
                 if TOOLS[cond]:
                     prompt += "\n\n" + TOOLS[cond]
                 env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
-                cmd = shlex.split(CLAUDE.format(model=args.model, settings=settings))
+                template = CODEX if args.agent == "codex" else CLAUDE
+                cmd = shlex.split(template.format(model=args.model, dir=tree,
+                                                  settings=settings))
                 start = time.time()
                 try:
                     a = subprocess.run(cmd, input=prompt, capture_output=True,
@@ -200,6 +214,7 @@ def main():
                 seconds = round(time.time() - start, 1)
                 usage = run.usage_from(log)
                 if run.not_started(code, usage):
+                    shutil.rmtree(run_dir, ignore_errors=True)
                     sys.exit(f"{run_dir.name}: agent did not start (exit {code}): "
                              f"{(a.stderr or '')[:300]}")
                 logs = run.RESULTS / "logs-stage3"
