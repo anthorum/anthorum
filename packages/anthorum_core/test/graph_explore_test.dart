@@ -215,6 +215,18 @@ void main() {
     expect(out, contains('type used by\n- lib/sync.dart#last  line 12'));
   });
 
+  test('free text: word matches, marked as not graph facts (GF.7b)', () async {
+    final out = await explore('how many retries does sync do');
+    expect(out, startsWith('No node is named'));
+    expect(out, contains('Word matches (not graph facts):'));
+    expect(out, contains('lib/sync.dart#retries'));
+    expect(
+      out.split('\n').where((l) => l.startsWith('- ')).length,
+      lessThanOrEqualTo(5),
+    );
+    expect(await explore('zebra quantum'), startsWith('Nothing matches'));
+  });
+
   test('depth 2 adds one step further', () async {
     final out = await explore('sync-notes', depth: 2);
     expect(out, contains('One step further:'));
