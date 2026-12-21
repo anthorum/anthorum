@@ -60,3 +60,15 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9re
 .card h3 a { color: inherit; }
 .card p { margin: 4px 0 0; font-size: .9rem; color: var(--muted); line-height: 1.45; }
 .tag { display: inline-block; margin-top: 8px; font-size: .78rem; padding: 1px 8px; border-radius: 999px; background: var(--tertiary-container); }
+
+.gantt { margin: 24px 0 8px; position: relative; }
+.gantt-months { position: relative; height: 22px; margin-left: 34%; font-size: .8rem; color: var(--muted); }
+.gantt-months span { position: absolute; top: 0; padding-left: 4px; border-left: 1px solid var(--line); }
+.gantt-row { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+.gantt-label { flex: 0 0 calc(34% - 12px); font-size: .9rem; text-align: right; }
+.gantt-track { position: relative; flex: 1; height: 22px; background: color-mix(in srgb, var(--primary-container) 25%, transparent); border-radius: 6px; }
+.gantt-bar { position: absolute; top: 3px; bottom: 3px; border-radius: 5px; background: var(--tertiary-container); }
+.gantt-bar.doing { background: var(--primary); }
+.gantt-bar.done { background: var(--muted); }
+.gantt-today { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #BA1A1A; }
+@media (max-width: 600px) { .gantt-label { flex-basis: 40%; font-size: .8rem; } .gantt-months { margin-left: 40%; } }

@@ -1,5 +1,5 @@
 // frames: server_delete_dialog, page_delete_dialog, vault_delete_dialog,
-// share_remove_dialog
+// share_remove_dialog, library_delete_dialog
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,6 +19,8 @@ void main() {
     'server_delete_dialog': confirmDeleteServer,
     'page_delete_dialog': (c) =>
         confirmDeletePage(c, 'Ada Lovelace', linking: 3),
+    'library_delete_dialog': (c) =>
+        confirmDeleteLibraryItem(c, 'Rain on the Tagus', screenshot: false),
     'vault_delete_dialog': (c) => confirmDeleteVault(c, 'Thesis'),
     'share_remove_dialog': (c) =>
         confirmRemoveShare(c, 'Family tree', liveDevices: 2),

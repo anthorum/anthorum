@@ -39,7 +39,7 @@ Their mother is Mnemosyne, the goddess of memory. The muses fit an app about mem
 - Curves only. Each limb leaves the head and bends in one smooth arc (about 42°) to a round end. No corners, no straight arms bent at 90°: with sharp bends a three-armed turning sign reads as a three-armed swastika.
 - No legs, feet or knees, and no Medusa face: the Sicilian trinacria (Medusa's head with three running legs, on Sicily's flag) is the nearest well-known look-alike, and we don't want that reference.
 - A ring of the tile colour separates the head from the limbs, so at 16 px it still reads as a head with three limbs, not a blob.
-- The glyph's box is centred in the tile (the three ends form a triangle, so the head sits slightly below the tile's centre).
+- The head, the centre of the turn, sits exactly at the tile's centre (fixed 2026-12-20; until then the glyph's box was centred, which put the head 6% low and made the limbs look off centre). The three ends form a triangle, so the top margin is smaller than the bottom one; that is expected for a turning mark.
 - Light and dark use the same shapes; only the palette tokens change (`primary` tile, `onPrimary` limbs, `inversePrimary` head).
 - The Android adaptive foreground draws the glyph at 68% so it stays inside the 66 dp safe zone of the 108 dp layer; the themed (monochrome) icon is the same glyph in one colour.
 
@@ -51,7 +51,7 @@ Ideas for later: the limbs can move with the app's state (still when idle, turni
 
 ### Variants under review (2026-12-15)
 
-`design/figcraft/specs/alternatives/logo_legs_matrix_{light,dark}.json` draw fourteen variants, not shipped: running direction (as now, or mirrored), curved or kneed legs, filled, hollow, hollow accent-coloured or thick accent-ring head, all with the head exactly at the centre and a wider gap between head and legs. The shipped icon's head sits 6% below the centre (its glyph box is centred instead); a variant fixes that if one is picked. `logo_legs_tree_{light,dark}` trace every variant back to the shipped icon, one change per step.
+`design/figcraft/specs/alternatives/logo_legs_matrix_{light,dark}.json` draw fourteen variants, not shipped: running direction (as now, or mirrored), curved or kneed legs, filled, hollow, hollow accent-coloured or thick accent-ring head, all with the head exactly at the centre and a wider gap between head and legs. The shipped icon's head was 6% below the centre until 2026-12-20; it is now centred, the same as step 1 (Centred) of the tree. `logo_legs_tree_{light,dark}` trace every variant back to the shipped icon, one change per step.
 
 ### Source of truth
 

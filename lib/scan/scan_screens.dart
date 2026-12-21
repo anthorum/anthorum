@@ -501,6 +501,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     : 'Import photos of the pages; each is found and flattened for you.',
               )
             : ListView.builder(
+                padding: const EdgeInsets.only(bottom: kFabClearance),
                 itemCount: scans.length + 1,
                 itemBuilder: (context, i) {
                   if (i == 0) return _summary(context, scans);

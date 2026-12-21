@@ -3930,7 +3930,7 @@ Owner 15:31 said yes to fixing the missing Undo / "are you sure?" steps before t
 
 - [x] RM.1 Wave 1, removals that exist: Undo for calendars (`settings_calendars_removed`), whiteboard cards and links (`w64_whiteboard_removed`), built-in extensions switched off (`extension_detail_off`); ask before removing a device (`sync_device_remove_dialog`, was no ask); framed the existing asks for the lock (`anthorum_password_remove`), AI server, page and vault delete (`server_delete_dialog`, `page_delete_dialog`, `vault_delete_dialog`); 9 known_gaps closed
 - [x] RM.2 Wave 2, removals that were missing: scans (`Delete page` in the row menu + Undo, `scan_collection_menu`, `scan_collection_removed`), tasks (`Remove task` in the task options menu + Undo, `task_options_menu`, `task_removed`), news stories (Skip is now Remove, Undo sends `reopen`, `news_peek_removed`) and channels (`Remove channel` sets `rejected`, Undo sets it back, `channel_peek_removed`; owner 15:50: mark as removed, never delete bot records), shares (`Remove share` + ask, `share_remove_dialog`)
-- [ ] `G8` RM.3 Still missing: entity, family tree person, library item, Nextcloud disconnect, short commands, document chapter, group member, graph note
+- [ ] `G8` RM.3 Still missing: Nextcloud disconnect, short commands, document chapter, group member, graph note. Done 2026-12-21: library item ask moved to remove_asks (`library_delete_dialog`); entity rows have no delete (entity pages use `page_delete_dialog`); family tree people are whiteboard cards with Undo (RM.1)
 
 ## Devices, sync and IoT concept (DV) (2026-12-19)
 
@@ -3965,6 +3965,7 @@ Live end-to-end test on `berlogabob/tylog-test-issues`: project note `github:` â
 
 - [x] GB.1 `updateIssueColumn` writes to GitHub in one PATCH (done = closed; doing = open + `doing`; todo = open without), verified live on issue #2 (6 moves) and by a board drag
 - [ ] `G4` GB.2 device check: drag a GitHub card on phone and desktop, see it move on GitHub
+- [x] LG.9 (2026-12-20, Andre: "looks like its again off center") the shipped icon's head was 6% below the centre (glyph box centred); app icon and mascot now turn around the exact centre. `app_icon.py` also writes the website icons (`site/static/`)
 
 ## Ontology-anything ideas (RM-OA) (2026-12-21)
 

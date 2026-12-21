@@ -49,6 +49,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'diagnostics/app_log.dart';
+import 'diagnostics/redact.dart';
 
 import 'package:typst_flutter/typst_flutter.dart';
 import 'package:anthorum_audio/anthorum_audio.dart'

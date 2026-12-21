@@ -50,6 +50,19 @@ Future<bool> confirmDeletePage(
   destructive: true,
 );
 
+/// A library item has no recovery once it is removed from the vault.
+Future<bool> confirmDeleteLibraryItem(
+  BuildContext context,
+  String title, {
+  required bool screenshot,
+}) => showConfirmDialog(
+  context,
+  title: 'Delete ${screenshot ? 'screenshot' : title}?',
+  message: '"$title" will be removed from the vault. There is no recovery.',
+  confirmLabel: 'Delete',
+  destructive: true,
+);
+
 /// The first of two asks before a vault and its files are deleted for good.
 Future<bool> confirmDeleteVault(BuildContext context, String name) =>
     showConfirmDialog(
