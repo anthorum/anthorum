@@ -203,8 +203,15 @@ String exploreText(
   // a. Resolve.
   final candidates = _resolve(data, query);
   if (candidates.isEmpty) {
-    return 'Nothing matches "$query". Nearest names: '
-        '${_nearest(data, query).join(', ')}';
+    final nearest = 'Nearest names: ${_nearest(data, query).join(', ')}';
+    final hits = _wordMatches(data, query);
+    if (hits.isEmpty) return 'Nothing matches "$query". $nearest';
+    return [
+      'No node is named "$query". Word matches (not graph facts):',
+      for (final (id, words) in hits)
+        '- $id  (${kindOf(id)}${placeOf(id) == null ? '' : ', ${placeOf(id)}'}; ${words.join(', ')})',
+      'Call explore again with one of these ids. $nearest',
+    ].join('\n');
   }
   if (candidates.length > 1) {
     final top = candidates.toList()
@@ -579,6 +586,102 @@ int _distance(String a, String b) {
     previous = current;
   }
   return previous[b.length];
+}
+
+const _stopWords = {
+  'a',
+  'an',
+  'and',
+  'are',
+  'app',
+  'by',
+  'do',
+  'does',
+  'for',
+  'from',
+  'get',
+  'gets',
+  'how',
+  'in',
+  'into',
+  'is',
+  'it',
+  'its',
+  'of',
+  'on',
+  'or',
+  'the',
+  'their',
+  'there',
+  'this',
+  'that',
+  'to',
+  'what',
+  'when',
+  'where',
+  'which',
+  'who',
+  'why',
+  'with',
+  'kept',
+  'out',
+  'new',
+  'used',
+  'use',
+  'decided',
+};
+
+/// Lowercase words of [text], camelCase and snake_case split, a plural `s`
+/// dropped, stop words left out.
+Set<String> _words(String text) => {
+  for (final w
+      in text
+          .replaceAllMapped(
+            RegExp(r'([a-z0-9])([A-Z])'),
+            (m) => '${m[1]} ${m[2]}',
+          )
+          .toLowerCase()
+          .split(RegExp(r'[^a-z0-9]+')))
+    if (w.length > 1 && !_stopWords.contains(w))
+      w.length > 3 && w.endsWith('s') && !w.endsWith('ss')
+          ? w.substring(0, w.length - 1)
+          : w,
+};
+
+/// When no name matches (GF.7b): up to 5 declarations, files and notes whose
+/// name, path or title share the most words with [query], each with the
+/// words it shares. Word matches, not graph facts.
+List<(String, List<String>)> _wordMatches(ExploreData data, String query) {
+  final want = _words(query);
+  if (want.isEmpty) return const [];
+  final scored = <(String, List<String>, int)>[];
+  void consider(String id, String text, int weight) {
+    final have = _words(text);
+    final shared = [
+      for (final w in want)
+        if (have.contains(w)) w,
+    ];
+    if (shared.isNotEmpty) {
+      scored.add((id, shared, shared.length * 4 + weight));
+    }
+  }
+
+  for (final e in data.notes.entries) {
+    consider(e.key, [e.value.title, ...e.value.aliases].join(' '), 2);
+  }
+  for (final e in data.files.entries) {
+    consider(e.key, e.value.path, 1);
+  }
+  for (final id in data.defs.keys) {
+    consider(id, id.substring(id.lastIndexOf('#') + 1), 0);
+  }
+  scored.sort((a, b) {
+    final c = b.$3.compareTo(a.$3);
+    if (c != 0) return c;
+    final l = a.$1.length.compareTo(b.$1.length);
+    return l != 0 ? l : a.$1.compareTo(b.$1);
+  });
+  return [for (final s in scored.take(5)) (s.$1, s.$2)];
 }
 
 /// The node ids [what] names, as explore resolves them (GF.6 exports).
