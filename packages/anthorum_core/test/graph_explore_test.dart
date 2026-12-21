@@ -90,26 +90,31 @@ void main() {
   group('resolution', () {
     test('exact id, alias, declaration name, file name', () async {
       expect(
-        (await explore('me/app:lib/sync.dart#retries')).split('\n')[1],
-        startsWith('me/app:lib/sync.dart#retries'),
+        (await explore('me/app:lib/sync.dart#retries')).split('\n')[2],
+        startsWith('lib/sync.dart#retries'),
       );
       expect((await explore('Blueprint')).split('\n')[1], startsWith('design'));
       expect(
-        (await explore('helper2')).split('\n')[1],
-        startsWith('me/app:lib/util.dart#helper2'),
+        (await explore('helper2')).split('\n')[2],
+        startsWith('lib/util.dart#helper2'),
       );
       expect(
-        (await explore('sync.dart')).split('\n')[1],
-        startsWith('me/app:lib/sync.dart'),
+        (await explore('sync.dart')).split('\n')[2],
+        startsWith('lib/sync.dart'),
       );
     });
 
+    test(
+      'a path without owner/name resolves in the one map that has it',
+      () async {
+        final out = await explore('lib/sync.dart#retries');
+        expect(out.split('\n')[2], 'lib/sync.dart#retries  declaration');
+      },
+    );
+
     test('several matches list candidates and nothing else', () async {
       for (final (what, ids) in [
-        (
-          'helper',
-          ['me/app:lib/other.dart#helper', 'me/app:lib/util.dart#helper'],
-        ),
+        ('helper', ['lib/other.dart#helper', 'lib/util.dart#helper']),
         ('retry plan', ['retry-a', 'retry-b']),
       ]) {
         final out = await explore(what);
@@ -139,20 +144,19 @@ void main() {
       final out = await explore('me/app:lib/sync.dart#retries');
       final lines = out.split('\n');
       expect(lines.first, 'Map of me/app at feedbee, as of 2026-12-20');
-      expect(lines[1], 'me/app:lib/sync.dart#retries  declaration');
-      expect(lines[2], contains('lib/sync.dart:7'));
+      expect(lines[1], 'Ids below are inside me/app:');
+      expect(lines[2], 'lib/sync.dart#retries  declaration');
+      expect(lines[3], contains('lib/sync.dart:7'));
       expect(out, contains('- [same] Retries stay at 3 · $factId'));
-      expect(out, contains('- me/app:lib/util.dart#helper2'));
+      expect(out, contains('- lib/util.dart#helper2'));
       expect(out, contains('(inferred: by name through an import)'));
       expect(
         out,
-        contains(
-          '(one of: me/app:lib/other.dart#helper, me/app:lib/util.dart#helper)',
-        ),
+        contains('(one of: lib/other.dart#helper, lib/util.dart#helper)'),
       );
       final calledBy = lines.indexOf('called by');
       expect(calledBy, greaterThan(0));
-      expect(lines[calledBy + 1], startsWith('- me/app:lib/sync.dart#run'));
+      expect(lines[calledBy + 1], startsWith('- lib/sync.dart#run'));
       expect(lines, contains('declared in'));
       expect(
         lines.last,
@@ -164,12 +168,25 @@ void main() {
   test('a file, a repository and a note: directions and not found', () async {
     final file = await explore('me/app:lib/sync.dart');
     expect(file, contains('imports\n'));
-    expect(file, contains('- ?http  (outside the repository)'));
+    // Outside imports: one last line, still counted.
+    expect(file, contains('\noutside: http\n'));
+    expect(file, isNot(contains('?http')));
+    final fileLines = file.split('\n');
+    final shown = int.parse(
+      RegExp(r'(\d+) shown').firstMatch(fileLines.last)![1]!,
+    );
+    expect(
+      shown,
+      fileLines
+              .where((l) => l.startsWith('- ') && !l.startsWith('- ['))
+              .length +
+          1,
+    );
     expect(file, contains('declares\n'));
     expect(file, contains('part of\n- me/app'));
     expect(
       await explore('me/app:lib/util.dart'),
-      contains('imported by\n- me/app:lib/sync.dart'),
+      contains('imported by\n- lib/sync.dart'),
     );
 
     final repo = (await explore('me/app')).split('\n');
@@ -232,7 +249,7 @@ void main() {
       '600',
     ]);
     expect(out.exitCode, 0, reason: '${out.stderr}');
-    expect(out.stdout, contains('me/app:lib/sync.dart#retries  declaration'));
+    expect(out.stdout, contains('\nlib/sync.dart#retries  declaration'));
     final call = await cli([
       'call',
       temp.path,

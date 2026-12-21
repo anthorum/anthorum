@@ -163,7 +163,7 @@ Without a vault (for example a cloud session) it does nothing.
 | `propose_mention` | `id`: unique daily note ID; `surface`: non-empty single-line text; `type`: person, place, organization, project, or event; `line`: 1-based line number | Queues a mention present on that line in the Incoming suggestions sidecar and records a decision. Returns the note and proposal paths. |
 | `repo_map` | None; optional `repo` (`owner/name` or a GitHub URL), `area`, `budget` (200-40000 characters, default 6000) | Without `repo`, lists repositories mapped in the app (`_system/derived/repo-map@1/`). With `repo`, a plain overview: what changed since the previous pin (when there was one), areas and what each imports, the most imported files with their declarations, outside packages. With `area`, that area's files and declarations. The answer starts with one freshness line: `Map of owner/name at <commit>, as of <date>` (the map's date; for maps saved before GF.2a, the file's date). |
 | `recall` | None; optional `query`, `repo` (`owner/name`), `budget` (500-40000 characters, default 6000) | Agent memory, read only (ADR 0009): decisions the user accepted that match every query word, with reason and each citation labelled `same` (cited source byte-identical to when it was decided), `changed` (re-check against the code), `missing` (file, declaration or note gone) or `unchecked` (no map); then how many wait for a decision, the repository's decision records (`docs/adr`, `docs/decisions`) from its map, matching notes, and the repo map overview for `repo`. `remember` is off during the pilot. |
-| `explore` | `what` (id, title, declaration or file name); optional `depth` (1-2), `relation`, `budget` (200-10000 tokens, default 1500) | Read only: one node of the vault or code graph (note, repository, file, declaration) with its claims grouped by relation and direction (`calls` / `called by`, `links to` / `linked from`, ...), a marker on every claim that is not read directly (`inferred: why`, `one of: a, b`, `not found`), and the accepted decisions citing it with `recall`'s labels. Starts with the freshness line(s); ends with `N claims around this node, M shown`. Several matches: up to 8 ids to choose from. Output contract: [graph format](graph-format.md#explore-gf4a). The server keeps what it reads between calls until a claim file, repo map, decision or the saved index changes (MCP.7). |
+| `explore` | `what` (id, title, declaration or file name); optional `depth` (1-2), `relation`, `budget` (200-10000 tokens, default 1500) | Read only: one node of the vault or code graph (note, repository, file, declaration) with its claims grouped by relation and direction (`calls` / `called by`, `links to` / `linked from`, ...), a marker on every claim that is not read directly (`inferred: why`, `one of: a, b`, `not found`), and the accepted decisions citing it with `recall`'s labels. Starts with the freshness line(s); ids inside one repository are printed without `owner/name:` after a line saying so; imports from outside the repository are one `outside:` line; ends with `N claims around this node, M shown`. Several matches: up to 8 ids to choose from. Output contract: [graph format](graph-format.md#explore-gf4a). The server keeps what it reads between calls until a claim file, repo map, decision or the saved index changes (MCP.7). |
 | `short_commands` | None | Returns the extensions' short commands (ADR 0005) as JSON objects with `name`, `help`, `writes`, optional `example`, and `extension`. Built-ins plus installed packs. To use one, write its `writes` text into a line, for example with `daily_append`. |
 | `health_report` | Optional `refresh`: boolean, `cursor` | Returns the latest dated report from `_system/health/` as JSON, 8,000 characters a page. Set `refresh` to `true` to scan the vault and generate a fresh report. |
 
@@ -187,22 +187,23 @@ The server's instructions ask agents to call `recall` before working on a reposi
 
 `anthorum graph claims <vault> [--about <id>] [--relation <r>] [--limit <n>] [--json]` prints every claim the vault holds ([graph format](graph-format.md#claims-a-note-holds-gf3a)): the claims of the notes themselves (links, accepted mentions, entity slots, citations, repositories), computed from the saved index and never written, plus the claim files, one per key (`human` over `parser:` over `model:`). `--about` keeps claims whose subject or object is that id, `--relation` one relation, `--limit` the first n. Readable lines `s -r-> o  (src[:line], by, sure)` and a count, or with `--json` one canonical claim line each. Reads only; needs a saved index. No MCP tool yet (`explore`, GF.4).
 
-`anthorum explore <vault> <what> [--depth 1|2] [--relation r] [--budget n]` is the MCP `explore` tool as plain text. Example on a vault holding the TypstSeq map (shortened ids):
+`anthorum explore <vault> <what> [--depth 1|2] [--relation r] [--budget n]` is the MCP `explore` tool as plain text. Example on a vault holding the TypstSeq map (shortened):
 
 ```text
 $ anthorum explore <vault> buildRepoMap --budget 600
 Map of berlogabob/TypstSeq at 60eb4bb, as of 2026-12-21
-berlogabob/TypstSeq:packages/anthorum_core/lib/src/repo_map.dart#buildRepoMap  declaration
+Ids below are inside berlogabob/TypstSeq:
+packages/anthorum_core/lib/src/repo_map.dart#buildRepoMap  declaration
 function buildRepoMap - packages/anthorum_core/lib/src/repo_map.dart:756
 calls
-- .../repo_map.dart#RepoMap  line 264
-- .../repo_map.dart#dartCallSites  line 2132
+- packages/anthorum_core/lib/src/repo_map.dart#RepoMap  line 264
+- packages/anthorum_core/lib/src/repo_map.dart#dartCallSites  line 2132
 ... 6 more (ask with relation=calls)
 called by
-- .../test/repo_map_test.dart#main  line 11  (inferred: by name through an import)
+- packages/anthorum_core/test/repo_map_test.dart#main  line 11  (inferred: by name through an import)
 ... 7 more (ask with relation=calls)
 declared in
-- berlogabob/TypstSeq:packages/anthorum_core/lib/src/repo_map.dart
+- packages/anthorum_core/lib/src/repo_map.dart
 27 claims around this node, 14 shown
 ```
 
