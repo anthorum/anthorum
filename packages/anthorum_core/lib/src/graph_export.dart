@@ -104,7 +104,7 @@ String exportClaims(
     for (var i = 0; i < sorted.length; i++)
       '    <edge id="e$i" source="${key[sorted[i].s]}" target="${key[sorted[i].o]}">'
           '<data key="relation">${xml(sorted[i].r)}</data>'
-          '<data key="sure">${sorted[i].sure}</data>'
+          '<data key="sure">${xml(sorted[i].sure)}</data>'
           '<data key="by">${xml(sorted[i].by)}</data>'
           '<data key="style">${dashed(sorted[i].sure) ? 'dashed' : 'solid'}</data>'
           '</edge>',

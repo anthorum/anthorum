@@ -1122,10 +1122,12 @@ List<HealRecord> pickTargetRecords({
   required String at,
   required String device,
 }) {
+  final calls = refNoteCalls(source);
+  final markup = linkMarkupText(source);
   final records = <HealRecord>[];
   for (final id in ids) {
     final edits = <HealEdit>[
-      for (final call in refNoteCalls(source))
+      for (final call in calls)
         if (call.target == target)
           HealEdit(
             path: path,
@@ -1137,13 +1139,15 @@ List<HealRecord> pickTargetRecords({
           ),
       for (final m in RegExp(
         '\\[\\[${RegExp.escape(target)}(\\|[^\\]]*)?\\]\\]',
-      ).allMatches(source))
-        HealEdit(
-          path: path,
-          start: m.start,
-          before: m[0]!,
-          after: '[[$id${m[1] ?? '|$target'}]]',
-        ),
+      ).allMatches(markup))
+        // A `[[..]]` inside a ref-note label goes with that call's edit.
+        if (!calls.any((c) => m.start >= c.start && m.start < c.end))
+          HealEdit(
+            path: path,
+            start: m.start,
+            before: m[0]!,
+            after: '[[$id${m[1] ?? '|$target'}]]',
+          ),
     ]..sort((a, b) => a.start.compareTo(b.start));
     if (edits.isEmpty) continue;
     records.add(
