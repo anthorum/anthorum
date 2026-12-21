@@ -8,6 +8,7 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - Mac menu bar: the Anthorum icon is a plain white (or black) mark like the other menu bar icons, instead of the coloured app tile.
+- Android: sync and reminder notifications show the Anthorum mark in the status bar (sync showed a generic upload arrow, reminders a blank shape).
 
 ## 0.45.2+228
 

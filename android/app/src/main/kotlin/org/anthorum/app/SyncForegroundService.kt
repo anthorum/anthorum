@@ -119,7 +119,7 @@ class SyncForegroundService : Service() {
             }
         }
         return builder
-            .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setSmallIcon(R.drawable.ic_stat_anthorum)
             .setContentTitle("Anthorum is syncing")
             .setContentText(detail?.take(120) ?: "Sync in progress")
             .setContentIntent(openApp)
