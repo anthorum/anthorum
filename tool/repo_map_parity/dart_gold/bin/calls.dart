@@ -144,8 +144,9 @@ Future<void> main(List<String> args) async {
     ).listSync(recursive: true, followLinks: false).whereType<File>()) {
       if (f.path.endsWith('.dart') &&
           !generated(f.path) &&
-          !f.path.split('/').any({'.dart_tool', 'build', '.git'}.contains))
+          !f.path.split('/').any({'.dart_tool', 'build', '.git'}.contains)) {
         paths.add(f.absolute.path);
+      }
     }
   }
   final edges = <Map<String, Object>>[];
