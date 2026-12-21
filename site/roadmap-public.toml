@@ -1,0 +1,28 @@
+# Which goals of the roadmap board (docs/roadmap/anthorum-roadmap-board.typ, copy of the vault note) the public roadmap (anthorum.org/roadmap/) shows.
+# Task ids from the board: title = task text, text = its exit property,
+# column = status, timeline = scheduled..due. Thesis and lab goals stay private.
+show = ["g1", "g2", "g5", "g7", "g8"]
+
+# Parked ideas shown in the Later column (keep in users' words).
+later = [
+  "Sensors and small devices on the local network",
+  "Syncthing-style introducer for pairing",
+  "Merge two vaults",
+  "Google Play listing",
+  "iPhone and iPad release",
+]
+
+# How many releases the Shipped column lists (from CHANGELOG.md).
+releases = 6
+
+# Optional public wording per goal (overrides the ROADMAP.md text).
+[titles]
+g2 = "Plan in the app: Gantt and roadmap"
+g8 = "Public test"
+
+[texts]
+g1 = "Nextcloud and peer-to-peer sync run for days on phone, Mac and Linux without errors."
+g2 = "Boards get a Gantt view; Anthorum's own roadmap lives as a board in the vault."
+g5 = "A devices view: which device syncs what, roles and jobs, pairing devices instead of vaults."
+g7 = "A small core; Digitisation, News desk and OpenLabTwin install from one Installed list."
+g8 = "Downloads on anthorum.org, the Typst package on Universe, VS Code and Zed extensions."

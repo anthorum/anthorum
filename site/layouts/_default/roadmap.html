@@ -4,6 +4,21 @@
   {{ .Content }}
 </section>
 {{ with site.Data.roadmap }}
+{{ with .gantt }}
+<section class="gantt" aria-label="Timeline">
+  <div class="gantt-months">{{ range .months }}<span style="left: {{ .left }}%">{{ .label }}</span>{{ end }}</div>
+  {{ $today := .today }}
+  {{ range .bars }}
+  <div class="gantt-row">
+    <div class="gantt-label">{{ .title }}</div>
+    <div class="gantt-track">
+      {{ with $today }}<i class="gantt-today" style="left: {{ . }}%"></i>{{ end }}
+      <span class="gantt-bar {{ .status }}" style="left: {{ .left }}%; width: {{ .width }}%" title="{{ .dates }}"></span>
+    </div>
+  </div>
+  {{ end }}
+</section>
+{{ end }}
 <div class="board">
   {{ range .columns }}
   <section class="column">

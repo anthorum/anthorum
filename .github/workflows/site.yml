@@ -5,9 +5,9 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "docs/roadmap/**", "CHANGELOG.md", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "docs/roadmap/**", "CHANGELOG.md", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:
@@ -34,6 +34,8 @@ jobs:
       - id: pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
+      - name: Roadmap data
+        run: python3 site/scripts/roadmap.py
       - name: Build
         # Pages' own address: https://anthorum.org/ with the custom domain set,
         # https://berlogabob.github.io/TypstSeq/ without it.
