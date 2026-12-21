@@ -2,6 +2,8 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 alternatives/app_icon_dark.json	stale
 alternatives/app_icon_light.json	stale
+alternatives/logo_feet_variants_dark.json	missing
+alternatives/logo_feet_variants_light.json	missing
 alternatives/mascot_dark.json	stale
 alternatives/mascot_light.json	stale
 gantt_board_dark.json	missing

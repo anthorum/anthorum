@@ -53,6 +53,8 @@ Ideas for later: the limbs can move with the app's state (still when idle, turni
 
 `design/figcraft/specs/alternatives/logo_legs_matrix_{light,dark}.json` draw fourteen variants, not shipped: running direction (as now, or mirrored), curved or kneed legs, filled, hollow, hollow accent-coloured or thick accent-ring head, all with the head exactly at the centre and a wider gap between head and legs. The shipped icon's head was 6% below the centre until 2026-12-20; it is now centred, the same as step 1 (Centred) of the tree. `logo_legs_tree_{light,dark}` trace every variant back to the shipped icon, one change per step.
 
+`logo_feet_variants_{light,dark}` (2026-12-21) try three feet on the centred icon: separate dots (H), legs that widen into the feet (I) and drops (J). A round foot joined to a straight-ish stroke can read as phallic or as a tadpole from a distance; separate or fused feet avoid that.
+
 ### Source of truth
 
 | What | Where |
