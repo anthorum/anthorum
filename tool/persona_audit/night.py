@@ -6,7 +6,7 @@ leaves the machines.
   uv run --no-project --with pyyaml python tool/persona_audit/night.py <adb-serial> <out-dir> \
       [--until HH:MM] [--fonts 1.0,1.5] [--personas mama,student_light,student_full] \
       [--vault /sdcard/Documents/TyLogPersonaVault] [--avd <name> [--gpu host]] \
-      [--team [--roles explorer,...] [--explore-minutes 45] [--explore-lenses accessibility,design-system]]   (--personas none: team roles only)
+      [--team [--roles explorer,...] [--explore-minutes full] [--explore-lenses accessibility,design-system]]   (--personas none: team roles only)
 
 Each round = every font x every persona; rounds repeat until --until (local time; default one
 round). The phone's font scale is restored at the end, also after Ctrl-C. Only the .profiletest
@@ -340,14 +340,16 @@ try:
             # carries over between rounds in <out>/explore
             run(adb + ["shell", "settings", "put", "system", "font_scale", fonts[0]])
             reset_vault("explorer", extensions=EXTENSIONS)
-            minutes = opt("--explore-minutes", "45") if end is None else str(max(5, min(45, int((end - dt.datetime.now()).total_seconds() // 60))))
+            minutes = opt("--explore-minutes", "full") if end is None else str(max(5, min(45, int((end - dt.datetime.now()).total_seconds() // 60))))
             explorer = subprocess.Popen(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial,
                                               str(out / "explore"), "--minutes", minutes]
                                              + (["--features", opt("--explore-features", "")] if opt("--explore-features", "") else [])
                                              + (["--phone-vault", vault] if vault else [])
                                              + (["--fast-dump"] if "--fast-dump" in sys.argv else []), cwd=ROOT)
-            explorer.wait()
-            mark(extra, "explorer")
+            if explorer.wait() == 0:
+                mark(extra, "explorer")
+            else:  # stalled or broken: the next start goes on from its coverage
+                failures += 1
         for role, check in [("performance", coldstart), ("chaos_monkey", monkey)]:
             if any(r["id"] == role for r in team) and not done(extra, role) and not (rnd > 1 and late()):
                 name = "perf" if role == "performance" else "monkey"

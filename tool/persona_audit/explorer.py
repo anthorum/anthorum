@@ -5,7 +5,7 @@ each formatting button, until nothing reachable is left untried. Coverage is kep
 so a night of rounds goes on where the last one stopped.
 
   uv run --no-project python tool/persona_audit/explorer.py <adb-serial> <out-dir> \
-      [--minutes 45] [--features devices,notes] [--max-depth 6] [--settle 0.6] [--fast-dump]
+      [--minutes 45 | full] [--stall 10] [--features devices,notes] [--max-depth 6] [--settle 0.6] [--fast-dump]
 
 Windows desktop (--desktop, tool/app_audit/desktop.py): serial is the word `desktop` and the
 app is a test copy of Anthorum beside the real one, with its own app folder and made-up vault:
@@ -30,20 +30,24 @@ A state is a page: its heading, selected tabs and fixed controls. List rows, typ
 selection menu are its content, not another state (identity()). A button that gave the same result
 on two screens (a tab, Search) is not pressed on every other one (alike()).
 
-Order: taps everywhere, each page scrolled to its end, then long presses, then typing, which changes
-the pages. The way to a screen is the shortest known row of presses, Back or tabs (route()).
+--minutes full (a full round, owner 2026-12-21): no time limit. It ends when every reachable element
+was tried and one more try of the given-up screens finds nothing; after --stall minutes with
+nothing new it stops with exit code 3. explore.md lists everything not pressed with the reason.
+
+Order: a page is finished while it is open, then the nearest one. Taps first, each page scrolled to
+its end; the last third of the time is for long presses and typing, which changes the pages. The way to a screen is the shortest known row of presses, Back or tabs (route()).
 
 Speed: use --fast-dump. Nothing Phone 3, 2026-12-21: a screen read took 2.2 s with `uiautomator dump`
 (71% of the run, 2.3 presses a minute) and 0.04 s with it. Animations are off and the phone is held
 upright while it runs; both are restored at the end, but not when the run is killed.
 """
-import hashlib, json, os, re, subprocess, sys, time
+import hashlib, json, math, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 serial, out = sys.argv[1], Path(sys.argv[2]).resolve()
 opt = lambda n, d: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d  # noqa: E731
-minutes, max_depth = float(opt("--minutes", "45")), int(opt("--max-depth", "6"))
+minutes, max_depth = float(opt("--minutes", "45").replace("full", "inf")), int(opt("--max-depth", "6"))
 settle = float(opt("--settle", "0.6"))
 if "--fast-dump" in sys.argv:  # screen dumps through the uiautomator2 helper on the phone (crawl.u2_device)
     os.environ["ANTHORUM_U2"] = "1"
@@ -74,7 +78,11 @@ def text():
 # never pressed: they end the test or touch things outside the made-up vault
 SKIP = re.compile(r"uninstall|sign out|log ?out|disconnect|delete (this )?vault|remove vault|"
                   r"forget (this )?device|reset app|new vault|update now|install update|download (and|update|model)|clear all data|factory|^quit|^exit\b|quit anthorum", re.I)
-VOLATILE = re.compile(r"\d")
+MONTH, DAY = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec", "mon|tue|wed|thu|fri|sat|sun"
+VOLATILE = re.compile(  # digits and the words of a date: every month of a calendar is one page
+    r"\b(?:january|february|march|april|june|july|august|september|october|november|december"
+    r"|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b"
+    rf"|\b(?:{MONTH}|{DAY})\b(?=,? \d)|(?<=\d )(?:{MONTH})\b|\d", re.I)
 SAME_KIND = int(opt("--same-kind", "2"))  # rows of a list pressed per kind; the others count as alike  # times, dates, counts change between visits of the same screen
 
 (out / "states").mkdir(parents=True, exist_ok=True)
@@ -467,11 +475,21 @@ def log_step(kind, frm, to, e=None, how="", label=""):
 
 
 BACK = "BACK"
+SCROLL = "SCROLL"  # a page that shows other buttons further down can look like another screen
 
 
 def add_edge(frm, key, how, to):
     if frm and to and frm != to:
         cov.setdefault("edges", {}).setdefault(frm, {})[f"{key}\t{how}"] = to
+
+
+def learn_back(frm, to):
+    """Where Back led from this screen; one that closes the app is not left that way again."""
+    cov.setdefault("edges", {}).setdefault(frm, {}).pop(f"{BACK}\ttap", None)
+    if to is None:
+        cov["states"][frm]["quits"] = True
+    else:
+        add_edge(frm, BACK, "tap", to)
 
 
 def route(here, target):
@@ -515,13 +533,15 @@ def go(target, here, els):
             key, how = way[0]
             expected = cov["edges"][here][f"{key}\t{how}"]
             e = next((x for x in els if x["key"] == key), None)
-            if key != BACK and e is None:
+            if key not in (BACK, SCROLL) and e is None:
                 cov["edges"][here].pop(f"{key}\t{how}")  # not on the screen now
                 continue
-            back() if key == BACK else press(e, how)
+            back() if key == BACK else scroll() if key == SCROLL else press(e, how)
             here, els = look()
-            log_step("back" if key == BACK else "go", frm, here, e, how)
-            if here != expected:  # once may be chance; twice, and the way is forgotten
+            log_step("back" if key == BACK else "scroll" if key == SCROLL else "go", frm, here, e, how)
+            if key == BACK and here != expected:
+                learn_back(frm, here)
+            elif here != expected:  # once may be chance; twice, and the way is forgotten
                 lost, way = cov.setdefault("lost", {}), f"{frm}\t{key}\t{how}"
                 lost[way] = lost.get(way, 0) + 1
                 if lost[way] >= 2:
@@ -545,8 +565,7 @@ def go(target, here, els):
             back()
             here, els = look()
             log_step("back", frm, here)
-            if here is None and frm:
-                cov["states"][frm]["quits"] = True
+            learn_back(frm, here)
         else:
             break
     if here == target:
@@ -557,12 +576,13 @@ def go(target, here, els):
     for _ in range(max_depth):
         way = route(here, target) if here else None
         e = next((x for x in els if way and x["key"] == way[0][0]), None)
-        if not e:
+        scrolls = bool(way) and way[0][0] == SCROLL
+        if not e and not scrolls:
             break
         frm = here
-        press(e, way[0][1])
+        scroll() if scrolls else press(e, way[0][1])
         here, els = look()
-        log_step("go", frm, here, e, way[0][1])
+        log_step("scroll" if scrolls else "go", frm, here, e, way[0][1])
     return here, els
 
 
@@ -591,6 +611,11 @@ def alike(state, k):
 
 
 PHASES = ["tap", "long", "edit"]  # typing comes last: it changes the pages
+
+
+def phases():
+    """The last third of the time belongs to long presses and typing: the taps alone filled 50 minutes."""
+    return PHASES if minutes == math.inf or deadline - time.time() > minutes * 60 / 3 else ["long", "edit", "tap"]
 
 
 def todo(state, phase=None):
@@ -631,17 +656,46 @@ cov["states"][here]["quits"] = True
 log_step("reopen", None, here)
 save()
 MAX_PAGES = 6
+STALL = float(opt("--stall", "10")) * 60
+
+
+def gained():
+    return len(cov["states"]) + sum(len(s["tried"]) for s in cov["states"].values())
+
+
+ended, last_pass = "the time was up", None
+progress = {"n": gained(), "at": time.time(), "said": time.time()}
 while time.time() < deadline:
+    now = time.time()
+    if gained() != progress["n"]:
+        progress.update(n=gained(), at=now)
+    elif now - progress["at"] > STALL:
+        ended = f"STALLED: nothing new for {STALL / 60:.0f} minutes"
+        break
+    if now - progress["said"] > 600:
+        progress["said"] = now
+        print(f"explorer: {(now - timing['started']) / 60:.0f} min, {timing['presses']} presses, {len(cov['states'])} states, "
+              f"{sum(len(todo(s)) for s in cov['states'].values())} left", flush=True)
     try:
         if targets and not flows_left():
             print(f"explorer: every flow of {', '.join(FEATURES)} seen", flush=True)
+            ended = "every expected flow was seen"
             break
         # taps everywhere first, then long presses, then typing; nearest screen first
-        phase = next((p for p in PHASES if any(todo(s, p) and misses(s, p) < 3 for s in cov["states"].values())), None)
+        phase = next((p for p in phases() if any(todo(s, p) and misses(s, p) < 3 for s in cov["states"].values())), None)
         unscrolled = [k for k, s in cov["states"].items() if not s.get("scrolled") and misses(s, "tap") < 3]
-        if phase in (None, "edit") and unscrolled:
+        if (phase is None or phase == "edit" and phases() is PHASES) and unscrolled:
             phase = "tap"
         if phase is None:
+            if minutes == math.inf and gained() != last_pass and any(s.get("missed") for s in cov["states"].values()):
+                last_pass = gained()  # a full round tries the given-up screens again until that finds nothing
+                for s in cov["states"].values():
+                    s.pop("missed", None)
+                relaunch()
+                here, els = look()
+                log_step("reopen", None, here)
+                continue
+            ended = "nothing reachable was left"
             break
         best = None
         for k, st in cov["states"].items():
@@ -672,6 +726,8 @@ while time.time() < deadline:
                     here, els = look()
                     if content == before:
                         pages = None
+                    elif here and here != sig:
+                        add_edge(sig, SCROLL, "tap", here)
                 if pages is None:
                     state["scrolled"] = True
                     break
@@ -703,13 +759,16 @@ while time.time() < deadline:
                 back_in_app()
                 here, els = look()
                 log_step("back", None, here)
-            elif here != sig and not quits(here) and (todo(state, phase) or not todo(cov["states"][here], phase)):
-                back()  # usually closes the menu or page the press opened
-                here, els = look()
-                log_step("back", after, here)
-                add_edge(after, BACK, "tap", here)
-                if here is None:
-                    cov["states"][after]["quits"] = True
+            elif here != sig and not quits(here):
+                if not cov["edges"].get(here, {}).get(f"{BACK}\ttap"):
+                    add_edge(here, BACK, "tap", sig)  # likely; learn_back() corrects it
+                if not (todo(cov["states"][here], phase) and misses(cov["states"][here], phase) < 3):
+                    back()  # nothing left to press there: close the menu or page the press opened
+                    here, els = look()
+                    log_step("back", after, here)
+                    learn_back(after, here)
+                # otherwise it is finished first, while it is open (going back after every press and
+                # finding the way there again took 69% of the time, 2026-12-21)
         if here == sig:  # what is still untried was on the screen before and is not now
             for k in todo(state, phase):
                 state.setdefault("absent", {})[k] = state.setdefault("absent", {}).get(k, 0) + 1
@@ -752,11 +811,29 @@ unreached = sum(1 for s in cov["states"].values() if any(n >= 3 for n in s.get("
 pct = 100 * tried / max(found - skipped, 1)
 cov["coverage_pct"] = round(pct, 1)
 save()
+start = next(iter(cov["states"]), None)
+left = []  # everything not pressed, with the reason
+for sig, st in cov["states"].items():
+    for k, v in st["elements"].items():
+        if k in st["tried"]:
+            why = "no longer on the page" if st["tried"][k] == "gone" else None
+        elif SKIP.search(v):
+            why = "risky: it could end the test or reach outside the test vault"
+        elif v in cov.get("leaves_app", []):
+            why = "opens another Android app, tried once elsewhere"
+        elif alike(st, k):
+            why = "the same button or kind of row gave the same result twice"
+        else:
+            why = "no known way to the page" if route(start, sig) is None else "given up after 3 visits" \
+                if misses(st, how_of(k)) >= 3 else ended
+        if why:
+            left.append((why, st["name"], v))
 dead = [(s["name"], s["elements"][k]) for s in cov["states"].values()
         for k, v in s["tried"].items() if v == "no change"]
 lines = [f"# Explorer: {pct:.0f}% pressed\n",
          f"{len(cov['states'])} screen states, {found} pressable elements, {tried} tried, "
          f"{skipped} skipped on purpose (risky, or list rows like the first {SAME_KIND}), {unreached} states given up (not reachable again, or nothing left that could be pressed), {cov['runs']} runs.\n",
+         f"Ended because {ended}.\n",
          timing_line,
          f"## Crashes ({len(cov['crashes'])})\n", "| State | Element | Log |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['element']} | {c['log'][0][:120]} |" for c in cov["crashes"]]
@@ -770,15 +847,25 @@ lines += [f"\n## Pressed, nothing changed ({len(dead)})\n",
           "A toggle or a copy action can be fine; a button that does nothing is a finding.\n",
           "| State | Element |", "|---|---|"]
 lines += [f"| {n} | {l} |" for n, l in dead[:150]]
+reasons = {}
+for why, name, label in left:
+    reasons.setdefault(why, []).append((name, label))
+lines += [f"\n## Not pressed ({len(left)})\n", "| Reason | Count |", "|---|---|"]
+lines += [f"| {why} | {len(v)} |" for why, v in sorted(reasons.items(), key=lambda r: -len(r[1]))]
+for why, items in reasons.items():
+    if not why.startswith("the same"):
+        lines += [f"\n### {why}\n", *(f"- {n}: {l or '(no name)'}" for n, l in items)]
 # how to get to every screen from the start: the presses of the shortest known way, in words
-start = next(iter(cov["states"]), None)
 routes = {}
 for sig, st in cov["states"].items():
     way, at, steps = route(start, sig), start, []
     for key, how in way or []:
-        steps.append({"screen": cov["states"][at]["name"], "press": "Back" if key == BACK else cov["states"][at]["elements"].get(key, key), "how": how, "key": key})
+        steps.append({"screen": cov["states"][at]["name"], "press": "Back" if key == BACK else "Scroll down" if key == SCROLL else cov["states"][at]["elements"].get(key, key), "how": how, "key": key})
         at = cov["edges"][at][f"{key}\t{how}"]
     routes[st["name"]] = {"heading": st["ident"]["heading"] or st["ident"]["selected"], "steps": steps if way is not None else None}
 (out / "routes.json").write_text(json.dumps(routes, indent=1, ensure_ascii=False), encoding="utf-8")
 (out / "explore.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 print(f"explorer: {pct:.0f}% of {found - skipped} elements over {len(cov['states'])} states")
+if ended.startswith("STALLED"):
+    print(f"explorer: {ended}", file=sys.stderr)
+    sys.exit(3)

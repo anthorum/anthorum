@@ -1,5 +1,6 @@
 """The explorer's idea of "the same screen" and "the same button": without it the night of 2026-12-21
 counted one day page and one search page as 40 screens and pressed 10% of the app."""
+import json
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -87,6 +88,15 @@ def test_what_is_inserted_in_a_page_is_not_another_screen(explorer):
     inserted = [(f"{t}, protected Typst\n{t}", (100, 400 + 100 * i, 400, 480 + 100 * i))
                 for i, t in enumerate(["2026-12-21", "Page break", "Design history class", "Heading"])]
     assert learn(explorer, screen(*DAY, *inserted, *tabs("Today"))) == first
+
+
+def test_every_month_of_a_calendar_is_one_page(explorer):
+    def month(name, day):
+        return screen((f"{name} 2026", (100, 100, 500, 200), "text"), ("Next month", (900, 100, 1000, 200)),
+                      (f"1, {day}, {name} 1, 2026", (100, 400, 200, 500)), ("Done", (100, 900, 300, 1000)))
+    first = learn(explorer, month("December", "Tuesday"))
+    assert learn(explorer, month("September", "Friday")) == first
+    assert learn(explorer, screen(("You may go", (100, 100, 500, 200), "text"), ("Done", (100, 900, 300, 1000)))) != first
 
 
 def test_the_way_to_a_screen_uses_known_presses(explorer):
@@ -182,22 +192,39 @@ class FakeApp:
         return ""
 
 
-def test_a_run_on_a_fake_app_ends_and_presses_everything(tmp_path, monkeypatch):
+def run_on(app, tmp_path, monkeypatch, *options):
     import time
     import types
-    app = FakeApp()
     fake = types.ModuleType("crawl")
     for name, value in {"PKG": PKG, "W": app.W, "H": app.H, "dump": app.dump, "adb": app.adb, "fast": lambda: False,
                         "front": lambda: PKG, "launch": lambda: None, "u2_stop": lambda: None,
                         "to_json": lambda root: {}}.items():
         setattr(fake, name, value)
     monkeypatch.setitem(sys.modules, "crawl", fake)
-    monkeypatch.setattr(sys, "argv", ["explorer.py", "x", str(tmp_path), "--minutes", "45"])
+    monkeypatch.setattr(sys, "argv", ["explorer.py", "x", str(tmp_path), *options])
     monkeypatch.setattr(sys, "path", list(sys.path))
     for name in ("ANDROID_SERIAL", "RUN_DIR"):
         monkeypatch.setenv(name, "x")
     monkeypatch.setattr(time, "time", lambda: app.now)
     monkeypatch.setattr(time, "sleep", lambda s: setattr(app, "now", app.now + s))
     exec(compile(SCRIPT.read_text(encoding="utf-8"), str(SCRIPT), "exec"), {"__file__": str(SCRIPT), "__name__": "__main__"})
+    return (tmp_path / "explore.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("minutes", ["45", "full"])
+def test_a_run_on_a_fake_app_ends_and_presses_everything(tmp_path, monkeypatch, minutes):
+    app = FakeApp()
+    report = run_on(app, tmp_path, monkeypatch, "--minutes", minutes)
+    assert "Ended because nothing reachable was left" in report and "## Not pressed" in report
     assert app.now < 1000 + 10 * 60, "it went on walking with nothing left to press"
+    kinds = [json.loads(line)["how"] for line in (tmp_path / "steps.jsonl").read_text().splitlines() if '"press"' in line]
+    assert {"tap", "long"} <= set(kinds)
     assert {"Search", "Journal", "Pick a date", "Read or edit", "List", "Tree", "Clear the search"} <= set(app.presses)
+
+
+def test_a_full_run_that_finds_nothing_new_stops_with_an_alarm(tmp_path, monkeypatch):
+    app = FakeApp()
+    good, app.dump = app.dump, lambda: good() if app.now < 1030 else sys.exit("no screen dump")
+    with pytest.raises(SystemExit) as stop:
+        run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    assert stop.value.code == 3 and "STALLED" in (tmp_path / "explore.md").read_text(encoding="utf-8")

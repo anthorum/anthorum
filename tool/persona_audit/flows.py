@@ -47,6 +47,10 @@ for f in sorted((explore / "states").glob("*.json")):
             seen.setdefault(label, f.stem)
     except ValueError:
         pass
+coverage = explore / "coverage.json"
+if coverage.is_file():  # what a page showed later than in its first capture (after a tap, a scroll)
+    for label in json.loads(coverage.read_text(encoding="utf-8")).get("seen_labels", []):
+        seen.setdefault(label, "a later look")
 labels = list(seen)
 if not labels:
     sys.exit(f"no explorer states in {explore / 'states'}")
@@ -62,7 +66,7 @@ def find(expect: str):
     return next((seen[l] for l in labels if head and l.startswith(head)), None)
 
 
-rows, findings, reached, total = [], [], 0, 0
+rows, findings, reached, total, broken = [], [], 0, 0, 0
 for path in sorted(p for p in (ROOT / "test/features").glob("*.yaml") if p.stem != "index"):
     feature = yaml.safe_load(path.read_text(encoding="utf-8"))
     if only and feature["id"] not in only:
@@ -76,6 +80,7 @@ for path in sorted(p for p in (ROOT / "test/features").glob("*.yaml") if p.stem 
         state = find(str(expect))
         reached += bool(state)
         rows.append(f"| {flow['id']} ({flow.get('verb', '')}) | {expect} | {'seen in ' + state if state else 'NOT SEEN'} |")
+        broken += not state and flow.get("verb") in ("empty", "error")
         if not state:
             findings.append({"criterion": flow["id"], "severity": 1, "screen": feature["id"],
                              "problem": f"{feature['title']}: no reached screen shows \"{expect}\" "
@@ -86,6 +91,7 @@ for path in sorted(p for p in (ROOT / "test/features").glob("*.yaml") if p.stem 
 (out / "flows.md").write_text(
     f"# Feature-map flows on real screens\n\n{reached} of {total} flows seen in "
     f"{len(list((explore / 'states').glob('*.json')))} explorer states ({explore}).\n"
+    f"{broken} of the others are empty or error states: pressing buttons in a filled, healthy vault cannot show them.\n"
     "NOT SEEN = not reached by the explorer or missing in the app: check before filing.\n"
     + "\n".join(rows) + "\n", encoding="utf-8")
 (out / "findings-team-flows.json").write_text(json.dumps(findings, indent=1, ensure_ascii=False),
