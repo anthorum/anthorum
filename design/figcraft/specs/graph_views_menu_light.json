@@ -1,0 +1,278 @@
+{
+  "name": "Graph views menu · Light",
+  "page": "Sheets & Dialogs",
+  "mode": "light",
+  "size": "phone",
+  "source": "lib/widgets/atlas_bar.dart",
+  "slot": 123,
+  "top": [
+    {
+      "t": "appbar",
+      "v": "Graph",
+      "actions": [
+        "more_vert"
+      ]
+    },
+    {
+      "t": "row",
+      "name": "Atlas bar",
+      "gap": "s8",
+      "cross": "center",
+      "pad": [
+        0,
+        "s16"
+      ],
+      "w": "fill",
+      "c": [
+        {
+          "t": "chip",
+          "v": "Neighbourhood",
+          "icon": "arrow_drop_down"
+        },
+        {
+          "t": "spacer"
+        },
+        {
+          "t": "iconbtn",
+          "v": "bookmarks_outlined"
+        },
+        {
+          "t": "iconbtn",
+          "v": "search"
+        },
+        {
+          "t": "iconbtn",
+          "v": "filter_list"
+        }
+      ]
+    }
+  ],
+  "body": [
+    {
+      "t": "col",
+      "name": "Map",
+      "w": "fill",
+      "h": 320,
+      "c": [
+        {
+          "t": "box",
+          "bg": "outlineVariant",
+          "w": 1,
+          "h": 300,
+          "abs": [
+            40,
+            10
+          ],
+          "name": "Axis"
+        },
+        {
+          "t": "box",
+          "w": 16,
+          "h": 16,
+          "circle": true,
+          "bg": "secondaryContainer",
+          "border": "outline",
+          "abs": [
+            32,
+            30
+          ],
+          "name": "Note Scope"
+        },
+        {
+          "t": "text",
+          "v": "Scope",
+          "style": "labelSmall",
+          "color": "onSurface",
+          "abs": [
+            60,
+            30
+          ]
+        },
+        {
+          "t": "box",
+          "w": 16,
+          "h": 16,
+          "circle": true,
+          "bg": "secondaryContainer",
+          "border": "outline",
+          "abs": [
+            32,
+            100
+          ],
+          "name": "Note Bench"
+        },
+        {
+          "t": "text",
+          "v": "Bench",
+          "style": "labelSmall",
+          "color": "onSurface",
+          "abs": [
+            60,
+            100
+          ]
+        },
+        {
+          "t": "box",
+          "w": 16,
+          "h": 16,
+          "circle": true,
+          "bg": "secondaryContainer",
+          "border": "outline",
+          "abs": [
+            32,
+            170
+          ],
+          "name": "Note Lab"
+        },
+        {
+          "t": "text",
+          "v": "Lab",
+          "style": "labelSmall",
+          "color": "onSurface",
+          "abs": [
+            60,
+            170
+          ]
+        },
+        {
+          "t": "box",
+          "w": 16,
+          "h": 16,
+          "circle": true,
+          "bg": "secondaryContainer",
+          "border": "outline",
+          "abs": [
+            32,
+            240
+          ],
+          "name": "Note Shelf"
+        },
+        {
+          "t": "text",
+          "v": "Shelf",
+          "style": "labelSmall",
+          "color": "onSurface",
+          "abs": [
+            60,
+            240
+          ]
+        }
+      ]
+    }
+  ],
+  "bottom": [
+    {
+      "t": "bottomnav",
+      "sel": "More"
+    }
+  ],
+  "overlay": [
+    {
+      "x": 152,
+      "y": 112,
+      "node": {
+        "t": "col",
+        "name": "Views menu",
+        "w": 200,
+        "bg": "surfaceContainer",
+        "radius": "small",
+        "pad": [
+          "s8",
+          0
+        ],
+        "c": [
+          {
+            "t": "row",
+            "name": "Menu item",
+            "h": 48,
+            "w": "fill",
+            "cross": "center",
+            "pad": [
+              0,
+              "s12"
+            ],
+            "c": [
+              {
+                "t": "text",
+                "v": "Work",
+                "style": "labelLarge",
+                "color": "onSurface",
+                "w": "fill"
+              },
+              {
+                "t": "iconbtn",
+                "v": "delete_outline"
+              }
+            ]
+          },
+          {
+            "t": "divider"
+          },
+          {
+            "t": "row",
+            "name": "Menu item",
+            "h": 48,
+            "w": "fill",
+            "cross": "center",
+            "pad": [
+              0,
+              "s12"
+            ],
+            "c": [
+              {
+                "t": "text",
+                "v": "Save current view…",
+                "style": "labelLarge",
+                "color": "onSurface",
+                "w": "fill"
+              }
+            ]
+          },
+          {
+            "t": "divider"
+          },
+          {
+            "t": "row",
+            "name": "Menu item",
+            "h": 48,
+            "w": "fill",
+            "cross": "center",
+            "pad": [
+              0,
+              "s12"
+            ],
+            "c": [
+              {
+                "t": "text",
+                "v": "Export as Mermaid",
+                "style": "labelLarge",
+                "color": "onSurface",
+                "w": "fill"
+              }
+            ]
+          },
+          {
+            "t": "row",
+            "name": "Menu item",
+            "h": 48,
+            "w": "fill",
+            "cross": "center",
+            "pad": [
+              0,
+              "s12"
+            ],
+            "c": [
+              {
+                "t": "text",
+                "v": "Export as GraphML",
+                "style": "labelLarge",
+                "color": "onSurface",
+                "w": "fill"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
