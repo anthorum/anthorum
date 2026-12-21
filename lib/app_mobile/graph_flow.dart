@@ -25,9 +25,29 @@ extension _GraphFlow on _HomeScreenState {
     if (_atlasIndexMemo case (final k, final cached) when k == key) {
       return cached;
     }
-    final filtered = filterIndexForAtlas(index, _atlas, keep: keep);
+    final filtered = filterIndexForAtlas(
+      index,
+      _atlas,
+      keep: keep,
+      claims: _graphClaims(index),
+    );
     _atlasIndexMemo = (key, filtered);
     return filtered;
+  }
+
+  /// The whole vault's link, citation and repository claims (GF.3b), once
+  /// per index revision: a filtered index reads them instead of resolving
+  /// its links again. Mounted entities replace the entity index without a
+  /// new revision, so its identity is part of the key.
+  List<Claim> _graphClaims(VaultIndex fullIndex) {
+    if (_graphClaimsMemo case (final revision, final source, final claims)
+        when revision == workspace.indexRevision &&
+            identical(source, fullIndex)) {
+      return claims;
+    }
+    final claims = noteClaims(fullIndex, relations: graphRelations);
+    _graphClaimsMemo = (workspace.indexRevision, fullIndex, claims);
+    return claims;
   }
 
   ({Map<String, int> kinds, Map<NoteOrigin, int> origins}) _atlasCountsOf(
@@ -90,6 +110,7 @@ extension _GraphFlow on _HomeScreenState {
       focusPath: graphFocus,
       pending: pending,
       proposed: proposals,
+      claims: _graphClaims(fullIndex),
       readDays: {for (final r in _mergedRecent()) r.path: isoDay(r.openedAt)},
     );
     final filtered = applyAtlasFilter(built, _atlas);

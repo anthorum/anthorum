@@ -4,6 +4,8 @@ import 'package:anthorum/atlas.dart';
 import 'package:anthorum/graph.dart';
 import 'package:anthorum/models.dart';
 
+import 'support/index_links.dart';
+
 void main() {
   testWidgets('legend hides an edge kind through the atlas, nodes stay', (
     tester,
@@ -483,7 +485,7 @@ void main() {
           id: 'n$i',
           path: 'n$i.typ',
           title: 'N$i',
-          outgoingLinks: i == 0 ? const [] : ['n${i - 1}.typ'],
+          outgoingLinks: i == 0 ? const [] : ['n${i - 1}'],
         ),
     };
     final backlinks = <String, List<String>>{
@@ -535,14 +537,16 @@ void main() {
       outgoingLinks: const [],
       tags: const [],
     );
-    final index = VaultIndex(
-      notesByPath: {
-        for (final p in ['a', 'b', 'c']) p: note(p),
-      },
-      backlinksByTarget: const {
-        'b': ['a'],
-        'a': ['b', 'c'],
-      },
+    final index = withOutgoingLinks(
+      VaultIndex(
+        notesByPath: {
+          for (final p in ['a', 'b', 'c']) p: note(p),
+        },
+        backlinksByTarget: const {
+          'b': ['a'],
+          'a': ['b', 'c'],
+        },
+      ),
     );
     final graph = buildNoteGraph(index);
     expect(

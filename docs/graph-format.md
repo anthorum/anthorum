@@ -40,6 +40,14 @@ Not claims: tags (a property of the note; tag hubs, the concept map and communit
 
 On the owner's vault (read-only, 2026-12-21: 14 006 notes, 437 feedback rows): 30 679 note claims (`links_to` 28 837, `part_of` 699, `mentions` 380, `about` 352, `parents` 174, `cites` 140, `spouse` 92, other slots 5); 268 `inferred` (`part_of` 109, `links_to` 92, `mentions` 69) and 2 `ambiguous`. `noteClaims` 0.23 s, `allClaims` 0.28 s, after 0.35 s to load the index. Against `buildNoteGraph`: 29 015 claim edges, 28 837 graph edges; only in claims 126 self-links (the graph drops a note's link to itself) and 54 accepted mentions whose link is no longer in the note; only in the graph 2 edges of the 2 note ids that two notes share (a claim names a note by id, so such notes cannot be told apart). 831 of 861 slot edges are header-only and not drawn.
 
+### Views read the claims (GF.3b)
+
+The graph screen draws note-to-note links, citation hubs and repository hubs from note claims (`links_to`, `cites`, `about`) through `NoteLinks` in `graph.dart`, not from the index's own backlinks: Neighbourhood, Network (`allFiles`) and the Scope filter (PG.1). The app computes the claims once per index revision from the whole vault (`noteClaims(index, relations: graphRelations)`), so a filtered or scoped index reads them without resolving its links again. Only `extracted` claims are drawn: a target not found (`?name`) or matching several notes (`ambiguous`) is not an edge (their review is GF.6). A note's link to itself is not drawn. Tag hubs, the concept map, Structure and Timeline stay views of the index.
+
+Not yet on claims: the backlinks lists of a note (Linked references, entity timeline and relations, the reader, Maintenance) and rename still read `VaultIndex.backlinksByTarget`, the scanner's resolution of the same links; reading claims there would resolve the whole vault again after every save. The files of a repository a note names (`RepoFileMention`) still come from the saved maps: repo claim files stay on the device and carry no map commit, so they can lag a map synced from another device.
+
+On the owner's vault (read-only, 2026-12-21, 14 006 notes): 16 348 nodes and 82 025 edges before, 16 348 and 82 021 after (links 27 651 -> 27 647: a claim names a note by id, so the links of the notes that share an id are left out rather than given to the wrong note; tags 54 158 and citation/repository hubs 216 unchanged; 970 mutual). Graph build 85 ms before; 89-92 ms after with the revision's claims at hand, 140-146 ms on the first build after an index change (claims 52-61 ms).
+
 `<source-key>` is the source id made safe as a file name on every system, and reversible: first `%` becomes `%25` and `~` becomes `%7E`; then `/` becomes `~`; then `< > : " \ | ? * #`, control characters, a trailing dot or space, and the first letter of a Windows reserved name (`CON`, `NUL`, `COM1`, ...) become `%XX` (`berlogabob~TypstSeq%3Alib~graph.dart`, or a note id, which is usually unchanged). Ids that differ only by case and names over 255 bytes are not handled yet.
 
 ## 3. One claim
@@ -133,7 +141,7 @@ Every graph feature is one function in `anthorum_core` with three doors, added i
 | Function | App | CLI | MCP |
 |---|---|---|---|
 | Check the claim files | Problems list | `anthorum graph check <vault>` | none |
-| Read all claims (note claims + claim files) | Graph screen (GF.3b) | `anthorum graph claims <vault>` | none (agents use `explore`) |
+| Read all claims (note claims + claim files) | Graph screen reads note claims (GF.3b) | `anthorum graph claims <vault>` | none (agents use `explore`) |
 | Map of a repository | Repo map page | `anthorum repo-map` | `repo_map` |
 | Explore around a node, with proof, in a token budget | Graph screen, neighbourhood | `anthorum explore <vault> <what>` | `explore` |
 | Memory, also "as of a date" | Review list | `anthorum recall --as-of` | `recall` |

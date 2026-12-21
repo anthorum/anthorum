@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/graph.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        Claim,
         KnowledgeStatus,
         NoteRef,
         ProposedEntity,
@@ -180,16 +181,21 @@ List<AtlasScope> atlasScopes(
 
 /// The notes of [scope] and every note one link away from them, either
 /// direction: a Document's graph shows the papers and decisions it cites.
-Set<String> atlasScopePaths(VaultIndex index, String scope) {
+/// Links are read from [claims] ([NoteLinks]; the index's own when null).
+Set<String> atlasScopePaths(
+  VaultIndex index,
+  String scope, {
+  List<Claim>? claims,
+}) {
   final inside = {
     for (final path in index.notesByPath.keys)
       if (path.startsWith(scope)) path,
   };
   final result = {...inside};
-  for (final entry in index.backlinksByTarget.entries) {
-    for (final from in entry.value) {
-      if (inside.contains(entry.key)) result.add(from);
-      if (inside.contains(from)) result.add(entry.key);
+  for (final entry in NoteLinks(index, claims: claims).outgoing.entries) {
+    for (final to in entry.value) {
+      if (inside.contains(to)) result.add(entry.key);
+      if (inside.contains(entry.key)) result.add(to);
     }
   }
   result.retainWhere(index.notesByPath.containsKey);
@@ -223,6 +229,7 @@ VaultIndex filterIndexForAtlas(
   VaultIndex index,
   AtlasState atlas, {
   String? keep,
+  List<Claim>? claims,
 }) {
   if (atlas.hiddenOrigins.isEmpty &&
       atlas.hiddenKinds.isEmpty &&
@@ -231,7 +238,7 @@ VaultIndex filterIndexForAtlas(
   }
   final scoped = atlas.scope.isEmpty
       ? null
-      : atlasScopePaths(index, atlas.scope);
+      : atlasScopePaths(index, atlas.scope, claims: claims);
   final notes = {
     for (final entry in index.notesByPath.entries)
       if (entry.key == keep ||
@@ -422,6 +429,7 @@ NoteGraph buildAtlasMap(
   Map<String, String> readDays = const {},
   List<(String, String)> pending = const [],
   List<ProposedEntity> proposed = const [],
+  List<Claim>? claims,
 }) {
   // Overview = the 40 busiest topics; ~200 labelled hubs was unreadable.
   NoteGraph overview() =>
@@ -430,7 +438,7 @@ NoteGraph buildAtlasMap(
     'conceptMap' => overview(),
     // The treemap renders straight from the index; no note graph needed.
     'voronoi' => const NoteGraph(nodes: [], edges: []),
-    'allFiles' => buildNetworkGraph(index),
+    'allFiles' => buildNetworkGraph(index, claims: claims),
     'structure' => buildStructureGraph(index),
     'timeline' => buildTimelineGraph(
       index,
@@ -444,6 +452,7 @@ NoteGraph buildAtlasMap(
       focusPath,
       hops: atlas.depth,
       pending: pending,
+      claims: claims,
     ),
   };
   if (!atlas.showSuggestions ||

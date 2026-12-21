@@ -161,6 +161,7 @@ import 'repo_map_service.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         AgentFact,
+        Claim,
         GitHubRepoRef,
         RepoFileMention,
         RepoPathIndex,
@@ -168,6 +169,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         repoNodePrefix,
         repoOfProperties,
         factsAwaitingDecision,
+        graphRelations,
+        noteClaims,
         readFactDecisions,
         readFactRecords,
         recordFactDecision,
@@ -691,6 +694,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, String> _atlasSpaceNames = const {};
   Vault? _atlasViewsVault;
   (Object, VaultIndex)? _atlasIndexMemo;
+  (int, VaultIndex, List<Claim>)? _graphClaimsMemo;
   (int, ({Map<String, int> kinds, Map<NoteOrigin, int> origins}))?
   _atlasCountsMemo;
   String? _graphSelectedPath;
