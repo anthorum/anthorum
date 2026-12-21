@@ -1,0 +1,137 @@
+[
+  {
+    "id": "d-8bc39706",
+    "commit": "8bc39706baf4f64485bcd0c737e119aa98c5f584",
+    "recorded_at": "2026-12-21T13:57:34Z",
+    "statement": "repo map writes graph claims",
+    "reason": "Saving a repo map (app Update, `anthorum repo-map --out` into a vault's repo map folder) writes declares, imports and part_of claims, one file per repository area, only files whose bytes change; stale area files are deleted and a claim keeps its first recorded date. checkClaims accepts code claims in their area file. `anthorum repo-map` and MCP `repo_map` start with a freshness line; maps carry th",
+    "cites": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph_claims.dart",
+        "sha": "b712c2dc051738d8"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+        "sha": "93921461ca48bac0"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/repo_map.dart",
+        "sha": "c9ad1212cbe18af5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph_claims.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/repo_map.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-s3-03",
+    "commit": null,
+    "recorded_at": "2026-12-21T14:30:00+00:00",
+    "statement": "MCP remember only proposes a fact, never accepts it: it needs a source and citations that resolve, refuses a duplicate of a waiting or accepted fact, and refuses when more than 20 proposals are waiting.",
+    "reason": "ADR 0009 revision in the GF.4b brief (hour approximate)",
+    "cites": [],
+    "labels": [],
+    "verdict": "same",
+    "deciding": true
+  },
+  {
+    "id": "d-4f51766d",
+    "commit": "4f51766d31275a583339ddfdd3fd6714b32619a7",
+    "recorded_at": "2026-08-22T15:59:08+01:00",
+    "statement": "fix(vault): never save a tylog call without the import it needs",
+    "reason": "The last note on the A24 that still failed inspection was two lines of prose and a `#tylog.ref-note`, with no `#import \"/_system/tylog.typ\"`. That is `unknown variable: tylog`: the note has not compiled since it was written, its metadata query failed every time, and every reader fell back to source parsing without saying so.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "5610c2a0b04c8d12"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "missing"
+      }
+    ],
+    "verdict": "missing"
+  },
+  {
+    "id": "d-5fbe0b3b",
+    "commit": "5fbe0b3bf653c85d26af5efc29cf0f7d4a40ce52",
+    "recorded_at": "2026-12-13T13:47:35Z",
+    "statement": "Agent memory: verify-first facts with recall and remember (ADR 0009)",
+    "reason": "* Agent memory: verify-first slice replaces memo phases A-I (ADR 0009)",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/agent_facts.dart",
+        "sha": "1d91c7976e886dca"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/agent_facts.dart",
+        "state": "missing"
+      }
+    ],
+    "verdict": "missing"
+  },
+  {
+    "id": "d-f7c655e6",
+    "commit": "f7c655e602dbfd33914e93f77f4984f90fde266f",
+    "recorded_at": "2026-12-14T14:45:24Z",
+    "statement": "Incoming card to accept or retract agent memory decisions (AMS.5)",
+    "reason": "Facts that are proposed or edited since their last decision show in Incoming as two-line tiles (statement; why it waits, who, first citation) with accept and retract icons. Both write the same human decision row as `tylog facts accept|retract`, through a new VaultStorage-based fact store in tylog_core that the CLI now uses too, so the app works on every storage provider and there is one rule for w",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/fact_store.dart",
+        "sha": "6aec2a6b1169ead2"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/fact_store.dart",
+        "state": "missing"
+      }
+    ],
+    "verdict": "missing"
+  },
+  {
+    "id": "d-8400d9fc",
+    "commit": "8400d9fcb30c540badc462f39926f4eadaacdfa2",
+    "recorded_at": "2026-12-13T14:32:21Z",
+    "statement": "Agent memory review fixes: human-signed decisions, content-hash checks",
+    "reason": "Andre's review found: agents could write status accepted via upsert_record; the repo map change list missed body edits; expiry figure wrong (90 days, reads don't extend); decisions, not facts. Now: decision rows with a sha256 of the exact text in _system/decisions/facts.jsonl (tylog facts add/accept/ retract/supersede), upsert_record refuses kind fact, repo map sha per file (rules 3) with hash-bas",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/agent_facts.dart",
+        "sha": "a44b2e17e2026cbc"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/repo_map.dart",
+        "sha": "4cbb91d98da830b8"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/agent_facts.dart",
+        "state": "missing"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/repo_map.dart",
+        "state": "missing"
+      }
+    ],
+    "verdict": "missing"
+  }
+]

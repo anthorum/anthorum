@@ -1,0 +1,21 @@
+{
+  "id": "s3-02-97ae853",
+  "base": "6c31cc78433a639b3dd77d1a8e9c641e14cbff5f",
+  "solution": "97ae85349126d6480b5d489667ae532ec5b06b6b",
+  "base_date": "2026-10-03T13:47:54+01:00",
+  "as_of": "2026-10-03T14:02:32+01:00",
+  "given_tests": [],
+  "check_tests": [
+    "test/nextcloud_sync_test.dart"
+  ],
+  "check_names": [
+    "NFD local path and NFC remote path are unchanged"
+  ],
+  "solution_lib_files": [
+    "lib/nextcloud_sync.dart",
+    "lib/nextcloud_sync/path_sync.dart",
+    "lib/nextcloud_sync/sync_state.dart",
+    "lib/nextcloud_sync/webdav_client.dart"
+  ],
+  "text": "Task: Local and remote file names must match on macOS."
+}
