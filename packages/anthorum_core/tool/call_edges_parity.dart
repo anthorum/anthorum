@@ -36,14 +36,15 @@ void main(List<String> args) async {
   final edges = <String, Map<String, dynamic>>{};
   for (final raw in gold['edges'] as List) {
     final e = raw as Map<String, dynamic>;
-    final k = '${e['file']}|${e['from']}|${e['toFile']}|${e['to']}';
+    // Rules 5 maps top-level variables, so their calls are ours to find.
+    final from = (e['from'] as String).replaceFirst('var:', '');
+    final k = '${e['file']}|$from|${e['toFile']}|${e['to']}';
     edges.putIfAbsent(k, () => e);
   }
   final vars = edges.values
       .where((e) => (e['from'] as String).startsWith('var:'))
       .length;
-  final eligible = Map.of(edges)
-    ..removeWhere((_, e) => (e['from'] as String).startsWith('var:'));
+  final eligible = Map.of(edges);
   final defs = {
     for (final f in map.files) f.path: f.defs.map((d) => d.name).toSet(),
   };
@@ -141,5 +142,48 @@ void main(List<String> args) async {
       falseEdges.putIfAbsent('$kind (${c.sure})', () => []).add(entry.key);
     }
     report('False edges:', falseEdges);
+  }
+
+  // Type uses (GF.7b): `uses_type` claims against the analyzer's named types.
+  final typeGold = <String, Map<String, dynamic>>{};
+  for (final raw in (gold['types'] as List? ?? const [])) {
+    final e = raw as Map<String, dynamic>;
+    typeGold.putIfAbsent(
+      '${e['file']}|${e['from']}|${e['toFile']}|${e['to']}',
+      () => e,
+    );
+  }
+  final uses = repoMapClaims(map, at: 'x')
+      .where(
+        (c) =>
+            c.r == 'uses_type' &&
+            c.src.id.startsWith(prefix) &&
+            included(c.src.id.substring(prefix.length)),
+      )
+      .toList();
+  final useCounts = <String, int>{};
+  for (final c in uses) {
+    useCounts[c.sure] = (useCounts[c.sure] ?? 0) + 1;
+  }
+  print(
+    '\nType uses by sure: ${(useCounts.keys.toList()..sort()).map((s) => '$s=${useCounts[s]}').join(', ')}; gold ${typeGold.length}',
+  );
+  for (final allowed in [
+    const {'extracted'},
+    const {'extracted', 'inferred'},
+  ]) {
+    final ours = {
+      for (final c in uses.where((c) => allowed.contains(c.sure))) key(c): c,
+    };
+    final matching = ours.keys.where(typeGold.containsKey).length;
+    print(
+      'types ${allowed.join('+')}: ${ours.length} edges, $matching matching, precision ${percent(matching, ours.length)}, recall ${percent(matching, typeGold.length)}',
+    );
+    final missed = typeGold.keys.where((k) => !ours.containsKey(k)).toList()
+      ..sort();
+    final wrong = ours.keys.where((k) => !typeGold.containsKey(k)).toList()
+      ..sort();
+    print('  missed e.g. ${missed.take(4).join('; ')}');
+    print('  false e.g. ${wrong.take(4).join('; ')}');
   }
 }

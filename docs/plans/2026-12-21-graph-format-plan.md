@@ -87,4 +87,4 @@ Every graph feature is one core function with three doors added in the same chan
 1. Claims as one-line-per-claim text files, people read the pages built from them: yes.
 2. Agents may propose memories again, only the owner accepts them in Incoming: yes.
 3. Write the spec (GF.0) now, build after sync: yes.
-4. Keep graphify until our `explore` is measured as equal or better: yes.
+4. Keep graphify until our `explore` is measured as equal or better: yes. Met on 2026-12-21 (GF.7b held-out: explore 9/12, graphify 4/12); graphify left the agent instructions and the session-end step, `tool/explore.sh` replaces it.

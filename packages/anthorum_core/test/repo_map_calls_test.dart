@@ -170,7 +170,7 @@ c() async {
     });
 
     test(
-      'top-level variables give no calls; recursion is kept, also on the declaration line',
+      'a top-level variable calls from its initializer (rules 5); recursion is kept, also on the declaration line',
       () {
         expect(
           _calls(
@@ -185,7 +185,7 @@ int fib(int n) => n < 2 ? n : fib(n - 1) + fib(n - 2);
 ''',
             names: {'helper', 'fact', 'fib'},
           ),
-          ['fact:fact:4', 'fib:fib:7'],
+          ['x:helper:1', 'fact:fact:4', 'fib:fib:7'],
         );
       },
     );
@@ -211,7 +211,7 @@ void go() {
         }),
         repo: 'me/demo',
       );
-      expect(map.rules, 4);
+      expect(map.rules, 5);
       final a = map.files.singleWhere((f) => f.path == 'lib/a.dart');
       expect(a.calls.map((c) => c.toJson()), [
         ['go', 'helper', 6],
@@ -346,5 +346,90 @@ void inPart() {
         await dir.delete(recursive: true);
       }
     });
+  });
+
+  test(
+    'rules 5: top-level constants, variables and record return types are declarations',
+    () {
+      final map = buildRepoMap(
+        _files({
+          'lib/x.dart': '''
+const coreRelations = ['a'];
+final Map<String, String> snippets = {};
+late var counter;
+final _pattern = RegExp('x');
+Future<(int, String?)> update(
+  int a,
+) async => (a, null);
+Future<({String device, DateTime at})?> readWriter(
+  String path,
+) async => null;
+''',
+        }),
+        repo: 'me/x',
+      );
+      final defs = map.files.single.defs.map(
+        (d) => '${d.kind} ${d.name} ${d.line}',
+      );
+      expect(defs, [
+        'constant coreRelations 1',
+        'variable snippets 2',
+        'variable counter 3',
+        'variable _pattern 4',
+        'function update 5',
+        'function readWriter 8',
+      ]);
+    },
+  );
+
+  test('rules 5: type uses outside calls, one per declaration and type', () {
+    const source = '''
+import 'base.dart';
+class Ledger {}
+
+class Card extends Base with Mix implements Face {
+  final Ledger ledger;
+  Card(this.ledger);
+}
+
+Ledger make(List<Card> cards) => Ledger();
+
+bool check(Object o) => o is Card && Ledger.empty;
+
+@Card()
+void annotated(Map<String, Ledger> m) {}
+
+final Ledger shared = Ledger();
+''';
+    final map = buildRepoMap(
+      _files({
+        'lib/x.dart': source,
+        'lib/base.dart':
+            'class Base {}\nmixin Mix {}\nabstract class Face {}\n',
+      }),
+      repo: 'me/x',
+    );
+    final x = map.files.singleWhere((f) => f.path == 'lib/x.dart');
+    expect(x.uses.map((u) => '${u.from}:${u.name}:${u.line}'), [
+      'Card:Base:4',
+      'Card:Mix:4',
+      'Card:Face:4',
+      'Card:Ledger:5',
+      'make:Ledger:9',
+      'make:Card:9',
+      'check:Card:11',
+      'annotated:Ledger:14',
+      'shared:Ledger:16',
+    ]);
+    final claims = repoMapClaims(map, at: '2026-12-21')
+        .where((c) => c.r == 'uses_type')
+        .map((c) => '${c.s.split('#').last}>${c.o.split(':').last} ${c.sure}');
+    expect(
+      claims,
+      containsAll([
+        'make>lib/x.dart#Ledger extracted',
+        'Card>lib/base.dart#Base inferred',
+      ]),
+    );
   });
 }

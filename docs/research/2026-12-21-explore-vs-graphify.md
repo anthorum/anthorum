@@ -16,6 +16,8 @@ The plan says graphify stays in the repo until `explore` is measured at least eq
 | Free text (3) | 0 / 0 / 3 | 0 / 8 | 0 / 0 / 3 | 0 / 8 | equal (both fail) |
 | **All (30)** | **24 / 2 / 4** | **168 / 189** | **11 / 1 / 18** | **36 / 189** | **explore better** |
 
+Scoring note (GF.7b check): T1 (both tools 1 of 2) and T4 (explore 4 of 8) are `yes` with half the gold because the pre-set rule reads "yes = everything stated is right and at least half of gold found". The rows follow that rule and stay as scored. Read strictly (yes = all gold found), T1 moves to `partly` for both tools and T4 to `partly` for explore: types become explore 1 / 3 / 0, graphify 0 / 2 / 2, and the totals explore 22 / 4 / 4, graphify 10 / 2 / 18. The verdict does not change. The GF.7b held-out run below uses the same rule, so its numbers compare with this table.
+
 Cost per answer: explore returned 37 376 characters for all 30 questions (median 0.10 s per call, saved map, no server cache), graphify 60 030 (median 0.79 s; free-text queries alone printed 35 587 characters without a right answer).
 
 ## Method
@@ -52,7 +54,7 @@ Cost per answer: explore returned 37 376 characters for all 30 questions (median
 
 After the rebuild explore showed the new function and its call; graphify showed the function but not its call.
 
-## Improvements for explore (not built; sizes are estimates)
+## Improvements for explore (listed in GF.7; 1-4 built in GF.7b, see below)
 
 1. Top-level `const` / `final` / `var` declarations as map defs (D4): small, about 40 lines in the Dart scanner plus a test; rules version bump.
 2. Type-use edges (`uses_type`: parameter, field, return and generic types) so "where is X used as a type" and impact cover them (T1-T4): medium, about 150-250 lines plus tests; rules bump; check parity with the analyzer's element references.
@@ -98,3 +100,49 @@ After the rebuild explore showed the new function and its call; graphify showed 
 ## Gold
 
 The gold answer items per question (analyzer calls, imports, reading) are in `2026-12-21-explore-vs-graphify-gold.json` beside this file. The tools' raw answers stayed on the Mac (about 180 KB) and were not committed.
+
+## After the fixes (held-out)
+
+GF.7b built improvements 1-4 and fixed the C5 miss, then measured again on 12 questions written and committed (de0b3e26, `2026-12-21-explore-held-out.json`) before any fix and not looked at again until this run.
+
+**What changed (map rules 5).**
+- Top-level `const`, `final` and `var` are declarations (kind `constant` / `variable`). Calls in their initializers count from them.
+- A function with a record return type (`Future<(RepoMap, String?)> updateRepoMap(`) was not a declaration. That was the C5 miss. It was a scanner bug and is fixed.
+- New relation `uses_type`: a repository type written in a declaration outside a call (parameter, field, return, generic argument, `extends` / `with` / `implements`, `is` / `as`). It is resolved like `calls`. Explore shows it under `uses type` / `type used by`, which is part of what explore lists as "what breaks if X changes".
+- Free text: when no name matches, up to 5 word matches over note titles, file paths and declaration names, under a line saying they are word matches, not graph facts. Doc comments are not added to the map, and the vault's full-text search index is not read. Titles and names were enough for 3 of 3 held-out questions, and comments would grow every map.
+- Stale line: from the CLI and MCP the first line says `fresh`, `STALE: checkout HEAD ... is not the mapped commit`, `STALE: uncommitted edits to N mapped files (...)`, or `freshness not checked: no checkout of owner/name on this disk`.
+
+**Parity against the analyzer** (`tool/call_edges_parity.dart`, lib + packages/anthorum_core/lib at de0b3e26):
+
+| Edges | Before (rules 4) | After (rules 5) |
+|---|---|---|
+| `calls`, extracted | P 100%, R 45.6% | P 100%, R 46.9% |
+| `calls`, extracted + inferred | P 99.9%, R 96.0% | P 99.9%, R 97.9% |
+| `uses_type`, extracted | - | 1 316 edges, P 99.1%, R 38.0% |
+| `uses_type`, extracted + inferred | - | 3 314 edges vs 3 429 gold, P 99.6%, R 96.3% |
+
+The analyzer gold for type uses is `NamedType` references outside constructor names and annotations, from the top-level declaration that writes them (`dart_gold/bin/calls.dart`, `types`). Rules 5 also counts calls made in top-level variable initializers, so the analyzer's `var:` edges now count. Before, they were left out.
+
+**Size and time** (TypstSeq at de0b3e26, compiled CLI, Mac): map JSON 1 728 335 → 1 993 415 bytes (+15.3%); claims 33 471 → 40 522 (declares 7 621 → 8 775, calls 11 900 → 12 354, uses_type 5 443); `repo-map` build 1.3-1.8 s → 1.9-2.4 s; explore median 0.10 s → 0.19 s per call. The extra explore time is reading 44 000 claims instead of 33 000, without a server cache.
+
+**Held-out results** (blind, Codex `gpt-6.1-terra`, same prompt and rules as GF.7, answers shuffled A/B with seed 1221; tree de0b3e26; explore run from inside the checkout):
+
+| Category (questions) | explore yes / partly / no | explore found | graphify yes / partly / no | graphify found |
+|---|---|---|---|---|
+| Who calls X (2) | 2 / 0 / 0 | 7 / 7 | 0 / 0 / 2 | 0 / 7 |
+| Where is X declared (3, all constants) | 3 / 0 / 0 | 3 / 3 | 3 / 0 / 0 | 3 / 3 |
+| Type uses (4) | 4 / 0 / 0 | 12 / 12 | 0 / 0 / 4 | 0 / 12 |
+| Free text (3) | 0 / 0 / 3 | 0 / 3 | 1 / 0 / 2 | 1 / 3 |
+| **All (12)** | **9 / 0 / 3** | **22 / 25** | **4 / 0 / 8** | **4 / 25** |
+
+Characters: explore 9 701 for all 12, graphify 23 039 (including one retry). Median time: explore 0.19 s, graphify 0.81 s. graphify answered "Ambiguous" for `RefNoteCall` (H-T1). As in GF.7 it was asked again with the path it offered, and the retry named only the declaration (0 of 4). I counted that retry myself, not Terra: the score stays `no`.
+
+Free text, honestly: explore's word matches put the gold file in its list for all 3 (H-F1 3rd of 5, H-F2 1st, H-F3 4th). The pre-set rule scores a list of candidates as 0, and Terra did that. I kept the rule rather than change it after seeing the answers. graphify's `query` found H-F2. One caveat on independence: I wrote the held-out `what` strings myself before building the fallback, so I knew them while writing it. The stop-word list was cut back to plain English words before the run (7e84ac95), and the questions' own wording (`kept`, `decided`) is not in it.
+
+**The original 30 again, explore only (NOT held-out: the fixes were designed from these misses).** Same tree c08acb4d, same gold, Terra scoring one answer per question: 23 yes / 4 partly / 3 no, 178 of 189 gold items (GF.7: 24 / 2 / 4, 168 of 189).
+- D4 `detectorTier` (const) is now found.
+- C5 now finds `updateRepoMap`. It is `partly` only because it also lists `tool/call_edges_parity.dart#main`, a real caller the gold left out (the gold covered lib and test, not tool).
+- Type items 10 → 18 of 21. T1 and T3 turn `partly` because they list type uses in the declaring file itself (`graph_note_claims.dart` lines 65 and 232 for `NoteClaimsCache`), which the hand-read gold left out.
+- Free text is still 0 of 3 under the candidate-list rule.
+- Total characters 37 376 → 52 366: type-use sections make answers longer.
+

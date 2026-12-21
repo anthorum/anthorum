@@ -94,6 +94,7 @@ export 'src/preview_server.dart';
 export 'src/typst_engine.dart';
 export 'src/mounts.dart';
 export 'src/repo_map.dart';
+export 'src/repo_checkout.dart';
 export 'src/agent_facts.dart';
 export 'src/graph_claims.dart';
 export 'src/graph_note_claims.dart';

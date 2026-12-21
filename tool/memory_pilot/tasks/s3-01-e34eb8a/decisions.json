@@ -1,0 +1,169 @@
+[
+  {
+    "id": "d-8bc39706",
+    "commit": "8bc39706baf4f64485bcd0c737e119aa98c5f584",
+    "recorded_at": "2026-12-21T13:57:34Z",
+    "statement": "repo map writes graph claims",
+    "reason": "Saving a repo map (app Update, `anthorum repo-map --out` into a vault's repo map folder) writes declares, imports and part_of claims, one file per repository area, only files whose bytes change; stale area files are deleted and a claim keeps its first recorded date. checkClaims accepts code claims in their area file. `anthorum repo-map` and MCP `repo_map` start with a freshness line; maps carry th",
+    "cites": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph_claims.dart",
+        "sha": "b712c2dc051738d8"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+        "sha": "93921461ca48bac0"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/repo_map.dart",
+        "sha": "c9ad1212cbe18af5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph_claims.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/repo_map.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-b4877a4a",
+    "commit": "b4877a4add922a1cf0c6f331e1f877b6d86541f5",
+    "recorded_at": "2026-11-30T13:38:18Z",
+    "statement": ": (luna) callers 2/2: audio, app_mobile, navigation_flow, repo",
+    "reason": "Worker: luna, attempt 1. Gate: flutter analyze lib && flutter test test/markdown_article_import_test.dart test/audio_note_actions_test.dart test/mobile_share_intake_test.dart test/mobile_navigation_creation_test.dart && (cd packages/tylog_core && dart test) && bash tool/w48_metrics.sh | grep -q \"safe_name_callers 9/9\"",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/report.dart",
+        "sha": "dcd859591235ea1e"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/report.dart",
+        "state": "missing"
+      }
+    ],
+    "verdict": "missing"
+  },
+  {
+    "id": "d-70d8d4d0",
+    "commit": "70d8d4d049cbfa3a0c811695215850f99ec7ac28",
+    "recorded_at": "2026-12-21T15:28:16Z",
+    "statement": "the graph screen reads the notes' claims",
+    "reason": "buildNoteGraph, the Neighbourhood and Network graphs and the Scope filter draw links, citation and repository hubs from note claims (NoteLinks over noteClaims(relations: graphRelations)) instead of the index's backlinks. The app computes the claims once per index revision from the whole vault and passes them to the filtered index. Only extracted claims are edges; links of notes sharing an id are l",
+    "cites": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph.dart",
+        "sha": "e8187722bbf0ce20"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/graph_note_claims.dart",
+        "sha": "03ebc2c9d0b397b8"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/graph_note_claims.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-5c7c5334",
+    "commit": "5c7c53345402a8822f598f3996bb6d74991a8073",
+    "recorded_at": "2026-07-27T15:44:48+01:00",
+    "statement": "feat(index): share a portable content-hash index cache between devices",
+    "reason": "An index built on one device was useless on another: NoteRef.fingerprint is mtime:size, and SAF and APFS stamp the same bytes differently, so every note missed and each device paid a full Typst pass of its own (~17 min for 1700 notes on the phone).",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "047c3518093f0252"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "6fc49d20a51082df"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "sha": "381c33c55714572e"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "missing"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "missing"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/vault.dart",
+        "state": "missing"
+      }
+    ],
+    "verdict": "missing"
+  },
+  {
+    "id": "d-0e48d37b",
+    "commit": "0e48d37ba88405b563c33e1635e87d0fe84aabde",
+    "recorded_at": "2026-12-21T14:44:45Z",
+    "statement": "+ GF.3a: Dart call edges, and the vault's own links as claims",
+    "reason": "* GF.2b: Dart call edges in the repo map",
+    "cites": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph_note_claims.dart",
+        "sha": "ef2a8e290ea0bc4d"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+        "sha": "c4458b5f62594f6c"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/repo_map.dart",
+        "sha": "6a9ae6e7d0945819"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph_note_claims.dart",
+        "state": "changed"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/repo_map.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-s3-01",
+    "commit": null,
+    "recorded_at": "2026-12-21T15:09:00+00:00",
+    "statement": "A note copy that arrives with an id another note already has gets the suffix -2 (-3, ...) and is shown in Incoming; the older note keeps its id. A one-time fix, not an id redesign.",
+    "reason": "owner in the project chat, answer to 'maybe id must be redesigned or one time fix will be ok?'",
+    "cites": [],
+    "labels": [],
+    "verdict": "same",
+    "deciding": true
+  }
+]

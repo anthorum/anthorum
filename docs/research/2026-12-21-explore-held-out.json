@@ -1,0 +1,126 @@
+{
+ "about": "GF.7b held-out questions, written and committed before any explore fix (base 80a7d5c8). Gold: callers from the Dart analyzer (tool/repo_map_parity/dart_gold/bin/calls.dart), the rest by reading the code. 'what' is the explore argument; graphify gets explain <what> (query \"<question>\" for free text).",
+ "questions": [
+  {
+   "id": "H-D1",
+   "category": "declared",
+   "question": "Where is coreGraphRelations declared?",
+   "what": "coreGraphRelations",
+   "gold": [
+    "packages/anthorum_core/lib/src/graph_claims.dart line 18 (const)"
+   ]
+  },
+  {
+   "id": "H-D2",
+   "category": "declared",
+   "question": "Where is graphExportFormats declared?",
+   "what": "graphExportFormats",
+   "gold": [
+    "packages/anthorum_core/lib/src/graph_export.dart line 6 (const)"
+   ]
+  },
+  {
+   "id": "H-D3",
+   "category": "declared",
+   "question": "Where is kBlockSnippets declared?",
+   "what": "kBlockSnippets",
+   "gold": [
+    "lib/rich_editor/block_palette.dart line 119 (final)"
+   ]
+  },
+  {
+   "id": "H-T1",
+   "category": "types",
+   "question": "Where is RefNoteCall used as a type?",
+   "what": "RefNoteCall",
+   "gold": [
+    "packages/anthorum_core/lib/src/heal_detect.dart#HealContext (field _calls, method calls)",
+    "packages/anthorum_core/lib/src/scanner/link_resolution.dart#refNoteCalls (return)",
+    "packages/anthorum_core/lib/src/scanner/link_resolution.dart#rawRefNoteCalls (return)",
+    "packages/anthorum_core/lib/src/scanner/link_resolution.dart#_refNoteCall (return)"
+   ]
+  },
+  {
+   "id": "H-T2",
+   "category": "types",
+   "question": "Where is ExploreCache used as a type?",
+   "what": "ExploreCache",
+   "gold": [
+    "packages/anthorum_core/bin/mcp.dart#callMcpTool (parameter)",
+    "packages/anthorum_core/lib/src/graph_explore.dart#exploreGraph (parameter)"
+   ]
+  },
+  {
+   "id": "H-T3",
+   "category": "types",
+   "question": "Where is RepoCall used as a type?",
+   "what": "RepoCall",
+   "gold": [
+    "packages/anthorum_core/lib/src/repo_map.dart#RepoFile (field calls)",
+    "packages/anthorum_core/lib/src/repo_map.dart#dartCallSites (return)"
+   ]
+  },
+  {
+   "id": "H-T4",
+   "category": "types",
+   "question": "Where is HealLedger used as a type?",
+   "what": "HealLedger",
+   "gold": [
+    "packages/anthorum_core/lib/src/heal_detect.dart#HealContext (field)",
+    "packages/anthorum_core/lib/src/heal_detect.dart#healContextFor (parameter)",
+    "packages/anthorum_core/lib/src/heal_detect.dart#detectHeal (parameter)",
+    "packages/anthorum_core/lib/src/heal_record.dart#loadHealLedger (return)"
+   ]
+  },
+  {
+   "id": "H-F1",
+   "category": "free",
+   "question": "Where is it decided which vault paths are kept out of sync?",
+   "what": "sync paths excluded",
+   "gold": [
+    "packages/anthorum_core/lib/sync_paths.dart"
+   ]
+  },
+  {
+   "id": "H-F2",
+   "category": "free",
+   "question": "Where is the catalogue of problem codes and their titles?",
+   "what": "problem codes titles",
+   "gold": [
+    "packages/anthorum_core/lib/src/problem_codes.dart (problemTitles)"
+   ]
+  },
+  {
+   "id": "H-F3",
+   "category": "free",
+   "question": "Where do notes that share an id get new ids?",
+   "what": "duplicate note ids",
+   "gold": [
+    "packages/anthorum_core/lib/src/duplicate_ids.dart (giveDuplicateIdsNewIds, duplicateIdRenames)"
+   ]
+  },
+  {
+   "id": "H-C1",
+   "category": "callers",
+   "question": "Who calls sharedNoteIds?",
+   "what": "sharedNoteIds",
+   "gold": [
+    "packages/anthorum_core/bin/anthorum.dart#generateHealthReport line 890",
+    "packages/anthorum_core/lib/src/duplicate_ids.dart#duplicateIdRenames line 43",
+    "packages/anthorum_core/lib/src/duplicate_ids.dart#giveDuplicateIdsNewIds line 66",
+    "packages/anthorum_core/test/duplicate_ids_test.dart#main line 37"
+   ]
+  },
+  {
+   "id": "H-C2",
+   "category": "callers",
+   "question": "Who calls claimsAround?",
+   "what": "claimsAround",
+   "gold": [
+    "packages/anthorum_core/bin/anthorum.dart#_graphExport line 2848",
+    "packages/anthorum_core/bin/mcp.dart#callMcpTool line 629",
+    "packages/anthorum_core/test/graph_export_test.dart#main line 57"
+   ]
+  }
+ ]
+}
