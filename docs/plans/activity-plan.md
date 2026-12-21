@@ -4002,3 +4002,19 @@ Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. 
 - [ ] `later` GF.5 local-model text extraction under the fixed schema with the quote check (RM-OA.2), colleague's thesis data test (RM-OA.4)
 - [ ] `later` GF.6 review screen for waiting claims with evidence, exports (RM-OA.3), FigCraft frames
 - [ ] `later` GF.7 measure: memory pilot stage 3, `explore` vs graphify on the same questions
+
+## Local AI benchmark (LB) (2026-12-21)
+
+Plan: `docs/plans/2026-12-21-local-ai-benchmark-plan.md` (vault note `20261221-local-ai-benchmark-plan`). Owner 2026-12-21: test local models on the Mac and a generic Windows laptop, without and with the app, against 4-6 competitors on the same tasks and hardware, local only; own LLM to SLM; recommended settings per device; yearly competition. Roadmap goal G10, after G1 and GF.
+
+- [x] LB.0 plan (questions B1-B4, tiers T1-T3, eight tasks L1-L8, arms A0/A1/C1-C5, metrics, protocol, competition)
+- [ ] `G10` LB.1 re-check model and competitor lists on the start day; pre-register the protocol (tagged commit)
+- [ ] `G10` LB.2 public bench vault (ru/en/pt-PT, about 2 000 notes, screenshots, audio, fake forms) + gold labels; 20% held out
+- [ ] `G10` LB.3 harness `tool/bench/` from `tool/championship/`: one runner per arm, shared scorer, energy and egress checks
+- [ ] `G10` LB.4 Mac runs (A0, A1, model picks per job)
+- [ ] `G10` LB.5 generic Windows laptop runs (needs the laptop)
+- [ ] `G10` LB.6 competitor runs (Obsidian, Logseq, Reor, Khoj, AnythingLLM) on both tiers
+- [ ] `G10` LB.7 own small model: re-teach from Qwen4 on the PC, score on L5/L6, second job if it holds
+- [ ] `G10` LB.8 "Recommended for this device" AI setup packs in the app (FigCraft frame for any new screen)
+- [ ] `G10` LB.9 write-up for the thesis evaluation and the article series
+- [ ] `later` LB.10 competition pilot (June 2027), first open edition end of 2027
