@@ -92,6 +92,16 @@ import 'package:anthorum_core/anthorum_core.dart'
         Board,
         readBoard;
 import 'package:anthorum_core/values.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        HealOutcome,
+        applyEdits,
+        allClaims,
+        exportClaims,
+        healPreview,
+        healSha,
+        pickTargetRecords;
+import 'widgets/pick_link_target_sheet.dart';
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
 import 'ai/ai_settings.dart';
@@ -1009,6 +1019,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       debugPrint('enrich: bundling failed: $error');
     }
   }
+
   VaultIndex? get index => workspace.entityIndex;
   set index(VaultIndex? value) => workspace.index = value;
 

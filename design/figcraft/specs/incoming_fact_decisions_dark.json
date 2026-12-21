@@ -14,7 +14,7 @@
      "t": "tile",
      "name": "Decision",
      "title": "Search lives inside Library, not as its own tab",
-     "sub": "New decision · user · berlogabob/TypstSeq:docs/adr/0007-search-in-library.md",
+     "sub": "New decision · user · session · from 2026-12-01 · berlogabob/TypstSeq:docs/adr/0007-search-in-library.md",
      "trail": [
       "check",
       "close"

@@ -330,9 +330,15 @@ String exploreText(
       return;
     }
     final names = _headings[c.r] ?? (c.r, '${c.r} (incoming)');
-    // A declaration's id already names its file: only the line is new.
+    // A declaration's id already names its file: only the line is new. A
+    // caller is shown at its call, not at the declaration holding it.
     final def = data.defs[other];
-    final place = def != null ? 'line ${def.line}' : placeOf(other);
+    final callLine = !outgoing && c.r == 'calls' ? c.src.line : null;
+    final place = callLine != null
+        ? 'line $callLine'
+        : def != null
+        ? 'line ${def.line}'
+        : placeOf(other);
     (groups[(c.r, outgoing ? names.$1 : names.$2)] ??= {}).putIfAbsent(
       other,
       () =>
@@ -571,3 +577,7 @@ int _distance(String a, String b) {
   }
   return previous[b.length];
 }
+
+/// The node ids [what] names, as explore resolves them (GF.6 exports).
+List<String> exploreMatches(ExploreData data, String what) =>
+    _resolve(data, what.trim());

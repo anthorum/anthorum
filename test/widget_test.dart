@@ -4262,6 +4262,34 @@ void main() {
     expect(find.text('No vault problems'), findsOneWidget);
   });
 
+  testWidgets('an ambiguous link offers Pick for that one row (GF.6)', (
+    tester,
+  ) async {
+    final fixed = <List<PkmsProblem>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _knowledgeScreen(
+          initialView: KnowledgeView.problems,
+          problems: const [
+            PkmsProblem(
+              code: 'ambiguous-link',
+              severity: PkmsSeverity.warning,
+              subject: 'notes/day.typ',
+              message: 'ambiguous link: Lab',
+            ),
+          ],
+          onFixProblems: (list) async {
+            fixed.add(list);
+            return null;
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Pick'));
+    await tester.pumpAndSettle();
+    expect(fixed.single.single.message, 'ambiguous link: Lab');
+  });
+
   testWidgets(
     'KnowledgeScreen shows saved searches and invokes callback with status',
     (tester) async {

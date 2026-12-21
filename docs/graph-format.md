@@ -157,7 +157,7 @@ Every graph feature is one function in `anthorum_core` with three doors, added i
 | Memory, also "as of a date" | Review list | `anthorum recall --as-of` | `recall` |
 | Propose a memory (waits for the owner) | Incoming | `anthorum facts propose` | `remember` (proposal only) |
 | Accept, retract, replace a memory | Review list | `anthorum facts accept|retract|supersede` | none, by design |
-| Export Mermaid, GraphML | Share menu | `anthorum graph export` | none |
+| Export Mermaid, GraphML (GF.6) | Graph screen, Views menu: Export as Mermaid / GraphML | `anthorum graph export` | `explore` with `format` (no new tool) |
 
 MCP stays on the 2026-07-28 spec (decision of 15 Dec 2026); agents that prefer a shell use `anthorum call` and the skill. Agents get two graph tools (`explore`, `recall`) plus `repo_map`; no tool per query type. Budgets count tokens. The server keeps the index, claims, maps and decisions between calls (MCP.7, built with `explore`).
 
@@ -172,7 +172,7 @@ MCP stays on the 2026-07-28 spec (decision of 15 Dec 2026); agents that prefer a
 1. Freshness: `Map of owner/name at <commit>, as of <date>` for a code node (rule 2), `Vault index as of <date of the saved index>` for a note; both, code first, when the node's claims come from both.
 2. When every code id of the answer is inside one repository, the line `Ids below are inside owner/name:` and those ids without `owner/name:` (note ids, `?name` and ids of other repositories stay whole; also in the candidates list). Then the header: `<id>  <kind>` (the note's kind, `repository`, `file`, `declaration`, `work`, `unresolved`), then title and path, `<def kind> <name> - <path>:<line>`, a file's language, lines and area, or a repository's file count.
 3. `Decisions (accepted):` that cite the node: a note as `note:<id>`; a file by any citation of it or of its declarations; a declaration by a citation of it or of its whole file (not of a sibling declaration); a repository by any citation into it. At most half the budget, then `... N more decisions`, each `- [<label>] <statement> · <fact id>` with the label `recall` prints (`same`, `changed`, `missing`, `unchecked`); undecided ones only as `Not yet decided: N`.
-4. Groups, a heading per relation and direction (`links to` / `linked from`, `mentions` / `mentioned in`, `calls` / `called by`, `imports` / `imported by`, `declares` / `declared in`, `part of` / `has parts`, `about` / `subject of`, `cites` / `cited by`; other relations by name). One line per item: `- <id>`, its place (a note's path; `line N` for a declaration, whose id already names its file), and a marker only when the claim is not `extracted`: `(inferred: <why>)`, `(one of: a, b)`, `(not found)` for a `?name` link target, or the claim's own `why` for other `?name` objects. Imports from outside the repository are not items: the `imports` group ends with one line `outside: crypto, dart:convert` (eight names, then `+N`); each counts as a shown claim. Items sorted by how many claims the other node has, then id. `relation` keeps only that relation's groups.
+4. Groups, a heading per relation and direction (`links to` / `linked from`, `mentions` / `mentioned in`, `calls` / `called by`, `imports` / `imported by`, `declares` / `declared in`, `part of` / `has parts`, `about` / `subject of`, `cites` / `cited by`; other relations by name). One line per item: `- <id>`, its place (a note's path; `line N` for a declaration, whose id already names its file; under `called by` the line of the first call, GF.7), and a marker only when the claim is not `extracted`: `(inferred: <why>)`, `(one of: a, b)`, `(not found)` for a `?name` link target, or the claim's own `why` for other `?name` objects. Imports from outside the repository are not items: the `imports` group ends with one line `outside: crypto, dart:convert` (eight names, then `+N`); each counts as a shown claim. Items sorted by how many claims the other node has, then id. `relation` keeps only that relation's groups.
 5. `depth: 2`: `One step further:` with the five most connected neighbours, one line each with their claim count and group sizes.
 6. Budget in tokens (characters / 4, 200-10 000, default 1 500). The groups share it round-robin, so none starves; a shortened group ends with `... N more (ask with relation=<r>)`. Last line always: `N claims around this node, M shown`.
 
@@ -181,6 +181,25 @@ The MCP server (MCP.7) keeps what explore reads (index, claims, maps, decisions)
 Shorter ids and the `outside:` line cut `explore checkClaims` on the TypstSeq map from 1 801 to 1 543 characters and `explore packages/anthorum_core/lib/src/graph_claims.dart` from 2 180 to 1 714.
 
 Cost on a temp vault holding the TypstSeq repo map claims (33 139 claims, no notes): an `explore` call that loads everything takes 95-150 ms in process; with the cache a second call takes 1-2 ms in process and 2-3 ms as an MCP round trip (the first round trip, 1.9 s, includes starting `dart run`).
+
+### Exports (GF.6)
+
+`exportClaims(claims, format:, unsure:)` (`graph_export.dart`) writes claims as `mermaid` (a `graph LR` flowchart) or `graphml`. One edge per claim, sorted, so the same claims give the same text. `extracted` claims are solid (`-->`, GraphML `style` `solid`), `inferred` dashed (`-.->`, `dashed`); `ambiguous` and `held` are left out unless `unsure` is set, and then an ambiguous claim also draws a dashed edge to each `maybe` id. Labels are the ids; GraphML edges keep `relation`, `sure` and `by`. `claimsAround(claims, id, depth:)` keeps the claims within 1-2 steps of a node.
+
+Doors: `anthorum graph export <vault> [--format mermaid|graphml] [--about <id>] [--depth 1|2] [--unsure] [--out <file>]` (`--about` resolves like `explore`; several or no matches print explore's list and exit 1); MCP `explore` with `format: mermaid|graphml` (and `unsure`) returns the export around the one matching node instead of the text answer, so agents get no extra tool; the graph screen's Views menu has Export as Mermaid and Export as GraphML for the claims touching the notes on screen (save dialog on desktop, share sheet on phones).
+
+### Review of unsure claims (GF.6)
+
+No new screen: each kind waits where its kind already lives.
+
+| Kind | Where | Row | Action |
+|---|---|---|---|
+| A note's link that fits several notes (`ambiguous`) | Problems, `ambiguous-link` | note, `ambiguous link: <target>` | Pick: a sheet lists the notes it may mean; the pick rewrites that note's `#tylog.ref-note("<target>")` calls and `[[<target>]]` links to the id (label kept, `[[id|target]]`) as a heal record (`pickTargetRecords`, detector `pick-target`, tier 2) through the heal ledger, with Undo on the snack bar |
+| A link to no note (`?name`) | Problems, `broken-link` | note, `unresolved link: <target>` | tap opens the note; Triage creates pages |
+| A model or agent claim `held`, or `ambiguous` with `maybe` | Problems, `unsure-claim` (info) | the note it comes from, `s r o`, then `Held` or `Could be a, b`, who made it, why, the quote, the line | tap opens the note; deciding waits for GF.5 (none exist yet) |
+| A proposed memory | Incoming, decision tiles | statement; `New decision · agent · source · from/until · cites` | Accept, Retract (existing) |
+
+The parser's own ambiguous code calls (repo map) are not listed: nothing in the app can settle them. With no claim files the `unsure-claim` group is simply absent.
 
 ## 8. What a person sees
 

@@ -8,8 +8,14 @@ gantt_board_dark.json	missing
 gantt_board_desktop_dark.json	missing
 gantt_board_desktop_light.json	missing
 gantt_board_light.json	missing
+graph_views_menu_dark.json	missing
+graph_views_menu_light.json	missing
+incoming_fact_decisions_dark.json	stale
+incoming_fact_decisions_light.json	stale
 library_delete_dialog_dark.json	missing
 library_delete_dialog_light.json	missing
+pick_link_target_sheet_dark.json	missing
+pick_link_target_sheet_light.json	missing
 sync_dashboard_paired_cloud_dark.json	missing
 sync_dashboard_paired_cloud_light.json	missing
 sync_overview_page_dark.json	stale
