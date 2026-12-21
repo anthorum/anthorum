@@ -92,7 +92,8 @@ class _MonthCalendarState extends State<MonthCalendar> {
         LayoutBuilder(
           builder: (context, constraints) {
             final width = math.max(constraints.maxWidth, 7 * kMinTapTarget);
-            final textHeight = MediaQuery.textScalerOf(context).scale(28) + 6;
+            // One scaled line of the day number (about 20 dp at 1x) plus the 6 dp dot row and room.
+            final textHeight = MediaQuery.textScalerOf(context).scale(20) + 14;
             return SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: SizedBox(
@@ -178,8 +179,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 28,
-              constraints: const BoxConstraints(minHeight: 28),
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
               alignment: Alignment.center,
               decoration: isToday
                   ? BoxDecoration(

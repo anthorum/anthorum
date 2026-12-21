@@ -1,17 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Fixed
-
-- Library calendar: day targets remain at least 48 dp at larger text sizes.
-
-- Diagnostics: shared logs redact the current user's home directory.
-
-- Scans, tables and reading view: the floating button no longer covers the last row.
-
-- Library: deleting an article or screenshot asks with the shared removal dialog (`Delete <title>?`).
-
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
@@ -20,6 +8,14 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - App icon and website logo: the head sits exactly at the centre again, so the three limbs turn around the middle of the icon (the head was 6% low).
+
+- Library calendar: day targets remain at least 48 dp at larger text sizes.
+
+- Diagnostics: shared logs redact the current user's home directory.
+
+- Scans, tables and reading view: the floating button no longer covers the last row.
+
+- Library: deleting an article or screenshot asks with the shared removal dialog (`Delete <title>?`).
 
 ## 0.45.1+227
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/widgets/constants.dart';
@@ -23,7 +23,9 @@ void main() {
         ),
       ),
     );
-    final size = tester.getSize(find.byKey(const Key('calendar-day-2026-12-01')));
+    final size = tester.getSize(
+      find.byKey(const Key('calendar-day-2026-12-01')),
+    );
     expect(size.width, greaterThanOrEqualTo(kMinTapTarget));
     expect(size.height, greaterThanOrEqualTo(kMinTapTarget));
   });
