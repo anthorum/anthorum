@@ -1,3 +1,4 @@
+import 'graph_claims.dart' show Claim, readVaultClaims;
 import 'models.dart';
 import 'ontology.dart' show loadOntology;
 import 'scanner.dart';
@@ -224,6 +225,9 @@ Future<PkmsValidationReport> validatePkmsStorage(
     'duplicate-alias',
     problems,
   );
+  problems.addAll(
+    unsureClaimProblems(await readVaultClaims(storage), index: index),
+  );
   problems.sort((a, b) {
     final severity = b.severity.index.compareTo(a.severity.index);
     return severity != 0 ? severity : a.subject.compareTo(b.subject);
@@ -278,4 +282,41 @@ void _duplicates(
       ),
     );
   }
+}
+
+/// Machine claims waiting for a person (graph format GF.6): `held` claims,
+/// and `ambiguous` ones a model or agent made (its `maybe` names the
+/// choices). A note's own ambiguous or missing links are `ambiguous-link` and
+/// `broken-link`; a parser's ambiguous code calls are left out, nothing in
+/// the app can settle them.
+List<PkmsProblem> unsureClaimProblems(
+  List<({String file, Claim claim})> claims, {
+  VaultIndex? index,
+}) {
+  // The note a claim comes from, by path, so the row opens it.
+  final pathOf = {
+    for (final note in index?.notes ?? const <NoteRef>[])
+      if (note.id.isNotEmpty) note.id: note.path,
+  };
+  return [
+    for (final (:file, :claim) in claims)
+      if (claim.sure == 'held' ||
+          (claim.sure == 'ambiguous' && !claim.by.startsWith('parser:')))
+        PkmsProblem(
+          code: 'unsure-claim',
+          severity: PkmsSeverity.info,
+          subject: pathOf[claim.src.id] ?? claim.src.id,
+          message: '${claim.s} ${claim.r} ${claim.o}',
+          fix: [
+            claim.sure == 'held'
+                ? 'Held'
+                : 'Could be ${claim.maybe?.join(', ') ?? '?'}',
+            claim.by,
+            ?claim.why,
+            if (claim.src.quote case final quote?) '“$quote”',
+            if (claim.src.line case final line?) 'line $line',
+          ].join(' · '),
+          detail: file,
+        ),
+  ];
 }

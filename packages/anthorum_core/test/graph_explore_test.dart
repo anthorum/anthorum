@@ -26,7 +26,7 @@ void main() {
       {
         'lib/sync.dart': utf8.encode(
           "import 'package:http/http.dart';\nimport 'util.dart';\nimport 'other.dart';\n\n"
-          'class SyncMerge {}\n\nint retries() => helper() + helper2();\n\nint run() => retries();\n',
+          'class SyncMerge {}\n\nint retries() => helper() + helper2();\n\nint run() =>\n    retries();\n',
         ),
         'lib/util.dart': utf8.encode(
           'int helper() => 1;\n\nint helper2() => 2;\n',
@@ -156,7 +156,8 @@ void main() {
       );
       final calledBy = lines.indexOf('called by');
       expect(calledBy, greaterThan(0));
-      expect(lines[calledBy + 1], startsWith('- lib/sync.dart#run'));
+      // At the call (line 10), not at `int run() =>` (line 9).
+      expect(lines[calledBy + 1], startsWith('- lib/sync.dart#run  line 10'));
       expect(lines, contains('declared in'));
       expect(
         lines.last,

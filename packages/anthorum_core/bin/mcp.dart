@@ -298,6 +298,17 @@ const _tools = [
           'maximum': 10000,
           'description': 'Tokens, default 1500',
         },
+        'format': {
+          'type': 'string',
+          'enum': ['text', 'mermaid', 'graphml'],
+          'description':
+              'text (default), or the node and its claims within depth as a Mermaid or GraphML graph to draw',
+        },
+        'unsure': {
+          'type': 'boolean',
+          'description':
+              'With mermaid or graphml: also ambiguous and held claims, dashed',
+        },
       },
       'required': ['what'],
     },
@@ -595,13 +606,32 @@ Future<Object> callMcpTool(
   if (name == 'explore') {
     final what = args['what'], depth = args['depth'];
     final relation = args['relation'], budget = args['budget'];
+    final format = args['format'] ?? 'text', unsure = args['unsure'];
     if (what is! String ||
+        !['text', ...graphExportFormats].contains(format) ||
+        (unsure != null && unsure is! bool) ||
         what.trim().isEmpty ||
         (depth != null && (depth is! int || depth < 1 || depth > 2)) ||
         (relation != null && relation is! String) ||
         (budget != null &&
             (budget is! int || budget < 200 || budget > 10000))) {
       return reply('Invalid arguments', error: true);
+    }
+    if (format != 'text') {
+      final storage = LocalVaultStorage(root);
+      final data = cache == null
+          ? await loadExploreData(storage)
+          : await cache.load(storage);
+      final ids = exploreMatches(data, what);
+      if (ids.length == 1) {
+        return reply(
+          exportClaims(
+            claimsAround(data.claims, ids.single, depth: depth as int? ?? 1),
+            format: format as String,
+            unsure: unsure == true,
+          ),
+        );
+      }
     }
     return reply(
       await exploreGraph(

@@ -1,0 +1,58 @@
+{
+  "name": "Pick link target sheet · Light",
+  "page": "Sheets & Dialogs",
+  "mode": "light",
+  "source": "lib/widgets/pick_link_target_sheet.dart",
+  "slot": 122,
+  "top": [],
+  "body": [],
+  "overlay": [
+    {
+      "x": 0,
+      "y": 0,
+      "node": {
+        "t": "box",
+        "bg": "scrim",
+        "w": 360,
+        "h": 800,
+        "opacity": 0.32,
+        "name": "Scrim"
+      }
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "node": {
+        "t": "col",
+        "name": "Modal layer",
+        "w": 360,
+        "h": 800,
+        "bg": "none",
+        "main": "max",
+        "pad": 0,
+        "c": [
+          {
+            "t": "sheet",
+            "title": "Which “Lab”?",
+            "sub": "Linked from notes/2026-12-01 Notes.typ",
+            "gap": 0,
+            "c": [
+              {
+                "t": "tile",
+                "name": "Candidate",
+                "title": "Lab",
+                "sub": "notes/Lab.typ"
+              },
+              {
+                "t": "tile",
+                "name": "Candidate",
+                "title": "Lab",
+                "sub": "projects/thesis/Lab.typ"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
