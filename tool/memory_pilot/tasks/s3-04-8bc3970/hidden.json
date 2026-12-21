@@ -1,0 +1,14 @@
+{
+  "text": "Task: The repo map writes graph claims into the vault.\n\nThe checks call these declarations, which the change adds or changes (signatures only; a member starts with its class):\n- String repoAreaClaimPath(String repo, String area)\n- List<Claim> repoMapClaims(RepoMap map, {required String at})\n- Map<String, String> repoMapClaimFiles(RepoMap map, {required String at})\n- class RepoClaimsWrite\n- class RepoClaimsWrite: final int written, unchanged, deleted, claims\n- Future<RepoClaimsWrite> writeRepoClaimFiles( VaultStorage storage, String repo, Map<String, String> files, ) async\n- Future<RepoClaimsWrite> writeRepoMapClaims( VaultStorage storage, RepoMap map, { required String at, })\n- class RepoMap: RepoMap({ required this.repo, required this.commit, required this.inputSha, required this.files, required this.areas, required this.areaEdges, required this.external, this.readme, this.skipped = 0, this.rules = repoMapRules, this.change, this.at, })\n- class RepoMap: String? at\n\nTests will check the result after you stop; they are not in the working tree. Make the change without breaking the existing tests. You may add your own tests.",
+  "api": [
+    "String repoAreaClaimPath(String repo, String area)",
+    "List<Claim> repoMapClaims(RepoMap map, {required String at})",
+    "Map<String, String> repoMapClaimFiles(RepoMap map, {required String at})",
+    "class RepoClaimsWrite",
+    "class RepoClaimsWrite: final int written, unchanged, deleted, claims",
+    "Future<RepoClaimsWrite> writeRepoClaimFiles( VaultStorage storage, String repo, Map<String, String> files, ) async",
+    "Future<RepoClaimsWrite> writeRepoMapClaims( VaultStorage storage, RepoMap map, { required String at, })",
+    "class RepoMap: RepoMap({ required this.repo, required this.commit, required this.inputSha, required this.files, required this.areas, required this.areaEdges, required this.external, this.readme, this.skipped = 0, this.rules = repoMapRules, this.change, this.at, })",
+    "class RepoMap: String? at"
+  ]
+}

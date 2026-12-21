@@ -1,0 +1,153 @@
+[
+  {
+    "id": "d-0d69036b",
+    "commit": "0d69036b86f294b5ca2f3b6d31b100ebd0bb4218",
+    "recorded_at": "2026-12-16T16:09:29Z",
+    "statement": "Keep app files in the OS app folder, not in ~/.tylog",
+    "reason": "Everything Anthorum writes outside the vault now goes to the platform's app-support, cache and log folders (AppPaths in anthorum_core, tool/app_paths.py for the workers): AI keys for workers, heal and repair backups, worker state and locks, cluster state, the screenshot pull log, launchd logs, installed workers and dev tool output.",
+    "cites": [
+      {
+        "path": "packages/anthorum_core/lib/src/app_paths.dart",
+        "sha": "a6bf81c11e2db54d"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/anthorum_core/lib/src/app_paths.dart",
+        "state": "changed"
+      }
+    ],
+    "verdict": "changed"
+  },
+  {
+    "id": "d-8e8ab511",
+    "commit": "8e8ab511c8b02cd48d8015b3c1c6924e2d153a4f",
+    "recorded_at": "2026-08-21T15:32:55+01:00",
+    "statement": "perf(index): a derive-only bump no longer recompiles the vault",
+    "reason": "Index versions 6, 7, 8 and 9 are every bump this index has ever had, and not one of them changed the Typst query. They changed derivation - a pure Dart function over bytes the device already had. Yet each one invalidated every cached and donated entry, so both phones recompiled the whole vault to recover metadata they were already holding: 14.2 minutes for 5,086 notes on the P30, 4 minutes for 4,2",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/index_donor.dart",
+        "sha": "18931e1037a43b43"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "sha": "54778c7027df2084"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "sha": "0c5422e4d51da4e6"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/index_donor.dart",
+        "state": "missing"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/models.dart",
+        "state": "missing"
+      },
+      {
+        "path": "packages/tylog_core/lib/src/scanner.dart",
+        "state": "missing"
+      }
+    ],
+    "verdict": "missing"
+  },
+  {
+    "id": "d-s3-04",
+    "commit": null,
+    "recorded_at": "2026-12-21T12:30:00+00:00",
+    "statement": "The claim files under _system/derived/graph@1/ stay on the device that made them: they are derived, rebuilt from the repo map, and left out of sync.",
+    "reason": "spec review decision 1 (hour approximate)",
+    "cites": [],
+    "labels": [],
+    "verdict": "same",
+    "deciding": true
+  },
+  {
+    "id": "d-5bad0951",
+    "commit": "5bad095167840068c6c159185b11bbaaf1c1ee08",
+    "recorded_at": "2026-12-21T12:53:54Z",
+    "statement": "Graph format: top-20 comparison, spec, and GF.1 (claim files + anthorum graph check)",
+    "reason": "* Plan: one readable graph format (top-20 tool comparison, GF items)",
+    "cites": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph_claims.dart",
+        "sha": "0d92b1159d746701"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/ontology.dart",
+        "sha": "fb00c294bfb363f5"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/anthorum_core/lib/src/graph_claims.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/ontology.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  },
+  {
+    "id": "d-8a8a5e96",
+    "commit": "8a8a5e96e5aae0bf0ade2afbcc6580f6a034fade",
+    "recorded_at": "2026-08-21T11:26:18+01:00",
+    "statement": "perf(search): skip task/attachment tokenisation on a fully-cached rebuild",
+    "reason": "buildStorage re-tokenised every task doc (3,725 on the real vault) and every attachment doc on every rebuild, then discarded the result at the identity check below them. Those docs derive entirely from notes, so when every note came from the cache they are provably identical to the previous index's \u2014 hoist the early-out above them.",
+    "cites": [
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "sha": "a19eca4db4813e07"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/tylog_core/lib/src/search_index.dart",
+        "state": "missing"
+      }
+    ],
+    "verdict": "missing"
+  },
+  {
+    "id": "d-fb3e583e",
+    "commit": "fb3e583e27d61c5143d47f4a335fa9068a8c85db",
+    "recorded_at": "2026-12-20T19:13:54Z",
+    "statement": "Enrichment records: one file per note folder instead of one per note",
+    "reason": "A first sync of a vault fetched ~10,000 tiny _system/enrich/mentions files. Records now live in _system/enrich/by-folder/<folder>/mentions.json (note file name -> record; sync merges it key by key). Readers fall back to the old per-note files; desktops (every 30 min) and the worker bundle them.",
+    "cites": [
+      {
+        "path": "packages/anthorum_core/lib/src/enrich.dart",
+        "sha": "5e05bd4aeeaf83bd"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/eval_links.dart",
+        "sha": "eac1556e822fd6e7"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/proposed_entities.dart",
+        "sha": "798dc07b9fa88570"
+      }
+    ],
+    "labels": [
+      {
+        "path": "packages/anthorum_core/lib/src/enrich.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/eval_links.dart",
+        "state": "same"
+      },
+      {
+        "path": "packages/anthorum_core/lib/src/proposed_entities.dart",
+        "state": "same"
+      }
+    ],
+    "verdict": "same"
+  }
+]

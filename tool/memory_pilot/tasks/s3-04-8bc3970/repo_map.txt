@@ -1,0 +1,49 @@
+Map of berlogabob/TypstSeq at 5bad095, as of 2026-12-21
+berlogabob/TypstSeq @ 5bad095 · 4475 files · 802584 lines · dart 82%, python 8%, shell 6%, rust 2%
+README: README.md
+Areas (files, main language, uses):
+- docs: 1543 files, shell → lib (1)
+- test: 722 files, dart → lib (614), packages/anthorum_core (326), tool (7), packages/typst_flutter (5)
+- design: 555 files, python
+- tool: 433 files, python → lib (5), packages/typst_flutter (1)
+- packages/anthorum_core: 420 files, dart
+- lib: 355 files, dart → packages/anthorum_core (157), packages/typst_flutter (10), packages/anthorum_audio (5), packages/anthorum_scan (2)
+- packages/typst_flutter: 68 files, dart
+- android: 51 files, kotlin
+- ios: 48 files, swift
+- integration_test: 45 files, dart → lib (40), packages/anthorum_core (10), packages/typst_flutter (6), test (1)
+- macos: 42 files, swift
+- site: 19 files, python
+- .maestro: 18 files, shell
+- windows: 18 files, c
+- packages/anthorum_scan: 13 files, dart
+- linux: 11 files, cpp
+- packages/anthorum_audio: 8 files, dart
+- packages/anthorum_engine: 7 files, rust
+- packages/anthorum_import_core: 5 files, rust
+- .claude: 3 files, shell
+- scripts: 1 file, shell
+- test_driver: 1 file, dart
+- typst: 42 files
+- spec: 21 files
+- (root): 19 files
+- .github: 5 files
+- registry: 1 file
+- skills: 1 file
+Most imported files:
+- packages/anthorum_core/lib/anthorum_core.dart (463)
+- lib/widgets/constants.dart (195): kSeedColor, kLightSurface, kLightOnSurfaceVariant, kLightHint
+- packages/anthorum_core/lib/table.dart (142)
+- test/support/temp_dir.dart (137): deleteTempDir
+- lib/vault.dart (110): Vault, defaultVaultDirectory, _vaultIn
+- lib/rich_editor.dart (91): shouldUseVirtualPlainEditor
+- packages/anthorum_core/lib/storage.dart (89)
+- lib/vault_storage.dart (83): userHome, AndroidTreeSelection, AndroidTreeVaultStorage, deviceLocalStorage
+- lib/models.dart (82)
+- lib/database/anthorum_database.dart (76): DatabaseMetadata, Nodes, Edges, Sources
+- lib/widgets/app_icons.dart (74): AppIcons
+- lib/vault_registry.dart (67): readableVaultLocation, RecentNote, VaultEntry, vaultNeedsAndroidTreeMigration
+- lib/widgets/ds/app_sheet.dart (67): showAppSheet, AppSheet
+- lib/table/database_controller.dart (60): DatabaseController
+- lib/table/database_screen.dart (53): kDiagramMaxRows, DatabaseDiagram, DatabaseScreen, _DatabaseScreenState
+Outside packages: flutter_test (692), material_ui (507), test (261), flutter (175), crypto (102), drift (61), integration_test (44), archive (31), path_provider (23), pytest (18), flutter_rust_bridge (14), yaml (12), android.content (10), plugin_platform_interface (10), flutter_secure_storage (9)
