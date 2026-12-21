@@ -23,7 +23,7 @@ Codex `gpt-6.1-terra` (`codex exec`, workspace-write sandbox), the same agent as
 | R | 1 in 4 runs | - | 69 s | 449 k |
 | R+E | 1 in 4 runs | 0 | 79 s | 464 k |
 
-Cost: 12 runs, about 5.2 M input tokens. That is about 13 points of the Codex 5-hour window: it went from 47% to 60%, a reading that includes a one-off sandbox check.
+Cost: 12 runs, about 5.1 M input tokens. That is about 13 points of the Codex 5-hour window: it went from 47% to 60%, a reading that includes a one-off sandbox check.
 
 ## Why R did not get a fair test
 1. **Agents rarely ask memory.** The prompt names `pilot-recall` and `pilot-explore` in one line ("use them if they help"). Codex called recall in 2 of 8 R/R+E runs and explore in none. Instead it ran `graphify query`, because the base trees' AGENTS.md still tells agents to use graphify, and grep. All runs stopped after 45-95 s, most without running the hidden-check-like tests.
