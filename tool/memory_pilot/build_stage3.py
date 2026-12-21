@@ -15,7 +15,6 @@ The output is committed before any run. No run is started here.
 import json
 import os
 import random
-import re
 import shutil
 import subprocess
 import sys
@@ -29,7 +28,7 @@ SEED = 20261221
 DISTRACTORS = 5
 
 # (solution commit, task text, hidden check tests, check test names (a run
-#  passes `--plain-name` for each; empty = the whole file), deciding fact,
+#  passes them as one `--name` alternation; empty = the whole file), deciding fact,
 #  recorded_at, where the fact was decided). recorded_at is when the decision was made:
 # before the solution commit, sometimes after its parent commit, so recall
 # runs as of `as_of` (the solution's commit time minus one minute), not as of
@@ -84,20 +83,6 @@ TASKS = [
         "spec review decision 1 (hour approximate)",
     ),
 ]
-
-
-def selected(src, names):
-    """The test file's text, or only the cases named (each up to the next
-    test or group at any indent) plus everything before the first test."""
-    if not names:
-        return src
-    starts = [m.start() for m in re.finditer(r"\n\s*(?:test|group)\(", src)]
-    out = [src[: starts[0]] if starts else src]
-    for name in names:
-        at = src.index(name)
-        nxt = [x for x in starts if x > at]
-        out.append(src[at: nxt[0] if nxt else len(src)])
-    return "\n".join(out)
 
 
 def repo_map(base, workdir):
@@ -161,8 +146,9 @@ def main():
         (folder / "task.json").write_text(json.dumps(task, indent=2) + "\n")
         idents = set()
         for t in checks:
-            idents |= stage2.identifiers(
-                selected(build.git("show", f"{solution}:{t}"), names))
+            # The whole file must compile, so every declaration it names
+            # counts, not only those of the checked cases.
+            idents |= stage2.identifiers(build.git("show", f"{solution}:{t}"))
         base_files, sol_files = {}, {}
         for lib in libs:
             sol = stage2.git("show", f"{solution}:{lib}")

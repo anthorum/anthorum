@@ -6,7 +6,8 @@ import 'repo_map.dart';
 
 /// A checkout of a mapped repository: its HEAD and the mapped files with
 /// uncommitted edits.
-typedef RepoCheckout = ({String head, List<String> edited});
+/// [edited] is null when `git status` failed.
+typedef RepoCheckout = ({String head, List<String>? edited});
 
 /// Checkouts of the repositories in [maps] (keyed like [loadRepoMaps]) found
 /// among [dirs]: a directory inside a git work tree whose `origin` is that
@@ -38,15 +39,31 @@ Future<Map<String, RepoCheckout>> findRepoCheckouts(
     final head = await git(top, ['rev-parse', 'HEAD']);
     if (head == null) continue;
     final mapped = {for (final f in map.files) f.path};
-    final status =
-        await git(top, ['status', '--porcelain', '--untracked-files=no']) ?? '';
-    final edited = [
-      for (final line in status.split('\n'))
-        if (line.length > 3)
-          // `XY path` or `XY old -> new`: the path the map would read now.
-          line.substring(3).split(' -> ').last,
-    ].where(mapped.contains).toList()..sort();
-    out[repo] = (head: head, edited: edited);
+    // -z: paths unquoted; a rename or copy is `XY new` then `old`.
+    final status = await git(top, [
+      'status',
+      '--porcelain',
+      '-z',
+      '--untracked-files=no',
+    ]);
+    final paths = <String>{};
+    if (status != null) {
+      final entries = status.split('\u0000');
+      for (var i = 0; i < entries.length; i++) {
+        final entry = entries[i];
+        if (entry.length < 4) continue;
+        paths.add(entry.substring(3));
+        if ('RC'.contains(entry[0]) && i + 1 < entries.length) {
+          paths.add(entries[++i]);
+        }
+      }
+    }
+    out[repo] = (
+      head: head,
+      edited: status == null
+          ? null
+          : (paths.where(mapped.contains).toList()..sort()),
+    );
   }
   return out;
 }
@@ -57,17 +74,20 @@ String repoCheckoutNote(RepoMap map, RepoCheckout? checkout) {
   if (checkout == null) {
     return 'freshness not checked: no checkout of ${map.repo} on this disk';
   }
+  final edited = checkout.edited;
   final notes = [
     if (map.commit == null)
       'map has no commit, checkout HEAD ${checkout.head.substring(0, 7)}'
     else if (checkout.head != map.commit)
       'STALE: checkout HEAD ${checkout.head.substring(0, 7)} is not the mapped commit',
-    if (checkout.edited.isNotEmpty)
-      'STALE: uncommitted edits to ${checkout.edited.length} mapped '
-          'file${checkout.edited.length == 1 ? '' : 's'} '
-          '(${checkout.edited.take(3).join(', ')}${checkout.edited.length > 3 ? ', ...' : ''})',
+    if (edited == null)
+      'uncommitted edits not checked (git status failed)'
+    else if (edited.isNotEmpty)
+      'STALE: uncommitted edits to ${edited.length} mapped '
+          'file${edited.length == 1 ? '' : 's'} '
+          '(${edited.take(3).join(', ')}${edited.length > 3 ? ', ...' : ''})',
   ];
-  return notes.isEmpty
+  return notes.isEmpty && edited != null
       ? 'fresh: checkout HEAD is the mapped commit, no uncommitted edits to mapped files'
       : notes.join('; ');
 }
