@@ -34,15 +34,16 @@ class AppDelegate: FlutterAppDelegate {
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    // The app icon itself (owner, 2026-12-15), not a generic symbol, so the
-    // menu bar shows the same mark as the Dock and the other desktops' trays.
-    if let appIcon = NSApp.applicationIconImage?.copy() as? NSImage {
-      appIcon.size = NSSize(width: 18, height: 18)
-      appIcon.isTemplate = false
-      item.button?.image = appIcon
+    // The Anthorum mark as a template image (owner, 2026-12-21): black + alpha,
+    // so macOS tints it white or black like every other menu bar icon instead
+    // of showing the coloured app tile. Rendered by design/figcraft/app_icon.py.
+    if let mark = NSImage(named: "MenuBarIcon") {
+      mark.size = NSSize(width: 18, height: 18)
+      mark.isTemplate = true
+      item.button?.image = mark
       item.button?.toolTip = "Anthorum"
     } else {
-      item.button?.title = "Ty"
+      item.button?.title = "A"
     }
 
     let menu = NSMenu()

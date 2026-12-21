@@ -10,6 +10,11 @@ The node is drawn with the same geometry as FigCraft (logo_preview.logo_svg), ra
                              adaptive Android safe zone)
   ios/, macos/, android/ (mipmaps, foregrounds, themed monochrome), windows/runner/resources/app_icon.ico,
   site/static/ (favicon 64, apple-touch-icon 180 opaque, images/icon.png 256)
+  macos/Runner/Assets.xcassets/MenuBarIcon.imageset/ (glyph only, black on transparent, cropped to its
+                             outline: macOS draws it as a template image, white or black like the other
+                             menu bar icons)
+  android/.../drawable-*/ic_stat_anthorum.png (same mark in white + alpha, 24 dp: the status bar and
+                             notification small icon, which Android draws from the alpha channel only)
 The Android adaptive background colour is the tile's colour (values/colors.xml ic_launcher_background).
 """
 import copy, io, json, os, re, shutil, subprocess, sys, tempfile
@@ -40,7 +45,8 @@ def svg(node, canvas=FULL, tile=FULL, corner=None, bg=True, mono=False):
         n["bg"] = "none"
     body = lp.logo_svg(n, "light", (canvas - tile) / 2, (canvas - tile) / 2)
     if mono:
-        body = re.sub(r'(fill|stroke)="#[0-9A-Fa-f]{6}"', r'\1="#FFFFFF"', body)
+        colour = "#000000" if mono == "black" else "#FFFFFF"
+        body = re.sub(r'(fill|stroke)="#[0-9A-Fa-f]{6}"', rf'\1="{colour}"', body)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{canvas}" height="{canvas}" '
             f'viewBox="0 0 {canvas} {canvas}">{body}</svg>')
 
@@ -77,6 +83,40 @@ def save(img, rel, size=None, opaque=False):
     return rel
 
 
+MENU_BAR_PT = 18  # Apple's menu bar template height; the glyph sits square inside it
+
+
+def mark(node, colour, glyph_part):
+    """Glyph only in one colour + alpha, trimmed and centred on a square canvas it fills to glyph_part."""
+    glyph = raster(svg(node, bg=False, mono=colour))
+    glyph = glyph.crop(glyph.getchannel("A").getbbox())
+    side = round(max(glyph.size) / glyph_part)
+    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    canvas.paste(glyph, ((side - glyph.width) // 2, (side - glyph.height) // 2))
+    return canvas
+
+
+def status_bar_icon(node):
+    """Android status bar / notification small icon: white + alpha, 24 dp with Material's 2 dp margin."""
+    canvas = mark(node, True, 20 / 24)
+    res = "android/app/src/main/res"
+    out = []
+    for dpi, k in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
+        out.append(save(canvas, f"{res}/drawable-{dpi}/ic_stat_anthorum.png", round(24 * k)))
+    return out
+
+
+def menu_bar_icon(node):
+    """The macOS status item: glyph only, black + alpha (a template image)."""
+    canvas = mark(node, "black", 16 / MENU_BAR_PT)  # 16 pt glyph + 1 pt air each side, like SF Symbols
+    out = []
+    folder = "macos/Runner/Assets.xcassets/MenuBarIcon.imageset"
+    os.makedirs(os.path.join(ROOT, folder), exist_ok=True)
+    for scale in (1, 2):
+        out.append(save(canvas, f"{folder}/menu_bar_icon@{scale}x.png", MENU_BAR_PT * scale))
+    return out
+
+
 def main():
     node = icon_node()
     tile_hex = lp.hexof(node.get("bg", "primary"), "light")
@@ -111,6 +151,7 @@ def main():
         out.append(save(rounded if px != 180 else square, rel, px, opaque=px == 180))
     ico = os.path.join(ROOT, "windows/runner/resources/app_icon.ico")
     rounded.save(ico, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+    out += menu_bar_icon(node) + status_bar_icon(node)
     print("\n".join(out + ["windows/runner/resources/app_icon.ico", f"{res}/values/colors.xml ({tile_hex})"]))
 
 

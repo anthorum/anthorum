@@ -110,7 +110,7 @@ class TaskScheduler {
     _ready =
         (await plugin.initialize(
           settings: const InitializationSettings(
-            android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+            android: AndroidInitializationSettings('@drawable/ic_stat_anthorum'),
             macOS: DarwinInitializationSettings(),
             linux: LinuxInitializationSettings(defaultActionName: 'Open'),
             windows: WindowsInitializationSettings(
