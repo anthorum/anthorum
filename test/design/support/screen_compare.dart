@@ -181,22 +181,24 @@ void _dumpForReview(WidgetTester tester, Brightness brightness, List<(InlineSpan
   final name = tester.testDescription.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_').toLowerCase();
   final file = File('$dir/${name}_${brightness.name}.json')..parent.createSync(recursive: true);
   file.writeAsStringSync(jsonEncode({'attributes': <String, String>{}, 'children': children}));
-  // Exact accessibility checks, the rules of Flutter's androidTapTargetGuideline (48x48 dp) and
-  // labeledTapTargetGuideline (an icon-only button needs a name). Flutter's guideline objects need
-  // the semantics tree switched on before the first pump, which the frame tests don't do.
+  // Flutter's own accessibility guidelines (androidTapTargetGuideline, labeledTapTargetGuideline):
+  // the semantics tree is switched on and flushed here, so they run on the screen as rendered.
   final a11y = StringBuffer();
-  for (final c in children.where((c) => (c['attributes'] as Map)['clickable'] == 'true')) {
-    final a = c['attributes'] as Map;
-    final m = RegExp(r'\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]').firstMatch(a['bounds'] as String)!;
-    final w = int.parse(m[3]!) - int.parse(m[1]!), h = int.parse(m[4]!) - int.parse(m[2]!);
-    if (w < 48 || h < 48) {
-      a11y.writeln(jsonEncode({'screen': '${name}_${brightness.name}', 'check': 'tap-target',
-                               'element': '${a['class']} ${a['text']}'.trim(), 'size': '${w}x$h dp'}));
+  final handle = tester.ensureSemantics();
+  try {
+    tester.binding.rootPipelineOwner.flushSemantics();
+    for (final (id, guideline) in [('tap-target', androidTapTargetGuideline), ('label', labeledTapTargetGuideline)]) {
+      final result = guideline.evaluate(tester);
+      // evaluate is synchronous for these two (textContrastGuideline needs an awaited screenshot,
+      // which this synchronous helper, shared by 80 frame tests, cannot do)
+      if (result is Evaluation && !result.passed) {
+        for (final line in result.reason!.split('\n').where((l) => l.trim().isNotEmpty)) {
+          a11y.writeln(jsonEncode({'screen': '${name}_${brightness.name}', 'check': id, 'element': line.trim()}));
+        }
+      }
     }
-    if (a['class'] == 'IconButton' && (a['text'] as String).isEmpty) {
-      a11y.writeln(jsonEncode({'screen': '${name}_${brightness.name}', 'check': 'label',
-                               'element': 'IconButton without tooltip at ${a['bounds']}'}));
-    }
+  } finally {
+    handle.dispose();
   }
   if (a11y.isNotEmpty) File('$dir/a11y.jsonl').writeAsStringSync(a11y.toString(), mode: FileMode.append);
 }

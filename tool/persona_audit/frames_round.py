@@ -7,7 +7,7 @@
 1. render: the frame tests (test/design, one per FigCraft frame, light and dark) render the REAL
    widgets of each framed screen; with REVIEW_DUMP_DIR set, screen_compare.dart writes each screen's
    texts and tappable areas (local_review's hierarchy format) and the exact accessibility checks
-   (48 dp tap targets, icon buttons without a name) to a11y.jsonl. No model is needed for those.
+   (Flutter androidTapTargetGuideline and labeledTapTargetGuideline) to a11y.jsonl. No model is needed for those.
 2. review: the local model (Qwen 4 or Gemma, ANTHORUM_LLM_URL/MODEL) reviews every rendered screen
    with the lens roles whose checks don't need a device; local_review adds the matching FigCraft
    spec beside each screen, so designed behaviour is not reported.
@@ -41,7 +41,7 @@ if "render" not in skip:
     rows = [json.loads(l) for l in a11y.read_text(encoding="utf-8").splitlines()] if a11y.is_file() else []
     findings = [{"criterion": "A11Y-TAP" if r["check"] == "tap-target" else "A11Y-LABEL", "severity": 2,
                  "screen": r["screen"], "problem": f"{r['element']}: {r.get('size', 'no accessible name')}",
-                 "fix": "48x48 dp touch area" if r["check"] == "tap-target" else "add a tooltip or semantic label"}
+                 "fix": "48x48 dp touch area (Flutter androidTapTargetGuideline)" if r["check"] == "tap-target" else "add a tooltip or semantic label"}
                 for r in rows]
     (run_dir / "findings-team-a11y_exact.json").write_text(json.dumps(findings, indent=1, ensure_ascii=False),
                                                            encoding="utf-8")
