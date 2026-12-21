@@ -3425,7 +3425,7 @@ Andre asked whether the diagrams TyLog promises really look as expected, startin
 - [ ] `later` DL.10 mind maps on both sides of the root (half the height, readable in print)
 - [x] DL.11 user journey (`journey`): `parseMermaidJourney` (title, sections, `task: score: actors`), `journeyBoard` (section frames side by side, step height by score, colour red→green via card `color`, now also tinted on the whiteboard by `cardTint`), layout rules in CI, frame `diagram_journey`; compact print never cuts through a frame
 - [x] DL.6 `subgraph` and `A & B` (2026-12-14): `A & B --> C & D` links every node on the left to every one on the right, also inside chains. `subgraph id [Title]` / `subgraph "Title"` / nested subgraphs parse into `MermaidDiagram.groups` (a node belongs to the first subgraph that closes around it, as in Mermaid; `direction` inside a subgraph is skipped; a line to a subgraph goes to its first node, from one leaves its last). `layoutLayerGroups` (`group_layout.dart`) lays each group out on its own and places it as one box in its parent, so a frame never covers another card or frame; lines leave a group through ports on its border. Cards carry `frame`; frames print, and a print block that cuts a wide group still shows its title. Rules in CI (`flow_sync_groups`, `flow_thesis_nested_lr`, TD/BT/LR/RL)
-- [ ] `later` DL.7 audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
+- [x] DL.7 moved to RM-OA.6 (2026-12-21): audit the other boards and maps: Kanban, whiteboard tree layout, Graph maps (Territory, Topics, Network, Neighbourhood, Timeline, Structure), entity and agenda timelines, repo map areas, sequence board
 
 
 ## Self-improve and self-heal audit (2026-12-13)
@@ -3966,3 +3966,19 @@ Live end-to-end test on `berlogabob/tylog-test-issues`: project note `github:` �
 - [x] GB.1 `updateIssueColumn` writes to GitHub in one PATCH (done = closed; doing = open + `doing`; todo = open without), verified live on issue #2 (6 moves) and by a board drag
 - [ ] `G4` GB.2 device check: drag a GitHub card on phone and desktop, see it move on GitHub
 - [x] LG.9 (2026-12-20, Andre: "looks like its again off center") the shipped icon's head was 6% below the centre (glyph box centred); app icon and mascot now turn around the exact centre. `app_icon.py` also writes the website icons (`site/static/`)
+
+## Ontology-anything ideas (RM-OA) (2026-12-21)
+
+Comparison: `docs/research/2026-12-21-ontology-anything-comparison.md`. Owner 2026-12-21: add to the plan, not now; a colleague will help test on her thesis project data. Vault note `20261221-ontology-anything-test-plan` says how that test could run.
+
+- [ ] `later` RM-OA.1 call edges in the repo map (Dart first, then the other languages), measured against the analyzer like RM.5
+- [ ] `later` RM-OA.2 quote check for every LLM extraction (digitiser fields, journal mentions): keep a fact only if its quote is found in the source, else hold it with a reason; record file/page/line
+- [ ] `later` RM-OA.3 export the repo map (and the entity graph) as Mermaid and GraphML
+- [ ] `later` RM-OA.4 test run on the colleague's thesis project data (her documents, private, never in the repo)
+- [ ] `later` RM-OA.5 graph view like Obsidian's (owner 2026-12-21, screenshot of a large Obsidian vault graph): force-directed layout that settles into clusters, hub nodes sized by link count, colour groups (by tag, kind or folder), orphans and small islands kept at the edge, dark background with thin edges, smooth pan/zoom and drag on thousands of nodes; same look for the vault graph and the repo map graph. Plan only
+- [ ] `later` RM-OA.6 audit every graph and map first (owner 2026-12-21: "all graphs need to be checked"; only Territory and maybe Timeline were updated; absorbs DL.7). What each shows today, from the code:
+  - Graph screen maps (`lib/atlas.dart`, `lib/graph.dart`): Territory (Voronoi treemap, community > tag > note, the one recently reworked), Topics (concept map, capped at 40 nodes), Network ("all files", force layout), Neighbourhood (default, local depth 1-3), Timeline (day nodes on x by date), Structure (part-of outline tree)
+  - Repo map: areas graph and layers diagram (`lib/widgets/repo_map_graph.dart`)
+  - Family tree board (`lib/widgets/family_tree_view.dart`), entity timeline and agenda timeline (`lib/widgets/entity_timeline.dart`, `agenda_timeline.dart`), whiteboard tree layout, Kanban, sequence board, Gantt
+  - Known limits in code: every force map is cut to the 200 best-linked notes and 500 links (`boundGraphForLayout`), so Network never shows the whole vault the way Obsidian does; the layout is O(n²) Fruchterman-Reingold (comment says Barnes-Hut needed past ~2k); zoomed out, each community collapses into one glyph instead of showing the nodes
+  - Output per map: screenshot light/dark on a real vault, works / broken / looks wrong, then the fix list for RM-OA.5
