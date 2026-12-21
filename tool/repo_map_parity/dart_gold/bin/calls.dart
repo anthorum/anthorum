@@ -23,11 +23,15 @@ String? declarationName(CompilationUnitMember d) => switch (d) {
 };
 
 class Calls extends RecursiveAstVisitor<void> {
-  Calls(this.root, this.file, this.unit, this.edges, this.sites);
+  Calls(this.root, this.file, this.unit, this.edges, this.sites, this.types);
   final String root, file;
   final ResolvedUnitResult unit;
   final List<Map<String, Object>> edges;
   final Map<String, String> sites;
+
+  /// Type uses (GF.7b): a named type of the repository written outside a
+  /// constructor call, from the top-level declaration that writes it.
+  final List<Map<String, Object>> types;
 
   String kind(Element? e) {
     if (e == null) return 'unresolved';
@@ -78,6 +82,35 @@ class Calls extends RecursiveAstVisitor<void> {
       'toFile': path.substring(root.length + 1).replaceAll('\\', '/'),
       'to': target.name!,
       'how': how,
+    });
+  }
+
+  @override
+  void visitNamedType(NamedType node) {
+    super.visitNamedType(node);
+    final element = node.element;
+    if (element is! InterfaceElement && element is! TypeAliasElement) return;
+    // `X(...)` / `X.named(...)`: a constructor call, counted as a call.
+    if (node.parent is ConstructorName) return;
+    if (node.thisOrAncestorOfType<Annotation>() != null) return;
+    final path = element!.firstFragment.libraryFragment?.source.fullName;
+    if (path == null || !path.startsWith('$root/') || generated(path)) return;
+    AstNode? top = node;
+    while (top != null && top.parent is! CompilationUnit) {
+      top = top.parent;
+    }
+    if (top is! CompilationUnitMember) return;
+    String? from = declarationName(top);
+    if (top is TopLevelVariableDeclaration) {
+      from = top.variables.variables.first.name.lexeme;
+    }
+    if (from == null || from == element.name) return;
+    types.add({
+      'file': file,
+      'from': from,
+      'line': unit.lineInfo.getLocation(node.offset).lineNumber,
+      'toFile': path.substring(root.length + 1).replaceAll('\\', '/'),
+      'to': element.name!,
     });
   }
 
@@ -150,6 +183,7 @@ Future<void> main(List<String> args) async {
     }
   }
   final edges = <Map<String, Object>>[];
+  final types = <Map<String, Object>>[];
   final sites = <String, String>{};
   final sorted = paths.toList()..sort();
   for (final path in sorted) {
@@ -165,8 +199,9 @@ Future<void> main(List<String> args) async {
         result,
         edges,
         sites,
+        types,
       ),
     );
   }
-  stdout.write(jsonEncode({'edges': edges, 'sites': sites}));
+  stdout.write(jsonEncode({'edges': edges, 'sites': sites, 'types': types}));
 }

@@ -95,11 +95,12 @@ Each area file also names the map it was made from (GF.3c): one `mapped_at` line
 
 | Relation | Subject, object | Extractor | `src.line` | `sure` |
 |---|---|---|---|---|
-| `declares` | file, `owner/name:path#name` | top-level declarations (headings left out) | declaration line | `extracted` |
+| `declares` | file, `owner/name:path#name` | top-level declarations (headings left out); Dart from rules 5 also top-level `const`, `final`, `var` (kind `constant` / `variable`) and functions with record return types | declaration line | `extracted` |
 | `imports` | file, imported file | resolved imports; Go folder imports are skipped until GF.2b | none | `extracted` |
 | `imports` | file, `?<package>` | imports from outside the repository, `why: outside the repository` | none | `inferred` |
 | `part_of` | file, `owner/name` | every file | none | `extracted` |
 | `calls` | `owner/name:path#from`, `owner/name:path2#name` | Dart only (GF.2b, rules 4): `name(`, `name<T>(`, `Type(`, `Type.named(` and `Type.static(` inside the top-level declaration `from` (a method's call counts for its class) | first line of that call in `from` | see below |
+| `uses_type` | `owner/name:path#from`, `owner/name:path2#Type` | Dart only (rules 5, GF.7b): a class, mixin, enum, typedef or extension type of the repository written inside `from` outside a call: parameter, field, return, generic argument, `extends` / `with` / `implements`, `is` / `as` (`X(`, `X<T>(`, `X.y` and `@X` are left out; a declaration naming itself too) | first line of that use in `from` | as `calls` |
 
 Area files of the repository that no longer have claims are deleted.
 
@@ -131,7 +132,7 @@ These follow the citation forms of ADR 0009 with two differences: a note is cite
 The schema is the ontology that already exists (`docs/ontology/README.md`, `anthorum_core` `ontology.dart`): core classes, domain documents in `_system/settings/ontology/`, and packs. Nothing new is invented.
 
 - A node's kind is its ontology class. Code adds three core classes: `repository`, `file`, `declaration`.
-- A relation is either an ontology slot of type `entity` (`location`, `part_of`, `places`, ...) or one of the core relations: `links_to`, `mentions`, `declares`, `imports`, `calls`, `cites`, `about`, `states`, `replaces`.
+- A relation is either an ontology slot of type `entity` (`location`, `part_of`, `places`, ...) or one of the core relations: `links_to`, `mentions`, `declares`, `imports`, `calls`, `uses_type`, `cites`, `about`, `states`, `replaces`.
 - A pack adds classes and slots the way it does today. A claim whose relation is neither core nor a declared slot fails the check. Models extract only relations the schema lists.
 
 ## 6. Rules
@@ -172,7 +173,7 @@ MCP stays on the 2026-07-28 spec (decision of 15 Dec 2026); agents that prefer a
 1. Freshness: `Map of owner/name at <commit>, as of <date>` for a code node (rule 2), `Vault index as of <date of the saved index>` for a note; both, code first, when the node's claims come from both.
 2. When every code id of the answer is inside one repository, the line `Ids below are inside owner/name:` and those ids without `owner/name:` (note ids, `?name` and ids of other repositories stay whole; also in the candidates list). Then the header: `<id>  <kind>` (the note's kind, `repository`, `file`, `declaration`, `work`, `unresolved`), then title and path, `<def kind> <name> - <path>:<line>`, a file's language, lines and area, or a repository's file count.
 3. `Decisions (accepted):` that cite the node: a note as `note:<id>`; a file by any citation of it or of its declarations; a declaration by a citation of it or of its whole file (not of a sibling declaration); a repository by any citation into it. At most half the budget, then `... N more decisions`, each `- [<label>] <statement> · <fact id>` with the label `recall` prints (`same`, `changed`, `missing`, `unchecked`); undecided ones only as `Not yet decided: N`.
-4. Groups, a heading per relation and direction (`links to` / `linked from`, `mentions` / `mentioned in`, `calls` / `called by`, `imports` / `imported by`, `declares` / `declared in`, `part of` / `has parts`, `about` / `subject of`, `cites` / `cited by`; other relations by name). One line per item: `- <id>`, its place (a note's path; `line N` for a declaration, whose id already names its file; under `called by` the line of the first call, GF.7), and a marker only when the claim is not `extracted`: `(inferred: <why>)`, `(one of: a, b)`, `(not found)` for a `?name` link target, or the claim's own `why` for other `?name` objects. Imports from outside the repository are not items: the `imports` group ends with one line `outside: crypto, dart:convert` (eight names, then `+N`); each counts as a shown claim. Items sorted by how many claims the other node has, then id. `relation` keeps only that relation's groups.
+4. Groups, a heading per relation and direction (`links to` / `linked from`, `mentions` / `mentioned in`, `calls` / `called by`, `uses type` / `type used by`, `imports` / `imported by`, `declares` / `declared in`, `part of` / `has parts`, `about` / `subject of`, `cites` / `cited by`; other relations by name). One line per item: `- <id>`, its place (a note's path; `line N` for a declaration, whose id already names its file; under `called by` and `type used by` the line of the first call or use, GF.7), and a marker only when the claim is not `extracted`: `(inferred: <why>)`, `(one of: a, b)`, `(not found)` for a `?name` link target, or the claim's own `why` for other `?name` objects. Imports from outside the repository are not items: the `imports` group ends with one line `outside: crypto, dart:convert` (eight names, then `+N`); each counts as a shown claim. Items sorted by how many claims the other node has, then id. `relation` keeps only that relation's groups.
 5. `depth: 2`: `One step further:` with the five most connected neighbours, one line each with their claim count and group sizes.
 6. Budget in tokens (characters / 4, 200-10 000, default 1 500). The groups share it round-robin, so none starves; a shortened group ends with `... N more (ask with relation=<r>)`. Last line always: `N claims around this node, M shown`.
 

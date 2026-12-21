@@ -381,4 +381,55 @@ Future<({String device, DateTime at})?> readWriter(
       ]);
     },
   );
+
+  test('rules 5: type uses outside calls, one per declaration and type', () {
+    const source = '''
+import 'base.dart';
+class Ledger {}
+
+class Card extends Base with Mix implements Face {
+  final Ledger ledger;
+  Card(this.ledger);
+}
+
+Ledger make(List<Card> cards) => Ledger();
+
+bool check(Object o) => o is Card && Ledger.empty;
+
+@Card()
+void annotated(Map<String, Ledger> m) {}
+
+final Ledger shared = Ledger();
+''';
+    final map = buildRepoMap(
+      _files({
+        'lib/x.dart': source,
+        'lib/base.dart':
+            'class Base {}\nmixin Mix {}\nabstract class Face {}\n',
+      }),
+      repo: 'me/x',
+    );
+    final x = map.files.singleWhere((f) => f.path == 'lib/x.dart');
+    expect(x.uses.map((u) => '${u.from}:${u.name}:${u.line}'), [
+      'Card:Base:4',
+      'Card:Mix:4',
+      'Card:Face:4',
+      'Card:Ledger:5',
+      'make:Ledger:9',
+      'make:Card:9',
+      'check:Card:11',
+      'annotated:Ledger:14',
+      'shared:Ledger:16',
+    ]);
+    final claims = repoMapClaims(map, at: '2026-12-21')
+        .where((c) => c.r == 'uses_type')
+        .map((c) => '${c.s.split('#').last}>${c.o.split(':').last} ${c.sure}');
+    expect(
+      claims,
+      containsAll([
+        'make>lib/x.dart#Ledger extracted',
+        'Card>lib/base.dart#Base inferred',
+      ]),
+    );
+  });
 }
