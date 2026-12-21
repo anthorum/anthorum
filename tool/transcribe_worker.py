@@ -417,7 +417,7 @@ def cli_chat(kind, messages, seconds=LLM_DEADLINE):
 def llm_chat(settings, *, max_tokens=3000, thinking=False, seconds=LLM_DEADLINE):
     """(model, chat) for the translate task. With a `priority` list the chat asks the first connection and moves
     to the next when one fails; a connection that could not start is not tried again by this chat. The task's
-    model belongs to the first connection, the others choose their own."""
+    model belongs to the first connection; a later one uses its own `model` (connection entry), else chooses."""
     task = settings.get("tasks", {}).get("translate", {})
     order = task_connections(settings, task)
 
@@ -426,7 +426,8 @@ def llm_chat(settings, *, max_tokens=3000, thinking=False, seconds=LLM_DEADLINE)
         if connection and connection.get("kind") in CLI:
             return connection["kind"], lambda messages, json_mode=False: cli_chat(connection["kind"], messages, seconds)
         own = settings if index == 0 else {**settings, "tasks": {**settings["tasks"], "translate": {
-            key: value for key, value in task.items() if key != "model"}}}
+            **{key: value for key, value in task.items() if key != "model"},
+            **({"model": connection["model"]} if connection and connection.get("model") else {})}}}
         return _server_chat(own, connection, max_tokens=max_tokens, thinking=thinking, seconds=seconds)
 
     if len(order) == 1:

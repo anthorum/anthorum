@@ -453,7 +453,8 @@ def make_chat(task, connections):
                 headers["Authorization"] = f"Bearer {key}"
             try:
                 model = os.environ.get("ANTHORUM_LLM_MODEL") or (
-                    task.get("model") if connection is chosen[0] else task.get("fallback_model"))
+                    task.get("model") if connection is chosen[0]
+                    else (connection or {}).get("model") or task.get("fallback_model"))
                 loaded = tw.probe_connection(base, key)["loaded"]
                 if not model:
                     if not loaded:
