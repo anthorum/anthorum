@@ -1,0 +1,31 @@
+import 'dart:io';
+
+import 'package:test/test.dart';
+
+// This table grows with every core graph function (docs/graph-format.md section 7).
+const List<({String function, String cli, String? mcp})> doors = [
+  (function: 'checkClaims', cli: 'graph check', mcp: null),
+];
+
+void main() {
+  final root = Directory.current;
+  final cli = File('${root.path}/bin/anthorum.dart').readAsStringSync();
+  final mcp = File('${root.path}/bin/mcp.dart').readAsStringSync();
+  final core = Directory('${root.path}/lib/src');
+  final coreText = core
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'))
+      .map((f) => f.readAsStringSync())
+      .join('\n');
+
+  for (final door in doors) {
+    test('${door.function} is exposed through ${door.cli}', () {
+      final command = door.cli.split(' ').first;
+      expect(cli, contains("'$command' =>"));
+      expect(cli, contains('anthorum ${door.cli}'));
+      expect(coreText, contains('${door.function}('));
+      if (door.mcp case final String name) expect(mcp, contains("'$name'"));
+    });
+  }
+}

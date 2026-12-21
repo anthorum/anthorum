@@ -1,6 +1,6 @@
 # Graph format (draft spec, GF.0)
 
-Status: draft, 2026-12-21. Nothing is built. Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
+Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
 
 One format for the three graphs Anthorum has today (repo map, vault graph, agent memory), kept in plain files that a person and an agent both read.
 
@@ -20,7 +20,7 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 2. **Derived by a machine: claim files.** `_system/derived/graph@1/<source-key>.jsonl`, one file per source, one claim per line, lines sorted, UTF-8, `\n`. A changed source rewrites only its own file. The folder can be deleted; the next scan rebuilds it from sources, except lines whose maker is a model (those are kept in `_system/graph/model/<source-key>.jsonl`, because re-running a model costs time and does not give the same answer twice).
 3. **Decided by a person: decision rows.** As today (ADR 0009): `{at, fact, decision, hash, by: human}` in `_system/decisions/facts.jsonl`, and the mention decisions beside it. No tool an agent can call writes these files.
 
-`<source-key>` is the source id with `/` replaced by `~` (`berlogabob~TypstSeq~lib~graph.dart`, or a note id).
+`<source-key>` is the source id made safe as a file name on every system, and reversible: first `%` becomes `%25` and `~` becomes `%7E`; then `/` becomes `~`; then `< > : " \ | ? * #`, control characters, a trailing dot or space, and the first letter of a Windows reserved name (`CON`, `NUL`, `COM1`, ...) become `%XX` (`berlogabob~TypstSeq%3Alib~graph.dart`, or a note id, which is usually unchanged). Ids that differ only by case and names over 255 bytes are not handled yet.
 
 ## 3. One claim
 
@@ -35,8 +35,8 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 | `o` | yes | Object id, or `"?name"` when the target could not be resolved (kept, never dropped) |
 | `src.id` | yes | The source the claim was read from |
 | `src.line` / `src.page` / `src.cell` | when known | Where in the source |
-| `src.quote` | for model claims | The exact words in the source that support the claim |
-| `src.sha` | yes for files | First 16 hex of the content hash of the source when the claim was made (same hash as repo map rules 3) |
+| `src.quote` | for model claims | The exact words in the source that support the claim: an exact substring of the note's raw `.typ` text (no normalising, no whitespace folding) |
+| `src.sha` | yes for code files | First 16 hex of the sha1 of the source's bytes when the claim was made (the repo map's hash since rules 3; not the index's sha256 of a note) |
 | `by` | yes | `human`, `parser:<name>@<rules>`, `model:<name>`, `agent:<name>` |
 | `sure` | yes | `extracted`: read directly. `inferred`: a guess, with `why`. `ambiguous`: several targets fit, listed in `maybe`. `held`: a model's claim whose quote was not found in the source, with `why` |
 | `maybe` | for ambiguous | The candidate object ids |
@@ -47,7 +47,9 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 | `replaces` | optional | The claim (by its key) this one supersedes. The old line stays and gets `until` |
 | `text` | optional | A sentence, for claims that are a decision or a fact in words (`r: "states"`) |
 
-A claim's key is the hash of `s`, `r`, `o`, `src.id`. No database ids anywhere.
+A claim's key is the first 16 hex of sha256 over the UTF-8 of the JSON array `[s, r, o, src.id]`. No database ids anywhere.
+
+One line is canonical: keys in the table's order (`src` inside in the order `id, line, page, cell, quote, sha`), fields without a value left out (never `null`), no spaces. Lines in a file are sorted by UTF-8 byte order and an identical line appears once.
 
 ## 4. Ids
 
@@ -59,7 +61,7 @@ A claim's key is the hash of `s`, `r`, `o`, `src.id`. No database ids anywhere.
 | Declaration | `owner/name:path#name` | `berlogabob/TypstSeq:lib/graph.dart#layoutLayers` |
 | Scan page, PDF page | `<note id>#p<page>` | `20261217-ps4-loan-07#p1` |
 
-These are the citation forms ADR 0009 already uses, so a memory can cite any node of the graph.
+These follow the citation forms of ADR 0009 with two differences: a note is cited there as `note:<id>` and here as the bare id, and a code citation there may carry `@<commit>` after the repository while a graph id never does (the version is in `src.sha`). So `note:X` is `X`, and `owner/name@abc1234:path#decl` is `owner/name:path#decl`.
 
 ## 5. Schema
 

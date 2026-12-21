@@ -382,6 +382,14 @@ class Ontology {
   /// Whether a slot with this exact key is defined in any loaded document.
   bool hasSlot(String key) => _slots.containsKey(key);
 
+  /// Whether [key] is a slot of type `entity`, globally or for any class
+  /// (`<class>.<key>`): a claim does not carry its subject's kind.
+  bool isEntitySlot(String key) => _slots.entries.any(
+    (e) =>
+        (e.key == key || e.key.endsWith('.$key')) &&
+        e.value['type'] == 'entity',
+  );
+
   /// The merged global slot definition, regardless of its domain.
   Map<String, Object?>? globalSlot(String key) => _slots[key];
 

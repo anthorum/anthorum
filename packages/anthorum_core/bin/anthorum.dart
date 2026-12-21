@@ -68,6 +68,7 @@ Future<int> runTylog(List<String> arguments) async {
     'session-log' => _sessionLog(args),
     'repo-map' => _repoMap(args),
     'facts' => _facts(args),
+    'graph' => _graph(args),
     'recall' => _recallCli(args),
     _ => throw _UsageException('Unknown command: $command'),
   };
@@ -2628,6 +2629,43 @@ String _toolText(Object result) {
   return (content.single as Map)['text'] as String;
 }
 
+/// `anthorum graph check <vault> [--json]`: lists problems in the graph
+/// claim files (docs/graph-format.md); exit 1 when any is an error.
+Future<int> _graph(List<String> args) async {
+  if (args.length < 2 ||
+      args.length > 3 ||
+      args[0] != 'check' ||
+      args[1].startsWith('-') ||
+      (args.length == 3 && args[2] != '--json')) {
+    throw _UsageException('Expected graph check <vault> [--json]');
+  }
+  final storage = LocalVaultStorage(Directory(args[1]).absolute);
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  final problems = await checkClaims(storage);
+  final errors = problems.where((p) => !p.warning).length;
+  final warnings = problems.length - errors;
+  if (args.length == 3) {
+    stdout.writeln(
+      jsonEncode({
+        'problems': problems.map((p) => p.toJson()).toList(),
+        'errors': errors,
+        'warnings': warnings,
+      }),
+    );
+  } else {
+    for (final p in problems) {
+      stdout.writeln(
+        '${p.warning ? 'warning' : 'error'} ${p.code} ${p.file}:${p.line} ${p.message}',
+      );
+    }
+    stdout.writeln('$errors errors, $warnings warnings');
+  }
+  return errors == 0 ? 0 : 1;
+}
+
 /// `anthorum facts`: list agent memory decisions, add one (the user's own,
 /// accepted at once), or accept, retract or supersede one. Every decision is
 /// a row in `_system/decisions/facts.jsonl` holding the hash of the exact
@@ -2821,6 +2859,8 @@ Usage:
     live preview in the browser; a click prints the source position
     language server for editors: note links, backlinks, hover, dead links
   anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
+  anthorum graph check <vault> [--json]
+    checks the claim files in _system/derived/graph@1 and _system/graph/model; exit 1 on errors
   anthorum facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
   anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S]
   anthorum facts <vault> accept|retract|supersede <fact-id>
