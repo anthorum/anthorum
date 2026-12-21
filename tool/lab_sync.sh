@@ -4,7 +4,7 @@
 # Usage: lab_sync.sh [--apply --staff-id N]   env: ANTHORUM_VAULT, OLT_REPO
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-vault="${ANTHORUM_VAULT:-$HOME/Nextcloud/TyLogVault}"
+vault="${ANTHORUM_VAULT:-$HOME/Documents/Anthorum/Vault}"
 olt="${OLT_REPO:-$HOME/Documents/GitHub/openlabtwin}"
 uv="$(command -v uv || echo /opt/homebrew/bin/uv)"
 tylog="$(command -v anthorum || echo "$HOME/.local/bin/anthorum")"

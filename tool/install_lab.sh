@@ -8,7 +8,7 @@
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd)"; DEST="$HOME/Library/Application Support/org.anthorum.app/workers/lab"
 olt="${OLT_REPO:-$HOME/Documents/GitHub/openlabtwin}"
-vault="${ANTHORUM_VAULT:-$HOME/Nextcloud/TyLogVault}"
+vault="${ANTHORUM_VAULT:-$HOME/Documents/Anthorum/Vault}"
 staff=""; while [ $# -gt 0 ]; do case "$1" in --staff-id) staff="$2"; shift 2;; *) echo "unknown: $1" >&2; exit 2;; esac; done
 [[ "$staff" =~ ^[0-9]+$ ]] || { echo "usage: tool/install_lab.sh --staff-id N" >&2; exit 2; }
 "$HOME/.local/bin/anthorum" 2>&1 | grep -q "anthorum loans" || { echo "run make install-indexer first" >&2; exit 2; }

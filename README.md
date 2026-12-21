@@ -13,7 +13,7 @@ interactive workspace. The shared metadata contract is
 [Anthorum Format v1](spec/tylog-format-v1.md); the complete boundary and
 compatibility guide is [Anthorum ecosystem](docs/tylog-ecosystem.md).
 
-Mac index donor: `tool/launchd/org.anthorum.indexer.plist.template (render with tool/launchd/install.sh)` runs the existing CLI on `~/Nextcloud/TyLogVault`, watches daily/notes/articles/screenshots, and checks every 15 minutes (120-second throttle).
+Mac index donor: `tool/launchd/org.anthorum.indexer.plist.template (render with tool/launchd/install.sh)` runs the existing CLI on `~/Documents/Anthorum/Vault`, watches daily/notes/articles/screenshots, and checks every 15 minutes (120-second throttle).
 
 ## Install
 

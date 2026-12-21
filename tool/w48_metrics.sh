@@ -3,7 +3,7 @@ set -u
 
 cd "$(dirname "$0")/.."
 
-VAULT="${VAULT:-$HOME/Nextcloud/TyLogVault}"
+VAULT="${VAULT:-$HOME/Documents/Anthorum/Vault}"
 
 # bad_names: paths under VAULT (skip .git and _system/index) whose name segment
 # contains illegal chars, ends in a dot/space, or is a DOS reserved name.
