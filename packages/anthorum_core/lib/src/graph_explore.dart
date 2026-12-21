@@ -1,0 +1,511 @@
+// `explore` (docs/graph-format.md, "Explore"): one node of the vault or code
+// graph with its claims grouped by relation, in a token budget. Reads only.
+
+import 'dart:math' as math;
+
+import 'agent_facts.dart';
+import 'enrich.dart' show enrichFeedbackDir;
+import 'graph_claims.dart';
+import 'graph_note_claims.dart';
+import 'maintenance.dart';
+import 'models.dart';
+import 'ontology.dart' show ontologyDir;
+import 'repo_map.dart';
+import 'storage.dart';
+import 'vault.dart' show AnthorumVaultPaths;
+
+/// Everything explore reads, loaded once; the MCP server keeps it between
+/// calls ([ExploreCache]).
+class ExploreData {
+  ExploreData({
+    required this.index,
+    required this.indexDate,
+    required this.claims,
+    required this.maps,
+    required this.mapDates,
+    required this.facts,
+    required this.decisions,
+  }) {
+    for (final c in claims) {
+      (outgoing[c.s] ??= []).add(c);
+      (incoming[c.o] ??= []).add(c);
+    }
+    for (final note in index?.notes ?? const <NoteRef>[]) {
+      notes[note.id.isEmpty ? note.path : note.id] = note;
+    }
+    for (final map in maps.values) {
+      for (final file in map.files) {
+        files['${map.repo}:${file.path}'] = file;
+        for (final def in file.defs) {
+          if (def.kind == 'heading') continue;
+          final id = '${map.repo}:${file.path}#${def.name}';
+          defs.putIfAbsent(id, () => def);
+          defFiles.putIfAbsent(id, () => file.path);
+        }
+      }
+    }
+  }
+
+  final VaultIndex? index;
+  final String? indexDate;
+  final List<Claim> claims;
+  final Map<String, RepoMap> maps;
+  final Map<String, String?> mapDates;
+  final List<AgentFact> facts;
+  final List<FactDecision> decisions;
+  final outgoing = <String, List<Claim>>{}, incoming = <String, List<Claim>>{};
+  final notes = <String, NoteRef>{};
+  final files = <String, RepoFile>{};
+  final defs = <String, RepoDef>{};
+  final defFiles = <String, String>{};
+
+  int count(String id) =>
+      (outgoing[id]?.length ?? 0) + (incoming[id]?.length ?? 0);
+}
+
+String _day(DateTime? t) => t?.toIso8601String().substring(0, 10) ?? '';
+
+Future<ExploreData> loadExploreData(VaultStorage storage) async {
+  final index = await loadVaultIndex(storage);
+  final maps = await loadRepoMaps(storage);
+  final mapDates = <String, String?>{};
+  for (final e in maps.entries) {
+    final file = await storage.stat(
+      '$repoMapDir/${e.value.repo.replaceFirst('/', '__')}.json',
+    );
+    mapDates[e.key] = e.value.at ?? (file == null ? null : _day(file.modified));
+  }
+  final indexFile = await storage.stat(AnthorumVaultPaths.index);
+  return ExploreData(
+    index: index,
+    indexDate: indexFile == null ? null : _day(indexFile.modified),
+    claims: index == null
+        ? [for (final e in await readVaultClaims(storage)) e.claim]
+        : await allClaims(storage, index),
+    maps: maps,
+    mapDates: mapDates,
+    facts: await loadVaultFacts(storage),
+    decisions: await loadVaultFactDecisions(storage),
+  );
+}
+
+/// Keeps [ExploreData] until the saved index, a claim file, a repo map, a
+/// fact or a decision changes (size, date or number of files).
+class ExploreCache {
+  String? _stamp;
+  ExploreData? _data;
+
+  Future<ExploreData> load(VaultStorage storage) async {
+    final parts = <String>[];
+    for (final path in [AnthorumVaultPaths.index, factDecisionsPath]) {
+      final s = await storage.stat(path);
+      parts.add('${s?.size}:${s?.modified?.microsecondsSinceEpoch}');
+    }
+    for (final dir in [
+      graphClaimsDir,
+      graphModelClaimsDir,
+      repoMapDir,
+      'notes/records/$factKind',
+      enrichFeedbackDir,
+      ontologyDir,
+    ]) {
+      final entries = await storage.list(path: dir);
+      // Any rewrite moves the sum, even one dated before another file.
+      var sum = 0;
+      for (final e in entries) {
+        sum += (e.modified?.microsecondsSinceEpoch ?? 0) + (e.size ?? 0);
+      }
+      parts.add('${entries.length}:$sum');
+    }
+    final stamp = parts.join('|');
+    if (stamp != _stamp || _data == null) {
+      _data = await loadExploreData(storage);
+      _stamp = stamp;
+    }
+    return _data!;
+  }
+}
+
+const _headings = {
+  'links_to': ('links to', 'linked from'),
+  'mentions': ('mentions', 'mentioned in'),
+  'calls': ('calls', 'called by'),
+  'imports': ('imports', 'imported by'),
+  'declares': ('declares', 'declared in'),
+  'part_of': ('part of', 'has parts'),
+  'about': ('about', 'subject of'),
+  'cites': ('cites', 'cited by'),
+};
+
+final _codeId = RegExp(
+  r'^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(?::([^#]+)(?:#(.+))?)?$',
+);
+
+Future<String> exploreGraph(
+  VaultStorage storage, {
+  required String what,
+  int depth = 1,
+  String? relation,
+  int budget = 1500,
+  ExploreCache? cache,
+}) async {
+  final data = cache == null
+      ? await loadExploreData(storage)
+      : await cache.load(storage);
+  return exploreText(
+    data,
+    what: what,
+    depth: depth,
+    relation: relation,
+    budget: budget,
+  );
+}
+
+/// [exploreGraph] on data already loaded.
+String exploreText(
+  ExploreData data, {
+  required String what,
+  int depth = 1,
+  String? relation,
+  int budget = 1500,
+}) {
+  final query = what.trim();
+  final room = budget.clamp(200, 10000) * 4;
+
+  RepoMap? mapOf(String id) {
+    final m = _codeId.firstMatch(id);
+    return m == null ? null : data.maps[m[1]!.toLowerCase()];
+  }
+
+  String kindOf(String id) {
+    if (data.notes[id] case final note?) return note.kind;
+    if (id.startsWith('?')) return 'unresolved';
+    if (id.startsWith('cite:')) return 'work';
+    final m = _codeId.firstMatch(id);
+    if (m == null) return 'node';
+    return m[3] != null
+        ? 'declaration'
+        : m[2] != null
+        ? 'file'
+        : 'repository';
+  }
+
+  String? placeOf(String id) {
+    if (data.notes[id] case final note?) return note.path;
+    if (data.defs[id] case final def?) {
+      return '${data.defFiles[id]}:${def.line}';
+    }
+    return null;
+  }
+
+  // a. Resolve.
+  final candidates = _resolve(data, query);
+  if (candidates.isEmpty) {
+    return 'Nothing matches "$query". Nearest names: '
+        '${_nearest(data, query).join(', ')}';
+  }
+  if (candidates.length > 1) {
+    final top = candidates.toList()
+      ..sort((a, b) {
+        final c = data.count(b).compareTo(data.count(a));
+        return c != 0 ? c : a.compareTo(b);
+      });
+    return [
+      'Several nodes match "$query":',
+      for (final id in top.take(8))
+        '- $id  (${kindOf(id)}${placeOf(id) == null ? '' : ', ${placeOf(id)}'})',
+      'Call explore again with one of these ids',
+    ].join('\n');
+  }
+  final id = candidates.single;
+  final around = {
+    for (final c in [...?data.outgoing[id], ...?data.incoming[id]]) c.key: c,
+  }.values.toList();
+
+  // b. Freshness, c. header.
+  final out = <String>[];
+  final map = mapOf(id);
+  final codeSource = RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+:');
+  if (map != null) {
+    out.add(repoMapFreshness(map, date: data.mapDates[map.repo.toLowerCase()]));
+  }
+  if (data.notes.containsKey(id) ||
+      around.any((c) => !codeSource.hasMatch(c.src.id))) {
+    out.add(
+      data.indexDate == null
+          ? 'Vault index: none saved'
+          : 'Vault index as of ${data.indexDate}',
+    );
+  }
+  out.add('$id  ${kindOf(id)}');
+  final m = _codeId.firstMatch(id);
+  if (data.notes[id] case final note?) {
+    out.add('${note.title} - ${note.path}');
+  } else if (data.defs[id] case final def?) {
+    out.add('${def.kind} ${def.name} - ${placeOf(id)}');
+  } else if (data.files[id] case final file?) {
+    out.add('${file.lang}, ${file.lines} lines, area ${file.area}');
+  } else if (map != null && m![2] == null) {
+    out.add('${map.files.length} files mapped');
+  }
+
+  // d. Decisions citing the node (or its file).
+  bool cites(FactCitation c) {
+    if (c.isNote) return c.note == id;
+    if (m == null || c.repo!.toLowerCase() != m[1]!.toLowerCase()) {
+      return false;
+    }
+    if (m[2] == null) return true;
+    return c.path == m[2] && (m[3] == null || c.decl == null || c.decl == m[3]);
+  }
+
+  final cited = data.facts.where((f) => f.cites.any(cites)).toList();
+  final accepted = [
+    for (final f in cited)
+      if (factStatus(f, data.decisions) == 'accepted') f,
+  ];
+  final waiting = cited
+      .where(
+        (f) => ['proposed', 'edited'].contains(factStatus(f, data.decisions)),
+      )
+      .length;
+  if (accepted.isNotEmpty) {
+    // Decisions take at most half the budget.
+    var size = out.fold(0, (n, l) => n + l.length + 1);
+    final lines = <String>[];
+    for (final f in accepted) {
+      final v = verifyFact(
+        f,
+        maps: data.maps,
+        noteExists: data.notes.containsKey,
+      );
+      final line = '- [${v.label}] ${f.statement} · ${f.id}';
+      if (size + line.length + 60 > room ~/ 2) break;
+      size += line.length + 1;
+      lines.add(line);
+    }
+    out.add('Decisions (accepted):');
+    out.addAll(lines);
+    if (lines.length < accepted.length) {
+      out.add(
+        '... ${accepted.length - lines.length} more decisions '
+        '(anthorum recall)',
+      );
+    }
+  }
+  if (waiting > 0) out.add('Not yet decided: $waiting');
+
+  // e. Groups.
+  final groups = <(String, String), Map<String, String>>{};
+  String marker(Claim c, String other) => c.sure == 'ambiguous'
+      ? '  (one of: ${(c.maybe ?? const []).join(', ')})'
+      : other.startsWith('?')
+      ? (c.why == null || c.why == 'target not found'
+            ? '  (not found)'
+            : '  (${c.why})')
+      : c.sure == 'inferred'
+      ? '  (inferred: ${c.why ?? ''})'
+      : '';
+  void addItem(Claim c, bool outgoing) {
+    if (relation != null && c.r != relation) return;
+    final other = outgoing ? c.o : c.s;
+    final names = _headings[c.r] ?? (c.r, '${c.r} (incoming)');
+    // A declaration's id already names its file: only the line is new.
+    final def = data.defs[other];
+    final place = def != null ? 'line ${def.line}' : placeOf(other);
+    (groups[(c.r, outgoing ? names.$1 : names.$2)] ??= {}).putIfAbsent(
+      other,
+      () => '- $other${place == null ? '' : '  $place'}${marker(c, other)}',
+    );
+  }
+
+  for (final c in data.outgoing[id] ?? const <Claim>[]) {
+    addItem(c, true);
+  }
+  for (final c in data.incoming[id] ?? const <Claim>[]) {
+    addItem(c, false);
+  }
+  final order = [..._headings.keys];
+  final keys = groups.keys.toList()
+    ..sort((a, b) {
+      int rank((String, String) k) {
+        final i = order.indexOf(k.$1);
+        return (i < 0 ? order.length : i) * 2 +
+            (_headings[k.$1]?.$2 == k.$2 || k.$2.endsWith('(incoming)')
+                ? 1
+                : 0);
+      }
+
+      final r = rank(a).compareTo(rank(b));
+      return r != 0 ? r : a.$1.compareTo(b.$1);
+    });
+  final items = {
+    for (final k in keys)
+      k:
+          (groups[k]!.entries.toList()..sort((a, b) {
+                final c = data.count(b.key).compareTo(data.count(a.key));
+                return c != 0 ? c : a.key.compareTo(b.key);
+              }))
+              .toList(),
+  };
+
+  // f. Budget: headings and "more" lines first, then items round-robin.
+  String more((String, String) k, int left) =>
+      '... $left more (ask with relation=${k.$1})';
+  String totals(int shown) =>
+      '${around.length} claims around this node, $shown shown';
+  var used = out.fold(0, (n, l) => n + l.length + 1) + totals(99999).length;
+  final shown = {for (final k in keys) k: 0};
+  final live = <(String, String)>[];
+  for (final k in keys) {
+    final cost = k.$2.length + 1 + more(k, items[k]!.length).length + 1;
+    if (used + cost <= room) {
+      used += cost;
+      live.add(k);
+    }
+  }
+  for (var progress = true; progress;) {
+    progress = false;
+    for (final k in live) {
+      final n = items[k]!.length, s = shown[k]!;
+      if (s >= n) continue;
+      final delta =
+          items[k]![s].value.length +
+          1 +
+          (s + 1 < n ? more(k, n - s - 1).length + 1 : 0) -
+          (more(k, n - s).length + 1);
+      if (used + delta <= room) {
+        used += delta;
+        shown[k] = s + 1;
+        progress = true;
+      }
+    }
+  }
+  var total = 0;
+  for (final k in live) {
+    out.add(k.$2);
+    final n = items[k]!.length, s = shown[k]!;
+    total += s;
+    out.addAll(items[k]!.take(s).map((e) => e.value));
+    if (s < n) out.add(more(k, n - s));
+  }
+
+  // depth 2: the most connected neighbours, one line each, while room is left.
+  if (depth == 2) {
+    final neighbours =
+        {
+          for (final k in keys)
+            for (final e in items[k]!)
+              if (!e.key.startsWith('?')) e.key,
+        }.toList()..sort((a, b) {
+          final c = data.count(b).compareTo(data.count(a));
+          return c != 0 ? c : a.compareTo(b);
+        });
+    final lines = <String>[];
+    for (final n in neighbours.take(5)) {
+      final sizes = <String, int>{};
+      for (final c in data.outgoing[n] ?? const <Claim>[]) {
+        final h = (_headings[c.r] ?? (c.r, '')).$1;
+        sizes[h] = (sizes[h] ?? 0) + 1;
+      }
+      for (final c in data.incoming[n] ?? const <Claim>[]) {
+        final h = (_headings[c.r] ?? ('', '${c.r} (incoming)')).$2;
+        sizes[h] = (sizes[h] ?? 0) + 1;
+      }
+      final top = sizes.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      lines.add(
+        '- $n: ${data.count(n)} claims; '
+        '${top.take(3).map((e) => '${e.key} ${e.value}').join(', ')}',
+      );
+    }
+    const title = 'One step further:';
+    if (lines.isNotEmpty && used + title.length + 1 <= room) {
+      final kept = <String>[];
+      var extra = title.length + 1;
+      for (final l in lines) {
+        if (used + extra + l.length + 1 > room) break;
+        extra += l.length + 1;
+        kept.add(l);
+      }
+      if (kept.isNotEmpty) {
+        used += extra;
+        out
+          ..add(title)
+          ..addAll(kept);
+      }
+    }
+  }
+  out.add(totals(total));
+  return out.join('\n');
+}
+
+List<String> _resolve(ExploreData data, String what) {
+  final lower = what.toLowerCase();
+  final mapRepo = {
+    for (final m in data.maps.values) m.repo.toLowerCase(): m.repo,
+  };
+  if (data.notes.containsKey(what) ||
+      data.outgoing.containsKey(what) ||
+      data.incoming.containsKey(what) ||
+      data.files.containsKey(what) ||
+      data.defs.containsKey(what)) {
+    return [what];
+  }
+  if (mapRepo[lower] case final repo?) return [repo];
+  final titled = {
+    for (final e in data.notes.entries)
+      if (e.value.title.toLowerCase() == lower ||
+          e.value.aliases.any((a) => a.toLowerCase() == lower))
+        e.key,
+  };
+  if (titled.isNotEmpty) return titled.toList();
+  final code = {
+    for (final id in data.defs.keys)
+      if (id.substring(id.lastIndexOf('#') + 1) == what) id,
+    for (final e in data.files.entries)
+      if (e.value.path == what || e.value.path.split('/').last == what) e.key,
+  };
+  if (code.isNotEmpty) return code.toList();
+  final words = lower.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  if (words.isEmpty) return const [];
+  bool hit(String text) => words.every(text.toLowerCase().contains);
+  return {
+    for (final e in data.notes.entries)
+      if (hit(e.value.title)) e.key,
+    for (final id in data.defs.keys)
+      if (hit(id.substring(id.lastIndexOf('#') + 1))) id,
+    for (final e in data.files.entries)
+      if (hit(e.value.path)) e.key,
+  }.toList();
+}
+
+List<String> _nearest(ExploreData data, String what) {
+  final names = <String>{
+    for (final n in data.notes.values) ...[n.title, if (n.id.isNotEmpty) n.id],
+    for (final id in data.defs.keys) id.substring(id.lastIndexOf('#') + 1),
+  };
+  final target = what.toLowerCase();
+  final scored =
+      [for (final n in names) (n, _distance(target, n.toLowerCase()))]
+        ..sort((a, b) {
+          final c = a.$2.compareTo(b.$2);
+          return c != 0 ? c : a.$1.compareTo(b.$1);
+        });
+  return [for (final s in scored.take(3)) s.$1];
+}
+
+int _distance(String a, String b) {
+  var previous = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final current = [i, ...List.filled(b.length, 0)];
+    for (var j = 1; j <= b.length; j++) {
+      current[j] = math.min(
+        math.min(current[j - 1] + 1, previous[j] + 1),
+        previous[j - 1] + (a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1),
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}

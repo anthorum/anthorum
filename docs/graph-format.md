@@ -1,6 +1,6 @@
 # Graph format (draft spec, GF.0)
 
-Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). GF.2b built: Dart call edges. GF.3a built: a note's own links read as claims (`graph_note_claims.dart`, `anthorum graph claims`). Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
+Status: draft, 2026-12-21. GF.1 built: reader, writer and `anthorum graph check` (`anthorum_core` `graph_claims.dart`). GF.2a built: the repo map writes its claims (`graph_repo_claims.dart`). GF.2b built: Dart call edges. GF.3a built: a note's own links read as claims (`graph_note_claims.dart`, `anthorum graph claims`). GF.4a built: `explore` (`graph_explore.dart`, CLI and MCP) and the server cache (MCP.7). Spec review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Decision: [ADR 0010](adr/0010-one-readable-graph-format.md). Plan: [`plans/2026-12-21-graph-format-plan.md`](plans/2026-12-21-graph-format-plan.md). Research: [`research/2026-12-21-graph-memory-tools-comparison.md`](research/2026-12-21-graph-memory-tools-comparison.md).
 
 One format for the three graphs Anthorum has today (repo map, vault graph, agent memory), kept in plain files that a person and an agent both read.
 
@@ -133,7 +133,7 @@ Every graph feature is one function in `anthorum_core` with three doors, added i
 | Function | App | CLI | MCP |
 |---|---|---|---|
 | Check the claim files | Problems list | `anthorum graph check <vault>` | none |
-| Read all claims (note claims + claim files) | Graph screen (GF.3b) | `anthorum graph claims <vault>` | none until `explore` (GF.4) |
+| Read all claims (note claims + claim files) | Graph screen (GF.3b) | `anthorum graph claims <vault>` | none (agents use `explore`) |
 | Map of a repository | Repo map page | `anthorum repo-map` | `repo_map` |
 | Explore around a node, with proof, in a token budget | Graph screen, neighbourhood | `anthorum explore <vault> <what>` | `explore` |
 | Memory, also "as of a date" | Review list | `anthorum recall --as-of` | `recall` |
@@ -141,7 +141,26 @@ Every graph feature is one function in `anthorum_core` with three doors, added i
 | Accept, retract, replace a memory | Review list | `anthorum facts accept|retract|supersede` | none, by design |
 | Export Mermaid, GraphML | Share menu | `anthorum graph export` | none |
 
-MCP stays on the 2026-07-28 spec (decision of 15 Dec 2026); agents that prefer a shell use `anthorum call` and the skill. Agents get two graph tools (`explore`, `recall`) plus `repo_map`; no tool per query type. Budgets count tokens. The server keeps the index between calls (MCP.7) before `explore` ships.
+MCP stays on the 2026-07-28 spec (decision of 15 Dec 2026); agents that prefer a shell use `anthorum call` and the skill. Agents get two graph tools (`explore`, `recall`) plus `repo_map`; no tool per query type. Budgets count tokens. The server keeps the index, claims, maps and decisions between calls (MCP.7, built with `explore`).
+
+### Explore (GF.4a)
+
+`exploreGraph(storage, what:, depth:, relation:, budget:)` (`graph_explore.dart`) answers "what does this connect to" from `allClaims`, the saved repo maps, the saved index and the decisions. Doors: `anthorum explore <vault> <what> [--depth 1|2] [--relation r] [--budget n]` and the MCP tool `explore`. Reads only.
+
+**Resolving `what`**, first rule that matches: an exact node id (note id, claim subject or object, `owner/name`, `owner/name:path`, `owner/name:path#decl`); an exact note title or alias; a declaration name, file name or file path in a saved repo map; every word of `what` in a note title, declaration name or file path. Several matches inside the first rule that matches: up to 8 lines `- <id>  (<kind>, <where>)` (most connected first) and `Call explore again with one of these ids`, nothing else. No match: one line `Nothing matches "<what>". Nearest names: a, b, c` (edit distance over note titles, note ids and declaration names).
+
+**Output**, plain ASCII lines, never a line cut in half:
+
+1. Freshness: `Map of owner/name at <commit>, as of <date>` for a code node (rule 2), `Vault index as of <date of the saved index>` for a note; both, code first, when the node's claims come from both.
+2. Header: `<id>  <kind>` (the note's kind, `repository`, `file`, `declaration`, `work`, `unresolved`), then title and path, `<def kind> <name> - <path>:<line>`, a file's language, lines and area, or a repository's file count.
+3. `Decisions (accepted):` that cite the node: a note as `note:<id>`; a file by any citation of it or of its declarations; a declaration by a citation of it or of its whole file (not of a sibling declaration); a repository by any citation into it. At most half the budget, then `... N more decisions`, each `- [<label>] <statement> · <fact id>` with the label `recall` prints (`same`, `changed`, `missing`, `unchecked`); undecided ones only as `Not yet decided: N`.
+4. Groups, a heading per relation and direction (`links to` / `linked from`, `mentions` / `mentioned in`, `calls` / `called by`, `imports` / `imported by`, `declares` / `declared in`, `part of` / `has parts`, `about` / `subject of`, `cites` / `cited by`; other relations by name). One line per item: `- <id>`, its place (a note's path; `line N` for a declaration, whose id already names its file), and a marker only when the claim is not `extracted`: `(inferred: <why>)`, `(one of: a, b)`, `(not found)` for a `?name` link target, or the claim's own `why` for other `?name` objects (`(outside the repository)` for an outside import). Items sorted by how many claims the other node has, then id. `relation` keeps only that relation's groups.
+5. `depth: 2`: `One step further:` with the five most connected neighbours, one line each with their claim count and group sizes.
+6. Budget in tokens (characters / 4, 200-10 000, default 1 500). The groups share it round-robin, so none starves; a shortened group ends with `... N more (ask with relation=<r>)`. Last line always: `N claims around this node, M shown`.
+
+The MCP server (MCP.7) keeps what explore reads (index, claims, maps, decisions) between calls and reloads it when the saved index's size or date, or the newest date in the claim folders, the repo-map folder or the decisions, changes. `anthorum call` reads fresh each time.
+
+Cost on a temp vault holding the TypstSeq repo map claims (33 139 claims, no notes): an `explore` call that loads everything takes 95-150 ms in process; with the cache a second call takes 1-2 ms in process and 2-3 ms as an MCP round trip (the first round trip, 1.9 s, includes starting `dart run`).
 
 ## 8. What a person sees
 

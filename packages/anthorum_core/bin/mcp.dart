@@ -249,6 +249,30 @@ const _tools = [
       },
     },
   },
+  {
+    'name': 'explore',
+    'description':
+        'Read only: a node of the vault or code graph (note, repository, file, declaration) with its claims grouped by relation, proof markers and accepted decisions, in a token budget. Several matches list ids to choose from.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'what': {
+          'type': 'string',
+          'minLength': 1,
+          'description': 'Id, title, declaration or file name',
+        },
+        'depth': {'type': 'integer', 'minimum': 1, 'maximum': 2},
+        'relation': {'type': 'string'},
+        'budget': {
+          'type': 'integer',
+          'minimum': 200,
+          'maximum': 10000,
+          'description': 'Tokens, default 1500',
+        },
+      },
+      'required': ['what'],
+    },
+  },
 ];
 
 /// The tools `tools/list` offers; `anthorum call` lists them too.
@@ -278,7 +302,7 @@ const mcpInstructions = '''Anthorum is the user's journal and thesis work log.
 
 Work log: when you finish a piece of work (a change, fix, decision, or opened or merged pull request), call save_conversation once with mode "summary", unasked, before the session ends. title: a few words. summary: at most 6 short lines (what, why, decision, link). Also prs, date (YYYY-MM-DD), project (project note ID, found with search), agent and model. Never write personal or family names or other private details.
 
-Memory: before working on a repository, call recall with the task and the repository. A decision marked changed or missing must be checked against the code before you rely on it.
+Memory: before working on a repository, call recall with the task and the repository. A decision marked changed or missing must be checked against the code before you rely on it. To see what a note, file or function connects to, call explore.
 
 Long results come in pages; call again with the cursor given.''';
 
@@ -299,6 +323,7 @@ Future<void> serveMcp(
       VaultStorageKind.validVault) {
     throw StateError('Anthorum vault marker is missing or invalid');
   }
+  final cache = ExploreCache();
   void error(Object? id, int code, String message, [Object? data]) =>
       output.writeln(
         jsonEncode({
@@ -362,7 +387,8 @@ Future<void> serveMcp(
           };
         case 'tools/call':
           result = Map.of(
-            await callMcpTool(root, params) as Map<String, Object>,
+            await callMcpTool(root, params, cache: cache)
+                as Map<String, Object>,
           );
         default:
           error(id, -32601, 'Method not found');
@@ -460,7 +486,12 @@ Map<String, Object> _textPage(String text, int offset, String what) {
 }
 
 /// Runs one `tools/call` request; `params` holds `name` and `arguments`.
-Future<Object> callMcpTool(Directory root, Object? params) async {
+/// [cache] keeps explore's data between calls of one server (MCP.7).
+Future<Object> callMcpTool(
+  Directory root,
+  Object? params, {
+  ExploreCache? cache,
+}) async {
   Map<String, Object> reply(String text, {bool error = false}) => {
     'content': [
       {'type': 'text', 'text': text},
@@ -482,6 +513,28 @@ Future<Object> callMcpTool(Directory root, Object? params) async {
     );
   }
   if (name == 'recall') return _recall(root, args, reply);
+  if (name == 'explore') {
+    final what = args['what'], depth = args['depth'];
+    final relation = args['relation'], budget = args['budget'];
+    if (what is! String ||
+        what.trim().isEmpty ||
+        (depth != null && (depth is! int || depth < 1 || depth > 2)) ||
+        (relation != null && relation is! String) ||
+        (budget != null &&
+            (budget is! int || budget < 200 || budget > 10000))) {
+      return reply('Invalid arguments', error: true);
+    }
+    return reply(
+      await exploreGraph(
+        LocalVaultStorage(root),
+        what: what,
+        depth: depth as int? ?? 1,
+        relation: relation as String?,
+        budget: budget as int? ?? 1500,
+        cache: cache,
+      ),
+    );
+  }
   if (name == 'short_commands') {
     final commands = await loadShortCommands(LocalVaultStorage(root));
     return reply(
@@ -1599,54 +1652,11 @@ typedef _Reply = Map<String, Object> Function(String text, {bool error});
 Future<Map<String, RepoMap>> _loadRepoMaps(
   Directory root, [
   Set<String>? repos,
-]) async {
-  final maps = <String, RepoMap>{};
-  final folder = Directory('${root.path}/$repoMapDir');
-  if (await FileSystemEntity.type(folder.path, followLinks: false) !=
-      FileSystemEntityType.directory) {
-    return maps;
-  }
-  await for (final f in folder.list(followLinks: false)) {
-    if (f is! File || !f.path.endsWith('.json')) continue;
-    final key = f.uri.pathSegments.last
-        .replaceFirst(RegExp(r'\.json$'), '')
-        .replaceFirst('__', '/')
-        .toLowerCase();
-    if (repos != null && !repos.contains(key)) continue;
-    try {
-      maps[key] = RepoMap.decode(await f.readAsString());
-    } catch (_) {
-      // A damaged map counts as no map: its citations stay unchecked.
-    }
-  }
-  return maps;
-}
+]) => loadRepoMaps(LocalVaultStorage(root), repos);
 
 /// Every fact record in the vault.
-Future<List<AgentFact>> _loadFacts(Directory root) async {
-  final folder = Directory('${root.path}/notes/records/$factKind');
-  if (await FileSystemEntity.type(folder.path, followLinks: false) !=
-      FileSystemEntityType.directory) {
-    return [];
-  }
-  final facts = <AgentFact>[];
-  await for (final f in folder.list(followLinks: false)) {
-    if (f is! File || !f.path.endsWith('.typ')) continue;
-    final path = 'notes/records/$factKind/${f.uri.pathSegments.last}';
-    final note = scanNote(path, await f.readAsString());
-    if (note.kind != factKind) continue;
-    facts.add(
-      AgentFact.fromRecord(
-        id: note.id,
-        path: path,
-        title: note.title,
-        properties: note.properties,
-      ),
-    );
-  }
-  facts.sort((a, b) => a.id.compareTo(b.id));
-  return facts;
-}
+Future<List<AgentFact>> _loadFacts(Directory root) =>
+    loadVaultFacts(LocalVaultStorage(root));
 
 /// Lets [writeFactRecord] through `upsert_record`'s refusal of fact
 /// records; JSON from a client can never be this object.
@@ -1747,14 +1757,8 @@ Future<String> writeFactRecord(
 }
 
 /// Human decisions on facts, oldest first.
-Future<List<FactDecision>> loadFactDecisions(Directory root) async {
-  final file = File('${root.path}/$factDecisionsPath');
-  if (await FileSystemEntity.type(file.path, followLinks: false) !=
-      FileSystemEntityType.file) {
-    return [];
-  }
-  return parseFactDecisions(await file.readAsString());
-}
+Future<List<FactDecision>> loadFactDecisions(Directory root) =>
+    loadVaultFactDecisions(LocalVaultStorage(root));
 
 /// Every fact record in the vault.
 Future<List<AgentFact>> loadFactRecords(Directory root) => _loadFacts(root);
