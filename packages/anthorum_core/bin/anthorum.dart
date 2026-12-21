@@ -69,6 +69,7 @@ Future<int> runTylog(List<String> arguments) async {
     'repo-map' => _repoMap(args),
     'facts' => _facts(args),
     'graph' => _graph(args),
+    'explore' => _explore(args),
     'recall' => _recallCli(args),
     _ => throw _UsageException('Unknown command: $command'),
   };
@@ -2648,6 +2649,47 @@ String _toolText(Object result) {
   return (content.single as Map)['text'] as String;
 }
 
+/// `anthorum explore <vault> <what> [--depth 1|2] [--relation r] [--budget n]`:
+/// [exploreGraph] as text; reads only.
+Future<int> _explore(List<String> args) async {
+  const usage =
+      'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]';
+  if (args.length < 2 || args[0].startsWith('-') || args[1].startsWith('-')) {
+    throw _UsageException(usage);
+  }
+  var depth = 1, budget = 1500;
+  String? relation;
+  for (var i = 2; i < args.length; i += 2) {
+    if (i + 1 >= args.length) throw _UsageException(usage);
+    final value = args[i + 1];
+    switch (args[i]) {
+      case '--depth' when value == '1' || value == '2':
+        depth = int.parse(value);
+      case '--relation':
+        relation = value;
+      case '--budget' when int.tryParse(value) != null:
+        budget = int.parse(value);
+      default:
+        throw _UsageException(usage);
+    }
+  }
+  final storage = LocalVaultStorage(Directory(args[0]).absolute);
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  stdout.writeln(
+    await exploreGraph(
+      storage,
+      what: args[1],
+      depth: depth,
+      relation: relation,
+      budget: budget,
+    ),
+  );
+  return 0;
+}
+
 /// `anthorum graph check <vault> [--json]`: lists problems in the graph
 /// claim files (docs/graph-format.md); exit 1 when any is an error.
 /// `anthorum graph claims <vault>`: prints [allClaims], filtered; reads only.
@@ -2740,12 +2782,21 @@ Future<int> _graph(List<String> args) async {
 /// a row in `_system/decisions/facts.jsonl` holding the hash of the exact
 /// text and citations it is about (ADR 0009).
 Future<int> _facts(List<String> args) async {
-  String? vault, action, target, reason, source;
+  String? vault, action, target, reason, source, from, until, by, agent;
   var status = 'proposed';
   final cites = <String>[];
   for (var i = 0; i < args.length; i++) {
     final arg = args[i];
-    if (['--status', '--reason', '--cite', '--source'].contains(arg)) {
+    if ([
+      '--status',
+      '--reason',
+      '--cite',
+      '--source',
+      '--from',
+      '--until',
+      '--by',
+      '--agent',
+    ].contains(arg)) {
       if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
       final value = args[++i];
       switch (arg) {
@@ -2765,6 +2816,14 @@ Future<int> _facts(List<String> args) async {
           cites.add(value);
         case '--source':
           source = value;
+        case '--from':
+          from = value;
+        case '--until':
+          until = value;
+        case '--by':
+          by = value;
+        case '--agent':
+          agent = value;
       }
     } else if (arg.startsWith('--')) {
       throw _UsageException('Invalid facts option: $arg');
@@ -2800,6 +2859,8 @@ Future<int> _facts(List<String> args) async {
         cites: cites,
         source: source,
         agent: 'user',
+        validFrom: from,
+        validUntil: until,
       );
     } on FormatException catch (error) {
       stderr.writeln('facts: ${error.message}');
@@ -2810,8 +2871,43 @@ Future<int> _facts(List<String> args) async {
     stdout.writeln('$id: accepted');
     return 0;
   }
-  if (reason != null || cites.isNotEmpty || source != null) {
-    throw _UsageException('--reason, --cite and --source go with facts add');
+  if (action == 'propose') {
+    // `anthorum facts propose`, the shell door of MCP `remember`: a
+    // proposal, no decision row.
+    if (target == null) {
+      throw _UsageException('facts propose requires "<statement>"');
+    }
+    try {
+      final id = await proposeFact(
+        root,
+        statement: target,
+        reason: reason,
+        cites: cites,
+        source: source ?? '',
+        agent: agent ?? 'unknown',
+        validFrom: from,
+        validUntil: until,
+      );
+      stdout.writeln('$id: proposed');
+      return 0;
+    } on FormatException catch (error) {
+      stderr.writeln('facts: ${error.message}');
+      return 1;
+    }
+  }
+  if (reason != null ||
+      cites.isNotEmpty ||
+      source != null ||
+      from != null ||
+      until != null ||
+      agent != null) {
+    throw _UsageException(
+      '--reason, --cite, --source, --from and --until go with facts add or '
+      'propose',
+    );
+  }
+  if (by != null && action != 'supersede') {
+    throw _UsageException('--by goes with facts supersede');
   }
   final facts = await loadFactRecords(root);
   final decisions = await loadFactDecisions(root);
@@ -2848,22 +2944,40 @@ Future<int> _facts(List<String> args) async {
     stderr.writeln('facts: no fact $target');
     return 1;
   }
-  await decide(match.single, next);
-  stdout.writeln('$target: $next');
+  var old = match.single;
+  if (by != null) {
+    final replacement = facts.where((f) => f.id == by).toList();
+    if (replacement.length != 1 || by == target) {
+      stderr.writeln('facts: no fact $by');
+      return 1;
+    }
+    await amendFactRecord(root, replacement.single, {'replaces': target});
+    if (old.validUntil == null) {
+      // The old decision held until today; its record and history stay.
+      await amendFactRecord(root, old, {
+        'valid_until': DateTime.now().toIso8601String().substring(0, 10),
+      });
+      old = (await loadFactRecords(root)).singleWhere((f) => f.id == target);
+    }
+  }
+  await decide(old, next);
+  stdout.writeln('$target: $next${by == null ? '' : ' by $by'}');
   return 0;
 }
 
 /// `anthorum recall`: the same answer as MCP `recall`.
 Future<int> _recallCli(List<String> args) async {
-  String? vault, repo;
+  String? vault, repo, asOf;
   int? budget;
   final words = <String>[];
   for (var i = 0; i < args.length; i++) {
     final arg = args[i];
-    if (arg == '--repo' || arg == '--budget') {
+    if (arg == '--repo' || arg == '--budget' || arg == '--as-of') {
       if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
       final value = args[++i];
-      if (arg == '--repo') {
+      if (arg == '--as-of') {
+        asOf = value;
+      } else if (arg == '--repo') {
         repo = value;
       } else {
         budget = int.tryParse(value);
@@ -2889,6 +3003,7 @@ Future<int> _recallCli(List<String> args) async {
       if (words.isNotEmpty) 'query': words.join(' '),
       'repo': ?repo,
       'budget': ?budget,
+      'as_of': ?asOf,
     },
   });
   final text = _toolText(result);
@@ -2932,10 +3047,14 @@ Usage:
     checks the claim files in _system/derived/graph@1 and _system/graph/model; exit 1 on errors
   anthorum graph claims <vault> [--about <id>] [--relation <r>] [--limit <n>] [--json]
     lists the notes' own claims (from the saved index) and the claim files; reads only
+  anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]
+    a note, repository, file or declaration with its claims grouped by relation; reads only
   anthorum facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
-  anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S]
-  anthorum facts <vault> accept|retract|supersede <fact-id>
-  anthorum recall <vault> [query] [--repo owner/name] [--budget CHARS]
+  anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S] [--from YYYY-MM-DD] [--until YYYY-MM-DD]
+  anthorum facts <vault> propose "<statement>" --cite C... --source S [--reason R] [--agent A] [--from D] [--until D]
+    a proposal for the user to decide (as MCP remember); refused without a source, with an unknown citation, a duplicate, or 20 waiting
+  anthorum facts <vault> accept|retract|supersede <fact-id> [--by <new-fact-id>]
+  anthorum recall <vault> [query] [--repo owner/name] [--budget CHARS] [--as-of YYYY-MM-DD]
   anthorum repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--area A] [--budget CHARS]
   anthorum init [vault=.]
   anthorum import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]

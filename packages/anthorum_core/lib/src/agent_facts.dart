@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'repo_map.dart';
+import 'storage.dart';
 
 /// Record kind of a fact: `notes/records/fact/<id>.typ`.
 const factKind = 'fact';
@@ -114,10 +115,20 @@ class AgentFact {
     this.citeTexts = const [],
     this.badCites = const [],
     this.shas = const {},
+    this.validFrom,
+    this.validUntil,
+    this.replaces,
   });
 
   final String id, path, statement;
   final String? reason, source, agent;
+
+  /// When the statement starts and stops being true in the world
+  /// (`YYYY-MM-DD`, `valid_until` exclusive); null is open.
+  final String? validFrom, validUntil;
+
+  /// The fact this one supersedes (`anthorum facts supersede --by`).
+  final String? replaces;
   final DateTime? recordedAt;
   final List<FactCitation> cites;
 
@@ -167,6 +178,9 @@ class AgentFact {
       agent: text('agent') ?? text('owner'),
       recordedAt: DateTime.tryParse(text('recorded_at') ?? ''),
       cites: cites,
+      validFrom: _day(text('valid_from')),
+      validUntil: _day(text('valid_until')),
+      replaces: text('replaces'),
       citeTexts: texts,
       badCites: bad,
       shas: {
@@ -179,7 +193,13 @@ class AgentFact {
 
   /// sha256 over the statement, reason, citations and their hashes: what a
   /// human decision is about. Any edit makes earlier decisions not apply.
-  String get contentHash => sha256
+  String get contentHash => _hash(validUntil);
+
+  /// [contentHash] as it was before `supersede --by` ended the fact: the
+  /// same content with no `valid_until`.
+  String get openHash => _hash(null);
+
+  String _hash(String? until) => sha256
       .convert(
         utf8.encode(
           jsonEncode([
@@ -187,10 +207,18 @@ class AgentFact {
             reason ?? '',
             citeTexts,
             [for (final t in citeTexts) shas[t] ?? ''],
+            // Only when set, so facts without dates keep their hash.
+            if (validFrom != null || until != null)
+              [validFrom ?? '', until ?? ''],
           ]),
         ),
       )
       .toString();
+
+  /// Whether the statement holds on [day] (`YYYY-MM-DD`).
+  bool validOn(String day) =>
+      (validFrom == null || validFrom!.compareTo(day) <= 0) &&
+      (validUntil == null || day.compareTo(validUntil!) < 0);
 
   /// Repositories this fact cites.
   Set<String> get repos => {
@@ -253,6 +281,37 @@ FactDecision? _decode(String line) {
   } catch (_) {
     return null;
   }
+}
+
+/// Whether [value] is a real calendar day `YYYY-MM-DD` (not `2026-02-31`,
+/// which DateTime would roll over).
+bool isFactDay(String value) {
+  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
+  final d = DateTime.tryParse(value);
+  return d != null && d.toIso8601String().startsWith(value);
+}
+
+String? _day(String? value) => value != null && isFactDay(value) ? value : null;
+
+/// Whether [fact] is memory on [day]: with [asOf] false (today), its latest
+/// decision accepted this exact content; with [asOf] true, the latest
+/// decision made on or before [day] accepted the record's current content
+/// (or that content before an end date was set: `supersede --by`). Either
+/// way the fact must be valid on [day].
+bool factIsMemoryOn(
+  AgentFact fact,
+  List<FactDecision> decisions,
+  String day, {
+  bool asOf = false,
+}) {
+  if (!fact.validOn(day)) return false;
+  if (!asOf) return factStatus(fact, decisions) == 'accepted';
+  final rows = decisions.where(
+    (d) => d.fact == fact.id && d.at.substring(0, 10).compareTo(day) <= 0,
+  );
+  if (rows.isEmpty || rows.last.decision != 'accepted') return false;
+  // A record edited since that decision is not what was accepted then.
+  return rows.last.hash == fact.contentHash || rows.last.hash == fact.openHash;
 }
 
 /// Where a fact stands: `accepted` only when the latest human decision on it
@@ -330,4 +389,27 @@ String newFactId(String statement, DateTime now) {
   final room = 80 - base.length - 1;
   final cut = slug.length <= room ? slug : slug.substring(0, room);
   return '$base-${cut.replaceAll(RegExp(r'-+$'), '')}';
+}
+
+/// Loads readable saved repository maps, keyed by lower-case repository name.
+Future<Map<String, RepoMap>> loadRepoMaps(
+  VaultStorage storage, [
+  Set<String>? repos,
+]) async {
+  final maps = <String, RepoMap>{};
+  for (final entry in await storage.list(path: repoMapDir)) {
+    if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
+    final name = entry.path.split('/').last;
+    final key = name
+        .replaceFirst(RegExp(r'\.json$'), '')
+        .replaceFirst('__', '/')
+        .toLowerCase();
+    if (repos != null && !repos.contains(key)) continue;
+    try {
+      maps[key] = RepoMap.decode(await storage.readText(entry.path));
+    } catch (_) {
+      // A damaged map counts as no map.
+    }
+  }
+  return maps;
 }

@@ -41,7 +41,28 @@ anthorum call "$VAULT" recall '{"query":"<the task>","repo":"owner/name"}'
 
 A decision marked `changed` or `missing` must be checked against the code
 before you rely on it. `anthorum recall <vault> <words> --repo owner/name` is the
-same as plain text.
+same as plain text. Add `"as_of":"YYYY-MM-DD"` (`--as-of`) for what was
+decided and valid on a past day.
+
+To suggest a decision, propose it; the user accepts it in Incoming, and
+until then it is not memory:
+
+```sh
+anthorum call "$VAULT" remember '{"statement":"...","reason":"...","cites":["owner/name:path#decl"],"source":"<where it was decided>"}'
+```
+
+It is refused without a source, with a citation that does not resolve, for
+a duplicate, or when 20 proposals are waiting.
+
+To see what a note, file or function connects to (calls, callers, imports,
+links, decisions citing it), explore it:
+
+```sh
+anthorum explore "$VAULT" checkClaims --budget 1500
+```
+
+Several matches list ids; call again with one. `--relation calls` shows one
+relation, `--depth 2` adds the most connected neighbours.
 
 ## Reading
 
