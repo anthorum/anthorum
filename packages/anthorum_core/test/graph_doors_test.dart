@@ -8,6 +8,8 @@ const List<({String function, String cli, String? mcp})> doors = [
   // Repo map claims are written whenever `repo-map` saves into a vault.
   (function: 'writeRepoMapClaims', cli: 'repo-map', mcp: null),
   (function: 'repoMapFreshness', cli: 'repo-map', mcp: 'repo_map'),
+  // No MCP tool until `explore` (GF.4).
+  (function: 'allClaims', cli: 'graph claims', mcp: null),
 ];
 
 void main() {

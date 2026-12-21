@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- `anthorum graph claims <vault>`: lists the vault's graph claims, the notes' own links, accepted mentions, entity fields, citations and repositories read as claims from the index (never written), together with the claim files (graph format GF.3a).
 - Repo map writes graph claims: saving a map (app "Update", `anthorum repo-map --out` into a vault's `_system/derived/repo-map@1/`) writes `declares`, `imports` and `part_of` claims, one file per repository area, only the files that changed. The claim folder `_system/derived/graph@1/` does not sync; each device rebuilds it (graph format GF.2a).
 - Repo map call edges for Dart: the map records which top-level declarations call which, and writes them as `calls` claims (`extracted` within a library, `inferred` through one import, `ambiguous` with the candidates). Measured against the Dart analyzer on this repository: precision 99.9%, recall 96.0%. Maps from older rules rebuild on Update (graph format GF.2b).
 - `anthorum repo-map` and the MCP `repo_map` tool start with a freshness line: which commit and date the map shows. Saved maps carry their date (`at`).
