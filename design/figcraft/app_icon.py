@@ -8,7 +8,8 @@ The node is drawn with the same geometry as FigCraft (logo_preview.logo_svg), ra
                              Android mask it themselves), -macos.png (824 px tile on a 1024 canvas, Apple's
                              margin), tylog-symbol-foreground.png (glyph only at FG_SCALE, inside the
                              adaptive Android safe zone)
-  ios/, macos/, android/ (mipmaps, foregrounds, themed monochrome), windows/runner/resources/app_icon.ico
+  ios/, macos/, android/ (mipmaps, foregrounds, themed monochrome), windows/runner/resources/app_icon.ico,
+  site/static/ (favicon 64, apple-touch-icon 180 opaque, images/icon.png 256)
 The Android adaptive background colour is the tile's colour (values/colors.xml ic_launcher_background).
 """
 import copy, io, json, os, re, shutil, subprocess, sys, tempfile
@@ -105,6 +106,9 @@ def main():
         xml = f.read()
     with open(colors, "w") as f:
         f.write(re.sub(r'(<color name="ic_launcher_background">)#[0-9A-Fa-f]{6}', rf"\g<1>{tile_hex}", xml))
+    for rel, px in (("site/static/favicon.png", 64), ("site/static/apple-touch-icon.png", 180),
+                    ("site/static/images/icon.png", 256)):
+        out.append(save(rounded if px != 180 else square, rel, px, opaque=px == 180))
     ico = os.path.join(ROOT, "windows/runner/resources/app_icon.ico")
     rounded.save(ico, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
     print("\n".join(out + ["windows/runner/resources/app_icon.ico", f"{res}/values/colors.xml ({tile_hex})"]))
