@@ -139,7 +139,7 @@ anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> --project-ti
 which saves an entry listing the commits made on `HEAD` since the session
 started (at most eight), their `Decision:` trailers and the pull request links
 the agent wrote. Lines that mention family words are left out. The hook finds
-the vault in `$ANTHORUM_VAULT_DIR`, `~/Nextcloud/TyLogVault`, a Nextcloud folder
+the vault in `$ANTHORUM_VAULT_DIR`, `~/Documents/Anthorum/Vault`, a Nextcloud folder
 in `~/Library/CloudStorage` or `~/Documents/TyLogVault`, and the CLI in
 `$ANTHORUM_BIN`, `anthorum` on `PATH` or `~/.local/bin/anthorum` (falling back to
 `dart run` on this checkout). `$ANTHORUM_PROJECT` sets the project note ID.
