@@ -4007,9 +4007,6 @@ Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. 
 - [ ] `later` GF.7 remove graphify from the repo's agent instructions (CLAUDE.md/AGENTS.md "graphify" sections, session-end graphify step) once the owner agrees; the measured condition (explore at least equal) is met except declarations and free text
 - [ ] `later` GF.7 memory pilot stage 3: design and 4 tasks in `tool/memory_pilot/STAGE3-design.md`; not run (24 runs need about 2.5-3 Codex 5-hour windows); next: build and validate the 4 task folders, then run task by task
 
-- [ ] `later` GF.6 review screen for waiting claims with evidence, exports (RM-OA.3), FigCraft frames
-- [ ] `later` GF.7 measure: memory pilot stage 3, `explore` vs graphify on the same questions
-
 ## Local AI benchmark (LB) (2026-12-21)
 
 Plan: `docs/plans/2026-12-21-local-ai-benchmark-plan.md` (vault note `20261221-local-ai-benchmark-plan`). Owner 2026-12-21: test local models on the Mac and a generic Windows laptop, without and with the app, against 4-6 competitors on the same tasks and hardware, local only; own LLM to SLM; recommended settings per device; yearly competition. Roadmap goal G10, LATER (owner 21 Dec 17:19: future task; focus on current work, MacBook only).
