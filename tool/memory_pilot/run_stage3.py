@@ -31,7 +31,9 @@ AGENT_TIMEOUT = 25 * 60
 # Codex as in stages 1-2 (writes only in the run folder); Claude Code as the
 # fallback when Codex is at its limit, sandboxed to the run folder.
 CODEX = ("codex exec --model {model} --sandbox workspace-write "
-         "--skip-git-repo-check --json -C {dir} -")
+         "--skip-git-repo-check --json -C {dir} "
+         "-c 'sandbox_workspace_write.writable_roots=[\"{flutter_cache}\"]' -")
+DART_SDK = Path(shutil.which("flutter") or "flutter").resolve().parent / "cache/dart-sdk/bin"
 CLAUDE = ("claude -p --model {model} --output-format stream-json --verbose "
           "--permission-mode acceptEdits --settings {settings}")
 TOOLS = {
@@ -72,6 +74,22 @@ def check(task, tree):
     except subprocess.TimeoutExpired:
         return {"passed": False, "timeout": True,
                 "seconds": round(time.time() - start, 1)}
+
+
+def deps(task, tree):
+    """Resolve packages before the agent starts: its sandbox cannot write
+    the pub or Flutter caches, so without this it cannot run any test."""
+    first = task["check_tests"][0]
+    if first.startswith("packages/"):
+        cwd, tool = tree / "/".join(first.split("/")[:2]), "dart"
+    else:
+        cwd, tool = tree, "flutter"
+    subprocess.run([tool, "pub", "get", "--offline"], cwd=cwd,
+                   capture_output=True, timeout=TEST_TIMEOUT)
+    # The checkout's git commit must not show the resolved files as edits.
+    subprocess.run(["git", "add", "-A"], cwd=tree, capture_output=True)
+    subprocess.run(["git", "-c", "user.name=pilot", "-c", "user.email=pilot@local",
+                    "commit", "-q", "-m", "deps"], cwd=tree, capture_output=True)
 
 
 def tools_for(task, cond, run_dir, cli):
@@ -193,15 +211,29 @@ def main():
                 shutil.rmtree(run_dir, ignore_errors=True)
                 tree = run_dir / "tree"
                 run.fresh_tree(task, tree, give_tests=False)
+                deps(task, tree)
                 bin_dir = tools_for(task, cond, run_dir, args.cli)
                 prompt = json.loads((run.TASKS / task["id"] / "hidden.json")
                                     .read_text())["text"]
                 if TOOLS[cond]:
                     prompt += "\n\n" + TOOLS[cond]
-                env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+                # The Dart and Flutter tools write config and telemetry under
+                # HOME and the Flutter wrapper updates its cache: inside the
+                # sandbox HOME is a folder of the tree (not committed), the
+                # SDK's own dart comes first, and the cache is writable.
+                home = tree / ".pilot-home"
+                home.mkdir()
+                with open(tree / ".git/info/exclude", "a") as f:
+                    f.write(".pilot-home/\n")
+                real_home = os.environ["HOME"]
+                env = {**os.environ, "HOME": str(home),
+                       "CODEX_HOME": os.environ.get("CODEX_HOME", f"{real_home}/.codex"),
+                       "PUB_CACHE": os.environ.get("PUB_CACHE", f"{real_home}/.pub-cache"),
+                       "PATH": f"{bin_dir}:{DART_SDK}:{os.environ['PATH']}"}
                 template = CODEX if args.agent == "codex" else CLAUDE
-                cmd = shlex.split(template.format(model=args.model, dir=tree,
-                                                  settings=settings))
+                cmd = shlex.split(template.format(
+                    model=args.model, dir=tree, settings=settings,
+                    flutter_cache=DART_SDK.parent.parent))
                 start = time.time()
                 try:
                     a = subprocess.run(cmd, input=prompt, capture_output=True,
