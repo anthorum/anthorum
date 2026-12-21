@@ -210,10 +210,13 @@ String exploreText(
         final c = data.count(b).compareTo(data.count(a));
         return c != 0 ? c : a.compareTo(b);
       });
+    final listed = top.take(8).toList();
+    final (inside, show) = _shortIds(listed);
     return [
       'Several nodes match "$query":',
-      for (final id in top.take(8))
-        '- $id  (${kindOf(id)}${placeOf(id) == null ? '' : ', ${placeOf(id)}'})',
+      ?inside,
+      for (final id in listed)
+        '- ${show(id)}  (${kindOf(id)}${placeOf(id) == null ? '' : ', ${placeOf(id)}'})',
       'Call explore again with one of these ids',
     ].join('\n');
   }
@@ -221,6 +224,10 @@ String exploreText(
   final around = {
     for (final c in [...?data.outgoing[id], ...?data.incoming[id]]) c.key: c,
   }.values.toList();
+  final (inside, show) = _shortIds([
+    id,
+    for (final c in around) ...[c.s, c.o, ...?c.maybe],
+  ]);
 
   // b. Freshness, c. header.
   final out = <String>[];
@@ -237,7 +244,8 @@ String exploreText(
           : 'Vault index as of ${data.indexDate}',
     );
   }
-  out.add('$id  ${kindOf(id)}');
+  if (inside != null) out.add(inside);
+  out.add('${show(id)}  ${kindOf(id)}');
   final m = _codeId.firstMatch(id);
   if (data.notes[id] case final note?) {
     out.add('${note.title} - ${note.path}');
@@ -298,7 +306,7 @@ String exploreText(
   // e. Groups.
   final groups = <(String, String), Map<String, String>>{};
   String marker(Claim c, String other) => c.sure == 'ambiguous'
-      ? '  (one of: ${(c.maybe ?? const []).join(', ')})'
+      ? '  (one of: ${(c.maybe ?? const []).map(show).join(', ')})'
       : other.startsWith('?')
       ? (c.why == null || c.why == 'target not found'
             ? '  (not found)'
@@ -306,16 +314,28 @@ String exploreText(
       : c.sure == 'inferred'
       ? '  (inferred: ${c.why ?? ''})'
       : '';
+  // Imports from outside the repository: one `outside:` line in `imports`.
+  final outside = <String>{};
+  const outsideKey = '\u0000outside';
   void addItem(Claim c, bool outgoing) {
     if (relation != null && c.r != relation) return;
     final other = outgoing ? c.o : c.s;
+    if (outgoing &&
+        c.r == 'imports' &&
+        other.startsWith('?') &&
+        c.why == 'outside the repository') {
+      outside.add(other.substring(1));
+      groups.putIfAbsent(('imports', 'imports'), () => {});
+      return;
+    }
     final names = _headings[c.r] ?? (c.r, '${c.r} (incoming)');
     // A declaration's id already names its file: only the line is new.
     final def = data.defs[other];
     final place = def != null ? 'line ${def.line}' : placeOf(other);
     (groups[(c.r, outgoing ? names.$1 : names.$2)] ??= {}).putIfAbsent(
       other,
-      () => '- $other${place == null ? '' : '  $place'}${marker(c, other)}',
+      () =>
+          '- ${show(other)}${place == null ? '' : '  $place'}${marker(c, other)}',
     );
   }
 
@@ -348,6 +368,21 @@ String exploreText(
               }))
               .toList(),
   };
+  if (outside.isNotEmpty) {
+    final names = outside.toList()..sort();
+    items[('imports', 'imports')]!.add(
+      MapEntry(
+        outsideKey,
+        'outside: ${names.take(8).join(', ')}'
+        '${names.length > 8 ? ', +${names.length - 8}' : ''}',
+      ),
+    );
+  }
+  // The outside line stands for every outside import.
+  int weight(MapEntry<String, String> e) =>
+      e.key == outsideKey ? outside.length : 1;
+  int left((String, String) k, int from) =>
+      items[k]!.skip(from).fold(0, (n, e) => n + weight(e));
 
   // f. Budget: headings and "more" lines first, then items round-robin.
   String more((String, String) k, int left) =>
@@ -358,7 +393,7 @@ String exploreText(
   final shown = {for (final k in keys) k: 0};
   final live = <(String, String)>[];
   for (final k in keys) {
-    final cost = k.$2.length + 1 + more(k, items[k]!.length).length + 1;
+    final cost = k.$2.length + 1 + more(k, left(k, 0)).length + 1;
     if (used + cost <= room) {
       used += cost;
       live.add(k);
@@ -372,8 +407,8 @@ String exploreText(
       final delta =
           items[k]![s].value.length +
           1 +
-          (s + 1 < n ? more(k, n - s - 1).length + 1 : 0) -
-          (more(k, n - s).length + 1);
+          (s + 1 < n ? more(k, left(k, s + 1)).length + 1 : 0) -
+          (more(k, left(k, s)).length + 1);
       if (used + delta <= room) {
         used += delta;
         shown[k] = s + 1;
@@ -385,9 +420,9 @@ String exploreText(
   for (final k in live) {
     out.add(k.$2);
     final n = items[k]!.length, s = shown[k]!;
-    total += s;
+    total += items[k]!.take(s).fold(0, (t, e) => t + weight(e));
     out.addAll(items[k]!.take(s).map((e) => e.value));
-    if (s < n) out.add(more(k, n - s));
+    if (s < n) out.add(more(k, left(k, s)));
   }
 
   // depth 2: the most connected neighbours, one line each, while room is left.
@@ -396,7 +431,7 @@ String exploreText(
         {
           for (final k in keys)
             for (final e in items[k]!)
-              if (!e.key.startsWith('?')) e.key,
+              if (!e.key.startsWith('?') && e.key != outsideKey) e.key,
         }.toList()..sort((a, b) {
           final c = data.count(b).compareTo(data.count(a));
           return c != 0 ? c : a.compareTo(b);
@@ -415,7 +450,7 @@ String exploreText(
       final top = sizes.entries.toList()
         ..sort((a, b) => b.value.compareTo(a.value));
       lines.add(
-        '- $n: ${data.count(n)} claims; '
+        '- ${show(n)}: ${data.count(n)} claims; '
         '${top.take(3).map((e) => '${e.key} ${e.value}').join(', ')}',
       );
     }
@@ -440,6 +475,24 @@ String exploreText(
   return out.join('\n');
 }
 
+final _repoPrefix = RegExp(r'^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+):');
+
+/// When every code id in [ids] is inside one repository: the line saying so
+/// and a function that drops `owner/name:` from those ids. Note ids and
+/// other ids stay whole.
+(String?, String Function(String)) _shortIds(Iterable<String> ids) {
+  final repos = {
+    for (final id in ids)
+      if (_repoPrefix.firstMatch(id) case final m?) m[1]!,
+  };
+  if (repos.length != 1) return (null, (id) => id);
+  final prefix = '${repos.single}:';
+  return (
+    'Ids below are inside ${repos.single}:',
+    (id) => id.startsWith(prefix) ? id.substring(prefix.length) : id,
+  );
+}
+
 List<String> _resolve(ExploreData data, String what) {
   final lower = what.toLowerCase();
   final mapRepo = {
@@ -453,6 +506,14 @@ List<String> _resolve(ExploreData data, String what) {
     return [what];
   }
   if (mapRepo[lower] case final repo?) return [repo];
+  // A path or `path#decl` without `owner/name:`, in the saved maps.
+  final inMaps = [
+    for (final m in data.maps.values)
+      if (data.files.containsKey('${m.repo}:$what') ||
+          data.defs.containsKey('${m.repo}:$what'))
+        '${m.repo}:$what',
+  ];
+  if (inMaps.isNotEmpty) return inMaps;
   final titled = {
     for (final e in data.notes.entries)
       if (e.value.title.toLowerCase() == lower ||
