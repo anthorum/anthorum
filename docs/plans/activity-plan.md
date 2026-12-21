@@ -4027,3 +4027,13 @@ Plan: `docs/plans/2026-12-21-local-ai-benchmark-plan.md` (vault note `20261221-l
 - [ ] `later` LB.8 "Recommended for this device" AI setup packs in the app (FigCraft frame for any new screen)
 - [ ] `later` LB.9 write-up for the thesis evaluation and the article series
 - [ ] `later` LB.10 competition pilot (June 2027), first open edition end of 2027
+
+## OpenBoard ideas (OB) (2026-12-21)
+
+Comparison and rethink: `docs/research/2026-12-21-openboard-comparison.md` (vault note `20261221-openboard-ideas`). Owner 2026-12-21: add to the plan as later items, "may need rethink"; six questions with suggested answers in the comparison file.
+
+- [x] OB.0 compare OpenBoard with our board; rethink each idea for plain files, P2P/Nextcloud sync and GitHub
+- [ ] `later` OB.1 agents claim a card: assignee + lease in the task's fields (`claimed-at`, `lease`), earliest claim wins after sync, GitHub assignee as referee on linked boards, agent badge on the card; MCP/CLI `claim_task`, `release_task`, `move_task`
+- [ ] `later` OB.2 change history per card: append-only `_system/history/<device-id>.jsonl` (task, field, old, new, who, time), History tab merges all devices; GitHub moves logged as `who: github`
+- [ ] `later` OB.3 ⌘K / Ctrl K command palette for every action (notes, tasks, board, vault, sync); extensions register their commands; same list behind search on phones; FigCraft frame light/dark + screen test
+- [ ] `later` OB.4 commits on a card: read the linked GitHub issue's timeline (short hash, time, link); optional `commit:` property on other tasks via the project note's `github:`; changed files open in the repo map
