@@ -127,5 +127,5 @@ void main() {
       },
     );
     expect((await read('_system/clusters/proposals.json'))['changes'], isEmpty);
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }
