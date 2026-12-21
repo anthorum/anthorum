@@ -641,6 +641,7 @@ Future<Object> callMcpTool(
         relation: relation as String?,
         budget: budget as int? ?? 1500,
         cache: cache,
+        checkoutDirs: [Directory.current.path],
       ),
     );
   }

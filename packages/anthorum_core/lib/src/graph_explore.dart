@@ -11,6 +11,7 @@ import 'graph_note_claims.dart';
 import 'maintenance.dart';
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
+import 'repo_checkout.dart';
 import 'repo_map.dart';
 import 'storage.dart';
 import 'vault.dart' show AnthorumVaultPaths;
@@ -150,6 +151,7 @@ Future<String> exploreGraph(
   String? relation,
   int budget = 1500,
   ExploreCache? cache,
+  Iterable<String>? checkoutDirs,
 }) async {
   final data = cache == null
       ? await loadExploreData(storage)
@@ -160,16 +162,23 @@ Future<String> exploreGraph(
     depth: depth,
     relation: relation,
     budget: budget,
+    checkouts: checkoutDirs == null
+        ? null
+        : await findRepoCheckouts(data.maps, checkoutDirs),
   );
 }
 
 /// [exploreGraph] on data already loaded.
+/// With [checkouts] (from [findRepoCheckouts]) the first line of a repository
+/// answer also says whether the map is stale against the checkout on disk,
+/// or that no checkout was found.
 String exploreText(
   ExploreData data, {
   required String what,
   int depth = 1,
   String? relation,
   int budget = 1500,
+  Map<String, RepoCheckout>? checkouts,
 }) {
   final query = what.trim();
   final room = budget.clamp(200, 10000) * 4;
@@ -243,7 +252,15 @@ String exploreText(
   final map = mapOf(id);
   final codeSource = RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+:');
   if (map != null) {
-    out.add(repoMapFreshness(map, date: data.mapDates[map.repo.toLowerCase()]));
+    final line = repoMapFreshness(
+      map,
+      date: data.mapDates[map.repo.toLowerCase()],
+    );
+    out.add(
+      checkouts == null
+          ? line
+          : '$line; ${repoCheckoutNote(map, checkouts[map.repo.toLowerCase()])}',
+    );
   }
   if (data.notes.containsKey(id) ||
       around.any((c) => !codeSource.hasMatch(c.src.id))) {
