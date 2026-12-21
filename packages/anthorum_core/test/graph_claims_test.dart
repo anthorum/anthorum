@@ -287,6 +287,17 @@ void main() {
     expect(changed.single.warning, isTrue);
     await raw('me/app:lib/sync.dart', [repoClaim(null).toLine()]);
     expect(codes(await check()), ['missing-field']);
+    await storage.delete(claimFilePath('me/app:lib/sync.dart'));
+    // A model's quote on a code file cannot be checked in the vault.
+    await raw('me/app:lib/sync.dart', [
+      good(
+        s: 'me/app:lib/sync.dart#retries',
+        src: ClaimSource(id: 'me/app:lib/sync.dart', sha: sha, quote: 'x'),
+      ).toLine(),
+    ]);
+    final unchecked = await check();
+    expect(unchecked.single.code, 'quote-unchecked');
+    expect(unchecked.single.warning, isTrue);
   });
 
   test('graph check exits 0 clean or with warnings, 1 on errors', () async {

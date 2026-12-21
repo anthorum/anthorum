@@ -12,7 +12,7 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 | Claim | One statement "subject, relation, object" with its proof. The only record shape. |
 | Maker | Who produced a claim: a parser, a model, a person, an agent. |
 | View | Anything built from sources and claims: graph screen, repo map, index page, export. A view can be deleted and rebuilt. |
-| Decision row | A line a person adds to `_system/decisions/*.jsonl` (exists today for mentions and facts). The only way a claim becomes memory. |
+| Decision row | A line a person adds to `_system/decisions/*.jsonl` (exists today for mentions and facts). The only way a fact becomes memory (a fact record cites graph ids). |
 
 ## 2. Where claims live
 
@@ -79,7 +79,7 @@ The schema is the ontology that already exists (`docs/ontology/README.md`, `anth
 4. **No merging by name.** Two ids become one thing only through an alias a person wrote on the entity page or a merge a person accepted in Incoming.
 5. **Unresolved is kept** as `o: "?name"` with `sure: inferred`, or `ambiguous` with the candidates.
 6. **A model never writes truth.** A model's claim is kept only when its quote is found word for word in the cited source; a missing or empty quote means `held`. No fuzzy acceptance. A memory needs a decision row.
-7. **Nothing is deleted.** A claim that stops being true gets `until`; a replaced one is pointed to by `replaces`.
+7. **Nothing a model or a person stated is deleted.** Such a claim that stops being true gets `until`; a replaced one is pointed to by `replaces`. Parser claims are a view of their source: a rescan rewrites the file, and a claim the parser no longer finds is gone (the source's history is the commit or the note's history).
 
 ## 7. Doors: app, CLI, MCP
 
@@ -101,7 +101,22 @@ MCP stays on the 2026-07-28 spec (decision of 15 Dec 2026); agents that prefer a
 
 People do not read claim lines. They read: the entity page (links grouped by relation, each with its source), the repo map, an index page per repository and area (one line per item; agents read it first), and one review list of everything waiting for a decision (proposed memories, held claims, merge offers) with the proof beside each row.
 
-## 9. Open points
+## 9. Decided after the spec review (2026-12-21)
+
+Review: [`research/2026-12-21-graph-format-spec-review.md`](research/2026-12-21-graph-format-spec-review.md). Choices of the plan's author; the owner can overrule any of them before the step that builds it.
+
+| Review item | Choice | Built in |
+|---|---|---|
+| 1. Claim folders would sync and conflict | `_system/derived/graph@1/` stays local: it is left out of sync and each device rebuilds it from its own sources (cheap, no model). `_system/graph/model/` syncs, with a line-union merge (lines are sorted and unique, so a union is safe) | GF.2 (exclusion), GF.5 (merge) |
+| 2. Rewrite vs nothing deleted | Rule 7 now covers model claims and decisions only | done in this spec |
+| 5. Same key at several lines | One key per subject, relation, object and source; `src.line` is the first place | GF.2 |
+| 6. Decision rows decide facts, not claims | A memory stays a fact record (ADR 0009 unchanged) that cites graph ids; decision rows keep their shape. No new row type | GF.4 |
+| 7. Repo map cannot fill every field | GF.2 names the extractor per relation; `at` is the scan date | GF.2 |
+| 10. `src.sha` for notes | Not required for note sources | done in GF.1 |
+| 11. Relation check without the subject's kind | Accept a relation when any slot of that name has type `entity`, until claims carry kinds | done in GF.1 |
+| 12. Quotes on code sources | `graph check` warns `quote-unchecked`; the writer that has the file bytes (GF.2 update, GF.5) checks the quote and holds the claim when it is not found | warning in GF.1 |
+
+## 10. Open points
 
 - File count: one claim file per source can mean thousands of small files; measure sync cost in GF.1 on a real vault and group by folder if needed.
 - `from` / `until` on code claims are not used (the commit is the time).

@@ -298,6 +298,7 @@ Future<List<GraphProblem>> checkClaims(VaultStorage storage) async {
   }
 
   final maps = <String, RepoMap>{};
+  final mapShas = <RepoMap, Map<String, String?>>{};
   for (final e in await storage.list(path: repoMapDir)) {
     final p = e.path.startsWith('$repoMapDir/')
         ? e.path
@@ -399,11 +400,18 @@ Future<List<GraphProblem>> checkClaims(VaultStorage storage) async {
         if (claim.src.sha == null || claim.src.sha!.isEmpty) {
           add('missing-field', 'src.sha');
         } else if (map != null) {
-          for (final f in map.files) {
-            if (f.path == code[2] && f.sha != null && f.sha != claim.src.sha) {
-              add('changed', 'Source has changed', warning: true);
-            }
+          final shas = mapShas[map] ??= {
+            for (final f in map.files) f.path: f.sha,
+          };
+          final sha = shas[code[2]];
+          if (sha != null && sha != claim.src.sha) {
+            add('changed', 'Source has changed', warning: true);
           }
+        }
+        // Code files are not in the vault, so a model's quote cannot be
+        // checked here (spec review item 12).
+        if (claim.by.startsWith('model:') && claim.sure != 'held') {
+          add('quote-unchecked', 'Quote on a code source', warning: true);
         }
       } else {
         final id = claim.src.id.split('#').first;
