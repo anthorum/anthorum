@@ -855,7 +855,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     ];
     final theme = Theme.of(context);
     return ListView.separated(
-      padding: const EdgeInsets.only(bottom: kMinTapTarget + kSpace16 * 2),
+      padding: const EdgeInsets.only(bottom: kFabClearance),
       itemCount: items.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (_, i) {

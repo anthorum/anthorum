@@ -1198,6 +1198,10 @@
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
+    "library_delete_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
     "vault_delete_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Library calendar: day targets remain at least 48 dp at larger text sizes.
+
+- Diagnostics: shared logs redact the current user's home directory.
+
+- Scans, tables and reading view: the floating button no longer covers the last row.
+
+- Library: deleting an article or screenshot asks with the shared removal dialog (`Delete <title>?`).
+
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
