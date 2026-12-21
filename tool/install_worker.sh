@@ -6,7 +6,7 @@
 # It also keeps half-edited code from running against the real vault.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd)"; DEST="$HOME/Library/Application Support/org.anthorum.app/workers"
-MODULES="app_paths transcribe_worker enrich_worker audio_v2 fill_worker phrase_notes phrase_audio"
+MODULES="app_paths transcribe_worker enrich_worker enrich_store audio_v2 fill_worker phrase_notes phrase_audio"
 mkdir -p "$DEST"
 for module in $MODULES; do python3 -m py_compile "$SRC/$module.py"; done   # never install code that does not parse
 for module in $MODULES; do cp "$SRC/$module.py" "$DEST/$module.py"; done
