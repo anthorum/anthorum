@@ -361,16 +361,17 @@ def animations(scale):
     return old
 
 
-def upright(on=None):
-    """Hold the phone upright while the explorer runs (lying on a charger it turned sideways, and the
-    whole layout with it, 2026-12-21); called with the old value it restores auto-rotate."""
-    if DESK:
-        return None
-    old = crawl.adb("shell", "settings", "get", "system", "accelerometer_rotation").strip() or "1"
-    if on is None:
+def auto_rotate():
+    """The phone's own setting, read before the run touches the phone, to put it back at the end."""
+    return None if DESK else crawl.adb("shell", "settings", "get", "system", "accelerometer_rotation").strip()
+
+
+def upright(auto="0"):
+    """Hold the screen upright (lying on a charger it turned sideways, and the whole layout with it,
+    2026-12-21). At the end `auto` is the phone's own setting from before the run."""
+    if not DESK:
         crawl.adb("shell", "settings", "put", "system", "user_rotation", "0")
-    crawl.adb("shell", "settings", "put", "system", "accelerometer_rotation", on or "0")
-    return old
+        crawl.adb("shell", "settings", "put", "system", "accelerometer_rotation", "1" if auto == "1" else "0")
 
 
 def leaves_app(label):
@@ -593,9 +594,9 @@ def scroll():
 
 if not DESK:
     crawl.adb("logcat", "-c")
-scales = animations(0)
+scales, rotate = animations(0), auto_rotate()
 relaunch()
-rotate = upright()  # after the first dump: the uiautomator2 helper turns auto-rotate on when it connects
+upright()  # after the app is open and the first dump is done, so nothing at the start can undo it
 here, els = look()
 cov["states"][here]["quits"] = True
 log_step("reopen", None, here)
