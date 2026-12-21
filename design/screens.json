@@ -1124,6 +1124,10 @@
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
+    "graph_views_menu": {
+      "status": "covered",
+      "test": "test/design/atlas_depth_frames_test.dart"
+    },
     "graph_scope": {
       "status": "covered",
       "test": "test/design/atlas_depth_frames_test.dart",
@@ -1288,7 +1292,7 @@
     }
   },
   "baseline": {
-    "covered": 142,
+    "covered": 143,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1395,6 +1399,7 @@
       "group_sheet": "e4b49b7bda887be0ca5ee1758a8fdc35788554aff9a0023eb8c90da915725e6b",
       "ai_setup_share_sheet": "10088aed726d4d9a62c239bb25496fcac3038cc92fbc986983a08c8a6d717dec",
       "sync_overview_page": "9a383bdbe931c042f5ad73562c64fe1fc0f28c4daf46be85103fd08019484bb0",
+      "graph_views_menu": "289261b9e45d4732ec4b521e24b148c7ac6b875be1f71bee1250a918d34759d5",
       "graph_scope": "8e2671b8bbd6fd90e7588bf312685ebd1a6a3d7051cecc36a51f5f98dec442d3",
       "library_search_elsewhere": "a7034b6aba586396e7b4535e3d5d69391c5a1671a98a38aa10a3fcf894111ae2",
       "settings_folder_lock": "e4adf0142002cac3cad2b5cd56f25ad8254619bc7d4a4292411bd726ef5347c2",

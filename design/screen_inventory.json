@@ -18,7 +18,8 @@
       "graph_structure",
       "graph_timeline_window",
       "graph_local_depth",
-      "graph_scope"
+      "graph_scope",
+      "graph_views_menu"
     ],
     "BlockPaletteSheet": [
       "w67_block_palette"
