@@ -1,0 +1,251 @@
+{
+ "C1": [
+  "lib/app_mobile/knowledge_flow.dart#_KnowledgeFlow line 305",
+  "packages/anthorum_core/test/pick_target_test.dart#main line 10"
+ ],
+ "C2": [
+  "lib/app_mobile/enrich_flow.dart#_EnrichIncoming line 1464",
+  "packages/anthorum_core/bin/mcp.dart#_loadFacts line 1768",
+  "packages/anthorum_core/lib/src/fact_store.dart#checkFactProposal line 122",
+  "packages/anthorum_core/lib/src/graph_explore.dart#loadExploreData line 88",
+  "packages/anthorum_core/test/agent_memory_gf4b_test.dart#main line 220",
+  "packages/anthorum_core/test/fact_store_test.dart#main line 26"
+ ],
+ "C3": [
+  "lib/app_mobile/graph_flow.dart#_GraphFlow line 204",
+  "packages/anthorum_core/bin/anthorum.dart#_graph line 2760",
+  "packages/anthorum_core/lib/src/graph_explore.dart#loadExploreData line 85",
+  "packages/anthorum_core/test/graph_note_claims_test.dart#main line 185"
+ ],
+ "C4": [
+  "lib/app_mobile/graph_flow.dart#_GraphFlow line 208",
+  "packages/anthorum_core/bin/anthorum.dart#_graphExport line 2850",
+  "packages/anthorum_core/bin/mcp.dart#callMcpTool line 628",
+  "packages/anthorum_core/test/graph_export_test.dart#main line 31"
+ ],
+ "C5": [
+  "lib/repo_map_service.dart#updateRepoMap line 67",
+  "packages/anthorum_core/bin/anthorum.dart#_repoMap line 251",
+  "packages/anthorum_core/test/agent_facts_test.dart#main line 7",
+  "packages/anthorum_core/test/agent_memory_cli_test.dart#main line 19",
+  "packages/anthorum_core/test/agent_memory_gf4b_test.dart#main line 118",
+  "packages/anthorum_core/test/graph_claims_test.dart#main line 265",
+  "packages/anthorum_core/test/graph_explore_test.dart#main line 25",
+  "packages/anthorum_core/test/repo_map_calls_test.dart#_calls line 17",
+  "packages/anthorum_core/test/repo_map_calls_test.dart#main line 196",
+  "packages/anthorum_core/test/repo_map_cli_test.dart#main line 94",
+  "packages/anthorum_core/test/repo_map_test.dart#main line 82",
+  "test/repo_map_graph_test.dart#_map line 7",
+  "test/repo_map_view_test.dart#_map line 15",
+  "test/widget_test.dart#main line 432"
+ ],
+ "C6": [
+  "packages/anthorum_core/lib/src/maintenance.dart#VaultMaintenance line 386",
+  "packages/anthorum_core/test/duplicate_ids_test.dart#main line 106"
+ ],
+ "C7": [
+  "lib/workspace_heal.dart#_WorkspaceHeal line 54",
+  "packages/anthorum_core/lib/src/heal_run.dart#runHealApply line 170",
+  "packages/anthorum_core/test/heal_actions_test.dart#Memory line 33",
+  "packages/anthorum_core/test/heal_actions_test.dart#main line 59"
+ ],
+ "C8": [
+  "packages/anthorum_core/lib/src/heal_detect.dart#HealContext line 99",
+  "packages/anthorum_core/lib/src/heal_detect.dart#_dropEdits line 1021",
+  "packages/anthorum_core/lib/src/heal_detect.dart#pickTargetRecords line 1125",
+  "packages/anthorum_core/test/ref_note_calls_test.dart#main line 9"
+ ],
+ "D1": [
+  "packages/anthorum_core/lib/src/graph_note_claims.dart line 39"
+ ],
+ "D2": [
+  "lib/widgets/fact_decision_tile.dart line 10"
+ ],
+ "D3": [
+  "lib/widgets/atlas_bar.dart line 19"
+ ],
+ "D4": [
+  "packages/anthorum_core/lib/src/heal_detect.dart line 20"
+ ],
+ "D5": [
+  "packages/anthorum_core/lib/src/scanner/link_resolution.dart line 146 (part of scanner.dart)"
+ ],
+ "I1": [
+  "packages/anthorum_core/lib/src/graph_claims.dart"
+ ],
+ "I2": [
+  "package:material_ui",
+  "package:anthorum_core/graph.dart (NoteOrigin)",
+  "lib/atlas.dart",
+  "lib/atlas_views.dart",
+  "lib/widgets/constants.dart",
+  "lib/widgets/app_icons.dart",
+  "lib/widgets/ds/app_sheet.dart",
+  "lib/widgets/ds/library_toolbar.dart"
+ ],
+ "I3": [
+  "dart:math",
+  "agent_facts.dart",
+  "enrich.dart",
+  "fact_store.dart",
+  "graph_claims.dart",
+  "graph_note_claims.dart",
+  "maintenance.dart",
+  "models.dart",
+  "ontology.dart",
+  "repo_map.dart",
+  "storage.dart",
+  "vault.dart"
+ ],
+ "I4": [
+  "dart:convert",
+  "dart:io",
+  "dart:math",
+  "package:anthorum_core/anthorum_core.dart",
+  "package:anthorum_core/values.dart",
+  "package:anthorum_core/safe_file_name.dart",
+  "bin/anthorum.dart"
+ ],
+ "I5": [
+  "package:material_ui",
+  "package:anthorum_core/anthorum_core.dart",
+  "lib/widgets/app_icons.dart",
+  "lib/widgets/constants.dart"
+ ],
+ "B1": [
+  "lib/anthorum_core.dart (barrel)",
+  "lib/src/graph.dart",
+  "lib/src/graph_explore.dart",
+  "lib/src/graph_export.dart",
+  "lib/src/graph_note_claims.dart",
+  "lib/src/graph_repo_claims.dart",
+  "lib/src/validation.dart"
+ ],
+ "B2": [
+  "lib/app_mobile/knowledge_flow.dart#_KnowledgeFlow line 339",
+  "packages/anthorum_core/lib/src/heal_actions.dart#applyHealRecord line 40",
+  "packages/anthorum_core/lib/src/heal_actions.dart#undoHealRecord line 83",
+  "packages/anthorum_core/lib/src/heal_apply.dart#revertEdits line 69",
+  "packages/anthorum_core/lib/src/heal_detect.dart#_detectDrops line 1094",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectAnchor line 660",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectCaseOnly line 526",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectCreatePage line 948",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectEmptyTarget line 328",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectJournalDate line 372",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectLiteralCode line 444",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectMdPath line 586",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectRawRef line 797",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectRedirect line 738",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectSameName line 846",
+  "packages/anthorum_core/lib/src/heal_detect.dart#pickTargetRecords line 1161",
+  "packages/anthorum_core/test/heal_actions_test.dart#main line 46",
+  "packages/anthorum_core/test/heal_apply_test.dart#main line 63",
+  "packages/anthorum_core/test/heal_detect_test.dart#main line 114",
+  "packages/anthorum_core/test/pick_target_test.dart#main line 29"
+ ],
+ "B3": [
+  "packages/anthorum_core/bin/anthorum.dart#_graphExport line 2840",
+  "packages/anthorum_core/bin/mcp.dart#callMcpTool line 623",
+  "packages/anthorum_core/lib/src/graph_explore.dart#ExploreCache line 123",
+  "packages/anthorum_core/lib/src/graph_explore.dart#exploreGraph line 154"
+ ],
+ "B4": [
+  "lib/anthorum_core.dart (barrel)",
+  "lib/src/graph.dart",
+  "lib/src/graph_explore.dart",
+  "lib/src/maintenance.dart",
+  "lib/src/scanner.dart"
+ ],
+ "B5": [
+  "lib/app_mobile/incoming_flow.dart#_IncomingFlow line 102",
+  "lib/app_mobile/markdown_import_flow.dart#_MarkdownImportFlow line 262",
+  "lib/app_mobile/settings_flow.dart#_SettingsFlow line 511",
+  "lib/controlled_editor.dart#applyMagicEdit line 585",
+  "lib/controlled_editor.dart#imageAttachmentSource line 570",
+  "lib/controlled_editor.dart#taskSnippet line 727",
+  "lib/namespace_migration.dart#namespaceHeader line 53",
+  "lib/reading_log.dart#boardTaskLogLine line 133",
+  "lib/review_queue.dart#applyFillDraft line 709",
+  "lib/rich_editor/document_model.dart#AnthorumDocument line 1025",
+  "lib/table/create_table.dart#dataTableAttachmentSource line 33",
+  "lib/thesis/paper_pages.dart#paperPageSource line 95",
+  "lib/workspace_note_merge.dart#_DuplicateMerge line 217",
+  "lib/workspace_note_rename.dart#_renameReferences line 228",
+  "packages/anthorum_core/bin/mcp.dart#callMcpTool line 1129",
+  "packages/anthorum_core/lib/src/article_links.dart#linkArticle line 58",
+  "packages/anthorum_core/lib/src/duplicate_ids.dart#giveDuplicateIdsNewIds line 86",
+  "packages/anthorum_core/lib/src/enrich.dart#_carries line 1564",
+  "packages/anthorum_core/lib/src/enrich.dart#_isSelfLink line 1232",
+  "packages/anthorum_core/lib/src/enrich.dart#linkMentionInline line 1406",
+  "packages/anthorum_core/lib/src/enrich.dart#markLine line 1585",
+  "packages/anthorum_core/lib/src/enrich.dart#unlinkRefNote line 1415",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectAnchor line 647",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectCaseOnly line 513",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectMdPath line 573",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectRedirect line 725",
+  "packages/anthorum_core/lib/src/heal_detect.dart#detectSameName line 833",
+  "packages/anthorum_core/lib/src/heal_detect.dart#pickTargetRecords line 1137",
+  "packages/anthorum_core/lib/src/language_server.dart#AnthorumLanguageServer line 502",
+  "packages/anthorum_core/lib/src/loan.dart#trackAsLoan line 506",
+  "packages/anthorum_core/lib/src/markdown_typst.dart#_convertInline line 21",
+  "packages/anthorum_core/lib/src/page_format.dart#_inlineFix line 416",
+  "packages/anthorum_core/lib/src/page_format.dart#pageFormatFindings line 273",
+  "packages/anthorum_core/lib/src/report.dart#generateReportSource line 63",
+  "packages/anthorum_core/lib/src/scanner.dart#_typstDictionary line 2429",
+  "packages/anthorum_core/lib/src/scanner.dart#_typstValue line 2435",
+  "packages/anthorum_core/lib/src/scanner/header_repair.dart#migrateEntityTypeToKind line 289",
+  "packages/anthorum_core/lib/src/scanner/header_repair.dart#replaceNoteProperty line 371",
+  "packages/anthorum_core/lib/src/scanner/header_repair.dart#serializeNoteHeader line 181",
+  "packages/anthorum_core/lib/src/scanner/passages.dart#_passageString line 185",
+  "packages/anthorum_core/lib/src/scanner/task_mutation.dart#_appendDictEntry line 274",
+  "packages/anthorum_core/lib/src/scanner/task_mutation.dart#_appendTaskStringList line 155",
+  "packages/anthorum_core/lib/src/scanner/task_mutation.dart#_setTaskProperty line 375",
+  "packages/anthorum_core/lib/src/scanner/task_mutation.dart#setTaskColumn line 634",
+  "packages/anthorum_core/lib/src/scanner/task_mutation.dart#setTaskFields line 27",
+  "test/task_text_specials_test.dart#_source line 18",
+  "test/vault_test.dart#main line 392"
+ ],
+ "T1": [
+  "packages/anthorum_core/lib/src/maintenance.dart",
+  "packages/anthorum_core/lib/src/scanner.dart"
+ ],
+ "T2": [
+  "only inside packages/anthorum_core/lib/src/graph_explore.dart (loadExploreData, exploreText, ExploreCache, exploreMatches)"
+ ],
+ "T3": [
+  "lib/app_mobile.dart",
+  "lib/app_mobile/enrich_flow.dart",
+  "lib/widgets/fact_decision_tile.dart",
+  "packages/anthorum_core/bin/anthorum.dart",
+  "packages/anthorum_core/bin/mcp.dart",
+  "packages/anthorum_core/lib/src/fact_store.dart",
+  "packages/anthorum_core/lib/src/graph_explore.dart",
+  "packages/anthorum_core/test/agent_facts_test.dart",
+  "packages/anthorum_core/test/agent_memory_gf4b_test.dart",
+  "test/design/incoming_fact_frames_test.dart"
+ ],
+ "T4": [
+  "lib/app_mobile/enrich_flow.dart",
+  "lib/app_mobile/knowledge_flow.dart",
+  "lib/widgets/heal_cards.dart",
+  "lib/workspace_controller.dart",
+  "lib/workspace_heal.dart",
+  "test/w59/heal_cards_test.dart",
+  "test/w59/heal_controller_test.dart",
+  "test/w67/heal_cards_layout_test.dart"
+ ],
+ "F1": [
+  "lib/widgets/fact_decision_tile.dart (FactDecisionTile)",
+  "lib/app_mobile/enrich_flow.dart (_EnrichIncoming, Incoming, factsAwaitingDecision ~line 1464)"
+ ],
+ "F2": [
+  "lib/widgets/whiteboard.dart (exportPdf/sharePdf)",
+  "lib/app_mobile/graph_flow.dart (_exportGraph)",
+  "lib/app_mobile/share_flow.dart",
+  "lib/app_mobile/sync_flow.dart"
+ ],
+ "F3": [
+  "lib/widgets/atlas_bar.dart (_viewsMenu, PopupMenuButton)",
+  "lib/app_mobile/graph_flow.dart (_graphPaneContents passes onExport/onSaveView)"
+ ]
+}
