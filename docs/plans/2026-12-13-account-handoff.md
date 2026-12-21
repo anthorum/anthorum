@@ -24,7 +24,7 @@ These were Andre's standing rules in the old project. They hold until he says ot
 | Status while work runs | Every 15 minutes, one line, no prose: `<wave or PR + name> · 00/00 done · ETA 14 min ~HH:MM` (Lisbon time). |
 | Short answers | Andre does not review code. He wants short, simple answers and a table when he asks for status. |
 | Dated tasks stay hidden | A task moved to a date (for example "Tuesday") is not shown in status before that date. |
-| Vault access | Mac vault `~/Nextcloud/TyLogVault` (the real one). The Hermes folder and the thesis notes there are read only. Don't ask for folder access to the vault from every thread: do vault work from one session on the Mac. |
+| Vault access | Mac vault `~/Documents/Anthorum/Vault` (the real one since 2026-12-18; `~/Nextcloud/TyLogVault` is no longer synced). The Hermes folder and the thesis notes there are read only. Don't ask for folder access to the vault from every thread: do vault work from one session on the Mac. |
 | Compact UI | Show content, not UI: never stack control rows under a field or chip row; pin controls at the chip row's end or in the app bar; view toggles icon only. |
 | FigCraft | Every new or changed screen gets its FigCraft frame (AGENTS.md rule, enforced by `test/design/screen_inventory_test.dart`). |
 | Privacy | Real family, student names and numbers, journal-trained model weights and secrets never go in this public repo. Use made-up names in tests. |

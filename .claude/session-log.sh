@@ -3,8 +3,8 @@
 # (save_conversation), write a short entry from the session's commits and PRs
 # into the vault, linked from today's daily page. Best effort: never fails.
 #
-# Vault: $ANTHORUM_VAULT_DIR, else ~/Nextcloud/TyLogVault, a Nextcloud folder in
-# ~/Library/CloudStorage, or ~/Documents/TyLogVault. No vault: does nothing.
+# Vault: $ANTHORUM_VAULT_DIR, else ~/Documents/Anthorum/Vault, ~/Documents/TyLogVault,
+# or a Nextcloud folder in ~/Library/CloudStorage. No vault: does nothing.
 # CLI: $ANTHORUM_BIN, else `anthorum` on PATH or ~/.local/bin/anthorum; when that build
 # is older than `session-log`, the repo's source via `dart run`.
 # Project: $ANTHORUM_PROJECT (note ID), else the project note titled TyLog.
@@ -22,10 +22,11 @@ repo=${CLAUDE_PROJECT_DIR:-$(field cwd)}
 vault=${ANTHORUM_VAULT_DIR:-}
 if [ -z "$vault" ]; then
   home=${HOME:-$USERPROFILE}
-  for candidate in "$home/Nextcloud/TyLogVault" \
-    "$home"/Library/CloudStorage/*[Nn]extcloud*/TyLogVault \
-    "$home/Documents/TyLogVault"; do
-    if [ -f "$candidate/.tylog/settings.json" ]; then vault=$candidate; break; fi
+  for candidate in "$home/Documents/Anthorum/Vault" \
+    "$home/Documents/TyLogVault" \
+    "$home"/Library/CloudStorage/*[Nn]extcloud*/TyLogVault; do
+    # a vault has notes/; the unsynced ~/Nextcloud/TyLogVault leftover has only settings
+    if [ -d "$candidate/notes" ] && { [ -f "$candidate/.anthorum/settings.json" ] || [ -f "$candidate/.tylog/settings.json" ]; }; then vault=$candidate; break; fi
   done
 fi
 [ -n "$vault" ] && [ -d "$vault" ] || exit 0
