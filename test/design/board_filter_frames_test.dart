@@ -22,13 +22,14 @@ TaskRef _task(
   String? column = 'backlog',
   String? parent,
   String? due,
+  String? pictures,
 }) => TaskRef(
   id: id,
   notePath: 'garden.typ',
   text: text,
   priority: priority,
   due: due,
-  properties: {'column': ?column, 'parent': ?parent},
+  properties: {'column': ?column, 'parent': ?parent, 'pictures': ?pictures},
 );
 
 /// Two phases and their tasks; the filter hides the phases themselves
@@ -42,6 +43,7 @@ final _tasks = [
     priority: 'urgent',
     parent: 'm1',
     due: '2026-12-26',
+    pictures: 'assets/boards/garden/hub.jpg',
   ),
   _task('b', 'Order parts', parent: 'm1'),
   _task('c', 'Ask the lab', parent: 'm2', due: '2027-01-06'),

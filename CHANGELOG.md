@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 - Boards: a Table view, one row per task with levels that fold. Tap a cell to change status, priority, dates or parent; tap the name to open the task. The filter and the open parents are shared with the other views. On a phone the views are in one menu button.
 - Boards: saved views. "Save as view" in Filter and group keeps the filter, sorting, group, search and view (Kanban, Gantt or table) under a name; one tap opens it again. Saved views sync with the board.
 - Boards: your own columns. The + after the last column of the table adds a field (text, number, date, checkbox or choice). It can be filled in from the table or the opened task, and filtered, sorted and grouped like the others. Hold its name to remove it; the values stay in the tasks.
+- Boards: pictures on tasks, such as a person's face or screenshots of a problem. "Add picture" in the opened task takes them from the gallery or a file. The first one shows on the Kanban card, and the table gets a Pictures column once a task has one. Tap to see them full screen, zoom or remove them (with Undo). They are kept in the vault under `assets/boards/` and sync with it.
 - Choosing "is any of" in a filter takes several values at once, in tables too.
 
 ### Fixed

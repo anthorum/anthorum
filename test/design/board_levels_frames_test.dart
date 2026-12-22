@@ -41,6 +41,7 @@ final _tasks = [
     work: const {
       'done-when': 'The hub answers on the garden network',
       'files': 'firmware/hub.ino, firmware/wifi.h#connect',
+      'pictures': 'assets/boards/garden/hub.jpg, assets/boards/garden/box.jpg',
     },
   ),
   _task('c', 'Label boxes', parent: 'p1'),
@@ -105,7 +106,7 @@ void main() {
         // The test font is wider than the real one, and the grid builds only
         // the columns on screen, so the table gets more room than its frame.
         tester.view.physicalSize = desktop
-            ? Size(table ? 1800 : 1280, 800)
+            ? Size(table ? 2000 : 1280, 800)
             : const Size(360, 776);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);

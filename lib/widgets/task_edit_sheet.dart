@@ -7,6 +7,7 @@ import 'constants.dart';
 import 'ds/library_toolbar.dart';
 import 'ds/property_field.dart';
 import 'task_fields.dart';
+import 'task_pictures.dart';
 
 /// Edit sheet for one task: text, status, priority, due date, Open note (W67.A2-18).
 class TaskEditSheet extends StatefulWidget {
@@ -23,6 +24,10 @@ class TaskEditSheet extends StatefulWidget {
     this.fields = const [],
     this.onSetOwnField,
     this.onOpenFile,
+    this.pictures = const [],
+    this.readPicture,
+    this.onAddPictures,
+    this.onOpenPicture,
   });
   final TaskRef task;
   final Future<void> Function(TaskRef task, String text) onSetText;
@@ -46,6 +51,12 @@ class TaskEditSheet extends StatefulWidget {
 
   /// Opens a file of the task's `files`; without it they are only listed.
   final ValueChanged<TaskFile>? onOpenFile;
+
+  /// The task's pictures; without [readPicture] the sheet has none.
+  final List<String> pictures;
+  final PictureReader? readPicture;
+  final VoidCallback? onAddPictures;
+  final ValueChanged<int>? onOpenPicture;
 
   @override
   State<TaskEditSheet> createState() => _TaskEditSheetState();
@@ -151,6 +162,35 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
     ];
   }
 
+  Widget _pictures(PictureReader read) => widget.pictures.isEmpty
+      ? Align(
+          alignment: Alignment.centerLeft,
+          child: ActionChip(
+            key: const Key('task-edit-add-picture'),
+            avatar: const Icon(AppIcons.photoImport, size: kIconSmall),
+            label: const Text('Add picture'),
+            onPressed: widget.onAddPictures,
+          ),
+        )
+      : FilterChipRow(
+          rowKey: const Key('task-edit-pictures'),
+          chips: [
+            for (final (i, path) in widget.pictures.indexed)
+              TaskPictureThumb(
+                key: ValueKey('task-picture-$path'),
+                path: path,
+                read: read,
+                onTap: () => widget.onOpenPicture?.call(i),
+              ),
+          ],
+          trailing: IconButton(
+            key: const Key('task-edit-add-picture'),
+            tooltip: 'Add picture',
+            onPressed: widget.onAddPictures,
+            icon: const Icon(AppIcons.photoImport),
+          ),
+        );
+
   Widget _ownField(TableColumn field) => PropertyField(
     key: Key('task-edit-field-${field.name}'),
     column: field,
@@ -183,6 +223,10 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
             ),
           ),
           const SizedBox(height: kSpace16),
+          if (widget.readPicture case final read?) ...[
+            _pictures(read),
+            const SizedBox(height: kSpace16),
+          ],
           ..._workNotes(context),
           TextField(
             key: const Key('task-edit-due'),
