@@ -39,6 +39,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # the pull request's commit messages
+      # A pull request only: HEAD is its merge commit, HEAD^1 is main.
+      - name: The change says what it changes
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tool/pr_notes.py --base HEAD^1
       - uses: typst-community/setup-typst@6a2cfaf0b28d636b00148f965e315bae81079aaa # v5
         with:
           typst-version: 0.15.0
