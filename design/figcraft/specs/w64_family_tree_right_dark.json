@@ -2,7 +2,7 @@
  "name": "Family tree oldest on the left · Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_view.dart",
  "slot": 77,
  "top": [
   {
@@ -90,7 +90,7 @@
      "bg": "outline",
      "abs": [
       135,
-      49
+      51
      ]
     },
     {
@@ -102,17 +102,6 @@
      "abs": [
       180,
       51
-     ]
-    },
-    {
-     "t": "box",
-     "name": "Connector",
-     "w": 1,
-     "h": 2,
-     "bg": "outline",
-     "abs": [
-      180,
-      49
      ]
     },
     {
@@ -299,7 +288,7 @@
      "bg": "outline",
      "abs": [
       225,
-      185
+      186
      ]
     },
     {

@@ -2,7 +2,7 @@
  "name": "Family tree board zoomed · Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_layout.dart",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_layout.dart",
  "slot": 85,
  "top": [
   {
@@ -111,7 +111,7 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      179,
+      182,
       203
      ]
     },
@@ -124,17 +124,6 @@
      "abs": [
       182,
       277
-     ]
-    },
-    {
-     "t": "box",
-     "name": "Connector",
-     "w": 3,
-     "h": 2,
-     "bg": "outline",
-     "abs": [
-      180,
-      276
      ]
     },
     {

@@ -4231,6 +4231,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.78 Pictures on a board's cards and in its table: a face for a person, screenshots for a problem to fix (owner 2026-12-22, for the next release; the task's property `pictures`, files under `assets/boards/`)
 - [x] `G2` RC.79 Pictures of people on the family tree: the face beside the name, added from the person's page or by holding the card (owner 2026-12-22, for the next release; the page's property `pictures`, files under `assets/people/`)
 - [x] `G2` RC.80 Slice the family tree: a table of its people with filter, sort, group and saved views, by side, surname, generation, birth year and unsure (owner 2026-12-22, for the next release)
+- [x] `G2` RC.81 A straight line to an only child in the family tree, clear of the marriage years (owner 2026-12-22, for 0.47.0)
 
 ## Ideas (ID) (2026-12-22)
 

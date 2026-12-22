@@ -2,7 +2,7 @@
  "name": "Family tree by birth year · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_view.dart",
  "slot": 78,
  "top": [
   {
@@ -91,7 +91,7 @@
      "bg": "outline",
      "abs": [
       32,
-      197
+      200
      ]
     },
     {
@@ -103,17 +103,6 @@
      "abs": [
       104,
       200
-     ]
-    },
-    {
-     "t": "box",
-     "name": "Connector",
-     "w": 1,
-     "h": 3,
-     "bg": "outline",
-     "abs": [
-      104,
-      197
      ]
     },
     {

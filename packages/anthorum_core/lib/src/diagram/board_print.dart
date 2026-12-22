@@ -84,7 +84,11 @@ Map<String, Object?> boardDiagramData(
         diagramNode(card, titleOf: titleOf, bodyOf: bodyOf),
     ],
     'edges': [
-      for (final edge in board.edges)
+      // Labelled lines last: no other line is printed over a label.
+      for (final edge in [
+        ...board.edges.where((e) => e.label.isEmpty),
+        ...board.edges.where((e) => e.label.isNotEmpty),
+      ])
         if (cards[edge.from] case final from?)
           if (cards[edge.to] case final to?)
             diagramEdge(edge, from: from, to: to),

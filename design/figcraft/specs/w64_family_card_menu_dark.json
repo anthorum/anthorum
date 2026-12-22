@@ -2,7 +2,7 @@
  "name": "Family tree card menu · Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
- "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_view.dart",
  "slot": 71,
  "top": [
   {
@@ -89,7 +89,7 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      -451,
+      -440,
       45
      ]
     },
@@ -101,17 +101,6 @@
      "bg": "outline",
      "abs": [
       -440,
-      118
-     ]
-    },
-    {
-     "t": "box",
-     "name": "Connector",
-     "w": 11,
-     "h": 1,
-     "bg": "outline",
-     "abs": [
-      -451,
       118
      ]
     },
@@ -265,7 +254,7 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      48,
+      45,
       192
      ]
     },
@@ -274,17 +263,6 @@
      "name": "Connector",
      "w": 1,
      "h": 74,
-     "bg": "outline",
-     "abs": [
-      45,
-      266
-     ]
-    },
-    {
-     "t": "box",
-     "name": "Connector",
-     "w": 3,
-     "h": 1,
      "bg": "outline",
      "abs": [
       45,
@@ -309,7 +287,7 @@
      "h": 74,
      "bg": "outline",
      "abs": [
-      256,
+      259,
       192
      ]
     },
@@ -321,17 +299,6 @@
      "bg": "outline",
      "abs": [
       259,
-      266
-     ]
-    },
-    {
-     "t": "box",
-     "name": "Connector",
-     "w": 3,
-     "h": 1,
-     "bg": "outline",
-     "abs": [
-      256,
       266
      ]
     },

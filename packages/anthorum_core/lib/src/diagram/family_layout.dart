@@ -877,7 +877,59 @@ Board familyBoard(
       );
     }
   }
-  return Board(id: 'family', title: 'Family tree', layout: 'free', cards: cards, edges: edges);
+  return straightFamilyLines(
+    Board(id: 'family', title: 'Family tree', layout: 'free', cards: cards, edges: edges),
+  );
+}
+
+/// The largest sideways step [straightFamilyLines] takes out of a line.
+const _smallStep = 16.0;
+
+/// [board] without the small step in a couple's line to their only child.
+///
+/// A person with two partners cannot be centred over the children of both:
+/// each child ends up a few pixels beside its parents' middle. The line then
+/// starts right above the child instead, still between the two parents. Only
+/// connector points move, never a card, so a saved tree can be drawn this
+/// way too.
+Board straightFamilyLines(Board board) {
+  final points = {
+    for (final c in board.cards)
+      if (c.type == 'point') c.id: c,
+  };
+  final moved = <String, BoardCard>{};
+  for (final start in points.values) {
+    final bar = points['${start.id}:bar'];
+    if (bar == null) continue;
+    final stops = [
+      for (final c in points.values)
+        if (c.id.startsWith('${bar.id}:')) c,
+    ];
+    if (stops.length != 1) continue;
+    final dx = stops.single.x - bar.x, dy = stops.single.y - bar.y;
+    // Down: the line runs along x; right: along y.
+    final down = start.x == bar.x && dy == 0 && dx != 0 && dx.abs() <= _smallStep;
+    final right = start.y == bar.y && dx == 0 && dy != 0 && dy.abs() <= _smallStep;
+    if (!down && !right) continue;
+    for (final c in [start, bar]) {
+      moved[c.id] = c.copyWith(x: c.x + dx, y: c.y + dy);
+    }
+  }
+  if (moved.isEmpty) return board;
+  bool samePlace(String from, String to) {
+    final a = moved[from] ?? points[from], b = moved[to] ?? points[to];
+    return a != null && b != null && a.x == b.x && a.y == b.y;
+  }
+
+  return Board.fromJson({
+    ...board.toJson(),
+    'cards': [for (final c in board.cards) (moved[c.id] ?? c).toJson()],
+    // A piece between two points that are now at one place has no length.
+    'edges': [
+      for (final e in board.edges)
+        if (!samePlace(e.from, e.to)) e.toJson(),
+    ],
+  });
 }
 
 /// Moves [main] onto a time axis: see [familyBoard]. Partners (people joined
