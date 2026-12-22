@@ -102,7 +102,11 @@ extension _WorkspaceSync on WorkspaceController {
   }
 
   Future<
-    ({AnthorumDatabase? database, RevisionPublisher? publisher, List<String> ids})?
+    ({
+      AnthorumDatabase? database,
+      RevisionPublisher? publisher,
+      List<String> ids,
+    })?
   >
   _materializeRevisions(Vault opened, int generation) async {
     final activeEntry = entry;
@@ -586,7 +590,13 @@ extension _WorkspaceSync on WorkspaceController {
           'resume',
           'background',
         }.contains(trigger)) {
-          unawaited(_scan(opened, generation: generation, updateStatus: false));
+          if (const {'poll', 'background'}.contains(trigger)) {
+            unawaited(scanWhenRested());
+          } else {
+            unawaited(
+              _scan(opened, generation: generation, updateStatus: false),
+            );
+          }
         } else {
           syncStage = 'index-local-changes';
           rebuildProgress = 0;

@@ -91,6 +91,10 @@ extension _WorkspaceIndex on WorkspaceController {
       return;
     }
     _indexing = true;
+    // This pass reads what the waiting one was for.
+    _pacedScan?.cancel();
+    _pacedScan = null;
+    final took = Stopwatch()..start();
     _indexPending = false;
     _indexFailed = false;
     cancelRebuild = false;
@@ -105,6 +109,7 @@ extension _WorkspaceIndex on WorkspaceController {
       do {
         if (repeat) cancelRebuild = false;
         _rescanQueued = false;
+        _restedScanAsked = false;
         if (mounts.any((mount) => mount.source.extra['botVault'] == true)) {
           await reloadMounts(rescan: false);
           if (!_owns(opened, generation) || cancelRebuild) break;
@@ -123,11 +128,17 @@ extension _WorkspaceIndex on WorkspaceController {
     } finally {
       if (_vaultGeneration == generation) {
         _indexing = false;
+        lastScanTook = took.elapsed;
+        _lastScanEndedAt = _now();
         cancelRebuild = false;
         // Startup scans report progress without going through rebuildIndex,
         // whose finally used to be the only place the bar was cleared.
         if (showProgress) rebuildProgress = null;
         _activeScan = null;
+        if (_restedScanAsked) {
+          _restedScanAsked = false;
+          unawaited(scanWhenRested());
+        }
         if (!_disposed) notifyListeners();
       }
       done.complete();

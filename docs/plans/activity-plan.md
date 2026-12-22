@@ -4082,7 +4082,8 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
   - Not reproduced: large-list stress in pure Dart 3.14.0 (Linux x64, macOS arm64) and 4 CLI index runs over 33,400 notes. Open: Dart VM on macOS or one of the app's native libraries. The Flutter 3.50.1-3.50.4 notes list no matching fix.
 - [x] `G1` SR.3a sync record: no rewrite when nothing changed, kept in memory after a save, one copy per remote (`sync_state.dart`). A mitigation for SR.3, not a fix.
 - [ ] `G1` SR.3b device check on the Mac after the release: CPU over 60 s and disk writes with the app open for an hour, against 22 Dec (about 50% of a core, 8.6 GB in 3.7 h on 21 Dec)
-- [ ] `G1` SR.3c index pass after a few changed notes: do only the work the change needs
+- [x] `G1` SR.3c index passes for changes from elsewhere rest four times as long as the last pass took (`scanWhenRested`), and the per-note problem lookup is grouped (`scanner.dart`)
+- [ ] `G1` SR.3d the rest of one pass: support files read again (3 s), index and donor files encoded in full (3.6 s), server listing parsed in full on each poll (2.4 s)
 - [x] `G1` SR.4 the settings files that conflict at every sync (PR 301, section AC): the app settles its own files; the device check is AC.3
 - [ ] `G5` SR.5 receipts: a change counter per device, "Synced" only when the other device confirmed, pending counts for every vault, a synced vault id (step 2; DV.5 starts it)
 - [ ] `G5` SR.6 pairing links devices only; vaults are shared per device afterwards; joining a non-empty vault asks merge or new vault; no bridging (step 3)
