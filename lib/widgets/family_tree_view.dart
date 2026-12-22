@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import 'app_icons.dart';
 import 'constants.dart';
 import 'ds/app_sheet.dart';
 import 'ds/library_toolbar.dart';
@@ -18,6 +19,7 @@ class FamilyView {
     this.filter = const FamilyFilter(),
     this.path = const [],
     this.pathFrom,
+    this.only,
   });
 
   final FamilyDirection direction;
@@ -36,12 +38,16 @@ class FamilyView {
   final List<FamilyStep> path;
   final String? pathFrom;
 
+  /// The people the tree's table shows, everyone else faded; null for all.
+  final Set<String>? only;
+
   bool get isDefault =>
       direction == FamilyDirection.down &&
       !years &&
       focus == null &&
       filter.isEmpty &&
-      path.isEmpty;
+      path.isEmpty &&
+      only == null;
 
   FamilyView copyWith({
     FamilyDirection? direction,
@@ -52,6 +58,7 @@ class FamilyView {
     FamilyFilter? filter,
     List<FamilyStep>? path,
     String? Function()? pathFrom,
+    Set<String>? Function()? only,
   }) => FamilyView(
     direction: direction ?? this.direction,
     years: years ?? this.years,
@@ -61,6 +68,7 @@ class FamilyView {
     filter: filter ?? this.filter,
     path: path ?? this.path,
     pathFrom: pathFrom == null ? this.pathFrom : pathFrom(),
+    only: only == null ? this.only : only(),
   );
 }
 
@@ -85,6 +93,9 @@ Board familyViewBoard(
   final onPath = {?view.pathFrom, for (final s in view.path) s.id};
   final faded = {
     ...familyFaded(data, view.focus ?? home, view.filter),
+    if (view.only case final only?)
+      for (final p in shown.people)
+        if (!only.contains(p.id)) p.id,
     if (onPath.isNotEmpty)
       for (final p in shown.people)
         if (!onPath.contains(p.id)) p.id,
@@ -120,6 +131,8 @@ class FamilyToolbar extends StatelessWidget {
     required this.onChanged,
     required this.onFilters,
     required this.onPath,
+    required this.onTable,
+    required this.onClearTable,
     this.onHome,
     this.onBack,
   });
@@ -132,6 +145,9 @@ class FamilyToolbar extends StatelessWidget {
   final ValueChanged<FamilyView> onChanged;
   final VoidCallback onFilters;
   final VoidCallback onPath;
+
+  /// Opens the tree's people as a table; [onClearTable] shows everyone again.
+  final VoidCallback onTable, onClearTable;
   final VoidCallback? onHome, onBack;
 
   @override
@@ -215,7 +231,7 @@ class FamilyToolbar extends StatelessWidget {
                         size: kIconSmall,
                       ),
                       label: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 120),
+                        constraints: const BoxConstraints(maxWidth: 88),
                         child: Text(
                           titleOf(focus),
                           overflow: TextOverflow.ellipsis,
@@ -267,9 +283,26 @@ class FamilyToolbar extends StatelessWidget {
                       ),
                       deleteButtonTooltipMessage: 'Clear path',
                     ),
+                  if (view.only case final only?)
+                    InputChip(
+                      key: const Key('family-only'),
+                      avatar: const Icon(AppIcons.table, size: kIconSmall),
+                      label: Text(
+                        '${only.length} ${only.length == 1 ? 'person' : 'people'}',
+                      ),
+                      onPressed: onTable,
+                      onDeleted: onClearTable,
+                      deleteButtonTooltipMessage: 'Show everyone',
+                    ),
                 ],
               ),
             ),
+          ),
+          IconButton(
+            key: const Key('family-table'),
+            tooltip: 'Show as a table',
+            onPressed: onTable,
+            icon: const Icon(AppIcons.table),
           ),
           IconButton(
             key: const Key('family-filters'),

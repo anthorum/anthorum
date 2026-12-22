@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
+import 'package:anthorum_core/table.dart' show DatabaseView;
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
@@ -17,9 +19,12 @@ import '../board_pdf.dart';
 import '../anthorum_assets.dart';
 import '../github/github_client.dart';
 import '../github/github_projects.dart';
+import '../table/database_controller.dart';
+import '../table/database_view_store.dart';
 import 'constants.dart';
 import 'dialogs.dart';
 import 'entity_tree.dart';
+import 'family_table.dart';
 import 'family_tree_view.dart';
 import 'note_picker_sheet.dart';
 import 'app_icons.dart';
@@ -606,6 +611,76 @@ class _WhiteboardState extends State<Whiteboard> {
     );
   }
 
+  /// The table of the tree's people; its filter stays while the tree is open.
+  DatabaseController? familyTableRows;
+  late final familyTableViews = DatabaseViewStore(
+    widget.storage,
+    'family-${widget.board.scopeEntity!.replaceAll(RegExp(r'[^\w-]'), '-')}',
+  );
+
+  Future<void> showFamilyTable() async {
+    final data = family!;
+    final table = familyTableRows ??= DatabaseController(
+      FamilyTableSource(
+        familyTable(data, widget.board.scopeEntity!, widget.index!.notes),
+      ),
+    );
+    await table.load();
+    await familyTableViews.load();
+    if (!mounted) return;
+    final pictures = [
+      for (final p in data.people)
+        if (_person(p.id) case final person?) _pictureOf(person) else null,
+    ];
+    String? opened;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (page) => FamilyTablePage(
+          title: board.title,
+          controller: table,
+          store: familyTableViews,
+          pictureOf: pictures.every((path) => path == null)
+              ? null
+              : (row) => _personPicture(
+                  data.people[row].id,
+                  pictures[row],
+                  radius: 16,
+                ),
+          onOpenPath: widget.onOpenPath == null
+              ? null
+              : (path) {
+                  opened = path;
+                  Navigator.of(page).pop();
+                },
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (opened case final path?) {
+      Navigator.of(context).pop();
+      widget.onOpenPath!(path);
+      return;
+    }
+    final only = familyTableSliced(table)
+        ? {for (final row in table.rows) data.people[row].id}
+        : null;
+    if (setEquals(only, familyView.only)) return;
+    // A slice is of the whole tree, not of the people around one person.
+    setFamilyView(
+      only == null
+          ? familyView.copyWith(only: () => null)
+          : familyView.copyWith(focus: () => null, only: () => only),
+    );
+  }
+
+  void clearFamilyTable() {
+    familyTableRows
+      ?..setSearch('')
+      ..setQuickFilter(null)
+      ..setView(const DatabaseView(id: 'all', name: 'All'));
+    setFamilyView(familyView.copyWith(only: () => null));
+  }
+
   String familyTitle(String id) => family?.titles[id] ?? id;
 
   /// Pictures added here, which [Whiteboard.index] does not have.
@@ -706,6 +781,8 @@ class _WhiteboardState extends State<Whiteboard> {
         path: familyView.path,
         titleOf: familyTitle,
       ),
+      onTable: showFamilyTable,
+      onClearTable: clearFamilyTable,
       onHome: focus == home
           ? null
           : () => setFamilyView(familyView.copyWith(focus: () => home)),
@@ -814,8 +891,17 @@ class _WhiteboardState extends State<Whiteboard> {
   /// The smallest zoom a card's name can be read at.
   static const readableZoom = 0.7;
 
+  /// The cards a fitted view must show: all, or the people of a slice.
+  List<BoardCard> get _fitCards {
+    final only = familyView.only;
+    final kept = only == null
+        ? board.cards
+        : board.cards.where((c) => only.contains(c.id)).toList();
+    return kept.isEmpty ? board.cards : kept;
+  }
+
   ({double minX, double minY, double maxX, double maxY, double fit}) _fit() {
-    final cs = board.cards;
+    final cs = _fitCards;
     final minX = cs.map((c) => c.x).reduce(math.min).toDouble();
     final minY = cs.map((c) => c.y).reduce(math.min).toDouble();
     final maxX = cs.map((c) => c.x + c.w).reduce(math.max).toDouble();
@@ -848,7 +934,7 @@ class _WhiteboardState extends State<Whiteboard> {
   /// A generated board is saved with the default viewport; open it on its cards.
   void fitNeverViewed({bool force = false}) {
     if (!mounted || size.isEmpty) return;
-    final cs = board.cards;
+    final cs = _fitCards;
     if (cs.isEmpty) return;
     final (:minX, :minY, :maxX, :maxY, :fit) = _fit();
     if (minX >= 0 && minY >= 0 && maxX <= size.width && maxY <= size.height) {
@@ -1027,6 +1113,7 @@ class _WhiteboardState extends State<Whiteboard> {
     }
     transform.removeListener(viewportChanged);
     transform.dispose();
+    familyTableRows?.dispose();
     super.dispose();
   }
 
@@ -1594,35 +1681,39 @@ class _WhiteboardState extends State<Whiteboard> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _personPicture(note, picture),
+        _personPicture(note.id, picture),
         const SizedBox(width: kSpace8),
         Expanded(child: _personText(note)),
       ],
     );
   }
 
-  Widget _personPicture(NoteRef note, String path) => FutureBuilder<Uint8List?>(
-    key: ValueKey('person-picture-${note.id}'),
-    future: imageContent(path),
-    builder: (context, snapshot) {
-      final bytes = snapshot.data;
-      final side = (40 * MediaQuery.devicePixelRatioOf(context) * 2).round();
-      return CircleAvatar(
-        radius: 20,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        foregroundImage: bytes == null
-            ? null
-            : ResizeImage(
-                MemoryImage(bytes),
-                width: side,
-                height: side,
-                policy: ResizeImagePolicy.fit,
-              ),
-        onForegroundImageError: bytes == null ? null : (_, _) {},
-        child: const Icon(Icons.person_outline, size: kIconSmall),
+  Widget _personPicture(String id, String? path, {double radius = 20}) =>
+      FutureBuilder<Uint8List?>(
+        key: ValueKey('person-picture-$id'),
+        future: path == null ? null : imageContent(path),
+        builder: (context, snapshot) {
+          final bytes = snapshot.data;
+          final side = (4 * radius * MediaQuery.devicePixelRatioOf(context))
+              .round();
+          return CircleAvatar(
+            radius: radius,
+            backgroundColor: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest,
+            foregroundImage: bytes == null
+                ? null
+                : ResizeImage(
+                    MemoryImage(bytes),
+                    width: side,
+                    height: side,
+                    policy: ResizeImagePolicy.fit,
+                  ),
+            onForegroundImageError: bytes == null ? null : (_, _) {},
+            child: const Icon(Icons.person_outline, size: kIconSmall),
+          );
+        },
       );
-    },
-  );
 
   Widget _personText(NoteRef note) {
     final text = Theme.of(context).textTheme;

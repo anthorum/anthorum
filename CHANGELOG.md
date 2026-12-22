@@ -15,6 +15,7 @@ their history is in the commit log and the GitHub release notes.
 - Boards: your own columns. The + after the last column of the table adds a field (text, number, date, checkbox or choice). It can be filled in from the table or the opened task, and filtered, sorted and grouped like the others. Hold its name to remove it; the values stay in the tasks.
 - Boards: pictures on tasks, such as a person's face or screenshots of a problem. "Add picture" in the opened task takes them from the gallery or a file. The first one shows on the Kanban card, and the table gets a Pictures column once a task has one. Tap to see them full screen, zoom or remove them (with Undo). They are kept in the vault under `assets/boards/` and sync with it.
 - Family tree: people's pictures. A person's card shows their face beside the name. Add or change it from the menu of the person's page, or hold their card in the tree. A picture already on the page is used by itself; tap the round picture on the page to see it full screen. Pictures go along when pages are shared.
+- Family tree: a table of its people. The table button in the tree lists everyone with birth and death year, generation, side, surname, decade, parents and partners. Search, filter, sort, group and save views as in other tables; chips show who has no birth year or no parents. Going back to the tree keeps the slice: the others fade, and a chip such as "12 people" shows everyone again.
 - Choosing "is any of" in a filter takes several values at once, in tables too.
 
 ### Fixed

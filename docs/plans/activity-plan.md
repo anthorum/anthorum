@@ -4230,13 +4230,14 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G11` RC.77 Test memory, repo map and plan together on small new projects: each project uses all three from its first day, and what does not work goes into a list of fixes (owner 2026-12-22: after the next release and its fixes; depends on G1, whose exit is that release)
 - [x] `G2` RC.78 Pictures on a board's cards and in its table: a face for a person, screenshots for a problem to fix (owner 2026-12-22, for the next release; the task's property `pictures`, files under `assets/boards/`)
 - [x] `G2` RC.79 Pictures of people on the family tree: the face beside the name, added from the person's page or by holding the card (owner 2026-12-22, for the next release; the page's property `pictures`, files under `assets/people/`)
-- [ ] `G2` RC.80 Slice the family tree: a table of its people with filter, sort, group and saved views, by side, surname, generation, birth year and unsure (owner 2026-12-22, for the next release)
+- [x] `G2` RC.80 Slice the family tree: a table of its people with filter, sort, group and saved views, by side, surname, generation, birth year and unsure (owner 2026-12-22, for the next release)
 
 ## Ideas (ID) (2026-12-22)
 
 What the owner raised without asking for it now (an idea, a check, a question). Nobody works on these; the next planning session gives each one a goal, links it to a feature or drops it (`docs/ROADMAP.md`, Ideas).
 
 - [ ] `idea` ID.1 Use the Anthorum MCP from Claude and ChatGPT on the web: an online version with a secure address and sign-in; a listing in their markets is optional and comes later (owner 2026-12-22; goes with RC.55)
+- [ ] `idea` ID.4 A small report with an infographic from the current slice of a family tree: charts the app already has, such as places on a map and a timeline (owner 2026-12-22; builds on RC.80)
 
 ## STU. Studio PC health (2026-12-22)
 

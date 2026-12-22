@@ -250,6 +250,9 @@
     ],
     "TaskPicturesPage": [
       "task_pictures_page"
+    ],
+    "FamilyTablePage": [
+      "w64_family_table"
     ]
   },
   "parts": {

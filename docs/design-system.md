@@ -249,13 +249,17 @@ the app bar (`FamilyToolbar`, `lib/widgets/family_tree_view.dart`), never a
 second one: icon toggles for the layout (oldest at the top or on the left) and
 Years (couples at their birth year, with a ruler); with a focus, the person's
 chip and the up and down generation steppers; Home and Back; a path chip; and
-Filters pinned at the end with a count badge. The filter sheet
+the table and Filters pinned at the end, Filters with a count badge. The table
+(`FamilyTablePage`) is the same `DatabaseScreen` as every other table, read
+only; going back with fewer people than all fades the rest and shows a chip
+such as "12 people" that opens the table again or shows everyone. The filter sheet
 (`FamilyFilterSheet`) uses `LibraryFilterChip` for side, surname and unsure,
 and a range slider for the birth years. Filtered-out cards fade to 30% in
 place; the focus card has a 2 px primary outline. Long-press a card for Focus
 here and "How are we related?". Any view but the default is drawn from the
 vault and never saved. Frames: `w64_family_tree_right`, `_years`, `_focus`,
-`w64_family_filters`, `w64_family_card_menu`, `w64_family_path`, made with
+`w64_family_filters`, `w64_family_card_menu`, `w64_family_path`, and
+`w64_family_table` (`test/w64/family_table_test.dart`); the others are made with
 `design/figcraft/family_frames.py` from the renders of
 `test/w64/family_tree_views_test.dart`.
 
