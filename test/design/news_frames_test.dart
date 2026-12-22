@@ -260,8 +260,9 @@ void main() {
     );
     addTearDown(() => tester.runAsync(() => deleteTempDir(dir!)));
     final storage = LocalVaultStorage(dir!);
-    Future<void> settle() async {
-      for (var i = 0; i < 10; i++) {
+    // Real file I/O: wait for what it puts on the screen, not for a time.
+    Future<void> settle(Finder shown) async {
+      for (var i = 0; i < 250 && shown.evaluate().isEmpty; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
@@ -292,7 +293,7 @@ void main() {
         ),
       ),
     );
-    await settle();
+    await settle(find.byKey(const Key('news-reopen')));
     expect(find.byKey(const Key('news-reopen')), findsOneWidget);
     await tester.tap(find.byKey(const Key('news-edit')));
     await tester.pump();
@@ -306,7 +307,7 @@ void main() {
     await tester.runAsync(
       () => tester.tap(find.byKey(const Key('news-edit-publish'))),
     );
-    await settle();
+    await settle(find.text('Waiting for the bot: Edit'));
     expect(find.text('Waiting for the bot: Edit'), findsOneWidget);
     expect(find.textContaining('a typo in it'), findsOneWidget);
     final sent = await tester.runAsync(
