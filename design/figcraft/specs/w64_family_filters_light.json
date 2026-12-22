@@ -42,6 +42,10 @@
      "t": "spacer"
     },
     {
+     "t": "iconbtn",
+     "v": "table_chart"
+    },
+    {
      "t": "row",
      "name": "Filters",
      "w": "tap",

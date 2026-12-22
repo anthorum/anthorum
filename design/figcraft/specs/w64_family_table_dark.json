@@ -1,0 +1,910 @@
+{
+ "name": "Family tree table · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/family_table.dart + lib/table/database_screen.dart",
+ "slot": 93,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Reed Ann family tree · 9",
+   "actions": [
+    "search",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "View switcher",
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "segmented",
+     "items": [
+      "Cards",
+      "Table",
+      "Board"
+     ],
+     "icons": [
+      "view_agenda",
+      "table_chart",
+      "view_week"
+     ],
+     "sel": 1,
+     "w": "fill"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "View chips",
+   "h": "tap",
+   "w": "fill",
+   "clip": true,
+   "pad": [
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "cross": "center",
+   "c": [
+    {
+     "t": "row",
+     "name": "Chip",
+     "h": 38,
+     "radius": "small",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "All · 9",
+       "style": "labelLarge",
+       "color": "onSecondaryContainer",
+       "w": "hug"
+      }
+     ],
+     "bg": "secondaryContainer"
+    },
+    {
+     "t": "row",
+     "name": "Chip",
+     "h": 38,
+     "radius": "small",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "No birth year · 1",
+       "style": "labelLarge",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      }
+     ],
+     "border": "outlineVariant"
+    },
+    {
+     "t": "row",
+     "name": "Chip",
+     "h": 38,
+     "radius": "small",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "No parents · 4",
+       "style": "labelLarge",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      }
+     ],
+     "border": "outlineVariant"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "GridTable",
+   "w": "fill",
+   "gap": 0,
+   "bg": "surface",
+   "c": [
+    {
+     "t": "row",
+     "name": "Names row",
+     "w": "fill",
+     "h": "tap",
+     "bg": "surfaceContainerHigh",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 172,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "icon",
+         "v": "short_text",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Name",
+         "style": "labelMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 124,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "icon",
+         "v": "tag",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Birth year",
+         "style": "labelMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "icon",
+         "v": "tag",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Group",
+     "w": "fill",
+     "h": "tap",
+     "pad": [
+      0,
+      "s12"
+     ],
+     "cross": "center",
+     "bg": "surfaceContainerLow",
+     "c": [
+      {
+       "t": "text",
+       "v": "Grandparents · 1",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 172,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "avatar",
+         "icon": "person",
+         "size": 32
+        },
+        {
+         "t": "text",
+         "v": "Hart May",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 124,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "text",
+         "v": "1931",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": []
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Group",
+     "w": "fill",
+     "h": "tap",
+     "pad": [
+      0,
+      "s12"
+     ],
+     "cross": "center",
+     "bg": "surfaceContainerLow",
+     "c": [
+      {
+       "t": "text",
+       "v": "Parents · 4",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 172,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "avatar",
+         "icon": "person",
+         "size": 32
+        },
+        {
+         "t": "text",
+         "v": "Reed John",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 124,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "text",
+         "v": "1950",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": []
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 172,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "avatar",
+         "icon": "person",
+         "size": 32
+        },
+        {
+         "t": "text",
+         "v": "Hart Bob",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 124,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "text",
+         "v": "1953",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": []
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 172,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "avatar",
+         "icon": "person",
+         "size": 32
+        },
+        {
+         "t": "text",
+         "v": "Hart Rose",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 124,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "text",
+         "v": "1955",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": []
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 172,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "avatar",
+         "icon": "person",
+         "size": 32
+        },
+        {
+         "t": "text",
+         "v": "Reed Jane",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 124,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": []
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": []
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Group",
+     "w": "fill",
+     "h": "tap",
+     "pad": [
+      0,
+      "s12"
+     ],
+     "cross": "center",
+     "bg": "surfaceContainerLow",
+     "c": [
+      {
+       "t": "text",
+       "v": "Own generation · 3",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 172,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "avatar",
+         "icon": "person",
+         "size": 32
+        },
+        {
+         "t": "text",
+         "v": "Reed Kate",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 124,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "text",
+         "v": "1978",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": []
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 172,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "avatar",
+         "icon": "person",
+         "size": 32
+        },
+        {
+         "t": "text",
+         "v": "Reed Tom",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 124,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "text",
+         "v": "1980",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": []
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 172,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "avatar",
+         "icon": "person",
+         "size": 32
+        },
+        {
+         "t": "text",
+         "v": "Reed Ann",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 124,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "text",
+         "v": "1982",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": []
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Group",
+     "w": "fill",
+     "h": "tap",
+     "pad": [
+      0,
+      "s12"
+     ],
+     "cross": "center",
+     "bg": "surfaceContainerLow",
+     "c": [
+      {
+       "t": "text",
+       "v": "Children · 1",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill",
+       "maxLines": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart';
 
 // A made-up family over four generations (no real people):
 //
@@ -235,5 +236,38 @@ void main() {
       expect(card(b, 'me-smith').extra['focus'], isTrue);
       expect(card(b, 'me-smith').extra.containsKey('faded'), isFalse);
     });
+  });
+
+  test('familyTable has one row per person that tables can slice', () {
+    final table = familyTable(data, 'me-smith', _notes);
+    final ids = [for (final p in data.people) p.id];
+    int column(String name) => table.columns.indexWhere((c) => c.name == name);
+    String cell(String id, String name) => table.rows[ids.indexOf(id)][column(name)];
+    Set<String> slice(String field, FilterOp op, Object value) => {
+      for (final row in queryRows(table, filter: FilterCondition(field, op, value))) ids[row],
+    };
+
+    expect(table.rowPaths[ids.indexOf('wife')], 'people/wife.typ');
+    expect(cell('me-smith', FamilyField.generation), 'Own generation');
+    expect(cell('gpa-smith', FamilyField.generation), 'Grandparents');
+    expect(cell('grandkid-smith', FamilyField.generation), 'Grandchildren');
+    expect(cell('gma-smith', FamilyField.born), '1903');
+    expect(cell('gma-smith', FamilyField.decade), '1900s');
+    expect(cell('gma-jones', FamilyField.born), '');
+    expect(cell('dad-smith', FamilyField.partners), 'Jones Clara');
+    expect(cell('mum-jones', FamilyField.partners), 'Smith Bob');
+    expect(cell('kid-smith', FamilyField.partners), 'Grey Uma');
+    expect(cell('me-smith', FamilyField.parents), 'Smith Bob, Jones Clara');
+    expect(cell('aunt-husband', FamilyField.unsure), 'true');
+
+    final sides = familySides(data, 'me-smith');
+    expect(slice(FamilyField.side, FilterOp.anyOf, ['Jones Clara']), sides['mum-jones']);
+    expect(slice(FamilyField.surname, FilterOp.anyOf, ['Brown']), {'aunt-husband', 'cousin-dee'});
+    expect(slice(FamilyField.born, FilterOp.gt, '1960'), {'wife', 'kid-smith', 'grandkid-smith'});
+    // Oldest generation first.
+    final groups = groupRows(table, queryRows(table), FamilyField.generation);
+    expect(groups.map((g) => g.name), [
+      'Grandparents', 'Parents', 'Own generation', 'Children', 'Grandchildren',
+    ]);
   });
 }

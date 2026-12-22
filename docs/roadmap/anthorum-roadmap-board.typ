@@ -26,6 +26,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.4",
+  text: "A small report with an infographic from the current slice of a family tree",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -51,7 +59,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "7"),
+  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "6"),
 )
 
 #tylog.task(
@@ -381,7 +389,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.80",
   text: "Slice the family tree",
-  status: "todo",
+  status: "done",
   tags: ("g2",),
 )
 

@@ -58,7 +58,7 @@ def toolbar(right=False, years=False, focus=None, up=3, down=2, home=True, back=
         c.append(iconbtn("undo"))
     if path:
         c.append(chip(path, "route"))
-    c.append({"t": "spacer"})
+    c += [{"t": "spacer"}, iconbtn("table_chart")]
     if filters:
         c.append({"t": "row", "name": "Filters", "w": "tap", "h": "tap", "main": "center", "cross": "center",
                   "c": [iconbtn("filter_list", True), {"t": "box", "name": "Badge", "w": 16, "h": 16, "circle": True,

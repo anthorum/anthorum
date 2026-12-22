@@ -43,6 +43,10 @@
     },
     {
      "t": "iconbtn",
+     "v": "table_chart"
+    },
+    {
+     "t": "iconbtn",
      "v": "filter_list"
     }
    ]

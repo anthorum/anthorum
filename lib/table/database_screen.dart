@@ -86,7 +86,11 @@ class DatabaseScreen extends StatefulWidget {
     this.pickRelation,
     this.diagram,
     this.recordActions,
+    this.rowPicture,
   });
+
+  /// What stands before a row's name in the table, such as a face.
+  final Widget Function(int row)? rowPicture;
 
   final DatabaseDiagram? diagram;
 
@@ -843,6 +847,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     );
   }
 
+  Widget _rowLead(int row) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+    child: widget.rowPicture!(row),
+  );
+
   Widget _list(TableData data) {
     final cols = _fieldsFor(data);
     final groups = _c.groups;
@@ -1030,6 +1039,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                         rowLines: rowLinesOf(_c.view),
                         pinned: pin,
                         showAddHint: _wide,
+                        lead: widget.rowPicture == null ? null : _rowLead,
                         onHeaderLongPress: _fileTable && !data.readOnly
                             ? (column) => showColumnMenu(context, _c, column)
                             : null,
