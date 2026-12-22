@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -509,7 +510,9 @@ class VaultMaintenance {
           });
         final scanStarted = DateTime.now().microsecondsSinceEpoch;
         final timer = Stopwatch()..start();
-        final entries = List<VaultStorageEntry>.unmodifiable(
+        // A view, not a copy: a copy is one array of the whole vault again
+        // (see ChunkedList).
+        final entries = UnmodifiableListView<VaultStorageEntry>(
           await storage.list(recursive: true),
         );
         stageMillis['list-stat'] = timer.elapsedMilliseconds;

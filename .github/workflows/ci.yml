@@ -50,17 +50,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # the pull request's commit messages
+      # A pull request only: HEAD is its merge commit, HEAD^1 is main.
+      - name: The change says what it changes
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tool/pr_notes.py --base HEAD^1
       - uses: typst-community/setup-typst@6a2cfaf0b28d636b00148f965e315bae81079aaa # v5
         with:
           typst-version: 0.15.0
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
-      # The transcribe worker tests cut audio with ffmpeg. The package mirror
-      # can hang (22 Dec, 10 minutes), so each try has a limit.
+      # Some transcribe worker tests make audio with a real ffmpeg; ffprobe is
+      # faked there. No apt-get: its mirror can hang. ffmpeg is the binary
+      # inside the PyPI package imageio-ffmpeg, which has no ffprobe.
       - run: |
-          for try in 1 2 3; do
-            sudo timeout 90 sh -c 'apt-get update && apt-get install -y --no-install-recommends ffmpeg' && exit 0
-          done
-          exit 1
+          mkdir "$RUNNER_TEMP/ffmpeg"
+          uv run --no-project --with imageio-ffmpeg==0.6.0 python -c 'import imageio_ffmpeg, shutil, sys; shutil.copy(imageio_ffmpeg.get_ffmpeg_exe(), sys.argv[1])' "$RUNNER_TEMP/ffmpeg/ffmpeg"
+          "$RUNNER_TEMP/ffmpeg/ffmpeg" -version
+          echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
       - run: uv run --with pytest pytest tool -q
 
   # Analysis, the Rust crates, the Typst package and the small packages.

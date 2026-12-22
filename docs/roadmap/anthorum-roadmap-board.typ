@@ -50,6 +50,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.9",
+  text: "Read the text of any picture added to a page, as with screenshots",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.10",
+  text: "Several overlapping pictures as one",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "FAST.35",
+  text: "Features without a command or an MCP tool",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -62,7 +86,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "13"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "14"),
 )
 
 #tylog.task(
@@ -153,7 +177,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "13"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "15"),
 )
 
 #tylog.task(
@@ -205,7 +229,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "2"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "11"),
 )
 
 #tylog.task(
@@ -317,6 +341,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.3",
   text: "First sync of an existing vault: no conflicts on files nobody edited",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.3f",
+  text: "vaults of 100,000 files (owner 2026-12-22, for archives)",
   status: "todo",
   tags: ("g1",),
 )
@@ -1036,11 +1067,45 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "EV.2",
-  text: "News bot gets its own News vault",
+  id: "ID.11",
+  text: "The same person in two family trees",
   status: "todo",
+  dependencies: ("EV.3",),
   tags: ("g7",),
   properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.12",
+  text: "One joined family tree over several vaults",
+  status: "todo",
+  dependencies: ("ID.11",),
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "EV.2",
+  text: "Amadora news in its own vault",
+  status: "todo",
+  dependencies: ("EV.3",),
+  tags: ("g7",),
+  properties: (
+    column: "backlog",
+    "done-when": "The bot writes only to the Amadora vault, News desk shows it and sends decisions back, and no news records are left in the main vault",
+  ),
+)
+
+#tylog.task(
+  id: "EV.4",
+  text: "A second news topic on the same bot",
+  status: "todo",
+  dependencies: ("EV.2",),
+  tags: ("g7",),
+  properties: (
+    column: "backlog",
+    "done-when": "One bot runs two topics, each writes to its own vault, and News desk switches between them",
+  ),
 )
 
 #tylog.task(
@@ -1079,7 +1144,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CB.1",
   text: "Contact book from a Telegram group's introductions",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -1860,6 +1925,178 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g11",),
 )
 
+#tylog.task(
+  id: "FAST.20",
+  text: "CI gets ffmpeg without the Ubuntu mirror",
+  status: "done",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A slow Ubuntu mirror can no longer fail the tools job",
+    files: ".github/workflows/ci.yml",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.21",
+  text: "Nobody waits for green checks",
+  status: "todo",
+  tags: ("g11",),
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  properties: (
+    "done-when": "A green pull request merges with nobody awake, and one with a failed check never does",
+    files: ".github/workflows/ci.yml, AGENTS.md",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.22",
+  text: "Short project memory index",
+  status: "done",
+  tags: ("g11",),
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  properties: (
+    "done-when": "MEMORY.md is under 8 KB and every subject is still found from it",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.23",
+  text: "Quiet commands",
+  status: "done",
+  tags: ("g11",),
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  properties: (
+    "done-when": "A passed test run prints under 10 lines, a failed one shows the failure",
+    files: "tool/quiet.sh, AGENTS.md",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.24",
+  text: "Answers are kept",
+  status: "todo",
+  tags: ("g11",),
+  scheduled: "2027-01-08",
+  due: "2027-01-08",
+  properties: (
+    "done-when": "The same question about the code is answered from the vault the second time",
+    files: "tool/worker.py, tool/brief.py",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.25",
+  text: "Short threads",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "Threads end below 150,000 tokens of conversation",
+    files: "AGENTS.md, docs/dev/workers.md",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.26",
+  text: "Agents get only the tasks they need",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "One call returns the open G11 tasks as id, title and date",
+    files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/table/task_table.dart",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.27",
+  text: "Agents change a task in one call",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "An agent ticks a task and moves its date without reading the note",
+    files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/scanner/task_mutation.dart",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.28",
+  text: "Own tools follow the app",
+  status: "done",
+  tags: ("g11",),
+  properties: (
+    "done-when": "After an app update every anthorum on the computer reports the app's version",
+    files: "packages/anthorum_core/lib/src/cli_install.dart, packages/anthorum_core/bin/anthorum.dart, packages/anthorum_core/bin/mcp.dart",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.29",
+  text: "Workers get Anthorum's tools",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A worker answers from the vault without text pasted into its brief",
+    files: "tool/worker.py",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.30",
+  text: "The roadmap syncs by itself",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A task ticked on the phone is ticked on the website without anybody doing it",
+    files: "tool/roadmap.py",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.31",
+  text: "Every feature has its doors",
+  status: "done",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A new core feature without a door or a reason fails CI",
+    files: "packages/anthorum_core/test/graph_doors_test.dart",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.32",
+  text: "Tool and command pages come from the code",
+  status: "done",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A new command shows on the website, and a missing one fails CI",
+    files: "docs/mcp.md, site/content",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.33",
+  text: "A pull request that changes the app says so",
+  status: "done",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A pull request that changes the app without a changelog line fails",
+    files: ".github/workflows/ci.yml, tool/ci_scope.py",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.34",
+  text: "Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "An agent gets the same rows as the Library table for the same filter",
+    files: "packages/anthorum_core/bin/mcp.dart",
+  ),
+)
+
 == Later: parked, no date
 
 === Diagrams
@@ -2621,6 +2858,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
 === Family tree
 
 #tylog.task(
+  id: "ID.13",
+  text: "Find relatives among strangers online",
+  status: "todo",
+  dependencies: ("ID.12",),
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
   id: "FV.7",
   text: "Family tree: surname filter lists wrong words",
   status: "todo",
@@ -2850,8 +3096,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.75",
   text: "Agent memory keeps a table when it edits a note",
   status: "todo",
-  tags: ("later",),
-  properties: (column: "backlog"),
+  tags: ("g11",),
 )
 
 #tylog.task(

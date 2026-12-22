@@ -4081,6 +4081,9 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
   - Measured 2026-12-22 with the full Linux app on a 30,500-file test vault with notes changing every 7 s: no crash in 5 starts; about 120% CPU, of which SR.3a saves about 4%. The cost is the full index pass after each changed note (about 14 s) and the server listing (about 3 s per poll): SR.3c.
   - Not reproduced: large-list stress in pure Dart 3.14.0 (Linux x64, macOS arm64) and 4 CLI index runs over 33,400 notes. Open: Dart VM on macOS or one of the app's native libraries. The Flutter 3.50.1-3.50.4 notes list no matching fix.
 - [x] `G1` SR.3a sync record: no rewrite when nothing changed, kept in memory after a save, one copy per remote (`sync_state.dart`). A mitigation for SR.3, not a fix.
+- [x] `G1` SR.3e the vault's file list is kept in blocks of 4,096 (`ChunkedList`) and the server listing crosses isolates as text (`_parsePropfindText`). A mitigation for SR.3, not a proven fix.
+  - Read 2026-12-22 (0.46.1, 21:22): a damaged entry in the loop over the vault's file list (`validation.dart:200`), the step that also crashed on 18 Dec. Sending that list as text (c53c079, 18 Dec) was not enough. Suspect, not proven: Dart collects arrays of 32,768 or more items on a separate path, and the vault has about 44,000 files. The maps with an entry per file are still large.
+- [ ] `G1` SR.3f vaults of 100,000 files (owner 2026-12-22, for archives): measure start, index pass, memory, CPU, sync and crashes on the Mac with a made-up vault, then fix what grows worst
 - [ ] `G1` SR.3b device check on the Mac after the release: CPU over 60 s and disk writes with the app open for an hour, against 22 Dec (about 50% of a core, 8.6 GB in 3.7 h on 21 Dec)
 - [x] `G1` SR.3c index passes for changes from elsewhere rest four times as long as the last pass took (`scanWhenRested`), and the per-note problem lookup is grouped (`scanner.dart`)
   - Mac test copy, same vault, 5 minutes: CPU 133% of a core on 0.46.0, 47% with the change; disk writes the same (110 MB per minute). No crash in 10 rounds of 0.46.0 (28 minutes) or in the one round with the change.
@@ -4096,8 +4099,12 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `later` SR.12 pairing study of Briar
 - [ ] `G6` PS.1 the 32 PS4 loan scans: read the fields on the PC (scan-fields, scan-watch), check them, start the watcher on its own
 - [ ] `G7` EV.1 extension content in its own vaults: each course pack installs as a project in a linked read-only vault, Extensions lists features only (plan waits for the owner's OK)
-- [ ] `G7` EV.2 the Amadora news bot writes to its own News vault instead of the main one
 - [ ] `G5` EV.3 Connected vaults: the main vault reads other vaults (contact book, news, a course, the archive) and never writes to them; they are listed under Projects in a "Connected vaults" section, and search shows their items with the vault's name (owner's OK 2026-12-22; next after the three-day sync test RC.1; first vault: the contact book; SR.9 adds the `@` links; plan: vault notes `20261220-cross-vault-links`, `20261221-extension-vaults`)
+- [ ] `G7` ID.11 The same person in two family trees: a link between a person in one connected vault and the same person in another, confirmed by the user; the app suggests matches by name, birth year and parents. One family or company per vault, the Family tree extension only draws them (owner 2026-12-22; planned right after EV.3)
+- [ ] `G7` ID.12 One joined family tree over several vaults: everyone keeps their own vault, facts that differ are shown side by side with their source, and unlinking puts everything back (owner 2026-12-22; planned after ID.11)
+- [ ] `later` ID.13 Find relatives among strangers online: opt-in only, compares only people who have died, and names are shown after both sides agree (owner 2026-12-22; after ID.12, no date)
+- [ ] `G7` EV.2 Amadora news in its own vault: the bot writes its news items and channels there and reads the decisions back from it; the main vault connects to it read-only, and the news already in the main vault moves over with a backup and a dry run (owner's OK 2026-12-22; after EV.3 works with the contact book)
+- [ ] `G7` EV.4 A second news topic on the same bot: one vault per topic, the bot is an engine that runs several jobs, and News desk is the control room of the chosen topic (own sources, helper sources, feed, decisions) with a topic that can be changed (owner's OK 2026-12-22; after EV.2; which topic: not chosen yet)
 - [ ] `G7` ID.7 Publish to web: pick the notes, tables or board views that are ready, and the app makes a small static website from them, with search, filter, group and sort as in the app's tables; updated on demand or on a schedule. Class materials for students can be public; a contact book holds personal data, so it needs a closed site or each person's consent (owner 2026-12-22, planned after EV.3; GitHub Pages and Hugo suggested, as on anthorum.org (WEB.2); compare existing tools first)
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
 - [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories, `@preview/anthorum` and the vault rewrite (needs the owner's yes)
@@ -4131,6 +4138,23 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
 - [ ] `G11` FAST.15 Measure again on 10 January with the table of the plan, and remove what did not help
 - [x] `G11` FAST.18 Tests wait for their state: 32 test files that waited a fixed short time for real file work now use `settleUntil` (`test/support/settle.dart`); short fixed waits stay only where a test proves that nothing happens
+- [x] `G11` FAST.19 Hand work to cheaper workers with one command: `tool/worker.py` sends a brief to the owner's personal Claude, then Codex, or the local model; it checks, commits and pushes to the thread's branch (`docs/dev/workers.md`, plan `docs/plans/2026-12-22-token-saving-plan.md`)
+- [x] `G11` FAST.20 CI gets ffmpeg without the Ubuntu mirror: a slow mirror failed the `tools` job on 22 December
+- [ ] `G11` FAST.21 Nobody waits for green checks: GitHub merges a pull request itself when the required checks pass, and a thread wakes only when one fails
+- [x] `G11` FAST.22 Short project memory index: from 36 KB to under 8 KB, since every thread reads it at every step; old states move to their subject notes
+- [x] `G11` FAST.23 Quiet commands: long commands print the result and the failures, the full output goes to a file (`tool/quiet.sh`)
+- [ ] `G11` FAST.24 Answers are kept: what a worker found out about the code becomes a note with its cited files, `tool/brief.py` shows it next time, and it is marked old when a file changed
+- [ ] `G11` FAST.25 Short threads: one task is one thread; above 150,000 tokens of conversation it writes down its state and a new thread goes on, since each step sends the whole conversation again
+- [ ] `G11` FAST.26 Agents get only the tasks they need: `list_tasks` takes the app's filters (words, parent, priority, dates, tags, people, own fields), a saved view by name and the wanted columns; core has them in `taskTable` and `queryRows`, and `anthorum tasks` is the same in the terminal
+- [ ] `G11` FAST.27 Agents change a task in one call: a tool for status, dates, parent, people and own fields, and `add_task` accepts them too; core has `setTaskFields` and `applyTaskStatus`
+- [x] `G11` FAST.28 Own tools follow the app: `anthorum --version`, the MCP server reports the app's version, and the app replaces an old separate copy on PATH after a backup or says so (on the owner's Mac a copy from 18 December stayed behind)
+- [ ] `G11` FAST.29 Workers get Anthorum's tools: the MCP server is set up for the personal Claude and Codex on the Mac, and `tool/worker.py` lets them use the reading tools
+- [ ] `G11` FAST.30 The roadmap syncs by itself: a job on the Mac brings the vault board to the repository through a pull request and the merged state back to the vault note; private tasks never leave the vault, and it stops when both sides changed the same task
+- [x] `G11` FAST.31 Every feature has its doors: the check that covers the graph functions covers all core features, and each has a command and an MCP tool or a written reason why not
+- [x] `G11` FAST.32 Tool and command pages come from the code: the lists in `docs/mcp.md` and a page with all commands on the website are generated, and CI fails when they differ
+- [x] `G11` FAST.33 A pull request that changes the app says so: CI asks for a changelog line or the words "no user change", and names the guide page that may need an update; a worker drafts the text
+- [ ] `G11` FAST.34 Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort as the app
+- [ ] `idea` FAST.35 Features without a command or an MCP tool: `packages/anthorum_core/test/doors_test.dart` lists them (`missing: FAST.35`), among them boards, documents, reports, calendars and links to other vaults; choose which ones agents need
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 
@@ -4227,7 +4251,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.72 Named views of a board: save a filter, sort, group and view under a name, in the board file so they sync
 - [ ] `G2` RC.73 Phone check of the board: the real roadmap (about 300 tasks) opens, filters and unfolds without a visible wait
 - [x] `G11` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted (done 2026-12-22: 18 decisions accepted; the first check showed that `recall` with a repository hid decisions citing only notes and ranked "new" in "News" like a word, both fixed)
-- [ ] `later` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
+- [ ] `G11` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
 - [ ] `later` RC.76 Linux app updates itself: check GitHub, download the new AppImage, verify its checksum, replace the file and restart (owner asked 2026-12-22; Linux is on hold; `lib/desktop_updater.dart` covers macOS and the Windows launcher only; the tar.gz install stays manual)
 - [ ] `G11` RC.77 Test memory, repo map and plan together on small new projects: each project uses all three from its first day, and what does not work goes into a list of fixes (owner 2026-12-22: after the next release and its fixes; depends on G1, whose exit is that release)
 - [x] `G2` RC.78 Pictures on a board's cards and in its table: a face for a person, screenshots for a problem to fix (owner 2026-12-22, for the next release; the task's property `pictures`, files under `assets/boards/`)
@@ -4247,13 +4271,15 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.4 A small report with an infographic from the current slice of a family tree: charts the app already has, such as places on a map and a timeline (owner 2026-12-22; builds on RC.80)
 - [ ] `idea` ID.5 One page for all forms of a name: a proposed page named after a case form (Лиссабоне) becomes one proposal with the base form as its title (Лиссабон) and other languages as other names (Lisbon, Lisboa); the same for people's names in every case. Ask when a form is ambiguous: Александра is a name or a case of Александр (owner 2026-12-22; `proposedEntities` groups by exact spelling and transliteration only, `_sameStem` in `enrich.dart` matches endings for existing pages; compare existing tools first)
 - [ ] `idea` ID.8 The same archive and bot for other groups: a group's admin gets its own archive vault, contact book and bot, separate from every other group's (owner 2026-12-22; the owner talks to other admins first; builds on EV.3)
+- [ ] `idea` ID.9 Read the text of any picture added to a page, as with screenshots: a receipt or ticket gets shop, date, total and tax, takes over the tag and project of its line, and can be found and summed in a list (owner 2026-12-22; docs/research/2026-12-22-picture-text-and-long-captures.md)
+- [ ] `idea` ID.10 Several overlapping pictures as one: photos of a long receipt or a series of screenshots are grouped and read together; screenshots by time and pixels, photos of paper by one question (owner 2026-12-22; after ID.9, same research file)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
 A side quest from the owner and a test of the app with real people's pages: a creative community's introductions become a vault of its own. Script and rules: `docs/modules/workers/contact-book.md`. Real people never go into this repository.
 
-- [ ] `G7` CB.1 Contact book from a Telegram group's introductions: a vault of its own with the original text, keywords and photos (owner 2026-12-22; `tool/contact_book.py`)
-- [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members are told and can ask to be removed (owner 2026-12-22; after CB.1 goes well)
+- [x] `G7` CB.1 Contact book from a Telegram group's introductions: a vault of its own with the original text, keywords and photos (owner 2026-12-22; `tool/contact_book.py`)
+- [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members were told on 2026-12-22 and can ask to be removed (owner 2026-12-22; after CB.1 goes well; first compare the changed prompt with the pages checked by hand)
 - [ ] `G7` CB.3 Contact book as an extension the user can switch on: owner 2026-12-22, after CB.2
 
 ## STU. Studio PC health (2026-12-22)

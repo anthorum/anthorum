@@ -330,7 +330,7 @@ const mcpLegacyVersions = [
   '2024-11-05',
 ];
 
-const _serverInfo = {'name': 'anthorum', 'version': '0.2.0'};
+final _serverInfo = {'name': 'anthorum', 'version': cliVersion()};
 const _metaVersion = 'io.modelcontextprotocol/protocolVersion';
 const _metaCapabilities = 'io.modelcontextprotocol/clientCapabilities';
 const _metaClientInfo = 'io.modelcontextprotocol/clientInfo';

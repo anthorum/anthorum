@@ -1,0 +1,497 @@
+#!/usr/bin/env python3
+"""The roadmap syncs by itself: the vault board and the repository stay equal.
+
+Runs on the owner's Mac every 15 minutes (docs/dev/roadmap-sync.md):
+
+    python3 tool/roadmap_sync.py BOARD_NOTE.typ             # one pass
+    python3 tool/roadmap_sync.py BOARD_NOTE.typ --dry-run   # say what a pass would do, change nothing
+    python3 tool/roadmap_sync.py BOARD_NOTE.typ --keep FAST.30=vault   # settle a conflict (vault or repo)
+
+Three boards are compared, task by task and field by field: the vault note, the
+public copy on main, and the copy as it was when both last agreed. What changed
+on main goes into the vault note; what changed in the vault goes into one pull
+request, merged on a later pass once its checks are green. When both sides
+changed the same field, nothing is written and the Mac says so.
+
+Only known fields of tasks that the public tracker names leave the vault. Other
+tasks, other fields and new text around the tasks stay there.
+"""
+import argparse
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import roadmap
+
+REPO = "berlogabob/TypstSeq"
+BRANCH = "roadmap/vault-sync"
+TRACKER = "docs/plans/activity-plan.md"
+COPY = "docs/roadmap/anthorum-roadmap-board.typ"
+JOB = Path(os.environ.get("ANTHORUM_ROADMAP_JOB")
+           or Path.home() / "Library/Application Support/org.anthorum.app/jobs/roadmap-sync")
+QUIET = 300  # seconds without an edit before the note is read
+BACKUPS = 30
+MANY = 5  # more missing tasks than this is a damaged note, not a clean-up
+
+FIELDS = ("id", "text", "status", "tags", "priority", "scheduled", "due", "dependencies")
+PROPERTIES = ("column", "parent", "exit", "open-items", "done-when", "files")
+COUNTED = "properties.open-items"  # made by roadmap.py, private tasks count in the vault only
+
+
+class Stop(Exception):
+    """Nothing may be written; the message says why."""
+
+
+# --- the fields of a task -------------------------------------------------
+
+def split(text):
+    """`text` cut at its outermost commas."""
+    parts, depth, start, i = [], 0, 0, 0
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            i += 1
+            while i < len(text) and text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+        elif c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        elif c == "," and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+        i += 1
+    parts.append(text[start:])
+    return [p.strip() for p in parts if p.strip()]
+
+
+def pairs(text):
+    """The named values in `text`, in order, as written."""
+    out = {}
+    for part in split(text):
+        m = re.match(r'(?:([A-Za-z_][\w-]*)|("(?:[^"\\]|\\.)*"))\s*:\s*(.*)\Z', part, re.S)
+        name = m and (m[1] or json.loads(m[2]))
+        if not m or name in out:
+            raise Stop(f"a task has a part that can't be read: {part[:60]}")
+        out[name] = m[3]
+    return out
+
+
+def fields(block):
+    """Field name -> value as written; own fields are `properties.name`."""
+    m = re.fullmatch(r"#tylog\.task\((.*)\)\n?", block, re.S)
+    out = pairs(m[1])
+    inner = out.pop("properties", None)
+    if inner is not None and inner.strip() != "(:)":
+        if not (inner.startswith("(") and inner.endswith(")")):
+            raise Stop(f"the properties of {out.get('id')} can't be read")
+        out.update({f"properties.{k}": v for k, v in pairs(inner[1:-1]).items()})
+    return out
+
+
+def write_block(values):
+    lines = [f"  {k}: {v},\n" for k, v in values.items() if not k.startswith("properties.")]
+    def key(name):
+        return name if re.fullmatch(r"[A-Za-z_][\w-]*", name) else json.dumps(name, ensure_ascii=False)
+
+    own = [f"{key(k.split('.', 1)[1])}: {v}" for k, v in values.items() if k.startswith("properties.")]
+    if own:
+        lines.append(f"  properties: ({', '.join(own)}{',' if len(own) > 1 else ''}),\n")
+    return "#tylog.task(\n" + "".join(lines) + ")\n"
+
+
+def items(value):
+    return split(value[1:-1]) if value and value.startswith("(") else []
+
+
+def listed(values):
+    return f"({', '.join(values)}{',' if len(values) == 1 else ''})"
+
+
+def meaning(value):
+    """For comparing: a list is its items, whatever the spaces and last comma."""
+    if value is None:
+        return None
+    return tuple(items(value)) or None if value.startswith("(") else value
+
+
+def public_fields(values, shown):
+    """What may leave the vault of one task, and the names of the fields held back."""
+    out, held = {}, []
+    for name, value in values.items():
+        own = name.startswith("properties.")
+        if name == "dependencies":
+            keep = [d for d in items(value) if json.loads(d) in shown]
+            if len(keep) < len(items(value)):
+                held.append(name)
+                value = listed(keep)
+            if keep:
+                out[name] = value
+        elif name == "properties.parent" and value.strip('"') not in shown:
+            held.append(name)
+        elif name == "assignees" and not items(value):
+            out[name] = value
+        elif (name.split(".", 1)[1] in PROPERTIES) if own else name in FIELDS:
+            out[name] = value
+        else:
+            held.append(name)
+    return out, held
+
+
+def blocks(board, where):
+    found = {}
+    for m in roadmap.TASK.finditer(board):
+        tid = roadmap.field(m[0], "id")
+        if not tid or tid in found:
+            raise Stop(f"{where}: a task has no id" if not tid else f"{where}: {tid} is there twice")
+        found[tid] = m[0]
+    if len(found) != len(re.findall(r"^#tylog\.task\(", board, re.M)):
+        raise Stop(f"{where}: some tasks can't be read")
+    return found
+
+
+# --- comparing ------------------------------------------------------------
+
+class Result:
+    def __init__(self, vault, copy, tracker, notes):
+        self.vault, self.copy, self.tracker, self.notes = vault, copy, tracker, notes
+
+
+def status(values):
+    return json.loads(values.get("status", '"todo"'))
+
+
+def reopened(tracker, tid):
+    """The tracker with the one closed line of `tid` open again."""
+    lines = tracker.split("\n")
+    at = [n for n, (i, _, closed, _) in roadmap.tracker_items(tracker).items() if i == tid and closed]
+    if len(at) != 1:
+        raise Stop(f"{tid} was opened again in the vault, but the tracker has {len(at)} closed lines for it")
+    lines[at[0]] = lines[at[0]].replace("- [x]", "- [ ]", 1)
+    return "\n".join(lines)
+
+
+def with_text_of(copy, before):
+    """`copy` with the header of `before` and without lines that `before` lacks, and how many those are."""
+    known = {line for line in roadmap.TASK.sub("", before).split("\n")}
+    head = re.search(r"^= ", copy, re.M)
+    old = re.search(r"^= ", before, re.M)
+    if not head or not old:
+        raise Stop("the board has no title line")
+    out, held, at = [before[:old.start()]], 0, head.start()
+
+    def text(part):
+        nonlocal held
+        keep = [line for line in part.split("\n") if line in known or not line.strip()]
+        held += len(part.split("\n")) - len(keep)
+        return "\n".join(keep)
+
+    for m in roadmap.TASK.finditer(copy):
+        out += [text(copy[at:m.start()]), m[0]]
+        at = m.end()
+    out.append(text(copy[at:]))
+    return "".join(out), held
+
+
+def compare(vault, copy, tracker, base=None, proposed=None, keep=None):
+    """The three texts after a sync. `base` is the copy at the last sync, None the first time:
+    then the vault decides, as with `roadmap.py sync`. `proposed` is what our own pull request
+    says; finding that on main is no change by others. Raises Stop on a conflict."""
+    keep, notes, conflicts = keep or {}, [], []
+    first, old_tracker = base is None, tracker
+    mine, theirs = blocks(vault, "vault board"), blocks(copy, "public copy")
+    before = theirs if first else blocks(base, "last sync")
+    offered = blocks(proposed, "own pull request") if proposed else {}
+    in_tracker = {i[0] for i in roadmap.tracker_items(tracker).values()}
+    shown = {t for t in {*in_tracker, *theirs}
+             if t not in mine or "private" not in roadmap.tags(mine[t])}
+
+    for tid, block in mine.items():
+        if "private" in roadmap.tags(block) and (tid in theirs or tid in in_tracker):
+            conflicts.append(f"{tid} is now private but is already public; take it out of the tracker first")
+    gone = [t for t in before if t in theirs and t not in mine]
+    if len(gone) > MANY and not first:
+        raise Stop(f"{len(gone)} tasks are missing from the vault board; is the note damaged?")
+
+    added = []
+    for tid, block in theirs.items():
+        c = fields(block)
+        if tid not in mine:
+            if status(c) not in roadmap.ENDED or tid not in before:
+                added.append(block)
+                if tid in before and not first:
+                    notes.append(f"{tid} was deleted in the vault and is back; cancel it instead")
+            continue
+        if tid not in shown:
+            continue
+        full = fields(mine[tid])
+        v, _ = public_fields(full, shown)
+        b = fields(before[tid]) if tid in before else {}
+        p = fields(offered[tid]) if tid in offered else {}
+        new = dict(full)
+        for name in {**b, **c, **v}:
+            if name == COUNTED:
+                continue
+            if name == "status":
+                was, now, own, ours = status(b) if b else None, status(c), status(v), status(p) if p else None
+            else:
+                was, now, own, ours = (meaning(x.get(name)) for x in (b, c, v, p))
+            if now in (was, own) or (p and now == ours):
+                continue
+            if own != was:
+                if name == "status" and (now in roadmap.ENDED) != (own in roadmap.ENDED):
+                    if own in roadmap.ENDED:
+                        continue
+                elif keep.get(tid) == "vault":
+                    continue
+                elif keep.get(tid) != "repo":
+                    conflicts.append(f"{tid}: {name} changed in the vault and in the repository")
+                    continue
+            elif name in full and name not in v and name != "dependencies":
+                conflicts.append(f"{tid}: {name} is set in the repository, and to something private in the vault")
+                continue
+            private = [d for d in items(full.get(name)) if json.loads(d) not in shown] if name == "dependencies" else []
+            if private:
+                new[name] = listed([*items(c.get(name)), *private])
+            elif name in c:
+                new[name] = c[name]
+            else:
+                new.pop(name, None)
+        if new != full:
+            vault = vault.replace(mine[tid], write_block(new), 1)
+        elif not first and status(v) not in roadmap.ENDED and b and status(b) in roadmap.ENDED and status(c) in roadmap.ENDED:
+            if tid in in_tracker:
+                tracker = reopened(tracker, tid)
+    if conflicts:
+        raise Stop("; ".join(conflicts))
+
+    for block in added:
+        at = roadmap.section_end(vault, roadmap.goal_of(block))
+        vault = vault[:at].rstrip("\n") + "\n\n" + block + ("\n" + vault[at:] if vault[at:] else "")
+    vault, tracker, unknown = roadmap.merge(vault, tracker)
+    notes += [f"needs a tracker id, stays in the vault until then: {text} ({tid})" for tid, text in unknown]
+    notes += [f"left Ideas, needs a goal tag: {text} ({tid})" for tid, text in roadmap.unplanned(vault)]
+
+    result, extra = with_text_of(roadmap.public(vault, tracker), copy)
+    for tid, block in blocks(result, "new copy").items():
+        if roadmap.is_goal(tid) and tid not in shown:
+            notes.append(f"{tid} is a new goal and stays in the vault until a session adds it by hand")
+            result = result.replace(block, "", 1)
+    if extra:
+        notes.append(f"{extra} new lines around the tasks stay in the vault")
+    for tid, block in blocks(result, "new copy").items():
+        out, held = public_fields(fields(block), shown)
+        if held:
+            notes.append(f"{tid}: {', '.join(held)} stays in the vault")
+            result = result.replace(block, write_block(out), 1)
+    result = roadmap.public(result, tracker)
+    again, same, _ = roadmap.merge(result, tracker)
+    if (roadmap.public(again, same), same) != (result, tracker):
+        raise Stop("the new copy and the tracker would not agree")
+    leaks(vault, result + tracker, copy + old_tracker, shown)
+    return Result(vault, result, tracker, notes)
+
+
+def leaks(vault, after, before, shown):
+    """The last look before anything leaves: no private task by id or by its words."""
+    for tid, block in blocks(vault, "vault board").items():
+        if tid in shown:
+            continue
+        for what in (tid, roadmap.field(block, "text") or ""):
+            for form in {what, roadmap.quote(what)}:
+                if len(form) > 3 and form in after and form not in before:
+                    raise Stop(f"a private task would leave the vault: {tid}")
+
+
+# --- one pass on the Mac --------------------------------------------------
+
+def run(*words, cwd=None):
+    done = subprocess.run(words, cwd=cwd, capture_output=True, text=True)
+    if done.returncode:
+        raise RuntimeError(f"{' '.join(words[:4])}: {(done.stderr or done.stdout).strip()[-400:]}")
+    return done.stdout.strip()
+
+
+def api(path, *words):
+    out = run("gh", "api", f"repos/{REPO}/{path}", *words)
+    return json.loads(out) if out else None
+
+
+def checkout():
+    """The job's own small checkout, at main."""
+    repo = JOB / "repo"
+    if not (repo / ".git").exists():
+        run("git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse",
+            f"https://github.com/{REPO}.git", str(repo))
+        run("git", "config", "credential.https://github.com.helper", "!gh auth git-credential", cwd=repo)
+        run("git", "sparse-checkout", "set", "tool", "docs/plans", "docs/roadmap", cwd=repo)
+    run("git", "fetch", "-q", "--depth", "1", "origin", "main", cwd=repo)
+    run("git", "checkout", "-q", "-f", "--detach", "FETCH_HEAD", cwd=repo)
+    return repo
+
+
+def verdict(checks):
+    """`green`, `red` or `wait` from the check runs of a commit."""
+    last = {}
+    for c in sorted(checks, key=lambda c: c["id"]):
+        last[c["name"]] = c
+    if any(c["conclusion"] in ("failure", "timed_out", "action_required") for c in last.values()):
+        return "red"
+    if "test" not in last or any(c["status"] != "completed" for c in last.values()):
+        return "wait"
+    return "green" if last["test"]["conclusion"] == "success" else "red"
+
+
+def changed_ids(old, new):
+    a, b = blocks(old, "old"), blocks(new, "new")
+    return [t for t in b if a.get(t) != b[t] and not (
+        t in a and {**fields(a[t]), COUNTED: ""} == {**fields(b[t]), COUNTED: ""})]
+
+
+def save(path, text):
+    """Replaces the file in one step."""
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    with os.fdopen(handle, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    if path.exists():
+        os.chmod(name, path.stat().st_mode & 0o777)
+    os.replace(name, path)
+
+
+def read(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def write_vault(note, before, after):
+    folder = JOB / "backups"
+    folder.mkdir(exist_ok=True)
+    save(folder / time.strftime("%Y%m%d-%H%M%S.typ"), before)
+    for old in sorted(folder.glob("*.typ"))[:-BACKUPS]:
+        old.unlink()
+    if read(note) != before:
+        raise Stop("the note changed during the pass; next time")
+    save(note, after)
+
+
+def publish(repo, result):
+    """Our pull request with this copy and tracker."""
+    old = read(repo / COPY)
+    ids = changed_ids(old, result.copy)
+    names = ", ".join(ids[:6]) + (f" and {len(ids) - 6} more" if len(ids) > 6 else "")
+    save(repo / COPY, result.copy)
+    save(repo / TRACKER, result.tracker)
+    run(sys.executable, "tool/roadmap.py", "check", cwd=repo)
+    title = f"Roadmap: changes from the vault board{f' ({names})' if names else ''}"
+    run("git", "commit", "-q", "-m", title, "--", COPY, TRACKER, cwd=repo)
+    run("git", "push", "-q", "--force", "origin", f"HEAD:refs/heads/{BRANCH}", cwd=repo)
+    save(JOB / "proposed.typ", result.copy)
+    owner = REPO.split("/")[0]
+    if not api(f"pulls?state=open&head={owner}:{BRANCH}"):
+        body = ("The owner's vault board changed. This brings the public copy and the tracker in line "
+                "(`tool/roadmap_sync.py`, runs on the Mac and merges this when the checks are green).")
+        api("pulls", "-f", f"title={title}", "-f", f"head={BRANCH}", "-f", "base=main", "-f", f"body={body}")
+    return f"pull request sent: {names or 'order or text'}"
+
+
+def one_pass(note, keep, dry):
+    if not note.is_file():
+        raise Stop(f"no board note at {note}")
+    if time.time() - note.stat().st_mtime < QUIET and not dry:
+        return "the note was edited just now; next time", []
+    repo = checkout()
+    vault, copy, tracker = read(note), read(repo / COPY), read(repo / TRACKER)
+    base, proposed = JOB / "base.typ", JOB / "proposed.typ"
+    result = compare(vault, copy, tracker, read(base) if base.exists() else None,
+                     read(proposed) if proposed.exists() else None, keep)
+    ahead = (result.copy, result.tracker) != (copy, tracker)
+    if dry:
+        return (f"would change {len(changed_ids(vault, result.vault))} tasks in the vault and "
+                f"{len(changed_ids(copy, result.copy))} on GitHub: "
+                f"{', '.join(changed_ids(copy, result.copy)[:20]) or '-'}"), result.notes
+    if result.vault != vault:
+        write_vault(note, vault, result.vault)
+    # The vault now holds everything main says, so this is what both agreed on.
+    save(base, copy)
+    done = [] if result.vault == vault else [f"vault note updated: {', '.join(changed_ids(vault, result.vault)[:12]) or 'counts'}"]
+
+    owner = REPO.split("/")[0]
+    pulls = api(f"pulls?state=open&head={owner}:{BRANCH}")
+    if pulls:
+        pull = pulls[0]
+        if not ahead:
+            api(f"pulls/{pull['number']}", "-X", "PATCH", "-f", "state=closed")
+            return "; ".join([*done, f"closed pull request {pull['number']}, nothing left in it"]), result.notes
+        sha = pull["head"]["sha"]
+        state = verdict(api(f"commits/{sha}/check-runs?per_page=100")["check_runs"])
+        if state == "green":
+            try:
+                api(f"pulls/{pull['number']}/merge", "-X", "PUT", "-f", "merge_method=squash", "-f", f"sha={sha}")
+                return "; ".join([*done, f"merged pull request {pull['number']}"]), result.notes
+            except RuntimeError:
+                pass  # main moved under it: send it again below
+        elif state == "wait":
+            return "; ".join([*done, f"pull request {pull['number']} waits for its checks"]), result.notes
+        elif proposed.exists() and read(proposed) == result.copy:
+            raise Stop(f"the checks of pull request {pull['number']} failed")
+    if ahead:
+        done.append(publish(repo, result))
+    else:
+        proposed.unlink(missing_ok=True)
+    return "; ".join(done) or "equal", result.notes
+
+
+def tell(message):
+    """A notification on the Mac."""
+    script = f"display notification {json.dumps(message[:200], ensure_ascii=False)} with title \"Roadmap sync\""
+    subprocess.run(["osascript", "-e", script], capture_output=True)
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("note", type=Path)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--keep", action="append", default=[], metavar="ID=vault|repo")
+    args = ap.parse_args(argv)
+    keep = dict(k.split("=", 1) for k in args.keep)
+    if set(keep.values()) - {"vault", "repo"}:
+        ap.error("--keep takes ID=vault or ID=repo")
+    JOB.mkdir(parents=True, exist_ok=True)
+    lock = open(JOB / "lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("another pass is running")
+        return 0
+    file = JOB / "state.json"
+    old = json.loads(read(file)) if file.exists() else {}
+    notes, stopped = [], None
+    try:
+        said, notes = one_pass(args.note, keep, args.dry_run)
+    except (Stop, RuntimeError) as error:
+        said = stopped = str(error)
+    now = time.strftime("%Y-%m-%d %H:%M")
+    print(now, "STOPPED:" if stopped else "", said)
+    for note in notes:
+        print("  ", note)
+    if args.dry_run:
+        return 1 if stopped else 0
+    # A failed connection is only worth a message when it lasts.
+    count = old.get("failed", 0) + 1 if stopped else 0
+    told = old.get("told") if stopped else None
+    if count >= 2 and stopped != told:
+        tell(stopped)
+        told = stopped
+    save(file, json.dumps({"at": now, "said": said, "failed": count, "notes": notes, "told": told},
+                          ensure_ascii=False, indent=1))
+    return 1 if stopped else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

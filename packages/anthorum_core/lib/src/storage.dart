@@ -7,6 +7,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import 'chunked_list.dart';
+
 final _tempRandom = Random();
 var _tempSequence = 0;
 
@@ -183,56 +185,62 @@ abstract class VaultStorage {
       writeBytes(path, utf8.encode(value));
 }
 
-List<VaultStorageEntry> _listSync(String dir, String root) => [
-  for (final entity in Directory(
-    dir,
-  ).listSync(recursive: true, followLinks: false))
-    if (entity.statSync() case final info
-        when info.type != FileSystemEntityType.notFound)
-      VaultStorageEntry(
-        path: entity.absolute.path
-            .substring(root.length + 1)
-            .replaceAll(Platform.pathSeparator, '/'),
-        isDirectory: entity is Directory,
-        size: entity is File ? info.size : null,
-        modified: info.modified,
-      ),
-];
-
 const _sep = '\u0000';
 
-/// [entries] as one string: path, directory flag, size, modified
-/// (microseconds), each ended by NUL, which no file name contains.
-String _encodeListing(List<VaultStorageEntry> entries) {
+/// Everything below [dir] as one string: path relative to [root], directory
+/// flag, size, modified (microseconds), each ended by NUL, which no file name
+/// contains. Walks folder by folder: one recursive `listSync` makes one array
+/// of the whole vault (see [ChunkedList]).
+String _encodeListing(String dir, String root) {
   final out = StringBuffer();
-  for (final entry in entries) {
-    out
-      ..write(entry.path)
-      ..write(_sep)
-      ..write(entry.isDirectory ? '1' : '0')
-      ..write(_sep)
-      ..write(entry.size ?? '')
-      ..write(_sep)
-      ..write(entry.modified?.microsecondsSinceEpoch ?? '')
-      ..write(_sep);
+  final folders = [Directory(dir)];
+  while (folders.isNotEmpty) {
+    for (final entity in folders.removeLast().listSync(followLinks: false)) {
+      final info = entity.statSync();
+      if (entity is Directory) folders.add(entity);
+      if (info.type == FileSystemEntityType.notFound) continue;
+      out
+        ..write(
+          entity.absolute.path
+              .substring(root.length + 1)
+              .replaceAll(Platform.pathSeparator, '/'),
+        )
+        ..write(_sep)
+        ..write(entity is Directory ? '1' : '0')
+        ..write(_sep)
+        ..write(entity is File ? info.size : '')
+        ..write(_sep)
+        ..write(info.modified.microsecondsSinceEpoch)
+        ..write(_sep);
+    }
   }
   return out.toString();
 }
 
 List<VaultStorageEntry> _decodeListing(String encoded) {
-  final parts = encoded.split(_sep);
-  return [
-    for (var i = 0; i + 3 < parts.length; i += 4)
+  final entries = ChunkedList<VaultStorageEntry>();
+  var at = 0;
+  String next() {
+    final end = encoded.indexOf(_sep, at);
+    final part = encoded.substring(at, end);
+    at = end + 1;
+    return part;
+  }
+
+  while (at < encoded.length) {
+    final path = next();
+    final isDirectory = next() == '1';
+    final size = int.tryParse(next());
+    entries.add(
       VaultStorageEntry(
-        path: parts[i],
-        isDirectory: parts[i + 1] == '1',
-        size: int.tryParse(parts[i + 2]),
-        modified: switch (int.tryParse(parts[i + 3])) {
-          null => null,
-          final micros => DateTime.fromMicrosecondsSinceEpoch(micros),
-        },
+        path: path,
+        isDirectory: isDirectory,
+        size: size,
+        modified: DateTime.fromMicrosecondsSinceEpoch(int.parse(next())),
       ),
-  ];
+    );
+  }
+  return entries;
 }
 
 class LocalVaultStorage extends VaultStorage {
@@ -277,7 +285,7 @@ class LocalVaultStorage extends VaultStorage {
       // the vault worker on a 33k-file vault (2026-12-18, three Mac crashes
       // in the GC marker and a null in a non-null listing).
       return _decodeListing(
-        await Isolate.run(() => _encodeListing(_listSync(dir, root))),
+        await Isolate.run(() => _encodeListing(dir, root)),
       );
     }
     final out = <VaultStorageEntry>[];
@@ -550,9 +558,11 @@ class CompositeVaultStorage extends VaultStorage {
     }
     final entries = await main.list(path: path, recursive: recursive);
     if (mounts.isEmpty || (path != '' && path != 'ext')) return entries;
-    final result = entries
-        .where((entry) => !(entry.path == 'ext' || _mount(entry.path) != null))
-        .toList();
+    final result = ChunkedList.of(
+      entries.where(
+        (entry) => !(entry.path == 'ext' || _mount(entry.path) != null),
+      ),
+    );
     if (path == '') {
       result.add(const VaultStorageEntry(path: 'ext', isDirectory: true));
     }
@@ -560,10 +570,9 @@ class CompositeVaultStorage extends VaultStorage {
       for (final id in mounts.keys) {
         result.add(VaultStorageEntry(path: 'ext/$id', isDirectory: true));
         if (recursive) {
-          result.addAll([
-            for (final entry in await mounts[id]!.list(recursive: true))
-              _prefix(id, entry),
-          ]);
+          for (final entry in await mounts[id]!.list(recursive: true)) {
+            result.add(_prefix(id, entry));
+          }
         }
       }
     }

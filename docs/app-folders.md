@@ -61,9 +61,8 @@ Linux binary): `anthorum`, `anthorum-engine`, `typst/`, `skills/` and a
 `VERSION` file. On every start, once the Anthorum folder is settled, the app
 copies it to `System/bin` when the two `VERSION` files differ (through
 `bin.new`, so a cut copy never leaves half a tool), then makes `anthorum` a
-terminal command: a link `~/.local/bin/anthorum` on macOS and Linux (a real
-file there, such as a developer's `make install-indexer` build, is left
-alone), `System\bin` added to the user `Path` on Windows (no admin rights; new
+terminal command: a link `~/.local/bin/anthorum` on macOS and Linux (a
+separate copy there would stay old, so it moves to `System/bin-replaced` first), `System\bin` added to the user `Path` on Windows (no admin rights; new
 terminals see it). Development runs have no bundled CLI and skip this. The
 separate CLI downloads stay for computers without the app.
 

@@ -1,6 +1,7 @@
 library;
 
 export 'src/app_paths.dart';
+export 'src/chunked_list.dart';
 export 'src/cli_install.dart';
 export 'src/cli_typst_inspector.dart';
 export 'src/terminal_render.dart';
