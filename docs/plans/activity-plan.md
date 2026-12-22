@@ -4140,7 +4140,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.18 Tests wait for their state: 32 test files that waited a fixed short time for real file work now use `settleUntil` (`test/support/settle.dart`); short fixed waits stay only where a test proves that nothing happens
 - [x] `G11` FAST.19 Hand work to cheaper workers with one command: `tool/worker.py` sends a brief to the owner's personal Claude, then Codex, or the local model; it checks, commits and pushes to the thread's branch (`docs/dev/workers.md`, plan `docs/plans/2026-12-22-token-saving-plan.md`)
 - [x] `G11` FAST.20 CI gets ffmpeg without the Ubuntu mirror: a slow mirror failed the `tools` job on 22 December
-- [ ] `G11` FAST.21 Nobody waits for green checks: GitHub merges a pull request itself when the required checks pass, and a thread wakes only when one fails
+- [x] `G11` FAST.21 Nobody waits for green checks: GitHub merges a pull request itself when the required checks pass, and a thread wakes only when one fails
 - [x] `G11` FAST.22 Short project memory index: from 36 KB to under 8 KB, since every thread reads it at every step; old states move to their subject notes
 - [x] `G11` FAST.23 Quiet commands: long commands print the result and the failures, the full output goes to a file (`tool/quiet.sh`)
 - [ ] `G11` FAST.24 Answers are kept: what a worker found out about the code becomes a note with its cited files, `tool/brief.py` shows it next time, and it is marked old when a file changed
