@@ -4196,7 +4196,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `later` RC.67 iPhone and iPad release in the App Store (needs an Apple developer account)
 - [x] `G2` RC.68 Board as a table: a fourth view next to Kanban, Gantt and Whiteboard, one row per task, edit in place (owner 2026-12-22; reuse the table view of `lib/table/`, which has sort, filters and Group by for pages of a kind and note tables, but not for tasks)
 - [x] `G2` RC.69 Filter and group the board in every view: by goal or tag, priority, status, date and words (owner 2026-12-22; today only "Late" in the Gantt view)
-- [ ] `G2` RC.70 Own fields on a board's tasks, shown as table columns and usable for grouping (owner 2026-12-22; saved in the task's `properties`; today Add column makes a Kanban column only, and priority is set in the opened task)
+- [x] `G2` RC.70 Own fields on a board's tasks, shown as table columns and usable for grouping (owner 2026-12-22; saved in the task's `properties`; today Add column makes a Kanban column only, and priority is set in the opened task)
 - [x] `G2` RC.71 Levels on a board: milestone, phase, wave and task to any depth, foldable in Gantt and Table (owner 2026-12-22; property `parent`, or a tag that is another task's id; docs/plans/2026-12-22-board-views-plan.md)
 - [ ] `G2` RC.72 Named views of a board: save a filter, sort, group and view under a name, in the board file so they sync
 - [ ] `G2` RC.73 Phone check of the board: the real roadmap (about 300 tasks) opens, filters and unfolds without a visible wait

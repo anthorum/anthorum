@@ -81,6 +81,11 @@
     {
      "title": "People",
      "kind": "multiSelect",
+     "w": 96
+    },
+    {
+     "title": "Cost",
+     "kind": "number",
      "w": "fill"
     }
    ],
@@ -128,6 +133,12 @@
        "tone": "tertiary"
       }
      ],
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
      {
       "t": "box",
       "name": "Empty",
@@ -221,6 +232,12 @@
       "name": "Empty",
       "w": 8,
       "h": 8
+     },
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
      }
     ],
     [
@@ -293,7 +310,8 @@
       "name": "Empty",
       "w": 8,
       "h": 8
-     }
+     },
+     "40"
     ],
     [
      {
@@ -365,7 +383,8 @@
       "name": "Empty",
       "w": 8,
       "h": 8
-     }
+     },
+     "120"
     ],
     [
      {
@@ -424,6 +443,12 @@
        "tone": "tertiary"
       }
      ],
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
      {
       "t": "box",
       "name": "Empty",
@@ -522,6 +547,12 @@
       "name": "Empty",
       "w": 8,
       "h": 8
+     },
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
      }
     ],
     [
@@ -597,6 +628,12 @@
       "name": "Empty",
       "w": 8,
       "h": 8
+     },
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
      }
     ]
    ],
@@ -605,5 +642,15 @@
    "w": "fill"
   }
  ],
- "bottom": []
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 1116,
+   "y": 64,
+   "node": {
+    "t": "iconbtn",
+    "v": "add"
+   }
+  }
+ ]
 }

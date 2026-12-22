@@ -20,10 +20,12 @@ const _types = <_Type>[
   (label: 'Email', slot: 'email', column: ColumnType.email),
 ];
 
-/// Opens the dialog used to add a field to a database kind.
+/// Opens the dialog used to add a field to a database kind, or to a board,
+/// which offers only [types].
 Future<void> showAddFieldDialog(
   BuildContext context, {
   required String kind,
+  Set<ColumnType>? types,
   required Future<AddFieldStatus> Function({
     required String key,
     required String type,
@@ -35,13 +37,18 @@ Future<void> showAddFieldDialog(
   onAdd,
 }) => showDialog<void>(
   context: context,
-  builder: (_) => _AddFieldDialog(host: context, onAdd: onAdd),
+  builder: (_) => _AddFieldDialog(host: context, types: types, onAdd: onAdd),
 );
 
 class _AddFieldDialog extends StatefulWidget {
-  const _AddFieldDialog({required this.host, required this.onAdd});
+  const _AddFieldDialog({
+    required this.host,
+    required this.types,
+    required this.onAdd,
+  });
 
   final BuildContext host;
+  final Set<ColumnType>? types;
   final Future<AddFieldStatus> Function({
     required String key,
     required String type,
@@ -156,7 +163,9 @@ class _AddFieldDialogState extends State<_AddFieldDialog> {
               ),
             ),
             const SizedBox(height: kSpace8),
-            for (final t in _types)
+            for (final t in _types.where(
+              (t) => widget.types?.contains(t.column) ?? true,
+            ))
               Material(
                 color: t == _type
                     ? scheme.secondaryContainer

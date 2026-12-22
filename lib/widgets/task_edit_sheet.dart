@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart' show TableColumn, taskFieldValue;
 
 import 'app_icons.dart';
 import 'constants.dart';
+import 'ds/property_field.dart';
 import 'task_fields.dart';
 
 /// Edit sheet for one task: text, status, priority, due date, Open note (W67.A2-18).
@@ -17,6 +19,8 @@ class TaskEditSheet extends StatefulWidget {
     this.parent,
     this.onPickParent,
     this.onSetParent,
+    this.fields = const [],
+    this.onSetOwnField,
   });
   final TaskRef task;
   final Future<void> Function(TaskRef task, String text) onSetText;
@@ -32,6 +36,11 @@ class TaskEditSheet extends StatefulWidget {
   /// sheet has no Parent field.
   final Future<TaskRef?> Function()? onPickParent;
   final Future<void> Function(TaskRef task, TaskRef? parent)? onSetParent;
+
+  /// The board's own fields; a change is written at once.
+  final List<TableColumn> fields;
+  final Future<void> Function(TaskRef task, String key, String value)?
+  onSetOwnField;
 
   @override
   State<TaskEditSheet> createState() => _TaskEditSheetState();
@@ -166,6 +175,14 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
                 ),
             ],
           ),
+          for (final field in widget.fields)
+            PropertyField(
+              key: Key('task-edit-field-${field.name}'),
+              column: field,
+              value: taskFieldValue(widget.task, field),
+              onChanged: (value) =>
+                  widget.onSetOwnField?.call(widget.task, field.name, value),
+            ),
           const SizedBox(height: kSpace16),
           FilledButton(
             key: const Key('task-edit-save'),
