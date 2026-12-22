@@ -404,7 +404,7 @@ Done 2026-11-28 on the Mac and the A24. The P30 was not connected and still runs
 - [x] **Step 2:** Build and install:
   - Mac release build;
   - A24 by USB;
-  - P30 as `.profiletest` only, using the AGENTS.md gradle command with `-PtylogProfileSuffix=.profiletest`.
+  - P30 as `.profiletest` only, using the gradle command in `docs/dev/devices.md` with `-PtylogProfileSuffix=.profiletest`.
 
   Record the P30 `org.tylog.tylog` `firstInstallTime` before and after: it must be unchanged.
 - [x] **Step 3:** On each device, open the vault and let it index. Expected: no new problems, and the app version shows the new build.

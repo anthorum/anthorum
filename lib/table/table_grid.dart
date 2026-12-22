@@ -64,6 +64,8 @@ class TableGrid extends StatefulWidget {
     this.firstColumnShare = 0.4,
     this.onAddColumn,
     this.cellContent,
+    this.onRowMenu,
+    this.bottomClearance = 0,
   }) : assert(rowLines >= 1 && rowLines <= 3);
 
   final TableData data;
@@ -96,6 +98,12 @@ class TableGrid extends StatefulWidget {
 
   /// Shows a + after the last column's name.
   final VoidCallback? onAddColumn;
+
+  /// A long press or a right click on a row.
+  final void Function(int row)? onRowMenu;
+
+  /// Empty room after the last row, for a button that floats over the table.
+  final double bottomClearance;
 
   /// What a cell shows in place of its value; null keeps the value.
   final Widget? Function(int row, int column)? cellContent;
@@ -353,7 +361,7 @@ class _TableGridState extends State<TableGrid> {
         // colspan from the first column scrolls it with the rest.
         pinnedColumnCount: widget.pinned && pinColumn ? 1 : 0,
         columnCount: data.columns.length + (widget.onAddColumn == null ? 0 : 1),
-        rowCount: items.length + 1,
+        rowCount: items.length + (widget.bottomClearance > 0 ? 2 : 1),
         // A pinned first column keeps at most 40 % of a narrow screen (more
         // with levels, whose indent takes room), so the
         // other columns stay readable on a phone (user 2026-12-06).
@@ -371,9 +379,16 @@ class _TableGridState extends State<TableGrid> {
                 : widths[column],
           ),
         ),
-        rowBuilder: (_) => TableSpan(extent: FixedTableSpanExtent(rowExtent)),
+        rowBuilder: (row) => TableSpan(
+          extent: FixedTableSpanExtent(
+            row > items.length ? widget.bottomClearance : rowExtent,
+          ),
+        ),
         cellBuilder: (context, vicinity) {
           final column = vicinity.column;
+          if (vicinity.row > items.length) {
+            return const TableViewCell(child: SizedBox.shrink());
+          }
           final header = vicinity.row == namesAt;
           if (column == data.columns.length) {
             return TableViewCell(
@@ -464,7 +479,12 @@ class _TableGridState extends State<TableGrid> {
                         },
                   onLongPress: header && widget.onHeaderLongPress != null
                       ? () => widget.onHeaderLongPress!(column)
+                      : !header && widget.onRowMenu != null
+                      ? () => widget.onRowMenu!(rowIndex!)
                       : null,
+                  onSecondaryTap: header || widget.onRowMenu == null
+                      ? null
+                      : () => widget.onRowMenu!(rowIndex!),
                   child: column == 0 && rowIndex != null && widget.lead != null
                       ? Padding(
                           padding: const EdgeInsets.only(right: kSpace12),

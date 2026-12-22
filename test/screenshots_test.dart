@@ -13,6 +13,7 @@ import 'package:anthorum/models.dart';
 import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/screenshots_ocr.dart';
+import 'package:anthorum/table/list_shell.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/property_select_chip.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
@@ -237,11 +238,8 @@ void main() {
       expect(gradientRect.height, closeTo(tile.height * 0.35, 0.01));
       expect(gradientRect.bottom, tile.bottom);
       expect(tile.contains(tester.getRect(subtitleFinder).bottomRight), isTrue);
-      final actions = tester.widget<PopupMenuButton<String>>(
-        find.descendant(
-          of: card,
-          matching: find.byType(PopupMenuButton<String>),
-        ),
+      final actions = tester.widget<ListActionsButton>(
+        find.descendant(of: card, matching: find.byType(ListActionsButton)),
       );
       expect(actions.style?.shape?.resolve({}), isA<CircleBorder>());
       expect(
@@ -255,7 +253,7 @@ void main() {
         find.text(expectedTitle),
         showTitle ? findsOneWidget : findsNothing,
       );
-      await tester.tap(find.text('Open screenshot'));
+      await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
     }
   });
@@ -521,9 +519,17 @@ void main() {
     );
     await tester.tap(find.text('Screenshots'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('screenshots-group')));
+    await tester.tap(find.byKey(const Key('list-display')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Group by source app'));
+    await tester.ensureVisible(find.text('Group by: None'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Group by: None'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('App').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('App').last);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(find.text('All · 2'), findsOneWidget);
     expect(find.text('Browser · 1'), findsOneWidget);
@@ -537,9 +543,10 @@ void main() {
     expect(find.text('Kept screen'), findsNothing);
     await tester.longPress(find.text('Saved screen'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PropertySelectChip, 'Inbox'));
+    final acted = find.widgetWithText(ListTile, 'Acted');
+    await tester.ensureVisible(acted);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Acted'));
+    await tester.tap(acted);
     await tester.pumpAndSettle();
     expect(statuses, ['${shot.id}:acted']);
     await tester.tap(find.byTooltip('Screenshot actions').first);
@@ -547,11 +554,19 @@ void main() {
     await tester.tap(find.text('High').last);
     await tester.pumpAndSettle();
     expect(ratings, ['${shot.id}:high']);
-    await tester.tap(find.byKey(const Key('screenshots-group')));
+    await tester.tap(find.byKey(const Key('list-display')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Group by month'));
+    await tester.ensureVisible(find.text('Group by: App'));
     await tester.pumpAndSettle();
-    expect(find.text('2026-10 · 1'), findsOneWidget);
+    await tester.tap(find.text('Group by: App'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Month').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Month').last);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('October 2026 · 1'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('screenshots-search')),
       'flutter',
@@ -613,13 +628,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('screenshots-group')));
+    await tester.tap(find.byKey(const Key('list-display')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Group by category'));
+    await tester.ensureVisible(find.text('Group by: None'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Group by: None'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Category').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Category').last);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(find.text('music-concert · 2'), findsNWidgets(2));
     expect(find.text('food-restaurant · 1'), findsNWidgets(2));
-    expect(find.text('Uncategorized · 1'), findsOneWidget);
+    expect(find.text('No value · 1'), findsOneWidget);
     final card = find.byKey(ValueKey(shot.path));
     final icon = find.descendant(
       of: card,
@@ -641,15 +664,13 @@ void main() {
       ),
       findsNothing,
     );
-    final chip = find.byKey(
-      const ValueKey('screenshot-category-music-concert'),
-    );
+    final chip = find.byKey(const Key('quick-chip-category=music-concert'));
     await tester.ensureVisible(chip);
     await tester.tap(chip);
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey(shot.path)), findsNothing);
     expect(find.byKey(ValueKey(kept.path)), findsOneWidget);
-    expect(find.text('Uncategorized · 1'), findsNothing);
+    expect(find.text('No value · 1'), findsNothing);
     final inbox = find.widgetWithText(ChoiceChip, 'Inbox · 3');
     await tester.ensureVisible(inbox);
     await tester.tap(inbox);
@@ -661,9 +682,14 @@ void main() {
       'missing',
     );
     await tester.pumpAndSettle();
-    expect(find.text('music-concert · 0'), findsOneWidget);
+    expect(find.byKey(ValueKey(kept.path)), findsNothing);
+    expect(find.text('Nothing matches'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('screenshots-search')), '');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(chip);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    // Choosing another chip replaced this one: choose it, then take it off.
     await tester.ensureVisible(chip);
     await tester.tap(chip);
     await tester.pumpAndSettle();
@@ -676,7 +702,7 @@ void main() {
       isFalse,
     );
     expect(find.byKey(ValueKey(shot.path)), findsOneWidget);
-    expect(find.text('Uncategorized · 1'), findsOneWidget);
+    expect(find.text('No value · 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   for (final width in [360.0, 1200.0]) {

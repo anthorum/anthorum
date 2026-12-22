@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/voronoi_view.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import 'support/settle.dart';
+
 NoteRef _note(String path, List<String> tags) => NoteRef(
   id: path,
   path: path,
@@ -10,16 +12,6 @@ NoteRef _note(String path, List<String> tags) => NoteRef(
   outgoingLinks: const [],
   tags: tags,
 );
-
-Future<void> _waitForLayout(WidgetTester tester) async {
-  // compute uses real isolates; let their completion return to the test zone.
-  for (var i = 0; i < 10; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 30)),
-    );
-    await tester.pump();
-  }
-}
 
 void main() {
   final index = VaultIndex(
@@ -73,7 +65,10 @@ void main() {
           onRenameCluster: (label, name) async => recorded.add((label, name)),
         ),
       );
-      await _waitForLayout(tester);
+      await settleUntil(
+        tester,
+        () => find.byKey(const Key('voronoi-rename')).evaluate().isNotEmpty,
+      );
 
       expect(find.byKey(const Key('voronoi-rename')), findsOneWidget);
       await tester.tap(find.byKey(const Key('voronoi-rename')));
@@ -101,7 +96,10 @@ void main() {
         onRenameCluster: (label, name) async => recorded.add((label, name)),
       ),
     );
-    await _waitForLayout(tester);
+    await settleUntil(
+      tester,
+      () => find.byKey(const Key('voronoi-rename')).evaluate().isNotEmpty,
+    );
 
     await tester.tap(find.byKey(const Key('voronoi-rename')));
     await tester.pumpAndSettle();

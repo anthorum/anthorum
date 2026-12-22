@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/widgets/ds/app_tile.dart';
-import 'package:anthorum/widgets/entity_tree.dart';
+import 'package:anthorum/table/content_list.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
 
@@ -83,19 +82,14 @@ void main() {
     expect(find.text('Screenshots'), findsOneWidget);
   });
 
-  testWidgets('Notes rows are flat AppTiles with chevrons and separators', (
-    tester,
-  ) async {
+  testWidgets('Notes cards have separators, open on tap', (tester) async {
     String? openedPath;
     await tester.pumpWidget(surface(onOpenPath: (path) => openedPath = path));
     await tester.pumpAndSettle();
 
-    final tiles = tester.widgetList<AppTile>(find.byType(AppTile)).toList();
-    expect(tiles, hasLength(5));
-    expect(tiles.every((tile) => tile.flat), isTrue);
-    expect(tiles.every((tile) => tile.chevron), isTrue);
-    expect(find.byIcon(Icons.chevron_right), findsNWidgets(5));
-    expect(find.byType(Divider), findsNWidgets(tiles.length - 1));
+    final cards = tester.widgetList(find.byType(ContentCard)).toList();
+    expect(cards, hasLength(5));
+    expect(find.byType(Divider), findsNWidgets(cards.length - 1));
 
     await tester.tap(find.text('ilya'));
     expect(openedPath, 'notes/ilya.typ');
@@ -103,6 +97,7 @@ void main() {
 
   testWidgets('empty Notes keeps note and entity creation', (tester) async {
     await tester.pumpWidget(surface(empty: true));
+    await tester.pumpAndSettle();
     expect(find.text('New note'), findsOneWidget);
     expect(find.text('New person or place'), findsOneWidget);
     expect(find.text('No notes yet'), findsOneWidget);
@@ -142,7 +137,8 @@ void main() {
       'Стравинский',
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('All · 1'), findsOneWidget);
+    expect(find.text('Stravinsky concert'), findsOneWidget);
+    expect(find.text('a-screenshot'), findsNothing);
   });
 
   testWidgets('library search fields follow the header search state', (
@@ -210,17 +206,15 @@ void main() {
     expect(find.text('plain-note'), findsOneWidget);
   });
 
-  testWidgets(
-    'an empty Notes tab shows no List/Tree toggle on a row of its own',
-    (tester) async {
-      await tester.pumpWidget(surface(empty: true));
-      await tester.pumpAndSettle();
-      expect(find.byType(EntityTreeToggle), findsNothing);
-      await tester.pumpWidget(surface());
-      await tester.pumpAndSettle();
-      expect(find.byType(EntityTreeToggle), findsOneWidget);
-    },
-  );
+  testWidgets('the Tree layout is in the layout menu, not on its own row', (
+    tester,
+  ) async {
+    await tester.pumpWidget(surface());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('list-layout')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tree'), findsOneWidget);
+  });
 
   testWidgets('without the Articles tab, articles list under Notes (J-003)', (
     tester,

@@ -193,17 +193,28 @@ List<Widget> boardFilterChips(
 ) {
   final data = result.data;
   if (controller == null || data == null) return const [];
+  return activeFilterChips(controller, data);
+}
+
+/// The chips of [boardFilterChips], for any table; [words] false leaves out
+/// the search words, for a screen that shows them in a search field.
+List<Widget> activeFilterChips(
+  DatabaseController controller,
+  TableData data, {
+  bool words = true,
+}) {
   final view = controller.view;
   InputChip chip(String label, VoidCallback onRemove) => InputChip(
     label: Text(label),
     onDeleted: onRemove,
     deleteButtonTooltipMessage: 'Remove',
   );
-  final words = controller.search.trim();
+  final search = controller.search.trim();
   final conditions = conditionsOf(view.filter);
   final group = data.columns.where((c) => c.name == view.group).firstOrNull;
   return [
-    if (words.isNotEmpty) chip('“$words”', () => controller.setSearch('')),
+    if (words && search.isNotEmpty)
+      chip('“$search”', () => controller.setSearch('')),
     for (final (i, condition) in conditions.indexed)
       chip(describeCondition(condition, data), () {
         final filter = filterFrom([...conditions]..removeAt(i));

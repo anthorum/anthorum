@@ -1,0 +1,144 @@
+{
+ "name": "List actions · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/table/list_shell.dart",
+ "slot": 131,
+ "top": [],
+ "body": [],
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Soup recipe",
+      "gap": 0,
+      "c": [
+       {
+        "t": "row",
+        "name": "Action",
+        "w": "fill",
+        "h": "tap",
+        "gap": "s16",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "open_in_new",
+          "size": "base",
+          "color": "onSurfaceVariant"
+         },
+         {
+          "t": "text",
+          "v": "Open",
+          "style": "bodyLarge",
+          "color": "onSurface",
+          "w": "fill"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Action",
+        "w": "fill",
+        "h": "tap",
+        "gap": "s16",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "flag",
+          "size": "base",
+          "color": "onSurfaceVariant"
+         },
+         {
+          "t": "text",
+          "v": "Inbox",
+          "style": "bodyLarge",
+          "color": "onSurface",
+          "w": "fill"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Action",
+        "w": "fill",
+        "h": "tap",
+        "gap": "s16",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "flag",
+          "size": "base",
+          "color": "primary"
+         },
+         {
+          "t": "text",
+          "v": "Kept",
+          "style": "bodyLarge",
+          "color": "primary",
+          "w": "fill"
+         },
+         {
+          "t": "icon",
+          "v": "check",
+          "size": "base",
+          "color": "primary"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Action",
+        "w": "fill",
+        "h": "tap",
+        "gap": "s16",
+        "cross": "center",
+        "c": [
+         {
+          "t": "icon",
+          "v": "delete_outline",
+          "size": "base",
+          "color": "error"
+         },
+         {
+          "t": "text",
+          "v": "Delete screenshot…",
+          "style": "bodyLarge",
+          "color": "error",
+          "w": "fill"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

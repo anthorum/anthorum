@@ -10,10 +10,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/settle.dart';
+
 Future<void> _emptyStartup() async {}
-bool _waitForEnrichmentWorker = false;
 
 const _dayPath = 'daily/2026/10/2026-10-22.typ';
 const _day =
@@ -101,20 +103,15 @@ Future<(dynamic, _MemoryStorage)> _mount(
   home.workspace.replaceNote(dayPath, _day);
   home.sourceController.text = _day;
   home.richController.loadSource(_day);
-  _waitForEnrichmentWorker = true;
   home.workspace.notifyListeners();
   await _pump(tester);
   await _openIncoming(tester);
   return (home, storage);
 }
 
+/// Plays the animations out. The fixed time is not a wait for work: whoever
+/// needs a result waits for that state.
 Future<void> _pump(WidgetTester tester) async {
-  if (_waitForEnrichmentWorker) {
-    _waitForEnrichmentWorker = false;
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 1)),
-    );
-  }
   for (var i = 0; i < 20; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 5)),
@@ -151,18 +148,30 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 }
 
 Future<void> _openIncoming(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('today-dock-incoming')));
+  final dock = find.byKey(const ValueKey('today-dock-incoming'));
+  await settleUntil(tester, () => dock.evaluate().isNotEmpty);
+  await tester.tap(dock);
   await tester.pumpAndSettle();
   final review = find.byKey(const ValueKey('review-lines'));
-  await tester.tap(
-    review.evaluate().isNotEmpty
-        ? review
-        : find.byKey(const ValueKey('incoming-open')),
+  final open = find.byKey(const ValueKey('incoming-open'));
+  await settleUntil(
+    tester,
+    () => review.evaluate().isNotEmpty || open.evaluate().isNotEmpty,
   );
+  await tester.tap(review.evaluate().isNotEmpty ? review : open);
   // The review may show a progress spinner, which never settles.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
   await _pump(tester);
+  await settleUntil(
+    tester,
+    () =>
+        find
+            .byKey(const ValueKey('enrich-sheet-scroll'))
+            .evaluate()
+            .isNotEmpty &&
+        find.byType(LoadingIndicator).evaluate().isEmpty,
+  );
 }
 
 void main() {
@@ -188,9 +197,11 @@ void main() {
     }
 
     // The writes run through the async storage; pump until they land.
-    for (var i = 0; i < 10 && await countLinks() < 5; i++) {
-      await _pump(tester);
-    }
+    await settleUntilAsync(
+      tester,
+      () async => await countLinks() >= 5,
+      pump: const Duration(milliseconds: 100),
+    );
     expect(await countLinks(), 5);
     // indexRevision moves on every per-note index update, so it cannot count
     // full refreshes; the speed is measured on the Mac copy (W72.2 verify).
@@ -228,9 +239,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('proposed-create-volte')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create').last);
-    for (var i = 0; i < 10; i++) {
-      await _pump(tester);
-    }
+    await settleUntil(tester, () {
+      final ledger = storage.appended.entries
+          .where((e) => e.key.startsWith(enrichFeedbackDir))
+          .expand((e) => e.value)
+          .join();
+      return card.evaluate().isEmpty &&
+          storage
+              .text('daily/2026/10/2026-10-24.typ')
+              .contains('#tylog.ref-note(') &&
+          ledger.contains('"decision":"accept"') &&
+          ledger.contains('proposed:volte');
+    }, pump: const Duration(milliseconds: 100));
     final third = await storage.readText('daily/2026/10/2026-10-24.typ');
     expect('#tylog.ref-note('.allMatches(third).length, 1);
     final ledger = storage.appended.entries
@@ -247,6 +267,9 @@ class _MemoryStorage extends VaultStorage {
   Completer<void>? pendingWrites;
   final Map<String, Uint8List> _files = {};
   final appended = <String, List<String>>{};
+
+  /// What is in [path] now, empty when there is no file; for a wait.
+  String text(String path) => utf8.decode(_files[path] ?? const <int>[]);
 
   @override
   Future<void> appendBytes(String path, List<int> bytes) async {

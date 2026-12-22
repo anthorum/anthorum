@@ -1978,7 +1978,7 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
     final day = asOf as String? ?? today;
     final accepted = facts
         .where((f) => factIsMemoryOn(f, decisions, day, asOf: asOf != null))
-        .where((f) => repoKey == null || f.repos.contains(repoKey))
+        .where((f) => repoKey == null || f.concerns(repoKey))
         .where((f) => f.matches(text))
         .toList();
     final waiting = facts
@@ -1995,7 +1995,7 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
                     f.validUntil != null &&
                     f.validUntil!.compareTo(today) <= 0,
               )
-              .where((f) => repoKey == null || f.repos.contains(repoKey))
+              .where((f) => repoKey == null || f.concerns(repoKey))
               .where((f) => f.matches(text))
               .length;
     // One pass over the notes: ids (for note citations) and query matches.
@@ -2039,15 +2039,26 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
         }
       }
     }
+    // An exported copy (`facts export`) holds no notes, so it can't say that
+    // a cited one is gone.
+    final factIds = {for (final f in facts) f.id};
+    final onlyFacts = ids.every(factIds.contains);
     final verdicts = {
       for (final f in accepted)
-        f.id: verifyFact(f, maps: maps, noteExists: ids.contains),
+        f.id: verifyFact(
+          f,
+          maps: maps,
+          noteExists: onlyFacts ? null : ids.contains,
+        ),
     };
     // Best match first (most query words), then the newest decision; with
     // no query words, sources-checked order as before.
     final score = {for (final f in accepted) f.id: f.matchScore(text)};
+    // Between equal scores a whole word beats a part ("new" in "News").
+    final whole = {for (final f in accepted) f.id: f.wholeWordScore(text)};
     accepted.sort((a, b) {
       var r = score[b.id]!.compareTo(score[a.id]!);
+      if (r == 0) r = whole[b.id]!.compareTo(whole[a.id]!);
       if (r == 0 && score[a.id]! > 0) r = b.since.compareTo(a.since);
       if (r == 0) r = verdicts[a.id]!.rank.compareTo(verdicts[b.id]!.rank);
       return r != 0 ? r : a.id.compareTo(b.id);
@@ -2097,7 +2108,11 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
               'or the user confirms it.',
             );
           case 'unchecked':
-            add('  No repo map to check against.');
+            add(
+              onlyFacts
+                  ? '  Its sources are in the vault, not here.'
+                  : '  No repo map to check against.',
+            );
         }
       }
     }

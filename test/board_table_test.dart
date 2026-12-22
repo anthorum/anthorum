@@ -139,6 +139,7 @@ void main() {
     expect(written.source.last, contains('due: "2026-12-15T09:00"'));
 
     await _tap(tester, _cell(1, 3));
+    expect(find.text('Filter tasks'), findsOneWidget);
     expect(find.text('Paint shed'), findsNWidgets(2));
     await _tap(tester, find.text('Paint shed').last);
     expect(written.source.last, contains('"parent": "c"'));

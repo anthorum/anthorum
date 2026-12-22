@@ -8,8 +8,15 @@ import 'quick_filters.dart';
 import 'quick_filters.dart' as qf show quickFilters;
 
 class DatabaseController extends ChangeNotifier {
-  DatabaseController(this.source, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  DatabaseController(
+    this.source, {
+    DateTime Function()? clock,
+    this.chipFields = const [],
+  }) : _clock = clock ?? DateTime.now;
+
+  /// Fields whose values are the automatic chips, in place of "Recent" and
+  /// "No organization".
+  final List<String> chipFields;
 
   final TableSource source;
 
@@ -42,7 +49,9 @@ class DatabaseController extends ChangeNotifier {
     final data = _data;
     if (data == null) return const [];
     if (_quickKey != _dataVersion) {
-      _quickFilters = qf.quickFilters(data, _clock());
+      _quickFilters = chipFields.isEmpty
+          ? qf.quickFilters(data, _clock())
+          : valueFilters(data, chipFields);
       _quickKey = _dataVersion;
     }
     return _quickFilters;
@@ -98,6 +107,11 @@ class DatabaseController extends ChangeNotifier {
       _undoStack.clear();
       _hasConflict = false;
       _dataVersion++;
+      // A value chip whose last item is gone would leave an empty list.
+      if (chipFields.isNotEmpty &&
+          !quickFilters.any((f) => f.id == _quickFilter?.id)) {
+        _quickFilter = null;
+      }
     } catch (error) {
       _loadError = error;
     } finally {
@@ -170,10 +184,23 @@ class DatabaseController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Set<String> _searchHits = const {};
+
+  /// Paths of notes whose text holds the search words: their rows are found
+  /// even when no cell has the words.
+  void setSearchHits(Set<String> paths) {
+    if (setEquals(_searchHits, paths)) return;
+    _searchHits = paths;
+    _hitsVersion++;
+    notifyListeners();
+  }
+
+  int _hitsVersion = 0;
+
   (int, String, String) get _key => (
     _dataVersion,
     jsonEncode(_view.toJson()),
-    '$_search\u0000${_quickFilter?.field}\u0000${_quickFilter?.label}',
+    '$_search\u0000${_quickFilter?.field}\u0000${_quickFilter?.label}\u0000$_hitsVersion',
   );
 
   List<int> get rows {
@@ -187,6 +214,20 @@ class DatabaseController extends ChangeNotifier {
         filter: _view.filter,
         sort: _view.sort,
       );
+      if (_searchHits.isNotEmpty && _search.trim().isNotEmpty) {
+        final found = _rows.toSet();
+        _rows = [
+          for (final row in queryRows(
+            data,
+            filter: _view.filter,
+            sort: _view.sort,
+          ))
+            if (found.contains(row) ||
+                row < data.rowPaths.length &&
+                    _searchHits.contains(data.rowPaths[row]))
+              row,
+        ];
+      }
       final quick = _quickFilter;
       if (quick != null) {
         final keep = quickFilterRows(data, quick, _clock()).toSet();

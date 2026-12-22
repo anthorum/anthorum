@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design/support/frame_digest.dart';
 import '../design/support/screen_compare.dart';
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
 /// (id, name, born, parents, spouse). A made-up family.
@@ -69,18 +70,17 @@ void main() {
   });
   tearDown(() => deleteTempDir(dir));
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+  Future<void> settle(WidgetTester tester, bool Function() ready) async {
+    await settleUntil(tester, ready, pump: const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
   }
+
+  bool shows(Finder finder) => finder.evaluate().isNotEmpty;
 
   Future<void> pump(
     WidgetTester tester,
     Widget home, {
+    required bool Function() ready,
     Brightness brightness = Brightness.light,
     Size size = const Size(360, 776),
   }) async {
@@ -112,7 +112,7 @@ void main() {
         ),
       ),
     );
-    await settle(tester);
+    await settle(tester, ready);
   }
 
   Future<void> save(WidgetTester tester, String name) async {
@@ -158,13 +158,14 @@ void main() {
         ),
       ),
       size: const Size(1100, 800),
+      ready: () => shows(find.text('Open')),
     );
     await tester.tap(find.text('Open'));
-    await settle(tester);
+    await settle(tester, () => shows(find.byKey(const Key('family-table'))));
     expect(view(tester).only, isNull);
 
     await tester.tap(find.byKey(const Key('family-table')));
-    await settle(tester);
+    await settle(tester, () => shows(find.text(' · 9')));
     expect(find.text(' · 9'), findsOneWidget);
     final page = tester.widget<FamilyTablePage>(find.byType(FamilyTablePage));
     page.controller.setView(
@@ -176,11 +177,11 @@ void main() {
         ]),
       ),
     );
-    await settle(tester);
+    await settle(tester, () => shows(find.text(' · 4 of 9')));
     expect(find.text(' · 4 of 9'), findsOneWidget);
     await save(tester, 'family_table_wide');
     await tester.tap(find.byType(BackButton).last);
-    await settle(tester);
+    await settle(tester, () => shows(find.text('4 people')));
 
     expect(view(tester).only, {'rose', 'bob', 'john', 'jane'});
     expect(find.text('4 people'), findsOneWidget);
@@ -206,12 +207,12 @@ void main() {
 
     // The table keeps the slice, and the chip's x shows everyone again.
     await tester.tap(find.text('4 people'));
-    await settle(tester);
+    await settle(tester, () => shows(find.text(' · 4 of 9')));
     expect(find.text(' · 4 of 9'), findsOneWidget);
     await tester.tap(find.byType(BackButton).last);
-    await settle(tester);
+    await settle(tester, () => !shows(find.byType(FamilyTablePage)));
     await tester.tap(find.byTooltip('Show everyone'));
-    await settle(tester);
+    await settle(tester, () => view(tester).only == null);
     expect(view(tester).only, isNull);
     expect(opacity('lily'), 1);
     expect(opened, isEmpty);
@@ -258,6 +259,7 @@ void main() {
           ),
         ),
         brightness: brightness,
+        ready: () => shows(find.textContaining('Grandparents')),
       );
       expect(find.textContaining('Grandparents'), findsWidgets);
       await save(tester, 'family_table_${brightness.name}');

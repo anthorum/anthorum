@@ -1,4 +1,5 @@
 // frame: w66_board_viewport
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
 Future<(Directory, WidgetTester)> mount(
@@ -41,23 +43,24 @@ Future<(Directory, WidgetTester)> mount(
     ),
   );
   await tester.pumpAndSettle();
-  for (var i = 0; i < 15; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 40)),
-    );
-    await tester.pump();
-  }
+  // The board knows whether its file exists.
+  final state = tester.state(find.byType(Whiteboard)) as dynamic;
+  await _done(tester, state.hashReady as Future<void>);
   return (dir, tester);
 }
 
+Future<void> _done(WidgetTester tester, Future<void> work) async {
+  var done = false;
+  unawaited(work.then((_) => done = true));
+  await settleUntil(tester, () => done);
+  expect(done, isTrue);
+}
+
 Future<void> settle(WidgetTester tester) async {
+  // The save timer fires, then every write it queued ends.
   await tester.pump(const Duration(milliseconds: 600));
-  for (var i = 0; i < 25; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 40)),
-    );
-    await tester.pump();
-  }
+  final state = tester.state(find.byType(Whiteboard)) as dynamic;
+  await _done(tester, state.writes as Future<void>);
 }
 
 Future<void> pan(WidgetTester tester) async {

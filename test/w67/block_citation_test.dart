@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart' show SizedBox;
 import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor/block_palette.dart';
 
+import '../support/settle.dart';
 import 'block_flow_harness.dart';
 
 void main() {
@@ -18,10 +19,11 @@ void main() {
   ) async {
     await mountBlockFlow(tester);
     await tapBlockTile(tester, 'citation');
-    for (var i = 0; i < 60; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await settleUntil(
+      tester,
+      () => find.text('Working memory in children').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Working memory in children'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

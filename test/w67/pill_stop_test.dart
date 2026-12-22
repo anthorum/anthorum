@@ -12,6 +12,8 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/settle.dart';
+
 Future<void> _emptyStartup() async {}
 
 class _SlowScanStorage extends _FailingStorage {
@@ -69,16 +71,20 @@ void main() {
     await tester.tap(
       find.descendant(of: pill, matching: find.byTooltip('Stop timer')),
     );
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await settleUntil(
+      tester,
+      () => pill.evaluate().isEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
     expect(pill, findsNothing, reason: 'pill must not wait for the scan');
     storage.hold!.complete();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    // The pill must stay hidden once the scan's result is in.
+    await settleUntil(
+      tester,
+      () => (home.workspace.index as VaultIndex).tasks.every(
+        (task) => task.runningClock == null,
+      ),
+      pump: const Duration(milliseconds: 100),
     );
     await tester.pumpAndSettle();
     expect(pill, findsNothing);

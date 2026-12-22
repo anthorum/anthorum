@@ -21,6 +21,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import '../design/support/frame_digest.dart';
 import '../design/support/screen_compare.dart';
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
 /// (id, name, first body line, parents, spouse)
@@ -114,6 +115,86 @@ void main() {
     ),
   ))!;
 
+  List<String> saved() => [for (final f in Directory('${dir.path}/boards').listSync()) f.uri.pathSegments.last]..sort();
+  Future<void> write(WidgetTester tester, Board board) async =>
+      await tester.runAsync(() => writeBoard(storage, board));
+
+  /// The same family with [id]'s `partners` set to [partners].
+  VaultIndex changed(String id, List<String> partners) => VaultIndex(
+    notesByPath: {
+      for (final p in _people)
+        if (_note(p) case final n)
+          n.path: p.$1 == id
+              ? NoteRef(
+                  id: n.id,
+                  path: n.path,
+                  title: n.title,
+                  kind: n.kind,
+                  outgoingLinks: n.outgoingLinks,
+                  properties: {...n.properties, 'partners': partners},
+                )
+              : n,
+    },
+    backlinksByTarget: const {},
+  );
+
+  testWidgets('Family tree on a page reopens the saved tree and makes no copy', (tester) async {
+    final first = await draw(tester);
+    expect((await draw(tester)).id, first.id);
+    expect(saved(), ['family-ann.board.json']);
+
+    // Moved by hand: it opens the way it was left.
+    final moved = Board.fromJson(first.toJson()).moveCard('may', 8, 8);
+    await write(tester, moved);
+    final again = await draw(tester);
+    final may = again.cards.singleWhere((c) => c.id == 'may');
+    expect((may.x, may.y), (8, 8));
+    // A line removed by hand does not make the family look changed.
+    await write(tester, Board.fromJson({
+      ...moved.toJson(),
+      'edges': [for (final e in moved.edges.skip(1)) e.toJson()],
+    }));
+    expect((await draw(tester)).edges, hasLength(moved.edges.length - 1));
+    expect(saved(), ['family-ann.board.json']);
+  });
+
+  testWidgets('copies saved by an older version stay; the last changed one opens', (tester) async {
+    final first = await draw(tester);
+    Board old(String id) => Board.fromJson({
+      ...first.toJson(),
+      'id': id,
+      'scope': {'entity': 'ann'},
+    });
+    for (final id in ['family-ann', 'family-ann-2', 'family-ann-4']) {
+      await write(tester, old(id));
+    }
+    File('${dir.path}/${boardPath('family-ann-2')}')
+        .setLastModifiedSync(DateTime.now().add(const Duration(minutes: 1)));
+    // The tree of another person whose id looks like a copy.
+    await write(tester, Board.fromJson({...old('family-ann-9').toJson(), 'scope': {'entity': 'ann-9'}}));
+    File('${dir.path}/${boardPath('family-ann-9')}')
+        .setLastModifiedSync(DateTime.now().add(const Duration(minutes: 2)));
+    expect((await draw(tester)).id, 'family-ann-2');
+    expect(saved(), hasLength(4));
+  });
+
+  testWidgets('a changed family is drawn again in place, unless the tree was rearranged', (tester) async {
+    final first = await draw(tester);
+    final before = index;
+    addTearDown(() => index = before);
+    index = changed('kate', ['[[max|Max Moss]] married 2008, divorced 2016', '[[leo|Leo Park]] married 2018']);
+    final redrawn = await draw(tester);
+    expect(redrawn.id, first.id);
+    expect(redrawn.edges.map((e) => e.label), contains('2008–2016'));
+    expect(saved(), ['family-ann.board.json']);
+
+    await write(tester, redrawn.moveCard('may', 8, 8));
+    index = changed('kate', ['[[max|Max Moss]] married 2008, divorced 2017', '[[leo|Leo Park]] married 2018']);
+    expect((await draw(tester)).id, 'family-ann-2');
+    expect((await draw(tester)).id, 'family-ann-2');
+    expect(saved(), ['family-ann-2.board.json', 'family-ann.board.json']);
+  });
+
   testWidgets('More > Family tree draws the best-linked person, then reopens the saved tree (F-004)', (tester) async {
     final host = FamilyTreeHost(storage: storage, index: index);
     final first = await tester.runAsync(() => openFamilyTreeBoard(host));
@@ -149,10 +230,18 @@ void main() {
       ),
     );
     await tester.pump();
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-      await tester.pump();
-    }
+    // Each card in view reads its note for the line under the name; cards out
+    // of view are empty.
+    await settleUntil(tester, () {
+      final texts = [
+        for (final c in board.cards.where((c) => c.type == 'person'))
+          find
+              .descendant(of: find.byKey(ValueKey('board-card-${c.id}')), matching: find.byType(Text))
+              .evaluate()
+              .length,
+      ];
+      return texts.any((n) => n >= 2) && !texts.contains(1);
+    });
   }
 
   Future<void> save(WidgetTester tester, String name, Board board) async {
@@ -199,11 +288,6 @@ void main() {
     expect(again.id, 'family-ann');
     expect(again.cards.where((c) => c.type == 'person').length, _people.length);
     expect(await tester.runAsync(() => storage.exists(boardPath('family-ann-2'))), isFalse);
-  });
-
-  testWidgets('an equal or fuller drawing is saved as a new board', (tester) async {
-    expect((await draw(tester)).id, 'family-ann');
-    expect((await draw(tester)).id, 'family-ann-2');
   });
 
   testWidgets('render: the whole tree on a wide window', (tester) async {

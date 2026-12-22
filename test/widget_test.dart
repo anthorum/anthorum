@@ -42,6 +42,8 @@ import 'package:anthorum/widgets/idea_hub.dart';
 import 'package:anthorum/widgets/task_row.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
+import 'support/settle.dart';
+
 class _StartupHttp extends HttpOverrides {
   int calls = 0;
   @override
@@ -415,8 +417,9 @@ void main() {
     expect(find.text('Repo map · me/demo'), findsOneWidget);
     await tester.tap(find.byKey(const Key('note-repo-map')));
     // The saved map is read from disk before the page opens.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    await settleUntil(
+      tester,
+      () => find.text('Map this repository').evaluate().isNotEmpty,
     );
     await tester.pumpAndSettle();
     expect(find.text('Map this repository'), findsOneWidget);
@@ -471,23 +474,13 @@ void main() {
     await tester.pump();
     // The vault's path index loads off the first build.
     final strip = find.text('Names 2 files in berlogabob/TypstSeq');
-    for (var i = 0; i < 40 && strip.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(tester, () => strip.evaluate().isNotEmpty);
     expect(find.text('Names 2 files in berlogabob/TypstSeq'), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey('note-named-files-berlogabob/TypstSeq')),
     );
     final section = find.text('Files this note names');
-    for (var i = 0; i < 40 && section.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(tester, () => section.evaluate().isNotEmpty);
     await tester.pumpAndSettle();
     expect(section, findsOneWidget);
     expect(
@@ -967,12 +960,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Delete page?'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
+    await settleUntilAsync(
+      tester,
+      () async => !await storage.exists('notes/a.typ'),
+    );
     await tester.pumpAndSettle();
     expect(await tester.runAsync(() => storage.exists('notes/a.typ')), isFalse);
     expect(await tester.runAsync(() => storage.exists('notes/b.typ')), isTrue);
@@ -2207,9 +2198,11 @@ void main() {
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
     expect(find.text('App version'), findsOneWidget);
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pump();
+    await settleUntil(tester, () => find.text(version).evaluate().isNotEmpty);
     expect(find.text(version), findsOneWidget);
+    // The settings home asks `gh` for a token under a 5 s timeout; end that
+    // timer on the fake clock instead of hoping the process already answered.
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('journal rich editor shows one body and formats the selection', (
@@ -2538,10 +2531,10 @@ void main() {
     await tester.tap(find.text('Articles'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('import-markdown-articles')), findsOneWidget);
-    expect(find.text('Import Markdown articles'), findsOneWidget);
+    // The + of the list, and the button of the empty list.
+    expect(find.byTooltip('Import Markdown articles'), findsOneWidget);
     expect(
-      find.text('Select one or more .md or .markdown files'),
+      find.widgetWithText(FilledButton, 'Import Markdown articles'),
       findsOneWidget,
     );
   });
@@ -2860,13 +2853,7 @@ void main() {
     await tester.pump();
     final dynamic home = tester.state(find.byType(HomeScreen));
     final controller = home.workspace;
-    await tester.runAsync(() async {
-      final deadline = DateTime.now().add(const Duration(seconds: 1));
-      while (controller.status == null && DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-    });
-    await tester.pump();
+    await settleUntil(tester, () => controller.status != null);
     controller.vault = vault;
     controller.replaceNote('notes/a.typ', 'Note A');
     home.sourceController.text = 'unsaved edit A';
@@ -2878,14 +2865,7 @@ void main() {
     final page = tester.widget<LibraryView>(find.byType(LibraryView));
     page.onOpenPath('notes/b.typ');
     await tester.pump();
-    await tester.runAsync(() async {
-      final deadline = DateTime.now().add(const Duration(seconds: 1));
-      while (!controller.status.contains('Save failed') &&
-          DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-    });
-    await tester.pump();
+    await settleUntil(tester, () => controller.status.contains('Save failed'));
     expect(controller.note, 'notes/a.typ');
     expect(controller.source, 'unsaved edit A');
     expect(controller.dirty, isTrue);
@@ -2893,14 +2873,7 @@ void main() {
     storage.failWrites = false;
     page.onOpenPath('notes/b.typ');
     await tester.pump();
-    await tester.runAsync(() async {
-      final deadline = DateTime.now().add(const Duration(seconds: 1));
-      while (controller.note != 'notes/b.typ' &&
-          DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-    });
-    await tester.pump();
+    await settleUntil(tester, () => controller.note == 'notes/b.typ');
     expect(controller.note, 'notes/b.typ');
     expect(controller.source, 'Note B');
     expect(controller.dirty, isFalse);
@@ -2935,14 +2908,7 @@ void main() {
     controller.vault = newVault;
     page.onOpenPath('notes/b.typ');
     await tester.pump();
-    await tester.runAsync(() async {
-      final deadline = DateTime.now().add(const Duration(seconds: 1));
-      while (controller.note != 'notes/b.typ' &&
-          DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-    });
-    await tester.pump();
+    await settleUntil(tester, () => controller.note == 'notes/b.typ');
     expect(controller.note, 'notes/b.typ');
     expect(controller.source, 'New note');
 
@@ -3555,17 +3521,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500)); // snack slides in
     await tester.tap(find.text('Make task'));
     // The task ID comes from the vault (real I/O).
-    for (var i = 0; i < 40; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 25)),
-      );
-      await tester.pump();
-      if ('${home.richController.document.toSource()}'.contains(
-        '#tylog.task(',
-      )) {
-        break;
-      }
-    }
+    await settleUntil(
+      tester,
+      () =>
+          '${home.richController.document.toSource()}'.contains('#tylog.task('),
+    );
     final now = DateTime.now();
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
     final day =

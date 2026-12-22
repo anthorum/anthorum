@@ -21,6 +21,16 @@ import 'support/temp_dir.dart';
 /// This needs no native Typst: `_createInspector` fails here and the scan falls
 /// back to source parsing, which is exactly what makes it runnable on a bare CI
 /// box. The native path stays covered by the integration tests.
+/// Waits until the worker has dropped its idle search index. The limit only
+/// ends a wait that would never succeed; the `expect` after it then fails.
+Future<void> _searchReleased(VaultWorkerClient worker) async {
+  final clock = Stopwatch()..start();
+  while (await worker.searchResident &&
+      clock.elapsed < const Duration(seconds: 15)) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 void main() {
   Future<({Directory root, VaultEntry entry})> seed(int notes) async {
     final root = await Directory.systemTemp.createTemp('anthorum_worker_unit_');
@@ -231,7 +241,7 @@ void main() {
         for (final hit in await worker.search('unit')) hit.path,
       ];
       expect(expected, isNotEmpty);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await _searchReleased(worker);
       expect(await worker.searchResident, isFalse);
       expect([
         for (final hit in await worker.search('unit')) hit.path,
@@ -268,7 +278,7 @@ void main() {
           .run(const RebuildIndexCommand(force: true, stale: {}))
           .toList();
       expect(await worker.search('unit'), isNotEmpty);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await _searchReleased(worker);
       expect(await worker.searchResident, isFalse);
 
       await Vault(
@@ -497,6 +507,7 @@ void main() {
       await worker.search('unit').timeout(const Duration(seconds: 1)),
       isEmpty,
     );
+    // A fixed wait: nothing may arrive, so there is no state to wait for.
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(
       events.whereType<WorkDoneEvent>(),

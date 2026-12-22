@@ -18,7 +18,11 @@ class RecordCard extends StatelessWidget {
     this.stacked = false,
     this.onTap,
     this.onLongPress,
+    this.picture,
   });
+
+  /// A small picture before the title.
+  final Widget? picture;
 
   final String title;
   final String? label;
@@ -61,6 +65,10 @@ class RecordCard extends StatelessWidget {
                 Row(
                   children: [
                     if (selected) const Checkbox(value: true, onChanged: null),
+                    if (picture case final picture?) ...[
+                      picture,
+                      const SizedBox(width: kSpace12),
+                    ],
                     Expanded(
                       child: Text(
                         title.trim().isEmpty ? 'Untitled row' : title,

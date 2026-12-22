@@ -181,3 +181,88 @@ Future<void> checkFactProposal(
     );
   }
 }
+
+/// Copies the decisions that are memory on [today] (`YYYY-MM-DD`) from the
+/// vault [from] to the folder [to], so sessions without the vault can recall
+/// them: the records byte for byte (a decision hashes their text) and their
+/// decision rows. Only facts that concern [repo] (lower-case `owner/name`),
+/// never one tagged `private`. What was exported before and is no longer
+/// memory leaves [to]; proposals waiting there stay. Returns the ids now in
+/// the copy, and the ids held back as private.
+Future<({List<String> copied, List<String> private})> exportFacts(
+  VaultStorage from,
+  VaultStorage to, {
+  required String repo,
+  required String today,
+}) async {
+  final decisions = await readFactDecisions(from);
+  final copied = <String>[], private = <String>[];
+  final decided = {for (final d in decisions) d.fact};
+  for (final d in await readFactDecisions(to)) {
+    decided.add(d.fact);
+  }
+  await to.createDirectory(factRecordsFolder);
+  for (final fact in await readFactRecords(from)) {
+    if (!fact.concerns(repo) || !factIsMemoryOn(fact, decisions, today)) {
+      continue;
+    }
+    final text = await from.readText(fact.path);
+    if (scanNote(fact.path, text).tags.contains('private')) {
+      private.add(fact.id);
+      continue;
+    }
+    await to.writeText(fact.path, text);
+    copied.add(fact.id);
+  }
+  for (final old in await readFactRecords(to)) {
+    if (decided.contains(old.id) && !copied.contains(old.id)) {
+      await to.delete(old.path);
+    }
+  }
+  await to.createDirectory('_system/decisions');
+  await to.writeText(
+    factDecisionsPath,
+    [
+      for (final d in decisions)
+        if (copied.contains(d.fact)) '${jsonEncode(d.toJson())}\n',
+    ].join(),
+  );
+  return (copied: copied, private: private);
+}
+
+/// Brings the undecided proposals of the folder [from] into the vault [to],
+/// where they wait in Incoming; [from] keeps them until an export after the
+/// user decided. Skips what the vault has (same id or statement) and stops at
+/// [maxWaitingProposals]. Returns the ids brought in and how many found no room.
+Future<({List<String> added, int noRoom})> importFactProposals(
+  VaultStorage from,
+  VaultStorage to,
+) async {
+  final known = await readFactRecords(to);
+  final decisions = await readFactDecisions(to);
+  final ids = {for (final f in known) f.id};
+  final statements = {for (final f in known) _normal(f.statement)};
+  var waiting = known
+      .where((f) => factStatus(f, decisions) == 'proposed')
+      .length;
+  final theirs = await readFactDecisions(from);
+  final added = <String>[];
+  var noRoom = 0;
+  for (final fact in await readFactRecords(from)) {
+    if (factStatus(fact, theirs) != 'proposed' ||
+        fact.path != '$factRecordsFolder/${fact.id}.typ' ||
+        ids.contains(fact.id) ||
+        !statements.add(_normal(fact.statement))) {
+      continue;
+    }
+    if (waiting >= maxWaitingProposals) {
+      noRoom++;
+      continue;
+    }
+    await to.createDirectory(factRecordsFolder);
+    await to.writeText(fact.path, await from.readText(fact.path));
+    added.add(fact.id);
+    waiting++;
+  }
+  return (added: added, noRoom: noRoom);
+}
