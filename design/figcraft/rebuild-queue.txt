@@ -50,3 +50,5 @@ sync_overview_wide_dark.json	stale
 sync_overview_wide_light.json	stale
 task_edit_sheet_dark.json	missing
 task_edit_sheet_light.json	missing
+task_pictures_page_dark.json	missing
+task_pictures_page_light.json	missing

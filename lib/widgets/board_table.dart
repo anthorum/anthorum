@@ -8,6 +8,7 @@ import 'board_filter.dart';
 import 'board_levels.dart';
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
+import 'task_pictures.dart';
 
 /// A board's tasks as a table, one row per task, at their levels. A cell is
 /// edited where it is; the task's name and the fields without an editor of
@@ -27,6 +28,9 @@ class BoardTable extends StatefulWidget {
     required this.fields,
     required this.onAddField,
     required this.onRemoveField,
+    required this.picturesOf,
+    required this.readPicture,
+    required this.onPictures,
   });
 
   /// Every task of the board.
@@ -45,6 +49,13 @@ class BoardTable extends StatefulWidget {
   final List<TableColumn> fields;
   final VoidCallback onAddField;
   final ValueChanged<TableColumn> onRemoveField;
+
+  /// A task's pictures; the table has a column for them once a task has one.
+  final List<String> Function(TaskRef task) picturesOf;
+  final PictureReader readPicture;
+
+  /// Opens the task's pictures, or adds the first one.
+  final ValueChanged<TaskRef> onPictures;
 
   /// Writes the priority, a date ([TaskField]) or one of [fields].
   final Future<void> Function(TaskRef task, String field, String value)
@@ -67,27 +78,42 @@ class _BoardTableState extends State<BoardTable> {
       columns: _columns,
       fields: widget.fields,
     );
-    if (!tree.hasLevels) return data;
     String progress(TaskRef task) {
       final (:done, :total) = tree.progressOf(task);
       return total == 0 ? '' : '$done/$total';
     }
 
+    final pictures = tree.tasks.any((t) => widget.picturesOf(t).isNotEmpty);
+    if (!tree.hasLevels && !pictures) return data;
     return TableData(
       title: data.title,
       columns: [
         data.columns.first,
-        const TableColumn(
-          _progress,
-          ColumnType.text,
-          label: 'Done',
-          readOnly: true,
-        ),
-        ...data.columns.skip(1),
+        if (tree.hasLevels)
+          const TableColumn(
+            _progress,
+            ColumnType.text,
+            label: 'Done',
+            readOnly: true,
+          ),
+        data.columns[1],
+        if (pictures)
+          const TableColumn(
+            taskPicturesField,
+            ColumnType.text,
+            label: 'Pictures',
+          ),
+        ...data.columns.skip(2),
       ],
       rows: [
         for (final (i, row) in data.rows.indexed)
-          [row.first, progress(tree.tasks[i]), ...row.skip(1)],
+          [
+            row.first,
+            if (tree.hasLevels) progress(tree.tasks[i]),
+            row[1],
+            if (pictures) '',
+            ...row.skip(2),
+          ],
       ],
       canDeleteRows: false,
       fixedColumns: true,
@@ -98,6 +124,7 @@ class _BoardTableState extends State<BoardTable> {
     final task = widget.tree.tasks[row];
     final field = data.columns[column];
     if (field.name == TaskField.parent) return widget.onPickParent(task);
+    if (field.name == taskPicturesField) return widget.onPictures(task);
     final own = widget.fields.any((f) => f.name == field.name);
     if (!own &&
         !const {
@@ -131,6 +158,19 @@ class _BoardTableState extends State<BoardTable> {
     // A time after the date is kept.
     final time = date != null && date.length > 10 ? date.substring(10) : '';
     await widget.onSetField(task, field.name, '$next$time');
+  }
+
+  Widget? _picture(TaskRef task) {
+    final pictures = widget.picturesOf(task);
+    if (pictures.isEmpty) return null;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TaskPictureThumb(
+        path: pictures.first,
+        more: pictures.length - 1,
+        read: widget.readPicture,
+      ),
+    );
   }
 
   @override
@@ -198,6 +238,10 @@ class _BoardTableState extends State<BoardTable> {
                         ),
                   dimmed: (row) => levels != null && !levels[row]!.found,
                   onAddColumn: widget.onAddField,
+                  cellContent: (row, column) =>
+                      data.columns[column].name == taskPicturesField
+                      ? _picture(tree.tasks[row])
+                      : null,
                   onHeaderLongPress: (column) {
                     final name = data.columns[column].name;
                     for (final field in widget.fields) {

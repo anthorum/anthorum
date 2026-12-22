@@ -234,6 +234,11 @@ tasks name the file, with the task titles.
 )
 ```
 
+`pictures` is the task's pictures: comma-separated vault paths under `assets/`,
+the first one shown on its card. The app stores what it adds as
+`assets/boards/<board id>/<hash>.<ext>`; removing a picture from a task leaves
+its file in the vault.
+
 ## Issue lines
 
 Issues are task-like lines in notes under `daily/`, `notes/`, `projects/`,

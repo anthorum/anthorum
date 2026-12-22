@@ -63,6 +63,7 @@ class TableGrid extends StatefulWidget {
     this.dimmed,
     this.firstColumnShare = 0.4,
     this.onAddColumn,
+    this.cellContent,
   }) : assert(rowLines >= 1 && rowLines <= 3);
 
   final TableData data;
@@ -95,6 +96,9 @@ class TableGrid extends StatefulWidget {
 
   /// Shows a + after the last column's name.
   final VoidCallback? onAddColumn;
+
+  /// What a cell shows in place of its value; null keeps the value.
+  final Widget? Function(int row, int column)? cellContent;
 
   @override
   State<TableGrid> createState() => _TableGridState();
@@ -263,6 +267,8 @@ class _TableGridState extends State<TableGrid> {
           ],
         );
       }
+      final own = widget.cellContent?.call(rowIndex, column);
+      if (own != null) return own;
       final row = data.rows[rowIndex];
       final value = column < row.length ? row[column] : '';
       final locked = data.isLocked(rowIndex);

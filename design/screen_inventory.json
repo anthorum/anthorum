@@ -247,6 +247,9 @@
     ],
     "EntityBoard": [
       "kanban_board"
+    ],
+    "TaskPicturesPage": [
+      "task_pictures_page"
     ]
   },
   "parts": {

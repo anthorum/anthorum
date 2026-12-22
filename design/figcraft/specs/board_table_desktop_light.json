@@ -54,6 +54,11 @@
      "w": 128
     },
     {
+     "title": "Pictures",
+     "kind": "text",
+     "w": 96
+    },
+    {
      "title": "Parent",
      "kind": "select",
      "w": 144
@@ -120,6 +125,12 @@
        "tone": "tertiary"
       }
      ],
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
      {
       "t": "box",
       "name": "Empty",
@@ -200,6 +211,12 @@
        "tone": "tertiary"
       }
      ],
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
      [
       {
        "t": "pill",
@@ -283,6 +300,12 @@
        "tone": "tertiary"
       }
      ],
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
      [
       {
        "t": "pill",
@@ -356,6 +379,32 @@
        "tone": "tertiary"
       }
      ],
+     {
+      "t": "row",
+      "name": "Picture",
+      "w": 48,
+      "h": 48,
+      "radius": "small",
+      "bg": "surfaceContainerHighest",
+      "main": "center",
+      "cross": "center",
+      "gap": 0,
+      "c": [
+       {
+        "t": "icon",
+        "v": "image_outlined",
+        "size": "small",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "text",
+        "v": "+1",
+        "style": "labelSmall",
+        "color": "onSurface",
+        "maxLines": 1
+       }
+      ]
+     },
      [
       {
        "t": "pill",
@@ -429,6 +478,12 @@
        "tone": "tertiary"
       }
      ],
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
      [
       {
        "t": "pill",
@@ -510,6 +565,12 @@
        "tone": "tertiary"
       }
      ],
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
      [
       {
        "t": "pill",
@@ -592,6 +653,12 @@
        "tone": "tertiary"
       }
      ],
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
      {
       "t": "box",
       "name": "Empty",
