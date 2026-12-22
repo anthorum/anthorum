@@ -21,6 +21,8 @@ import 'gantt_view.dart';
 import 'ds/app_sheet.dart';
 import 'note_picker_sheet.dart';
 import 'board_filter.dart';
+import 'board_levels.dart';
+import 'board_table.dart';
 import '../table/database_controller.dart';
 
 class EntityBoard extends StatefulWidget {
@@ -39,6 +41,8 @@ class EntityBoard extends StatefulWidget {
     this.boardId,
     this.embedded = false,
     this.gantt = false,
+    this.table = false,
+    this.folds,
     this.view,
     this.onIndex,
   });
@@ -52,6 +56,12 @@ class EntityBoard extends StatefulWidget {
 
   /// Shows the board's tasks as a Gantt timeline instead of columns.
   final bool gantt;
+
+  /// Shows them as a table instead.
+  final bool table;
+
+  /// The open parents, shared by the Gantt and Table views.
+  final BoardFolds? folds;
   final Future<GitHubClient> Function()? githubClient;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
@@ -143,6 +153,8 @@ class _EntityBoardState extends State<EntityBoard> {
   }
 
   void _viewChanged() => setState(() {});
+
+  final _folds = BoardFolds();
 
   final _hScroll = ScrollController();
   Timer? _edgeTimer;
@@ -657,6 +669,9 @@ class _EntityBoardState extends State<EntityBoard> {
     return chosen is NoteRef ? others[int.parse(chosen.id)] : null;
   }
 
+  Future<void> _setParent(TaskRef task, TaskRef? parent) =>
+      _writeTask(task, (s) => setTaskParent(s, task.id, parent?.id ?? ''));
+
   Future<void> _editTask(TaskRef task, TaskTree tree) => showAppSheet<void>(
     context,
     isScrollControlled: true,
@@ -664,8 +679,7 @@ class _EntityBoardState extends State<EntityBoard> {
       task: task,
       parent: tree.parentOf(task),
       onPickParent: () => _pickParent(task, tree),
-      onSetParent: (t, parent) =>
-          _writeTask(t, (s) => setTaskParent(s, t.id, parent?.id ?? '')),
+      onSetParent: _setParent,
       onSetText: (t, text) =>
           _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
       onSetField: (t, f, v) =>
@@ -1278,6 +1292,25 @@ class _EntityBoardState extends State<EntityBoard> {
     final shown = BoardFilterResult.of(widget.view, current, columns);
     final chips = boardFilterChips(widget.view, shown);
     final tree = TaskTree(current);
+    if (widget.table) {
+      return loading
+          ? const Center(child: LoadingIndicator())
+          : BoardTable(
+              tree: tree,
+              columns: columns,
+              shown: shown,
+              chips: chips,
+              folds: widget.folds ?? _folds,
+              onOpen: (task) => _editTask(task, tree),
+              onMove: _moveTask,
+              onPickParent: (task) async {
+                final parent = await _pickParent(task, tree);
+                if (parent != null) await _setParent(task, parent);
+              },
+              onSetField: (t, f, v) =>
+                  _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
+            );
+    }
     if (widget.gantt) {
       return loading
           ? const Center(child: LoadingIndicator())
@@ -1287,6 +1320,7 @@ class _EntityBoardState extends State<EntityBoard> {
               groups: shown.grouped ? shown.groups : null,
               sorted: shown.sorted,
               chips: chips,
+              folds: widget.folds,
               columns: columns,
               onOpen: (task) => _editTask(task, tree),
               onSetDates: _setDates,

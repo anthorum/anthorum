@@ -212,7 +212,7 @@ void main() {
           ),
         );
         Finder row(String id) => find.byKey(ValueKey('gantt-row-$id'));
-        Finder fold(String id) => find.byKey(ValueKey('gantt-fold-$id'));
+        Finder fold(String id) => find.byKey(ValueKey('board-fold-$id'));
         await tester.pumpWidget(view());
         await tester.pumpAndSettle();
         expect(find.textContaining('Todo ·'), findsNothing);

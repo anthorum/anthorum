@@ -10,6 +10,7 @@ import '../table/database_controller.dart';
 import '../table/display_sheet.dart';
 import '../vault.dart';
 import 'board_filter.dart';
+import 'board_levels.dart';
 import 'entity_board.dart';
 import 'whiteboard.dart';
 import 'snack.dart';
@@ -73,6 +74,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
   late final _view = DatabaseController(_tasks)
     ..setView(parseBoardView(widget.savedView));
   late DatabaseView _savedView = _view.view;
+  final _folds = BoardFolds();
 
   @override
   void didUpdateWidget(UnifiedBoard oldWidget) {
@@ -139,7 +141,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
       // A board saved in the old Tree view opens as its whiteboard.
       layout = saved.layout == 'tree'
           ? 'free'
-          : {'columns', 'gantt', 'free'}.contains(saved.layout)
+          : {'columns', 'gantt', 'table', 'free'}.contains(saved.layout)
           ? saved.layout
           : 'columns';
       board = await canvasBoard(saved);
@@ -275,6 +277,37 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
     );
   }
 
+  static const _views = [
+    (layout: 'columns', name: 'Kanban', icon: Icons.view_kanban_outlined),
+    (layout: 'gantt', name: 'Gantt', icon: Icons.view_timeline_outlined),
+    (layout: 'table', name: 'Table', icon: Icons.table_chart_outlined),
+    (layout: 'free', name: 'Whiteboard', icon: Icons.gesture),
+  ];
+
+  /// The views in one button: four icons leave a phone no room for the title.
+  Widget _viewMenu() {
+    final current = _views.firstWhere((view) => view.layout == layout);
+    return MenuAnchor(
+      builder: (context, menu, _) => IconButton(
+        key: const ValueKey('board-view'),
+        tooltip: 'View: ${current.name}',
+        onPressed: busy ? null : () => menu.isOpen ? menu.close() : menu.open(),
+        icon: Icon(current.icon),
+      ),
+      menuChildren: [
+        for (final view in _views)
+          MenuItemButton(
+            leadingIcon: Icon(view.icon),
+            trailingIcon: view.layout == layout
+                ? const Icon(Icons.check)
+                : null,
+            onPressed: () => select(view.layout),
+            child: Text(view.name),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     // The view switch sits in the app bar, icon-only, so the board keeps
@@ -294,28 +327,23 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
         if (board != null)
           Padding(
             padding: const EdgeInsets.only(right: kSpace8),
-            child: SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: 'columns',
-                  icon: Icon(Icons.view_kanban_outlined),
-                  tooltip: 'Kanban',
-                ),
-                ButtonSegment(
-                  value: 'gantt',
-                  icon: Icon(Icons.view_timeline_outlined),
-                  tooltip: 'Gantt',
-                ),
-                ButtonSegment(
-                  value: 'free',
-                  icon: Icon(Icons.gesture),
-                  tooltip: 'Whiteboard',
-                ),
-              ],
-              selected: {layout},
-              onSelectionChanged: busy ? null : (value) => select(value.single),
-            ),
+            child: MediaQuery.sizeOf(context).width < 600
+                ? _viewMenu()
+                : SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final view in _views)
+                        ButtonSegment(
+                          value: view.layout,
+                          icon: Icon(view.icon),
+                          tooltip: view.name,
+                        ),
+                    ],
+                    selected: {layout},
+                    onSelectionChanged: busy
+                        ? null
+                        : (value) => select(value.single),
+                  ),
           ),
       ],
     ),
@@ -324,10 +352,12 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
         : Column(
             children: [
               Expanded(
-                child: layout == 'columns' || layout == 'gantt'
+                child: layout != 'free'
                     ? EntityBoard(
-                        key: ValueKey(layout == 'gantt' ? 'gantt' : 'kanban'),
+                        key: ValueKey('board-$layout'),
                         gantt: layout == 'gantt',
+                        table: layout == 'table',
+                        folds: _folds,
                         view: _view,
                         onIndex: (index) => _index = index,
                         boardId: widget.entity.id,

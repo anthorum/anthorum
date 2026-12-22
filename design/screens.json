@@ -1313,10 +1313,18 @@
     "task_edit_sheet": {
       "status": "covered",
       "test": "test/design/board_levels_frames_test.dart"
+    },
+    "board_table": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
+    },
+    "board_table_desktop": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 149,
+    "covered": 151,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1460,15 +1468,17 @@
       "sync_vault_page": "69d2703b0e0deadd96f3e2c3ed8e04ba16bfcb102f2296638b28db82ca5ab9ea",
       "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e",
       "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
-      "gantt_board": "ee4946641875d7f60a35a9dd88c454fc06fa3340f352ed51dc4690897dc0e637",
-      "gantt_board_desktop": "4f2ed517e20e53aa21da99d73ec7967ab15515108b6c5ea08bff96ab0b73c914",
+      "gantt_board": "77bc2c2b121009de690fa2551e5d258511e21d2df841d9d55c96500cc0bdee41",
+      "gantt_board_desktop": "96e35ad0e138b06a7b67a430a7aba68afcbb1bd9f04a89b4810f7f92b0196b55",
       "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455",
-      "kanban_board": "665a379994fe23f256b6affdcd56d1b4cbd3dc41ecba851f74d28851c766a930",
-      "board_filter_sheet": "0164f382ac624a0b89cf859bb6e4fb672e485aec0c7b2a7954b2047724098d57",
-      "filter_choices_sheet": "050f9bc08363b03333a7fd312cb825c748c7296f575d353147cb7a3c3727b818",
-      "gantt_levels": "ac670865697c376f8502f21e80caa48b093b06f293bd317d23bba43b5bc2a6c0",
-      "gantt_levels_desktop": "a020e3d0e517cefc929b51357062ba00e3108dddf7c8d1c79d0c609cca0cdbb9",
-      "task_edit_sheet": "0f7edd639a1e810a7697d81803bc64d1ff8cd8e1fb77e30130a1d220b7184e1f"
+      "kanban_board": "93816779d489e709bd64dc9f0bdd44c221a15dc4411d059bc39a31a16727c9b2",
+      "board_filter_sheet": "7f97dee9805aa42b3a3387155d4b6f84a76d80fdac495a76853dbd7fa8803b1c",
+      "filter_choices_sheet": "a0ba0d6f5f8acc19778faf4484ae092eeebbc440438201a153bde063985650b5",
+      "gantt_levels": "7c01ff50adf2a9c183b96b689b99618ad7e80a45e87558cec304c6a2ed68120c",
+      "gantt_levels_desktop": "3a59a9d6fbd074692db2c3bf79e76e6d78453a79f4932547f37f0f71ff3da284",
+      "task_edit_sheet": "13c884076fe9257cff48ff018e537e9244bfc6d7cf8902089cd1444796773f0b",
+      "board_table": "dfa2eba7ee6a3762174e8540ac25575474a61171535bd0caeadff9efdaf2efc9",
+      "board_table_desktop": "25dde643417ef79a1c4fbd6bcc97ca29a9ebe4449b234ba01c3bdbe788c1afbc"
     }
   }
 }

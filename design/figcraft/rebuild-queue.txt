@@ -6,6 +6,10 @@ alternatives/mascot_dark.json	stale
 alternatives/mascot_light.json	stale
 board_filter_sheet_dark.json	missing
 board_filter_sheet_light.json	missing
+board_table_dark.json	missing
+board_table_desktop_dark.json	missing
+board_table_desktop_light.json	missing
+board_table_light.json	missing
 filter_choices_sheet_dark.json	missing
 filter_choices_sheet_light.json	missing
 gantt_board_dark.json	missing

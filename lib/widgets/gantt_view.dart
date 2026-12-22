@@ -7,6 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart' show TaskTree;
 
 import 'board_filter.dart';
+import 'board_levels.dart';
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
 import 'ds/library_toolbar.dart';
@@ -199,33 +200,9 @@ GanttChange _datesFor(TaskRef task, DateTime start, DateTime end) {
 enum GanttEdge { both, start, end }
 
 /// A line of the chart: the header of a section, or a task at its level.
-class _Row {
-  const _Row.header(String this.header)
-    : task = null,
-      level = 0,
-      parent = false,
-      open = false,
-      found = true;
-  const _Row.task(
-    TaskRef this.task, {
-    this.level = 0,
-    this.parent = false,
-    this.open = false,
-    this.found = true,
-  }) : header = null;
+typedef _Row = ({String? header, LevelRow? task});
 
-  final String? header;
-  final TaskRef? task;
-  final int level;
-
-  /// Has rows below it to fold.
-  final bool parent;
-  final bool open;
-
-  /// False for a parent that the filter hides, kept to show where what is
-  /// under it belongs.
-  final bool found;
-}
+_Row _headerRow(String name) => (header: name, task: null);
 
 /// A Gantt view of a board's tasks: one bar per task from `scheduled` to
 /// `due`, grouped by board column, or by their parents when tasks have one
@@ -245,6 +222,7 @@ class GanttView extends StatefulWidget {
     this.groups,
     this.sorted = false,
     this.chips = const [],
+    this.folds,
   });
 
   /// Every task of the board: a moved bar also pushes followers that a filter
@@ -262,6 +240,9 @@ class GanttView extends StatefulWidget {
 
   /// The active filter's chips, after the Late chip.
   final List<Widget> chips;
+
+  /// The open parents, when another view of the board shares them.
+  final BoardFolds? folds;
 
   /// Board column ids in board order; a task's group is [taskColumn].
   final List<String> columns;
@@ -286,16 +267,12 @@ class _GanttViewState extends State<GanttView> {
   final _body = ScrollController();
   final _timelineKey = GlobalKey();
   bool _scrolledToToday = false;
+  final _ownFolds = BoardFolds();
 
   // The bar being dragged: its [_key], the edge and how many days so far.
   String? _dragId;
   GanttEdge _dragEdge = GanttEdge.both;
   double _dragDx = 0;
-
-  // The parents opened by hand, and while a filter is on (which opens all of
-  // them) the ones closed by hand.
-  final _opened = <String>{};
-  final _closed = <String>{};
 
   static String _key(TaskRef t) => '${t.notePath}#${t.id}';
 
@@ -430,10 +407,22 @@ class _GanttViewState extends State<GanttView> {
               (a, b) => ganttSpan(a)!.start.compareTo(ganttSpan(b)!.start),
             );
           }
-          rows.add(_Row.header('$name · ${list.length}'));
-          rows.addAll(list.map(_Row.task));
+          rows.add(_headerRow('$name · ${list.length}'));
+          rows.addAll([
+            for (final t in list)
+              (
+                header: null,
+                task: (
+                  task: t,
+                  level: 0,
+                  parent: false,
+                  open: false,
+                  found: true,
+                ),
+              ),
+          ]);
         }
-        if (levels) _addLevels(rows, tree, shown, all);
+        if (levels) rows.addAll(_levels(tree, shown));
 
         Widget header(String label) => SizedBox(
           height: kMinTapTarget,
@@ -465,9 +454,9 @@ class _GanttViewState extends State<GanttView> {
                         header(name)
                       else
                         _NameCell(
-                          row: row,
+                          row: row.task!,
                           levels: levels,
-                          progress: tree.progressOf(row.task!),
+                          progress: tree.progressOf(row.task!.task),
                           onTap: widget.onOpen,
                           onFold: _fold,
                         ),
@@ -488,7 +477,7 @@ class _GanttViewState extends State<GanttView> {
                   height: kMinTapTarget,
                   child: row.header != null
                       ? (wide ? null : _pinned(header(row.header!)))
-                      : _lane(row, x, dayW, width, all, tree, wide),
+                      : _lane(row.task!, x, dayW, width, all, tree, wide),
                 ),
               ),
           ],
@@ -644,72 +633,44 @@ class _GanttViewState extends State<GanttView> {
     );
   }
 
-  /// The tasks of [shown] under their parents. A filter opens every parent
-  /// of what it finds; without one, only the parents opened by hand.
-  void _addLevels(
-    List<_Row> rows,
-    TaskTree tree,
-    List<TaskRef> shown,
-    List<TaskRef> all,
-  ) {
-    final filtered = _lateOnly || widget.shown != null;
-    final found = shown.toSet();
-    final visible = {
-      ...found,
-      for (final task in shown) ...tree.ancestorsOf(task),
-    };
-    // The filter's own order, then the parents it hides.
-    final ordered = {...shown, ...all.where(visible.contains)};
-    final roots = <TaskRef>[];
-    final under = <TaskRef, List<TaskRef>>{};
-    for (final task in ordered) {
-      final parent = tree.parentOf(task);
-      (parent == null ? roots : under[parent] ??= []).add(task);
-    }
-    void add(List<TaskRef> list, int level) {
-      if (!widget.sorted) {
-        final starts = {
-          for (final t in list) t: ganttSpan(t, tree: tree)?.start,
-        };
-        final place = {for (final (i, t) in list.indexed) t: i};
-        list.sort((a, b) {
-          final (from, to) = (starts[a], starts[b]);
-          final byDate = from == null || to == null
-              ? (from == null ? 1 : 0) - (to == null ? 1 : 0)
-              : from.compareTo(to);
-          return byDate != 0 ? byDate : place[a]!.compareTo(place[b]!);
-        });
-      }
-      for (final task in list) {
-        final below = under[task];
-        final key = _key(task);
-        final open = filtered ? !_closed.contains(key) : _opened.contains(key);
-        // Tasks without dates and without a parent are in the tray.
-        if (level == 0 &&
-            tree.childrenOf(task).isEmpty &&
-            ganttSpan(task) == null) {
-          continue;
-        }
-        rows.add(
-          _Row.task(
-            task,
-            level: level,
-            parent: below != null,
-            open: open,
-            found: found.contains(task),
-          ),
-        );
-        if (below != null && open) add(below, level + 1);
-      }
-    }
+  bool get _filtered =>
+      _lateOnly ||
+      (widget.shown?.length ?? widget.tasks.length) < widget.tasks.length;
 
-    add(roots, 0);
-  }
+  /// The tasks of [shown] under their parents; those that share one go by
+  /// their start, tasks without dates last.
+  List<_Row> _levels(TaskTree tree, List<TaskRef> shown) => [
+    for (final row in levelRows(
+      tree,
+      shown,
+      widget.folds ?? _ownFolds,
+      filtered: _filtered,
+      arrange: widget.sorted
+          ? null
+          : (siblings) {
+              final starts = {
+                for (final t in siblings) t: ganttSpan(t, tree: tree)?.start,
+              };
+              final place = {for (final (i, t) in siblings.indexed) t: i};
+              siblings.sort((a, b) {
+                final (from, to) = (starts[a], starts[b]);
+                final byDate = from == null || to == null
+                    ? (from == null ? 1 : 0) - (to == null ? 1 : 0)
+                    : from.compareTo(to);
+                return byDate != 0 ? byDate : place[a]!.compareTo(place[b]!);
+              });
+            },
+    ))
+      // Tasks without dates and without a parent are in the tray.
+      if (row.level > 0 ||
+          tree.childrenOf(row.task).isNotEmpty ||
+          ganttSpan(row.task) != null)
+        (header: null, task: row),
+  ];
 
-  void _fold(TaskRef task) => setState(() {
-    final by = _lateOnly || widget.shown != null ? _closed : _opened;
-    if (!by.remove(_key(task))) by.add(_key(task));
-  });
+  void _fold(TaskRef task) => setState(
+    () => (widget.folds ?? _ownFolds).toggle(task, filtered: _filtered),
+  );
 
   /// [child] at the left edge of what is in view: a phone has no name column.
   Widget _pinned(Widget child) => AnimatedBuilder(
@@ -816,7 +777,7 @@ class _GanttViewState extends State<GanttView> {
   }
 
   Widget _lane(
-    _Row row,
+    LevelRow row,
     double Function(DateTime) x,
     double dayW,
     double width,
@@ -826,7 +787,7 @@ class _GanttViewState extends State<GanttView> {
   ) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final t = row.task!;
+    final t = row.task;
     // A parent is a thin line over its tasks, also when it is folded.
     final below = tree.childrenOf(t).isNotEmpty && widget.groups == null;
     final span = ganttSpan(t, tree: below ? tree : null);
@@ -1166,7 +1127,7 @@ class _NameCell extends StatelessWidget {
     required this.onTap,
     required this.onFold,
   });
-  final _Row row;
+  final LevelRow row;
 
   /// The chart shows levels: names line up after the fold buttons.
   final bool levels;
@@ -1187,7 +1148,7 @@ class _NameCell extends StatelessWidget {
         fill: true,
       );
     }
-    final task = row.task!;
+    final task = row.task;
     return InkWell(
       onTap: () => onTap(task),
       child: SizedBox(
@@ -1227,7 +1188,7 @@ class _RowName extends StatelessWidget {
     required this.onFold,
     this.fill = false,
   });
-  final _Row row;
+  final LevelRow row;
   final ({int done, int total}) progress;
   final TextStyle? style;
   final ValueChanged<TaskRef> onTap;
@@ -1239,7 +1200,7 @@ class _RowName extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final task = row.task!;
+    final task = row.task;
     final name = Text(
       task.text,
       maxLines: 1,
@@ -1260,17 +1221,7 @@ class _RowName extends StatelessWidget {
       child: Row(
         mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
         children: [
-          // Deeper levels keep the fourth indent: the name needs the room.
-          SizedBox(width: kSpace16 * math.min(row.level, 4)),
-          if (row.parent)
-            IconButton(
-              key: ValueKey('gantt-fold-${task.id}'),
-              tooltip: row.open ? 'Fold' : 'Unfold',
-              onPressed: () => onFold(task),
-              icon: Icon(row.open ? Icons.expand_more : Icons.chevron_right),
-            )
-          else
-            const SizedBox(width: kMinTapTarget),
+          LevelLead(row: row, onFold: onFold),
           Flexible(
             fit: fill ? FlexFit.tight : FlexFit.loose,
             child: InkWell(

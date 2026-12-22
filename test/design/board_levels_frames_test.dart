@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/board_table.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/gantt_view.dart';
 import 'package:anthorum/widgets/unified_board.dart';
@@ -75,9 +76,12 @@ void main() {
     'gantt_levels',
     'gantt_levels_desktop',
     'task_edit_sheet',
+    'board_table',
+    'board_table_desktop',
   ]) {
     for (final brightness in Brightness.values) {
       testWidgets('$frame ${brightness.name}', (tester) async {
+        final table = frame.startsWith('board_table');
         final spec =
             (jsonDecode(
                       File(
@@ -115,11 +119,11 @@ void main() {
           await vault.storage.createDirectory('boards');
           await writeBoard(
             vault.storage,
-            const Board(
+            Board(
               id: 'garden',
               title: 'Garden sensors',
               scopeEntity: 'garden',
-              layout: 'gantt',
+              layout: table ? 'table' : 'gantt',
             ),
           );
         });
@@ -138,7 +142,8 @@ void main() {
         );
         for (
           var i = 0;
-          i < 300 && find.byType(GanttView).evaluate().isEmpty;
+          i < 300 &&
+              find.byType(table ? BoardTable : GanttView).evaluate().isEmpty;
           i++
         ) {
           await tester.runAsync(
@@ -148,17 +153,23 @@ void main() {
         }
         await tester.pumpAndSettle();
         for (final parent in ['m', 'p1']) {
-          await tester.tap(find.byKey(ValueKey('gantt-fold-$parent')));
+          await tester.tap(find.byKey(ValueKey('board-fold-$parent')));
           await tester.pumpAndSettle();
         }
         if (frame == 'task_edit_sheet') {
           await tester.tap(find.byKey(const ValueKey('gantt-bar-b')));
           await tester.pumpAndSettle();
         }
+        final digest = frameDigest(spec);
         final result = compareScreen(
           tester,
-          frameDigest(spec),
+          digest,
           brightness: brightness,
+          // The grid builds its pinned cells apart from the others.
+          unordered: {
+            if (table)
+              for (final text in digest.texts) text.text,
+          },
         );
         debugDefaultTargetPlatformOverride = null;
         expect(result.ok, isTrue, reason: result.toString());
