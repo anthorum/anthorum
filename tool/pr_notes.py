@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Check that a pull request that changes the app says so.
+
+    python3 tool/pr_notes.py --base origin/main
+
+An app change needs a new line in CHANGELOG.md, and a change to a file a guide
+describes needs that guide. A line in the pull request's description or in one
+of its commit messages is the way out, with a reason:
+
+    No user change: <reason>
+    Guide unchanged: <reason>
+
+Only committed changes count.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.request
+from fnmatch import fnmatchcase
+
+APP = (
+    "lib/*",
+    "typst/*",
+    "packages/*/lib/*",
+    "packages/*/bin/*",
+    "packages/*/src/*",
+    "packages/*/rust/src/*",
+    "android/*",
+    "ios/*",
+    "macos/*",
+    "linux/*",
+    "windows/*",
+    "assets/*",
+)
+TEST_FOLDERS = {"test", "tests", "androidTest", "RunnerTests"}
+
+CORE = "packages/anthorum_core/lib/src/"
+# Guide -> the files it describes. Only clear cases, taken from what it says.
+GUIDES = {
+    "docs/mcp.md": ("packages/anthorum_core/bin/mcp.dart",),
+    "docs/sharing.md": (
+        CORE + "share.dart",
+        CORE + "review_package.dart",
+        CORE + "group_space.dart",
+        CORE + "age.dart",
+        "lib/share_spaces.dart",
+        "lib/group_spaces.dart",
+        "lib/widgets/share_sheets.dart",
+        "lib/p2p/live_share.dart",
+    ),
+    # Folders, the bundled command line, file previews, passwords and backup.
+    "docs/app-folders.md": (
+        CORE + "app_paths.dart",
+        CORE + "cli_install.dart",
+        CORE + "folder_lock.dart",
+        "lib/anthorum_home.dart",
+        "lib/cli_setup.dart",
+        "lib/folder_secrets.dart",
+        "packages/anthorum_engine/src/thumbnail.rs",
+    ),
+    "docs/editors.md": (CORE + "language_server.dart", CORE + "preview_server.dart"),
+    "docs/vault-format.md": (
+        CORE + "page_format.dart",
+        CORE + "annotations.dart",
+        CORE + "document_templates.dart",
+        CORE + "document_status.dart",
+        "typst/vault/tylog.typ",
+    ),
+    "docs/graph-format.md": (CORE + "graph_*.dart",),
+    "docs/extension-packs.md": (
+        CORE + "module_pack.dart",
+        CORE + "mounts.dart",
+        CORE + "extension_registry.dart",
+        "lib/module_pack_io.dart",
+    ),
+    "docs/audio-transcription.md": (
+        "lib/audio/transcript_jobs.dart",
+        "lib/audio/processing_policy.dart",
+    ),
+    "docs/sync-troubleshooting-android.md": (
+        "lib/nextcloud_sync.dart",
+        "lib/nextcloud_sync/path_sync.dart",
+        "lib/nextcloud_sync/conflict*.dart",
+        "lib/workspace_sync.dart",
+    ),
+}
+
+
+def is_app(path):
+    if path.endswith(".md") or TEST_FOLDERS.intersection(path.split("/")[:-1]):
+        return False
+    return any(fnmatchcase(path, glob) for glob in APP)
+
+
+def said(label, texts):
+    """True when a text has a line `label: reason`; a placeholder is no reason."""
+    for text in texts:
+        visible = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+        for line in visible.splitlines():
+            match = re.match(rf"\s*{re.escape(label)}:(.*)", line, re.I)
+            reason = match.group(1).strip() if match else ""
+            if reason and not re.fullmatch(r"<[^>]*>", reason):
+                return True
+    return False
+
+
+def problems(changed, changelog_added, texts):
+    """What is missing, as messages; empty when the pull request is fine."""
+    found = []
+    app = [path for path in changed if is_app(path)]
+    if app and not changelog_added and not said("No user change", texts):
+        more = f" and {len(app) - 3} more" if len(app) > 3 else ""
+        found.append(
+            f"The app changed ({', '.join(app[:3])}{more}) but CHANGELOG.md has no new line.\n"
+            "  Either add a line under Unreleased in CHANGELOG.md,\n"
+            "  or write `No user change: <reason>` in the pull request's description or a commit message."
+        )
+    stale = []
+    for guide, globs in GUIDES.items():
+        files = [p for p in changed if any(fnmatchcase(p, g) for g in globs)]
+        if files and guide not in changed:
+            stale.append(f"  {', '.join(files)} changed, {guide} did not.")
+    if stale and not said("Guide unchanged", texts):
+        found.append(
+            "A guide may be out of date:\n" + "\n".join(stale) + "\n"
+            "  Either update the guide,\n"
+            "  or write `Guide unchanged: <reason>` in the pull request's description or a commit message."
+        )
+    return found
+
+
+def git(*args):
+    return subprocess.run(
+        ["git", *args], check=True, capture_output=True, encoding="utf-8", errors="replace"
+    ).stdout
+
+
+def read_git(base):
+    """Changed files, whether CHANGELOG.md got a line, and the commit messages."""
+    span = f"{base}...HEAD"
+    changed = [p for p in git("diff", "--name-only", "--no-renames", "-z", span).split("\0") if p]
+    diff = git("diff", "--unified=0", "--no-ext-diff", span, "--", ":(top)CHANGELOG.md")
+    hunks = diff.partition("\n@@")[2]
+    added = any(line.startswith("+") and line[1:].strip() for line in hunks.splitlines())
+    messages = [m for m in git("log", "-z", "--format=%B", f"{base}..HEAD").split("\0") if m]
+    return changed, added, messages
+
+
+def description(env):
+    """The pull request's description: live from GitHub, else as in the event."""
+    if env.get("GITHUB_EVENT_NAME") != "pull_request":
+        return ""
+    try:
+        with open(env["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
+            event = json.load(file)["pull_request"]
+    except (OSError, KeyError, ValueError) as error:
+        print(f"Could not read the event ({type(error).__name__}).", file=sys.stderr)
+        return ""
+    try:
+        request = urllib.request.Request(
+            f"https://api.github.com/repos/{env['GITHUB_REPOSITORY']}/pulls/{int(event['number'])}",
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {env['GITHUB_TOKEN']}",
+                "User-Agent": "pr-notes",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return json.load(response)["body"] or ""
+    except Exception as error:  # any failure: the event's copy will do
+        print(f"Could not read the live description ({type(error).__name__}).", file=sys.stderr)
+        return event.get("body") or ""
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--base", required=True, help="the branch or commit the change goes into")
+    changed, added, messages = read_git(parser.parse_args(argv).base)
+    found = problems(changed, added, [description(os.environ), *messages])
+    for message in found:
+        print(message)
+    if not found:
+        print("Notes are in order.")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
