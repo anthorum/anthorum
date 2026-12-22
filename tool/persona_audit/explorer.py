@@ -768,7 +768,10 @@ while time.time() < deadline:
         here, els = go(sig, here, els)
         if here != sig:
             step_line(sig, 0, time.time() - began, expected, "; page not reached")
-            state.setdefault("missed", {})[phase] = misses(state, phase) + 1
+            # go() tried several ways and reopened the app; often it is an older version of a page that
+            # the explorer's own edits changed. The last pass tries it once more on a fresh seed vault.
+            state.setdefault("missed", {})[phase] = 3
+            progress.update(at=time.time(), probe=time.time())  # one page less to look for: not stuck
             save()
             continue
         done = (len(state["tried"]), state.get("scrolled"))
@@ -891,8 +894,10 @@ for sig, st in cov["states"].items():
         elif not REPEATS and alike(st, k):
             why = "the same button or kind of row gave the same result twice"
         else:
-            why = "no known way to the page" if route(start, sig) is None else "given up after 3 visits" \
+            why = "no known way to the page" if route(start, sig) is None else "the page could not be reached again" \
                 if any(n >= 3 for n in st.get("missed", {}).values()) else ended
+            if cov.get("shared", {}).get(f"{st['gids'].get(base(k))}\t{how_of(k)}"):
+                why += ", but the same button was pressed on another page"
         if why:
             left.append((why, st["name"], v))
 dead = [(s["name"], s["elements"][k]) for s in cov["states"].values()
@@ -905,9 +910,9 @@ lines = [f"# Explorer: {pct:.0f}% pressed\n",
          f"## Crashes ({len(cov['crashes'])})\n", "| State | Element | Log |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['element']} | {c['log'][0][:120]} |" for c in cov["crashes"]]
 if targets:
-    left = flows_left()
-    lines += [f"\n## Features {', '.join(FEATURES)}: {len(targets) - len(left)} of {len(targets)} flows seen\n"]
-    lines += [f"- not seen: {fid} \"{targets[fid]}\"" for fid in left]
+    unseen = flows_left()
+    lines += [f"\n## Features {', '.join(FEATURES)}: {len(targets) - len(unseen)} of {len(targets)} flows seen\n"]
+    lines += [f"- not seen: {fid} \"{targets[fid]}\"" for fid in unseen]
 lines += [f"\n## Stuck ({len(cov.get('stuck', []))})\n", "| State | Why | After |", "|---|---|---|"]
 lines += [f"| {c['state']} | {c['why']} | {c['at'] // 60} min |" for c in cov.get("stuck", [])]
 lines += [f"\n## Left the app ({len(cov['left_app'])})\n", "| State | Element | Now in front |", "|---|---|---|"]
