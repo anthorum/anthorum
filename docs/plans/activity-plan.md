@@ -4128,6 +4128,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [ ] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`); the limit of 20 waiting proposals is reviewed
 - [ ] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
 - [ ] `G11` FAST.15 Measure again on 10 January with the table of the plan, and remove what did not help
+- [ ] `G11` FAST.18 Tests wait for their state everywhere: about 44 test files still wait a fixed short time for real file work, which fails on a busy CI machine (`news_frames_test` on 22 December); one shared helper, `settleUntil`, replaces those loops
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 

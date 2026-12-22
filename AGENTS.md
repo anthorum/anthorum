@@ -16,6 +16,8 @@ Before planning or building something new, search GitHub for tools that already 
 
 ## Dev tooling
 
+Cloud session (Linux) without Flutter: run `bash tool/cloud_setup.sh` once (under 2 minutes); it installs Flutter, Typst and the packages for `tool/explore.sh` and the tests.
+
 ### On-device profiling (Android)
 On the P30, use only the isolated `org.anthorum.app.profiletest` package for device builds and measurements. Never install, uninstall, clear, or launch `org.anthorum.app` (the real app) or `org.tylog.tylog` (the old TyLog, until the owner removes it) during development; verify its recorded `firstInstallTime` remains unchanged before and after device work. The `.profiletest` app already has a real-vault copy for measurements.
 
