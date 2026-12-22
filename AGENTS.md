@@ -23,9 +23,10 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 
 ## Decisions
 
-- `docs/memory/` is the public copy of decisions the owner accepted. Never edit it by hand. `tool/explore.sh --recall "words"` searches it; labels say whether the cited code changed.
-- When a fix needed a second try (a red CI you caused, a revert, a wrong assumption), propose one decision before the PR merges: MCP `remember` where the vault is reachable, else `tool/explore.sh --remember "what we learned" --reason "why" --cite path --source "PR 123"` (writes a proposal to `docs/memory/` for the same PR).
-- At most one per PR, only what a later session could not see from the code. The owner accepts or rejects it.
+- `tool/explore.sh --recall "words"` searches the decisions the owner accepted; labels say whether the cited file changed since. They are private: never copy them into this repository, a pull request or a commit message.
+- When a fix needed a second try (a red CI you caused, a revert, a wrong assumption), propose one decision before you finish: MCP `remember` where the vault is reachable, else `tool/explore.sh --remember "what we learned" --reason "why" --cite path --source "PR 123"`.
+- At most one per pull request, only what a later session can't see from the code. The owner accepts or rejects it.
+- With the vault at hand: `anthorum facts <vault> import <folder>` brings those proposals to Incoming, and `facts <vault> export <folder> --repo berlogabob/TypstSeq` refreshes the copy that cloud sessions read.
 
 ## Before you change things
 

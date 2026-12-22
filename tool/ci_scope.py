@@ -14,6 +14,7 @@ import sys
 TEXT = (
     "docs/articles/",
     "docs/audits/",
+    "docs/dev/",
     "docs/incident-notes/",
     "docs/plans/",
     "docs/research/",

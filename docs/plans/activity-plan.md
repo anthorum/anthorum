@@ -4123,10 +4123,10 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.8 Cards open the code they concern, and `explore` on a file shows its cards (from the `files` field; same as idea ID.3)
 - [x] `G11` FAST.9 The repo map in the vault follows main: a computer refreshes it when main has moved, and the page says how old it is (same as idea ID.2)
 - [x] `G11` FAST.10 Tests for a change: `explore --tests` lists the tests that reach the changed code, and says "all" when unsure; the full set still runs before a merge
-- [ ] `G11` FAST.11 Accepted decisions about this repository as a public copy in the repo, so cloud sessions can `recall` them; private ones never leave the vault
-- [ ] `G11` FAST.12 A short brief at the start of a session: current goals, the task, matching decisions, at most 2,000 characters and nothing when nothing matches; a hook on the Mac, a command named in `AGENTS.md` for cloud threads
-- [ ] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`); the limit of 20 waiting proposals is reviewed
-- [ ] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
+- [x] `G11` FAST.11 Cloud sessions can `recall` the accepted decisions: `anthorum facts export` writes a copy to the project's private folder (not into this public repository: accepting a decision is not a yes to publishing it); ones tagged `private` never leave the vault
+- [x] `G11` FAST.12 A short brief at the start of a session (`tool/brief.py`): current goals, the task, matching decisions, at most 2,000 characters and nothing when nothing matches; a hook on the Mac, a command named in `AGENTS.md` for cloud threads
+- [x] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`, or `tool/explore.sh --remember` in the cloud); the limit of 20 waiting proposals stays, since the owner decided 18 in one evening
+- [x] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
 - [ ] `G11` FAST.15 Measure again on 10 January with the table of the plan, and remove what did not help
 - [ ] `G11` FAST.18 Tests wait for their state everywhere: about 44 test files still wait a fixed short time for real file work, which fails on a busy CI machine (`news_frames_test` on 22 December); one shared helper, `settleUntil`, replaces those loops
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole

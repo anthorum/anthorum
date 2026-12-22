@@ -5,6 +5,10 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Command line: `anthorum facts export` copies the accepted decisions about one repository to a folder, never those tagged `private`, for agents that can't reach the vault; `anthorum facts import` brings their proposals back to Incoming.
+
 ### Fixed
 
 - Agent memory: asked about a repository, `recall` also returns accepted decisions that cite only notes; before it left them out. Among equal matches, whole words count before parts of words.

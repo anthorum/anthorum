@@ -357,18 +357,23 @@ class FactVerdict {
 
 /// Checks [fact]'s citations. [maps] holds the saved map per lower-case
 /// `owner/name` (missing = not mapped); [noteExists] says whether a cited
-/// note id exists. Age never changes the verdict.
+/// note id exists; null means that nothing here can tell. Age never changes
+/// the verdict.
 FactVerdict verifyFact(
   AgentFact fact, {
   required Map<String, RepoMap> maps,
-  required bool Function(String id) noteExists,
+  required bool Function(String id)? noteExists,
 }) {
   final checks = <String, FactCheck>{
     for (final bad in fact.badCites) bad: FactCheck.missing,
   };
   for (final cite in fact.cites) {
     checks['$cite'] = cite.isNote
-        ? (noteExists(cite.note!) ? FactCheck.same : FactCheck.missing)
+        ? switch (noteExists?.call(cite.note!)) {
+            null => FactCheck.unknown,
+            true => FactCheck.same,
+            false => FactCheck.missing,
+          }
         : checkCodeCitation(
             cite,
             maps[cite.repo!.toLowerCase()],

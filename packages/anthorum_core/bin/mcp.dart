@@ -2039,9 +2039,17 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
         }
       }
     }
+    // An exported copy (`facts export`) holds no notes, so it can't say that
+    // a cited one is gone.
+    final factIds = {for (final f in facts) f.id};
+    final onlyFacts = ids.every(factIds.contains);
     final verdicts = {
       for (final f in accepted)
-        f.id: verifyFact(f, maps: maps, noteExists: ids.contains),
+        f.id: verifyFact(
+          f,
+          maps: maps,
+          noteExists: onlyFacts ? null : ids.contains,
+        ),
     };
     // Best match first (most query words), then the newest decision; with
     // no query words, sources-checked order as before.
@@ -2100,7 +2108,11 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
               'or the user confirms it.',
             );
           case 'unchecked':
-            add('  No repo map to check against.');
+            add(
+              onlyFacts
+                  ? '  Its sources are in the vault, not here.'
+                  : '  No repo map to check against.',
+            );
         }
       }
     }

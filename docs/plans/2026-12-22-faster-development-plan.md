@@ -35,8 +35,8 @@ The targets are estimates from the measured step times; step 1 shows if they hol
 **Step 2, done 22 Dec: plan and map point at each other.**
 - FAST.6 `next` and `show`; FAST.7 "done when" and files on a task; FAST.8 cards open their code, and code shows its cards; FAST.9 the map follows main; FAST.10 tests for a change.
 
-**Step 3, 2-4 Jan: memory that arrives by itself.**
-- RC.74 the owner reviews the 18 decisions; FAST.11 a public copy for the cloud; FAST.12 a short brief at the start; FAST.13 lessons; FAST.14 shorter instructions.
+**Step 3, done 22 Dec: memory that arrives by itself.**
+- RC.74 the owner reviews the 18 decisions; FAST.11 a private copy for the cloud; FAST.12 a short brief at the start; FAST.13 lessons; FAST.14 shorter instructions.
 
 **Step 4, 4-10 Jan: the real test.**
 - RC.77 small new projects use plan, map and memory from day one; FAST.15 the numbers above are measured again, and what didn't help is removed.
@@ -57,7 +57,7 @@ Later, not in G11: agents claim a card (OB.1), local model reviews each pull req
 ## Risks
 
 - A split test run can hide a test that no machine picked up. `tool/ci_shard.py` finds the files itself and a test checks that every file is in exactly one part.
-- A public copy of decisions could leak a private one. Same rule as the board: `private` never leaves the vault, and only accepted decisions that cite this repository are copied.
+- Decisions are private, and accepting one is not a yes to publishing it. The copy for cloud sessions therefore stays in the project's private folder, never in this repository, and records tagged `private` don't leave the vault.
 - The brief grows until nobody reads it. Limit: 2,000 characters.
 - Repository hooks don't run in cloud threads of a project, so there the brief is a command that `AGENTS.md` names.
 
