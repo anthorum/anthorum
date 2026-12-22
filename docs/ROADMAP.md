@@ -44,6 +44,20 @@ Order of the next two weeks (campus closed, remote only): G1 first, G2 and G3 in
 | Mac app crashes after a Nextcloud sync; Linux freezes at sync end | open |
 | GitHub repo still named TypstSeq; sibling repos; `@preview/anthorum` and vault rewrite | open, needs owner yes |
 
+## Publications (article series, added 2026-12-21, parked)
+
+Owner 2026-12-21: future task, not in the current goals; every AR item is tagged `later`. Seven articles (A1-A7); each is also a thesis chapter. Plan with venues, deadlines, evidence and state: `docs/plans/2026-12-21-article-series-plan.md` (vault note `20261221-article-series-plan`). Tasks: activity plan section AR.
+
+| Article | Goal it will belong to | Venue | Deadline |
+|---|---|---|---|
+| A1 gap and conceptual model | G3 | ACM Hypertext 2027 (preprint first) | expected Mar-Apr 2027 |
+| A2 systematic review | G9 | journal | own target Jun 2027 |
+| A3 system paper (plain Typst files as the one store) | G8 | ACM DocEng 2027 | abstract 13 Apr, paper 20 Apr 2027 |
+| A4 graph format (GF) and agent memory | G9 | K-CAP 2027 | expected Jun-Jul 2027 |
+| A5 main experiment (correction reaches every agent) | G9 | IUI 2028 or CHIIR 2028 | expected Oct 2027 |
+| A6 local models on ordinary laptops | G10 | EPIA 2027 | expected May 2027 |
+| A7 paper archive digitisation | G6 | TPDL 2027 or DocEng 2027 short | expected May; 4 Jun 2027 |
+
 ## Later (parked, not in any goal)
 
 IoT sensors and hubs, Syncthing-style introducer, ontology-anything ideas (RM-OA: call edges, quote check, Mermaid/GraphML export, colleague data test, Obsidian-like graph view), OpenBoard ideas for the board (OB: agents claim cards, history per card, ⌘K for every action, commits on a card), hand-drawn UML and the other Mermaid types (UD.4-UD.9), vault merge, memory pilot stage 3, LSP P3 items, iroh-docs tickets, Play Store build, teaching course space.
