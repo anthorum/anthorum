@@ -4048,6 +4048,8 @@ Vault note `20261221-mac-local-models` (section "Screenshot models compared"). O
 - [ ] `later` SM.2 Qwen4-35B-A3B at UD-Q4_K_XL or higher on the PC (1-bit on the Mac read well but at 55 s per screenshot)
 - [ ] `later` SM.3 Mistral 5 Nano (about 95B, 7B active, vision): smallest GGUF about 34 GB; waits on llama.cpp support
 - [ ] `later` SM.4 Unsloth Gemma 4 12B UD-Q4_K_XL: recheck only after a Studio/llama.cpp engine update (lost on the Mac with b13171)
+- [ ] `G4` SM.5 long screenshot translations need a limit: a cap on time or retries per screenshot, progress in the worker's log, one translation at a time per screenshot (coordinator, 2026-12-22)
+  - Found 2026-12-22 on the Mac: one very long screenshot (a 19.5 KB note, usual 2.9 KB) kept `gemma4:12b` busy for over 2 hours on Portuguese alone, with Russian still waiting. `review_translation` in `tool/transcribe_worker.py` translates every line scored below `REVIEW_LOW` again, one call per line with thinking on, up to `REVIEW_RETRY_SECONDS` (300 s) each. Calls took about 53 s on average. Each line is retried once, so it ends, but nothing caps the number of lines or the total time. The log was empty, so nobody could see how far it was.
 
 ## Explorer full test (2026-12-22)
 
