@@ -4055,3 +4055,11 @@ Vault note `20261221-mac-local-models` (section "Screenshot models compared"). O
 
 - [ ] EX.1 Vaults: "Move to app storage" keeps the vault's id (`lib/vault_registry.dart:583`), so adding the old folder again gives a second entry with the same id. Both show as selected, and disconnecting one removes both (files stay).
 - [ ] EX.2 Extension page: tapping the "Off" text does nothing, only the switch works. Make the whole row tappable.
+
+## App files never ask in sync (AC) (2026-12-22)
+
+Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting records were the app's own files: two `_system/reading/<device>.json`, `_system/screenshots/status.json`, `_system/decisions/mcp.jsonl` and an enrich record. They had no merge rule, or were recorded before one existed and were never tried again.
+
+- [x] AC.1 settings and lists merge key by key, logs keep both copies' rows, a status report keeps the newer copy; records already waiting are settled on the next full sync
+- [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
+- [ ] AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files

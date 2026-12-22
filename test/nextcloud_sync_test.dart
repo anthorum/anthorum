@@ -287,6 +287,74 @@ void main() {
     },
   );
 
+  test(
+    "the app's own files never ask, also when already in conflict",
+    () async {
+      // 2026-12-22: a reading list, a status report and a log sat as conflicts
+      // on the Mac for days; nobody can choose between two copies of those.
+      const reading = '_system/reading/70c6e02622a6d63c.json';
+      const status = '_system/screenshots/status.json';
+      const log = '_system/decisions/mcp.jsonl';
+      const template = '_system/templates/mine.typ';
+      String opened(String at) =>
+          '{"schema":1,"recent":[{"path":"daily/a.typ","openedAt":"$at"}]}';
+      const old = '{"at":"2026-12-01T10:00:00Z","item":"a"}';
+      const mine = '{"at":"2026-12-03T10:00:00Z","item":"mine"}';
+      const theirs = '{"at":"2026-12-02T10:00:00Z","item":"theirs"}';
+      final local = {
+        reading: opened('2026-12-18T14:54:09.826679'),
+        status: '{"last_run":"2026-12-19T13:34:03+00:00","total":95}',
+        log: '$old\n$mine\n',
+        template: 'my template',
+      };
+      final server = {
+        reading: opened('2026-12-18T15:19:51.941226'),
+        status: '{"last_run":"2026-12-14T13:34:03+00:00","total":3651}',
+        log: '$old\n$theirs\n',
+        template: 'their template',
+      };
+      final remote = <String, _MutableRemoteFile>{};
+      final dav = await _mutableWebDavServer(remote);
+      final root = await Directory.systemTemp.createTemp('app-state-');
+      addTearDown(() => dav.close(force: true));
+      addTearDown(() => deleteTempDir(root));
+      final vault = Vault(root);
+      await vault.ensureCreated();
+      await NextcloudSync(_config(dav)).sync(vault);
+      for (final MapEntry(key: path, value: text) in local.entries) {
+        await vault.storage.createDirectory(
+          path.substring(0, path.lastIndexOf('/')),
+        );
+        await vault.storage.writeText(path, text);
+        remote[path] = _MutableRemoteFile(
+          bytes: utf8.encode(server[path]!),
+          etag: '"other-${path.hashCode}"',
+          modified: DateTime.now().toUtc(),
+        );
+        // As an older build left it: a record that waits for a choice.
+        await createSyncConflict(
+          vault,
+          path,
+          localBytes: utf8.encode(text),
+          remoteBytes: utf8.encode(server[path]!),
+        );
+      }
+      await NextcloudSync(_config(dav)).sync(Vault(root));
+
+      final expected = {
+        reading: server[reading],
+        status: local[status],
+        log: '$old\n$theirs\n$mine\n',
+      };
+      for (final MapEntry(key: path, value: text) in expected.entries) {
+        expect(await vault.storage.readText(path), text, reason: path);
+        expect(utf8.decode(remote[path]!.bytes), text, reason: path);
+      }
+      // A template is written by a person, so it still asks.
+      expect((await loadSyncConflicts(vault)).map((c) => c.path), [template]);
+    },
+  );
+
   test("an agent's record both sides changed takes the server's copy", () async {
     // 2026-12-20: a phone got news items from a Mac that had stopped
     // syncing, while the bot kept updating them on Nextcloud: 117 "both
