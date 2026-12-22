@@ -174,4 +174,4 @@ def test_people_with_one_name_are_told_apart(tmp_path):
     book.run(_export(tmp_path / "e", _message(1, 5, INTRO), _message(2, 6, INTRO)), vault, log=lambda _: None,
              ask=lambda found: _answer([found[0]["id"]], keywords=[words[found[0]["id"]]]))
     source = book.book(vault, "Test")
-    assert "[Ana Exemplo] (вокал)" in source and r"[Ana Exemplo] (бас\-гитара)" in source
+    assert "[Ана] (вокал)" in source and r"[Ана] (бас\-гитара)" in source
