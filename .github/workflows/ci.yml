@@ -43,13 +43,14 @@ jobs:
         with:
           typst-version: 0.15.0
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
-      # The transcribe worker tests cut audio with ffmpeg. The package mirror
-      # can hang (22 Dec, 10 minutes), so each try has a limit.
+      # Some transcribe worker tests make audio with a real ffmpeg; ffprobe is
+      # faked there. No apt-get: its mirror can hang. ffmpeg is the binary
+      # inside the PyPI package imageio-ffmpeg, which has no ffprobe.
       - run: |
-          for try in 1 2 3; do
-            sudo timeout 90 sh -c 'apt-get update && apt-get install -y --no-install-recommends ffmpeg' && exit 0
-          done
-          exit 1
+          mkdir "$RUNNER_TEMP/ffmpeg"
+          uv run --no-project --with imageio-ffmpeg==0.6.0 python -c 'import imageio_ffmpeg, shutil, sys; shutil.copy(imageio_ffmpeg.get_ffmpeg_exe(), sys.argv[1])' "$RUNNER_TEMP/ffmpeg/ffmpeg"
+          "$RUNNER_TEMP/ffmpeg/ffmpeg" -version
+          echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
       - run: uv run --with pytest pytest tool -q
 
   # Analysis, the Rust crates, the Typst package and the small packages.
