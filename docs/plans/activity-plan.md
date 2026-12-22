@@ -4225,3 +4225,10 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G11` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted
 - [ ] `later` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
 - [ ] `later` RC.76 Linux app updates itself: check GitHub, download the new AppImage, verify its checksum, replace the file and restart (owner asked 2026-12-22; Linux is on hold; `lib/desktop_updater.dart` covers macOS and the Windows launcher only; the tar.gz install stays manual)
+
+## STU. Studio PC health (2026-12-22)
+
+The Windows Studio PC froze, was restarted by hand on 2026-12-22 and had file system damage on C: repaired at start-up. Faulty memory is the most likely cause, not proven. Both tasks need somebody at the PC (campus reopens 4 January).
+
+- [ ] `G4` STU.1 Test the Studio PC memory overnight, then one stick at a time if it fails (needs the owner's yes and somebody at the PC)
+- [ ] `G4` STU.2 Keep Anthorum and Unsloth Studio closed on the Studio PC until STU.1 passes, then start them again and check sync and one local AI job

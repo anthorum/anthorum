@@ -80,7 +80,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("campus",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "32"),
+  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "34"),
 )
 
 #tylog.task(
@@ -649,6 +649,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.17",
   text: "Move the loan sync job from the Mac to the lab's Linux node",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "STU.1",
+  text: "Test the Studio PC memory overnight, then one stick at a time if it fails (needs the owner's yes and...",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "STU.2",
+  text: "Keep Anthorum and Unsloth Studio closed on the Studio PC until STU.1 passes, then start them again and...",
   status: "todo",
   tags: ("g4",),
   properties: (column: "backlog"),
