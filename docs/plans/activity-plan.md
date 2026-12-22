@@ -4140,7 +4140,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.18 Tests wait for their state: 32 test files that waited a fixed short time for real file work now use `settleUntil` (`test/support/settle.dart`); short fixed waits stay only where a test proves that nothing happens
 - [x] `G11` FAST.19 Hand work to cheaper workers with one command: `tool/worker.py` sends a brief to the owner's personal Claude, then Codex, or the local model; it checks, commits and pushes to the thread's branch (`docs/dev/workers.md`, plan `docs/plans/2026-12-22-token-saving-plan.md`)
 - [x] `G11` FAST.20 CI gets ffmpeg without the Ubuntu mirror: a slow mirror failed the `tools` job on 22 December
-- [ ] `G11` FAST.21 Nobody waits for green checks: GitHub merges a pull request itself when the required checks pass, and a thread wakes only when one fails
+- [x] `G11` FAST.21 Nobody waits for green checks: GitHub merges a pull request itself when the required checks pass, and a thread wakes only when one fails
 - [x] `G11` FAST.22 Short project memory index: from 36 KB to under 8 KB, since every thread reads it at every step; old states move to their subject notes
 - [x] `G11` FAST.23 Quiet commands: long commands print the result and the failures, the full output goes to a file (`tool/quiet.sh`)
 - [ ] `G11` FAST.24 Answers are kept: what a worker found out about the code becomes a note with its cited files, `tool/brief.py` shows it next time, and it is marked old when a file changed
@@ -4262,6 +4262,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.83 Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a notification (owner 2026-12-22; E5 stopped at an Accept card nobody pressed; `lib/screenshot_events.dart`, docs/research/2026-12-22-screenshot-events.md)
 - [x] `G2` RC.84 Family tree on a person's page reopens the saved tree instead of saving a copy each time; existing copies stay (0.47.0 phone test, 2026-12-22)
 - [x] `G2` RC.85 The Parent picker's search field says tasks, not notes (0.47.0 phone test, 2026-12-22)
+- [ ] `G1` RC.86 A note write can fail while the vault is scanned: `test/w61/part_of_merge_test.dart` ("retargets all supported parent forms") failed once in CI on 22 December with `PathNotFoundException` renaming a temp file in `.anthorum/index_dirty` (`writeFileAtomic`, `packages/anthorum_core/lib/src/storage.dart`, called from `commitIndexWrite`); the cause is a guess: a scan running at the same time removes the temp file
 
 ## Ideas (ID) (2026-12-22)
 

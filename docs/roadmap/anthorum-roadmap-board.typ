@@ -86,7 +86,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "14"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "15"),
 )
 
 #tylog.task(
@@ -229,7 +229,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
 )
 
 #tylog.task(
@@ -348,6 +348,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SR.3f",
   text: "vaults of 100,000 files (owner 2026-12-22, for archives)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "RC.86",
+  text: "A note write can fail while the vault is scanned",
   status: "todo",
   tags: ("g1",),
 )
@@ -1939,7 +1946,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.21",
   text: "Nobody waits for green checks",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   scheduled: "2026-12-23",
   due: "2026-12-23",
@@ -1968,10 +1975,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g11",),
   scheduled: "2026-12-23",
   due: "2026-12-23",
-  properties: (
-    "done-when": "A passed test run prints under 10 lines, a failed one shows the failure",
-    files: "tool/quiet.sh, AGENTS.md",
-  ),
+  properties: (done-when: "A passed test run prints under 10 lines, a failed one shows the failure", files: "tool/quiet.sh, AGENTS.md",),
 )
 
 #tylog.task(
