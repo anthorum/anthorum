@@ -51,6 +51,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
+  id: "ID.9",
+  text: "Read the text of any picture added to a page, as with screenshots",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.10",
+  text: "Several overlapping pictures as one",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
   id: "FAST.35",
   text: "Features without a command or an MCP tool",
   status: "todo",
@@ -161,7 +177,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "13"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "15"),
 )
 
 #tylog.task(
@@ -213,7 +229,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "10"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9"),
 )
 
 #tylog.task(
@@ -1046,6 +1062,24 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "EV.1",
   text: "Course packs in their own linked vaults (waits for your OK)",
   status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.11",
+  text: "The same person in two family trees",
+  status: "todo",
+  dependencies: ("EV.3",),
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.12",
+  text: "One joined family tree over several vaults",
+  status: "todo",
+  dependencies: ("ID.11",),
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -1930,7 +1964,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.23",
   text: "Quiet commands",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   scheduled: "2026-12-23",
   due: "2026-12-23",
@@ -2822,6 +2856,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 === Family tree
+
+#tylog.task(
+  id: "ID.13",
+  text: "Find relatives among strangers online",
+  status: "todo",
+  dependencies: ("ID.12",),
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
 
 #tylog.task(
   id: "FV.7",
