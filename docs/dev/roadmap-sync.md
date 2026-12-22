@@ -34,6 +34,8 @@ A task deleted in the vault comes back while it is open. Cancel it instead.
 
 ## On the Mac
 
+macOS asks once whether Python may read the Documents folder, and again after some updates of Python. Until somebody clicks Allow the job waits, and shows a notification after a minute.
+
 Log: `~/Library/Logs/Anthorum/roadmap-sync.log`. State, the last 30 backups of the note and the job's own small checkout: `~/Library/Application Support/org.anthorum.app/jobs/roadmap-sync/`. The job uses the owner's `gh` login and runs only the script that is on main.
 
 ```sh
