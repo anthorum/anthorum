@@ -108,6 +108,17 @@ def test_the_way_to_a_screen_uses_known_presses(explorer):
     assert explorer["route"]("c", "a") is None
 
 
+def test_a_press_that_leads_elsewhere_keeps_both_ways(explorer):
+    for to in ("library", "search", "search", "library"):
+        explorer["add_edge"]("today", "Button|Library|1", "tap", to)
+    explorer["add_edge"]("search", "Button|Library|2", "tap", "library")
+    assert explorer["route"]("today", "library") == [("Button|Library|1", "tap")]
+    assert explorer["route"]("today", "search") == [("Button|Library|1", "tap", "1")]
+    avoid = {("today", "Button|Library|1\ttap")}  # it did not work this time: another way, nothing is forgotten
+    assert len(explorer["route"]("today", "library", avoid)) == 2
+    assert explorer["route"]("today", "library") == [("Button|Library|1", "tap")]
+
+
 def test_a_new_screen_without_ways_of_its_own_uses_the_tabs(explorer):
     x = explorer
     library = learn(x, screen(("Search the library", (100, 100, 900, 200)), *tabs("Library")))

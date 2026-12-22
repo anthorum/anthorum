@@ -483,8 +483,15 @@ SCROLL = "SCROLL"  # a page that shows other buttons further down can look like 
 
 
 def add_edge(frm, key, how, to):
+    """A press that leads to different pages (a row, a tab with memory) keeps every one of them: when ways
+    were forgotten after two surprises, 67 of 194 pages could not be reached any more (2026-12-22)."""
     if frm and to and frm != to:
-        cov.setdefault("edges", {}).setdefault(frm, {})[f"{key}\t{how}"] = to
+        ways, step = cov.setdefault("edges", {}).setdefault(frm, {}), f"{key}\t{how}"
+        if key == BACK:
+            ways[step] = to
+        elif to not in [t for w, t in ways.items() if w.split("\t")[:2] == [key, how]]:
+            n = sum(w.split("\t")[:2] == [key, how] for w in ways)
+            ways[f"{step}\t{n}" if n else step] = to
 
 
 def learn_back(frm, to):
@@ -496,18 +503,20 @@ def learn_back(frm, to):
         add_edge(frm, BACK, "tap", to)
 
 
-def route(here, target):
-    """Shortest known way between two screens: [(key, how)], or None."""
-    queue, seen = [(here, [])], {here}
-    while queue:
-        at, way = queue.pop(0)
-        if at == target:
-            return way
+def ways_from(here, avoid=()):
+    """Every screen that known presses lead to: {screen: the shortest way, [(key, how)]}. `avoid` holds the
+    (screen, step) pairs that just did not work."""
+    ways, queue = {here: []}, [here]
+    for at in queue:
         for step, to in cov.get("edges", {}).get(at, {}).items():
-            if to not in seen:
-                seen.add(to)
-                queue.append((to, way + [tuple(step.split("\t"))]))
-    return None
+            if to not in ways and (at, step) not in avoid:
+                ways[to] = ways[at] + [tuple(step.split("\t"))]
+                queue.append(to)
+    return ways
+
+
+def route(here, target, avoid=()):
+    return ways_from(here, avoid).get(target)
 
 
 def borrowed(els, target):
@@ -527,29 +536,27 @@ def borrowed(els, target):
 def go(target, here, els):
     """Get to `target` by known presses, Back and the tabs; the app is reopened only when lost.
     Returns (screen it is on, its elements)."""
-    backs, lent = 0, 0
+    backs, lent, avoid = 0, 0, set()
     for _ in range(14):
         if here == target:
             return here, els
-        way = route(here, target) if here else None
+        way = route(here, target, avoid) if here else None
         frm = here
         if way:
-            key, how = way[0]
-            expected = cov["edges"][here][f"{key}\t{how}"]
+            (key, how), step = way[0][:2], "\t".join(way[0])
+            expected = cov["edges"][here][step]
             e = next((x for x in els if x["key"] == key), None)
             if key not in (BACK, SCROLL) and e is None:
-                cov["edges"][here].pop(f"{key}\t{how}")  # not on the screen now
+                avoid.add((here, step))  # not on the screen now
                 continue
             back() if key == BACK else scroll() if key == SCROLL else press(e, how)
             here, els = look()
             log_step("back" if key == BACK else "scroll" if key == SCROLL else "go", frm, here, e, how)
             if key == BACK and here != expected:
                 learn_back(frm, here)
-            elif here != expected:  # once may be chance; twice, and the way is forgotten
-                lost, way = cov.setdefault("lost", {}), f"{frm}\t{key}\t{how}"
-                lost[way] = lost.get(way, 0) + 1
-                if lost[way] >= 2:
-                    cov["edges"][frm].pop(f"{key}\t{how}", None)
+            elif here != expected:
+                avoid.add((frm, step))
+                add_edge(frm, key, how, here)
         elif here and lent < 3 and (hop := borrowed(els, target)):
             lent += 1
             press(hop[0], "tap")
@@ -581,7 +588,7 @@ def go(target, here, els):
     here, els = look()
     log_step("reopen", None, here)
     for _ in range(max_depth):
-        way = route(here, target) if here else None
+        way = route(here, target, avoid) if here else None
         e = next((x for x in els if way and x["key"] == way[0][0]), None)
         scrolls = bool(way) and way[0][0] == SCROLL
         if not e and not scrolls:
@@ -725,12 +732,15 @@ while time.time() < deadline:
             ended = "every expected flow was seen"
             break
         # taps everywhere first, then long presses, then typing; nearest screen first
-        phase = next((p for p in phases() if any(todo(s, p) and misses(s, p) < 3 for s in cov["states"].values())), None)
-        unscrolled = [k for k, s in cov["states"].items() if not s.get("scrolled") and misses(s, "tap") < 3]
+        near = ways_from(here) if here else {}
+        known = {**ways_from(next(iter(cov["states"]), None)), **near}  # a page nobody knows the way to is not tried
+        can = {k: s for k, s in cov["states"].items() if k in known}
+        phase = next((p for p in phases() if any(todo(s, p) and misses(s, p) < 3 for s in can.values())), None)
+        unscrolled = [k for k, s in can.items() if not s.get("scrolled") and misses(s, "tap") < 3]
         if (phase is None or phase == "edit" and phases() is PHASES) and unscrolled:
             phase = "tap"
         if phase is None:
-            if FULL and gained() != last_pass and any(s.get("missed") for s in cov["states"].values()):
+            if FULL and gained() != last_pass and any(s.get("missed") or todo(s) for s in cov["states"].values()):
                 last_pass = gained()  # a full round tries the given-up screens again until that finds nothing
                 for s in cov["states"].values():
                     s.pop("missed", None)
@@ -742,11 +752,10 @@ while time.time() < deadline:
             ended = "nothing reachable was left"
             break
         best = None
-        for k, st in cov["states"].items():
+        for k, st in can.items():
             if misses(st, phase) >= 3 or not (todo(st, phase) or (phase == "tap" and not st.get("scrolled"))):
                 continue
-            way = route(here, k) if here else None
-            rank = (-relevance(st) if keywords else 0, 99 if way is None else len(way))
+            rank = (-relevance(st) if keywords else 0, len(near[k]) if k in near else 50 + len(known[k]))
             if best is None or rank < best[0]:
                 best = (rank, k)
         sig = best[1]
@@ -919,9 +928,9 @@ for why, items in reasons.items():
 routes = {}
 for sig, st in cov["states"].items():
     way, at, steps = route(start, sig), start, []
-    for key, how in way or []:
+    for key, how, *more in way or []:
         steps.append({"screen": cov["states"][at]["name"], "press": "Back" if key == BACK else "Scroll down" if key == SCROLL else cov["states"][at]["elements"].get(key, key), "how": how, "key": key})
-        at = cov["edges"][at][f"{key}\t{how}"]
+        at = cov["edges"][at]["\t".join((key, how, *more))]
     routes[st["name"]] = {"heading": st["ident"]["heading"] or st["ident"]["selected"], "steps": steps if way is not None else None}
 (out / "routes.json").write_text(json.dumps(routes, indent=1, ensure_ascii=False), encoding="utf-8")
 (out / "explore.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
