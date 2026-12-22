@@ -1968,10 +1968,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g11",),
   scheduled: "2026-12-23",
   due: "2026-12-23",
-  properties: (
-    "done-when": "A passed test run prints under 10 lines, a failed one shows the failure",
-    files: "tool/quiet.sh, AGENTS.md",
-  ),
+  properties: (done-when: "A passed test run prints under 10 lines, a failed one shows the failure", files: "tool/quiet.sh, AGENTS.md",),
 )
 
 #tylog.task(
