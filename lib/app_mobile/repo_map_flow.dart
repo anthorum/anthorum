@@ -52,6 +52,27 @@ extension _RepoMapFlow on _HomeScreenState {
     ),
   );
 
+  /// Titles of the cards that name each file of [repo].
+  Map<String, List<String>> _cardsNaming(GitHubRepoRef repo) {
+    final out = <String, List<String>>{};
+    final current = index;
+    if (current == null) return out;
+    for (final found in tasksNamingFiles(current)) {
+      if (found.repo != repo) continue;
+      for (final path in {for (final file in found.files) file.path}) {
+        (out[path] ??= []).add(found.task.text);
+      }
+    }
+    return out;
+  }
+
+  /// How a board opens a task's file; null outside the Developer extension.
+  void Function(GitHubRepoRef, List<RepoFileMention>, NoteRef)?
+  get _openTaskFiles => workspace.shows(Surface.todayRepoMap)
+      ? (repo, files, note) =>
+            unawaited(_openRepoMap(repo, named: files, namedBy: note))
+      : null;
+
   Future<void> _openRepoMap(
     GitHubRepoRef repo, {
     List<RepoFileMention> named = const [],
@@ -71,6 +92,7 @@ extension _RepoMapFlow on _HomeScreenState {
             notes: notesAboutRepo(index?.notes ?? const [], repo),
             named: named,
             namedBy: namedBy,
+            cards: _cardsNaming(repo),
             onOpenUrl: _openUrl,
             onOpenNote: (note) {
               Navigator.pop(context);

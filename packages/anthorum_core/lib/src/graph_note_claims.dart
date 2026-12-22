@@ -220,8 +220,73 @@ List<NoteClaim> _claimsOfNote(
   return out;
 }
 
-/// Links, accepted mentions, entity slots, citations and repositories of
-/// every note in [index]; [feedback] is the mention ledger
+/// The repository a task's `files` are in: the `github` property of its note,
+/// else of its project's note. [resolver] is asked for only when needed.
+GitHubRepoRef? repoOfTask(
+  TaskRef task,
+  VaultIndex index, [
+  LinkResolver Function()? resolver,
+]) {
+  final note = index.notesByPath[task.notePath];
+  if (note == null) return null;
+  final own = repoOfProperties(note.properties);
+  final project = task.project ?? note.project;
+  if (own != null || project == null) return own;
+  final path = (resolver?.call() ?? LinkResolver(index.notes))
+      .resolve(project)
+      .path;
+  final found = index.notesByPath[path];
+  return found == null ? null : repoOfProperties(found.properties);
+}
+
+/// Every task of [index] that names files of a repository.
+Iterable<({TaskRef task, GitHubRepoRef repo, List<TaskFile> files})>
+tasksNamingFiles(VaultIndex index) sync* {
+  LinkResolver? resolver;
+  for (final task in index.tasks) {
+    final files = parseTaskFiles(task.properties['files']);
+    if (files.isEmpty) continue;
+    final repo = repoOfTask(
+      task,
+      index,
+      () => resolver ??= LinkResolver(index.notes),
+    );
+    if (repo != null) yield (task: task, repo: repo, files: files);
+  }
+}
+
+/// A `mentions` claim from a note to each file its tasks name (and to the
+/// declaration, when one is given); the tasks' titles are the quote.
+Iterable<Claim> _taskFileClaims(VaultIndex index) sync* {
+  final named = <(String, String), (NoteRef, Set<String>)>{};
+  for (final (:task, :repo, :files) in tasksNamingFiles(index)) {
+    final note = index.notesByPath[task.notePath]!;
+    for (final file in files) {
+      final path = '${repo.slug}:${file.path}';
+      for (final object in [
+        path,
+        if (file.decl != null) '$path#${file.decl}',
+      ]) {
+        (named[(_id(note), object)] ??= (note, {})).$2.add(task.text);
+      }
+    }
+  }
+  for (final MapEntry(key: (id, object), value: (note, titles))
+      in named.entries) {
+    yield Claim(
+      s: id,
+      r: 'mentions',
+      o: object,
+      src: ClaimSource(id: id, quote: titles.join('; ')),
+      by: 'human',
+      sure: 'extracted',
+      at: _at(note),
+    );
+  }
+}
+
+/// Links, accepted mentions, task files, entity slots, citations and
+/// repositories of every note in [index]; [feedback] is the mention ledger
 /// ([loadEnrichFeedback]). [relations], when given, keeps only those
 /// relations (the graph reads `links_to`, `cites` and `about`).
 List<Claim> noteClaims(
@@ -250,6 +315,7 @@ List<Claim> noteClaims(
     }
   }
   if (relations?.contains('mentions') ?? true) {
+    _taskFileClaims(index).forEach(keep);
     final last = <(String, String), EnrichFeedback>{};
     for (final row in feedback) {
       last[(row.note, row.entity)] = row;

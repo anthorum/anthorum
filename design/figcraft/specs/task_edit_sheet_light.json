@@ -694,6 +694,47 @@
         "v": "Wire the hub"
        },
        {
+        "t": "col",
+        "gap": 0,
+        "w": "fill",
+        "c": [
+         {
+          "t": "text",
+          "v": "Done when",
+          "style": "titleSmall",
+          "color": "onSurface",
+          "maxLines": 1
+         },
+         {
+          "t": "text",
+          "v": "The hub answers on the garden network",
+          "style": "bodyMedium",
+          "color": "onSurface",
+          "w": "fill"
+         }
+        ]
+       },
+       {
+        "t": "row",
+        "name": "Files",
+        "gap": "s8",
+        "w": "fill",
+        "c": [
+         {
+          "t": "chip",
+          "v": "hub.ino",
+          "icon": "insert_drive_file_outlined",
+          "sel": false
+         },
+         {
+          "t": "chip",
+          "v": "wifi.h#connect",
+          "icon": "insert_drive_file_outlined",
+          "sel": false
+         }
+        ]
+       },
+       {
         "t": "input",
         "label": "Due",
         "v": "2026-12-28"

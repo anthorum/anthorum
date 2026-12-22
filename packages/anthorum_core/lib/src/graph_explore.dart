@@ -366,10 +366,15 @@ String exploreText(
         : def != null
         ? 'line ${def.line}'
         : placeOf(other);
+    // A card naming a file: the task's title is the claim's quote.
+    final task = c.r == 'mentions' && c.by == 'human' && _codeId.hasMatch(c.o)
+        ? c.src.quote
+        : null;
     (groups[(c.r, outgoing ? names.$1 : names.$2)] ??= {}).putIfAbsent(
       other,
       () =>
-          '- ${show(other)}${place == null ? '' : '  $place'}${marker(c, other)}',
+          '- ${show(other)}${place == null ? '' : '  $place'}${marker(c, other)}'
+          '${task == null ? '' : '  task: ${task.replaceAll('\n', ' ')}'}',
     );
   }
 
@@ -548,6 +553,12 @@ List<String> _resolve(ExploreData data, String what) {
         '${m.repo}:$what',
   ];
   if (inMaps.isNotEmpty) return inMaps;
+  // A file that task cards name in a repository with no saved map.
+  final named = [
+    for (final id in data.incoming.keys)
+      if (_codeId.hasMatch(id) && id.endsWith(':$what')) id,
+  ];
+  if (named.isNotEmpty) return named;
   final titled = {
     for (final e in data.notes.entries)
       if (e.value.title.toLowerCase() == lower ||

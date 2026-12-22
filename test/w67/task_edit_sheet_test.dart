@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/task_edit_sheet.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart' show ColumnType, TableColumn;
 
 const _task = TaskRef(
   id: 't',
@@ -109,5 +110,63 @@ void main() {
     await tester.tap(find.byKey(const Key('task-edit-save')));
     await tester.pumpAndSettle();
     expect(set, ['p', null]);
+  });
+
+  testWidgets('done-when and files show, a file opens, neither when absent', (
+    tester,
+  ) async {
+    const card = TaskRef(
+      id: 't',
+      notePath: 'notes/a.typ',
+      text: 'Fix the chart',
+      properties: {
+        'done-when': 'The bars line up',
+        'files': 'lib/widgets/gantt_view.dart#GanttView, tool/roadmap.py',
+      },
+    );
+    final opened = <TaskFile>[];
+    Future<void> pump(TaskRef task, {List<TableColumn> fields = const []}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: TaskEditSheet(
+                key: UniqueKey(),
+                task: task,
+                fields: fields,
+                onSetText: (_, _) async {},
+                onSetStatus: (_, _) async {},
+                onSetField: (_, _, _) async {},
+                onOpenFile: opened.add,
+              ),
+            ),
+          ),
+        );
+    await pump(card);
+    expect(find.text('Done when'), findsOneWidget);
+    expect(find.text('The bars line up'), findsOneWidget);
+    expect(find.text('tool/roadmap.py'), findsNothing);
+    await tester.tap(find.text('gantt_view.dart#GanttView'));
+    expect(opened, [(path: 'lib/widgets/gantt_view.dart', decl: 'GanttView')]);
+
+    // A board's own fields are the one listing, and edit as fields do.
+    await pump(
+      card,
+      fields: const [
+        TableColumn('done-when', ColumnType.text, label: 'Done when'),
+        TableColumn('files', ColumnType.text, label: 'Files'),
+      ],
+    );
+    expect(find.byKey(const Key('task-edit-done-when')), findsNothing);
+    expect(find.text('Done when'), findsOneWidget);
+    expect(find.byType(ActionChip), findsNWidgets(2));
+    expect(find.byKey(const Key('task-edit-field-files')), findsNothing);
+    await tester.tap(find.byKey(const Key('task-edit-files-change')));
+    await tester.pump();
+    expect(find.byKey(const Key('task-edit-field-files')), findsOneWidget);
+    expect(find.byType(ActionChip), findsNothing);
+
+    await pump(_task);
+    expect(find.text('Done when'), findsNothing);
+    expect(find.byType(ActionChip), findsNothing);
   });
 }

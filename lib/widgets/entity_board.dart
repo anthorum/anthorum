@@ -38,6 +38,7 @@ class EntityBoard extends StatefulWidget {
     this.githubClient,
     this.onOpenUrl,
     this.onOpenPath,
+    this.onOpenRepoFiles,
     this.onTaskAdded,
     this.boardId,
     this.embedded = false,
@@ -66,6 +67,10 @@ class EntityBoard extends StatefulWidget {
   final Future<GitHubClient> Function()? githubClient;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
+
+  /// Opens a repository's map on files a task of [NoteRef] names.
+  final void Function(GitHubRepoRef, List<RepoFileMention>, NoteRef)?
+  onOpenRepoFiles;
 
   /// Called after a "+" task is saved, to log it on today's page (W66.N24).
   final void Function(NoteRef entity, String text)? onTaskAdded;
@@ -720,12 +725,14 @@ class _EntityBoardState extends State<EntityBoard> {
           if (!RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(key)) {
             return AddFieldStatus.invalidKey;
           }
-          if (!canAddBoardField(key) ||
-              boardFields(board).any((field) => field.name == key)) {
+          // The dialog writes `_` for a space or a hyphen.
+          final name = key == 'done_when' ? 'done-when' : key;
+          if (!canAddBoardField(name) ||
+              boardFields(board).any((field) => field.name == name)) {
             return AddFieldStatus.exists;
           }
           final field = TableColumn(
-            key,
+            name,
             switch (type) {
               'number' => ColumnType.number,
               'date' => ColumnType.date,
@@ -777,11 +784,24 @@ class _EntityBoardState extends State<EntityBoard> {
   Future<void> _setParent(TaskRef task, TaskRef? parent) =>
       _writeTask(task, (s) => setTaskParent(s, task.id, parent?.id ?? ''));
 
+  /// Opens a file the task names, as a file mention in its note opens.
+  ValueChanged<TaskFile>? _taskFileOpener(TaskRef task) {
+    final open = widget.onOpenRepoFiles;
+    if (open == null || parseTaskFiles(task.properties['files']).isEmpty) {
+      return null;
+    }
+    final repo = repoOfTask(task, widget.index);
+    final note = widget.index.notesByPath[task.notePath];
+    if (repo == null || note == null) return null;
+    return (file) => open(repo, [RepoFileMention(repo.slug, file.path)], note);
+  }
+
   Future<void> _editTask(TaskRef task, TaskTree tree) => showAppSheet<void>(
     context,
     isScrollControlled: true,
     builder: (sheet) => TaskEditSheet(
       task: task,
+      onOpenFile: _taskFileOpener(task),
       parent: tree.parentOf(task),
       onPickParent: () => _pickParent(task, tree),
       onSetParent: _setParent,

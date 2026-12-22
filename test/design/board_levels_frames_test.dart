@@ -38,6 +38,10 @@ final _tasks = [
     from: '2026-12-21',
     due: '2026-12-28',
     cost: '120',
+    work: const {
+      'done-when': 'The hub answers on the garden network',
+      'files': 'firmware/hub.ino, firmware/wifi.h#connect',
+    },
   ),
   _task('c', 'Label boxes', parent: 'p1'),
   _task('p2', 'Phase 2 Field test', parent: 'm'),
@@ -60,6 +64,7 @@ TaskRef _task(
   String? due,
   String? parent,
   String? cost,
+  Map<String, Object?> work = const {},
 }) => TaskRef(
   id: id,
   notePath: 'garden.typ',
@@ -68,7 +73,7 @@ TaskRef _task(
   priority: priority,
   scheduled: from,
   due: due,
-  properties: {'parent': ?parent, 'cost': ?cost},
+  properties: {'parent': ?parent, 'cost': ?cost, ...work},
 );
 
 void main() {

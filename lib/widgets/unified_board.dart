@@ -30,6 +30,7 @@ class UnifiedBoard extends StatefulWidget {
     this.githubClient,
     this.onOpenUrl,
     this.onOpenPath,
+    this.onOpenRepoFiles,
     this.onTaskAdded,
     this.imageResolver,
     this.deviceId = 'unknown',
@@ -51,6 +52,8 @@ class UnifiedBoard extends StatefulWidget {
   final Future<GitHubClient> Function()? githubClient;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
+  final void Function(GitHubRepoRef, List<RepoFileMention>, NoteRef)?
+  onOpenRepoFiles;
 
   /// Called after a "+" task is saved, to log it on today's page (W66.N24).
   final void Function(NoteRef entity, String text)? onTaskAdded;
@@ -459,6 +462,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                         githubClient: widget.githubClient,
                         onOpenUrl: widget.onOpenUrl,
                         onOpenPath: widget.onOpenPath,
+                        onOpenRepoFiles: widget.onOpenRepoFiles,
                         onTaskAdded: widget.onTaskAdded,
                       )
                     : Whiteboard(

@@ -216,6 +216,24 @@ require a date-time. `properties` can carry extension data, including clock
 tracking. The app's parsed task index is derived from note source; do not edit
 an index copy to change a task.
 
+Two properties tie a task to the work it asks for. `done-when` is one line that
+says what is true when the task is done. `files` is the repository files it
+touches, comma-separated, each optionally with `#declaration`. The repository is
+the `github` property of the task's note or of its project's note. The opened
+task shows both, and `anthorum explore <vault> <file>` lists the notes whose
+tasks name the file, with the task titles.
+
+```typst
+#tylog.task(
+  id: "fix-timeline",
+  text: "Line up the timeline bars",
+  properties: (
+    "done-when": "A bar starts on its task's start day",
+    files: "lib/widgets/gantt_view.dart#GanttView, tool/roadmap.py",
+  ),
+)
+```
+
 ## Issue lines
 
 Issues are task-like lines in notes under `daily/`, `notes/`, `projects/`,

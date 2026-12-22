@@ -28,6 +28,7 @@ class RepoMapView extends StatefulWidget {
     this.onOpenNote,
     this.named = const [],
     this.namedBy,
+    this.cards = const {},
   });
 
   final GitHubRepoRef repo;
@@ -48,6 +49,9 @@ class RepoMapView extends StatefulWidget {
 
   /// The note that names [named]; drawn in the graph, linked to its files.
   final NoteRef? namedBy;
+
+  /// File path to the titles of the task cards that name it.
+  final Map<String, List<String>> cards;
 
   @override
   State<RepoMapView> createState() => _RepoMapViewState();
@@ -362,10 +366,16 @@ class _RepoMapViewState extends State<RepoMapView> {
     });
   }
 
+  String? _cardNote(String path) {
+    final titles = widget.cards[path];
+    return titles == null ? null : 'Cards: ${titles.join('; ')}';
+  }
+
   /// Line, importers and first names of a named file, from the map.
   Widget? _fileNote(RepoMap? map, RepoFileMention m) {
     final file = map?.files.where((f) => f.path == m.path).firstOrNull;
     final parts = [
+      ?_cardNote(m.path),
       if (m.line != null) 'line ${m.line}',
       if (file != null && file.importedBy > 0) 'imported by ${file.importedBy}',
       if (file != null && file.mainDefs.isNotEmpty)
@@ -468,10 +478,15 @@ class _RepoMapViewState extends State<RepoMapView> {
             dense: true,
             contentPadding: const EdgeInsets.only(left: kSpace12),
             title: Text(file.path),
-            subtitle: file.mainDefs.isEmpty
+            subtitle:
+                file.mainDefs.isEmpty && !widget.cards.containsKey(file.path)
                 ? null
                 : Text(
-                    file.mainDefs.take(8).map((d) => d.name).join(', '),
+                    [
+                      ?_cardNote(file.path),
+                      if (file.mainDefs.isNotEmpty)
+                        file.mainDefs.take(8).map((d) => d.name).join(', '),
+                    ].join(' · '),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),

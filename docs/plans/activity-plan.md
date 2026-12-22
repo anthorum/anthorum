@@ -4119,8 +4119,8 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [ ] `G11` FAST.4 Unsteady tests: list every test that failed and then passed on the same commit since 15 December, fix each to wait for its state (P2P.F1 is one)
 - [ ] `G11` FAST.5 Cloud sessions start ready: a setup script installs Flutter 3.50.0, Typst 0.15.0 and the packages (under 5 minutes, so it is kept), and `tool/explore.sh` gets its packages itself when they are missing
 - [ ] `G11` FAST.6 Next task in one command: `tool/roadmap.py next` lists open tasks with nothing in front of them, `show ID` prints one task with its section only; finished sections move to an archive file
-- [ ] `G11` FAST.7 A task says when it is done: fields `done-when` and `files` on the board, filled in before work starts; one task is one session and one pull request
-- [ ] `G11` FAST.8 Cards open the code they concern, and `explore` on a file shows its cards (from the `files` field; same as idea ID.3)
+- [x] `G11` FAST.7 A task says when it is done: fields `done-when` and `files` on the board, filled in before work starts; one task is one session and one pull request
+- [x] `G11` FAST.8 Cards open the code they concern, and `explore` on a file shows its cards (from the `files` field; same as idea ID.3)
 - [ ] `G11` FAST.9 The repo map in the vault follows main: a computer refreshes it when main has moved, and the page says how old it is (same as idea ID.2)
 - [ ] `G11` FAST.10 Tests for a change: `explore --tests` lists the tests that reach the changed code, and says "all" when unsure; the full set still runs before a merge
 - [ ] `G11` FAST.11 Accepted decisions about this repository as a public copy in the repo, so cloud sessions can `recall` them; private ones never leave the vault

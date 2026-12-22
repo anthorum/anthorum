@@ -173,6 +173,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         AgentFact,
         GitHubRepoRef,
         RepoFileMention,
+        tasksNamingFiles,
         RepoPathIndex,
         parseGitHubRepo,
         repoNodePrefix,

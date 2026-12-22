@@ -181,7 +181,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "16"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "14"),
 )
 
 #tylog.task(
@@ -1656,7 +1656,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.7",
   text: "A task says when it is done and which files it touches",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-27",
   due: "2026-12-28",
   dependencies: (),
@@ -1666,7 +1666,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.8",
   text: "Cards open their code, and code shows its cards",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-28",
   due: "2026-12-29",
   dependencies: ("FAST.7",),

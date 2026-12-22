@@ -31,8 +31,9 @@ One format for the three graphs Anthorum has today (repo map, vault graph, agent
 | An ontology slot of type `entity` for the note's kind (`slotFor`), from `NoteRef.properties` and `NoteRef.partOf` | the slot name (`part_of`, `location`, ...) | the target note, or `?target` |
 | `NoteRef.citations` (`@key`, `#cite(<key>)`) | `cites` | `cite:<key>` |
 | `github:` or a GitHub `url:` property (`repoOfProperties`) | `about` | `owner/name` |
+| A task's `files` property (`parseTaskFiles`), when its note or its project's note has a repository (`repoOfTask`); `src.quote` is the titles of the note's tasks that name it | `mentions` | `owner/name:path`, and `owner/name:path#declaration` when given |
 
-Not claims: tags (a property of the note; tag hubs, the concept map and communities stay views), dates, attachments, tasks. A repository file a note names (`RepoFileMention`) needs the note's text and the saved repo maps, which the index does not hold; it is left to GF.3b.
+Not claims: tags (a property of the note; tag hubs, the concept map and communities stay views), dates, attachments, tasks. A repository file a note's text names (`RepoFileMention`) needs the note's text and the saved repo maps, which the index does not hold; it is left to GF.3b.
 
 `allClaims(storage, index)` is the one reader: note claims plus the claim files (`readVaultClaims`), one claim per key, the maker's rank deciding: `human` over `parser:` over `model:` and `agent:`; on equal rank the note's own claim, then the first file in path order.
 

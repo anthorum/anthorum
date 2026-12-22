@@ -165,7 +165,8 @@ List<TableColumn> boardFields(Board board) {
 
 /// Whether a board may have a field with this name.
 bool canAddBoardField(String key) =>
-    _fieldKey.hasMatch(key) && !_takenFields.contains(key);
+    (_fieldKey.hasMatch(key) || key == 'done-when') &&
+    !_takenFields.contains(key);
 
 /// [board] with [fields] as its own fields.
 Board boardWithFields(Board board, List<TableColumn> fields) => Board.fromJson({
