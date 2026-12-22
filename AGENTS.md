@@ -8,6 +8,13 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 - Answer the owner short and simple (no code review), status as a table. Long work: one line every 15 minutes, `<wave or PR + name> · 00/00 done · ETA 14 min ~HH:MM` (Lisbon). Hide tasks dated to a later day.
 - Plans, research and reports go to the vault as notes. Its Hermes folder and thesis notes are read only.
 
+## Pull requests say what changed
+
+CI runs `python3 tool/pr_notes.py --base <ref>` on each pull request; run it before a push.
+- An app change needs a line in `CHANGELOG.md`, or `No user change: <reason>`.
+- A changed file that a guide describes needs that guide, or `Guide unchanged: <reason>`.
+- Either reason line goes in the pull request's description or a commit message.
+
 ## Workers: save this session's tokens
 
 Plan, join and answer here; hand out the rest, in this order: the owner's personal Claude on the Mac, Codex, and the local model for plain text. One line, run on the Mac: `python3 tool/worker.py "task or ID" [--branch claude/... --check "command"]`. Read `docs/dev/workers.md` before the first hand-over. Changes under about 20 lines: do them yourself.
