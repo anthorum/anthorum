@@ -3890,7 +3890,7 @@ Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen
 
 - [x] WEB.1 landing page, blog with the first post (TyLog is now Anthorum), roadmap board from `site/data/roadmap.yaml`
 - [x] WEB.2 `site.yml` workflow: Hugo build on PRs, publish to Pages on main
-- [ ] `G8` WEB.3 owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
+- [ ] `G8` WEB.3 (site live since 2026-12-20; left: Enforce HTTPS, plain http still answers 2026-12-22) owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
 - [ ] `G8` WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
 - [ ] `later` WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
 
@@ -3995,7 +3995,7 @@ Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. 
 - [x] GF.3a the vault's own links read as claims: `graph_note_claims.dart` (`noteClaims`: `links_to`, accepted `mentions`, entity slots, `cites`, `about`; dead links kept as `?target`; `allClaims` = note claims + claim files, human over parser over model), `anthorum graph claims`, mapping table in `docs/graph-format.md`; parity test against `buildNoteGraph` on a 16-note fixture (`test/graph_note_claims_test.dart`). Owner's vault, read-only: 30 679 note claims, 270 unresolved, `allClaims` 0.28 s; vs the graph: +126 self-links, +54 accepted mentions with no link left, -2 edges of duplicate-id notes, 831 header-only slot edges not drawn. Graph screen unchanged.
 - [x] GF.3b graph screen reads the claims: `NoteLinks` (core `graph.dart`) from `noteClaims(index, relations: graphRelations)`, once per index revision in the app, for Neighbourhood, Network and the Scope filter (PG.1); only `extracted` claims drawn, no self-links; parity test turned into a fixed fixture; hand-built test indexes get their outgoing links (`test/support/index_links.dart`). Owner's vault: 82 025 -> 82 021 edges (links of notes sharing an id left out); graph build 85 ms -> 89-92 ms with the revision's claims, 140-146 ms on the first build after an index change. No pixel change (frame tests unchanged).
 - [x] GF.3c claims made by the indexer: `claimsByNote` + `NoteClaimsCache` (kept by `VaultMaintenance`, per note by file stamp/hash/source and a names signature) build `backlinksByTarget` in the scanner; `NoteLinks(index)` reads it, app claims memo removed. All backlinks lists and rename read it unchanged (owner vault: 6 050/6 050 targets equal). Graph build 89 -> 96 ms (no first-build cost), one-note save 9-10 ms on the worker, warm scan +~35 ms on the worker. Claims not persisted (rebuilt in ~55 ms). Repo area claim files carry a `mapped_at` line (commit, rules); `loadRepoPathIndex` reads paths from current claims, else the map; `graph check` warns `stale-map`. Duplicate ids: `sharedNoteIds`/`duplicateIdRenames`/`giveDuplicateIdsNewIds` (core `duplicate_ids.dart`) in `buildIndex`: later note (keep order shortest path, then path order) gets `<id>-N`, `attention: new` + `attention_reason`; read-only, `ext/`, project files, conflict and group keep-both copies only reported; `anthorum vault-health` lists shared ids
-- [ ] GF.3c-1 owner's vault: `audio--1-` and `audio--2-` are each held by two different tape notes (side A and side B, no links to either); not plain copies, so left for the owner; the guard renames side B (`-2`) at the first index of a build with GF.3c
+- [ ] `later` GF.3c-1 owner's vault: `audio--1-` and `audio--2-` are each held by two different tape notes (side A and side B, no links to either); not plain copies, so left for the owner; the guard renames side B (`-2`) at the first index of a build with GF.3c
 - [ ] `later` GF.3d index page per area
 - [x] GF.4a `explore` (core `graph_explore.dart`, `anthorum explore`, MCP `explore`, in the server instructions and the skill): resolve by id, title or alias, declaration or file name, words; candidates list; freshness line(s); accepted decisions with `recall`'s labels; groups by relation and direction with markers; round-robin token budget with `... N more`; depth 2. MCP.7 cache: TypstSeq map claims (33 139), second call 95-150 ms -> 1-3 ms. Fact and repo-map loaders moved to core (`loadRepoMaps`; facts via `readFactRecords`/`readFactDecisions` since GF.4b).
 - [x] GF.4b memory with time and agent proposals: `valid_from`/`valid_until` (hashed only when set; old hashes unchanged), `facts supersede --by` (`replaces`, old ends today), as-of recall (CLI `--as-of`, MCP `as_of`; ended facts one line), MCP `remember` + `anthorum facts propose` as proposals (guards: source, resolving cites, no duplicate, 20 waiting; agent = client name), shown in the existing Incoming fact tiles with no app change; test that no MCP tool writes `facts.jsonl`. Left for GF.6: proposals' source and valid time on the review screen (tiles show statement, agent, cites only), held claims, as-of with the text of the day (records keep only current text)
@@ -4053,8 +4053,44 @@ Vault note `20261221-mac-local-models` (section "Screenshot models compared"). O
 
 667 of 681 different buttons pressed on the Nothing Phone 3, no crashes.
 
-- [ ] EX.1 Vaults: "Move to app storage" keeps the vault's id (`lib/vault_registry.dart:583`), so adding the old folder again gives a second entry with the same id. Both show as selected, and disconnecting one removes both (files stay).
-- [ ] EX.2 Extension page: tapping the "Off" text does nothing, only the switch works. Make the whole row tappable.
+- [x] EX.1 (0.46.0, PR 296) Vaults: "Move to app storage" keeps the vault's id (`lib/vault_registry.dart:583`), so adding the old folder again gives a second entry with the same id. Both show as selected, and disconnecting one removes both (files stay).
+- [x] EX.2 (0.46.0, PR 296) Extension page: tapping the "Off" text does nothing, only the switch works. Make the whole row tappable.
+
+## Diagrams: UML and the missing Mermaid types (UD) (2026-12-22)
+
+The owner looked for UML and Mermaid in the roadmap and found neither. Working today (`parseMermaid`): flowchart, ER, mind map and user journey, drawn in Preview, note PDF, `anthorum export` and Convert to board. Class and sequence parsers were cut on 2026-12-05 (W64.32-33, Q10) because UML would come from our own boards, but `umlClassCard` and `sequenceBoard` are only called from tests: no screen, fence or command reaches them, so UML cannot be drawn in the app. The 15 Mermaid fences found in the vault that day also hold 3 gantt, 2 pie, 1 timeline and 1 xychart, which stay as code. Suggested goals: UD.1-UD.3 in G9 (the thesis needs class and sequence figures, next to DL.9), the rest later.
+
+- [ ] `G9` UD.1 UML class diagram: `classDiagram` parser (classes, fields, methods, inheritance, composition, multiplicity) into `umlClassCard`; reverses the W64.32 cut
+- [ ] `G9` UD.2 UML sequence diagram: `sequenceDiagram` parser into `sequenceBoard` (replies, notes, loop/alt frames); reverses the W64.33 cut
+- [ ] `G9` UD.3 print check of both in the note PDF and a thesis build (with DL.9), layout rules in CI like DL.2, FigCraft frames light and dark
+- [ ] `later` UD.4 add a UML class or sequence on the whiteboard by hand (Add menu, edit fields and methods)
+- [ ] `later` UD.5 UML state, use case and activity diagrams (`stateDiagram-v2` first)
+- [ ] `later` UD.6 Mermaid `gantt` and `timeline` fences: draw them (the Gantt view and GR.8's print shape can be reused)
+- [ ] `later` UD.7 Mermaid `pie` and `xychart` fences: draw as charts, not boards (Q16)
+- [ ] `later` UD.8 a fence of an unsupported type says so in the note, instead of silently staying code
+- [ ] `later` UD.9 class diagram of a repository from the repo map (needs members and inheritance in the map)
+
+## Planned work that had no tracker item (RG) (2026-12-22)
+
+Found while listing the whole roadmap: decided or planned in vault notes, never added here. Plans: vault notes `20261220-sync-redesign-plan`, `20261220-cross-vault-links`, `20261221-extension-vaults`.
+
+- [ ] `G1` SR.1 stop the breakage, what is left of step 1: notes before assets on a first sync, a 500-line log that keeps every error, Windows firewall rule at a fixed path with a Public-network hint, relay fallback after 30 s
+- [ ] `G1` SR.2 Linux freeze at "Finishing sync": reproduce on a test vault and fix
+- [ ] `G1` SR.3 Mac crash of 19 Dec: read the next crash report with the release's symbols
+- [x] `G1` SR.4 the settings files that conflict at every sync (PR 301, section AC): the app settles its own files; the device check is AC.3
+- [ ] `G5` SR.5 receipts: a change counter per device, "Synced" only when the other device confirmed, pending counts for every vault, a synced vault id (step 2; DV.5 starts it)
+- [ ] `G5` SR.6 pairing links devices only; vaults are shared per device afterwards; joining a non-empty vault asks merge or new vault; no bridging (step 3)
+- [ ] `G5` SR.7 introducer: a paired device shares the devices it knows (step 3)
+- [ ] `G5` SR.8 new Devices dashboard on real data: Devices, Activity, Jobs (step 4); Collections and Network later
+- [ ] `G5` SR.9 links across vaults: `@` finds items of a connected archive vault, a read-only link with the saved title (step 5)
+- [ ] `later` SR.10 vault checker: compare note and file counts across devices
+- [ ] `later` SR.11 merge two vaults
+- [ ] `later` SR.12 pairing study of Briar
+- [ ] `G6` PS.1 the 32 PS4 loan scans: read the fields on the PC (scan-fields, scan-watch), check them, start the watcher on its own
+- [ ] `G7` EV.1 extension content in its own vaults: each course pack installs as a project in a linked read-only vault, Extensions lists features only (plan waits for the owner's OK)
+- [ ] `G7` EV.2 the Amadora news bot writes to its own News vault instead of the main one
+- [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
+- [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories, `@preview/anthorum` and the vault rewrite (needs the owner's yes)
 
 ## App files never ask in sync (AC) (2026-12-22)
 
