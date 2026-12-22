@@ -29,10 +29,10 @@ The targets are estimates from the measured step times; step 1 shows if they hol
 
 ## Steps
 
-**Step 1, 23-24 Dec: shorter wait.** It changes only our tools, not the app, so it can go in before the next release and shortens that release too.
+**Step 1, done 22 Dec: shorter wait.** It changes only our tools, not the app, so it can go in before the next release and shortens that release too.
 - FAST.1 one run per change; FAST.2 checks side by side; FAST.3 documents skip the app tests; FAST.4 unsteady tests; FAST.5 cloud sessions start with Flutter, Typst and the map.
 
-**Step 2, 27-30 Dec: plan and map point at each other.**
+**Step 2, done 22 Dec: plan and map point at each other.**
 - FAST.6 `next` and `show`; FAST.7 "done when" and files on a task; FAST.8 cards open their code, and code shows its cards; FAST.9 the map follows main; FAST.10 tests for a change.
 
 **Step 3, 2-4 Jan: memory that arrives by itself.**
