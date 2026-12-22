@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -679,7 +678,7 @@ class _EntityBoardState extends State<EntityBoard> {
       (s) => setTaskProperty(
         s,
         task.id,
-        taskPicturesField,
+        picturesField,
         pictures.isEmpty ? null : pictures.join(', '),
       ),
     );
@@ -690,20 +689,8 @@ class _EntityBoardState extends State<EntityBoard> {
   /// adds them to [task].
   Future<void> _addPictures(TaskRef task) async {
     try {
-      final picked = await FilePicker.pickFiles(type: FileType.image);
-      if (picked.isEmpty) return;
-      final paths = <String>[];
-      for (final file in picked) {
-        final path = await storeBoardAsset(
-          widget.vault.storage,
-          id,
-          await file.readAsBytes(),
-          file.extension ?? '',
-        );
-        widget.vault.restoreWriteMarkers(path, stale: false, pendingSync: true);
-        paths.add(path);
-      }
-      if (!mounted) return;
+      final paths = await pickPictures(widget.vault, 'assets/boards/$id');
+      if (paths.isEmpty || !mounted) return;
       await _setPictures(
         task,
         {..._picturesOf(_current(task)), ...paths}.toList(),

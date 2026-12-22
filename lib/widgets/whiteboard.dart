@@ -523,7 +523,12 @@ class Whiteboard extends StatefulWidget {
     this.onSharePdf,
     this.printCompile,
     this.printFiles,
+    this.onAddPicture,
   });
+
+  /// Asks for a picture of a family tree's person and writes it on their page;
+  /// gives its path, or null when there is none.
+  final Future<String?> Function(NoteRef person)? onAddPicture;
 
   /// Hands the printed PDF to the platform share sheet (default: share_plus).
   final Future<void> Function(String name, Uint8List pdf)? onSharePdf;
@@ -603,9 +608,19 @@ class _WhiteboardState extends State<Whiteboard> {
 
   String familyTitle(String id) => family?.titles[id] ?? id;
 
+  /// Pictures added here, which [Whiteboard.index] does not have.
+  final _addedPictures = <String, String>{};
+
+  String? _pictureOf(NoteRef person) =>
+      _addedPictures[person.id] ?? notePicture(person);
+
+  NoteRef? _person(String id) =>
+      widget.index?.notes.where((n) => n.id == id).firstOrNull;
+
   Future<void> familyMenu(BoardCard card, Offset at) async {
     final data = family!;
     final from = familyView.focus ?? widget.board.scopeEntity!;
+    final person = _person(card.id);
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
     final choice = await showMenu<String>(
@@ -627,10 +642,23 @@ class _WhiteboardState extends State<Whiteboard> {
           enabled: card.id != from,
           child: Text('How are we related to ${familyTitle(from)}?'),
         ),
+        if (person != null && widget.onAddPicture != null)
+          PopupMenuItem(
+            key: const Key('family-menu-picture'),
+            value: 'picture',
+            child: Text(
+              _pictureOf(person) == null ? 'Add picture' : 'Change picture',
+            ),
+          ),
       ],
     );
     if (!mounted || choice == null) return;
-    if (choice == 'focus') {
+    if (choice == 'picture') {
+      final path = await widget.onAddPicture!(person!);
+      if (path != null && mounted) {
+        setState(() => _addedPictures[person.id] = path);
+      }
+    } else if (choice == 'focus') {
       setFamilyView(
         familyView.copyWith(
           focus: () => card.id,
@@ -1559,8 +1587,44 @@ class _WhiteboardState extends State<Whiteboard> {
   }
 
   /// A family tree card: the name (up to two lines) and one plain line of
-  /// the person's page.
+  /// the person's page, next to their picture when there is one.
   Widget _personCard(NoteRef note) {
+    final picture = _pictureOf(note);
+    if (picture == null) return _personText(note);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _personPicture(note, picture),
+        const SizedBox(width: kSpace8),
+        Expanded(child: _personText(note)),
+      ],
+    );
+  }
+
+  Widget _personPicture(NoteRef note, String path) => FutureBuilder<Uint8List?>(
+    key: ValueKey('person-picture-${note.id}'),
+    future: imageContent(path),
+    builder: (context, snapshot) {
+      final bytes = snapshot.data;
+      final side = (40 * MediaQuery.devicePixelRatioOf(context) * 2).round();
+      return CircleAvatar(
+        radius: 20,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        foregroundImage: bytes == null
+            ? null
+            : ResizeImage(
+                MemoryImage(bytes),
+                width: side,
+                height: side,
+                policy: ResizeImagePolicy.fit,
+              ),
+        onForegroundImageError: bytes == null ? null : (_, _) {},
+        child: const Icon(Icons.person_outline, size: kIconSmall),
+      );
+    },
+  );
+
+  Widget _personText(NoteRef note) {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
     return Column(
@@ -1572,25 +1636,31 @@ class _WhiteboardState extends State<Whiteboard> {
           overflow: TextOverflow.ellipsis,
           style: text.titleSmall?.copyWith(color: colors.onSurface),
         ),
-        FutureBuilder<String>(
-          future: noteContent(note),
-          builder: (_, s) {
-            final line = s.data == null
-                ? ''
-                : boardNotePreview(s.data!, title: note.title)
-                      .split('\n')
-                      .firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
-            return line.isEmpty
-                ? const SizedBox.shrink()
-                : Text(
-                    line,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  );
-          },
+        // Large text sizes: the line gives way, never the name.
+        Flexible(
+          child: FutureBuilder<String>(
+            future: noteContent(note),
+            builder: (_, s) {
+              final line = s.data == null
+                  ? ''
+                  : boardNotePreview(s.data!, title: note.title)
+                        .split('\n')
+                        .firstWhere(
+                          (l) => l.trim().isNotEmpty,
+                          orElse: () => '',
+                        );
+              return line.isEmpty
+                  ? const SizedBox.shrink()
+                  : Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    );
+            },
+          ),
         ),
       ],
     );
@@ -2196,6 +2266,12 @@ class _WhiteboardState extends State<Whiteboard> {
                                       // A record fills its card edge to edge, like the print.
                                       padding: card.type == 'record'
                                           ? EdgeInsets.zero
+                                          : card.type == 'person'
+                                          // Two lines of name and one below fit.
+                                          ? const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: kSpace8,
+                                            )
                                           : switch (cardShape(card)) {
                                               // A diamond's label sits in its middle half.
                                               'diamond' => EdgeInsets.symmetric(

@@ -132,6 +132,7 @@ extension _HomePanes on _HomeScreenState {
           sourceBoardId: board.id,
           deviceId: vaultRegistry?.deviceId ?? 'unknown',
           imageResolver: _readAsset,
+          onAddPicture: _addPersonPicture,
           onOpenPath: _openPath,
           onOpenRepoFiles: _openTaskFiles,
           vault: v,
@@ -943,7 +944,18 @@ extension _HomePanes on _HomeScreenState {
                     storage: v.storage,
                     index: index!,
                     deviceId: vaultRegistry?.deviceId ?? 'unknown',
+                    onAddPicture: _addPersonPicture,
                   ),
+            onAddPicture: headerLock == null
+                ? () => _addPersonPicture(currentNote)
+                : null,
+            onSetPictures: headerLock == null
+                ? (pictures) => _setNoteProperty(
+                    currentNote,
+                    picturesField,
+                    pictures.join(', '),
+                  )
+                : null,
             resolveLink: (target) {
               final resolution = resolver?.resolve(target);
               if (resolution?.status != LinkResolutionStatus.resolved) {
@@ -1074,6 +1086,7 @@ extension _HomePanes on _HomeScreenState {
                         onOpenPath: _openPath,
                         onOpenRepoFiles: _openTaskFiles,
                         imageResolver: _readAsset,
+                        onAddPicture: _addPersonPicture,
                         deviceId: vaultRegistry?.deviceId ?? 'unknown',
                         githubClient: workspace.githubClient,
                         onOpenUrl: _openUrl,

@@ -259,6 +259,26 @@ void main() {
     });
 
     testWidgets('w64_family_tree_board_zoom ${brightness.name}: cards show names and a plain line', (tester) async {
+      final max = index.notesByPath['people/max.typ']!;
+      index = VaultIndex(
+        notesByPath: {
+          ...index.notesByPath,
+          max.path: NoteRef(
+            id: max.id,
+            path: max.path,
+            title: max.title,
+            kind: 'person',
+            outgoingLinks: const [],
+            properties: {...max.properties, 'pictures': 'assets/people/max.png'},
+          ),
+        },
+        backlinksByTarget: const {},
+      );
+      final face = File('/tmp/pic/face.png');
+      if (renderDir != null && face.existsSync()) {
+        Directory('${dir.path}/assets/people').createSync(recursive: true);
+        face.copySync('${dir.path}/assets/people/max.png');
+      }
       final drawn = await draw(tester);
       // Zoomed in on Kate and her ex-husband Max (divorced: dashed, with years).
       final board = Board.fromJson({
@@ -268,6 +288,8 @@ void main() {
       await open(tester, board, brightness);
       await save(tester, 'family_tree_board_zoom_${brightness.name}', board);
       expect(find.text('Kate Park'), findsOneWidget);
+      // His picture beside the name (here its file is missing: the person icon).
+      expect(find.byKey(const ValueKey('person-picture-max')), findsOneWidget);
       expect(find.text('Max Moss'), findsOneWidget);
       expect(find.textContaining('#tylog'), findsNothing);
       final result = compareScreen(

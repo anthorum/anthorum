@@ -235,14 +235,24 @@
      ]
     },
     {
+     "t": "avatar",
+     "name": "Picture of Max Moss",
+     "icon": "person",
+     "size": 32,
+     "abs": [
+      223,
+      182
+     ]
+    },
+    {
      "t": "text",
      "v": "Max Moss",
      "style": "titleSmall",
      "color": "onSurface",
-     "w": 128,
+     "w": 90,
      "maxLines": 1,
      "abs": [
-      223,
+      261,
       182
      ]
     },
@@ -263,10 +273,10 @@
      "v": "Ex-husband of Kate",
      "style": "bodySmall",
      "color": "onSurfaceVariant",
-     "w": 128,
+     "w": 90,
      "maxLines": 1,
      "abs": [
-      223,
+      261,
       198
      ]
     },

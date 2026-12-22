@@ -23,7 +23,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         enrichArticleTags,
         partOfTargets,
         partOfValue,
-        partOfWritesLinks;
+        partOfWritesLinks,
+        picturePaths,
+        picturesField;
 
 import 'namespace_migration.dart';
 
@@ -345,6 +347,7 @@ import 'widgets/today_dock.dart';
 import 'widgets/today_sheet.dart';
 import 'widgets/task_clock.dart';
 import 'widgets/task_fields.dart' show setOneTaskField, taskRemoveStatus;
+import 'widgets/task_pictures.dart' show pickPictures;
 import 'widgets/task_remove.dart';
 import 'widgets/virtual_plain_editor.dart';
 import 'workspace_controller.dart';
@@ -2310,6 +2313,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!updated) throw StateError('The vault changed');
     } catch (error) {
       if (mounted) showSnack(context, 'Could not update that task: $error');
+    }
+  }
+
+  /// Asks for a picture of [person] and puts it first on their page; the
+  /// others stay.
+  Future<String?> _addPersonPicture(NoteRef person) async {
+    final v = vault;
+    if (v == null) return null;
+    if (noteLockReason(person, _headerPackPaths(person.path) ?? const {}) !=
+        null) {
+      showSnack(
+        context,
+        'Could not add a picture: ${person.title} is kept by another program.',
+      );
+      return null;
+    }
+    try {
+      final paths = await pickPictures(v, 'assets/people');
+      if (paths.isEmpty) return null;
+      final saved = await workspace.mutateNote(
+        person.path,
+        (source) => replaceNoteProperty(
+          source,
+          picturesField,
+          {
+            ...paths,
+            ...picturePaths(person.properties[picturesField]),
+          }.join(', '),
+        ),
+      );
+      if (!saved) throw StateError('the vault changed');
+      return paths.first;
+    } catch (error) {
+      if (mounted) {
+        showSnack(
+          context,
+          'Could not add the picture: '
+          '${error is StateError ? error.message : error}',
+        );
+      }
+      return null;
     }
   }
 

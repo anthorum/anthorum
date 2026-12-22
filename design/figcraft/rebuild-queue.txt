@@ -52,3 +52,7 @@ task_edit_sheet_dark.json	missing
 task_edit_sheet_light.json	missing
 task_pictures_page_dark.json	missing
 task_pictures_page_light.json	missing
+w64_family_card_menu_dark.json	stale
+w64_family_card_menu_light.json	stale
+w64_family_tree_board_zoom_dark.json	stale
+w64_family_tree_board_zoom_light.json	stale

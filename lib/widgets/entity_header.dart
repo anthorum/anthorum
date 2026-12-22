@@ -10,6 +10,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         Board,
         familyFields,
         familyOf,
+        notePicture,
+        picturePaths,
+        picturesField,
         VaultIndex,
         VaultStorage,
         boardPath,
@@ -27,6 +30,7 @@ import 'constants.dart';
 import 'ds/property_pill.dart';
 import 'ds/record_properties.dart';
 import 'snack.dart';
+import 'task_pictures.dart';
 import 'whiteboard.dart';
 
 /// What the Family tree button needs; a header without it has no button.
@@ -36,6 +40,7 @@ class FamilyTreeHost {
     required this.index,
     this.deviceId = 'unknown',
     this.onOpenBoard,
+    this.onAddPicture,
   });
   final VaultStorage storage;
   final VaultIndex index;
@@ -43,6 +48,10 @@ class FamilyTreeHost {
 
   /// Opens the saved board; the default pushes the whiteboard.
   final void Function(BuildContext context, Board board)? onOpenBoard;
+
+  /// Asks for a picture of the person and writes it on their page; gives its
+  /// path, or null when there is none.
+  final Future<String?> Function(NoteRef person)? onAddPicture;
 }
 
 /// Installs the family pack when missing (never overwrites a changed one), draws the person
@@ -162,6 +171,8 @@ class EntityHeader extends StatefulWidget {
     this.onGithubChanged,
     this.onFillInfo,
     this.onEditDetails,
+    this.onAddPicture,
+    this.onSetPictures,
     this.columns,
     this.onPropertyChanged,
     this.lockedReason,
@@ -179,6 +190,12 @@ class EntityHeader extends StatefulWidget {
 
   /// Opens the one metadata editor (`key:: value` lines).
   final VoidCallback? onEditDetails;
+
+  /// Asks for a picture of a person; null when the page is locked.
+  final VoidCallback? onAddPicture;
+
+  /// Writes the page's `pictures`; null when the page is locked.
+  final ValueChanged<List<String>>? onSetPictures;
 
   /// Requests a draft of this page from public sources (Incoming > Fill info).
   final VoidCallback? onFillInfo;
@@ -223,10 +240,22 @@ class _EntityHeaderState extends State<EntityHeader> {
       note.properties['public'] == true ||
       '${note.properties['public']}' == 'true';
 
-  String? get _avatarPath => note.attachments
-      .where((a) => a.kind == 'image')
-      .map((a) => a.path)
-      .firstOrNull;
+  String? get _avatarPath => notePicture(note);
+
+  void _openPictures() {
+    final own = picturePaths(note.properties[picturesField]);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TaskPicturesPage(
+          title: note.title,
+          pictures: own.isEmpty ? [_avatarPath!] : own,
+          read: imageResolver!,
+          // A picture in the page's text is removed there.
+          onChanged: own.isEmpty ? null : widget.onSetPictures,
+        ),
+      ),
+    );
+  }
 
   Future<void> _familyTree() async {
     final host = widget.familyTree!;
@@ -243,6 +272,7 @@ class _EntityHeaderState extends State<EntityHeader> {
               storage: host.storage,
               index: host.index,
               deviceId: host.deviceId,
+              onAddPicture: host.onAddPicture,
             ),
           ),
         );
@@ -304,6 +334,12 @@ class _EntityHeaderState extends State<EntityHeader> {
           value: () => unawaited(_familyTree()),
           child: const Text('Family tree'),
         ),
+      if (note.kind == 'person' && widget.onAddPicture != null)
+        PopupMenuItem(
+          key: const Key('entity-add-picture'),
+          value: widget.onAddPicture!,
+          child: Text(_avatarPath == null ? 'Add picture' : 'Change picture'),
+        ),
       if (onEditDetails != null)
         PopupMenuItem(
           key: const Key('entity-edit-details'),
@@ -329,10 +365,24 @@ class _EntityHeaderState extends State<EntityHeader> {
       child: Row(
         children: [
           if (_avatarPath != null && imageResolver != null) ...[
-            _Avatar(
-              path: _avatarPath,
-              kind: note.kind,
-              imageResolver: imageResolver,
+            Semantics(
+              label: 'Picture of ${note.title}',
+              button: true,
+              child: InkWell(
+                key: const Key('entity-picture'),
+                customBorder: const CircleBorder(),
+                onTap: _openPictures,
+                child: SizedBox.square(
+                  dimension: kMinTapTarget,
+                  child: Center(
+                    child: _Avatar(
+                      path: _avatarPath,
+                      kind: note.kind,
+                      imageResolver: imageResolver,
+                    ),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(width: kSpace8),
           ],
@@ -404,6 +454,7 @@ class _EntityHeaderState extends State<EntityHeader> {
           (e) =>
               e.key != 'part_of' &&
               e.key != 'github' &&
+              e.key != picturesField &&
               e.value != null &&
               '${e.value}'.trim().isNotEmpty,
         )

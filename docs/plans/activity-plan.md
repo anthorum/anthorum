@@ -4229,6 +4229,8 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `later` RC.76 Linux app updates itself: check GitHub, download the new AppImage, verify its checksum, replace the file and restart (owner asked 2026-12-22; Linux is on hold; `lib/desktop_updater.dart` covers macOS and the Windows launcher only; the tar.gz install stays manual)
 - [ ] `G11` RC.77 Test memory, repo map and plan together on small new projects: each project uses all three from its first day, and what does not work goes into a list of fixes (owner 2026-12-22: after the next release and its fixes; depends on G1, whose exit is that release)
 - [x] `G2` RC.78 Pictures on a board's cards and in its table: a face for a person, screenshots for a problem to fix (owner 2026-12-22, for the next release; the task's property `pictures`, files under `assets/boards/`)
+- [x] `G2` RC.79 Pictures of people on the family tree: the face beside the name, added from the person's page or by holding the card (owner 2026-12-22, for the next release; the page's property `pictures`, files under `assets/people/`)
+- [ ] `G2` RC.80 Slice the family tree: a table of its people with filter, sort, group and saved views, by side, surname, generation, birth year and unsure (owner 2026-12-22, for the next release)
 
 ## Ideas (ID) (2026-12-22)
 

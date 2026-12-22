@@ -167,7 +167,8 @@ def menu(x, y):
                                      "bg": "surfaceContainer", "border": "outlineVariant", "radius": "medium",
                                      "c": [{"t": "tile", "title": "Focus here", "pad": ["s8", "s16"], "bg": "none"},
                                            {"t": "tile", "title": "How are we related to Reed Ann?",
-                                            "pad": ["s8", "s16"], "bg": "none"}]}}
+                                            "pad": ["s8", "s16"], "bg": "none"},
+                                           {"t": "tile", "title": "Add picture", "pad": ["s8", "s16"], "bg": "none"}]}}
 
 
 FRAMES = {

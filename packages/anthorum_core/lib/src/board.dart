@@ -433,17 +433,26 @@ Future<String> storeBoardAsset(
   List<int> bytes,
   String extension,
 ) async {
-  final ext = extension.toLowerCase();
-  if (!RegExp(r'^[a-z0-9]+$').hasMatch(ext)) {
-    throw ArgumentError.value(extension, 'extension');
-  }
   if (boardId.isEmpty ||
       boardId.contains('/') ||
       boardId.contains('\\') ||
       boardId.contains('..')) {
     throw ArgumentError.value(boardId, 'boardId');
   }
-  final directory = 'assets/boards/$boardId';
+  return storeAsset(storage, 'assets/boards/$boardId', bytes, extension);
+}
+
+/// Stores [bytes] in [directory] under their hash, as [storeBoardAsset] does.
+Future<String> storeAsset(
+  VaultStorage storage,
+  String directory,
+  List<int> bytes,
+  String extension,
+) async {
+  final ext = extension.toLowerCase();
+  if (!RegExp(r'^[a-z0-9]+$').hasMatch(ext)) {
+    throw ArgumentError.value(extension, 'extension');
+  }
   final path =
       '$directory/${sha256.convert(bytes).toString().substring(0, 8)}.$ext';
   if (await storage.exists(path)) return path;
@@ -581,7 +590,9 @@ Set<String> boardEntityIds(VaultIndex index) {
     final project = task.project;
     if (project != null) {
       owners.add(
-        ids.contains(project) ? project : names[project.toLowerCase()] ?? project,
+        ids.contains(project)
+            ? project
+            : names[project.toLowerCase()] ?? project,
       );
     }
     owners.addAll(paths[task.notePath] ?? <String>{});

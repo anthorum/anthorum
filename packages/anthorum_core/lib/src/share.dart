@@ -11,6 +11,7 @@ import 'extension_settings.dart'
     show inferExtensions, optionalBuiltInExtensions, writeExtensionChoice;
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
+import 'pictures.dart';
 import 'scanner.dart'
     show
         locateTypstCalls,
@@ -331,10 +332,14 @@ Future<SharePlan> planShare(
       ? <NoteRef>[]
       : (index.notes.where(record.select.matches).toList()
           ..sort((a, b) => a.path.compareTo(b.path)));
+  final notePaths = {for (final note in notes) note.path};
   final assets = <String>{
     for (final note in notes)
       for (final a in note.attachments)
         if (a.path.startsWith('assets/') && isSafeVaultPath(a.path)) a.path,
+    for (final note in notes) ...picturePaths(note.properties[picturesField]),
+    for (final task in index.tasks)
+      if (notePaths.contains(task.notePath)) ...taskPictures(task),
   }.toList()..sort();
   final missing = <String>[];
   final boards = <String>[];
