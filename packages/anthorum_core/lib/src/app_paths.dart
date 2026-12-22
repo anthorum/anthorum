@@ -487,7 +487,7 @@ List<String> _setAsideEarlyDatabase(AppPaths paths) {
 
 /// Files in the OS app folder that stay there: they must not travel with a
 /// copy of the Anthorum folder, or only developer tooling uses them.
-const machineOnly = {'keys.json', 'workers', 'typst', 'dev'};
+const machineOnly = {'keys.json', 'secrets.json', 'workers', 'typst', 'dev'};
 
 /// Moves the app state Flutter kept in the OS app-support folder (and
 /// `vaults.json` from Documents) into the Anthorum folder's `System`, once.

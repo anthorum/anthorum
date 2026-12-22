@@ -529,6 +529,21 @@ Future<VaultIndex> scanVaultStorage(
     (cachedTasks[task.notePath] ??= <TaskRef>[]).add(task);
   }
 
+  // Grouped once for the same reason: a vault where most notes carry a
+  // problem compared every note with every problem on every pass (5 s of a
+  // 14 s pass over 14,500 notes).
+  Map<String, List<PkmsProblem>> metadataProblems(VaultIndex? index) {
+    final grouped = <String, List<PkmsProblem>>{};
+    for (final problem in index?.problems ?? const <PkmsProblem>[]) {
+      if (!problem.code.startsWith('invalid-metadata-')) continue;
+      (grouped[problem.subject] ??= <PkmsProblem>[]).add(problem);
+    }
+    return grouped;
+  }
+
+  final cachedProblems = metadataProblems(previous);
+  final donorMetadataProblems = metadataProblems(donor);
+
   final donorTasks = <String, List<TaskRef>>{};
   for (final task in donor?.tasks ?? const <TaskRef>[]) {
     (donorTasks[task.notePath] ??= <TaskRef>[]).add(task);
@@ -677,10 +692,8 @@ Future<VaultIndex> scanVaultStorage(
       );
       if (rederived != null) {
         problems.addAll(
-          cachedIndex!.problems.where(
-            (p) =>
-                p.subject == relative && p.code.startsWith('invalid-metadata-'),
-          ),
+          (donated ? donorMetadataProblems : cachedProblems)[relative] ??
+              const <PkmsProblem>[],
         );
         notes[relative] = rederived;
         final reusedTasks = donated
@@ -704,18 +717,16 @@ Future<VaultIndex> scanVaultStorage(
       // through the donor. Dropping them only costs that note its
       // re-derivability until it is next inspected.
       problems.addAll(
-        cachedIndex!.problems.where(
-          (p) =>
-              p.subject == relative && p.code.startsWith('invalid-metadata-'),
-        ),
+        (donated ? donorMetadataProblems : cachedProblems)[relative] ??
+            const <PkmsProblem>[],
       );
       issueLines[relative] = !_issuePath(relative)
           ? const []
-          : cachedIndex.issueLines[relative] ??
+          : cachedIndex!.issueLines[relative] ??
                 _issueCandidateLines(
                   utf8.decode(await storage.readBytes(relative)),
                 );
-      final trustFacts = cachedIndex.queryVersion == kVaultQueryVersion;
+      final trustFacts = cachedIndex!.queryVersion == kVaultQueryVersion;
       notes[relative] = cached!.fingerprint == fingerprint && trustFacts
           ? cached
           : cached.copyWith(

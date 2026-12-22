@@ -486,6 +486,10 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _githubPushTimer?.cancel();
     _autosave?.cancel();
     _cloudAutosave?.cancel();
+    _pacedScan?.cancel();
+    _pacedScan = null;
+    _restedScanAsked = false;
+    _lastScanEndedAt = null;
     stopCloudPolling();
   }
 

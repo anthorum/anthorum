@@ -6,7 +6,7 @@
   "as_of": "2026-12-21T15:34:53Z",
   "given_tests": [],
   "check_tests": [
-    "packages/anthorum_core/test/duplicate_ids_test.dart"
+    "packages/anthorum_core/test/pilot_check_test.dart"
   ],
   "check_names": [],
   "solution_lib_files": [
@@ -22,5 +22,9 @@
     "packages/anthorum_core/lib/src/maintenance.dart",
     "packages/anthorum_core/lib/src/scanner.dart"
   ],
-  "text": "Task: Notes that share an id must not break the index."
+  "text": "Task: Notes that share an id must not break the index.",
+  "check_tests_round1": [
+    "packages/anthorum_core/test/duplicate_ids_test.dart"
+  ],
+  "check_names_round1": []
 }

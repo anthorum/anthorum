@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/ds/app_tile.dart';
+import 'package:anthorum/widgets/entity_tree.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
 
@@ -214,10 +215,10 @@ void main() {
     (tester) async {
       await tester.pumpWidget(surface(empty: true));
       await tester.pumpAndSettle();
-      expect(find.byType(SegmentedButton<bool>), findsNothing);
+      expect(find.byType(EntityTreeToggle), findsNothing);
       await tester.pumpWidget(surface());
       await tester.pumpAndSettle();
-      expect(find.byType(SegmentedButton<bool>), findsOneWidget);
+      expect(find.byType(EntityTreeToggle), findsOneWidget);
     },
   );
 

@@ -29,7 +29,8 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 | G6 | **Paper archive results** (113 GoPro photos + 32 PS4 scans) | Feb | Fields extracted on the PC, accuracy table (DS.11, DS.13) in the thesis | G4 |
 | G7 | **Extensions and marketplace** (core vs extensions plan of 15 Dec) | Feb - Mar | Digitisation, News desk, OpenLabTwin install from the Installed list | G5 |
 | G8 | **Public test** (website, stores, Universe packages, editor extensions) | Mar - Apr | anthorum.org download, `@preview/anthorum` on Universe, VS Code / Zed extension, forum post | G7 |
-| G9 | **Thesis evaluation and writing** | Mar - Jun | Chapters drafted from the vault; evaluation data from G6 and the persona fleet | G3, G6 |
+| G9 | **Thesis evaluation and writing** | Mar - Jun | Chapters drafted from the vault, with UML class and sequence figures; evaluation data from G6, G10 and the persona fleet | G3, G6 |
+| G10 | **Local AI benchmark** (model alone vs Anthorum vs 5 local-first apps, Mac + generic Windows laptop, own small model, yearly competition; plan `docs/plans/2026-12-21-local-ai-benchmark-plan.md`) | Later (owner 21 Dec: future task) | Results tables for B1-B4 on both tiers; "Recommended for this device" packs in the app; data in G9 and the articles | G1, GF |
 
 Order of the next two weeks (campus closed, remote only): G1 first, G2 and G3 in parallel.
 
@@ -54,18 +55,20 @@ Owner 2026-12-21: future task, not in the current goals; every AR item is tagged
 | A3 system paper (plain Typst files as the one store) | G8 | ACM DocEng 2027 | abstract 13 Apr, paper 20 Apr 2027 |
 | A4 graph format (GF) and agent memory | G9 | K-CAP 2027 | expected Jun-Jul 2027 |
 | A5 main experiment (correction reaches every agent) | G9 | IUI 2028 or CHIIR 2028 | expected Oct 2027 |
-| A6 local models on ordinary laptops | G9 | EPIA 2027 | expected May 2027 |
+| A6 local models on ordinary laptops | G10 | EPIA 2027 | expected May 2027 |
 | A7 paper archive digitisation | G6 | TPDL 2027 or DocEng 2027 short | expected May; 4 Jun 2027 |
 
 ## Later (parked, not in any goal)
 
-IoT sensors and hubs, Syncthing-style introducer, ontology-anything ideas (RM-OA: call edges, quote check, Mermaid/GraphML export, colleague data test, Obsidian-like graph view), vault merge, own small model (distilled Gemma), memory pilot stage 3, the article series (AR, see Publications), LSP P3 items, iroh-docs tickets, Play Store build, teaching course space.
+IoT sensors and hubs, Syncthing-style introducer, ontology-anything ideas (RM-OA: call edges, quote check, Mermaid/GraphML export, colleague data test, Obsidian-like graph view), OpenBoard ideas for the board (OB: agents claim cards, history per card, ⌘K for every action, commits on a card), hand-drawn UML and the other Mermaid types (UD.4-UD.9), vault merge, memory pilot stage 3, LSP P3 items, iroh-docs tickets, Play Store build, teaching course space.
 
 ## Activity plan triage
 
 Every open item in `docs/plans/activity-plan.md` gets one goal tag (G1-G9) or `later`. Items with neither are closed as stale. Device checks go to G4 in one batch instead of one per feature.
 
 Done 2026-12-20 (`docs/plans/2026-12-20-roadmap-triage.md`): 164 open items -> G1 5, G2 3, G3 1, G4 24, G5 16, G6 2, G7 4, G8 25, G9 6, later 66, 11 closed as stale. A new item takes its goal tag when it is added.
+
+2026-12-22: the owner missed UML and Mermaid in the roadmap. Added UD (class and sequence diagrams in G9, the rest later) and RG (sync steps, links across vaults, extension vaults, update channels and other planned work that had no tracker item). The full readable list, every task by goal, is the vault note `20261222-full-roadmap`.
 
 ## Questions for the owner (suggested answers)
 

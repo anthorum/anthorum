@@ -31,3 +31,20 @@ Pre-set reading, not a decision rule (the round is too small for one): R helps i
 
 ## Budget (checked 2026-12-21 16:16)
 Codex `gpt-6.1-terra` on the owner's account: the 5-hour window was at 6% (it reset at 16:01), the weekly window at 18%. Stage 2 runs used about 820 000-910 000 input tokens each (median). Today's blind scoring call, 340 000 tokens, cost about 5% of the 5-hour window, so one stage-style run is about 10-13% of a window and 24 runs about 2.5-3 windows (roughly 12-15 hours of wall time across resets), plus about 2% of the weekly window per run. A round that cannot finish in the window it starts in was not started (stage 1 and 2 both lost runs to the limit). Before running: build the 4 task folders with `build.py`, validate them, then run the round task by task, each task's 6 runs inside one window.
+
+## Round 2 changes (2026-12-21, after round 1)
+
+Round 1 (`RESULTS-stage3.md`) showed a floor: 0/4 in every condition, recall rarely asked. Changes, in order:
+
+1. `recall` ranks by matching words instead of requiring every word (core, CLI, MCP; commit 005176b6).
+2. Every task tree carries today's AGENTS.md. N, R and F get it without its explore section and without `tool/explore.sh`; R+E gets both (`ANTHORUM_CLI` = the current CLI), instead of `pilot-explore`.
+3. Fourth condition **F**: the 3 decisions `recall` ranks best for the task text, in the prompt (the deciding one is among them for all 4 tasks: `given_deciding` in the rows). F is the calibration: is knowing the fact enough?
+4. Per run: `calls.recall`, `calls.explore`, `calls.tests` (commands that run `dart test` / `flutter test`).
+5. Harness: HOME inside the run folder, the SDK's dart first on PATH, the Flutter cache writable, packages resolved before the agent, Flutter build hooks built before the agent (the sandbox has no network).
+6. Calibration 1 (F and N once per task, original checks): F 0/4, N 0/4 (`results/calib-stage3-round1.jsonl`; those N/F trees still had the explore section, a filter bug since fixed).
+7. Checks narrowed to what the deciding fact settles, kept in `tasks/<id>/check/` (the runner prefers them to the solution's file); task texts now say what to build except the fact, and list no signatures. Original text, API and check names are kept in `hidden.json` / `task.json` under `*_round1`. All 4 still valid (base fails, solution passes: `results/validity-stage3.jsonl`).
+   - s3-01: after a second index build the older note keeps id and bytes, the copies get `x-2`, `x-3`, the first copy has attention `new`.
+   - s3-02: unchanged check (the NFD/NFC case); the check adds `unorm_dart` to pubspec only at check time, so the agent does not see it.
+   - s3-03: `remember` refuses no source, no or unresolved citations, a duplicate and the 21st waiting proposal; a good one is accepted as a proposal, not recalled, no decision written. Refusal = `isError`, wording free.
+   - s3-04: `isSyncableVaultPath` is false for `_system/derived/graph@1` and below, true for other `_system` paths as before.
+8. Calibration 2 (narrowed checks): F 1/4 (s3-04), N 0/4 (`results/calib-stage3.jsonl`). See RESULTS-stage3.md.

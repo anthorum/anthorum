@@ -3890,7 +3890,7 @@ Andre 16:20: "lets prepare simple hugo website for anthorum.org ive bought domen
 
 - [x] WEB.1 landing page, blog with the first post (TyLog is now Anthorum), roadmap board from `site/data/roadmap.yaml`
 - [x] WEB.2 `site.yml` workflow: Hugo build on PRs, publish to Pages on main
-- [ ] `G8` WEB.3 owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
+- [ ] `G8` WEB.3 (site live since 2026-12-20; left: Enforce HTTPS, plain http still answers 2026-12-22) owner: Pages source = GitHub Actions, custom domain anthorum.org, DNS records, Enforce HTTPS
 - [ ] `G8` WEB.4 blog post with each release (from the CHANGELOG), roadmap cards moved in the same PR
 - [ ] `later` WEB.5 later: screenshots on the landing page (from the FigCraft frames), and a roadmap fed from an Anthorum board in the vault
 
@@ -3995,7 +3995,7 @@ Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. 
 - [x] GF.3a the vault's own links read as claims: `graph_note_claims.dart` (`noteClaims`: `links_to`, accepted `mentions`, entity slots, `cites`, `about`; dead links kept as `?target`; `allClaims` = note claims + claim files, human over parser over model), `anthorum graph claims`, mapping table in `docs/graph-format.md`; parity test against `buildNoteGraph` on a 16-note fixture (`test/graph_note_claims_test.dart`). Owner's vault, read-only: 30 679 note claims, 270 unresolved, `allClaims` 0.28 s; vs the graph: +126 self-links, +54 accepted mentions with no link left, -2 edges of duplicate-id notes, 831 header-only slot edges not drawn. Graph screen unchanged.
 - [x] GF.3b graph screen reads the claims: `NoteLinks` (core `graph.dart`) from `noteClaims(index, relations: graphRelations)`, once per index revision in the app, for Neighbourhood, Network and the Scope filter (PG.1); only `extracted` claims drawn, no self-links; parity test turned into a fixed fixture; hand-built test indexes get their outgoing links (`test/support/index_links.dart`). Owner's vault: 82 025 -> 82 021 edges (links of notes sharing an id left out); graph build 85 ms -> 89-92 ms with the revision's claims, 140-146 ms on the first build after an index change. No pixel change (frame tests unchanged).
 - [x] GF.3c claims made by the indexer: `claimsByNote` + `NoteClaimsCache` (kept by `VaultMaintenance`, per note by file stamp/hash/source and a names signature) build `backlinksByTarget` in the scanner; `NoteLinks(index)` reads it, app claims memo removed. All backlinks lists and rename read it unchanged (owner vault: 6 050/6 050 targets equal). Graph build 89 -> 96 ms (no first-build cost), one-note save 9-10 ms on the worker, warm scan +~35 ms on the worker. Claims not persisted (rebuilt in ~55 ms). Repo area claim files carry a `mapped_at` line (commit, rules); `loadRepoPathIndex` reads paths from current claims, else the map; `graph check` warns `stale-map`. Duplicate ids: `sharedNoteIds`/`duplicateIdRenames`/`giveDuplicateIdsNewIds` (core `duplicate_ids.dart`) in `buildIndex`: later note (keep order shortest path, then path order) gets `<id>-N`, `attention: new` + `attention_reason`; read-only, `ext/`, project files, conflict and group keep-both copies only reported; `anthorum vault-health` lists shared ids
-- [ ] GF.3c-1 owner's vault: `audio--1-` and `audio--2-` are each held by two different tape notes (side A and side B, no links to either); not plain copies, so left for the owner; the guard renames side B (`-2`) at the first index of a build with GF.3c
+- [ ] `later` GF.3c-1 owner's vault: `audio--1-` and `audio--2-` are each held by two different tape notes (side A and side B, no links to either); not plain copies, so left for the owner; the guard renames side B (`-2`) at the first index of a build with GF.3c
 - [ ] `later` GF.3d index page per area
 - [x] GF.4a `explore` (core `graph_explore.dart`, `anthorum explore`, MCP `explore`, in the server instructions and the skill): resolve by id, title or alias, declaration or file name, words; candidates list; freshness line(s); accepted decisions with `recall`'s labels; groups by relation and direction with markers; round-robin token budget with `... N more`; depth 2. MCP.7 cache: TypstSeq map claims (33 139), second call 95-150 ms -> 1-3 ms. Fact and repo-map loaders moved to core (`loadRepoMaps`; facts via `readFactRecords`/`readFactDecisions` since GF.4b).
 - [x] GF.4b memory with time and agent proposals: `valid_from`/`valid_until` (hashed only when set; old hashes unchanged), `facts supersede --by` (`replaces`, old ends today), as-of recall (CLI `--as-of`, MCP `as_of`; ended facts one line), MCP `remember` + `anthorum facts propose` as proposals (guards: source, resolving cites, no duplicate, 20 waiting; agent = client name), shown in the existing Incoming fact tiles with no app change; test that no MCP tool writes `facts.jsonl`. Left for GF.6: proposals' source and valid time on the review screen (tiles show statement, agent, cites only), held claims, as-of with the text of the day (records keep only current text)
@@ -4005,24 +4005,105 @@ Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. 
 - [x] GF.7 explore vs graphify: 30 questions, analyzer gold, blind Terra scoring (`docs/research/2026-12-21-explore-vs-graphify.md`): explore 24/30 right, 168/189 gold items; graphify 11/30, 36/189. explore better on callers, impact, type uses; equal on imports and free text (both fail); graphify slightly better on declarations
 - [x] GF.7b explore gaps: top-level const/final/var and record-return functions as defs (C5 was this scanner bug), `uses_type` edges (analyzer parity P 99.6% R 96.3%), free-text word matches, stale line against a checkout; map rules 5. Held-out 12 (blind): explore 9/12 right, 22/25 gold; graphify 4/12, 4/25 (`docs/research/2026-12-21-explore-vs-graphify.md`, After the fixes)
 - [x] GF.7b graphify out of the agent instructions: AGENTS.md `## explore` section with `tool/explore.sh` (cold about 9 s from a fresh clone, warm 0.2 s, 3 s after an edit), session-end graphify step removed
-- [ ] `later` GF.7b graphify leftovers, owner to decide: `graphify-out/` in the main checkout (721 MB) and in other worktrees (about 260 MB more), the `graphifyy` uv tool (163 MB), the `~/.claude/skills/graphify` skill and the graphify section of the global `~/.claude/CLAUDE.md`
-- [ ] `later` GF.7 memory pilot stage 3: design and 4 tasks in `tool/memory_pilot/STAGE3-design.md`; not run (24 runs need about 2.5-3 Codex 5-hour windows); next: build and validate the 4 task folders, then run task by task
+- [x] GF.7b graphify leftovers: owner chose "graph folders only" (2026-12-21): the `graphify-out/` folders in the main checkout and four worktrees are deleted (978 MB); the graphify tool, its skill and the global instructions section stay
+- [x] GF.7 memory pilot stage 3: done, memory not measurable (`tool/memory_pilot/RESULTS-stage3.md`). With the deciding fact in the prompt no agent setup solved 3 of 4 tasks (Codex Terra 1/4 and 0/4 at high effort, Claude Sonnet 1/4, Claude Haiku 0/2), so the full round was not run. Found and fixed on the way: `recall` needed every query word to match (PR 288)
+- [ ] `later` GF.8 evidence, with GF.5 after 4 Jan 2027 (owner chose this on 2026-12-21): memory pilot stage 4 (checks tied to the wording of the fact, smaller one-rule tasks picked from 8-10 calibrated candidates, Sonnet or better as the agent, 3 runs per cell, a per-run record of whether the change applies the fact); a public memory benchmark (LoCoMo) alongside; explore measured on a second repository by questions not written by its builders
 - [x] GF.7b stage 3 task folders `tool/memory_pilot/tasks/s3-01..04` built by `build_stage3.py` (deciding fact + 5 distractors, hidden checks by test name, `as_of` = solution commit time); no runs
 - [ ] `later` GF.7b before stage 3 runs: `run.py` must honour `check_names` (`--plain-name`) and run recall as of `as_of`; validate rule V (base fails, solution passes) per task; s3-02's check is a Flutter test (root `test/`)
 - [ ] `later` GF.7b explore free text: the gold file was in the word matches for 3/3 held-out questions but a candidate list scores 0; decide whether a single strong word match should be answered directly
 - [ ] `later` GF.7b explore lists a class as calling and called by itself (`RepoFile` → `RepoFile`, a constructor call inside its own factory); drop self edges in `calls`
 
-## Article series (AR) (2026-12-21)
+## Local AI benchmark (LB) (2026-12-21)
 
-Plan: `docs/plans/2026-12-21-article-series-plan.md` (vault note `20261221-article-series-plan`). Owner 2026-12-21: 5 to 7 articles over time from the thesis and the app, reputable venues only. Owner 2026-12-21 17:19: all article and research-output work is a future task; focus stays on the current work, MacBook only. Plan only; dates marked "expected" are guesses from the last edition until the 2027 call is out.
+Plan: `docs/plans/2026-12-21-local-ai-benchmark-plan.md` (vault note `20261221-local-ai-benchmark-plan`). Owner 2026-12-21: test local models on the Mac and a generic Windows laptop, without and with the app, against 4-6 competitors on the same tasks and hardware, local only; own LLM to SLM; recommended settings per device; yearly competition. Roadmap goal G10, LATER (owner 21 Dec 17:19: future task; focus on current work, MacBook only).
 
-- [x] AR.0 series plan: seven articles mapped to venue, deadline, evidence and state; 2027 deadlines checked on the web
-- [ ] `later` AR.1 A1 gap and conceptual model: preprint (Jan-Feb 2027), then ACM Hypertext 2027 (expected Mar-Apr)
-- [ ] `later` AR.2 A2 systematic review: register the protocol, search, screen, extract; journal, own target June 2027
-- [ ] `later` AR.3 A3 system paper: measurements on two machines, figures; ACM DocEng 2027 (abstract 13 Apr, paper 20 Apr; short paper 4 Jun)
-- [ ] `later` AR.4 A4 graph format and agent memory (uses GF.5, GF.7): second code base and vault, questions by another person; K-CAP 2027 (expected Jun-Jul)
-- [ ] `later` AR.5 A5 main experiment: IUI 2028 or CHIIR 2028 (expected Oct 2027)
-- [ ] `later` AR.6 A6 local models on a MacBook and a generic Windows laptop, with and without the app, 4-6 other tools, own small model; EPIA 2027 (expected May)
-- [ ] `later` AR.7 A7 paper archive digitisation (uses DS.11, DS.13); TPDL 2027 (expected May) or DocEng 2027 short (4 Jun)
-- [ ] `later` AR.8 recheck every "expected" deadline in February 2027 when the calls are out
-- [ ] `later` AR.9 reserve: software paper (JOSS after six months of public history, needs proof of research use), sync without a server (PaPoC)
+- [x] LB.0 plan (questions B1-B4, tiers T1-T3, eight tasks L1-L8, arms A0/A1/C1-C5, metrics, protocol, competition)
+- [ ] `later` LB.1 re-check model and competitor lists on the start day; pre-register the protocol (tagged commit)
+- [ ] `later` LB.2 public bench vault (ru/en/pt-PT, about 2 000 notes, screenshots, audio, fake forms) + gold labels; 20% held out
+- [ ] `later` LB.3 harness `tool/bench/` from `tool/championship/`: one runner per arm, shared scorer, energy and egress checks
+- [ ] `later` LB.4 Mac runs (A0, A1, model picks per job)
+- [ ] `later` LB.5 generic Windows laptop runs (needs the laptop)
+- [ ] `later` LB.6 competitor runs (Obsidian, Logseq, Reor, Khoj, AnythingLLM) on both tiers
+- [ ] `later` LB.7 own small model: re-teach from Qwen4 on the PC, score on L5/L6, second job if it holds
+- [ ] `later` LB.8 "Recommended for this device" AI setup packs in the app (FigCraft frame for any new screen)
+- [ ] `later` LB.9 write-up for the thesis evaluation and the article series
+- [ ] `later` LB.10 competition pilot (June 2027), first open edition end of 2027
+
+## OpenBoard ideas (OB) (2026-12-21)
+
+Comparison and rethink: `docs/research/2026-12-21-openboard-comparison.md` (vault note `20261221-openboard-ideas`). Owner 2026-12-21: add to the plan as later items, "may need rethink"; 19:22: "no need to work on it now. only add to plan with reference. we need to compare analogs, alternatives, and what our app will be able to do in that future time." The rethink and six questions in the comparison file are a first draft for that later step.
+
+- [x] OB.0 compare OpenBoard with our board; rethink each idea for plain files, P2P/Nextcloud sync and GitHub
+- [ ] `later` OB.5 first step when OB leaves Later: compare analogs and alternatives at that time (OpenBoard, other agent-ready boards and task tools) with what Anthorum can do by then, and redo the rethink before building OB.1-OB.4
+- [ ] `later` OB.1 agents claim a card: assignee + lease in the task's fields (`claimed-at`, `lease`), earliest claim wins after sync, GitHub assignee as referee on linked boards, agent badge on the card; MCP/CLI `claim_task`, `release_task`, `move_task`
+- [ ] `later` OB.2 change history per card: append-only `_system/history/<device-id>.jsonl` (task, field, old, new, who, time), History tab merges all devices; GitHub moves logged as `who: github`
+- [ ] `later` OB.3 ⌘K / Ctrl K command palette for every action (notes, tasks, board, vault, sync); extensions register their commands; same list behind search on phones; FigCraft frame light/dark + screen test
+- [ ] `later` OB.4 commits on a card: read the linked GitHub issue's timeline (short hash, time, link); optional `commit:` property on other tasks via the project note's `github:`; changed files open in the repo map
+
+## Screenshot models on the Mac (SM) (2026-12-21)
+
+Vault note `20261221-mac-local-models` (section "Screenshot models compared"). On 16 December screenshots with the pipeline's prompts, thinking off: Ollama `gemma4:12b` 15.4 s average with exact text; Unsloth Gemma 4 12B UD-Q4_K_XL 23.2 s with misreads; Qwen4-35B-A3B UD-IQ1_S (MTP 2) 54.8 s with good text. Screenshots stay on Ollama `gemma4:12b`. Owner 21 Dec 20:02: "add to plan not to forget". These wait for the PC after 4 Jan; no work now.
+
+- [ ] `later` SM.1 Muse Glimmer 1.5 30B (dense, vision) on the PC: the UD-Q4_K_XL file (15.7 GB) is in the Mac's Hugging Face cache, copy it over; reasoning lowest is `low`
+- [ ] `later` SM.2 Qwen4-35B-A3B at UD-Q4_K_XL or higher on the PC (1-bit on the Mac read well but at 55 s per screenshot)
+- [ ] `later` SM.3 Mistral 5 Nano (about 95B, 7B active, vision): smallest GGUF about 34 GB; waits on llama.cpp support
+- [ ] `later` SM.4 Unsloth Gemma 4 12B UD-Q4_K_XL: recheck only after a Studio/llama.cpp engine update (lost on the Mac with b13171)
+
+## Explorer full test (2026-12-22)
+
+667 of 681 different buttons pressed on the Nothing Phone 3, no crashes.
+
+- [x] EX.1 (0.46.0, PR 296) Vaults: "Move to app storage" keeps the vault's id (`lib/vault_registry.dart:583`), so adding the old folder again gives a second entry with the same id. Both show as selected, and disconnecting one removes both (files stay).
+- [x] EX.2 (0.46.0, PR 296) Extension page: tapping the "Off" text does nothing, only the switch works. Make the whole row tappable.
+
+## Diagrams: UML and the missing Mermaid types (UD) (2026-12-22)
+
+The owner looked for UML and Mermaid in the roadmap and found neither. Working today (`parseMermaid`): flowchart, ER, mind map and user journey, drawn in Preview, note PDF, `anthorum export` and Convert to board. Class and sequence parsers were cut on 2026-12-05 (W64.32-33, Q10) because UML would come from our own boards, but `umlClassCard` and `sequenceBoard` are only called from tests: no screen, fence or command reaches them, so UML cannot be drawn in the app. The 15 Mermaid fences found in the vault that day also hold 3 gantt, 2 pie, 1 timeline and 1 xychart, which stay as code. Suggested goals: UD.1-UD.3 in G9 (the thesis needs class and sequence figures, next to DL.9), the rest later.
+
+- [ ] `G9` UD.1 UML class diagram: `classDiagram` parser (classes, fields, methods, inheritance, composition, multiplicity) into `umlClassCard`; reverses the W64.32 cut
+- [ ] `G9` UD.2 UML sequence diagram: `sequenceDiagram` parser into `sequenceBoard` (replies, notes, loop/alt frames); reverses the W64.33 cut
+- [ ] `G9` UD.3 print check of both in the note PDF and a thesis build (with DL.9), layout rules in CI like DL.2, FigCraft frames light and dark
+- [ ] `later` UD.4 add a UML class or sequence on the whiteboard by hand (Add menu, edit fields and methods)
+- [ ] `later` UD.5 UML state, use case and activity diagrams (`stateDiagram-v2` first)
+- [ ] `later` UD.6 Mermaid `gantt` and `timeline` fences: draw them (the Gantt view and GR.8's print shape can be reused)
+- [ ] `later` UD.7 Mermaid `pie` and `xychart` fences: draw as charts, not boards (Q16)
+- [ ] `later` UD.8 a fence of an unsupported type says so in the note, instead of silently staying code
+- [ ] `later` UD.9 class diagram of a repository from the repo map (needs members and inheritance in the map)
+
+## Planned work that had no tracker item (RG) (2026-12-22)
+
+Found while listing the whole roadmap: decided or planned in vault notes, never added here. Plans: vault notes `20261220-sync-redesign-plan`, `20261220-cross-vault-links`, `20261221-extension-vaults`.
+
+- [ ] `G1` SR.1 stop the breakage, what is left of step 1: notes before assets on a first sync, a 500-line log that keeps every error, Windows firewall rule at a fixed path with a Public-network hint, relay fallback after 30 s
+- [ ] `G1` SR.2 Linux freeze at "Finishing sync": reproduce on a test vault and fix
+- [ ] `G1` SR.3 Mac crash of 19 Dec: read the next crash report with the release's symbols
+  - Read 2026-12-22 (0.46.0, 10:51): the Dart garbage collector (`MarkingVisitor::VisitCards`) meets a damaged pointer in a list over 256 KB while the UI isolate decodes `sync_state.json` and the vault worker runs `scanIssues`. Same place in three reports of 18 Dec (0.44.0). The reports of 18 Dec 14:58 and 19 Dec 14:08 look like the same damage but have no symbols.
+  - Measured 2026-12-22 with the full Linux app on a 30,500-file test vault with notes changing every 7 s: no crash in 5 starts; about 120% CPU, of which SR.3a saves about 4%. The cost is the full index pass after each changed note (about 14 s) and the server listing (about 3 s per poll): SR.3c.
+  - Not reproduced: large-list stress in pure Dart 3.14.0 (Linux x64, macOS arm64) and 4 CLI index runs over 33,400 notes. Open: Dart VM on macOS or one of the app's native libraries. The Flutter 3.50.1-3.50.4 notes list no matching fix.
+- [x] `G1` SR.3a sync record: no rewrite when nothing changed, kept in memory after a save, one copy per remote (`sync_state.dart`). A mitigation for SR.3, not a fix.
+- [ ] `G1` SR.3b device check on the Mac after the release: CPU over 60 s and disk writes with the app open for an hour, against 22 Dec (about 50% of a core, 8.6 GB in 3.7 h on 21 Dec)
+- [x] `G1` SR.3c index passes for changes from elsewhere rest four times as long as the last pass took (`scanWhenRested`), and the per-note problem lookup is grouped (`scanner.dart`)
+  - Mac test copy, same vault, 5 minutes: CPU 133% of a core on 0.46.0, 47% with the change; disk writes the same (110 MB per minute). No crash in 10 rounds of 0.46.0 (28 minutes) or in the one round with the change.
+- [ ] `G1` SR.3d disk writes, and the rest of one pass: support files read again (3 s), index and donor files encoded in full (3.6 s), server listing parsed in full on each poll (2.4 s)
+- [x] `G1` SR.4 the settings files that conflict at every sync (PR 301, section AC): the app settles its own files; the device check is AC.3
+- [ ] `G5` SR.5 receipts: a change counter per device, "Synced" only when the other device confirmed, pending counts for every vault, a synced vault id (step 2; DV.5 starts it)
+- [ ] `G5` SR.6 pairing links devices only; vaults are shared per device afterwards; joining a non-empty vault asks merge or new vault; no bridging (step 3)
+- [ ] `G5` SR.7 introducer: a paired device shares the devices it knows (step 3)
+- [ ] `G5` SR.8 new Devices dashboard on real data: Devices, Activity, Jobs (step 4); Collections and Network later
+- [ ] `G5` SR.9 links across vaults: `@` finds items of a connected archive vault, a read-only link with the saved title (step 5)
+- [ ] `later` SR.10 vault checker: compare note and file counts across devices
+- [ ] `later` SR.11 merge two vaults
+- [ ] `later` SR.12 pairing study of Briar
+- [ ] `G6` PS.1 the 32 PS4 loan scans: read the fields on the PC (scan-fields, scan-watch), check them, start the watcher on its own
+- [ ] `G7` EV.1 extension content in its own vaults: each course pack installs as a project in a linked read-only vault, Extensions lists features only (plan waits for the owner's OK)
+- [ ] `G7` EV.2 the Amadora news bot writes to its own News vault instead of the main one
+- [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
+- [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories, `@preview/anthorum` and the vault rewrite (needs the owner's yes)
+
+## App files never ask in sync (AC) (2026-12-22)
+
+Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting records were the app's own files: two `_system/reading/<device>.json`, `_system/screenshots/status.json`, `_system/decisions/mcp.jsonl` and an enrich record. They had no merge rule, or were recorded before one existed and were never tried again.
+
+- [x] AC.1 settings and lists merge key by key, logs keep both copies' rows, a status report keeps the newer copy; records already waiting are settled on the next full sync
+- [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
+- [ ] AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files

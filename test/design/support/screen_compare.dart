@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,6 +91,7 @@ ScreenCompare compareScreen(WidgetTester tester, FrameDigest digest,
         : (widget as RichText).text;
     (isOverlay(element) ? overlay : screen).add((span, box));
   }
+  _dumpForReview(tester, brightness, [...screen, ...overlay]);
   // Canvas-painted labels exist only in a painter's semanticsBuilder (a modal hides them from the
   // semantics tree, so read the painters directly). Their order and style are not checked.
   final canvas = <String>{};
@@ -145,4 +149,56 @@ ScreenCompare compareScreen(WidgetTester tester, FrameDigest digest,
   compare(digest.texts, screen);
   compare(digest.overlayTexts, overlay);
   return ScreenCompare(missing: missing, styleMismatches: style, colorMismatches: color, driftUsed: drift);
+}
+
+
+/// REVIEW_DUMP_DIR set: writes the rendered screen (texts and tappable areas with their bounds,
+/// in logical pixels) as `<dir>/<test name>_<light|dark>.json`, the hierarchy format of
+/// tool/persona_audit/local_review.py, so the role reviewers read the real widgets of every
+/// framed screen without a phone (tool/persona_audit/frames_round.py, owner 2026-12-21).
+void _dumpForReview(WidgetTester tester, Brightness brightness, List<(InlineSpan, Rect)> texts) {
+  final dir = Platform.environment['REVIEW_DUMP_DIR'];
+  if (dir == null || dir.isEmpty) return;
+  String bounds(Rect r) => '[${r.left.round()},${r.top.round()}][${r.right.round()},${r.bottom.round()}]';
+  final children = <Map<String, Object>>[
+    for (final (span, rect) in texts)
+      if (span.toPlainText().trim().isNotEmpty)
+        {'attributes': {'text': span.toPlainText(), 'bounds': bounds(rect), 'class': 'Text'}},
+  ];
+  final tappable = find.byWidgetPredicate((w) =>
+      (w is InkWell && (w.onTap != null || w.onLongPress != null)) ||
+      (w is IconButton && w.onPressed != null) ||
+      (w is ButtonStyleButton && w.onPressed != null));
+  for (final element in tester.elementList(tappable)) {
+    final box = element.renderObject;
+    if (box is! RenderBox || !box.hasSize || !box.attached) continue;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    final widget = element.widget;
+    final label = widget is IconButton ? (widget.tooltip ?? '') : '';
+    children.add({'attributes': {'text': label, 'bounds': bounds(rect), 'clickable': 'true',
+                                 'class': widget.runtimeType.toString()}});
+  }
+  final name = tester.testDescription.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_').toLowerCase();
+  final file = File('$dir/${name}_${brightness.name}.json')..parent.createSync(recursive: true);
+  file.writeAsStringSync(jsonEncode({'attributes': <String, String>{}, 'children': children}));
+  // Flutter's own accessibility guidelines (androidTapTargetGuideline, labeledTapTargetGuideline):
+  // the semantics tree is switched on and flushed here, so they run on the screen as rendered.
+  final a11y = StringBuffer();
+  final handle = tester.ensureSemantics();
+  try {
+    tester.binding.rootPipelineOwner.flushSemantics();
+    for (final (id, guideline) in [('tap-target', androidTapTargetGuideline), ('label', labeledTapTargetGuideline)]) {
+      final result = guideline.evaluate(tester);
+      // evaluate is synchronous for these two (textContrastGuideline needs an awaited screenshot,
+      // which this synchronous helper, shared by 80 frame tests, cannot do)
+      if (result is Evaluation && !result.passed) {
+        for (final line in result.reason!.split('\n').where((l) => l.trim().isNotEmpty)) {
+          a11y.writeln(jsonEncode({'screen': '${name}_${brightness.name}', 'check': id, 'element': line.trim()}));
+        }
+      }
+    }
+  } finally {
+    handle.dispose();
+  }
+  if (a11y.isNotEmpty) File('$dir/a11y.jsonl').writeAsStringSync(a11y.toString(), mode: FileMode.append);
 }

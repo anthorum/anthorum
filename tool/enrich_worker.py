@@ -453,7 +453,8 @@ def make_chat(task, connections):
                 headers["Authorization"] = f"Bearer {key}"
             try:
                 model = os.environ.get("ANTHORUM_LLM_MODEL") or (
-                    task.get("model") if connection is chosen[0] else task.get("fallback_model"))
+                    task.get("model") if connection is chosen[0]
+                    else (connection or {}).get("model") or task.get("fallback_model"))
                 loaded = tw.probe_connection(base, key)["loaded"]
                 if not model:
                     if not loaded:
@@ -474,6 +475,9 @@ def make_chat(task, connections):
                 payload = json.dumps({"model": model, "temperature": 0, "messages": messages,
                                       "max_tokens": MAX_REPLY_TOKENS,
                                       "chat_template_kwargs": {"enable_thinking": False},
+                                      # Ollama ignores the template flag; without this Gemma 4 spent
+                                      # the reply budget thinking and returned empty content.
+                                      "reasoning_effort": "none",
                                       "response_format": {"type": "json_object"}}).encode("utf-8")
                 with urlopen(Request(base.rstrip("/") + "/chat/completions", data=payload,
                                      headers=headers), timeout=900) as response:  # long days on a 35b model

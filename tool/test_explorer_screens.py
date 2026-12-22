@@ -1,0 +1,326 @@
+"""The explorer's idea of "the same screen" and "the same button": without it the night of 2026-12-21
+counted one day page and one search page as 40 screens and pressed 10% of the app."""
+import json
+import os
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).parent / "persona_audit/explorer.py"
+PKG = "org.anthorum.app.profiletest"
+
+
+@pytest.fixture
+def explorer(tmp_path, monkeypatch):
+    """explorer.py's functions without its run (the script starts pressing when it is imported)."""
+    for name, value in {"ANDROID_SERIAL": "x", "RUN_DIR": str(tmp_path), "SCREEN_W": "1080", "SCREEN_H": "2340"}.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(sys, "argv", ["explorer.py", "x", str(tmp_path)])
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.delitem(sys.modules, "crawl", raising=False)
+    source = SCRIPT.read_text(encoding="utf-8")
+    scope = {"__file__": str(SCRIPT), "__name__": "explorer"}
+    exec(compile(source[:source.index('if not DESK:\n    crawl.adb("logcat", "-c")')], str(SCRIPT), "exec"), scope)
+    yield scope
+    sys.modules.pop("crawl", None)
+    os.environ.pop("ANTHORUM_U2", None)
+
+
+def screen(*items, pkg=PKG):
+    root = ET.Element("hierarchy")
+    for label, box, *flags in items:
+        x1, y1, x2, y2 = box
+        ET.SubElement(root, "node", {
+            "content-desc": label, "bounds": f"[{x1},{y1}][{x2},{y2}]", "class": "android.widget.Button",
+            "package": pkg, "clickable": str("text" not in flags).lower(), "selected": str("selected" in flags).lower()})
+    return root
+
+
+def tabs(selected):
+    return [(f"{t}\nTab {i + 1} of 4", (i * 270, 2100, i * 270 + 270, 2300), *(["selected"] if t == selected else []))
+            for i, t in enumerate(["Today", "Journal", "Library", "More"])]
+
+
+DAY = [("Mon 21 Dec", (100, 100, 400, 200)), ("Read or edit", (500, 100, 600, 200)), ("Sync", (650, 100, 750, 200)),
+       ("Search", (800, 100, 900, 200))]
+
+
+def learn(x, root):
+    els = x["elements"](root)
+    ident = x["identity"](root, els)
+    sig = x["match"](ident)
+    if sig is None:
+        sig = f"s{len(x['cov']['states'])}"
+        x["cov"]["states"][sig] = {"ident": ident, "name": sig, "tried": {}, "elements": {}, "gids": {}}
+    return sig
+
+
+def test_typed_text_and_the_selection_menu_are_the_same_screen(explorer):
+    first = learn(explorer, screen(*DAY, *tabs("Today")))
+    later = screen(*DAY, ("Paste", (100, 500, 200, 560)), ("Undo", (300, 500, 400, 560)),
+                   ("Tea with Lena at five", (40, 700, 1040, 800)), *tabs("Today"))
+    assert learn(explorer, later) == first
+
+
+def test_another_tab_a_sheet_and_another_heading_are_other_screens(explorer):
+    found = [learn(explorer, s) for s in (
+        screen(*DAY, *tabs("Today")),
+        screen(*DAY, *tabs("Journal")),
+        screen(("Edit", (600, 200, 900, 300)), ("Read", (600, 300, 900, 400)), ("Dismiss menu", (0, 0, 1080, 2340))),
+        screen(("Sync", (200, 100, 400, 180), "text"), ("Back", (0, 100, 100, 200))),
+        screen(("Vaults", (200, 100, 400, 180), "text"), ("Back", (0, 100, 100, 200))))]
+    assert len(set(found)) == 5
+
+
+def test_only_the_app_is_pressed_and_another_app_is_not_a_screen(explorer):
+    root = screen(*DAY)
+    root.extend(screen(("Wifi", (0, 0, 50, 50)), pkg="com.android.systemui"))
+    assert explorer["front_of"](root) == PKG
+    assert "Wifi" not in [e["label"] for e in explorer["elements"](root)]
+    root.extend(screen(("Allow", (0, 0, 50, 50)), pkg="com.android.permissioncontroller"))
+    assert explorer["front_of"](root) == "com.android.permissioncontroller"
+
+
+def test_what_is_inserted_in_a_page_is_not_another_screen(explorer):
+    first = learn(explorer, screen(*DAY, *tabs("Today")))
+    inserted = [(f"{t}, protected Typst\n{t}", (100, 400 + 100 * i, 400, 480 + 100 * i))
+                for i, t in enumerate(["2026-12-21", "Page break", "Design history class", "Heading"])]
+    assert learn(explorer, screen(*DAY, *inserted, *tabs("Today"))) == first
+
+
+def test_every_month_of_a_calendar_is_one_page(explorer):
+    def month(name, day):
+        return screen((f"{name} 2026", (100, 100, 500, 200), "text"), ("Next month", (900, 100, 1000, 200)),
+                      (f"1, {day}, {name} 1, 2026", (100, 400, 200, 500)), ("Done", (100, 900, 300, 1000)))
+    first = learn(explorer, month("December", "Tuesday"))
+    assert learn(explorer, month("September", "Friday")) == first
+    assert learn(explorer, screen(("You may go", (100, 100, 500, 200), "text"), ("Done", (100, 900, 300, 1000)))) != first
+
+
+def test_the_way_to_a_screen_uses_known_presses(explorer):
+    explorer["add_edge"]("a", "Button|More|1", "tap", "b")
+    explorer["add_edge"]("b", "Button|Settings|2", "tap", "c")
+    explorer["add_edge"]("c", explorer["BACK"], "tap", "b")
+    assert explorer["route"]("a", "c") == [("Button|More|1", "tap"), ("Button|Settings|2", "tap")]
+    assert explorer["route"]("c", "b") == [("BACK", "tap")]
+    assert explorer["route"]("c", "a") is None
+
+
+def test_a_press_that_leads_elsewhere_keeps_both_ways(explorer):
+    for to in ("library", "search", "search", "library"):
+        explorer["add_edge"]("today", "Button|Library|1", "tap", to)
+    explorer["add_edge"]("search", "Button|Library|2", "tap", "library")
+    assert explorer["route"]("today", "library") == [("Button|Library|1", "tap")]
+    assert explorer["route"]("today", "search") == [("Button|Library|1", "tap", "1")]
+    avoid = {("today", "Button|Library|1\ttap")}  # it did not work this time: another way, nothing is forgotten
+    assert len(explorer["route"]("today", "library", avoid)) == 2
+    assert explorer["route"]("today", "library") == [("Button|Library|1", "tap")]
+
+
+def test_a_new_screen_without_ways_of_its_own_uses_the_tabs(explorer):
+    x = explorer
+    library = learn(x, screen(("Search the library", (100, 100, 900, 200)), *tabs("Library")))
+    x["add_edge"](library, "Button|Tree|1", "tap", "tree")
+    here = screen(("Something new", (100, 100, 900, 200)), *tabs("Today"))
+    lost = learn(x, here)
+    els = x["elements"](here)
+    assert x["route"](lost, "tree") is None and x["borrowed"](els, "tree") is None
+    tab = next(e for e in els if e["label"].startswith("Library"))
+    x["cov"]["shared"] = {f"{tab['gid']}\ttap": [f"-> {library}"] * 2}
+    assert x["borrowed"](els, "tree") == (tab, library)
+
+
+def test_the_same_button_with_the_same_result_twice_is_not_pressed_again(explorer):
+    state = {"elements": {"k": "Search", "row": "Settings"}, "gids": {"k": "Button|Search", "row": "row|x"}, "tried": {}}
+    shared = explorer["cov"].setdefault("shared", {})
+    shared["Button|Search\ttap"] = ["-> s1"]
+    assert explorer["todo"](state) == ["k", "row"]
+    shared["Button|Search\ttap"] = ["-> s1", "-> s1"]
+    shared["row|x\ttap"] = ["-> s1", "-> s1"]  # rows of a settings list open different pages
+    assert explorer["todo"](state) == ["row"]
+    shared["Button|Search\ttap"] = ["-> s1", "-> s2"]
+    assert explorer["todo"](state) == ["k", "row"]
+
+
+def test_android_17_front_app_line(explorer, monkeypatch):
+    crawl = explorer["crawl"]
+    for line in ("    mResumedActivity: ActivityRecord{1 u0 org.x/.Main t1}", "  ResumedActivity: ActivityRecord{1 u0 org.x/.Main t1}"):
+        monkeypatch.setattr(crawl, "adb", lambda *a, **k: line)
+        assert crawl.front() == "org.x"
+
+
+class FakeApp:
+    """A small app behind crawl.py's functions, with its own clock. Search is the trap of 2026-12-21:
+    its List and Tree buttons leave when the page scrolls, so it then looks like another screen."""
+    PKG, W, H = PKG, 1080, 2340
+    uses_folder = True
+
+    def __init__(self):
+        self.now, self.at, self.scrolled, self.presses, self.written = 1000.0, "today", False, [], False
+
+    def page(self):
+        rows = {
+            "today": [*DAY, *tabs("Today"), *([] if not self.written else [
+                (f"Block {c}", (100, 400 + 200 * i, 400, 500 + 200 * i)) for i, c in enumerate("abcdef")])],
+            "journal": [("Pick a date", (100, 100, 400, 200)), *tabs("Journal")],
+            "search": [("Library", (200, 100, 500, 180), "text"), ("Back", (0, 100, 100, 200)),
+                       ("Results, 9 notes", (0, 400, 1080, 2300), "text", "scroll"),
+                       *([] if self.scrolled else [("List", (100, 300, 200, 380), "long"), ("Tree", (250, 300, 350, 380)),
+                                                   ("Clear the search", (600, 300, 900, 380))])],
+        }[self.at]
+        root = screen(*rows)
+        for node, row in zip(root, rows):
+            if "scroll" in row:
+                node.set("scrollable", "true")
+            if "long" in row:
+                node.set("long-clickable", "true")
+        return root
+
+    def dump(self):
+        self.now += 0.05
+        return self.page()
+
+    def adb(self, *args, **kwargs):
+        if args[:2] == ("exec-out", "screencap"):
+            return b"png"
+        if args[:3] == ("shell", "input", "swipe") and args[-1] == "500":
+            self.scrolled = self.at == "search"
+        elif args[:3] == ("shell", "input", "tap"):
+            x, y = int(args[3]), int(args[4])
+            for node in reversed(list(self.page())):
+                x1, y1, x2, y2 = map(int, node.get("bounds")[1:-1].replace("][", ",").split(","))
+                if node.get("clickable") == "true" and x1 <= x < x2 and y1 <= y < y2:
+                    label = node.get("content-desc").split("\n")[0]
+                    self.presses.append(label)
+                    goes = {"Search": "search", "Journal": "journal", "Today": "today", "Back": "today"}
+                    self.written = self.written or label == "Pick a date"  # Today is another page from now on
+                    if label in goes:
+                        self.at, self.scrolled = goes[label], False
+                    break
+        elif args[:4] == ("shell", "input", "keyevent", "4") or "force-stop" in args:
+            self.at, self.scrolled = "today", False
+        elif "-mindepth 1 -delete" in args[-1]:  # the seed vault is copied in again
+            self.written = False
+        elif "/_system 2>" in args[-1]:
+            return "settings tylog.typ" if self.uses_folder else "settings"
+        return ""
+
+
+def run_on(app, tmp_path, monkeypatch, *options):
+    import time
+    import types
+    fake = types.ModuleType("crawl")
+    for name, value in {"PKG": PKG, "W": app.W, "H": app.H, "dump": app.dump, "adb": app.adb, "fast": lambda: False,
+                        "front": lambda: PKG, "launch": lambda: None, "u2_stop": lambda: None,
+                        "to_json": lambda root: {}}.items():
+        setattr(fake, name, value)
+    monkeypatch.setitem(sys.modules, "crawl", fake)
+    monkeypatch.setattr(sys, "argv", ["explorer.py", "x", str(tmp_path), "--phone-vault", "/sdcard/TyLogPersonaVault", *options])
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    for name in ("ANDROID_SERIAL", "RUN_DIR"):
+        monkeypatch.setenv(name, "x")
+    monkeypatch.setattr(time, "time", lambda: app.now)
+    monkeypatch.setattr(time, "sleep", lambda s: setattr(app, "now", app.now + s))
+    exec(compile(SCRIPT.read_text(encoding="utf-8"), str(SCRIPT), "exec"), {"__file__": str(SCRIPT), "__name__": "__main__"})
+    return (tmp_path / "explore.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("minutes", ["45", "full", "full --repeats"])
+def test_a_run_on_a_fake_app_ends_and_presses_everything(tmp_path, monkeypatch, minutes):
+    app = FakeApp()
+    report = run_on(app, tmp_path, monkeypatch, "--minutes", *minutes.split())
+    assert "Ended because nothing reachable was left" in report and "## Not pressed" in report
+    if "--repeats" in minutes:  # the tabs too, on every page that has them
+        pressed = {(r["from"], r["label"]) for r in map(json.loads, (tmp_path / "steps.jsonl").read_text().splitlines())
+                   if r["kind"] == "press"}
+        states = json.loads((tmp_path / "coverage.json").read_text())["states"].values()
+        assert {(s["name"], label) for s in states for label in s["elements"].values() if "Tab" in label} <= pressed
+        assert "the same button" not in report
+    assert app.now < 1000 + 10 * 60, "it went on walking with nothing left to press"
+    kinds = [json.loads(line)["how"] for line in (tmp_path / "steps.jsonl").read_text().splitlines() if '"press"' in line]
+    assert {"tap", "long"} <= set(kinds)
+    assert {"Search", "Journal", "Pick a date", "Read or edit", "List", "Tree", "Clear the search"} <= set(app.presses)
+
+
+def test_a_run_does_not_start_when_the_app_uses_another_vault(tmp_path, monkeypatch):
+    app = FakeApp()
+    app.uses_folder = False
+    with pytest.raises(SystemExit, match="does not have"):
+        run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    assert app.presses == []
+
+
+def test_buttons_that_take_the_test_vault_away_are_never_pressed(explorer):
+    for label in ("Move to app storage", "Delete permanently…", "Disconnect (keep files)", "Publish posts at once Off", "Publish", "Save and publish",
+                  "TyLogPersonaVault\nApp storage"):
+        assert explorer["SKIP"].search(label), label
+    for label in ("Delete", "Vaults", "TyLogPersonaVault\nPaused", "Add or create vault\nApp storage or external folder"):
+        assert not explorer["SKIP"].search(label), label
+
+
+def test_a_full_run_that_finds_nothing_new_stops_with_an_alarm(tmp_path, monkeypatch):
+    app = FakeApp()
+    good, app.dump = app.dump, lambda: good() if app.now < 1030 else sys.exit("no screen dump")
+    with pytest.raises(SystemExit) as stop:
+        run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    assert stop.value.code == 3 and "STALLED" in (tmp_path / "explore.md").read_text(encoding="utf-8")
+
+
+def test_a_page_that_swallows_time_is_left_and_the_run_goes_on(tmp_path, monkeypatch):
+    app = FakeApp()
+    good = app.adb
+
+    def slow(*args, **kwargs):  # every press on Search hangs until adb gives up
+        if app.at == "search" and args[:3] == ("shell", "input", "tap"):
+            app.now += 200
+            return ""
+        return good(*args, **kwargs)
+    app.adb = slow
+    report = run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    assert "STUCK" in (tmp_path / "progress.log").read_text(encoding="utf-8")
+    assert {"Journal", "Pick a date", "Read or edit"} <= set(app.presses)
+    assert "Ended because nothing reachable was left" in report
+
+
+def test_a_button_that_vanished_is_not_counted_as_pressed_and_is_tried_again(tmp_path, monkeypatch):
+    class Vanishing(FakeApp):
+        """Today has a button that is only there on a fresh seed vault, until something is written."""
+        def page(self):
+            root = super().page()
+            if self.at == "today" and not self.written:
+                root.extend(screen(("Seed only", (40, 1500, 400, 1600))))
+            return root
+    app = Vanishing()
+    run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    cov = json.loads((tmp_path / "coverage.json").read_text())
+    key = next(k for s in cov["states"].values() for k, v in s["elements"].items() if v == "Seed only")
+    assert "Seed only" in app.presses
+    app.presses.clear()
+    for s in cov["states"].values():  # as it was left on 2026-12-21: vanished, and counted as done
+        if key in s["tried"]:
+            s["tried"][key] = "gone"
+    cov["shared"] = {k: v for k, v in cov["shared"].items() if "Seed only" not in k}
+    (tmp_path / "coverage.json").write_text(json.dumps(cov))
+    app.at, app.written = "today", False
+    report = run_on(app, tmp_path, monkeypatch, "--minutes", "full", "--unpressed")
+    assert app.presses.count("Seed only") == 1 and len(app.presses) < 15, app.presses
+    assert "# Explorer: 100% of the different buttons pressed" in report
+
+
+def test_a_local_test_vault_is_pushed_and_the_run_is_marked_private(tmp_path, monkeypatch):
+    seed, out = tmp_path / "sample", tmp_path / "run"
+    (seed / "_system").mkdir(parents=True)
+    out.mkdir()
+    monkeypatch.setenv("ANTHORUM_SEED_VAULT", str(seed))
+    app, pushed = FakeApp(), []
+    monkeypatch.setattr(app, "adb", lambda *a, **k: (pushed.append(a[1]) if a[0] == "push" else None)
+                        or FakeApp.adb(app, *a, **k))
+    with pytest.raises(SystemExit, match="is not a vault"):  # never empty the phone's vault for a wrong folder
+        run_on(app, out, monkeypatch, "--minutes", "full")
+    assert not pushed
+    (seed / "_system/tylog.typ").write_text("")
+    run_on(app, out, monkeypatch, "--minutes", "full")
+    assert f"{seed.resolve()}/." in pushed
+    assert (out / "PRIVATE").is_file()

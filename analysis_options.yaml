@@ -14,6 +14,8 @@ analyzer:
     - build/**
     # Standalone benchmark challenges reference code their candidate must create.
     - tool/championship/model_bench/tasks/**/hidden/**
+    # Memory pilot checks are copied into a task's package before they run.
+    - tool/memory_pilot/tasks/**/check/**
     - packages/anthorum_core/test/**
     - packages/typst_flutter/.native-build*/**
     - packages/typst_flutter/rust/target/**

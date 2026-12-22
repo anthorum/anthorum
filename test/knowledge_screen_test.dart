@@ -1047,4 +1047,32 @@ void main() {
     final toggle = tester.getRect(find.byType(EntityTreeToggle));
     expect(toggle.center.dy, closeTo(field.center.dy, kSpace16));
   });
+
+  testWidgets('List/Tree is one button that steps through the views', (
+    tester,
+  ) async {
+    final saved = <Object?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          search: (_, _, _) async => const [],
+          problems: const [],
+          onOpenNote: (_) {},
+          onShelfPrefsChanged: (prefs) => saved.add(prefs['knowledge.view']),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final toggle = find.byType(EntityTreeToggle);
+    expect(tester.getSize(toggle).width, 48);
+    expect(find.byTooltip('List view, switch to Tree'), findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Tree view, switch to List'), findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('List view, switch to Tree'), findsOneWidget);
+    expect(saved, ['tree', 'list']);
+  });
 }

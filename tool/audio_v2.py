@@ -625,7 +625,7 @@ class StudioSTT:
 class MacSTT:
     """Mac fallback for the primary pass when Studio is missing or failed.
 
-    faster-whisper on the CPU, model capped at small, loaded once, and only when free memory
+    faster-whisper on the CPU, model capped at LOCAL_MODEL_CAP, loaded once, and only when free memory
     allows (checked at load). Runs niced. No secondary pass.
     """
 

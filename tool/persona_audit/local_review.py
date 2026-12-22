@@ -237,6 +237,8 @@ def main():
             {"role": "system", "content": f"You are a UX/UI auditor. Lens:\n{guide}\n{scale_text}{who}\n"
                                           "Your findings are hypotheses for a person to confirm."},
             {"role": "user", "content": user if vision else user[0]["text"]}]}
+        if ":11434" in base:
+            payload["reasoning_effort"] = "none"  # Ollama's switch; it ignores chat_template_kwargs
         try:
             choice = call(f"{base}/chat/completions", payload)["choices"][0]
             if choice.get("finish_reason") == "length":

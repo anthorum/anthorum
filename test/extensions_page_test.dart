@@ -268,6 +268,49 @@ void main() {
     },
   );
 
+  testWidgets('tapping the Off row on an extension page turns it on', (
+    tester,
+  ) async {
+    late Directory root;
+    late WorkspaceController workspace;
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('extension-row');
+      final storage = LocalVaultStorage(Directory('${root.path}/vault'));
+      workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: _Inspector(),
+        reconcileTasks: (_) async {},
+        hasOltSession: () async => false,
+      );
+      await workspace.openVault(
+        VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
+        storage: storage,
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: ExtensionsPage(workspace: workspace, only: 'olt')),
+      );
+    });
+    await _pumpUntilText(tester, 'Off');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Off'));
+      for (
+        var i = 0;
+        i < 200 && !workspace.enabledExtensions.value.contains('olt');
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pump();
+    expect(workspace.enabledExtensions.value, {'olt'});
+    expect(find.text('On'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      workspace.dispose();
+      await deleteTempDir(root);
+    });
+  });
+
   testWidgets('a device signed in to OpenLabTwin keeps it on (EXT.3)', (
     tester,
   ) async {

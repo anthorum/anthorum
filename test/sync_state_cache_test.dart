@@ -41,7 +41,7 @@ void main() {
   });
 
   test(
-    'caches reads, isolates maps, reloads changes and invalidates saves',
+    'caches reads, isolates maps, reloads changes and keeps saves',
     () async {
       final first = await loadSyncStateForTesting(sync, vault);
       expect(first.cursors, hasLength(3));
@@ -84,7 +84,7 @@ void main() {
       expect(changed.rootEtag, 'changed-root');
       expect(changed.folders[''], 'changed-folder');
 
-      // Hold metadata constant so only explicit save invalidation can reload.
+      // Constant metadata: only the save itself can replace the cached state.
       storage.fixedStat = await storage.stat(_statePath);
       await saveSyncStateForTesting(
         sync,
@@ -94,12 +94,12 @@ void main() {
         folders: {'': 'saved-folder'},
       );
       final saved = await loadSyncStateForTesting(sync, vault);
-      expect(storage.stateReads, 3);
+      expect(storage.stateReads, 2);
       expect(saved.rootEtag, 'saved-root');
       expect(saved.folders[''], 'saved-folder');
       expect(saved.legacy, isFalse);
       await loadSyncStateForTesting(sync, vault);
-      expect(storage.stateReads, 3);
+      expect(storage.stateReads, 2);
     },
   );
 
@@ -131,6 +131,63 @@ void main() {
       expect(storage.stateReads, 4);
     },
   );
+
+  test('a save of an unchanged state writes nothing', () async {
+    const cursor = SyncCursor(localSha256: 'h', remoteEtag: 'e');
+    Future<void> save(String etag) => saveSyncStateForTesting(
+      sync,
+      vault,
+      {'notes/a.typ': cursor},
+      rootEtag: 'root',
+      folders: {'': etag},
+    );
+    // The file from setUp has no schema, so the first save must rewrite it.
+    await loadSyncStateForTesting(sync, vault);
+    storage.stateWrites = 0;
+    await save('f1');
+    await save('f1');
+    expect(storage.stateWrites, 1);
+    await save('f2');
+    expect(storage.stateWrites, 2);
+
+    // The cached cursor equals what a fresh read gives.
+    final cached = await loadSyncStateForTesting(sync, vault);
+    final fresh = await loadSyncStateForTesting(
+      sync,
+      Vault.withStorage(storage),
+    );
+    expect(cached.cursors, fresh.cursors);
+    expect(cached.folders, fresh.folders);
+
+    // Changed behind the cache: the save must not trust it.
+    await storage.writeText(_statePath, '{"cursors":{}}');
+    storage.stateWrites = 0;
+    await save('f2');
+    expect(storage.stateWrites, 1);
+  });
+
+  test('Nextcloud and a paired device keep separate cached states', () async {
+    final peer = NextcloudSync(
+      const NextcloudConfig(
+        serverUrl: 'http://127.0.0.1:1',
+        username: 'peer',
+        password: 'peer',
+        kind: 'peer',
+        peerId: 'device-b',
+      ),
+    );
+    await loadSyncStateForTesting(sync, vault);
+    await saveSyncStateForTesting(peer, vault, {
+      'notes/p.typ': const SyncCursor(remoteEtag: 'p'),
+    });
+    for (var i = 0; i < 3; i++) {
+      final own = await loadSyncStateForTesting(sync, vault);
+      final other = await loadSyncStateForTesting(peer, vault);
+      expect(own.cursors, hasLength(3));
+      expect(other.cursors.keys, ['notes/p.typ']);
+    }
+    expect(storage.stateReads, 1);
+  });
 
   for (final missing in ['size', 'modified', 'stat']) {
     test('does not cache when $missing is unavailable', () async {
@@ -170,6 +227,7 @@ class _CountingStorage extends VaultStorage {
 
   final LocalVaultStorage delegate;
   int stateReads = 0;
+  int stateWrites = 0;
   VaultStorageEntry? fixedStat;
   String? missingMetadata;
 
@@ -207,8 +265,10 @@ class _CountingStorage extends VaultStorage {
   Future<Uint8List> readBytes(String path) => delegate.readBytes(path);
 
   @override
-  Future<void> writeBytes(String path, List<int> bytes) =>
-      delegate.writeBytes(path, bytes);
+  Future<void> writeBytes(String path, List<int> bytes) {
+    if (path == _statePath) stateWrites++;
+    return delegate.writeBytes(path, bytes);
+  }
 
   @override
   Future<void> delete(String path) => delegate.delete(path);
