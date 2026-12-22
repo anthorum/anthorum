@@ -4210,3 +4210,10 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 What the owner raised without asking for it now (an idea, a check, a question). Nobody works on these; the next planning session gives each one a goal, links it to a feature or drops it (`docs/ROADMAP.md`, Ideas).
 
 - [ ] `idea` ID.1 Use the Anthorum MCP from Claude and ChatGPT on the web: an online version with a secure address and sign-in; a listing in their markets is optional and comes later (owner 2026-12-22; goes with RC.55)
+
+## STU. Studio PC health (2026-12-22)
+
+The Windows Studio PC froze, was restarted by hand on 2026-12-22 and had file system damage on C: repaired at start-up. Faulty memory is the most likely cause, not proven. Both tasks need somebody at the PC (campus reopens 4 January).
+
+- [ ] `G4` STU.1 Test the Studio PC memory overnight, then one stick at a time if it fails (needs the owner's yes and somebody at the PC)
+- [ ] `G4` STU.2 Keep Anthorum and Unsloth Studio closed on the Studio PC until STU.1 passes, then start them again and check sync and one local AI job
