@@ -153,7 +153,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "14"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "13"),
 )
 
 #tylog.task(
@@ -1102,7 +1102,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CB.1",
   text: "Contact book from a Telegram group's introductions",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )

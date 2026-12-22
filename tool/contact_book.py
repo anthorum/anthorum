@@ -18,6 +18,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -33,7 +34,9 @@ SHORT = 25  # characters; "Всем привет!" says nothing about a person
 PHOTO_SECONDS = 600  # a photo sent this soon after the introduction belongs to it
 GREETING = re.compile(
     r"меня зовут|мене звати|о себе|обо мне|представ|познаком|знакомств|занимаюсь|my name|about me|i am |i['’]m |"
-    r"chamo-me|meu nome|eu sou", re.I)
+    r"chamo-me|meu nome|eu sou|(?:^|[.!?,)\n]\s*)я\s*(?:[-–—]\s*)?(?!не\b|уже\b|бы\b|тоже\b|так\b|только\b)[^\W\d_]{3,}", re.I)
+# A link to somebody else (the person who invited them) or to a place is not the member's own page.
+NOT_OWN = re.compile(r"://(?:t\.me|telegram\.me)/|://(?:maps\.|goo\.gl/maps|(?:www\.)?google\.[a-z.]+/maps)", re.I)
 
 AREAS = ["музыка", "фото", "видео и кино", "дизайн", "живопись и иллюстрация", "театр и перформанс", "танец", "тексты",
          "мода", "ремесло", "тату", "ивенты", "ИТ и игры", "маркетинг", "обучение", "красота и здоровье", "другое"]
@@ -58,13 +61,17 @@ New members are asked to say a few words about themselves. Reply with JSON only.
 intro: the ids of the messages where the member introduces THEMSELVES (who they are, what they do). Usually one id,
 more only when the introduction continues in the next message. An advert for an event, a question, a request, a
 greeting with nothing about the person, or an answer to somebody is NOT an introduction. No introduction: [].
-name: how the member calls themselves in the introduction, else "".
-area: up to 3 areas from the list the member works in or practises.
-keywords: 3 to 8 short keywords in Russian, lower case, nominative: professions, skills, instruments, styles, tools
-that the introduction names. Never guess. Not "Лиссабон", not "творчество". Keep a brand or tool name as written.
+name: the member's own first name or full name as they give it, else "". Not a profession, not a greeting, not the
+name of somebody they thank or mention.
+area: 1 to 3 areas from the list, only what the member does. "дизайн" only for a designer, "ивенты" only for somebody
+who organises events (a musician who performs is "музыка"); painting, drawing and comics are "живопись и иллюстрация".
+keywords: 3 to 8 short keywords in Russian, lower case, nominative, professions in the masculine form: professions,
+skills, instruments, styles, tools that the member HAS. Not what they look for in others. Never guess. Not "Лиссабон",
+not "творчество". Keep a brand or tool name as written. When a keyword of the list below means the same, use it
+exactly as it is there.
 looking_for: whom or what they say they look for, short, in Russian; [] when they do not say.
-open_to: only what they say themselves. "платная работа" = they offer services or take orders.
-city: where they live now, in Russian, only if they say it, else ""."""
+open_to: [] unless they say it in words. "платная работа" = they offer services or take orders.
+city: the city they live in NOW, in Russian, only if they name it, else "". Not a country, not where they come from."""
 
 FIELDS = {
     "area": {"options": AREAS, "label": "Area"},
@@ -120,12 +127,13 @@ def candidates(messages):
     return own[:FIRST] + later[:LATER]
 
 
-def ask(messages):
+def ask_model(messages, keywords=()):
+    """The local model's answer about one member. `keywords` are the book's own, so one skill keeps one spelling."""
     lines = [{"id": m["id"], "answers_somebody": "reply_to_message_id" in m, "text": text_of(m)[:3000]}
              for m in messages]
     payload = {"model": MODEL, "stream": False, "think": False, "format": SCHEMA,
-               "options": {"temperature": 0, "num_ctx": 8192},
-               "messages": [{"role": "system", "content": PROMPT},
+               "options": {"temperature": 0, "num_ctx": 12288},
+               "messages": [{"role": "system", "content": PROMPT + "\n\nKeywords in use: " + ", ".join(keywords)},
                             {"role": "user", "content": json.dumps(lines, ensure_ascii=False)}]}
     request = Request(URL.rstrip("/") + "/api/chat", data=json.dumps(payload).encode(),
                       headers={"Content-Type": "application/json"})
@@ -234,7 +242,7 @@ def page(uid, person, chat, aliases, picture):
     intro = person["intro"]
     links = [url for m in intro for part in m.get("text_entities") or [] if (url := _url(part))
              and url.startswith("http")]
-    own = [url for url in links if "://t.me/" not in url] or links
+    own = [url for url in links if not NOT_OWN.search(url)]
     message = f"https://t.me/c/{chat}/{intro[0]['id']}"
     fields = [(key, _list(person[key])) for key in ("area", "keywords", "looking_for", "open_to") if person[key]]
     fields += [(key, _string(value)) for key, value in (
@@ -301,7 +309,16 @@ def _file(vault, name):
     return path
 
 
-def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
+def keywords_in(vault, most=400):
+    """The keywords on the pages, most used first."""
+    count = Counter()
+    for file in pages(vault).values():
+        match = re.search(r'"keywords": \((.*?), \)', file.read_text("utf-8"))
+        count.update(re.findall(r'"((?:[^"\\]|\\.)+)"', match.group(1)) if match else [])
+    return [word for word, _ in count.most_common(most)]
+
+
+def run(export, vault, *, ask=None, limit=None, dry_run=False, log=print):
     vault = Path(vault).expanduser()
     known = json.loads((vault / STATE).read_text("utf-8")) if (vault / STATE).exists() else None
     data, folder = find_export(Path(export).expanduser(), known and known["chat"])
@@ -347,7 +364,7 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
         asked += 1
         display = " ".join((member[-1].get("from") or "").split())
         try:
-            person = checked(ask(found), found, display)
+            person = checked(ask(found) if ask else ask_model(found, keywords_in(vault)), found, display)
         except Exception as error:  # the next run asks again
             counts["failed"] += 1
             log(f"message {found[0]['id']}: {type(error).__name__}: {str(error)[:120]}")
