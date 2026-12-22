@@ -419,6 +419,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g2",),
 )
 
+#tylog.task(
+  id: "RC.83",
+  text: "Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a...",
+  status: "done",
+  tags: ("g2",),
+)
+
 == G3 Thesis proposal approved
 
 #tylog.task(
