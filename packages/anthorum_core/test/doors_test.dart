@@ -1,0 +1,557 @@
+// Every feature has its doors: a command and an MCP tool, or a reason why not
+// (FAST.31). A new file in lib/src or a new feature map fails here until
+// somebody decides where it belongs.
+import 'dart:io';
+
+import 'package:test/test.dart';
+
+import '../bin/mcp.dart' show mcpTools;
+
+/// [files] are under lib/src, [maps] are test/features/*.yaml of the app. A
+/// missing door (`cli`, `mcp`) needs its reason (`noCli`, `noMcp`).
+typedef Feature = ({
+  String name,
+  List<String> files,
+  List<String> maps,
+  String? cli,
+  String? noCli,
+  String? mcp,
+  String? noMcp,
+});
+
+Feature _feature(
+  String name, {
+  List<String> files = const [],
+  List<String> maps = const [],
+  String? cli,
+  String? noCli,
+  String? mcp,
+  String? noMcp,
+}) => (
+  name: name,
+  files: files,
+  maps: maps,
+  cli: cli,
+  noCli: noCli,
+  mcp: mcp,
+  noMcp: noMcp,
+);
+
+const _missing = 'missing: no task yet';
+
+final List<Feature> features = [
+  _feature(
+    'search',
+    files: ['search_index.dart'],
+    maps: ['library'],
+    noCli: 'anthorum call search runs the tool',
+    mcp: 'search',
+  ),
+  _feature(
+    'lists, saved views and pictures',
+    files: [
+      'pictures.dart',
+      'table/cell_codec.dart',
+      'table/column_types.dart',
+      'table/csv_codec.dart',
+      'table/database_view.dart',
+      'table/kind_columns.dart',
+      'table/table_data.dart',
+      'table/table_query.dart',
+      'table/table_settings.dart',
+      'table/typst_table.dart',
+    ],
+    maps: ['databases', 'library'],
+    noCli: 'missing: FAST.34',
+    noMcp: 'missing: FAST.34',
+  ),
+  _feature(
+    'note editing',
+    files: ['note_edit.dart', 'markdown_typst.dart'],
+    maps: ['notes'],
+    noCli: 'anthorum call edit_note runs the tool',
+    mcp: 'edit_note',
+  ),
+  _feature(
+    'daily page',
+    files: ['daily_note.dart', 'date_words.dart'],
+    maps: ['journal'],
+    noCli: 'anthorum call daily_append runs the tool',
+    mcp: 'daily_append',
+  ),
+  _feature(
+    'task list',
+    files: ['table/task_table.dart'],
+    noCli: 'missing: FAST.26',
+    mcp: 'list_tasks',
+  ),
+  _feature(
+    'task changes',
+    files: ['scanner/task_mutation.dart'],
+    noCli: 'anthorum call add_task runs the tool',
+    mcp: 'add_task',
+  ),
+  _feature(
+    'entities and records',
+    files: ['ontology_edit.dart', 'part_of.dart'],
+    maps: ['entities'],
+    noCli: 'anthorum call upsert_record runs the tool',
+    mcp: 'upsert_record',
+  ),
+  _feature(
+    'domain export',
+    files: ['ontology.dart'],
+    cli: 'export-domain',
+    noMcp: 'no agent needs it: a one-off export',
+  ),
+  _feature(
+    'index',
+    files: [
+      'index_donor.dart',
+      'maintenance.dart',
+      'scanner.dart',
+      'scanner/issues.dart',
+      'scanner/link_resolution.dart',
+    ],
+    cli: 'index',
+    noMcp: 'no agent needs it: tools read the vault themselves',
+  ),
+  _feature(
+    'vault health',
+    files: [
+      'duplicate_ids.dart',
+      'page_format.dart',
+      'problem_codes.dart',
+      'validation.dart',
+    ],
+    maps: ['settings'],
+    cli: 'vault-health',
+    mcp: 'health_report',
+  ),
+  _feature(
+    'link healing',
+    files: [
+      'heal_actions.dart',
+      'heal_apply.dart',
+      'heal_detect.dart',
+      'heal_record.dart',
+      'heal_run.dart',
+    ],
+    cli: 'heal',
+    noMcp: _missing,
+  ),
+  _feature(
+    'sync merge repair',
+    files: ['merge_residue.dart'],
+    cli: 'repair-merges',
+    noMcp: 'no agent needs it: a repair after a sync merge',
+  ),
+  _feature(
+    'renames and header repair',
+    files: [
+      'namespace_plan.dart',
+      'scanner/header_repair.dart',
+      'scanner/link_retarget.dart',
+    ],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'article links',
+    files: ['article_links.dart'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'mentions',
+    files: [
+      'enrich.dart',
+      'enrich_alias.dart',
+      'enrich_article_tags.dart',
+      'enrich_cards.dart',
+      'enrich_skipped.dart',
+      'proposed_entities.dart',
+    ],
+    cli: 'migrate-mentions',
+    mcp: 'propose_mention',
+  ),
+  _feature(
+    'Incoming',
+    files: ['attention.dart'],
+    noCli: 'anthorum call incoming_list runs the tool',
+    mcp: 'incoming_list',
+  ),
+  _feature(
+    'link model checks',
+    files: ['eval_links.dart', 'slm_readiness.dart'],
+    cli: 'eval-links',
+    noMcp: 'no agent needs it: measures the local model',
+  ),
+  _feature(
+    'link status marks',
+    files: ['link_status.dart'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'topic clusters',
+    files: ['cluster_snapshot.dart', 'cluster_step.dart', 'clusters.dart'],
+    cli: 'cluster',
+    noMcp: _missing,
+  ),
+  _feature(
+    'graph view',
+    files: ['graph.dart', 'knowledge.dart', 'origin.dart', 'voronoi.dart'],
+    maps: ['graph'],
+    cli: 'graph export',
+    mcp: 'explore',
+  ),
+  _feature(
+    'graph claims',
+    files: [
+      'graph_claims.dart',
+      'graph_explore.dart',
+      'graph_export.dart',
+      'graph_note_claims.dart',
+    ],
+    cli: 'explore',
+    mcp: 'explore',
+  ),
+  _feature(
+    'code map',
+    files: ['graph_repo_claims.dart', 'repo_checkout.dart', 'repo_map.dart'],
+    cli: 'repo-map',
+    mcp: 'repo_map',
+  ),
+  _feature(
+    'tests reached by a change',
+    files: ['test_reach.dart'],
+    cli: 'explore',
+    noMcp: 'no agent needs it: it reads a checkout',
+  ),
+  _feature(
+    'agent memory',
+    files: ['agent_facts.dart', 'fact_store.dart'],
+    cli: 'recall',
+    mcp: 'recall',
+  ),
+  _feature(
+    'work log',
+    files: ['session_log.dart'],
+    cli: 'session-log',
+    mcp: 'save_conversation',
+  ),
+  _feature(
+    'short commands',
+    files: ['short_commands.dart'],
+    noCli: 'anthorum call short_commands runs the tool',
+    mcp: 'short_commands',
+  ),
+  _feature(
+    'boards and diagrams',
+    files: [
+      'board.dart',
+      'diagram/board_print.dart',
+      'diagram/board_source.dart',
+      'diagram/edge_style.dart',
+      'diagram/er_board.dart',
+      'diagram/group_layout.dart',
+      'diagram/layers_layout.dart',
+      'diagram/mermaid/er.dart',
+      'diagram/mermaid/fences.dart',
+      'diagram/mermaid/flowchart.dart',
+      'diagram/mermaid/journey.dart',
+      'diagram/mermaid/mermaid_board.dart',
+      'diagram/mermaid/mindmap.dart',
+      'diagram/mermaid/parse.dart',
+      'diagram/sequence_board.dart',
+      'diagram/uml.dart',
+    ],
+    maps: ['whiteboard'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'family tree',
+    files: [
+      'diagram/family_layout.dart',
+      'diagram/family_notes.dart',
+      'diagram/family_pack.dart',
+      'diagram/family_table.dart',
+      'diagram/family_view.dart',
+    ],
+    maps: ['family_tree'],
+    noCli: 'missing: FAST.34',
+    noMcp: 'missing: FAST.34',
+  ),
+  _feature(
+    'documents',
+    files: [
+      'document_status.dart',
+      'document_templates.dart',
+      'typst_projects.dart',
+    ],
+    maps: ['documents'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'review',
+    files: ['annotations.dart', 'review_package.dart', 'scanner/passages.dart'],
+    maps: ['documents'],
+    cli: 'review-build',
+    noMcp: _missing,
+  ),
+  _feature('reports', files: ['report.dart'], noCli: _missing, noMcp: _missing),
+  _feature(
+    'sharing',
+    files: ['age.dart', 'share.dart'],
+    maps: ['sharing'],
+    cli: 'share-build',
+    noMcp: _missing,
+  ),
+  _feature(
+    'screenshot drops',
+    files: ['family_drops.dart'],
+    maps: ['sharing'],
+    noCli: 'device only: a phone sends its screenshots',
+    noMcp: 'no agent needs it: people send screenshots',
+  ),
+  _feature(
+    'group spaces',
+    files: ['group_space.dart'],
+    maps: ['sharing', 'vaults'],
+    cli: 'group-sync-build',
+    noMcp: _missing,
+  ),
+  _feature(
+    'class packs',
+    files: ['class_pack.dart'],
+    cli: 'pack-build',
+    noMcp: _missing,
+  ),
+  _feature(
+    'extensions',
+    files: [
+      'extension_registry.dart',
+      'extension_settings.dart',
+      'module_pack.dart',
+    ],
+    maps: ['extensions'],
+    cli: 'pack-validate',
+    noMcp: _missing,
+  ),
+  _feature(
+    'AI setup',
+    files: ['ai_pack.dart'],
+    maps: ['ai'],
+    cli: 'ai-pack',
+    noMcp: 'no agent needs it: the owner picks their servers',
+  ),
+  _feature(
+    'loans',
+    files: ['loan.dart', 'loan_accept.dart', 'loan_due.dart'],
+    cli: 'loans',
+    noMcp: _missing,
+  ),
+  _feature(
+    'contact import',
+    files: ['import_contacts.dart'],
+    cli: 'import-contacts',
+    noMcp: _missing,
+  ),
+  _feature(
+    'scanner',
+    files: ['scan_archive.dart'],
+    maps: ['scanner'],
+    noCli: 'device only: needs the camera',
+    noMcp: _missing,
+  ),
+  _feature(
+    'password and folder lock',
+    files: ['folder_lock.dart'],
+    maps: ['lock'],
+    noCli: _missing,
+    noMcp: 'no agent needs it: it takes the password',
+  ),
+  _feature(
+    'vaults',
+    files: ['app_paths.dart'],
+    maps: ['vaults'],
+    cli: 'init',
+    noMcp: 'no agent needs it: the server runs in one vault',
+  ),
+  _feature(
+    'links to other vaults',
+    files: ['mounts.dart'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'editors',
+    files: ['language_server.dart', 'preview_server.dart'],
+    cli: 'lsp',
+    noMcp: 'no agent needs it: serves a person\'s editor',
+  ),
+  _feature(
+    'note in the terminal',
+    files: ['terminal_render.dart'],
+    cli: 'show',
+    mcp: 'get_note',
+  ),
+  _feature(
+    'news desk',
+    files: ['news_desk.dart'],
+    maps: ['news'],
+    noCli: _missing,
+    noMcp: _missing,
+  ),
+  _feature(
+    'updates',
+    files: ['cli_install.dart'],
+    maps: ['updates'],
+    noCli: 'device only: the app installs its own updates',
+    noMcp: 'no agent needs it: the app updates itself',
+  ),
+  _feature('calendars', maps: ['calendars'], noCli: _missing, noMcp: _missing),
+  _feature(
+    'sync conflicts',
+    maps: ['conflicts'],
+    noCli: _missing,
+    noMcp: 'no agent needs it: a person picks the copy',
+  ),
+  _feature(
+    'device sync',
+    maps: ['devices'],
+    noCli: 'device only: pairs the app with a device',
+    noMcp: 'no agent needs it: the app syncs by itself',
+  ),
+  _feature(
+    'Nextcloud sync',
+    files: ['image_identity.dart'],
+    maps: ['nextcloud'],
+    noCli: 'device only: the app signs in and syncs',
+    noMcp: 'no agent needs it: the app syncs by itself',
+  ),
+];
+
+/// Files in lib/src that many features use, or that are not one themselves.
+const helpers = <String, String>{
+  'ascii_tree.dart': 'reads a drawn folder tree',
+  'cli_typst_inspector.dart': 'runs the Typst command',
+  'models.dart': 'shared data types',
+  'storage.dart': 'file access',
+  'tree_layout.dart': 'shared tree layout',
+  'typst_engine.dart': 'Typst compiler interface',
+  'values.dart': 'shared value parsing',
+  'vault.dart': 'vault paths and setup',
+};
+
+// This table grows with every core graph function (docs/graph-format.md section 7).
+const List<({String function, String cli, String? mcp})> doors = [
+  (function: 'checkClaims', cli: 'graph check', mcp: null),
+  // Repo map claims are written whenever `repo-map` saves into a vault.
+  (function: 'writeRepoMapClaims', cli: 'repo-map', mcp: null),
+  (function: 'repoMapFreshness', cli: 'repo-map', mcp: 'repo_map'),
+  // No MCP tool until `explore` (GF.4).
+  (function: 'allClaims', cli: 'graph claims', mcp: null),
+  (function: 'exploreGraph', cli: 'explore', mcp: 'explore'),
+  // FAST.10: reads a checkout, so no MCP tool.
+  (function: 'testsReaching', cli: 'explore', mcp: null),
+  // GF.4b: agents propose decisions; recall answers as of a day.
+  (function: 'checkFactProposal', cli: 'facts propose', mcp: 'remember'),
+  (function: 'factIsMemoryOn', cli: 'recall', mcp: 'recall'),
+  // GF.6: exports; MCP through explore's `format` (no new tool).
+  (function: 'exportClaims', cli: 'graph export', mcp: 'explore'),
+];
+
+final _reason = RegExp(r'^missing: (no task yet|[A-Z]+\.\d+[a-z]?)$');
+
+void main() {
+  final root = Directory.current;
+  final cli = File('${root.path}/bin/anthorum.dart').readAsStringSync();
+  final tools = {for (final tool in mcpTools) tool['name']};
+  final core = Directory('${root.path}/lib/src');
+  final coreFiles = core
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'))
+      .toList();
+  final sources = {
+    for (final file in coreFiles)
+      file.path.substring(core.path.length + 1).replaceAll(r'\', '/'),
+  };
+  final maps = {
+    for (final file in Directory(
+      '${root.path}/../../test/features',
+    ).listSync().whereType<File>())
+      if (file.uri.pathSegments.last case final String name
+          when name.endsWith('.yaml') && name != 'index.yaml')
+        name.substring(0, name.length - '.yaml'.length),
+  };
+
+  void expectCommand(String command) {
+    expect(cli, contains("'${command.split(' ').first}' =>"));
+    expect(cli, contains('anthorum $command'));
+  }
+
+  test('every core file belongs to one feature or is a helper', () {
+    final named = [
+      for (final feature in features) ...feature.files,
+      ...helpers.keys,
+    ];
+    final seen = <String>{};
+    expect(
+      [
+        for (final file in named)
+          if (!seen.add(file)) file,
+      ],
+      isEmpty,
+      reason: 'named twice',
+    );
+    expect(
+      sources.difference(seen),
+      isEmpty,
+      reason: 'add each new file to a feature or to helpers',
+    );
+    expect(seen.difference(sources), isEmpty, reason: 'no such file');
+    expect(helpers.values, everyElement(isNotEmpty));
+  });
+
+  test('every feature map of the app belongs to a feature', () {
+    final named = {for (final feature in features) ...feature.maps};
+    expect(maps.difference(named), isEmpty, reason: 'name it in a feature');
+    expect(named.difference(maps), isEmpty, reason: 'no such map');
+  });
+
+  for (final feature in features) {
+    test('${feature.name} has its doors or says why not', () {
+      for (final (door, reason) in [
+        (feature.cli, feature.noCli),
+        (feature.mcp, feature.noMcp),
+      ]) {
+        expect(
+          door == null,
+          reason != null,
+          reason: 'give a door or a reason, not both',
+        );
+        if (reason == null) continue;
+        expect(reason, isNotEmpty);
+        if (reason.startsWith('missing')) {
+          expect(reason, matches(_reason));
+        }
+      }
+      if (feature.cli case final String command) expectCommand(command);
+      if (feature.mcp case final String name) expect(tools, contains(name));
+    });
+  }
+
+  final coreText = coreFiles.map((f) => f.readAsStringSync()).join('\n');
+  for (final door in doors) {
+    test('${door.function} is exposed through ${door.cli}', () {
+      expectCommand(door.cli);
+      expect(coreText, contains('${door.function}('));
+      if (door.mcp case final String name) expect(tools, contains(name));
+    });
+  }
+}
