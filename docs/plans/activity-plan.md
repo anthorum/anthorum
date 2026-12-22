@@ -4197,3 +4197,10 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G2` RC.68 Board as a table: a fourth view next to Kanban, Gantt and Whiteboard, one row per task, edit in place (owner 2026-12-22; reuse the table view of `lib/table/`, which has sort, filters and Group by for pages of a kind and note tables, but not for tasks)
 - [ ] `G2` RC.69 Filter and group the board in every view: by goal or tag, priority, status, date and words (owner 2026-12-22; today only "Late" in the Gantt view)
 - [ ] `G2` RC.70 Own fields on a board's tasks, shown as table columns and usable for grouping (owner 2026-12-22; saved in the task's `properties`; today Add column makes a Kanban column only, and priority is set in the opened task)
+
+## STU. Studio PC health (2026-12-22)
+
+The Windows Studio PC froze, was restarted by hand on 2026-12-22 and had file system damage on C: repaired at start-up. Faulty memory is the most likely cause, not proven. Both tasks need somebody at the PC (campus reopens 4 January).
+
+- [ ] `G4` STU.1 Test the Studio PC memory overnight, then one stick at a time if it fails (needs the owner's yes and somebody at the PC)
+- [ ] `G4` STU.2 Keep Anthorum and Unsloth Studio closed on the Studio PC until STU.1 passes, then start them again and check sync and one local AI job
