@@ -59,8 +59,9 @@ PROMPT = """You read the first messages of ONE member of a Telegram group of cre
 New members are asked to say a few words about themselves. Reply with JSON only.
 
 intro: the ids of the messages where the member introduces THEMSELVES (who they are, what they do). Usually one id,
-more only when the introduction continues in the next message. An advert for an event, a question, a request, a
-greeting with nothing about the person, or an answer to somebody is NOT an introduction. No introduction: [].
+more only when the introduction continues in the next message. A question, a request, a greeting with nothing about
+the person, an answer to somebody, or an advert for somebody else's event is NOT an introduction. When there is no
+introduction, an advert of the member's OWN work that shows what they do counts as one. Neither: [].
 name: the member's own first name or full name as they give it, else "". Not a profession, not a greeting, not the
 name of somebody they thank or mention.
 area: 1 to 3 areas from the list, only what the member does. "дизайн" only for a designer, "ивенты" only for somebody
