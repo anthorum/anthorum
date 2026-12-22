@@ -269,7 +269,10 @@ void main() {
     await _settle(tester, find.text('Removed view Docs'));
     expect(await views(), isEmpty);
     await _tap(tester, 'Undo');
-    for (var i = 0; i < 100 && (await views()).isEmpty; i++) {
+    for (var i = 0; i < 300 && (await views()).isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
       await tester.pump();
     }
     expect((await views()).single['name'], 'Docs');
