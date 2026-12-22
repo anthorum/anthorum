@@ -198,6 +198,7 @@ def mac(tmp_path, monkeypatch):
             return hub["pulls"]
         if path == "pulls":
             hub["pulls"] = [{"number": 5, "head": {"sha": git("rev-parse", sync.BRANCH, cwd=remote)}}]
+            return hub["pulls"][0]
         elif path.endswith("/merge"):
             git("fetch", "-q", "origin", sync.BRANCH), git("reset", "-q", "--hard", "FETCH_HEAD")
             git("push", "-q", "origin", "HEAD:main")
@@ -210,6 +211,7 @@ def mac(tmp_path, monkeypatch):
     monkeypatch.setattr(sync, "JOB", job)
     monkeypatch.setattr(sync, "QUIET", -1)
     monkeypatch.setattr(sync, "api", api)
+    monkeypatch.setattr(sync, "merge_when_green", lambda n: hub.setdefault("auto", []).append(n))
     monkeypatch.setattr(sync, "tell", lambda m: hub["closed"].append(m))
     return note, hub, git, remote
 
@@ -223,6 +225,7 @@ def test_a_whole_round(mac):
     note.write_text(board(A.replace("First", "New name"), B, PRIVATE))
     assert step() == "pull request sent: AA.1"
     assert "doctor" not in git("log", "-p", "--all", cwd=remote)
+    assert hub["auto"] == [5]
     assert "waits" in step()
     note.write_text(note.read_text().replace("New name", "Newer name"))
     hub["checks"] = "completed"
