@@ -177,7 +177,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "14"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "15"),
 )
 
 #tylog.task(
@@ -1062,6 +1062,24 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "EV.1",
   text: "Course packs in their own linked vaults (waits for your OK)",
   status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.11",
+  text: "The same person in two family trees",
+  status: "todo",
+  dependencies: ("EV.3",),
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.12",
+  text: "One joined family tree over several vaults",
+  status: "todo",
+  dependencies: ("ID.11",),
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -2838,6 +2856,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 === Family tree
+
+#tylog.task(
+  id: "ID.13",
+  text: "Find relatives among strangers online",
+  status: "todo",
+  dependencies: ("ID.12",),
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
 
 #tylog.task(
   id: "FV.7",
