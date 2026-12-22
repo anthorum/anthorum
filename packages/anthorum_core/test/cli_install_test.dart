@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/anthorum_core.dart' as core;
 import 'package:test/test.dart';
 
 void main() {
@@ -45,8 +46,17 @@ void main() {
     expect(Directory('${tmp.path}/bin').existsSync(), isFalse);
   });
 
-  test('links the command, keeps a real file', () {
+  test('the version is the one of the app it came with', () {
+    final dir = bundle('1.2.3+4+abc');
+    expect(cliVersion(executable: '${dir.path}/anthorum'), '1.2.3+4+abc');
+    expect(cliVersion(executable: '${tmp.path}/dart'), 'development');
+  });
+
+  test('links the command, replaces a separate copy after a backup', () {
     final link = '${tmp.path}/home/.local/bin/anthorum';
+    final backup = '${tmp.path}/System/bin-replaced';
+    CliPath linkCli({required String target, required String link}) =>
+        core.linkCli(target: target, link: link, backup: backup);
     expect(linkCli(target: '/a/anthorum', link: link), CliPath.added);
     expect(Link(link).targetSync(), '/a/anthorum');
     expect(linkCli(target: '/a/anthorum', link: link), CliPath.already);
@@ -54,9 +64,15 @@ void main() {
     expect(Link(link).targetSync(), '/b/anthorum');
 
     Link(link).deleteSync();
-    File(link).writeAsStringSync('developer build');
+    File(link).writeAsStringSync('old copy');
+    // Never a link to nothing in place of a tool that works.
     expect(linkCli(target: '/a/anthorum', link: link), CliPath.skipped);
-    expect(File(link).readAsStringSync(), 'developer build');
+    expect(File(link).readAsStringSync(), 'old copy');
+    final target = '${bundle('2.0.0').path}/anthorum';
+    expect(linkCli(target: target, link: link), CliPath.replaced);
+    expect(Link(link).targetSync(), target);
+    expect(File('$backup/anthorum').readAsStringSync(), 'old copy');
+    expect(linkCli(target: target, link: link), CliPath.already);
   });
 
   test('finds the bundle beside the app', () {

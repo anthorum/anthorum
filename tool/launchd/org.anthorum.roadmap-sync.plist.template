@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Keeps the vault's roadmap board and the repository equal (docs/dev/roadmap-sync.md).
+     Runs the script from the job's own checkout of main, so a change to it arrives by itself. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>org.anthorum.roadmap-sync</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+	</dict>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>-c</string>
+		<string>python3 "@APP@/jobs/roadmap-sync/repo/tool/roadmap_sync.py" "@VAULT@/projects/20261220-anthorum-roadmap-board.typ"</string>
+	</array>
+	<key>Nice</key>
+	<integer>5</integer>
+	<key>StartInterval</key>
+	<integer>900</integer>
+	<key>StandardOutPath</key>
+	<string>@HOME@/Library/Logs/Anthorum/roadmap-sync.log</string>
+	<key>StandardErrorPath</key>
+	<string>@HOME@/Library/Logs/Anthorum/roadmap-sync.log</string>
+</dict>
+</plist>
