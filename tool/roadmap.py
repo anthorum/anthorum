@@ -9,6 +9,10 @@ copy of the board (the website reads it).
     python3 tool/roadmap.py sync                 # repo only
     python3 tool/roadmap.py sync BOARD_NOTE.typ  # with the vault note, rewritten in place
     python3 tool/roadmap.py check                # CI: is there anything left to sync?
+    python3 tool/roadmap.py next [GOAL] [-n 10] [BOARD_NOTE.typ]  # what can start now
+    python3 tool/roadmap.py show ID [BOARD_NOTE.typ]              # one task and its section
+
+`next` and `show` only read. Use them instead of reading the tracker whole.
 
 The board decides the title, goal, column, dates and order. An item closed on
 either side is closed on both, and an open tracker item that the board lacks is
@@ -19,6 +23,7 @@ What the owner raises without asking for it now is an idea: tag `idea`, first
 column of the board. A planning session gives it a goal tag, links it to a
 feature or cancels it; until then nobody works on it.
 """
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -33,6 +38,8 @@ HEADING = re.compile(r"^== (?:(G\d+)\b|(Later|Ideas)\b)?.*$", re.M)
 MILESTONES = {"campus", "msc"}
 PARKED = {"later": "later", "idea": "ideas"}  # tag -> heading
 IDEAS = "ideas"  # the board column
+PRIORITIES = ["urgent", "high", "normal", "low"]
+ENDED = ("done", "cancelled")
 
 
 def is_id(token):
@@ -214,7 +221,121 @@ def public(board, tracker):
     return count_open(text.rstrip("\n") + "\n")
 
 
+def board_tasks(board):
+    return {field(m[0], "id"): m[0] for m in TASK.finditer(board)}
+
+
+def dependencies(block):
+    m = re.search(r"^  dependencies: \((.*?)\)", block, re.M | re.S)
+    return re.findall(r'"([^"]*)"', m[1]) if m else []
+
+
+def dates(block):
+    start, due = field(block, "scheduled"), field(block, "due")
+    return f"{start or ''}..{due or ''}" if start or due else "-"
+
+
+def prop(block, name):
+    """A string or list value of `properties`, or None."""
+    at = block.find("\n  properties:")
+    m = at >= 0 and re.search(rf'[(,]\s*{name}:\s*("(?:[^"\\]|\\.)*"|\([^)]*\))', block[at:])
+    if not m:
+        return None
+    return ", ".join(re.sub(r"\\(.)", r"\1", s) for s in re.findall(r'"((?:[^"\\]|\\.)*)"', m[1]))
+
+
+def next_tasks(board, goal=None, limit=10):
+    """The open tasks that nothing is in front of, of one goal or of the goals being worked on."""
+    blocks = board_tasks(board)
+    at = {tid: n for n, tid in enumerate(blocks)}
+    goals = {goal.lower()} if goal else {
+        t for t, b in blocks.items() if re.fullmatch(r"g\d+", t) and status_of(b) == "doing"}
+    if goal and not all(re.fullmatch(r"g\d+", g) and g in blocks for g in goals):
+        sys.exit(f"No such goal on the board: {goal}")
+
+    def waits(block):
+        return any(d in blocks and status_of(blocks[d]) not in ENDED for d in dependencies(block))
+
+    def order(tid):
+        block, head = blocks[tid], goal_of(blocks[tid])
+        date = field(block, "scheduled") or field(block, "due")
+        rank = field(blocks.get(head, ""), "priority")
+        return (status_of(block) != "doing", not date, date or "",
+                PRIORITIES.index(rank if rank in PRIORITIES else "normal"), at.get(head, len(at)), at[tid])
+
+    mine = [t for t, b in blocks.items()
+            if not is_goal(t) and goal_of(b) in goals and status_of(b) not in ENDED
+            and not {"later", "idea", "private"} & set(tags(b))]
+    ready = sorted((t for t in mine if not waits(blocks[t])), key=order)
+    out = [f"{t}  {goal_of(blocks[t])}  {dates(blocks[t])}  {field(blocks[t], 'text')}" for t in ready[:limit]]
+    out.append(f"{len(ready[limit:])} more can start, {len(mine) - len(ready)} blocked by open dependencies")
+    return "\n".join(out)
+
+
+def sections(tracker, tid):
+    """The heading, intro and lines of each tracker item with this id, the open ones first."""
+    lines, found = tracker.split("\n"), []
+    for n, (i, _, closed, _) in tracker_items(tracker).items():
+        if i.lower() != tid.lower():
+            continue
+        head = next((h for h in range(n, -1, -1) if re.match(r"#{1,6} ", lines[h])), None)
+        intro = []
+        if head is not None:
+            for line in lines[head:n]:
+                if ITEM.match(line) or (intro and re.match(r"#{1,6} ", line)):
+                    break
+                intro.append(line)
+        end = n + 1
+        while end < len(lines) and (not lines[end].strip() or lines[end][0].isspace()):
+            end += 1
+        item = "\n".join(lines[n:end]).rstrip()
+        found.append((closed, "\n".join(intro).strip() + "\n\n" + item))
+    return [text.strip() for _, text in sorted(found, key=lambda f: f[0])]
+
+
+def show(board, tracker, tid):
+    """One task: what the board says and what the tracker says, without its neighbours."""
+    blocks = board_tasks(board)
+    key = next((t for t in blocks if t and t.lower() == tid.lower()), None)
+    detail = sections(tracker, tid)
+    if key is None and not detail:
+        sys.exit(f"Unknown task id: {tid} (neither on the board nor in the tracker)")
+    out = []
+    if key is None:
+        out.append("Not on the board.")
+    else:
+        block = blocks[key]
+        deps = ", ".join(f"{d} ({status_of(blocks[d]) if d in blocks else 'unknown'})"
+                         for d in dependencies(block))
+        out += [f"{key}  {field(block, 'text')}", f"status: {status_of(block)}",
+                f"goal: {goal_of(block) or '-'}", f"dates: {dates(block)}", f"dependencies: {deps or '-'}"]
+        out += [f"{name}: {prop(block, name)}" for name in ("done-when", "files") if prop(block, name)]
+    out.append("")
+    out.append("\n\n".join(detail) or "Not in the tracker.")
+    return "\n".join(out)
+
+
+def read(argv):
+    """`next` and `show`."""
+    parser = argparse.ArgumentParser(prog=f"roadmap.py {argv[0]}")
+    parser.add_argument("words", nargs="*")
+    if argv[0] == "next":
+        parser.add_argument("-n", type=int, default=10)
+    args = parser.parse_intermixed_args(argv[1:])
+    notes = [w for w in args.words if w.endswith(".typ")]
+    words = [w for w in args.words if w not in notes]
+    if len(notes) > 1 or len(words) > 1 or (argv[0] == "show" and not words):
+        sys.exit(__doc__)
+    board = Path(notes[0] if notes else COPY).read_text(encoding="utf-8")
+    if argv[0] == "next":
+        print(next_tasks(board, words[0] if words else None, max(args.n, 0)))
+    else:
+        print(show(board, TRACKER.read_text(encoding="utf-8"), words[0]))
+
+
 def main(argv):
+    if argv and argv[0] in ("next", "show"):
+        return read(argv)
     if not argv or argv[0] not in ("sync", "check"):
         sys.exit(__doc__)
     tracker, copy = TRACKER.read_text(encoding="utf-8"), COPY.read_text(encoding="utf-8")
