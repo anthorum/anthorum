@@ -2534,3 +2534,11 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("later",),
   properties: (column: "backlog"),
 )
+
+#tylog.task(
+  id: "RC.76",
+  text: "Linux app updates itself",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
