@@ -90,16 +90,20 @@ class LevelLead extends StatelessWidget {
   final ValueChanged<TaskRef> onFold;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    // Deeper levels keep the fourth indent: the name needs the room.
-    padding: EdgeInsets.only(left: kSpace16 * math.min(row.level, 4)),
-    child: row.parent
-        ? IconButton(
-            key: ValueKey('board-fold-${row.task.id}'),
-            tooltip: row.open ? 'Fold' : 'Unfold',
-            onPressed: () => onFold(row.task),
-            icon: Icon(row.open ? Icons.expand_more : Icons.chevron_right),
-          )
-        : const SizedBox(width: kMinTapTarget),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      // Deeper levels keep the fourth indent: the name needs the room.
+      SizedBox(width: kSpace16 * math.min(row.level, 4)),
+      if (row.parent)
+        IconButton(
+          key: ValueKey('board-fold-${row.task.id}'),
+          tooltip: row.open ? 'Fold' : 'Unfold',
+          onPressed: () => onFold(row.task),
+          icon: Icon(row.open ? Icons.expand_more : Icons.chevron_right),
+        )
+      else
+        const SizedBox(width: kMinTapTarget),
+    ],
   );
 }

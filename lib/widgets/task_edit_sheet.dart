@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import 'app_icons.dart';
 import 'constants.dart';
 import 'task_fields.dart';
 
@@ -117,7 +118,7 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
                       : IconButton(
                           tooltip: 'No parent',
                           onPressed: () => setState(() => _parent = null),
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(AppIcons.close),
                         ),
                 ),
                 child: Text(
