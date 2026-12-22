@@ -491,6 +491,7 @@ class LibraryView extends StatelessWidget {
                       onOpenPath: onOpenPath,
                       onSetStatus: onSetTaskStatus,
                       onSetField: onSetTaskField,
+                      imageResolver: imageResolver,
                       storage: boardStorage,
                       prefs: shelfPrefs,
                       onPrefsChanged: onShelfPrefsChanged,

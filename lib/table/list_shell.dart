@@ -138,7 +138,26 @@ Future<void> showListActions(
   final chosen = await showAppSheet<ListAction>(
     context,
     isScrollControlled: true,
-    builder: (sheet) => AppSheet(
+    builder: (_) => ListActionsSheet(title: title, actions: actions),
+  );
+  chosen?.onSelected();
+}
+
+/// Returns the chosen action.
+class ListActionsSheet extends StatelessWidget {
+  const ListActionsSheet({
+    super.key,
+    required this.title,
+    required this.actions,
+  });
+
+  final String title;
+  final List<ListAction> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = Theme.of(context).colorScheme.error;
+    return AppSheet(
       title: title,
       children: [
         for (final action in actions)
@@ -147,18 +166,13 @@ Future<void> showListActions(
             title: Text(action.label),
             selected: action.selected,
             trailing: action.selected ? const Icon(Icons.check) : null,
-            textColor: action.destructive
-                ? Theme.of(sheet).colorScheme.error
-                : null,
-            iconColor: action.destructive
-                ? Theme.of(sheet).colorScheme.error
-                : null,
-            onTap: () => Navigator.pop(sheet, action),
+            textColor: action.destructive ? error : null,
+            iconColor: action.destructive ? error : null,
+            onTap: () => Navigator.pop(context, action),
           ),
       ],
-    ),
-  );
-  chosen?.onSelected();
+    );
+  }
 }
 
 /// The card of a list that is not made of pictures: a small picture or icon,

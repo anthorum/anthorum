@@ -1752,6 +1752,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
   void _refreshPagedLibraryNotes() {
     final opened = vault;
     if (!identical(opened, _pagedLibraryVault)) {

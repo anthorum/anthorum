@@ -1,8 +1,8 @@
 {
- "name": "Library sections \u00b7 Dark",
+ "name": "Library sections · Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "design/figcraft frame main_library_sections",
+ "source": "lib/widgets/note_list.dart + lib/table/content_list.dart",
  "slot": 5,
  "top": [
   {
@@ -187,74 +187,69 @@
    "t": "row",
    "name": "Chips and view",
    "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
    "c": [
     {
      "t": "row",
      "w": "fill",
      "clip": true,
      "gap": "s8",
-     "pad": [
-      0,
-      0,
-      0,
-      "s16"
-     ],
      "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "sel": false,
+       "count": 246
+      },
       {
        "t": "chip",
        "v": "Favorites",
        "sel": false,
-       "icon": "star_border"
+       "count": 4
       },
       {
        "t": "chip",
        "v": "Recent",
        "sel": false,
-       "icon": "history"
+       "count": 8
       },
       {
        "t": "chip",
-       "v": "person",
+       "v": "People",
        "sel": true,
-       "icon": "person",
        "count": 89
       },
       {
        "t": "chip",
-       "v": "organization",
+       "v": "Organizations",
        "sel": false,
-       "icon": "business",
        "count": 32
-      },
-      {
-       "t": "chip",
-       "v": "place",
-       "sel": false,
-       "icon": "place",
-       "count": 20
-      },
-      {
-       "t": "chip",
-       "v": "paper",
-       "sel": false,
-       "icon": "article",
-       "count": 105
       }
      ]
     },
     {
      "t": "iconbtn",
-     "v": "view_list",
-     "name": "List view, switch to Tree"
+     "v": "table_chart"
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    },
+    {
+     "t": "iconbtn",
+     "v": "add"
     }
-   ],
-   "pad": [
-    0,
-    "s16",
-    0,
-    0
-   ],
-   "gap": "s8"
+   ]
   }
  ],
  "body": [
@@ -265,7 +260,7 @@
      "t": "tile",
      "lead": "person",
      "title": "Mara Voss",
-     "sub": "person \u00b7 edited today",
+     "sub": "person · edited today",
      "trail": [
       "chevron_right"
      ],
@@ -282,7 +277,7 @@
      "t": "tile",
      "lead": "article",
      "title": "Sparse retrieval revisited",
-     "sub": "paper \u00b7 edited yesterday",
+     "sub": "paper · edited yesterday",
      "trail": [
       "chevron_right"
      ],
@@ -299,7 +294,7 @@
      "t": "tile",
      "lead": "business",
      "title": "Northwind Labs",
-     "sub": "organization \u00b7 edited 3 days ago",
+     "sub": "organization · edited 3 days ago",
      "trail": [
       "chevron_right"
      ],
@@ -316,7 +311,7 @@
      "t": "tile",
      "lead": "place",
      "title": "Cold room 2",
-     "sub": "place \u00b7 edited last week",
+     "sub": "place · edited last week",
      "trail": [
       "chevron_right"
      ],
@@ -333,7 +328,7 @@
      "t": "tile",
      "lead": "description",
      "title": "Reading list",
-     "sub": "note \u00b7 edited last week",
+     "sub": "note · edited last week",
      "trail": [
       "chevron_right"
      ],
@@ -350,7 +345,7 @@
      "t": "tile",
      "lead": "person",
      "title": "Teo Brandt",
-     "sub": "person \u00b7 edited 2 weeks ago",
+     "sub": "person · edited 2 weeks ago",
      "trail": [
       "chevron_right"
      ],
@@ -367,7 +362,7 @@
      "t": "tile",
      "lead": "article",
      "title": "Plain text at scale",
-     "sub": "paper \u00b7 edited 2 weeks ago",
+     "sub": "paper · edited 2 weeks ago",
      "trail": [
       "chevron_right"
      ],

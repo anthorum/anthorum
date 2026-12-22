@@ -566,7 +566,7 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('2026-10 · 1'), findsOneWidget);
+    expect(find.text('October 2026 · 1'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('screenshots-search')),
       'flutter',

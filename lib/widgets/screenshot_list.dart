@@ -9,6 +9,7 @@ import '../models.dart';
 import '../table/content_list.dart';
 import 'app_icons.dart';
 import 'constants.dart';
+import 'date_format.dart';
 import 'property_select_chip.dart';
 import 'screenshot_strip.dart';
 import 'triage_list.dart';
@@ -62,7 +63,7 @@ class ScreenshotList extends StatelessWidget {
   );
 
   List<ContentField<NoteRef>> _fields(List<NoteRef> shots) {
-    final months = usedValues(shots.map(_month)).reversed.toList();
+    final months = usedValues(shots.map(_month)).reversed;
     return [
       readField('name', 'Name', _title),
       choiceField(
@@ -93,9 +94,9 @@ class ScreenshotList extends StatelessWidget {
       readField(
         'month',
         'Month',
-        _month,
+        (note) => _monthName(_month(note)),
         type: ColumnType.select,
-        options: months,
+        options: [for (final month in months) _monthName(month)],
         ordered: true,
       ),
       readField(
@@ -206,6 +207,11 @@ String _taken(NoteRef note) {
 String _month(NoteRef note) {
   final date = note.date;
   return date != null && date.length >= 7 ? date.substring(0, 7) : '';
+}
+
+String _monthName(String month) {
+  final day = DateTime.tryParse('$month-01');
+  return day == null ? '' : monthYear(day);
 }
 
 String _title(NoteRef note) {

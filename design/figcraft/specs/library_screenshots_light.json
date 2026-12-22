@@ -1,0 +1,373 @@
+{
+ "name": "Library screenshots · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/screenshot_list.dart + lib/table/content_list.dart",
+ "slot": 132,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Library",
+   "actions": [
+    "search",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Section tabs",
+   "clip": true,
+   "w": "fill",
+   "c": [
+    {
+     "t": "col",
+     "name": "Tab/Notes",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Notes",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Screenshots",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Screenshots",
+       "style": "titleSmall",
+       "color": "primary",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "primary",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Tasks",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Tasks",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Calendar",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Calendar",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Chips and view",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "sel": true,
+       "count": 6
+      },
+      {
+       "t": "chip",
+       "v": "Inbox",
+       "sel": false,
+       "count": 3
+      },
+      {
+       "t": "chip",
+       "v": "Kept",
+       "sel": false,
+       "count": 2
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Picture cards",
+   "w": "fill",
+   "gap": "s8",
+   "pad": [
+    0,
+    "s4"
+   ],
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "col",
+       "name": "Card",
+       "w": 172,
+       "h": 172,
+       "radius": "medium",
+       "bg": "surfaceContainerHighest",
+       "main": "max",
+       "pad": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "Ticket for the night train",
+         "style": "titleSmall",
+         "w": "fill",
+         "maxLines": 2
+        },
+        {
+         "t": "text",
+         "v": "09:07 · Mail",
+         "style": "bodySmall",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "name": "Card",
+       "w": 172,
+       "h": 172,
+       "radius": "medium",
+       "bg": "surfaceContainerHighest",
+       "main": "max",
+       "pad": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "Paper lamp",
+         "style": "titleSmall",
+         "w": "fill",
+         "maxLines": 2
+        },
+        {
+         "t": "text",
+         "v": "09:07 · Safari",
+         "style": "bodySmall",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": "fill",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "col",
+       "name": "Card",
+       "w": 172,
+       "h": 172,
+       "radius": "medium",
+       "bg": "surfaceContainerHighest",
+       "main": "max",
+       "pad": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "Map of the old harbour",
+         "style": "titleSmall",
+         "w": "fill",
+         "maxLines": 2
+        },
+        {
+         "t": "text",
+         "v": "09:07 · Maps",
+         "style": "bodySmall",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "name": "Card",
+       "w": 172,
+       "h": 172,
+       "radius": "medium",
+       "bg": "surfaceContainerHighest",
+       "main": "max",
+       "pad": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "Concert in the park",
+         "style": "titleSmall",
+         "w": "fill",
+         "maxLines": 2
+        },
+        {
+         "t": "text",
+         "v": "09:07 · Safari",
+         "style": "bodySmall",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": "fill",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "col",
+       "name": "Card",
+       "w": 172,
+       "h": 172,
+       "radius": "medium",
+       "bg": "surfaceContainerHighest",
+       "main": "max",
+       "pad": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "Soup recipe",
+         "style": "titleSmall",
+         "w": "fill",
+         "maxLines": 2
+        },
+        {
+         "t": "text",
+         "v": "09:07 · Notes",
+         "style": "bodySmall",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "name": "Card",
+       "w": 172,
+       "h": 172,
+       "radius": "medium",
+       "bg": "surfaceContainerHighest",
+       "main": "max",
+       "pad": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "Bicycle light",
+         "style": "titleSmall",
+         "w": "fill",
+         "maxLines": 2
+        },
+        {
+         "t": "text",
+         "v": "09:07 · Safari",
+         "style": "bodySmall",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bottom": []
+}

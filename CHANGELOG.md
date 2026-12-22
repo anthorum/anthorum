@@ -3,6 +3,21 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Added
+
+- One list for everything in the Library: screenshots, audio, articles, notes, people and other pages, and tasks now work the same way. Each has cards and a table, one row with a view menu, search, filter chips and "Filter and group", saved views, and a small picture. The chosen view is kept per device, saved views sync. Hold a card or a row for its actions (right click on a computer).
+- Screenshots: a table next to the picture cards, with status, date and month as columns; sort, group and save views.
+- Audio: cards and a table, grouped by month, with date, length in minutes, recording app and tags as columns.
+- Search in any list also finds words written in the other alphabet.
+
+### Changed
+
+- Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.
+- Tasks are grouped by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
+- Audio: Import and Record are under the + button.
+
 ## 0.47.0+231
 
 ### Added

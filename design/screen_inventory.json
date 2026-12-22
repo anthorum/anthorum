@@ -253,6 +253,9 @@
     ],
     "FamilyTablePage": [
       "w64_family_table"
+    ],
+    "ListActionsSheet": [
+      "list_actions_sheet"
     ]
   },
   "parts": {
@@ -278,7 +281,6 @@
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
     "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
     "VoronoiView": "lib/voronoi_view.dart",
-    "_ArticlesShelf": "lib/widgets/work_surface.dart",
     "_DuplicatesPage": "lib/widgets/settings/maintenance_page.dart",
     "_PairingScanner": "lib/widgets/settings/devices_page.dart",
     "_PdfPasswordDialog": "lib/pdf/pdf_reader_screen.dart",
@@ -286,6 +288,6 @@
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 20
+    "unframed": 19
   }
 }

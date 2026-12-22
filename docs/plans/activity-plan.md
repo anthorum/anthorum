@@ -4232,7 +4232,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.79 Pictures of people on the family tree: the face beside the name, added from the person's page or by holding the card (owner 2026-12-22, for the next release; the page's property `pictures`, files under `assets/people/`)
 - [x] `G2` RC.80 Slice the family tree: a table of its people with filter, sort, group and saved views, by side, surname, generation, birth year and unsure (owner 2026-12-22, for the next release)
 - [x] `G2` RC.81 A straight line to an only child in the family tree, clear of the marriage years (owner 2026-12-22, for 0.47.0)
-- [ ] `G2` RC.82 One list system for all content: screenshots, audio, articles, people, tasks and the rest get the same views (cards, table), columns, filter, sort, group, saved views and picture, with the same flow and behaviour; screenshots and audio first (owner 2026-12-22, for the release after 0.47.0; boards and the family tree share the table already, Library > Screenshots has its own cards and filter chips in `work_surface.dart`)
+- [x] `G2` RC.82 One list system for all content: screenshots, audio, articles, people, tasks and the rest get the same views (cards, table), columns, filter, sort, group, saved views and picture, with the same flow and behaviour; screenshots and audio first (owner 2026-12-22, for the release after 0.47.0; boards and the family tree share the table already, Library > Screenshots had its own cards and filter chips; every Library list is now a `ContentList`, `docs/design-system.md`; comparison in `docs/research/2026-12-22-one-list-system.md`)
 
 ## Ideas (ID) (2026-12-22)
 

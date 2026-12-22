@@ -143,9 +143,27 @@ and every search inside a sheet.
 
 It adds no padding; inside an `AppSheet` it lines up with the title.
 
+### `ContentList`: every list of content
+Rule: a list of things a person keeps (screenshots, recordings, articles, notes,
+people, tasks and whatever comes next) is a `ContentList<T>`
+(`lib/table/content_list.dart`), never its own list with its own chips. It gives
+each kind the same flow:
+
+- one row of controls: view menu (cards, table, tree where it applies), filter
+  chips, "Filter and group", and + for what can be added;
+- the same search, filter, sort, group and saved views as every table;
+- a small round picture, or the icon of its kind (`ContentPicture`);
+- hold or right click for the actions (`showListActions`).
+
+A new kind says only what differs: its fields (`ContentField`), which of them
+are chips, the view it opens with (`home`), its actions and, if needed, its own
+card. The view is kept per device under `list.<name>.view`; saved views sync in
+`_system/databases/list-<name>.views.json`. Examples: `screenshot_list.dart`,
+`audio_shelf.dart`, `task_list.dart`.
+
 ### `LibraryToolbar` and `LibraryFilterChip`
 `AppSearchField`, optional trailing sort and group buttons, and one scrolling
-chip row. Same on every Library tab.
+chip row, for a page that is not a list of content. A list uses `ContentList`.
 
 ### Choice lists in sheets
 A sheet that picks one of several options ("Which text?") marks the current one:

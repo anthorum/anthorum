@@ -1,12 +1,14 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show VaultStorage, boardColumnLabel;
+    show VaultStorage, boardColumnLabel, taskPictures;
 import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
 import '../table/content_list.dart';
+import '../table/content_picture.dart';
 import 'app_icons.dart';
 import 'constants.dart';
 import 'date_format.dart';
@@ -23,6 +25,7 @@ class TaskList extends StatefulWidget {
     required this.onOpenPath,
     required this.onSetStatus,
     this.onSetField,
+    this.imageResolver,
     this.indexing = false,
     this.storage,
     this.prefs = const {},
@@ -35,6 +38,7 @@ class TaskList extends StatefulWidget {
   final ValueChanged<String> onOpenPath;
   final Future<void> Function(TaskRef task, String status) onSetStatus;
   final Future<void> Function(TaskRef, String, String)? onSetField;
+  final Future<Uint8List?> Function(String)? imageResolver;
   final bool indexing;
   final VaultStorage? storage;
   final Map<String, String> prefs;
@@ -254,7 +258,12 @@ class _TaskListState extends State<TaskList> {
         sort: [SortKey('due')],
       ),
       cardOf: _card,
-      pictureOf: (task) => Icon(taskStatusIcon(task.status), size: kIcon),
+      pictureOf: (task) => ContentPicture(
+        path: taskPictures(task).firstOrNull,
+        icon: taskStatusIcon(task.status),
+        imageResolver: widget.imageResolver,
+        size: kSpace24,
+      ),
       actionsOf: (task) => [
         ListAction(
           'Open page',

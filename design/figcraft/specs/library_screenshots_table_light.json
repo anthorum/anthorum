@@ -1,0 +1,679 @@
+{
+ "name": "Library screenshots, table · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/screenshot_list.dart + lib/table/database_screen.dart",
+ "slot": 134,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Library",
+   "actions": [
+    "search",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Section tabs",
+   "clip": true,
+   "w": "fill",
+   "c": [
+    {
+     "t": "col",
+     "name": "Tab/Notes",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Notes",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Screenshots",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Screenshots",
+       "style": "titleSmall",
+       "color": "primary",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "primary",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Tasks",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Tasks",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Tab/Calendar",
+     "h": "tap",
+     "main": "center",
+     "pad": [
+      0,
+      "s16"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "Calendar",
+       "style": "titleSmall",
+       "color": "onSurfaceVariant",
+       "w": "hug"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": "fill",
+       "h": 3,
+       "name": "Indicator"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Chips and view",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "All",
+       "sel": false,
+       "count": 6
+      },
+      {
+       "t": "chip",
+       "v": "By month",
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Inbox",
+       "sel": false,
+       "count": 3
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "table_chart"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune",
+     "color": "primary"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "GridTable",
+   "w": "fill",
+   "gap": 0,
+   "bg": "surface",
+   "c": [
+    {
+     "t": "row",
+     "name": "Names row",
+     "w": "fill",
+     "h": "tap",
+     "bg": "surfaceContainerHigh",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "icon",
+         "v": "short_text",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Name",
+         "style": "labelMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "icon",
+         "v": "arrow_drop_down_circle",
+         "size": "inline",
+         "color": "onSurfaceVariant"
+        },
+        {
+         "t": "text",
+         "v": "Status",
+         "style": "labelMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Group",
+     "w": "fill",
+     "h": "tap",
+     "pad": [
+      0,
+      "s12"
+     ],
+     "cross": "center",
+     "bg": "surfaceContainerLow",
+     "c": [
+      {
+       "t": "text",
+       "v": "December 2026 · 3",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "box",
+         "name": "Picture",
+         "w": 40,
+         "h": 40,
+         "radius": "small",
+         "bg": "surfaceContainerHighest"
+        },
+        {
+         "t": "text",
+         "v": "Ticket for the night train",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "pill",
+         "v": "Kept",
+         "tone": "tertiary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "box",
+         "name": "Picture",
+         "w": 40,
+         "h": 40,
+         "radius": "small",
+         "bg": "surfaceContainerHighest"
+        },
+        {
+         "t": "text",
+         "v": "Paper lamp",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "pill",
+         "v": "Inbox",
+         "tone": "tertiary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "box",
+         "name": "Picture",
+         "w": 40,
+         "h": 40,
+         "radius": "small",
+         "bg": "surfaceContainerHighest"
+        },
+        {
+         "t": "text",
+         "v": "Map of the old harbour",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "pill",
+         "v": "Inbox",
+         "tone": "tertiary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Group",
+     "w": "fill",
+     "h": "tap",
+     "pad": [
+      0,
+      "s12"
+     ],
+     "cross": "center",
+     "bg": "surfaceContainerLow",
+     "c": [
+      {
+       "t": "text",
+       "v": "November 2026 · 3",
+       "style": "labelLarge",
+       "color": "onSurface",
+       "w": "fill",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "box",
+         "name": "Picture",
+         "w": 40,
+         "h": 40,
+         "radius": "small",
+         "bg": "surfaceContainerHighest"
+        },
+        {
+         "t": "text",
+         "v": "Concert in the park",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "pill",
+         "v": "Kept",
+         "tone": "tertiary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "box",
+         "name": "Picture",
+         "w": 40,
+         "h": 40,
+         "radius": "small",
+         "bg": "surfaceContainerHighest"
+        },
+        {
+         "t": "text",
+         "v": "Soup recipe",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "pill",
+         "v": "Archived",
+         "tone": "tertiary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Row",
+     "w": "fill",
+     "h": "tap",
+     "c": [
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": 265,
+       "h": "tap",
+       "pad": [
+        "s4",
+        "s8"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "box",
+         "name": "Picture",
+         "w": 40,
+         "h": 40,
+         "radius": "small",
+         "bg": "surfaceContainerHighest"
+        },
+        {
+         "t": "text",
+         "v": "Bicycle light",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill",
+         "maxLines": 1
+        }
+       ]
+      },
+      {
+       "t": "row",
+       "name": "Cell",
+       "w": "fill",
+       "h": "tap",
+       "pad": [
+        "s8",
+        "s12"
+       ],
+       "gap": "s8",
+       "cross": "center",
+       "clip": true,
+       "c": [
+        {
+         "t": "pill",
+         "v": "Inbox",
+         "tone": "tertiary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    }
+   ]
+  }
+ ],
+ "bottom": []
+}
