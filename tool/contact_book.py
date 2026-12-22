@@ -434,13 +434,21 @@ def people_of(vault):
             "id": uid, "name": name, "text": body.group(1).strip(), "message": _header(source, "intro_link"),
             "photo": photo if photo and (vault / photo).is_file() else "", "city": _header(source, "city"),
             **{key: _header(source, key) or [] for key in ("area", "keywords", "looking_for", "open_to")}})
+        shown = _header(source, "publish_fields")
+        for field, key, empty in (("introduction", "text", ""), ("pictures", "photo", ""), ("city", "city", ""),
+                                  *((k, k, []) for k in ("area", "keywords", "looking_for", "open_to"))):
+            if shown and field not in shown:
+                people[-1][key] = empty
         people[-1]["area"] = people[-1]["area"] or ["другое"]
     return sorted(people, key=lambda p: p["name"].casefold())
 
 
-BOOK = """#set document(title: TITLE)
+BOOK = r"""#set document(title: TITLE)
 #set page(width: 110mm, height: 190mm, margin: (x: 8mm, top: 9mm, bottom: 12mm), numbering: "1")
-#set text(size: 9.5pt, lang: "ru", font: ("Helvetica Neue", "Arial", "Noto Sans", "DejaVu Sans"), fallback: true)
+#set text(size: 9.5pt, lang: "ru", font: (
+  // Emoji from one font, or a combined emoji falls apart; the last font has the decorative letters some names use.
+  (name: "Apple Color Emoji", covers: regex("[\p{Emoji_Presentation}\p{Extended_Pictographic}\u{200D}\u{FE0F}]")),
+  "Helvetica Neue", "Arial", "Noto Sans", "DejaVu Sans", "New Computer Modern Math"))
 #set par(leading: 0.6em, spacing: 0.9em)
 #show link: set text(fill: rgb("#1f5fa8"))
 #show heading.where(level: 1): it => { pagebreak(weak: true); block(below: 1em, text(17pt, it.body)) }
@@ -454,11 +462,10 @@ BOOK = """#set document(title: TITLE)
   #block(breakable: false, sticky: true, below: 1.1em)[#grid(columns: (15mm, 1fr), gutter: 3.5mm, align: horizon,
     face(initials, photo, color), [#heading(level: 2, name) #label(id)
     #if words.len() > 0 { block(above: 0.6em, par(leading: 0.95em, chips(words))) }])
-  #v(0.2em) #for (name, value) in facts { fact(name, value) }]
+  #v(0.2em) #for (name, value) in facts { fact(name, value) }
+  #text(8.5pt, link(message)[Открыть сообщение в Telegram])]
   #body
-
-  #text(8.5pt, link(message)[Открыть сообщение в Telegram])
-  #v(1.5mm) #line(length: 100%, stroke: 0.4pt + luma(205)) #v(1.5mm)
+  #block(above: 3mm, below: 4mm, line(length: 100%, stroke: 0.4pt + luma(205)))
 ]
 """
 
@@ -471,16 +478,20 @@ def book(vault, title):
     areas = sorted({a for p in people for a in p["area"]}, key=lambda a: (a == "другое", AREAS.index(a)))
     out = [BOOK.replace("TITLE", _string(title))]
 
+    count = Counter(p["name"].casefold() for p in people)
+
     def names(some):
-        return ", ".join(f"#link(<p{p['id']}>)[{_mark(p['name'])}]" for p in some)
+        # Two people called the same are told apart by what they do.
+        return ", ".join(f"#link(<p{p['id']}>)[{_mark(p['name'])}]" + (
+            f" ({_mark(p['keywords'][0])})" if count[p["name"].casefold()] > 1 and p["keywords"] else "") for p in some)
 
     out.append(f"#v(14mm)\n#text(24pt, weight: \"bold\")[{_mark(title)}]\n\n"
                f"Контакты участников чата, по их собственным рассказам о себе. Людей: {len(people)}.\n\n"
                "Нажмите на раздел или имя, чтобы перейти. Чтобы написать человеку, откройте его сообщение в Telegram.\n\n#v(3mm)")
     for number, area in enumerate(areas):
-        count = sum(area in p["area"] for p in people)
+        number_in = sum(area in p["area"] for p in people)
         out.append(f"#block(spacing: 0.75em)[#link(<a{number}>)[{_mark(area.capitalize() if area[0].islower() else area)}] "
-                   f"#h(1fr) {count}]")
+                   f"#h(1fr) {number_in}]")
     out.append("#block(spacing: 0.75em)[#link(<words>)[Ключевые слова]]")
     for number, area in enumerate(areas):
         inside = [p for p in people if area in p["area"]]
