@@ -1636,25 +1636,31 @@ class _WhiteboardState extends State<Whiteboard> {
           overflow: TextOverflow.ellipsis,
           style: text.titleSmall?.copyWith(color: colors.onSurface),
         ),
-        FutureBuilder<String>(
-          future: noteContent(note),
-          builder: (_, s) {
-            final line = s.data == null
-                ? ''
-                : boardNotePreview(s.data!, title: note.title)
-                      .split('\n')
-                      .firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
-            return line.isEmpty
-                ? const SizedBox.shrink()
-                : Text(
-                    line,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  );
-          },
+        // Large text sizes: the line gives way, never the name.
+        Flexible(
+          child: FutureBuilder<String>(
+            future: noteContent(note),
+            builder: (_, s) {
+              final line = s.data == null
+                  ? ''
+                  : boardNotePreview(s.data!, title: note.title)
+                        .split('\n')
+                        .firstWhere(
+                          (l) => l.trim().isNotEmpty,
+                          orElse: () => '',
+                        );
+              return line.isEmpty
+                  ? const SizedBox.shrink()
+                  : Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    );
+            },
+          ),
         ),
       ],
     );
@@ -2260,6 +2266,12 @@ class _WhiteboardState extends State<Whiteboard> {
                                       // A record fills its card edge to edge, like the print.
                                       padding: card.type == 'record'
                                           ? EdgeInsets.zero
+                                          : card.type == 'person'
+                                          // Two lines of name and one below fit.
+                                          ? const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: kSpace8,
+                                            )
                                           : switch (cardShape(card)) {
                                               // A diamond's label sits in its middle half.
                                               'diamond' => EdgeInsets.symmetric(

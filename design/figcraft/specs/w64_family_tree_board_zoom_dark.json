@@ -223,24 +223,24 @@
      ]
     },
     {
-     "t": "avatar",
-     "name": "Picture of Kate Park",
-     "icon": "person",
-     "size": 32,
+     "t": "text",
+     "v": "Kate Park",
+     "style": "titleSmall",
+     "color": "onSurface",
+     "w": 128,
+     "maxLines": 1,
      "abs": [
       15,
       182
      ]
     },
     {
-     "t": "text",
-     "v": "Kate Park",
-     "style": "titleSmall",
-     "color": "onSurface",
-     "w": 90,
-     "maxLines": 1,
+     "t": "avatar",
+     "name": "Picture of Max Moss",
+     "icon": "person",
+     "size": 32,
      "abs": [
-      53,
+      223,
       182
      ]
     },
@@ -249,10 +249,10 @@
      "v": "Max Moss",
      "style": "titleSmall",
      "color": "onSurface",
-     "w": 128,
+     "w": 90,
      "maxLines": 1,
      "abs": [
-      223,
+      261,
       182
      ]
     },
@@ -261,10 +261,10 @@
      "v": "Sister of Tom",
      "style": "bodySmall",
      "color": "onSurfaceVariant",
-     "w": 90,
+     "w": 128,
      "maxLines": 1,
      "abs": [
-      53,
+      15,
       198
      ]
     },
@@ -273,10 +273,10 @@
      "v": "Ex-husband of Kate",
      "style": "bodySmall",
      "color": "onSurfaceVariant",
-     "w": 128,
+     "w": 90,
      "maxLines": 1,
      "abs": [
-      223,
+      261,
       198
      ]
     },
