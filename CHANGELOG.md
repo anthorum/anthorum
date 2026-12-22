@@ -29,7 +29,7 @@ their history is in the commit log and the GitHub release notes.
 - Boards: the search field for choosing a task's parent says "Filter tasks".
 - Agent memory: asked about a repository, `recall` also returns accepted decisions that cite only notes; before it left them out. Among equal matches, whole words count before parts of words.
 
-## 0.47.0+231
+## 0.47.0+232
 
 ### Added
 
