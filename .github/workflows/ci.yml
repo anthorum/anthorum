@@ -155,6 +155,11 @@ jobs:
         env:
           GOLDENS: '1'
         run: flutter test test/golden
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: golden-failures
+          path: test/golden/failures
 
   # The one result to look at: green only when every job above is green, or
   # skipped because the change is text only.
