@@ -107,6 +107,11 @@ class DatabaseController extends ChangeNotifier {
       _undoStack.clear();
       _hasConflict = false;
       _dataVersion++;
+      // A value chip whose last item is gone would leave an empty list.
+      if (chipFields.isNotEmpty &&
+          !quickFilters.any((f) => f.id == _quickFilter?.id)) {
+        _quickFilter = null;
+      }
     } catch (error) {
       _loadError = error;
     } finally {

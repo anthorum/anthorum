@@ -116,6 +116,7 @@ class ContentList<T> extends StatefulWidget {
     required this.fields,
     required this.pathOf,
     this.modifiedOf,
+    this.revision,
     required this.onOpen,
     this.chipFields = const [],
     this.home = const DatabaseView(id: 'all', name: 'All'),
@@ -154,6 +155,10 @@ class ContentList<T> extends StatefulWidget {
   final String Function(T item) pathOf;
   final int? Function(T item)? modifiedOf;
   final ValueChanged<T> onOpen;
+
+  /// Set when fields read something outside the items, such as favorites: a
+  /// new value reads the items again.
+  final Object? revision;
 
   /// The fields whose values are chips above the list.
   final List<String> chipFields;
@@ -263,7 +268,8 @@ class _ContentListState<T> extends State<ContentList<T>> {
       ..fields = widget.fields
       ..pathOf = widget.pathOf
       ..modifiedOf = widget.modifiedOf;
-    if (!listEquals(widget.items, _source.items)) {
+    if (widget.revision != old.revision ||
+        !listEquals(widget.items, _source.items)) {
       _source.items = widget.items;
       unawaited(_controller.load());
     }

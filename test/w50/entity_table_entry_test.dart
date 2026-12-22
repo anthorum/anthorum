@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/entity_relationships.dart';
-import 'package:anthorum/widgets/entity_tree.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
 
@@ -64,11 +63,7 @@ void main() {
     await tester.pumpAndSettle();
     final tableButton = find.byKey(const Key('notes-kind-table'));
     expect(tableButton, findsOneWidget);
-    expect(find.text('Open database'), findsOneWidget);
-    expect(
-      find.descendant(of: tableButton, matching: find.text('Open database')),
-      findsOneWidget,
-    );
+    expect(tester.widget<IconButton>(tableButton).tooltip, 'Open database');
     expect(find.byTooltip('Table'), findsNothing);
     await tester.tap(tableButton);
     expect(openedKind, 'person');
@@ -79,13 +74,16 @@ void main() {
   ) async {
     await tester.pumpWidget(library(onOpenKindTable: (_) {}));
     await tester.pumpAndSettle();
-    final labelTop = tester.getTopLeft(find.byType(EntityTreeToggle)).dy;
+    final labelTop = tester.getTopLeft(find.byKey(const Key('list-layout'))).dy;
     final listTop = tester.getTopLeft(find.byType(ListView).first).dy;
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'People · 2'));
     await tester.pumpAndSettle();
 
-    expect(tester.getTopLeft(find.byType(EntityTreeToggle)).dy, labelTop);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('list-layout'))).dy,
+      labelTop,
+    );
     expect(tester.getTopLeft(find.byType(ListView).first).dy, listTop);
   });
 

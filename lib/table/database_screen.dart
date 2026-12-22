@@ -560,7 +560,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     // In a list "All" takes everything chosen away; the layout stays.
     if (widget.list case final list? when v.id == 'all') {
       _c.setQuickFilter(null);
-      _c.setView(list.home);
+      _c.setView(
+        _tree
+            ? viewWith(list.home, extra: {ListShell.treeKey: true})
+            : list.home,
+      );
       return;
     }
     // With a quick chip on, the shown view's chip only clears that chip and
