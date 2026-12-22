@@ -4245,6 +4245,14 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.4 A small report with an infographic from the current slice of a family tree: charts the app already has, such as places on a map and a timeline (owner 2026-12-22; builds on RC.80)
 - [ ] `idea` ID.5 One page for all forms of a name: a proposed page named after a case form (Лиссабоне) becomes one proposal with the base form as its title (Лиссабон) and other languages as other names (Lisbon, Lisboa); the same for people's names in every case. Ask when a form is ambiguous: Александра is a name or a case of Александр (owner 2026-12-22; `proposedEntities` groups by exact spelling and transliteration only, `_sameStem` in `enrich.dart` matches endings for existing pages; compare existing tools first)
 
+## CB. Contact book from a Telegram group (2026-12-22)
+
+A side quest from the owner and a test of the app with real people's pages: a creative community's introductions become a vault of its own. Script and rules: `docs/modules/workers/contact-book.md`. Real people never go into this repository.
+
+- [ ] `G7` CB.1 Contact book from a Telegram group's introductions: a vault of its own with the original text, keywords and photos (owner 2026-12-22; `tool/contact_book.py`)
+- [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members are told and can ask to be removed (owner 2026-12-22; after CB.1 goes well)
+- [ ] `G7` CB.3 Contact book as an extension the user can switch on: owner 2026-12-22, after CB.2
+
 ## STU. Studio PC health (2026-12-22)
 
 The Windows Studio PC froze, was restarted by hand on 2026-12-22 and had file system damage on C: repaired at start-up. Faulty memory is the most likely cause, not proven. Both tasks need somebody at the PC (campus reopens 4 January).
