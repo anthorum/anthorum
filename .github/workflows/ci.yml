@@ -131,6 +131,7 @@ jobs:
 
   # The one result to look at: green only when every job above is green, or
   # skipped because the change is text only.
+  # The main ruleset requires it by this name: auto-merge waits for it.
   test:
     needs: [scope, tools, static, core, app]
     if: always()

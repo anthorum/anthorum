@@ -2,7 +2,7 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 
 ## Working rules
 
-- Merge your own PR when CI is green and report it. Ask only when CI fails or a real-device check is needed (auto mode blocks a merge: ask once, cite this rule).
+- Don't wait for green: after opening your PR, turn auto-merge on and end the turn (cloud: `gh api -X PUT repos/berlogabob/TypstSeq/pulls/N/ccr/auto_merge -f merge_method=merge`; Mac: `gh pr merge N --auto --merge`). GitHub merges when `test` passes; come back for a failure or a conflict (a conflicting PR gets no CI), then report. Checks already green: merge it yourself. A real-device check is needed: no auto-merge, ask. Auto mode blocks a merge: ask once, cite this rule.
 - No release per small fix; release per goal. Inside a scope the owner set, merge, push and tag without more approval (post a readiness table first, as information).
 - Public repository: no real family or student data, journal-trained model weights or secrets. Made-up names in tests.
 - Answer the owner short and simple (no code review), status as a table. Long work: one line every 15 minutes, `<wave or PR + name> · 00/00 done · ETA 14 min ~HH:MM` (Lisbon). Hide tasks dated to a later day.
