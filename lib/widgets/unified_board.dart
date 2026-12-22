@@ -1,10 +1,15 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart';
 
 import '../github/github_client.dart';
+import '../table/database_controller.dart';
+import '../table/display_sheet.dart';
 import '../vault.dart';
+import 'board_filter.dart';
 import 'entity_board.dart';
 import 'whiteboard.dart';
 import 'snack.dart';
@@ -27,7 +32,14 @@ class UnifiedBoard extends StatefulWidget {
     this.onTaskAdded,
     this.imageResolver,
     this.deviceId = 'unknown',
+    this.savedView,
+    this.onViewChanged,
   });
+
+  /// The board's filter, sort and group as last left on this device, and where
+  /// to keep a change ([boardViewPref]).
+  final String? savedView;
+  final ValueChanged<String>? onViewChanged;
   final String? sourceBoardId;
   final NoteRef entity;
   final Vault vault;
@@ -54,10 +66,44 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
   String layout = 'columns';
   bool busy = true;
   Future<void> Function()? flush;
+  late VaultIndex _index = widget.index;
+  late final _tasks = BoardTaskSource(
+    () => tasksForEntity(widget.entity.id, _index),
+  );
+  late final _view = DatabaseController(_tasks)
+    ..setView(parseBoardView(widget.savedView));
+  late DatabaseView _savedView = _view.view;
+
+  @override
+  void didUpdateWidget(UnifiedBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.index, widget.index)) _index = widget.index;
+  }
+
+  @override
+  void dispose() {
+    _view.dispose();
+    super.dispose();
+  }
+
+  /// Keeps a changed filter on this device and redraws the filter button.
+  void _viewChanged() {
+    if (!identical(_view.view, _savedView)) {
+      _savedView = _view.view;
+      widget.onViewChanged?.call(jsonEncode(_savedView.toJson()));
+    }
+    setState(() {});
+  }
+
+  Future<void> _filter() async {
+    await _view.load();
+    if (mounted) await showDisplaySheet(context, controller: _view);
+  }
 
   @override
   void initState() {
     super.initState();
+    _view.addListener(_viewChanged);
     load();
   }
 
@@ -236,6 +282,15 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
     appBar: AppBar(
       title: Text('${widget.entity.title} Board'),
       actions: [
+        // A whiteboard shows pages, not tasks.
+        if (board != null && layout != 'free')
+          IconButton(
+            key: const ValueKey('board-filter'),
+            tooltip: 'Filter and group',
+            isSelected: boardViewActive(_view),
+            onPressed: busy ? null : _filter,
+            icon: const Icon(Icons.filter_list),
+          ),
         if (board != null)
           Padding(
             padding: const EdgeInsets.only(right: kSpace8),
@@ -273,11 +328,13 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                     ? EntityBoard(
                         key: ValueKey(layout == 'gantt' ? 'gantt' : 'kanban'),
                         gantt: layout == 'gantt',
+                        view: _view,
+                        onIndex: (index) => _index = index,
                         boardId: widget.entity.id,
                         embedded: true,
                         entity: widget.entity,
                         vault: widget.vault,
-                        index: widget.index,
+                        index: _index,
                         setStatus: widget.setStatus,
                         mutateNote: widget.mutateNote,
                         refreshIndex: widget.refreshIndex,
@@ -291,7 +348,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                         board: board!,
                         initialHash: hash,
                         storage: widget.vault.storage,
-                        index: widget.index,
+                        index: _index,
                         embedded: true,
                         registerFlush: (callback) => flush = callback,
                         deviceId: widget.deviceId,

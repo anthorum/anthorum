@@ -296,7 +296,13 @@ List<int> queryRows(
         final shown = shownLinks[index];
         final left = shown?[a] ?? data.rows[a][index];
         final right = shown?[b] ?? data.rows[b][index];
-        final comparison = compareCells(left, right, type);
+        var comparison = compareCells(left, right, type);
+        final column = data.columns[index];
+        if (column.ordered && left.isNotEmpty && right.isNotEmpty) {
+          final l = column.options.indexOf(left);
+          final r = column.options.indexOf(right);
+          if (l >= 0 && r >= 0) comparison = l.compareTo(r);
+        }
         if (comparison != 0) {
           return left.isEmpty || right.isEmpty || key.ascending
               ? comparison

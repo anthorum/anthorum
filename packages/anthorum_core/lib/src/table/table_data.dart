@@ -25,6 +25,7 @@ class TableColumn {
     this.label,
     this.multiple = false,
     this.range,
+    this.ordered = false,
   });
 
   final String name;
@@ -41,6 +42,10 @@ class TableColumn {
 
   /// Owned by a machine (a `managed` slot): the only column a lock mark means.
   final bool managed;
+
+  /// [options] are in a meaningful order (urgent, high, ...): sorting follows
+  /// it instead of the alphabet.
+  final bool ordered;
 }
 
 class TableData {

@@ -629,7 +629,8 @@ def m_chip(e, n, parent, pdir):
     fg = "onSecondaryContainer" if sel else "onSurfaceVariant"
     label = n.get("v", "") if n.get("count") is None else f"{n.get('v', '')} · {n['count']}"
     kids = ([ic(n["icon"], "small", fg, layer="Icon")] if n.get("icon") else []) + \
-        [tx(label, "labelLarge", fg, w="hug", name="Label")]
+        [tx(label, "labelLarge", fg, w="hug", name="Label")] + \
+        ([ic(n["trail"], "small", fg, layer="Remove")] if n.get("trail") else [])  # InputChip's delete button
     pill = {"t": "row", "name": "ChipBody", "h": 32, "radius": "small", "pad": [0, "s12"], "gap": "s8", "cross": "center",
             "bg": "secondaryContainer" if sel else "none", "border": "secondaryContainer" if sel else "outlineVariant",
             "c": kids}

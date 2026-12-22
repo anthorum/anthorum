@@ -4,6 +4,10 @@ alternatives/app_icon_dark.json	stale
 alternatives/app_icon_light.json	stale
 alternatives/mascot_dark.json	stale
 alternatives/mascot_light.json	stale
+board_filter_sheet_dark.json	missing
+board_filter_sheet_light.json	missing
+filter_choices_sheet_dark.json	missing
+filter_choices_sheet_light.json	missing
 gantt_board_dark.json	missing
 gantt_board_desktop_dark.json	missing
 gantt_board_desktop_light.json	missing
@@ -12,6 +16,8 @@ graph_views_menu_dark.json	missing
 graph_views_menu_light.json	missing
 incoming_fact_decisions_dark.json	stale
 incoming_fact_decisions_light.json	stale
+kanban_board_dark.json	missing
+kanban_board_light.json	missing
 library_delete_dialog_dark.json	missing
 library_delete_dialog_light.json	missing
 library_search_elsewhere_dark.json	stale

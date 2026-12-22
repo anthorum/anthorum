@@ -233,6 +233,7 @@ import 'widgets/note_picker_sheet.dart';
 import 'widgets/share_from_sheet.dart';
 import 'widgets/entity_header.dart';
 import 'widgets/loan_list.dart';
+import 'widgets/board_filter.dart' show boardViewPref;
 import 'widgets/unified_board.dart';
 import 'github/send_issue.dart';
 import 'widgets/kind_icon_picker.dart';

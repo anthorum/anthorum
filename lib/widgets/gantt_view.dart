@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import 'board_filter.dart';
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
 import 'ds/library_toolbar.dart';
@@ -156,9 +157,27 @@ class GanttView extends StatefulWidget {
     required this.onSetDates,
     this.today,
     this.readOnly = false,
+    this.shown,
+    this.groups,
+    this.sorted = false,
+    this.chips = const [],
   });
 
+  /// Every task of the board: a moved bar also pushes followers that a filter
+  /// hides.
   final List<TaskRef> tasks;
+
+  /// The tasks that pass the board's filter, in order; null is all of them.
+  final List<TaskRef>? shown;
+
+  /// The board's grouping, in place of the sections by column.
+  final List<BoardGroup>? groups;
+
+  /// Keeps the order of [shown] inside a section instead of the start date.
+  final bool sorted;
+
+  /// The active filter's chips, after the Late chip.
+  final List<Widget> chips;
 
   /// Board column ids in board order; a task's group is [taskColumn].
   final List<String> columns;
@@ -248,15 +267,16 @@ class _GanttViewState extends State<GanttView> {
         final zoom = _zoom ?? (wide ? GanttZoom.month : GanttZoom.week);
         final dayW = zoom.dayWidth;
         final all = widget.tasks;
-        final shown = _lateOnly ? all.where(_late).toList() : all;
+        final kept = widget.shown ?? all;
+        final shown = _lateOnly ? kept.where(_late).toList() : kept;
         final dated = shown.where((t) => ganttSpan(t) != null).toList();
-        final undated = all
+        final undated = kept
             .where((t) => ganttSpan(t) == null && !_isDone(t))
             .toList();
         final range = _range(all.where((t) => ganttSpan(t) != null).toList());
         final width = range.days * dayW;
         double x(DateTime day) => day.difference(range.start).inDays * dayW;
-        final lateCount = all.where(_late).length;
+        final lateCount = kept.where(_late).length;
 
         if (!_scrolledToToday) {
           _scrolledToToday = true;
@@ -278,22 +298,37 @@ class _GanttViewState extends State<GanttView> {
         }
 
         // Rows: a section header per column that has tasks, then its tasks.
-        final groups = <String, List<TaskRef>>{};
-        for (final t in dated) {
-          (groups[taskColumn(t)] ??= []).add(t);
+        final sections = <(String, List<TaskRef>)>[];
+        final grouping = widget.groups;
+        if (grouping != null) {
+          final visible = dated.toSet();
+          for (final group in grouping) {
+            sections.add((
+              group.name,
+              group.tasks.where(visible.contains).toList(),
+            ));
+          }
+        } else {
+          final byColumn = <String, List<TaskRef>>{};
+          for (final t in dated) {
+            (byColumn[taskColumn(t)] ??= []).add(t);
+          }
+          for (final column in {...widget.columns, ...byColumn.keys}) {
+            sections.add((
+              boardColumnLabel(column),
+              byColumn[column] ?? const [],
+            ));
+          }
         }
-        final order = [
-          ...widget.columns,
-          ...groups.keys.where((c) => !widget.columns.contains(c)),
-        ];
         final rows = <Object>[]; // String = header, TaskRef = task
-        for (final column in order) {
-          final list = groups[column];
-          if (list == null || list.isEmpty) continue;
-          list.sort(
-            (a, b) => ganttSpan(a)!.start.compareTo(ganttSpan(b)!.start),
-          );
-          rows.add('${boardColumnLabel(column)} · ${list.length}');
+        for (final (name, list) in sections) {
+          if (list.isEmpty) continue;
+          if (!widget.sorted) {
+            list.sort(
+              (a, b) => ganttSpan(a)!.start.compareTo(ganttSpan(b)!.start),
+            );
+          }
+          rows.add('$name · ${list.length}');
           rows.addAll(list);
         }
 
@@ -337,7 +372,8 @@ class _GanttViewState extends State<GanttView> {
         final lanes = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final row in rows)
+            // Keyed by place: a task with two tags is in two groups.
+            for (final (i, row) in rows.indexed)
               row is String
                   ? SizedBox(
                       height: kMinTapTarget,
@@ -361,7 +397,10 @@ class _GanttViewState extends State<GanttView> {
                               child: header(row),
                             ),
                     )
-                  : _lane(row as TaskRef, x, dayW, width, all, wide),
+                  : KeyedSubtree(
+                      key: ValueKey(i),
+                      child: _lane(row as TaskRef, x, dayW, width, all, wide),
+                    ),
           ],
         );
 
@@ -420,7 +459,9 @@ class _GanttViewState extends State<GanttView> {
                     selected: _lateOnly,
                     onSelected: (on) => setState(() => _lateOnly = on),
                   ),
-                  const Spacer(),
+                  Expanded(
+                    child: BoardChipRow(chips: widget.chips, lead: true),
+                  ),
                   MenuAnchor(
                     builder: (context, menu, _) => TextButton.icon(
                       key: const ValueKey('gantt-zoom'),
@@ -478,9 +519,15 @@ class _GanttViewState extends State<GanttView> {
               child: rows.isEmpty
                   ? AppEmptyState(
                       icon: Icons.view_timeline_outlined,
-                      title: _lateOnly ? 'No late tasks' : 'No dates yet',
+                      title: _lateOnly
+                          ? 'No late tasks'
+                          : widget.chips.isNotEmpty
+                          ? 'No matching tasks with dates'
+                          : 'No dates yet',
                       hint: _lateOnly
                           ? 'Every task with a due date is on time.'
+                          : widget.chips.isNotEmpty
+                          ? 'Remove a filter to see more tasks.'
                           : 'Give a task a start or due date, or drag one '
                                 'from the tray below onto a day.',
                     )
