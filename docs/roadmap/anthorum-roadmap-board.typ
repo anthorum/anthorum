@@ -7,7 +7,7 @@
   date: "2026-12-20",
   tags: ("anthorum", "roadmap", "plan"),
   aliases: (),
-  properties: (master: "vault"),
+  properties: (master: "vault", github: "berlogabob/TypstSeq"),
 )
 
 = Anthorum roadmap board
@@ -369,6 +369,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g2",),
 )
 
+#tylog.task(
+  id: "RC.78",
+  text: "Pictures on a board's cards and in its table",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
+  tags: ("g2",),
+)
+
 == G3 Thesis proposal approved
 
 #tylog.task(
@@ -666,7 +675,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "STU.1",
-  text: "Test the Studio PC memory overnight, then one stick at a time if it fails (needs the owner's yes and...",
+  text: "Test the Studio PC memory overnight",
   status: "todo",
   tags: ("g4",),
   properties: (column: "backlog"),
@@ -674,7 +683,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "STU.2",
-  text: "Keep Anthorum and Unsloth Studio closed on the Studio PC until STU.1 passes, then start them again and...",
+  text: "Keep Anthorum and Studio closed on the Studio PC until the memory test passes",
   status: "todo",
   tags: ("g4",),
   properties: (column: "backlog"),
@@ -1587,8 +1596,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.1",
   text: "Every change is checked once, not twice",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1597,8 +1606,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.2",
   text: "Checks run side by side, under 15 minutes",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-23",
+  due: "2026-12-24",
   dependencies: ("FAST.1",),
   tags: ("g11",),
 )
@@ -1607,8 +1616,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.3",
   text: "Changes to documents only skip the app tests",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-24",
+  due: "2026-12-24",
   dependencies: ("FAST.2",),
   tags: ("g11",),
 )
@@ -1617,8 +1626,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.4",
   text: "Fix the tests that fail now and then",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-24",
+  due: "2026-12-24",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1627,8 +1636,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.5",
   text: "Cloud sessions start with Flutter, Typst and the repo map",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1637,8 +1646,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.6",
   text: "One command shows the next task",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-27",
+  due: "2026-12-27",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1647,8 +1656,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.7",
   text: "A task says when it is done and which files it touches",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-27",
+  due: "2026-12-28",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1657,8 +1666,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.8",
   text: "Cards open their code, and code shows its cards",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-28",
+  due: "2026-12-29",
   dependencies: ("FAST.7",),
   tags: ("g11",),
 )
@@ -1667,8 +1676,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.9",
   text: "The repo map in the vault updates itself",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-29",
+  due: "2026-12-30",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1677,8 +1686,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.10",
   text: "The map names the tests for a change",
   status: "done",
-  scheduled: "2026-12-22",
-  due: "2026-12-22",
+  scheduled: "2026-12-30",
+  due: "2026-12-30",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1724,22 +1733,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "RC.77",
-  text: "Test memory, repo map and plan together on small new projects",
-  status: "todo",
-  scheduled: "2027-01-04",
-  due: "2027-01-10",
-  dependencies: ("g1",),
-  tags: ("g11",),
-)
-
-#tylog.task(
   id: "FAST.15",
   text: "Measure again and remove what did not help",
   status: "todo",
   scheduled: "2027-01-10",
   due: "2027-01-10",
   dependencies: (),
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "RC.77",
+  text: "Test memory, repo map and plan together on small new projects",
+  status: "todo",
+  scheduled: "2027-01-04",
+  due: "2027-01-10",
+  dependencies: ("g1",),
   tags: ("g11",),
 )
 
@@ -2746,16 +2755,16 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "FAST.16",
-  text: "Local model reviews each pull request",
+  id: "FAST.17",
+  text: "Finished sections of the tracker move to an archive file",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),
 )
 
 #tylog.task(
-  id: "FAST.17",
-  text: "Finished sections of the tracker move to an archive file",
+  id: "FAST.16",
+  text: "Local model reviews each pull request",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),

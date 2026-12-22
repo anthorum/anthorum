@@ -82,16 +82,51 @@
        "gap": "s4",
        "c": [
         {
-         "t": "text",
-         "v": "Wire the hub",
-         "style": "bodyLarge",
-         "color": "onSurface"
-        },
-        {
-         "t": "text",
-         "v": "urgent · 2026-12-26",
-         "style": "bodyMedium",
-         "color": "onSurfaceVariant"
+         "t": "row",
+         "name": "Picture and text",
+         "gap": "s16",
+         "cross": "center",
+         "w": "fill",
+         "c": [
+          {
+           "t": "row",
+           "name": "Picture",
+           "w": 48,
+           "h": 48,
+           "radius": "small",
+           "bg": "surfaceContainerHighest",
+           "main": "center",
+           "cross": "center",
+           "gap": 0,
+           "c": [
+            {
+             "t": "icon",
+             "v": "image_outlined",
+             "size": "small",
+             "color": "onSurfaceVariant"
+            }
+           ]
+          },
+          {
+           "t": "col",
+           "gap": "s4",
+           "w": "fill",
+           "c": [
+            {
+             "t": "text",
+             "v": "Wire the hub",
+             "style": "bodyLarge",
+             "color": "onSurface"
+            },
+            {
+             "t": "text",
+             "v": "urgent · 2026-12-26",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            }
+           ]
+          }
+         ]
         }
        ]
       },

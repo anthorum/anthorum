@@ -694,6 +694,60 @@
         "v": "Wire the hub"
        },
        {
+        "t": "row",
+        "name": "Pictures",
+        "gap": "s8",
+        "w": "fill",
+        "cross": "center",
+        "c": [
+         {
+          "t": "row",
+          "name": "Picture",
+          "w": 48,
+          "h": 48,
+          "radius": "small",
+          "bg": "surfaceContainerHighest",
+          "main": "center",
+          "cross": "center",
+          "gap": 0,
+          "c": [
+           {
+            "t": "icon",
+            "v": "image_outlined",
+            "size": "small",
+            "color": "onSurfaceVariant"
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Picture",
+          "w": 48,
+          "h": 48,
+          "radius": "small",
+          "bg": "surfaceContainerHighest",
+          "main": "center",
+          "cross": "center",
+          "gap": 0,
+          "c": [
+           {
+            "t": "icon",
+            "v": "image_outlined",
+            "size": "small",
+            "color": "onSurfaceVariant"
+           }
+          ]
+         },
+         {
+          "t": "spacer"
+         },
+         {
+          "t": "iconbtn",
+          "v": "add_photo_alternate_outlined"
+         }
+        ]
+       },
+       {
         "t": "col",
         "gap": 0,
         "w": "fill",

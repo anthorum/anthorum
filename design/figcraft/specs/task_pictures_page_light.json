@@ -1,0 +1,43 @@
+{
+ "name": "Task pictures · Light",
+ "page": "Notes",
+ "mode": "light",
+ "source": "lib/widgets/task_pictures.dart",
+ "slot": 14,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Wire the hub",
+   "leading": "arrow_back",
+   "actions": [
+    {
+     "t": "text",
+     "v": "1 of 2",
+     "style": "bodyMedium",
+     "color": "onSurface"
+    },
+    "delete_outline"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "row",
+   "name": "Picture",
+   "w": "fill",
+   "h": 640,
+   "bg": "surfaceContainerHighest",
+   "main": "center",
+   "cross": "center",
+   "c": [
+    {
+     "t": "icon",
+     "v": "image_outlined",
+     "size": "large",
+     "color": "onSurfaceVariant"
+    }
+   ]
+  }
+ ],
+ "bottom": []
+}

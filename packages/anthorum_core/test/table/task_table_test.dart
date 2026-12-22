@@ -162,6 +162,26 @@ void main() {
     expect(setTaskProperty(set, 'a', 'size', null), isNot(contains('size')));
   });
 
+  test('pictures of a task are its vault pictures, once each', () {
+    TaskRef task(Object? pictures) => TaskRef(
+      id: 'a',
+      notePath: 'a.typ',
+      text: 'T',
+      properties: {'pictures': pictures},
+    );
+    expect(
+      taskPictures(
+        task(
+          'assets/b/1.png, assets/b/2.jpg,assets/b/1.png, '
+          'assets/../x.png, /etc/x.png, https://x.org/a.png',
+        ),
+      ),
+      ['assets/b/1.png', 'assets/b/2.jpg'],
+    );
+    expect(taskPictures(task(null)), isEmpty);
+    expect(canAddBoardField('pictures'), isFalse);
+  });
+
   test('saved views stay in the board file with their own keys', () {
     const view = DatabaseView(
       id: 'v1',

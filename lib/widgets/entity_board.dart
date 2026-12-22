@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -17,6 +18,7 @@ import 'loading.dart';
 import 'task_clock.dart';
 import 'task_edit_sheet.dart';
 import 'task_fields.dart' show setOneTaskField;
+import 'task_pictures.dart';
 import 'gantt_view.dart';
 import 'ds/app_sheet.dart';
 import 'note_picker_sheet.dart';
@@ -171,6 +173,7 @@ class _EntityBoardState extends State<EntityBoard> {
     widget.view?.removeListener(_viewChanged);
     _edgeTimer?.cancel();
     _hScroll.dispose();
+    _newPictures.dispose();
     super.dispose();
   }
 
@@ -597,23 +600,131 @@ class _EntityBoardState extends State<EntityBoard> {
     }
   }
 
-  Future<void> _writeTask(TaskRef t, String Function(String) edit) async {
+  Future<bool> _writeTask(TaskRef t, String Function(String) edit) async {
+    _unindexed++;
+    var refreshing = false;
     try {
       final ok = await widget.mutateNote(t.notePath, edit);
-      if (!mounted) return;
+      if (!mounted) return ok;
       if (!ok) {
         showSnack(context, 'Could not update that task: the vault changed.');
-        return;
+        return false;
       }
+      refreshing = true;
       unawaited(
-        widget.refreshIndex().then((n) {
-          if (mounted && n != null) setState(() => index = n);
-        }),
+        widget
+            .refreshIndex()
+            .then((n) {
+              if (mounted && n != null) setState(() => index = n);
+            })
+            .whenComplete(_written),
       );
+      return true;
     } catch (e) {
       if (mounted) showSnack(context, 'Could not update that task: $e');
+      return false;
+    } finally {
+      if (!refreshing) _written();
     }
   }
+
+  /// Task writes the index has not caught up with.
+  var _unindexed = 0;
+
+  /// With the last write in the index, its pictures are the ones to show.
+  void _written() {
+    if (--_unindexed > 0 || !mounted || _newPictures.value.isEmpty) return;
+    setState(() => _newPictures.value = const {});
+  }
+
+  /// Pictures written here that the index does not have yet, by task.
+  final _newPictures = ValueNotifier(const <String, List<String>>{});
+
+  static String _taskKey(TaskRef task) => '${task.notePath}#${task.id}';
+
+  List<String> _picturesOf(TaskRef task) =>
+      _newPictures.value[_taskKey(task)] ?? taskPictures(task);
+
+  /// [task] as the index has it now: an opened task outlives index updates.
+  TaskRef _current(TaskRef task) => index.tasks.firstWhere(
+    (t) => t.id == task.id && t.notePath == task.notePath,
+    orElse: () => task,
+  );
+
+  Future<Uint8List?> _readPicture(String path) async {
+    try {
+      return await widget.vault.storage.readBytesNow(path);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _setPictures(TaskRef task, List<String> pictures) async {
+    final key = _taskKey(task);
+    void show(List<String>? shown) {
+      if (!mounted) return;
+      setState(
+        () => _newPictures.value = {
+          for (final e in _newPictures.value.entries)
+            if (e.key != key) e.key: e.value,
+          key: ?shown,
+        },
+      );
+    }
+
+    final before = _newPictures.value[key];
+    show(pictures);
+    final saved = await _writeTask(
+      task,
+      (s) => setTaskProperty(
+        s,
+        task.id,
+        taskPicturesField,
+        pictures.isEmpty ? null : pictures.join(', '),
+      ),
+    );
+    if (!saved && identical(_newPictures.value[key], pictures)) show(before);
+  }
+
+  /// Copies pictures from the gallery or the file dialog into the vault and
+  /// adds them to [task].
+  Future<void> _addPictures(TaskRef task) async {
+    try {
+      final picked = await FilePicker.pickFiles(type: FileType.image);
+      if (picked.isEmpty) return;
+      final paths = <String>[];
+      for (final file in picked) {
+        final path = await storeBoardAsset(
+          widget.vault.storage,
+          id,
+          await file.readAsBytes(),
+          file.extension ?? '',
+        );
+        widget.vault.restoreWriteMarkers(path, stale: false, pendingSync: true);
+        paths.add(path);
+      }
+      if (!mounted) return;
+      await _setPictures(
+        task,
+        {..._picturesOf(_current(task)), ...paths}.toList(),
+      );
+    } catch (e) {
+      if (mounted) showSnack(context, 'Could not add the picture: $e');
+    }
+  }
+
+  void _openPictures(TaskRef task, [int start = 0]) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TaskPicturesPage(
+            title: task.text,
+            pictures: _picturesOf(_current(task)),
+            start: start,
+            read: _readPicture,
+            onChanged: (pictures) => _setPictures(task, pictures),
+          ),
+        ),
+      );
 
   /// Writes Gantt date changes into their notes, with one Undo for all.
   Future<void> _setDates(List<GanttChange> changes) async {
@@ -799,25 +910,32 @@ class _EntityBoardState extends State<EntityBoard> {
   Future<void> _editTask(TaskRef task, TaskTree tree) => showAppSheet<void>(
     context,
     isScrollControlled: true,
-    builder: (sheet) => TaskEditSheet(
-      task: task,
-      onOpenFile: _taskFileOpener(task),
-      parent: tree.parentOf(task),
-      onPickParent: () => _pickParent(task, tree),
-      onSetParent: _setParent,
-      fields: boardFields(board),
-      onSetOwnField: _setOwnField,
-      onSetText: (t, text) =>
-          _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
-      onSetField: (t, f, v) =>
-          _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
-      onSetStatus: (t, s) => _moveTask(t, s),
-      onOpenNote: widget.onOpenPath == null
-          ? null
-          : () {
-              Navigator.of(sheet).pop();
-              widget.onOpenPath!(task.notePath);
-            },
+    builder: (sheet) => ValueListenableBuilder(
+      valueListenable: _newPictures,
+      builder: (_, _, _) => TaskEditSheet(
+        task: task,
+        pictures: _picturesOf(_current(task)),
+        readPicture: _readPicture,
+        onAddPictures: () => _addPictures(task),
+        onOpenPicture: (i) => _openPictures(task, i),
+        onOpenFile: _taskFileOpener(task),
+        parent: tree.parentOf(task),
+        onPickParent: () => _pickParent(task, tree),
+        onSetParent: _setParent,
+        fields: boardFields(board),
+        onSetOwnField: _setOwnField,
+        onSetText: (t, text) =>
+            _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
+        onSetField: (t, f, v) =>
+            _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
+        onSetStatus: (t, s) => _moveTask(t, s),
+        onOpenNote: widget.onOpenPath == null
+            ? null
+            : () {
+                Navigator.of(sheet).pop();
+                widget.onOpenPath!(task.notePath);
+              },
+      ),
     ),
   );
 
@@ -1338,6 +1456,18 @@ class _EntityBoardState extends State<EntityBoard> {
     return file.endsWith('.typ') ? file.substring(0, file.length - 4) : file;
   }
 
+  Widget? _cardPicture(TaskRef card) {
+    final pictures = _picturesOf(card);
+    return pictures.isEmpty
+        ? null
+        : TaskPictureThumb(
+            path: pictures.first,
+            more: pictures.length - 1,
+            read: _readPicture,
+            onTap: () => _openPictures(card),
+          );
+  }
+
   /// Under a card's text: its parent, how much of what is below it is done,
   /// its priority and its due date.
   Widget? _cardDetails(TaskRef card, TaskTree tree) {
@@ -1443,6 +1573,11 @@ class _EntityBoardState extends State<EntityBoard> {
               fields: fields,
               onAddField: _addField,
               onRemoveField: _removeField,
+              picturesOf: _picturesOf,
+              readPicture: _readPicture,
+              onPictures: (task) => _picturesOf(task).isEmpty
+                  ? _addPictures(task)
+                  : _openPictures(task),
               onSetField: (t, f, v) => fields.any((field) => field.name == f)
                   ? _setOwnField(t, f, v)
                   : _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
@@ -1690,6 +1825,7 @@ class _EntityBoardState extends State<EntityBoard> {
                                                 child: ListTile(
                                                   onTap: () =>
                                                       _editTask(card, tree),
+                                                  leading: _cardPicture(card),
                                                   title: Text(card.text),
                                                   trailing:
                                                       card.runningClock != null
