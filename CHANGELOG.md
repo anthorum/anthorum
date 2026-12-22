@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Agent memory: asked about a repository, `recall` also returns accepted decisions that cite only notes; before it left them out. Among equal matches, whole words count before parts of words.
+
 ## 0.47.0+231
 
 ### Added

@@ -1978,7 +1978,7 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
     final day = asOf as String? ?? today;
     final accepted = facts
         .where((f) => factIsMemoryOn(f, decisions, day, asOf: asOf != null))
-        .where((f) => repoKey == null || f.repos.contains(repoKey))
+        .where((f) => repoKey == null || f.concerns(repoKey))
         .where((f) => f.matches(text))
         .toList();
     final waiting = facts
@@ -1995,7 +1995,7 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
                     f.validUntil != null &&
                     f.validUntil!.compareTo(today) <= 0,
               )
-              .where((f) => repoKey == null || f.repos.contains(repoKey))
+              .where((f) => repoKey == null || f.concerns(repoKey))
               .where((f) => f.matches(text))
               .length;
     // One pass over the notes: ids (for note citations) and query matches.
@@ -2046,8 +2046,11 @@ Future<Object> _recall(Directory root, Map args, _Reply reply) async {
     // Best match first (most query words), then the newest decision; with
     // no query words, sources-checked order as before.
     final score = {for (final f in accepted) f.id: f.matchScore(text)};
+    // Between equal scores a whole word beats a part ("new" in "News").
+    final whole = {for (final f in accepted) f.id: f.wholeWordScore(text)};
     accepted.sort((a, b) {
       var r = score[b.id]!.compareTo(score[a.id]!);
+      if (r == 0) r = whole[b.id]!.compareTo(whole[a.id]!);
       if (r == 0 && score[a.id]! > 0) r = b.since.compareTo(a.since);
       if (r == 0) r = verdicts[a.id]!.rank.compareTo(verdicts[b.id]!.rank);
       return r != 0 ? r : a.id.compareTo(b.id);
