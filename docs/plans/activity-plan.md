@@ -4203,3 +4203,9 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `later` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted
 - [ ] `later` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
 - [ ] `later` RC.76 Linux app updates itself: check GitHub, download the new AppImage, verify its checksum, replace the file and restart (owner asked 2026-12-22; Linux is on hold; `lib/desktop_updater.dart` covers macOS and the Windows launcher only; the tar.gz install stays manual)
+
+## Ideas (ID) (2026-12-22)
+
+What the owner raised without asking for it now (an idea, a check, a question). Nobody works on these; the next planning session gives each one a goal, links it to a feature or drops it (`docs/ROADMAP.md`, Ideas).
+
+- [ ] `idea` ID.1 Use the Anthorum MCP from Claude and ChatGPT on the web: an online version with a secure address and sign-in; a listing in their markets is optional and comes later (owner 2026-12-22; goes with RC.55)

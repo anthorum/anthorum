@@ -3,7 +3,8 @@
 ## Roadmap: one list
 
 The vault board "Anthorum roadmap board" is the one list of planned work; `docs/plans/activity-plan.md` holds the detail of the same items under the same ids. Details: `docs/ROADMAP.md`, One list.
-- Start work from it. Anything the owner asks for or a plan adds goes on it the same day: add ``- [ ] `G5` XX.1 text`` to the tracker (a unique id and a goal tag) and run `python3 tool/roadmap.py sync`.
+- Start work from it. Anything the owner asks to do or a plan adds goes on it the same day: add ``- [ ] `G5` XX.1 text`` to the tracker (a unique id and a goal tag) and run `python3 tool/roadmap.py sync`.
+- An idea, check or question the owner raises without a direct instruction to do it now (and not urgent) goes to Ideas instead: ``- [ ] `idea` ID.n text`` in the tracker section Ideas, the first column of the board. Do not build it. A planning session with the owner gives it a goal, links it to a feature or drops it; planned work comes first. Details: `docs/ROADMAP.md`, Ideas.
 - Tick the tracker item in the pull request that finishes it, and run the sync. CI fails when the two differ (`tool/test_roadmap.py`).
 - When the owner's vault is reachable, run `python3 tool/roadmap.py sync <board note>` on a fresh copy of the note and write it back only if the note has not changed meanwhile. Give an id to every task it lists.
 - The repository is public: a private task keeps the tag `private` and stays in the vault.
