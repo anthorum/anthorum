@@ -20,7 +20,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Family tree: the people table and the surname chips find each person's surname whether the name is written surname first or last (a name written first name first was listed under its first name): the word shared with a parent or child counts, then the one shared most in the tree, then a surname ending.
+- Boards: a Kanban card with a picture and a running timer shows the timer under its text, so the text is no longer squeezed to a few letters per line on a phone.
+- Family tree: the people table and the surname chips find each person's surname whether the name is written surname first or last (a name written first name first was listed under its first name): the word shared with a parent or child counts, then a surname ending, then the one shared most in the tree; possessives such as "Anna's" are not taken as surnames.
 - Boards: a task added in one view is there after switching to another view before the note index has caught up.
 - Family tree: the line from a couple to their only child is straight; for a person with two partners it had a small step. The line also starts below the marriage years instead of running through them, on screen and in print. Trees saved earlier are drawn this way too.
 
