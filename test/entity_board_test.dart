@@ -10,7 +10,22 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/github/github_client.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum/widgets/unified_board.dart';
+import 'support/settle.dart';
 import 'support/temp_dir.dart';
+
+/// The board is idle: a tap on Sync, or a drop, is not ignored.
+bool _canSync(WidgetTester tester) =>
+    tester
+        .widget<IconButton>(
+          find
+              .ancestor(
+                of: find.byTooltip('Sync with GitHub'),
+                matching: find.byType(IconButton),
+              )
+              .first,
+        )
+        .onPressed !=
+    null;
 
 void main() {
   testWidgets('blocked issue move opens GitHub with instructions', (
@@ -159,35 +174,21 @@ void main() {
       ),
     );
     String log = '';
-    for (
-      var i = 0;
-      i < 30 &&
-          !Decision.parseLog(
-            log,
-          ).any((d) => d.context == 'move-1' && d.action == 'seen');
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 80)),
-      );
-      await tester.pump();
-      log =
-          (await tester.runAsync(
-            () => vault.storage.readText('$decisionsDir/github.jsonl'),
-          )) ??
-          '';
-    }
-    // The board reloads after the row is written; slow CI needs more than 150 ms.
+    await settleUntilAsync(tester, () async {
+      log = await vault.storage.readText('$decisionsDir/github.jsonl');
+      return Decision.parseLog(
+        log,
+      ).any((d) => d.context == 'move-1' && d.action == 'seen');
+    });
+    // The board reloads after the row is written, then Sync is free again.
     final todoCard = find.descendant(
       of: find.byKey(const ValueKey('board-column-todo')),
       matching: find.text('Remote issue'),
     );
-    for (var i = 0; i < 40 && todoCard.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 80)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(
+      tester,
+      () => todoCard.evaluate().isNotEmpty && _canSync(tester),
+    );
     expect(log, contains('interrupted move'));
     expect(log, contains('move-1'));
     expect(
@@ -211,10 +212,9 @@ void main() {
     ).where((d) => d.context == 'move-1' && d.action == 'seen').length;
     expect(count, 1);
     await tester.tap(find.byTooltip('Sync with GitHub'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 150)),
-    );
+    // No second row must appear: the end of the sync is the state after it.
     await tester.pump();
+    await settleUntil(tester, () => _canSync(tester));
     log =
         (await tester.runAsync(
           () => vault.storage.readText('$decisionsDir/github.jsonl'),
@@ -262,12 +262,7 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 100 && find.text('Task 0').evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(tester, () => find.text('Task 0').evaluate().isNotEmpty);
     expect(find.text('Task 0'), findsOneWidget);
     expect(find.text('Task 99', skipOffstage: false), findsNothing);
     await tester.scrollUntilVisible(
@@ -325,16 +320,10 @@ void main() {
         ),
       ),
     );
-    for (
-      var i = 0;
-      i < 100 && find.byKey(const Key('board-add-task')).evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(
+      tester,
+      () => find.byKey(const Key('board-add-task')).evaluate().isNotEmpty,
+    );
     expect(find.textContaining('No tasks yet'), findsOneWidget);
     await tester.tap(find.byKey(const Key('board-add-task')));
     await tester.pumpAndSettle();
@@ -343,12 +332,7 @@ void main() {
       'Book the table',
     );
     await tester.tap(find.text('Add'));
-    for (var i = 0; i < 50 && refreshed == 0; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(tester, () => refreshed != 0);
     expect(refreshed, 1);
     // The card shows before the (slow) index refresh returns.
     await tester.pump();
@@ -431,28 +415,22 @@ void main() {
     await tester.pump();
     await gesture.up();
     await tester.pump();
-    for (var i = 0; i < 10; i++) {
-      await io();
-      if (await tester.runAsync(
-            () => vault.storage.exists(boardPath('order')),
-          ) ==
-          true) {
-        break;
-      }
-    }
+    await settleUntilAsync(
+      tester,
+      () async =>
+          (await readBoard(vault.storage, 'order'))?.order['todo']?.first ==
+          'b',
+    );
     final saved = await tester.runAsync(
       () => readBoard(vault.storage, 'order'),
     );
     expect(saved?.order['todo'], ['b', 'a']);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(view());
-    for (
-      var i = 0;
-      i < 10 && find.text('Second task').evaluate().isEmpty;
-      i++
-    ) {
-      await io();
-    }
+    await settleUntil(
+      tester,
+      () => find.text('Second task').evaluate().isNotEmpty,
+    );
     expect(
       tester.getTopLeft(find.text('Second task')).dy,
       lessThan(tester.getTopLeft(find.text('First task')).dy),
@@ -699,27 +677,15 @@ void main() {
       await tester.pump();
       await gesture.up();
       await tester.pump();
-      for (var i = 0; i < 40; i++) {
-        await io();
-        final button = tester.widget<IconButton>(
-          find
-              .ancestor(
-                of: find.byTooltip('Sync with GitHub'),
-                matching: find.byType(IconButton),
-              )
-              .first,
-        );
-        final log = await tester.runAsync(readLog) ?? '';
+      var finished = false;
+      await settleUntilAsync(tester, () async {
         final added = Decision.parseLog(
-          log,
+          await readLog(),
         ).skip(Decision.parseLog(before).length);
-        if (added.isNotEmpty &&
-            added.last.action != 'sent' &&
-            button.onPressed != null) {
-          return;
-        }
-      }
-      fail('Move to $column did not finish');
+        return finished =
+            added.isNotEmpty && added.last.action != 'sent' && _canSync(tester);
+      });
+      if (!finished) fail('Move to $column did not finish');
     }
 
     await move('doing');
@@ -751,16 +717,10 @@ void main() {
       findsOneWidget,
     );
     String? log;
-    for (var i = 0; i < 20; i++) {
-      await io();
-      log = await tester.runAsync(() async {
-        const path = '_system/decisions/github.jsonl';
-        return await vault.storage.exists(path)
-            ? vault.storage.readText(path)
-            : '';
-      });
-      if (log?.contains('status changed during move') == true) break;
-    }
+    await settleUntilAsync(tester, () async {
+      log = await vault.storage.readText('_system/decisions/github.jsonl');
+      return log!.contains('status changed during move');
+    });
     expect(log, contains('status changed during move'));
     await io();
     expect(client.failNextList, isFalse);
@@ -774,16 +734,10 @@ void main() {
     client.remoteStatus = 'todo';
     await move('done');
     expect(client.remoteStatus, 'todo');
-    for (var i = 0; i < 20; i++) {
-      await io();
-      log = await tester.runAsync(() async {
-        const path = '_system/decisions/github.jsonl';
-        return await vault.storage.exists(path)
-            ? vault.storage.readText(path)
-            : '';
-      });
-      if (log?.contains('owner/repo#42') == true) break;
-    }
+    await settleUntilAsync(tester, () async {
+      log = await vault.storage.readText('_system/decisions/github.jsonl');
+      return log!.contains('owner/repo#42');
+    });
     expect(log, contains('owner/repo#42'));
     expect(log, contains('conflict'));
   });
@@ -859,16 +813,20 @@ void main() {
     await gesture.up();
     await tester.pump();
     String? log;
-    for (var i = 0; i < 40; i++) {
-      await io();
-      log = await tester.runAsync(() async {
-        const path = '_system/decisions/github.jsonl';
-        return await vault.storage.exists(path)
-            ? vault.storage.readText(path)
-            : '';
-      });
-      if (log?.contains('could not be verified individually') == true) break;
-    }
+    await settleUntilAsync(tester, () async {
+      const path = '_system/decisions/github.jsonl';
+      log = await vault.storage.exists(path)
+          ? await vault.storage.readText(path)
+          : '';
+      return log!.contains('could not be verified individually') &&
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('board-column-doing')),
+                matching: find.text('Remote issue'),
+              )
+              .evaluate()
+              .isNotEmpty;
+    });
     expect(client.remoteStatus, 'doing');
     expect(log, contains('could not be verified individually'));
     expect(
@@ -953,33 +911,28 @@ void main() {
     await gesture.up();
     await tester.pump();
     String? log;
-    for (var i = 0; i < 40; i++) {
-      await io();
-      log = await tester.runAsync(() async {
-        const path = '_system/decisions/github.jsonl';
-        return await vault.storage.exists(path)
-            ? vault.storage.readText(path)
-            : '';
-      });
-      if (log?.contains('remote status unknown') == true) break;
-    }
+    await settleUntilAsync(tester, () async {
+      const path = '_system/decisions/github.jsonl';
+      log = await vault.storage.exists(path)
+          ? await vault.storage.readText(path)
+          : '';
+      return log!.contains('remote status unknown');
+    });
     expect(client.remoteStatus, 'doing');
     expect(log, contains('remote status unknown'));
-    await io();
+    await settleUntil(tester, () => _canSync(tester));
     client.issueUnavailable = false;
     await tester.tap(find.byTooltip('Sync with GitHub'));
-    for (var i = 0; i < 40; i++) {
-      await io();
-      if (find
+    await settleUntil(
+      tester,
+      () => find
           .descendant(
             of: find.byKey(const ValueKey('board-column-doing')),
             matching: find.text('Remote issue'),
           )
           .evaluate()
-          .isNotEmpty) {
-        break;
-      }
-    }
+          .isNotEmpty,
+    );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('board-column-doing')),
@@ -1048,9 +1001,7 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 50 && find.text('A task').evaluate().isEmpty; i++) {
-      await settleIo();
-    }
+    await settleUntil(tester, () => find.text('A task').evaluate().isNotEmpty);
     expect(find.text('A task'), findsOneWidget);
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('A task')),
@@ -1063,6 +1014,8 @@ void main() {
     await tester.pump();
     await gesture.up();
     await tester.pump();
+    await settleUntil(tester, () => source.contains('status: "done"'));
+    // No board file must appear, so there is no state to wait for.
     await settleIo();
     expect(source, contains('status: "done"'));
     expect(
@@ -1110,16 +1063,10 @@ void main() {
         ),
       ),
     );
-    for (
-      var i = 0;
-      i < 100 && find.text('high · 2026-12-01').evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(
+      tester,
+      () => find.text('high · 2026-12-01').evaluate().isNotEmpty,
+    );
     expect(find.text('normal'), findsNothing);
     expect(find.text('high · 2026-12-01'), findsOneWidget);
   });
@@ -1189,16 +1136,7 @@ void main() {
         ),
       ),
     );
-    Future<void> settleIo() async {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
-
-    for (var i = 0; i < 100 && find.text('fixit').evaluate().isEmpty; i++) {
-      await settleIo();
-    }
+    await settleUntil(tester, () => find.text('fixit').evaluate().isNotEmpty);
     expect(find.text('fixit'), findsOneWidget);
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('bug')),
@@ -1212,13 +1150,10 @@ void main() {
     await tester.pump();
     // The drop does real file IO; poll the file on the real clock.
     String? result;
-    for (var i = 0; i < 40; i++) {
-      await settleIo();
-      result = await tester.runAsync(
-        () => vault.storage.readText('notes/log.typ'),
-      );
-      if (result?.contains('"done"') ?? false) break;
-    }
+    await settleUntilAsync(tester, () async {
+      result = await vault.storage.readText('notes/log.typ');
+      return result!.contains('"done"');
+    });
     expect(result, contains('#metadata(("tylog-issue-status": "done"))'));
     expect(result, contains('unsaved edit'));
   });
@@ -1286,25 +1221,13 @@ void main() {
       await tester.pump();
     }
 
-    for (var i = 0; i < 5; i++) {
-      await io();
-    }
+    await settleUntil(
+      tester,
+      () => find.text('#123').evaluate().isNotEmpty && _canSync(tester),
+    );
     Future<void> waitUntilReady() async {
-      for (var i = 0; i < 50; i++) {
-        await io();
-        if (tester
-                .widget<IconButton>(
-                  find.ancestor(
-                    of: find.byTooltip('Sync with GitHub'),
-                    matching: find.byType(IconButton),
-                  ),
-                )
-                .onPressed !=
-            null) {
-          return;
-        }
-      }
-      fail('Board stayed busy');
+      await settleUntil(tester, () => _canSync(tester));
+      if (!_canSync(tester)) fail('Board stayed busy');
     }
 
     Future<void> move(String column) async {
@@ -1328,33 +1251,22 @@ void main() {
     }
 
     await move('doing');
-    for (var i = 0; i < 30 && !source.contains('"doing"'); i++) {
-      await io();
-    }
+    await settleUntil(tester, () => source.contains('"doing"'));
     expect(client.linkedDoing, isTrue);
     expect(source, contains('"tylog-issue-status": "doing"'));
     expect(source, contains('unsaved edit'));
     var moveRows = <Decision>[];
-    for (var i = 0; i < 30; i++) {
-      final moveLog = await tester.runAsync(
-        () => vault.storage.readText('_system/decisions/github.jsonl'),
-      );
+    await settleUntilAsync(tester, () async {
       moveRows = Decision.parseLog(
-        moveLog!,
+        await vault.storage.readText('_system/decisions/github.jsonl'),
       ).where((row) => row.source == 'linked-issue-move').toList();
-      if (moveRows.length == 2) break;
-      await io();
-    }
+      return moveRows.length == 2;
+    });
     expect(moveRows.map((row) => row.action), ['sent', 'seen']);
     expect(moveRows.first.context, moveRows.last.context);
-    for (var i = 0; i < 5; i++) {
-      await io();
-    }
     client.state = 'closed';
     await move('todo');
-    for (var i = 0; i < 100 && !source.contains('"done"'); i++) {
-      await io();
-    }
+    await settleUntil(tester, () => source.contains('"done"'));
     expect(client.state, 'closed');
     expect(source, contains('"tylog-issue-status": "done"'));
     final log = await tester.runAsync(
@@ -1364,18 +1276,14 @@ void main() {
 
     client.failAfterReopen = true;
     await move('doing');
-    for (var i = 0; i < 30 && !source.contains('"todo"'); i++) {
-      await io();
-    }
+    await settleUntil(tester, () => source.contains('"todo"'));
     expect(client.state, 'open');
     expect(source, contains('"tylog-issue-status": "todo"'));
     expect(source, contains('unsaved edit'));
 
     client.failIssueAfterMove = true;
     await move('doing');
-    for (var i = 0; i < 30 && !source.contains('"doing"'); i++) {
-      await io();
-    }
+    await settleUntil(tester, () => source.contains('"doing"'));
     expect(source, contains('"tylog-issue-status": "doing"'));
     expect(source, contains('unsaved edit'));
     final recovered = await tester.runAsync(
@@ -1388,9 +1296,7 @@ void main() {
     client.failAfterReopen = true;
     client.failIssueOnFailedMove = true;
     await move('done');
-    for (var i = 0; i < 30 && !source.contains('"todo"'); i++) {
-      await io();
-    }
+    await settleUntil(tester, () => source.contains('"todo"'));
     expect(source, contains('"tylog-issue-status": "todo"'));
     final failed = await tester.runAsync(
       () => vault.storage.readText('_system/decisions/github.jsonl'),
@@ -1403,21 +1309,16 @@ void main() {
     client.failListAfterMove = true;
     await move('doing');
     String? unknown;
-    for (var i = 0; i < 30; i++) {
-      await io();
-      unknown = await tester.runAsync(
-        () => vault.storage.readText('_system/decisions/github.jsonl'),
-      );
-      if (unknown?.contains('remote status unknown') == true) break;
-    }
+    await settleUntilAsync(tester, () async {
+      unknown = await vault.storage.readText('_system/decisions/github.jsonl');
+      return unknown!.contains('remote status unknown');
+    });
     expect(unknown, contains('remote status unknown'));
     await io();
     expect(source, contains('"tylog-issue-status": "todo"'));
     client.issueUnavailable = false;
     await tester.tap(find.byTooltip('Sync with GitHub'));
-    for (var i = 0; i < 30 && !source.contains('"doing"'); i++) {
-      await io();
-    }
+    await settleUntil(tester, () => source.contains('"doing"'));
     expect(source, contains('"tylog-issue-status": "doing"'));
   });
 
@@ -1492,42 +1393,15 @@ void main() {
           ),
         ),
       );
-      for (var i = 0; i < 100 && !source.contains('"done"'); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 40)),
-        );
-        await tester.pump();
-      }
+      await settleUntil(tester, () => source.contains('"done"'));
       expect(source, contains('"tylog-issue-status": "done"'));
-      for (var i = 0; i < 30; i++) {
-        if (await tester.runAsync(
-              () => vault.storage.exists('_system/decisions/github.jsonl'),
-            ) ==
-            true) {
-          break;
-        }
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 40)),
-        );
-        await tester.pump();
-      }
       String? log;
-      for (var i = 0; i < 30; i++) {
-        log = await tester.runAsync(
-          () => vault.storage.readText('_system/decisions/github.jsonl'),
+      await settleUntilAsync(tester, () async {
+        log = await vault.storage.readText('_system/decisions/github.jsonl');
+        return Decision.parseLog(log!).any(
+          (row) => row.source == 'linked-issue-move' && row.action == 'seen',
         );
-        if (log != null &&
-            Decision.parseLog(log).any(
-              (row) =>
-                  row.source == 'linked-issue-move' && row.action == 'seen',
-            )) {
-          break;
-        }
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 40)),
-        );
-        await tester.pump();
-      }
+      });
       final rows = Decision.parseLog(log!);
       expect(
         rows
@@ -1616,7 +1490,12 @@ void main() {
       expect(tester.widget<IconButton>(syncButton).onPressed, isNotNull);
     }
 
-    await io();
+    await settleUntil(
+      tester,
+      () =>
+          find.byTooltip('Send to GitHub').evaluate().isNotEmpty &&
+          _canSync(tester),
+    );
     await tester.runAsync(() async {
       await tester.tap(find.byTooltip('Send to GitHub'));
       for (

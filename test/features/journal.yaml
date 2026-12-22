@@ -75,6 +75,11 @@ flows:
     why: "a link that does not belong should leave today's list"
     expect: "Dismiss"
     on: [today_a_sheet, today_c_agenda]
+  - id: JRN-SCREENSHOT-EVENT
+    verb: act
+    why: "an event seen in a screenshot is in the calendar already; that day's list shows it so a wrong one can go"
+    expect: "Remove from calendar"
+    on: [today_a_sheet]
   - id: JRN-ADD-TASK
     verb: add
     why: "things come up during the day and must be able to land on it straight away"

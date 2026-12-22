@@ -178,7 +178,7 @@ void main() {
         1,
         reason: 'Useful must fit on one line',
       );
-      final filters = find.byKey(const Key('screenshots-filters'));
+      final filters = find.byKey(const Key('list-chips'));
       final chipFinder = find.descendant(
         of: filters,
         matching: find.byType(ChoiceChip),
@@ -190,22 +190,32 @@ void main() {
       expect(tops.length, 1);
       await tester.drag(filters, const Offset(-1000, 0));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'High'));
+      // A relevance nothing has empties the list; removing it brings it back.
+      await tester.tap(find.byKey(const Key('list-display')));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ChoiceChip, 'High'));
+      for (final step in ['Add filter', 'Relevance', 'is any of', 'High']) {
+        final target = find.text(step).last;
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Done').last);
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
       await tester.pumpAndSettle();
       expect(find.text('Nothing matches'), findsOneWidget);
-      await tester.ensureVisible(
-        find.widgetWithText(ChoiceChip, 'Any relevance'),
-      );
+      await tester.ensureVisible(find.byTooltip('Remove').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Any relevance'));
+      await tester.tap(find.byTooltip('Remove').first);
       await tester.pumpAndSettle();
       await tester.tap(title);
       expect(opened, [notes.first.path]);
       await tester.longPress(title);
       await tester.pumpAndSettle();
       expect(find.text('Delete screenshot…'), findsOneWidget);
+      await tester.ensureVisible(find.text('Delete screenshot…'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete screenshot…'));
       await tester.pumpAndSettle();
       expect(deleted, [notes.first.path]);

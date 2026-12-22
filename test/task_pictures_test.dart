@@ -84,13 +84,13 @@ class _Note {
 }
 
 /// Lets real file reads and writes finish.
-Future<void> _settle(WidgetTester tester, [bool Function()? done]) async {
+Future<void> _settle(WidgetTester tester, bool Function() done) async {
   for (var i = 0; i < 300; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pump();
-    if (done == null ? i > 5 : done()) break;
+    if (done()) break;
   }
   await tester.pumpAndSettle();
 }
@@ -225,7 +225,14 @@ void main() {
     await tester.pumpAndSettle();
     picker.files = [_Picked('face.png', _png)];
     await tester.tap(find.byKey(const Key('task-edit-add-picture')));
-    await _settle(tester);
+    // The refusal is said after the write: the state after which to look.
+    await _settle(
+      tester,
+      () => find
+          .textContaining('Could not update that task')
+          .evaluate()
+          .isNotEmpty,
+    );
     expect(find.byType(TaskPictureThumb), findsNothing);
     expect(note.pictures, isNull);
   });

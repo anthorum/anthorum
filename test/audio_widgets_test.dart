@@ -56,6 +56,16 @@ const _sectionSettings = AiSettings(
   ],
 );
 
+const ListHost _searching = (
+  storage: null,
+  prefs: {},
+  onPrefsChanged: null,
+  searchOpen: true,
+  searchReady: true,
+  searchRevision: 0,
+  loading: false,
+);
+
 void main() {
   testWidgets('unreadable AI settings offer Retry and no save path', (
     tester,
@@ -670,6 +680,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     final titles = tester
         .widgetList<ListTile>(find.byType(ListTile))
         .map((t) => (t.title! as Text).data)
@@ -692,6 +703,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: AudioShelf(
+            host: _searching,
             notes: const [
               NoteRef(
                 id: 'audio-1',
@@ -716,21 +728,26 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('audio-search')), 'INTERVIEW');
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Alice'), findsOneWidget);
     expect(find.text('Lecture'), findsNothing);
     await tester.enterText(find.byKey(const Key('audio-search')), 'ALICE');
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Alice'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('audio-search')), 'missing');
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Nothing matches'), findsOneWidget);
     await tester.tap(find.byTooltip('Clear search'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Lecture'), findsOneWidget);
-    await tester.tap(find.text('Record'));
-    await tester.tap(find.text('Import file'));
+    for (final action in ['Record', 'Import file']) {
+      await tester.tap(find.byKey(const Key('list-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
     expect(recorded, isTrue);
     expect(imported, isTrue);
   });

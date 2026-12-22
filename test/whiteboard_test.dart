@@ -12,6 +12,7 @@ import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import 'support/settle.dart';
 import 'support/temp_dir.dart';
 
 final class _PickedPlatformFile extends PlatformFile {
@@ -79,6 +80,12 @@ void main() {
     );
     await tester.pump();
   }
+
+  /// The board has read its file's hash: an edit now saves against it.
+  Future<void> settleHash(WidgetTester tester) => settleUntil(
+    tester,
+    () => (tester.state(find.byType(Whiteboard)) as dynamic).fileExists == true,
+  );
 
   Future<T?> pollIo<T>(WidgetTester tester, Future<T?> Function() read) async {
     // Wall-clock budget: an iteration count shrinks under machine load.
@@ -249,13 +256,10 @@ Body
         home: Scaffold(body: BoardsTab(storage: storage, index: null)),
       ),
     );
-    for (
-      var i = 0;
-      i < 30 && find.text('Research map').evaluate().isEmpty;
-      i++
-    ) {
-      await settleIo(tester);
-    }
+    await settleUntil(
+      tester,
+      () => find.text('Research map').evaluate().isNotEmpty,
+    );
     expect(find.text('Research map'), findsOneWidget);
     expect(find.text('free · 2 cards'), findsOneWidget);
   });
@@ -297,13 +301,10 @@ Body
         ),
       ),
     );
-    for (
-      var i = 0;
-      i < 30 && find.text('Research map').evaluate().isEmpty;
-      i++
-    ) {
-      await settleIo(tester);
-    }
+    await settleUntil(
+      tester,
+      () => find.text('Research map').evaluate().isNotEmpty,
+    );
     expect(find.text('Research map'), findsOneWidget);
     expect(find.text('Ana'), findsNothing);
     expect(find.textContaining('0 tasks'), findsNothing);
@@ -355,19 +356,14 @@ Body
         ),
       ),
     );
-    for (var i = 0; i < 30 && find.text('Project').evaluate().isEmpty; i++) {
-      await settleIo(tester);
-    }
+    await settleUntil(tester, () => find.text('Project').evaluate().isNotEmpty);
     await tester.tap(find.text('Project'));
     await tester.pump(const Duration(milliseconds: 400));
-    for (
-      var i = 0;
-      i < 30 &&
-          find.byKey(const ValueKey('board-column-todo')).evaluate().isEmpty;
-      i++
-    ) {
-      await settleIo(tester);
-    }
+    await settleUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('board-column-todo')).evaluate().isNotEmpty,
+    );
     expect(find.byType(EntityBoard), findsOneWidget);
     expect(find.byKey(const ValueKey('board-column-todo')), findsOneWidget);
     await tester.pageBack();
@@ -412,9 +408,7 @@ Body
         ),
       ),
     );
-    for (var i = 0; i < 30 && find.text('Parent').evaluate().isEmpty; i++) {
-      await settleIo(tester);
-    }
+    await settleUntil(tester, () => find.text('Parent').evaluate().isNotEmpty);
     expect(find.text('Parent'), findsOneWidget);
     expect(find.text('0 tasks · 0 issues · 1 child'), findsOneWidget);
     await tester.tap(find.text('Parent'));
@@ -453,7 +447,7 @@ Body
     await tester.tap(find.text('Open'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await settleIo(tester);
+    await settleHash(tester);
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('board-card-card'))),
     );
@@ -498,7 +492,7 @@ Body
       ),
     );
     await tester.pump(const Duration(milliseconds: 400));
-    await settleIo(tester);
+    await settleHash(tester);
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('board-card-card'))),
     );
@@ -517,9 +511,7 @@ Body
       tester,
       () => readBoard(storage, 'conflict.conflict-phone'),
     );
-    for (var i = 0; i < 20 && find.text('Remote').evaluate().isEmpty; i++) {
-      await settleIo(tester);
-    }
+    await settleUntil(tester, () => find.text('Remote').evaluate().isNotEmpty);
     expect(copy?.cards.single.x, greaterThan(30));
     expect(find.text('Remote'), findsOneWidget);
     expect(
@@ -631,9 +623,7 @@ Body
     );
     // Let the board's real-disk start (hash read) finish first: under a
     // full-suite load it landed mid-drag and the card stayed at 30 (FR gates).
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
-    );
+    await settleHash(tester);
     await tester.pump(const Duration(milliseconds: 400));
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('board-card-drag'))),
@@ -649,22 +639,15 @@ Body
     expect(uiPosition.dx, greaterThan(30));
     await tester.pump(const Duration(milliseconds: 600));
     Board? saved;
-    // Up to 3 s of real time: under full-suite load the debounced write
-    // landed after the old 600 ms budget (W63.14).
-    for (var i = 0; i < 100; i++) {
-      saved = await tester.runAsync<Board?>(
-        () => readBoard(storage, 'drag-board'),
-      );
-      if (saved?.cards.single.x != 30) break;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump();
-    }
+    // The debounced write can land late on a busy machine (W63.14).
+    await settleUntilAsync(tester, () async {
+      saved = await readBoard(storage, 'drag-board');
+      return saved?.cards.single.x != 30;
+    });
     expect(saved, isNotNull);
     expect(saved!.cards.single.x, greaterThan(30));
-    expect(saved.cards.single.x % 8, 0);
-    expect(saved.cards.single.y % 8, 0);
+    expect(saved!.cards.single.x % 8, 0);
+    expect(saved!.cards.single.y % 8, 0);
   });
 
   testWidgets('entity header Whiteboard action creates and opens its board', (
@@ -699,9 +682,10 @@ Body
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('entity-board-button')));
     await tester.pump();
-    for (var i = 0; i < 10 && find.byType(Whiteboard).evaluate().isEmpty; i++) {
-      await settleIo(tester);
-    }
+    await settleUntil(
+      tester,
+      () => find.byType(Whiteboard).evaluate().isNotEmpty,
+    );
     // Opening creates the board in memory only; the first edit writes the file.
     final state = tester.state(find.byType(Whiteboard)) as dynamic;
     expect((state.board as Board).title, 'Ada');
@@ -849,14 +833,10 @@ Body
     await tester.tap(find.text('Save'));
     await tester.pump(const Duration(milliseconds: 600));
     Board? saved;
-    for (var i = 0; i < 100; i++) {
-      saved = await tester.runAsync<Board?>(() => readBoard(storage, 'adds'));
-      if (saved?.cards.length == 4) break;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump();
-    }
+    await settleUntilAsync(tester, () async {
+      saved = await readBoard(storage, 'adds');
+      return saved?.cards.length == 4;
+    });
     expect(saved?.cards.map((c) => c.type), ['note', 'task', 'text', 'url']);
     expect(saved?.cards[2].text, 'Hello card');
     expect(saved?.cards[3].ref, 'https://example.com');
@@ -919,37 +899,27 @@ Body
     await frameDrag.up();
     await tester.pump(const Duration(milliseconds: 600));
     Board? saved;
-    for (var i = 0; i < 100; i++) {
-      saved = await tester.runAsync<Board?>(() => readBoard(storage, 'edges'));
-      if (saved != null &&
-          saved.edges.isNotEmpty &&
-          saved.frames.single.x > 20) {
-        break;
-      }
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump();
-    }
+    await settleUntilAsync(tester, () async {
+      saved = await readBoard(storage, 'edges');
+      return saved != null &&
+          saved!.edges.isNotEmpty &&
+          saved!.frames.single.x > 20;
+    });
     expect(saved?.edges, hasLength(1));
     expect(saved!.cards.first.x, greaterThan(40));
     // screen readers hear the cards' names, not their ids (persona night N-010)
     expect(find.bySemanticsLabel('Link from A to B'), findsOneWidget);
-    await tester.tap(find.byKey(ValueKey('edge-${saved.edges.single.id}')));
+    await tester.tap(find.byKey(ValueKey('edge-${saved!.edges.single.id}')));
     await tester.pumpAndSettle();
     // The edge sheet scrolls; Delete edge sits below a 600 px test window.
     await tester.ensureVisible(find.text('Delete edge'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete edge'));
     await tester.pump(const Duration(milliseconds: 600));
-    for (var i = 0; i < 100; i++) {
-      saved = await tester.runAsync<Board?>(() => readBoard(storage, 'edges'));
-      if (saved != null && saved.edges.isEmpty) break;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump();
-    }
+    await settleUntilAsync(tester, () async {
+      saved = await readBoard(storage, 'edges');
+      return saved != null && saved!.edges.isEmpty;
+    });
     expect(saved?.edges, isEmpty);
   });
   testWidgets('tap selects a card and Open edits it', (tester) async {
@@ -1022,11 +992,10 @@ Body
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 600));
     Board? saved;
-    for (var i = 0; i < 50; i++) {
-      saved = await tester.runAsync<Board?>(() => readBoard(storage, 'sweep'));
-      if (saved != null) break;
-      await settleIo(tester);
-    }
+    await settleUntilAsync(tester, () async {
+      saved = await readBoard(storage, 'sweep');
+      return saved != null;
+    });
     expect(saved!.cards.single.x, 130);
   });
 
@@ -1053,14 +1022,10 @@ Body
     await tester.tap(find.text('Image from file'));
     await tester.pump(const Duration(milliseconds: 600));
     Board? saved;
-    for (var i = 0; i < 100; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      saved = await tester.runAsync<Board?>(() => readBoard(storage, 'images'));
-      if (saved?.cards.isNotEmpty == true) break;
-    }
+    await settleUntilAsync(tester, () async {
+      saved = await readBoard(storage, 'images');
+      return saved?.cards.isNotEmpty == true;
+    }, pump: const Duration(milliseconds: 100));
     expect(saved?.cards.single.type, 'asset');
     expect(saved?.cards.single.ref, 'assets/boards/images/9f64a747.png');
     expect(
@@ -1107,14 +1072,10 @@ Body
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump(const Duration(milliseconds: 600));
     Board? saved;
-    for (var i = 0; i < 100; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      saved = await tester.runAsync<Board?>(() => readBoard(storage, 'paste'));
-      if (saved?.cards.length == 2 && saved?.frames.length == 1) break;
-    }
+    await settleUntilAsync(tester, () async {
+      saved = await readBoard(storage, 'paste');
+      return saved?.cards.length == 2 && saved?.frames.length == 1;
+    }, pump: const Duration(milliseconds: 100));
     expect(saved?.frames.single.title, 'Ideas');
     expect(saved?.cards.map((c) => c.type), ['text', 'url']);
     expect(saved?.cards.first.text, 'Pasted text');
@@ -1164,13 +1125,13 @@ Body
         ),
       ),
     );
-    for (
-      var i = 0;
-      i < 30 && find.text('Note excerpt').evaluate().isEmpty;
-      i++
-    ) {
-      await settleIo(tester);
-    }
+    // The picture's read ends too, so it cannot be counted during the drag.
+    await settleUntil(
+      tester,
+      () =>
+          find.text('Note excerpt').evaluate().isNotEmpty &&
+          find.byType(Image).evaluate().isNotEmpty,
+    );
     expect(find.text('Note excerpt'), findsOneWidget);
     final image = tester.widget<Image>(find.byType(Image).first);
     expect(image.image, isA<ResizeImage>());

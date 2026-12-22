@@ -4,6 +4,9 @@
 #
 #   tool/explore.sh <name | path | path#decl | words> [--depth 2] [--relation calls] [--budget 1500]
 #   tool/explore.sh --tests [FILE...]   the tests a change reaches, or `all`
+#   tool/explore.sh --recall [words]    the accepted decisions that match
+#   tool/explore.sh --remember "what" --reason "why" --cite PATH --source "PR 1"
+#                                       proposes a decision; the owner decides
 #
 # Builds the repo map from the files on disk (no network, no token) into
 # .anthorum-explore/ (git-ignored) and rebuilds it only when HEAD or the
@@ -15,9 +18,14 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 core="$root/packages/anthorum_core"
 cache="$root/.anthorum-explore"
 vault="$cache/vault"
+# The accepted decisions: in a cloud session the exported copy (`anthorum facts
+# <vault> export`), on the Mac the vault. Private, never in this repository.
+records=notes/records/fact
+memory="${ANTHORUM_MEMORY:-/mnt/project-files/app-memory}"
+[ -d "$memory/$records" ] || [ -n "${ANTHORUM_MEMORY:-}" ] || memory="$HOME/Documents/Anthorum/Vault"
 bin="$cache/anthorum"
 
-[ $# -ge 1 ] || { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 # The Dart SDK and core's packages: the offline cache first, then the network.
 need_dart() {
@@ -63,6 +71,50 @@ if [ ! -f "$cache/stamp" ] || [ "$(cat "$cache/stamp")" != "$stamp" ] || [ ! -f 
   "${cli[@]}" repo-map "$root" --repo "$repo" --commit "$head" --out "$map" >/dev/null 2>&1 ||
     { echo "explore: repo map build failed" >&2; exit 1; }
   printf '%s' "$stamp" >"$cache/stamp"
+fi
+
+# The decisions as they are now; `explore` lists those that cite a file.
+rm -rf "${vault:?}/notes" "$vault/_system/decisions"
+if [ -d "$memory/$records" ]; then
+  mkdir -p "$vault/$records" "$vault/_system/decisions"
+  cp "$memory/$records"/*.typ "$vault/$records/" 2>/dev/null || true
+  cp "$memory/_system/decisions/facts.jsonl" "$vault/_system/decisions/" 2>/dev/null || true
+fi
+
+if [ "$1" = --recall ] || [ "$1" = --remember ]; then
+  if [ ! -d "$memory/$records" ]; then
+    echo "explore: no decisions at $memory; where the vault is, use MCP recall and remember" >&2
+    exit 1
+  fi
+  action=$1
+  shift
+  if [ "$action" = --recall ]; then
+    exec "${cli[@]}" recall "$vault" "$@" --repo "$repo"
+  fi
+  if [ -e "$memory/.anthorum" ]; then
+    echo "explore: $memory is a vault: propose with MCP remember or anthorum facts <vault> propose" >&2
+    exit 1
+  fi
+  [ $# -ge 1 ] || { echo 'explore: --remember "what we learned" --reason "why" --cite PATH --source "PR 1"' >&2; exit 2; }
+  args=("$1" --agent "${ANTHORUM_AGENT:-claude-code}")
+  shift
+  while [ $# -gt 0 ]; do
+    if [ "$1" = --cite ] && [ $# -ge 2 ]; then
+      case "$2" in
+        *:*) args+=(--cite "$2") ;;
+        *) args+=(--cite "$repo:$2") ;;
+      esac
+      shift 2
+    else
+      args+=("$1")
+      shift
+    fi
+  done
+  said=$("${cli[@]}" facts "$vault" propose "${args[@]}")
+  id=${said%%:*}
+  cp "$vault/$records/$id.typ" "$memory/$records/"
+  echo "$id waits for the owner"
+  exit 0
 fi
 
 # --tests: paths given from another folder are made absolute before the cd.

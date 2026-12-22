@@ -4097,6 +4097,8 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G6` PS.1 the 32 PS4 loan scans: read the fields on the PC (scan-fields, scan-watch), check them, start the watcher on its own
 - [ ] `G7` EV.1 extension content in its own vaults: each course pack installs as a project in a linked read-only vault, Extensions lists features only (plan waits for the owner's OK)
 - [ ] `G7` EV.2 the Amadora news bot writes to its own News vault instead of the main one
+- [ ] `G5` EV.3 Connected vaults: the main vault reads other vaults (contact book, news, a course, the archive) and never writes to them; they are listed under Projects in a "Connected vaults" section, and search shows their items with the vault's name (owner's OK 2026-12-22; next after the three-day sync test RC.1; first vault: the contact book; SR.9 adds the `@` links; plan: vault notes `20261220-cross-vault-links`, `20261221-extension-vaults`)
+- [ ] `G7` ID.7 Publish to web: pick the notes, tables or board views that are ready, and the app makes a small static website from them, with search, filter, group and sort as in the app's tables; updated on demand or on a schedule. Class materials for students can be public; a contact book holds personal data, so it needs a closed site or each person's consent (owner 2026-12-22, planned after EV.3; GitHub Pages and Hugo suggested, as on anthorum.org (WEB.2); compare existing tools first)
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
 - [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories, `@preview/anthorum` and the vault rewrite (needs the owner's yes)
 
@@ -4123,12 +4125,12 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.8 Cards open the code they concern, and `explore` on a file shows its cards (from the `files` field; same as idea ID.3)
 - [x] `G11` FAST.9 The repo map in the vault follows main: a computer refreshes it when main has moved, and the page says how old it is (same as idea ID.2)
 - [x] `G11` FAST.10 Tests for a change: `explore --tests` lists the tests that reach the changed code, and says "all" when unsure; the full set still runs before a merge
-- [ ] `G11` FAST.11 Accepted decisions about this repository as a public copy in the repo, so cloud sessions can `recall` them; private ones never leave the vault
-- [ ] `G11` FAST.12 A short brief at the start of a session: current goals, the task, matching decisions, at most 2,000 characters and nothing when nothing matches; a hook on the Mac, a command named in `AGENTS.md` for cloud threads
-- [ ] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`); the limit of 20 waiting proposals is reviewed
-- [ ] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
+- [x] `G11` FAST.11 Cloud sessions can `recall` the accepted decisions: `anthorum facts export` writes a copy to the project's private folder (not into this public repository: accepting a decision is not a yes to publishing it); ones tagged `private` never leave the vault
+- [x] `G11` FAST.12 A short brief at the start of a session (`tool/brief.py`): current goals, the task, matching decisions, at most 2,000 characters and nothing when nothing matches; a hook on the Mac, a command named in `AGENTS.md` for cloud threads
+- [x] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`, or `tool/explore.sh --remember` in the cloud); the limit of 20 waiting proposals stays, since the owner decided 18 in one evening
+- [x] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
 - [ ] `G11` FAST.15 Measure again on 10 January with the table of the plan, and remove what did not help
-- [ ] `G11` FAST.18 Tests wait for their state everywhere: about 44 test files still wait a fixed short time for real file work, which fails on a busy CI machine (`news_frames_test` on 22 December); one shared helper, `settleUntil`, replaces those loops
+- [x] `G11` FAST.18 Tests wait for their state: 32 test files that waited a fixed short time for real file work now use `settleUntil` (`test/support/settle.dart`); short fixed waits stay only where a test proves that nothing happens
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 
@@ -4224,7 +4226,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.71 Levels on a board: milestone, phase, wave and task to any depth, foldable in Gantt and Table (owner 2026-12-22; property `parent`, or a tag that is another task's id; docs/plans/2026-12-22-board-views-plan.md)
 - [x] `G2` RC.72 Named views of a board: save a filter, sort, group and view under a name, in the board file so they sync
 - [ ] `G2` RC.73 Phone check of the board: the real roadmap (about 300 tasks) opens, filters and unfolds without a visible wait
-- [ ] `G11` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted
+- [x] `G11` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted (done 2026-12-22: 18 decisions accepted; the first check showed that `recall` with a repository hid decisions citing only notes and ranked "new" in "News" like a word, both fixed)
 - [ ] `later` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
 - [ ] `later` RC.76 Linux app updates itself: check GitHub, download the new AppImage, verify its checksum, replace the file and restart (owner asked 2026-12-22; Linux is on hold; `lib/desktop_updater.dart` covers macOS and the Windows launcher only; the tar.gz install stays manual)
 - [ ] `G11` RC.77 Test memory, repo map and plan together on small new projects: each project uses all three from its first day, and what does not work goes into a list of fixes (owner 2026-12-22: after the next release and its fixes; depends on G1, whose exit is that release)
@@ -4232,7 +4234,10 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.79 Pictures of people on the family tree: the face beside the name, added from the person's page or by holding the card (owner 2026-12-22, for the next release; the page's property `pictures`, files under `assets/people/`)
 - [x] `G2` RC.80 Slice the family tree: a table of its people with filter, sort, group and saved views, by side, surname, generation, birth year and unsure (owner 2026-12-22, for the next release)
 - [x] `G2` RC.81 A straight line to an only child in the family tree, clear of the marriage years (owner 2026-12-22, for 0.47.0)
-- [ ] `G2` RC.82 One list system for all content: screenshots, audio, articles, people, tasks and the rest get the same views (cards, table), columns, filter, sort, group, saved views and picture, with the same flow and behaviour; screenshots and audio first (owner 2026-12-22, for the release after 0.47.0; boards and the family tree share the table already, Library > Screenshots has its own cards and filter chips in `work_surface.dart`)
+- [x] `G2` RC.82 One list system for all content: screenshots, audio, articles, people, tasks and the rest get the same views (cards, table), columns, filter, sort, group, saved views and picture, with the same flow and behaviour; screenshots and audio first (owner 2026-12-22, for the release after 0.47.0; boards and the family tree share the table already, Library > Screenshots had its own cards and filter chips; every Library list is now a `ContentList`, `docs/design-system.md`; comparison in `docs/research/2026-12-22-one-list-system.md`)
+- [x] `G2` RC.83 Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a notification (owner 2026-12-22; E5 stopped at an Accept card nobody pressed; `lib/screenshot_events.dart`, docs/research/2026-12-22-screenshot-events.md)
+- [x] `G2` RC.84 Family tree on a person's page reopens the saved tree instead of saving a copy each time; existing copies stay (0.47.0 phone test, 2026-12-22)
+- [x] `G2` RC.85 The Parent picker's search field says tasks, not notes (0.47.0 phone test, 2026-12-22)
 
 ## Ideas (ID) (2026-12-22)
 
@@ -4241,6 +4246,15 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.1 Use the Anthorum MCP from Claude and ChatGPT on the web: an online version with a secure address and sign-in; a listing in their markets is optional and comes later (owner 2026-12-22; goes with RC.55)
 - [ ] `idea` ID.4 A small report with an infographic from the current slice of a family tree: charts the app already has, such as places on a map and a timeline (owner 2026-12-22; builds on RC.80)
 - [ ] `idea` ID.5 One page for all forms of a name: a proposed page named after a case form (Лиссабоне) becomes one proposal with the base form as its title (Лиссабон) and other languages as other names (Lisbon, Lisboa); the same for people's names in every case. Ask when a form is ambiguous: Александра is a name or a case of Александр (owner 2026-12-22; `proposedEntities` groups by exact spelling and transliteration only, `_sameStem` in `enrich.dart` matches endings for existing pages; compare existing tools first)
+- [ ] `idea` ID.8 The same archive and bot for other groups: a group's admin gets its own archive vault, contact book and bot, separate from every other group's (owner 2026-12-22; the owner talks to other admins first; builds on EV.3)
+
+## CB. Contact book from a Telegram group (2026-12-22)
+
+A side quest from the owner and a test of the app with real people's pages: a creative community's introductions become a vault of its own. Script and rules: `docs/modules/workers/contact-book.md`. Real people never go into this repository.
+
+- [ ] `G7` CB.1 Contact book from a Telegram group's introductions: a vault of its own with the original text, keywords and photos (owner 2026-12-22; `tool/contact_book.py`)
+- [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members are told and can ask to be removed (owner 2026-12-22; after CB.1 goes well)
+- [ ] `G7` CB.3 Contact book as an extension the user can switch on: owner 2026-12-22, after CB.2
 
 ## STU. Studio PC health (2026-12-22)
 

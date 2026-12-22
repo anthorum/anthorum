@@ -1329,10 +1329,26 @@
     "w64_family_table": {
       "status": "covered",
       "test": "test/w64/family_table_test.dart"
+    },
+    "library_screenshots": {
+      "status": "covered",
+      "test": "test/design/library_list_frames_test.dart"
+    },
+    "library_screenshots_table": {
+      "status": "covered",
+      "test": "test/design/library_list_frames_test.dart"
+    },
+    "library_audio": {
+      "status": "covered",
+      "test": "test/design/library_list_frames_test.dart"
+    },
+    "list_actions_sheet": {
+      "status": "covered",
+      "test": "test/design/library_list_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 153,
+    "covered": 157,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1488,7 +1504,11 @@
       "board_table": "dfa2eba7ee6a3762174e8540ac25575474a61171535bd0caeadff9efdaf2efc9",
       "board_table_desktop": "75855704388e57f7957b36bf7f8ff2f914e3abd76d7bc89807efc4d24d5061f6",
       "task_pictures_page": "3b5688dad171a00b41ddb65783e5119c1f4a20a7757f13aa9b4d6f31bd52588f",
-      "w64_family_table": "d5315734298c776cd65ad60075f67fa6e94a492f596d3790265166e390f57d7d"
+      "w64_family_table": "d5315734298c776cd65ad60075f67fa6e94a492f596d3790265166e390f57d7d",
+      "library_screenshots": "166b3320e4521655dc469ea90d7739e7c228b03fadc00a50e1f03ae0f95cec84",
+      "library_screenshots_table": "7e143f742e13a30110500bf91bdf351cb8c7480a230852ea5338c9cfad488810",
+      "library_audio": "a309136f69cbc676dab67c13539fae05ab8988146168410bf165f3fb32ae5c71",
+      "list_actions_sheet": "37b8a97c0cf06189fd2a44df42f5f2fe0a53ee7f1fdbc8ea3bfbe79019bb4b5e"
     }
   }
 }

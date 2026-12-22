@@ -84,6 +84,8 @@ void main() {
     expect(deleted, isEmpty);
     expect(find.text('Delete article'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Delete article'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Delete article'));
     await tester.pumpAndSettle();
     expect(deleted, ['articles/Fresh.typ']);

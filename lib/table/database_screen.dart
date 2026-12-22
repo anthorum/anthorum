@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         writeBoard;
 
 import '../widgets/app_icons.dart';
+import '../widgets/board_filter.dart' show activeFilterChips;
 import '../widgets/constants.dart';
+import '../widgets/ds/app_section.dart';
 import '../widgets/ds/app_empty_state.dart';
 import '../widgets/ds/app_search_field.dart';
 import '../widgets/ds/app_sheet.dart';
@@ -36,6 +39,7 @@ import 'database_board.dart';
 import 'database_controller.dart';
 import 'database_view_store.dart';
 import 'display_sheet.dart';
+import 'list_shell.dart';
 import 'quick_filters.dart';
 import 'record_peek.dart';
 import 'table_grid.dart';
@@ -87,7 +91,11 @@ class DatabaseScreen extends StatefulWidget {
     this.diagram,
     this.recordActions,
     this.rowPicture,
+    this.list,
   });
+
+  /// Set for a list inside another page ([ListShell]).
+  final ListShell? list;
 
   /// What stands before a row's name in the table, such as a face.
   final Widget Function(int row)? rowPicture;
@@ -239,6 +247,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   }
 
   void _peek(int row) {
+    if (widget.list case final list?) return list.openRow(row);
     if (!_wide) {
       unawaited(
         showRecordPeek(
@@ -440,13 +449,22 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     context,
     controller: _c,
     layout: _layout,
-    onLayout: (l) => setState(() => _layout = l),
+    onLayout: _setLayout,
     onSaveAsView: widget.store == null ? null : _saveAsView,
     viewCount: widget.store?.views.views.length ?? 1,
     hiddenQuickFilters: _hiddenQuick,
     onQuickFilters: widget.store == null ? null : _setHiddenQuick,
     pickRelation: widget.pickRelation,
   );
+
+  void _setLayout(ViewLayout layout) {
+    if (layout == _layout) return;
+    setState(() => _layout = layout);
+    // A table reports once, when its Display sheet closes.
+    if (widget.list != null) {
+      widget.onViewChanged?.call(viewWith(_c.view, layout: layout));
+    }
+  }
 
   Set<String> get _hiddenQuick =>
       hiddenQuickFilters(widget.store?.views ?? DatabaseViews.defaults());
@@ -542,6 +560,16 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   }
 
   void _select(DatabaseView v) {
+    // In a list "All" takes everything chosen away; the layout stays.
+    if (widget.list case final list? when v.id == 'all') {
+      _c.setQuickFilter(null);
+      _c.setView(
+        _tree
+            ? viewWith(list.home, extra: {ListShell.treeKey: true})
+            : list.home,
+      );
+      return;
+    }
     // With a quick chip on, the shown view's chip only clears that chip and
     // keeps unsaved edits such as the Board grouping.
     if (v.id == _c.view.id && _c.quickFilter != null) {
@@ -550,7 +578,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     }
     // The layout chosen with the switch is not stored in the view: keep it
     // when the view already shown is selected again.
-    if (v.id != _c.view.id) setState(() => _layout = v.layout);
+    if (v.id != _c.view.id) _setLayout(v.layout);
     _c.setQuickFilter(null);
     _c.setView(v);
   }
@@ -682,7 +710,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       ),
     ],
     selected: {_layout},
-    onSelectionChanged: (s) => setState(() => _layout = s.first),
+    onSelectionChanged: (s) => _setLayout(s.first),
   );
 
   Widget _header(ThemeData theme) => Padding(
@@ -782,9 +810,209 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     );
   }
 
-  Widget _viewChip(DatabaseView v) => Padding(
+  /// The one row above a list: what narrows it, then the controls.
+  Widget _listBar() {
+    final list = widget.list!;
+    final data = _c.data;
+    final views = widget.store?.views.views ?? const <DatabaseView>[];
+    final narrowed =
+        jsonEncode(_c.view.filter?.toJson()) !=
+            jsonEncode(list.home.filter?.toJson()) ||
+        jsonEncode([for (final s in _c.view.sort) s.toJson()]) !=
+            jsonEncode([for (final s in list.home.sort) s.toJson()]) ||
+        _c.view.group != list.home.group;
+    final allOn = !narrowed && _c.quickFilter == null && _c.view.id == 'all';
+    return Padding(
+      padding: const EdgeInsets.only(left: kSpace16),
+      child: FilterChipRow(
+        rowKey: const Key('list-chips'),
+        chips: [
+          LibraryFilterChip(
+            key: const Key('database-chip-all'),
+            showCheck: false,
+            label: 'All',
+            count: _recordCount,
+            selected: allOn,
+            onSelected: (_) => _select(list.home),
+          ),
+          if (narrowed && data != null)
+            ...activeFilterChips(_c, data, words: false),
+          for (final v in views)
+            if (v.id != 'all') _viewChip(v, gap: false),
+          for (final f in _visibleQuick) _quickChip(f),
+        ],
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ...?list.controlsOf?.call(_c.quickFilter),
+            PopupMenuButton<ViewLayout?>(
+              key: const Key('list-layout'),
+              tooltip: 'View: ${_tree ? 'Tree' : _layoutNames[_layout]!.$1}',
+              icon: Icon(
+                _tree ? Icons.account_tree : _layoutNames[_layout]!.$2,
+                size: kIcon,
+              ),
+              itemBuilder: (_) => [
+                for (final (layout, name, icon) in [
+                  for (final MapEntry(key: layout, value: (name, icon))
+                      in _layoutNames.entries)
+                    (layout, name, icon),
+                  if (list.tree != null) (null, 'Tree', Icons.account_tree),
+                ])
+                  PopupMenuItem(
+                    onTap: () => _setListLayout(layout),
+                    child: Row(
+                      children: [
+                        Icon(icon, size: kIcon),
+                        const SizedBox(width: kSpace12),
+                        Text(name),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            IconButton(
+              key: const Key('list-display'),
+              tooltip: 'Filter and group',
+              isSelected: narrowed,
+              icon: const Icon(Icons.tune, size: kIcon),
+              onPressed: data == null ? null : _display,
+            ),
+            if (list.addActions case [final only])
+              IconButton(
+                key: const Key('list-add'),
+                tooltip: only.label,
+                icon: Icon(only.icon, size: kIcon),
+                onPressed: only.onSelected,
+              )
+            else if (list.addActions.isNotEmpty)
+              ListActionsButton(
+                key: const Key('list-add'),
+                tooltip: 'Add',
+                icon: const Icon(Icons.add, size: kIcon),
+                actions: () => list.addActions,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Whether the list is drawn as a tree ([ListShell.tree]).
+  bool get _tree =>
+      widget.list?.tree != null && _c.view.extra[ListShell.treeKey] == true;
+
+  /// Null is the tree.
+  void _setListLayout(ViewLayout? layout) {
+    if (_tree != (layout == null)) {
+      _c.setView(viewWith(_c.view, extra: {ListShell.treeKey: layout == null}));
+    }
+    if (layout != null) _setLayout(layout);
+  }
+
+  static const _layoutNames = {
+    ViewLayout.cards: ('Cards', Icons.view_agenda),
+    ViewLayout.table: ('Table', Icons.table_chart),
+    ViewLayout.board: ('Board', Icons.view_week),
+  };
+
+  void _rowMenu(int row) => unawaited(
+    showListActions(
+      context,
+      title: _c.data!.rows[row].first,
+      actions: widget.list!.actionsOf!(row),
+    ),
+  );
+
+  Widget _quickChip(QuickFilter f) => LibraryFilterChip(
+    key: Key('quick-chip-${f.id}'),
+    showCheck: false,
+    label: f.label,
+    count: f.count,
+    selected: _c.quickFilter?.id == f.id,
+    onSelected: (_) => _c.setQuickFilter(_c.quickFilter?.id == f.id ? null : f),
+  );
+
+  /// The cards of a list, one lazy list of what is on top, headers and cards.
+  /// A SliverGrid per group built every group's first card even off-screen:
+  /// hundreds of groups decoded hundreds of thumbnails (P30 290 -> 660 MB
+  /// just opening the tab).
+  Widget _listCards(TableData data) {
+    final list = widget.list!;
+    final fields = _fieldsFor(data);
+    return LayoutBuilder(
+      builder: (context, box) {
+        const spacing = kSpace8;
+        final columns = list.gallery
+            ? math.max(
+                1,
+                ((box.maxWidth - 2 * kSpace4) / (_galleryTile + spacing))
+                    .ceil(),
+              )
+            : 1;
+        final items = <Object>[
+          ...list.top,
+          for (final group
+              in _c.view.group == null ? [RowGroup('', _c.rows)] : _c.groups)
+            if (group.rows.isNotEmpty) ...[
+              if (_c.view.group != null) group,
+              for (var i = 0; i < group.rows.length; i += columns)
+                group.rows.sublist(i, math.min(i + columns, group.rows.length)),
+            ],
+          if (_c.rows.isEmpty) list.empty(context),
+        ];
+        Widget card(int row) =>
+            list.cardOf?.call(context, row) ?? _card(data, fields, row);
+        return ListView.builder(
+          key: const Key('list-cards'),
+          padding: EdgeInsets.fromLTRB(
+            list.gallery ? kSpace4 : 0,
+            0,
+            list.gallery ? kSpace4 : 0,
+            kFabClearance,
+          ),
+          itemCount: items.length,
+          itemBuilder: (context, i) => switch (items[i]) {
+            final Widget widget => widget,
+            final RowGroup group => AppSectionHeader(
+              title: group.name.isEmpty ? 'No value' : group.name,
+              count: group.rows.length,
+            ),
+            final List<int> rows when !list.gallery => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                card(rows.single),
+                if (i + 1 < items.length && items[i + 1] is List<int>)
+                  const Divider(height: 1),
+              ],
+            ),
+            final List<int> rows => Padding(
+              padding: const EdgeInsets.only(bottom: spacing),
+              child: Row(
+                children: [
+                  for (var c = 0; c < columns; c++) ...[
+                    if (c > 0) const SizedBox(width: spacing),
+                    Expanded(
+                      child: c < rows.length
+                          ? AspectRatio(aspectRatio: 1, child: card(rows[c]))
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            _ => const SizedBox.shrink(),
+          },
+        );
+      },
+    );
+  }
+
+  static const _galleryTile = 180.0;
+
+  Widget _viewChip(DatabaseView v, {bool gap = true}) => Padding(
     key: v.id == _openingId ? _openingChip : null,
-    padding: const EdgeInsets.only(right: kSpace8),
+    padding: EdgeInsets.only(right: gap ? kSpace8 : 0),
     child: GestureDetector(
       onLongPressStart: widget.store == null || v.id == 'all'
           ? null
@@ -824,16 +1052,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             for (final f in quick)
               Padding(
                 padding: const EdgeInsets.only(right: kSpace8),
-                child: LibraryFilterChip(
-                  key: Key('quick-chip-${f.id}'),
-                  showCheck: false,
-                  label: f.label,
-                  count: f.count,
-                  selected: _c.quickFilter?.label == f.label,
-                  onSelected: (_) => _c.setQuickFilter(
-                    _c.quickFilter?.label == f.label ? null : f,
-                  ),
-                ),
+                child: _quickChip(f),
               ),
             if (quick.isNotEmpty && saved.isNotEmpty)
               const Padding(
@@ -885,6 +1104,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
 
   Widget _content(ThemeData theme) {
     final data = _c.data;
+    final list = widget.list;
     if (data == null) {
       if (_c.loadError == null) return const Center(child: LoadingIndicator());
       return AppEmptyState.error(
@@ -914,7 +1134,15 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     );
     return Column(
       children: [
-        _header(theme),
+        if (list != null) ...[
+          if (list.search case final search?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: kSpace16),
+              child: search,
+            ),
+          _listBar(),
+        ] else
+          _header(theme),
         if (_searching)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: kSpace16),
@@ -925,7 +1153,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
               onChanged: _c.setSearch,
             ),
           ),
-        if (_wide)
+        if (list != null)
+          const SizedBox.shrink()
+        else if (_wide)
           Padding(
             key: const Key('database-toolbar'),
             padding: const EdgeInsets.all(kSpace16),
@@ -983,7 +1213,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         AnimatedSize(
           duration: kMotionStatus,
           alignment: Alignment.topCenter,
-          child: _hasSavedViews ? _chips() : const SizedBox.shrink(),
+          child: list == null && _hasSavedViews
+              ? _chips()
+              : const SizedBox.shrink(),
         ),
         AnimatedSize(
           duration: kMotionStatus,
@@ -997,7 +1229,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _layout == ViewLayout.board
+                child: _tree && _c.rows.isNotEmpty
+                    ? list!.tree!(context, _c.rows)
+                    : _layout == ViewLayout.board
                     ? DatabaseBoard(
                         data: data,
                         groups: _c.view.group == null ? null : _c.boardGroups,
@@ -1022,19 +1256,27 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                               );
                         },
                         onMove: _move,
+                        pictureOf: widget.rowPicture,
                       )
+                    : list != null && _layout == ViewLayout.cards
+                    ? _listCards(data)
                     : _c.rows.isEmpty
-                    ? const AppEmptyState(
-                        icon: Icons.inbox,
-                        title: 'No records',
-                        hint: 'Nothing matches here yet.',
-                      )
+                    ? list?.empty(context) ??
+                          const AppEmptyState(
+                            icon: Icons.inbox,
+                            title: 'No records',
+                            hint: 'Nothing matches here yet.',
+                          )
                     : _layout == ViewLayout.table
                     ? TableGrid(
                         data: data,
                         order: _c.rows,
                         groups: _c.view.group == null ? null : _c.groups,
-                        onCellTap: (row, _) => _peek(row),
+                        // A list has no record sheet: a cell that can be
+                        // changed is changed where it is, by touch too.
+                        onCellTap: list != null ? null : (row, _) => _peek(row),
+                        onRowMenu: list?.actionsOf == null ? null : _rowMenu,
+                        bottomClearance: list == null ? 0 : kFabClearance,
                         onCellClick: _cellClick,
                         rowLines: rowLinesOf(_c.view),
                         pinned: pin,
@@ -1087,7 +1329,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           builder: (context, _) => Stack(
             children: [
               Positioned.fill(child: _content(theme)),
-              if (!_wide && _canNew)
+              if (widget.list == null && !_wide && _canNew)
                 Positioned(
                   right: kSpace16 + (_panelRow == null ? 0 : kSidePeekWidth),
                   bottom: kSpace16,

@@ -755,6 +755,7 @@ class _EntityBoardState extends State<EntityBoard> {
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
         child: NotePickerSheet(
           heading: 'Parent',
+          searchHint: 'Filter tasks',
           showDismissHint: false,
           notes: [
             for (final (i, other) in others.indexed)

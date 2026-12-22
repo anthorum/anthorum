@@ -62,9 +62,17 @@ void main() {
     );
     await tester.pumpAndSettle();
     // Grouping is off by default; opt into source groups to exercise many headers.
-    await tester.tap(find.byKey(const Key('screenshots-group')));
+    await tester.tap(find.byKey(const Key('list-display')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Group by source app').last);
+    await tester.ensureVisible(find.text('Group by: None'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Group by: None'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('App').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('App').last);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(find.text('App 0 · 2'), findsOneWidget);
     expect(reads, inInclusiveRange(1, 60));

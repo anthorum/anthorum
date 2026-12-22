@@ -1,8 +1,3 @@
-import 'package:flutter/foundation.dart';
-
-import 'package:anthorum_core/anthorum_core.dart'
-    show queryNeedles, containsAnyNeedle;
-
 import '../models.dart';
 import 'date_format.dart';
 
@@ -34,198 +29,50 @@ DateTime? journalTaskDay(TaskRef task, Map<String, NoteRef> notes) {
   return day == null ? null : DateTime.tryParse(day);
 }
 
-enum TaskAgendaFilter { open, done, all }
+/// The values of a task's When, in the order lists show them.
+const taskWhens = [
+  'Overdue',
+  'Today',
+  'Next 14 days',
+  'Later',
+  'No date',
+  'From journal',
+  'Done',
+  'Cancelled',
+];
 
-class TaskAgendaGroup {
-  const TaskAgendaGroup(
-    this.key,
-    this.title,
-    this.tasks, {
-    this.collapsed = false,
-  });
-  final String key;
-  final String title;
-  final List<TaskRef> tasks;
-  final bool collapsed;
-}
-
-/// Snapshot the collections: the workspace updates its index in place.
-/// Day is also a key so an agenda never retains yesterday's buckets.
-class TaskAgendaCache {
-  List<TaskRef>? _tasks;
-  Map<String, NoteRef>? _notes;
-  String? _day;
-  List<TaskAgendaGroup> _groups = const [];
-  List<String> projects = const [];
-
-  List<TaskAgendaGroup> resolve(
-    List<TaskRef> tasks,
-    Map<String, NoteRef> notes,
-    String today,
-  ) {
-    if (listEquals(tasks, _tasks) &&
-        mapEquals(notes, _notes) &&
-        today == _day) {
-      return _groups;
-    }
-    _tasks = List.of(tasks);
-    _notes = Map.of(notes);
-    _day = today;
-    projects = tasks.map((t) => t.project).whereType<String>().toSet().toList()
-      ..sort();
-    final date = DateTime.parse(today);
-    final horizon = isoDay(DateTime(date.year, date.month, date.day + 14));
-    final cutoff = isoDay(DateTime(date.year, date.month, date.day - 6));
-    final buckets = <String, List<TaskRef>>{};
-    final titles = <String, String>{};
-    final journalTitles = <String, String>{};
-    final sorted = tasks.toList()
-      ..sort((a, b) {
-        final order = (a.due ?? a.scheduled ?? '9999').compareTo(
-          b.due ?? b.scheduled ?? '9999',
-        );
-        return order != 0 ? order : a.id.compareTo(b.id);
-      });
-    for (final task in sorted) {
-      String key;
-      if (task.status == 'cancelled') {
-        key = 'cancelled';
-      } else if (task.status == 'done') {
-        final completed =
-            task.completed
-                .map((s) => s.split('T').first)
-                .where((s) => DateTime.tryParse(s) != null)
-                .toList()
-              ..sort();
-        if (completed.isEmpty ||
-            completed.last.compareTo(cutoff) < 0 ||
-            completed.last.compareTo(today) > 0) {
-          key = 'older-done';
-        } else {
-          key = 'done';
-        }
-      } else if (isTaskOverdue(task, today)) {
-        key = 'overdue';
-      } else if (isTaskInTodayAgenda(task, today) ||
-          (notes[task.notePath] != null &&
-              notes[task.notePath]!.kind == 'daily' &&
-              dailyDayOf(notes[task.notePath]!) == today)) {
-        key = 'today';
-      } else {
-        final day = (task.due ?? task.scheduled)?.split('T').first;
-        if (day == null) {
-          if (isJournalTask(task, notes)) {
-            final day = journalTaskDay(task, notes);
-            key = day == null
-                ? 'journal:unknown'
-                : 'journal:${isoDay(day).substring(0, 7)}';
-            journalTitles[key] = day == null ? 'Unknown date' : monthYear(day);
-          } else {
-            key = task.project != null
-                ? 'project:${task.project}'
-                : 'note:${task.notePath}';
-            titles[key] =
-                task.project ?? notes[task.notePath]?.title ?? task.notePath;
-          }
-        } else {
-          key = day.compareTo(horizon) <= 0 ? 'upcoming:$day' : 'later';
-        }
-      }
-      buckets.putIfAbsent(key, () => []).add(task);
-    }
-    for (final key in journalTitles.keys) {
-      buckets[key]!.sort((a, b) {
-        final order = (journalTaskDay(b, notes)?.toIso8601String() ?? '')
-            .compareTo(journalTaskDay(a, notes)?.toIso8601String() ?? '');
-        return order != 0 ? order : a.id.compareTo(b.id);
-      });
-    }
-    final keys = [
-      'overdue',
-      'today',
-      ...(buckets.keys.where((k) => k.startsWith('upcoming:')).toList()
-        ..sort()),
-      'later',
-      ...(titles.keys.toList()..sort((a, b) {
-        final count = buckets[b]!.length.compareTo(buckets[a]!.length);
-        return count != 0 ? count : titles[a]!.compareTo(titles[b]!);
-      })),
-      ...(journalTitles.keys.where((k) => k != 'journal:unknown').toList()
-        ..sort((a, b) => b.compareTo(a))),
-      'journal:unknown',
-      'done',
-      'older-done',
-      'cancelled',
-    ];
-    _groups = [
-      for (final key in keys)
-        if (buckets.containsKey(key))
-          TaskAgendaGroup(
-            key,
-            switch (key) {
-              'overdue' => 'Overdue',
-              'today' => 'Today',
-              'later' => 'Later',
-              'done' => 'Done',
-              'older-done' => 'Older done',
-              'cancelled' => 'Cancelled',
-              // an upcoming day reads like the Journal's dates, not ISO
-              // (persona night N-016)
-              _ =>
-                titles[key] ??
-                    journalTitles[key] ??
-                    _dayTitle(key.substring(9)),
-            },
-            List.unmodifiable(buckets[key]!),
-            collapsed:
-                key == 'done' ||
-                key == 'older-done' ||
-                key == 'cancelled' ||
-                titles.containsKey(key) ||
-                journalTitles.containsKey(key),
-          ),
-    ];
-    return _groups;
+/// Where [task] stands on the day [today], one of [taskWhens].
+String taskWhen(TaskRef task, Map<String, NoteRef> notes, String today) {
+  if (task.status == 'cancelled') return 'Cancelled';
+  if (task.status == 'done') return 'Done';
+  if (isTaskOverdue(task, today)) return 'Overdue';
+  final note = notes[task.notePath];
+  if (isTaskInTodayAgenda(task, today) ||
+      note != null && note.kind == 'daily' && dailyDayOf(note) == today) {
+    return 'Today';
   }
+  final day = (task.due ?? task.scheduled)?.split('T').first;
+  if (day == null) {
+    return isJournalTask(task, notes) ? 'From journal' : 'No date';
+  }
+  final date = DateTime.parse(today);
+  final horizon = isoDay(DateTime(date.year, date.month, date.day + 14));
+  return day.compareTo(horizon) <= 0 ? 'Next 14 days' : 'Later';
 }
 
-List<TaskAgendaGroup> filterTaskAgenda(
-  List<TaskAgendaGroup> groups,
-  TaskAgendaFilter filter,
-  String? project,
-  String query,
-) {
-  final needles = queryNeedles(query);
-  final result = <TaskAgendaGroup>[];
-  for (final group in groups) {
-    if (filter != TaskAgendaFilter.all &&
-            (group.key == 'cancelled' || group.key == 'older-done') ||
-        filter == TaskAgendaFilter.open && group.key == 'done' ||
-        filter == TaskAgendaFilter.done && group.key != 'done') {
-      continue;
-    }
-    final tasks = group.tasks
-        .where(
-          (task) =>
-              (project == null || task.project == project) &&
-              containsAnyNeedle(task.text, needles),
-        )
-        .toList();
-    if (tasks.isNotEmpty) {
-      result.add(
-        TaskAgendaGroup(
-          group.key,
-          group.title,
-          tasks,
-          collapsed: group.collapsed,
-        ),
+/// The nearest date first; undated journal tasks from the newest day.
+List<TaskRef> tasksInAgendaOrder(
+  List<TaskRef> tasks,
+  Map<String, NoteRef> notes,
+) => tasks.toList()
+  ..sort((a, b) {
+    var order = (a.due ?? a.scheduled ?? '9999').compareTo(
+      b.due ?? b.scheduled ?? '9999',
+    );
+    if (order == 0 && a.due == null && a.scheduled == null) {
+      order = (journalTaskDay(b, notes)?.toIso8601String() ?? '').compareTo(
+        journalTaskDay(a, notes)?.toIso8601String() ?? '',
       );
     }
-  }
-  return result;
-}
-
-String _dayTitle(String iso) {
-  final day = DateTime.tryParse(iso);
-  return day == null ? iso : humanDate(day);
-}
+    return order != 0 ? order : a.id.compareTo(b.id);
+  });

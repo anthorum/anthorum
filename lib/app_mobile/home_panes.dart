@@ -85,6 +85,8 @@ extension _HomePanes on _HomeScreenState {
       if (registry == null) return;
       // Merge against the live map: a shelf sends only its own keys.
       unawaited(registry.updateShelfPrefs({...registry.shelfPrefs, ...prefs}));
+      // A tab built again later reads them from here.
+      _redraw();
     },
     audioShelf: _audioShelf,
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
@@ -1256,15 +1258,20 @@ extension _HomePanes on _HomeScreenState {
                 },
               ),
             ),
-          ScreenshotStrip(
-            index: index,
-            day: day,
-            onOpenPath: _openPath,
-            imageResolver: _readAsset,
-            incoming: true,
-            external: external,
-            onDecide: (note, action) =>
-                unawaited(_decideIncoming(note, action)),
+          Builder(
+            builder: (context) => ScreenshotStrip(
+              index: index,
+              day: day,
+              onOpenPath: _openPath,
+              imageResolver: _readAsset,
+              incoming: true,
+              external: external,
+              onDecide: (note, action) {
+                // The Undo message would hide under the open sheet.
+                if (action == 'removed') Navigator.of(context).pop();
+                unawaited(_decideIncoming(note, action));
+              },
+            ),
           ),
           Builder(
             builder: (context) => ListTile(

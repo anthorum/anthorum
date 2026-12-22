@@ -290,9 +290,17 @@ class ActionableSidecarSummary {
     Iterable<Decision> decisions, {
     int offset = 0,
     int limit = 20,
+  }) async => _page(await undecided(storage, decisions), offset, limit);
+
+  /// Every action item nobody has decided on, or only those of [only].
+  Future<List<AudioProposal>> undecided(
+    VaultStorage storage,
+    Iterable<Decision> decisions, {
+    String? only,
   }) async {
     final rows = <AudioProposal>[];
     for (final (folder, source, prefix) in _actionSources) {
+      if (only != null && only != source) continue;
       try {
         for (final file in await storage.list(path: folder)) {
           if (file.isDirectory || !file.path.endsWith('.json')) continue;
@@ -311,11 +319,9 @@ class ActionableSidecarSummary {
       for (final (_, source, _) in _actionSources)
         ..._decided(decisions, source).map((id) => (source, id)),
     };
-    return _page(
-      rows.where((row) => !decided.contains((row.source, row.id))).toList(),
-      offset,
-      limit,
-    );
+    return rows
+        .where((row) => !decided.contains((row.source, row.id)))
+        .toList();
   }
 
   Future<List<OcrReviewRow>> ocr(
@@ -593,7 +599,9 @@ String clusterChangeSubtitle(
   Map<dynamic, dynamic> change,
   Map<String, List<String>>? snapshot,
 ) {
-  final from = [for (final label in change['from'] as List? ?? const []) '$label'];
+  final from = [
+    for (final label in change['from'] as List? ?? const []) '$label',
+  ];
   final samples = <String>[
     for (final label in from)
       for (final tag in snapshot?[label] ?? const <String>[])

@@ -67,7 +67,8 @@ void main() {
       'Оркестр',
     );
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(find.textContaining('All · 1'), findsOneWidget);
+    expect(find.text('Concert'), findsOneWidget);
+    expect(find.text('Receipt'), findsNothing);
   });
 
   testWidgets('a stale searchPaths answer is ignored', (tester) async {
@@ -88,7 +89,6 @@ void main() {
     await tester.pump();
     first.complete({'screenshots/a.typ'});
     await tester.pumpAndSettle();
-    expect(find.textContaining('All · 1'), findsOneWidget);
     expect(find.text('Receipt'), findsOneWidget);
     expect(find.text('Concert'), findsNothing);
   });

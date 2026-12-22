@@ -4,6 +4,7 @@ import 'widgets/primary_nav.dart';
 import 'widgets/ds/page_header.dart';
 import 'reading_log.dart';
 import 'review_queue.dart';
+import 'screenshot_events.dart';
 import 'review/review_store.dart';
 import 'widgets/review_sheet.dart';
 import 'widgets/new_document_sheet.dart';
@@ -598,6 +599,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void>? _databaseCloseFuture;
   final _mentionQueryCache = MentionQueryCache();
   final _actionableSidecars = ActionableSidecarSummary();
+  final _screenshotEventsSeen = <(Vault, String)>{};
+  bool _addingScreenshotEvents = false;
   final Set<String> _reservedTaskIds = {};
 
   // CSV chip row counts by vault path: counted once, again when its table closes.
@@ -1710,6 +1713,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (index != null) {
       _queueEnrichRefresh();
       _queueArticleRelink();
+      unawaited(_addScreenshotEvents());
       unawaited(_logNewArticles());
     }
     if (Platform.isAndroid) unawaited(_handlePendingShares());
@@ -1750,6 +1754,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (refresh && controller.searchable) {
       unawaited(controller.refreshNotes());
     }
+  }
+
+  void _redraw() {
+    if (mounted) setState(() {});
   }
 
   void _refreshPagedLibraryNotes() {
@@ -4109,6 +4117,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     title: event.title,
                     notePath: event.path,
                   ),
+                ...noteEvents(workspace.calendar, index, workspace.feedEvents),
                 ...oltCalendarOnDay(_oltCache, isoDay(currentDaily)),
               ],
               tasks: index?.tasks ?? const [],

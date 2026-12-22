@@ -13,6 +13,7 @@ import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/anthorum_core.dart' show partOfWritesLinks;
 
+import '../support/settle.dart';
 import '../w48/typst_compile.dart';
 
 const _prefix = '#import "/_system/tylog.typ" as tylog\n';
@@ -107,8 +108,14 @@ Future<void> _flush(WidgetTester tester, _FailingStorage storage) async {
   }
 }
 
-Future<String> _read(WidgetTester tester, _FailingStorage s, String path) async {
-  await _flush(tester, s);
+/// The text of [path] once the edit that [saved] looks for is in it. Without
+/// [saved] the wait is fixed: only where the file must stay as it is.
+Future<String> _read(WidgetTester tester, _FailingStorage s, String path, [bool Function(String text)? saved]) async {
+  if (saved == null) {
+    await _flush(tester, s);
+  } else {
+    await settleUntilAsync(tester, () async => saved(await s.readText(path)), pump: const Duration(seconds: 1));
+  }
   return s.readText(path);
 }
 
@@ -132,7 +139,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('University').last);
     await tester.pumpAndSettle();
-    expect(await _read(tester, s, 'notes/a.typ'), contains('"part_of": ("[[lab|Lab]]", "uni",)'));
+    const parents = '"part_of": ("[[lab|Lab]]", "uni",)';
+    expect(await _read(tester, s, 'notes/a.typ', (t) => t.contains(parents)), contains(parents));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -143,7 +151,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('University').last);
     await tester.pumpAndSettle();
-    expect(await _read(tester, s, 'notes/b.typ'), contains('"part_of": ("lab", "uni",)'));
+    const parents = '"part_of": ("lab", "uni",)';
+    expect(await _read(tester, s, 'notes/b.typ', (t) => t.contains(parents)), contains(parents));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -157,8 +166,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('University').last);
     await tester.pumpAndSettle();
-    final after = await _read(tester, s, 'notes/b.typ');
-    expect(after, contains('"part_of": ("[[lab|Lab]]", "[[uni|University]]",)'));
+    const parents = '"part_of": ("[[lab|Lab]]", "[[uni|University]]",)';
+    final after = await _read(tester, s, 'notes/b.typ', (t) => t.contains(parents));
+    expect(after, contains(parents));
     expect(after.replaceFirst(RegExp(r'"part_of": \([^)]*\)'), ''),
         before.replaceFirst(RegExp(r'\(part_of: \([^)]*\)\)'), '()'));
     await expectTypstCompiles(tester, after);
@@ -174,8 +184,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove from Part of'));
     await tester.pumpAndSettle();
-    final changed = await _read(tester, s, 'notes/a.typ');
-    expect(changed, contains('"part_of": ("uni",)'));
+    const parents = '"part_of": ("uni",)';
+    final changed = await _read(tester, s, 'notes/a.typ', (t) => t.contains(parents));
+    expect(changed, contains(parents));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -190,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove from Part of'));
     await tester.pumpAndSettle();
-    expect(await _read(tester, s, 'notes/a.typ'), isNot(contains('part_of')));
+    expect(await _read(tester, s, 'notes/a.typ', (t) => !t.contains('part_of')), isNot(contains('part_of')));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -204,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove from Part of'));
     await tester.pumpAndSettle();
-    final changed = await _read(tester, s, 'notes/a.typ');
+    final changed = await _read(tester, s, 'notes/a.typ', (t) => t.contains('project: none'));
     expect(changed, contains('project: none'));
     expect(changed, contains('"part_of": ("uni",)'));
     await tester.pumpWidget(const SizedBox());
@@ -217,6 +228,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lab').last);
     await tester.pumpAndSettle();
+    // Nothing must change, so no state marks the end: the fixed wait stays.
     expect('[[lab|Lab]]'.allMatches(await _read(tester, s, 'notes/a.typ')).length, 1);
     await tester.pumpWidget(const SizedBox());
   });
@@ -236,9 +248,11 @@ void main() {
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'New person');
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
-      final text = (await _flush(tester, s).then((_) => s.list(path: 'notes'))).where((entry) => !['a.typ','b.typ','lab.typ','uni.typ'].contains(entry.path.split('/').last)).toList();
+      Future<List<VaultStorageEntry>> added() async => (await s.list(path: 'notes')).where((entry) => !['a.typ','b.typ','lab.typ','uni.typ'].contains(entry.path.split('/').last)).toList();
+      await settleUntilAsync(tester, () async => (await added()).isNotEmpty, pump: const Duration(seconds: 1));
+      final text = await added();
       expect(text, isNotEmpty);
-      final created = await _read(tester, s, text.last.path);
+      final created = await _read(tester, s, text.last.path, (t) => t.contains('New person'));
       expect(created, contains(links ? '"part_of": ("[[lab|Lab]]",)' : '"part_of": ("lab",)'));
       expect(created, contains('New person'));
       expect(scanNote(text.last.path, created).partOf, ['lab']);

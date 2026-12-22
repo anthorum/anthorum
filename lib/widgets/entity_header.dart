@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../table/record_peek.dart' show lockReasonText;
 import '../table/record_peek.dart' show PickRelation;
+import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -54,10 +56,75 @@ class FamilyTreeHost {
   final Future<String?> Function(NoteRef person)? onAddPicture;
 }
 
-/// Installs the family pack when missing (never overwrites a changed one), draws the person
-/// and every reachable relative, and saves the drawing as a new board pinned to
-/// the person. When a saved tree of the person holds more people than the new
-/// drawing, that saved tree is returned and nothing is written.
+/// What a family tree shows, whatever its cards' places: its people and the
+/// lines between them. The pieces of a children's bar are left out, because
+/// they depend on the order of the cards.
+String _familyLinks(Board board) {
+  bool onBar(String id) => id.contains(':bar');
+  final parts = [
+    for (final c in board.cards)
+      if (c.type == 'person') c.id,
+    for (final e in board.edges)
+      if (!onBar(e.from) || !onBar(e.to))
+        '${e.id} ${e.extra['style'] ?? ''} ${e.label}',
+  ]..sort();
+  return sha256.convert(utf8.encode(parts.join('\n'))).toString();
+}
+
+/// Changes with any card or line that the owner moves, adds or removes.
+String _familyPlaces(Board board) {
+  final parts = [
+    for (final c in board.cards)
+      c.type == 'point'
+          ? c.id
+          : '${c.id} ${c.x.round()} ${c.y.round()} ${c.w.round()} ${c.h.round()}',
+  ]..sort();
+  return sha256
+      .convert(utf8.encode('${_familyLinks(board)}\n${parts.join('\n')}'))
+      .toString();
+}
+
+/// The saved trees of [person], the most recently changed first.
+Future<List<Board>> _savedFamilyTrees(
+  VaultStorage storage,
+  NoteRef person,
+) async {
+  if (!await storage.exists('boards')) return [];
+  final name = RegExp(
+    '^family-${RegExp.escape(person.id)}(?:-(\\d+))?\\.board\\.json\$',
+  );
+  final found = [
+    for (final e in await storage.list(path: 'boards'))
+      if (!e.isDirectory)
+        if (name.firstMatch(e.path.split('/').last) case final match?)
+          (
+            id: e.path.split('/').last.replaceFirst('.board.json', ''),
+            copy: int.tryParse(match.group(1) ?? '') ?? 1,
+            modified: e.modified ?? DateTime(0),
+          ),
+  ];
+  found.sort((a, b) {
+    final byTime = b.modified.compareTo(a.modified);
+    return byTime != 0 ? byTime : b.copy.compareTo(a.copy);
+  });
+  return [
+    for (final f in found)
+      // `family-ann-2` can also be the tree of a person with the id `ann-2`.
+      if (await readBoard(storage, f.id) case final board?
+          when board.scopeEntity == person.id)
+        board,
+  ];
+}
+
+/// The family tree of [person]: the person and every reachable relative, on a
+/// board pinned to the person. Installs the family pack when missing (never
+/// overwrites a changed one).
+///
+/// The saved tree opens again while the family is the same. Once the family
+/// has changed, a tree that nobody rearranged is drawn again in place; a
+/// rearranged one stays, and the new drawing is saved next to it. When a saved
+/// tree holds more people than the new drawing, that tree is returned and
+/// nothing is written.
 Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   final storage = host.storage;
   final pack = '$ontologyDir/family.json';
@@ -81,21 +148,38 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   // saved tree instead of saving a worse one.
   int people(Board b) => b.cards.where((c) => c.type == 'person').length;
   final found = people(drawn);
+  final saved = await _savedFamilyTrees(storage, person);
   Board? best;
-  var id = 'family-${person.id}';
-  for (var n = 2; await storage.exists(boardPath(id)); n++) {
-    final saved = await readBoard(storage, id);
-    if (saved != null && (best == null || people(saved) > people(best))) {
-      best = saved;
-    }
-    id = 'family-${person.id}-$n';
+  for (final board in saved) {
+    if (best == null || people(board) > people(best)) best = board;
   }
   if (best != null && people(best) > found) return best;
+  final links = _familyLinks(drawn);
+  for (final board in saved) {
+    // An older saved tree has no `familyLinks`: its own lines tell.
+    if ((board.scopeExtra['familyLinks'] ?? _familyLinks(board)) == links) {
+      return board;
+    }
+  }
+  final untouched = saved
+      .where((b) => b.scopeExtra['familyPlaces'] == _familyPlaces(b))
+      .firstOrNull;
+  var id = untouched?.id ?? 'family-${person.id}';
+  if (untouched == null) {
+    for (var n = 2; await storage.exists(boardPath(id)); n++) {
+      id = 'family-${person.id}-$n';
+    }
+  }
   final board = Board.fromJson({
     ...drawn.toJson(),
     'id': id,
-    'title': '${person.title} family tree',
-    'scope': {...drawn.scopeExtra, 'entity': person.id},
+    'title': untouched?.title ?? '${person.title} family tree',
+    'scope': {
+      ...drawn.scopeExtra,
+      'entity': person.id,
+      'familyLinks': links,
+      'familyPlaces': _familyPlaces(drawn),
+    },
   });
   await writeBoard(storage, board);
   return board;

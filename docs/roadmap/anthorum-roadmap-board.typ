@@ -42,6 +42,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.8",
+  text: "The same archive and bot for other groups",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -67,7 +75,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "7"),
+  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "6"),
 )
 
 #tylog.task(
@@ -119,7 +127,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "23"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "24"),
 )
 
 #tylog.task(
@@ -145,7 +153,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "9"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "13"),
 )
 
 #tylog.task(
@@ -197,7 +205,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "2"),
 )
 
 #tylog.task(
@@ -415,7 +423,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.82",
   text: "One list system for all content",
-  status: "todo",
+  status: "done",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.83",
+  text: "Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a...",
+  status: "done",
   tags: ("g2",),
 )
 
@@ -896,6 +911,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "SR.9",
   text: "Links across vaults: @ finds archive items",
   status: "todo",
+  dependencies: ("EV.3",),
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -914,6 +930,17 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   tags: ("g5",),
   properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "EV.3",
+  text: "Connected vaults",
+  status: "todo",
+  dependencies: ("RC.1",),
+  tags: ("g5",),
+  properties: (
+    "done-when": "The contact book vault is connected on the Mac and the phone, listed under Connected vaults, found by search with its name, and nothing in the main vault can change it",
+  ),
 )
 
 == G6 Paper archive results
@@ -1035,6 +1062,39 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.25",
   text: "List the first packs in the marketplace",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.7",
+  text: "Publish to web",
+  status: "todo",
+  dependencies: ("EV.3",),
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "CB.1",
+  text: "Contact book from a Telegram group's introductions",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "CB.2",
+  text: "Contact book adds new people every day",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "CB.3",
+  text: "Contact book as an extension the user can switch on",
   status: "todo",
   tags: ("g7",),
   properties: (column: "backlog"),
@@ -1627,7 +1687,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.74",
   text: "Accept agent memory proposals quickly",
-  status: "todo",
+  status: "done",
   scheduled: "2027-01-02",
   due: "2027-01-02",
   tags: ("g11",),
@@ -1736,9 +1796,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.11",
   text: "Accepted decisions can be read in cloud sessions",
-  status: "todo",
-  scheduled: "2027-01-02",
-  due: "2027-01-02",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: ("RC.74",),
   tags: ("g11",),
 )
@@ -1746,9 +1806,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.12",
   text: "A short brief at the start of every session",
-  status: "todo",
-  scheduled: "2027-01-03",
-  due: "2027-01-03",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: ("FAST.6","FAST.11",),
   tags: ("g11",),
 )
@@ -1756,9 +1816,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.13",
   text: "A lesson after every fix that needed a second try",
-  status: "todo",
-  scheduled: "2027-01-03",
-  due: "2027-01-03",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1766,9 +1826,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.14",
   text: "Shorter instructions for agents",
-  status: "todo",
-  scheduled: "2027-01-04",
-  due: "2027-01-04",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: ("FAST.12",),
   tags: ("g11",),
 )
@@ -1796,7 +1856,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.18",
   text: "Tests wait for their state everywhere",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

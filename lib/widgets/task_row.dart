@@ -5,6 +5,13 @@ import '../models.dart';
 import 'task_chip_strip.dart';
 import 'task_fields.dart';
 
+IconData taskStatusIcon(String status) => switch (status) {
+  'doing' => Icons.timelapse,
+  'done' => Icons.check_box,
+  'cancelled' => Icons.disabled_by_default_outlined,
+  _ => Icons.check_box_outline_blank,
+};
+
 class TaskRow extends StatefulWidget {
   const TaskRow({
     super.key,
@@ -118,12 +125,7 @@ class _TaskRowState extends State<TaskRow> {
                     onSetStatus!(task, task.status == 'done' ? 'todo' : 'done'),
                   ),
             // Icons, not ☑ glyphs: Android draws those as colour emoji.
-            icon: Icon(switch (task.status) {
-              'doing' => Icons.timelapse,
-              'done' => Icons.check_box,
-              'cancelled' => Icons.disabled_by_default_outlined,
-              _ => Icons.check_box_outline_blank,
-            }),
+            icon: Icon(taskStatusIcon(task.status)),
           ),
         ),
       ),

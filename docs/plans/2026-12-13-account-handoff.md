@@ -1,5 +1,7 @@
 # Handoff: moving to a new Claude account (2026-12-13)
 
+> History. New sessions start at [`AGENTS.md`](../../AGENTS.md), not here.
+
 Andre continues this project from a different Claude account from 2026-12-14. The new account cannot see the old account's project chat, threads, project memory, project files or Claude Docs. Everything a new session needs is in this repository (this file first, then `docs/plans/activity-plan.md`) and in the vault work log.
 
 Read order for a fresh session:

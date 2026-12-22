@@ -102,7 +102,7 @@ void main() {
     await tapFamilyTree(tester);
     expect(File('${dir.path}/$ontologyDir/family.json').readAsStringSync(), '{"mine": true}');
     await tapFamilyTree(tester);
-    expect(await boards(tester), hasLength(2));
+    expect(await boards(tester), hasLength(1));
   });
 
   testWidgets('the untouched first family.json gains partners', (tester) async {

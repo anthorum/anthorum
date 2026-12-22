@@ -2969,7 +2969,7 @@ Future<int> _graphExport(List<String> args) async {
 /// a row in `_system/decisions/facts.jsonl` holding the hash of the exact
 /// text and citations it is about (ADR 0009).
 Future<int> _facts(List<String> args) async {
-  String? vault, action, target, reason, source, from, until, by, agent;
+  String? vault, action, target, reason, source, from, until, by, agent, repo;
   var status = 'proposed';
   final cites = <String>[];
   for (var i = 0; i < args.length; i++) {
@@ -2983,6 +2983,7 @@ Future<int> _facts(List<String> args) async {
       '--until',
       '--by',
       '--agent',
+      '--repo',
     ].contains(arg)) {
       if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
       final value = args[++i];
@@ -3011,6 +3012,8 @@ Future<int> _facts(List<String> args) async {
           by = value;
         case '--agent':
           agent = value;
+        case '--repo':
+          repo = value;
       }
     } else if (arg.startsWith('--')) {
       throw _UsageException('Invalid facts option: $arg');
@@ -3092,6 +3095,41 @@ Future<int> _facts(List<String> args) async {
       '--reason, --cite, --source, --from and --until go with facts add or '
       'propose',
     );
+  }
+  if (repo != null && action != 'export') {
+    throw _UsageException('--repo goes with facts export');
+  }
+  if (action == 'export' || action == 'import') {
+    // A folder that sessions without the vault read and propose into.
+    if (target == null) {
+      throw _UsageException('facts $action requires <folder>');
+    }
+    final folder = LocalVaultStorage(Directory(target).absolute);
+    if (action == 'import') {
+      final done = await importFactProposals(folder, LocalVaultStorage(root));
+      done.added.forEach(stdout.writeln);
+      stdout.writeln(
+        '${done.added.length} proposals wait in Incoming'
+        '${done.noRoom == 0 ? '' : '; ${done.noRoom} found no room'}',
+      );
+      return 0;
+    }
+    final about = repo == null ? null : parseGitHubRepo(repo);
+    if (about == null) {
+      throw _UsageException('facts export requires --repo owner/name');
+    }
+    final done = await exportFacts(
+      LocalVaultStorage(root),
+      folder,
+      repo: about.slug.toLowerCase(),
+      today: DateTime.now().toIso8601String().substring(0, 10),
+    );
+    done.copied.forEach(stdout.writeln);
+    stdout.writeln(
+      '${done.copied.length} decisions copied'
+      '${done.private.isEmpty ? '' : '; ${done.private.length} private, kept'}',
+    );
+    return 0;
   }
   if (by != null && action != 'supersede') {
     throw _UsageException('--by goes with facts supersede');
@@ -3244,6 +3282,10 @@ Usage:
   anthorum facts <vault> propose "<statement>" --cite C... --source S [--reason R] [--agent A] [--from D] [--until D]
     a proposal for the user to decide (as MCP remember); refused without a source, with an unknown citation, a duplicate, or 20 waiting
   anthorum facts <vault> accept|retract|supersede <fact-id> [--by <new-fact-id>]
+  anthorum facts <vault> export <folder> --repo owner/name
+    copies the accepted decisions about a repository, never private ones
+  anthorum facts <vault> import <folder>
+    brings the proposals waiting in that folder into Incoming
   anthorum recall <vault> [query] [--repo owner/name] [--budget CHARS] [--as-of YYYY-MM-DD]
   anthorum repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--area A] [--budget CHARS]
   anthorum init [vault=.]

@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/voronoi_view.dart';
+import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+
+import 'support/settle.dart';
 
 NoteRef _note(String path, List<String> tags) => NoteRef(
   id: path,
@@ -13,13 +16,11 @@ NoteRef _note(String path, List<String> tags) => NoteRef(
 );
 
 Future<void> _waitForLayout(WidgetTester tester) async {
-  // compute uses real isolates; let their completion return to the test zone.
-  for (var i = 0; i < 10; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 30)),
-    );
-    await tester.pump();
-  }
+  // compute uses real isolates; the spinner stays until the layout is back.
+  await settleUntil(
+    tester,
+    () => find.byType(LoadingIndicator).evaluate().isEmpty,
+  );
 }
 
 void main() {
