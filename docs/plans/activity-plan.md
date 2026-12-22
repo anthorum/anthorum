@@ -4244,6 +4244,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.1 Use the Anthorum MCP from Claude and ChatGPT on the web: an online version with a secure address and sign-in; a listing in their markets is optional and comes later (owner 2026-12-22; goes with RC.55)
 - [ ] `idea` ID.4 A small report with an infographic from the current slice of a family tree: charts the app already has, such as places on a map and a timeline (owner 2026-12-22; builds on RC.80)
 - [ ] `idea` ID.5 One page for all forms of a name: a proposed page named after a case form (Лиссабоне) becomes one proposal with the base form as its title (Лиссабон) and other languages as other names (Lisbon, Lisboa); the same for people's names in every case. Ask when a form is ambiguous: Александра is a name or a case of Александр (owner 2026-12-22; `proposedEntities` groups by exact spelling and transliteration only, `_sameStem` in `enrich.dart` matches endings for existing pages; compare existing tools first)
+- [ ] `idea` ID.7 Publish to web: pick the notes, tables or board views that are ready, and the app makes a small static website from them, with search, filter, group and sort as in the app's tables; updated on demand or on a schedule. Class materials for students can be public; a contact book holds personal data, so it needs a closed site or each person's consent (owner 2026-12-22; GitHub Pages and Hugo suggested, as on anthorum.org (WEB.2); compare existing tools first)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
