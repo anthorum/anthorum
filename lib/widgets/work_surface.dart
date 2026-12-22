@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'agenda_timeline.dart';
 import 'article_list.dart';
 import 'screenshot_list.dart';
+import 'audio_shelf.dart' show ListHost;
 import 'app_icons.dart';
 import 'entity_tree.dart';
 
@@ -25,6 +26,7 @@ import 'ds/app_empty_state.dart';
 import 'date_format.dart';
 import 'task_row.dart';
 import 'task_agenda.dart';
+import 'task_list.dart';
 import 'today_dock.dart';
 import 'today_sheet.dart';
 export 'task_agenda.dart' show isTaskInTodayAgenda, isTaskOverdue;
@@ -97,15 +99,13 @@ class TodayPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final today = isoDay(shownDay ?? DateTime.now());
-    final groups = TaskAgendaCache().resolve(tasks, notes, today);
-    final agenda = groups
-        .where((g) => g.key == 'today')
-        .expand((g) => g.tasks)
-        .toList();
-    final overdue = groups
-        .where((g) => g.key == 'overdue')
-        .expand((g) => g.tasks)
-        .toList();
+    final ordered = tasksInAgendaOrder(tasks, notes);
+    List<TaskRef> when(String value) => [
+      for (final task in ordered)
+        if (taskWhen(task, notes, today) == value) task,
+    ];
+    final agenda = when('Today');
+    final overdue = when('Overdue');
     final todayEvents = events.where((e) => e.date == today).toList()
       ..sort(
         (a, b) => (a.start?.split('T').last ?? '9999').compareTo(
@@ -271,224 +271,6 @@ class TodayPage extends StatelessWidget {
   }
 }
 
-class _PrimaryTasksView extends StatefulWidget {
-  const _PrimaryTasksView({
-    required this.tasks,
-    required this.notes,
-    required this.indexing,
-    required this.onOpenPath,
-    required this.onSetStatus,
-    this.onSetField,
-    this.searchOpen = false,
-  });
-
-  final bool searchOpen;
-  final List<TaskRef> tasks;
-  final Map<String, NoteRef> notes;
-  final bool indexing;
-  final ValueChanged<String> onOpenPath;
-  final Future<void> Function(TaskRef task, String status) onSetStatus;
-  final Future<void> Function(TaskRef, String, String)? onSetField;
-
-  @override
-  State<_PrimaryTasksView> createState() => _PrimaryTasksViewState();
-}
-
-class _PrimaryTasksViewState extends State<_PrimaryTasksView> {
-  final _cache = TaskAgendaCache();
-  final _expanded = <String>{};
-  TaskAgendaFilter _filter = TaskAgendaFilter.open;
-  String? _project;
-  String _search = '';
-  final _query = TextEditingController();
-  List<TaskAgendaGroup> _groups = const [];
-  Timer? _dayTimer;
-  late String _today;
-
-  @override
-  void initState() {
-    super.initState();
-    _refresh();
-    _scheduleDay();
-  }
-
-  void _scheduleDay() {
-    final now = DateTime.now();
-    _dayTimer = Timer(
-      DateTime(now.year, now.month, now.day + 1).difference(now),
-      () {
-        if (!mounted) return;
-        setState(_refresh);
-        _scheduleDay();
-      },
-    );
-  }
-
-  @override
-  void didUpdateWidget(covariant _PrimaryTasksView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.searchOpen && !widget.searchOpen) {
-      _query.clear();
-      _search = '';
-    }
-    _refresh();
-  }
-
-  void _refresh() {
-    _today = isoDay(DateTime.now());
-    final groups = _cache.resolve(widget.tasks, widget.notes, _today);
-    if (!_cache.projects.contains(_project)) _project = null;
-    _groups = filterTaskAgenda(groups, _filter, _project, _search);
-  }
-
-  @override
-  void dispose() {
-    _query.dispose();
-    _dayTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      LibraryToolbar(
-        controller: _query,
-        showSearch: widget.searchOpen,
-        searchKey: const Key('tasks-search'),
-        hintText: 'Search task text',
-        onChanged: (value) => setState(() {
-          _search = value;
-          _refresh();
-        }),
-        chips: [
-          for (final filter in TaskAgendaFilter.values)
-            LibraryFilterChip(
-              label: switch (filter) {
-                TaskAgendaFilter.open => 'Open',
-                TaskAgendaFilter.done => 'Done',
-                TaskAgendaFilter.all => 'All',
-              },
-              selected: _filter == filter,
-              onSelected: (_) => setState(() {
-                _filter = filter;
-                _refresh();
-              }),
-            ),
-        ],
-        // The project filter sits at the chip row's end, not on a row of its
-        // own above the list (persona night N-014, D-005).
-        chipsTrailing: [
-          if (_cache.projects.isNotEmpty)
-            PopupMenuButton<String>(
-              key: const Key('tasks-project'),
-              tooltip: 'Project: ${_project ?? 'All projects'}',
-              initialValue: _project ?? '',
-              icon: Icon(
-                _project == null ? AppIcons.folder : Icons.folder,
-                size: kIcon,
-                color: _project == null
-                    ? null
-                    : Theme.of(context).colorScheme.primary,
-              ),
-              onSelected: (value) => setState(() {
-                _project = value.isEmpty ? null : value;
-                _refresh();
-              }),
-              itemBuilder: (_) => [
-                const PopupMenuItem(value: '', child: Text('All projects')),
-                for (final project in _cache.projects)
-                  PopupMenuItem(value: project, child: Text(project)),
-              ],
-            ),
-        ],
-      ),
-      Expanded(
-        child: CustomScrollView(
-          slivers: [
-            if (_groups.isEmpty)
-              SliverToBoxAdapter(
-                child: AppEmptyState(
-                  icon: Icons.checklist,
-                  loading: widget.indexing,
-                  title: widget.indexing ? 'Indexing…' : 'No matching tasks',
-                  hint: 'Try another search or filter.',
-                ),
-              ),
-            for (final group in _groups) ...[
-              if (group.key.startsWith('upcoming:') &&
-                  group ==
-                      _groups.firstWhere((g) => g.key.startsWith('upcoming:')))
-                const SliverToBoxAdapter(
-                  child: AppSectionHeader(title: 'Upcoming'),
-                ),
-              if ((group.key.startsWith('project:') ||
-                      group.key.startsWith('note:')) &&
-                  group ==
-                      _groups.firstWhere(
-                        (g) =>
-                            g.key.startsWith('project:') ||
-                            g.key.startsWith('note:'),
-                      ))
-                const SliverToBoxAdapter(
-                  child: AppSectionHeader(title: 'No date'),
-                ),
-              if (group.key.startsWith('journal:') &&
-                  group ==
-                      _groups.firstWhere((g) => g.key.startsWith('journal:')))
-                const SliverToBoxAdapter(
-                  child: AppSectionHeader(title: 'From journal'),
-                ),
-              SliverToBoxAdapter(
-                child: AppSectionHeader(
-                  title: group.title,
-                  count: group.tasks.length,
-                  trailing: group.collapsed
-                      ? Icon(
-                          _expanded.contains(group.key)
-                              ? Icons.expand_less
-                              : Icons.expand_more,
-                        )
-                      : null,
-                  onTap: group.collapsed
-                      ? () => setState(() {
-                          if (!_expanded.add(group.key)) {
-                            _expanded.remove(group.key);
-                          }
-                        })
-                      : null,
-                ),
-              ),
-              if (!group.collapsed || _expanded.contains(group.key))
-                SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) => TaskRow(
-                      task: group.tasks[i],
-                      onSetStatus: widget.onSetStatus,
-                      onSetField: widget.onSetField,
-                      onOpenPath: widget.onOpenPath,
-                      subtitle:
-                          group.key.startsWith('journal:') &&
-                              journalTaskDay(group.tasks[i], widget.notes) !=
-                                  null
-                          ? monthDay(
-                              journalTaskDay(group.tasks[i], widget.notes)!,
-                            )
-                          : group.tasks[i].project,
-                    ),
-                    childCount: group.tasks.length,
-                  ),
-                ),
-            ],
-            // clear of New, so the last task's menu stays tappable (persona
-            // roles 2026-12-16)
-            const SliverToBoxAdapter(child: SizedBox(height: kFabClearance)),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
 class LibraryView extends StatelessWidget {
   const LibraryView({
     super.key,
@@ -583,7 +365,7 @@ class LibraryView extends StatelessWidget {
   final Future<void> Function(NoteRef note) onDeleteArticle;
 
   /// Builds the Audio tab; null (e.g. filtered sub-views) hides the tab.
-  final Widget Function(List<NoteRef> notes)? audioShelf;
+  final Widget Function(List<NoteRef> notes, ListHost host)? audioShelf;
 
   /// The tab numbers shown, in order (see [showArticles]).
   List<int> get _tabs => [
@@ -702,14 +484,17 @@ class LibraryView extends StatelessWidget {
                       searchReady: searchReady,
                       searchRevision: searchRevision,
                     ),
-                    _PrimaryTasksView(
-                      searchOpen: searchOpen,
+                    TaskList(
                       tasks: index?.tasks ?? const <TaskRef>[],
                       notes: index?.notesByPath ?? const <String, NoteRef>{},
                       indexing: indexing,
+                      onOpenPath: onOpenPath,
                       onSetStatus: onSetTaskStatus,
                       onSetField: onSetTaskField,
-                      onOpenPath: onOpenPath,
+                      storage: boardStorage,
+                      prefs: shelfPrefs,
+                      onPrefsChanged: onShelfPrefsChanged,
+                      searchOpen: searchOpen,
                     ),
                     CalendarTab(
                       onSetStatus: onSetTaskStatus,
@@ -723,11 +508,16 @@ class LibraryView extends StatelessWidget {
                       onOpenDay: onOpenDay,
                     ),
                     if (audioShelf != null)
-                      Padding(
-                        // shortcut: a fixed gap above New, not an in-list padding.
-                        padding: const EdgeInsets.only(bottom: kFabClearance),
-                        child: audioShelf!(
-                          pagedNotes ?? index?.notes ?? const <NoteRef>[],
+                      audioShelf!(
+                        pagedNotes ?? index?.notes ?? const <NoteRef>[],
+                        (
+                          storage: boardStorage,
+                          prefs: shelfPrefs,
+                          onPrefsChanged: onShelfPrefsChanged,
+                          searchOpen: searchOpen,
+                          searchReady: searchReady,
+                          searchRevision: searchRevision,
+                          loading: indexing,
                         ),
                       ),
                     if (boardStorage != null)

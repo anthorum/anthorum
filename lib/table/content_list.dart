@@ -140,7 +140,11 @@ class ContentList<T> extends StatefulWidget {
     this.searchPaths,
     this.searchReady = true,
     this.searchRevision = 0,
+    this.revision,
   });
+
+  /// The fields are read again when it changes, such as with a new day.
+  final Object? revision;
 
   /// Names the views file and the device setting, such as `screenshot`.
   final String name;
