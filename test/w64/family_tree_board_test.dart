@@ -21,6 +21,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import '../design/support/frame_digest.dart';
 import '../design/support/screen_compare.dart';
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
 /// (id, name, first body line, parents, spouse)
@@ -229,10 +230,18 @@ void main() {
       ),
     );
     await tester.pump();
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-      await tester.pump();
-    }
+    // Each card in view reads its note for the line under the name; cards out
+    // of view are empty.
+    await settleUntil(tester, () {
+      final texts = [
+        for (final c in board.cards.where((c) => c.type == 'person'))
+          find
+              .descendant(of: find.byKey(ValueKey('board-card-${c.id}')), matching: find.byType(Text))
+              .evaluate()
+              .length,
+      ];
+      return texts.any((n) => n >= 2) && !texts.contains(1);
+    });
   }
 
   Future<void> save(WidgetTester tester, String name, Board board) async {

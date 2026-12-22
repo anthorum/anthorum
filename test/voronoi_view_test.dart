@@ -5,6 +5,8 @@ import 'package:anthorum/graph.dart' show colorForSlot;
 import 'package:anthorum/voronoi_view.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import 'support/settle.dart';
+
 NoteRef _note(String path, List<String> tags) => NoteRef(
   id: path,
   path: path,
@@ -13,14 +15,23 @@ NoteRef _note(String path, List<String> tags) => NoteRef(
   tags: tags,
 );
 
-Future<void> _waitForLayout(WidgetTester tester) async {
-  // compute uses real isolates; let their completion return to the test zone.
-  for (var i = 0; i < 10; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 30)),
-    );
-    await tester.pump();
+// compute uses real isolates: each wait names what their result must show.
+bool _laidOut() => find.byKey(const Key('voronoi-fit')).evaluate().isNotEmpty;
+
+/// Labels of the whole semantics tree (needs `ensureSemantics`).
+List<String> _labels(WidgetTester tester) {
+  final labels = <String>[];
+  void visit(SemanticsNode node) {
+    labels.add(node.getSemanticsData().label);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
   }
+
+  // ignore: deprecated_member_use
+  visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+  return labels;
 }
 
 void main() {
@@ -66,9 +77,23 @@ void main() {
       .map((paint) => paint.painter)
       .firstWhere((p) => p.runtimeType.toString() == '_VoronoiPainter');
 
+  // The roots are laid out and every level below them has come back.
+  bool revealed(WidgetTester tester) =>
+      _laidOut() &&
+      (painter(tester).cells as List).every(
+        (c) => (c.children as List).isEmpty || c.ready as bool,
+      );
+
+  // The clock step makes the frame that draws what has just arrived.
+  Future<void> waitRevealed(WidgetTester tester) => settleUntil(
+    tester,
+    () => revealed(tester),
+    pump: const Duration(milliseconds: 1),
+  );
+
   testWidgets('selecting a cell repaints the highlight', (tester) async {
     await tester.pumpWidget(host(c: communities));
-    await _waitForLayout(tester);
+    await waitRevealed(tester);
     final before = painter(tester);
     await tester.tapAt(tester.getCenter(find.byType(VoronoiView)));
     await tester.pump();
@@ -79,7 +104,7 @@ void main() {
 
   testWidgets('hues are spread over the communities only', (tester) async {
     await tester.pumpWidget(host(c: communities));
-    await _waitForLayout(tester);
+    await settleUntil(tester, _laidOut);
     // Two communities plus Uncategorized: the force graph divides by two.
     expect(painter(tester).rootCount, communities.clusterOrder.length);
   });
@@ -156,13 +181,13 @@ void main() {
 
   testWidgets('an index refresh keeps the zoom', (tester) async {
     await tester.pumpWidget(host(c: communities));
-    await _waitForLayout(tester);
+    await settleUntil(tester, _laidOut);
     final controller = tester
         .widget<InteractiveViewer>(find.byType(InteractiveViewer))
         .transformationController!;
     controller.value = Matrix4.identity()..scaleByDouble(2, 2, 2, 1);
     await tester.pumpWidget(host(c: communities, revision: 2));
-    await _waitForLayout(tester);
+    await settleUntil(tester, _laidOut);
     expect(
       tester
           .widget<InteractiveViewer>(find.byType(InteractiveViewer))
@@ -207,7 +232,10 @@ void main() {
         ),
       ),
     );
-    await _waitForLayout(tester);
+    await settleUntil(
+      tester,
+      () => find.text('In cluster Renamed cluster').evaluate().isNotEmpty,
+    );
     expect(find.text('In cluster Renamed cluster'), findsOneWidget);
   });
 
@@ -218,7 +246,7 @@ void main() {
     // past the reveal threshold, so a tap lands on a leaf note cell.
     final opened = <String>[];
     await tester.pumpWidget(host(c: communities, onOpen: opened.add));
-    await _waitForLayout(tester);
+    await waitRevealed(tester);
     expect(find.byType(CustomPaint), findsWidgets);
     expect(find.byKey(const Key('voronoi-fit')), findsOneWidget);
 
@@ -237,7 +265,7 @@ void main() {
     await tester.pumpWidget(
       host(c: communities, onSelectionChanged: selected.add),
     );
-    await _waitForLayout(tester);
+    await waitRevealed(tester);
     await tester.tapAt(tester.getCenter(find.byType(VoronoiView)));
     await tester.pump();
     expect(selected, hasLength(1));
@@ -254,7 +282,7 @@ void main() {
     final handle = tester.ensureSemantics();
     final opened = <String>[];
     await tester.pumpWidget(host(c: communities, onOpen: opened.add));
-    await _waitForLayout(tester);
+    await waitRevealed(tester);
 
     // ignore: deprecated_member_use — rootPipelineOwner has no semanticsOwner
     final owner = tester.binding.pipelineOwner.semanticsOwner!;
@@ -320,7 +348,7 @@ void main() {
           ),
         ),
       );
-      await _waitForLayout(tester);
+      await settleUntil(tester, () => _labels(tester).contains('+2 more'));
       // The initial community is revealed at this viewport, so its overflow
       // becomes an accessible leaf after the child isolate completes.
       // ignore: deprecated_member_use
@@ -379,7 +407,17 @@ void main() {
         ),
       ),
     );
-    await _waitForLayout(tester);
+    await settleUntil(
+      tester,
+      () => _labels(tester).contains('Uncategorized, 1 notes'),
+    );
+    // 'leaf' must stay hidden: there is no state to wait for.
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump();
+    }
     // ignore: deprecated_member_use
     final owner = tester.binding.pipelineOwner.semanticsOwner!;
     final labels = <String>[];
@@ -402,7 +440,7 @@ void main() {
     );
     viewer.transformationController!.value = Matrix4.identity()
       ..scaleByDouble(2, 2, 2, 1);
-    await _waitForLayout(tester);
+    await settleUntil(tester, () => _labels(tester).contains('leaf'));
     labels.clear();
     visit(owner.rootSemanticsNode!);
     expect(labels, contains('leaf'));
@@ -436,7 +474,7 @@ void main() {
           ),
         ),
       );
-      await _waitForLayout(tester);
+      await waitRevealed(tester);
       return painter(tester);
     }
 

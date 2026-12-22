@@ -6,6 +6,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
 const _entity = NoteRef(
@@ -66,23 +67,19 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 60 && find.text('Alpha').evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 80)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(tester, () => find.text('Alpha').evaluate().isNotEmpty);
     expect(find.byKey(const ValueKey('board-add-column')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('board-add-column')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Blocked');
     await tester.tap(find.text('Add'));
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 80)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(
+      tester,
+      () => find
+          .byKey(const ValueKey('board-column-blocked'))
+          .evaluate()
+          .isNotEmpty,
+    );
     expect(find.byKey(const ValueKey('board-column-blocked')), findsOneWidget);
     final saved = await tester.runAsync(() => readBoard(vault.storage, 'board'));
     expect(saved!.columns.values, ['todo', 'doing', 'done', 'blocked']);

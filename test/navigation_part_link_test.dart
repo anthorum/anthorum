@@ -14,6 +14,7 @@ import 'package:typst_flutter/typst_flutter.dart' show TypstDocumentViewer;
 
 import 'fixtures/typst_project.dart';
 
+import 'support/settle.dart';
 import 'support/temp_dir.dart';
 
 Future<void> _emptyStartup() async {}
@@ -176,10 +177,11 @@ void main() {
     await tester.tap(find.text('Note link'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('paper').last);
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await settleUntil(
+      tester,
+      () => find.text('p. 4: “the episodic buffer”').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Whole page'), findsOneWidget);
     await tester.tap(find.text('p. 4: “the episodic buffer”'));
@@ -213,19 +215,19 @@ void main() {
         (_) => done = true,
       ),
     );
-    Future<void> settle() async {
-      for (var i = 0; i < 200 && !done; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-    }
-
-    await settle();
+    await settleUntil(
+      tester,
+      () => find.text('No paper page for hitch2005').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('No paper page for hitch2005'), findsOneWidget);
     await tester.tap(find.text('Create'));
-    await settle();
+    await settleUntil(
+      tester,
+      () => done,
+      pump: const Duration(milliseconds: 50),
+    );
     expect(done, isTrue);
     final path = home.workspace.note as String;
     final source = await tester.runAsync(
@@ -241,25 +243,21 @@ void main() {
     final home = await _mount(tester);
     await _open(tester, home, '@baddeley2000');
     expect(home.workspace.note, 'notes/baddeley.typ');
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await settleUntil(
+      tester,
+      () => find.textContaining('Thoughts elsewhere').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
     // The panel starts collapsed; open it to see who cites the paper.
     expect(find.text('Cited in (1)'), findsNothing);
     await tester.tap(find.textContaining('Thoughts elsewhere'));
     // The backlinks come from the index worker (real IO): wait for them
     // instead of a fixed number of frames.
-    for (
-      var i = 0;
-      i < 200 && find.text('Cited in (1)').evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await settleUntil(
+      tester,
+      () => find.text('Cited in (1)').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
     expect(find.text('Cited in (1)'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -274,10 +272,11 @@ void main() {
     await tester.tap(find.byTooltip('Add to note'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Citation'));
-    for (var i = 0; i < 60; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await settleUntil(
+      tester,
+      () => find.text('Working memory in children').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Working memory in children'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -311,10 +310,11 @@ void main() {
         tester.widget<TypstDocumentViewer>(find.byType(TypstDocumentViewer));
     await tester.pump();
     // The project files load with real IO after the chapter opens.
-    for (var i = 0; i < 200 && !viewer().source.contains('#include'); i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await settleUntil(
+      tester,
+      () => viewer().source.contains('#include'),
+      pump: const Duration(milliseconds: 50),
+    );
     expect(home.sourceController.text, contains('= Introduction'));
     expect(viewer().source, contains('#include "chapters/01-intro.typ"'));
     expect(viewer().source, isNot(contains('02-method')));
@@ -341,6 +341,7 @@ void main() {
     }
 
     await _open(tester, home, '#tylog.ref-note("chapter")[chapter]');
+    // No Document must appear here, so there is no state to wait for.
     await settle();
     await tester.tap(find.text('More').last);
     await tester.pumpAndSettle();
@@ -371,16 +372,22 @@ void main() {
     }
     await tester.tap(find.text('Document'));
     // The sheet reads the project's files and daily pages with real IO.
-    for (var i = 0; i < 100 && find.text('Chapters').evaluate().isEmpty; i++) {
-      await settle();
-    }
+    await settleUntil(
+      tester,
+      () => find.text('Chapters').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
     expect(find.text('Chapters'), findsOneWidget);
     expect(find.text('Inbox'), findsOneWidget);
-    // When the IO finishes at once the loop above never pumps, and the sheet
-    // is still sliding in: let it land before tapping inside it.
-    await settle();
+    // The sheet is still sliding in: let it land before tapping inside it.
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Build PDF'));
-    await settle();
+    await settleUntil(
+      tester,
+      () => find.text('Final').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Draft'), findsOneWidget);
     expect(find.text('Final'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -463,10 +470,11 @@ void main() {
     final Future<void> opening = home.openReferenceForTesting(
       '#tylog.attachment("/outputs/x.pdf", kind: "file")[x]',
     );
-    for (var i = 0; i < 40 && find.text('Just read').evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await settleUntil(
+      tester,
+      () => find.text('Just read').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
     expect(find.text('Create a paper page for this PDF?'), findsOneWidget);
     await tester.tap(find.text('Just read'));
     await tester.pump();
@@ -494,12 +502,11 @@ void main() {
     final row = find.byKey(
       const Key('autocomplete-mention-chapter#Memory models'),
     );
-    for (var i = 0; i < 40 && row.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await settleUntil(
+      tester,
+      () => row.evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(

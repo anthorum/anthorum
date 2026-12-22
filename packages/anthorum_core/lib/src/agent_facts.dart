@@ -226,6 +226,11 @@ class AgentFact {
       if (!c.isNote) c.repo!.toLowerCase(),
   };
 
+  /// Whether this fact is about [repo] (lower-case `owner/name`): it cites
+  /// that repository, or no repository at all (a decision that rests on
+  /// notes only holds everywhere).
+  bool concerns(String repo) => repos.isEmpty || repos.contains(repo);
+
   /// How many content words of [query] ([plainWords]) appear in the
   /// statement, reason or citations (case ignored).
   int matchScore(String query) {
@@ -236,6 +241,12 @@ class AgentFact {
     ].join(' ').toLowerCase();
     return plainWords(query).where(hay.contains).length;
   }
+
+  /// How many content words of [query] are whole words of the statement or
+  /// reason; ranks facts with the same [matchScore].
+  int wholeWordScore(String query) => plainWords(
+    query,
+  ).intersection(plainWords('$statement ${reason ?? ''}')).length;
 
   /// Whether at least one content word of [query] matches. A query with no
   /// content words matches everything.
@@ -346,18 +357,23 @@ class FactVerdict {
 
 /// Checks [fact]'s citations. [maps] holds the saved map per lower-case
 /// `owner/name` (missing = not mapped); [noteExists] says whether a cited
-/// note id exists. Age never changes the verdict.
+/// note id exists; null means that nothing here can tell. Age never changes
+/// the verdict.
 FactVerdict verifyFact(
   AgentFact fact, {
   required Map<String, RepoMap> maps,
-  required bool Function(String id) noteExists,
+  required bool Function(String id)? noteExists,
 }) {
   final checks = <String, FactCheck>{
     for (final bad in fact.badCites) bad: FactCheck.missing,
   };
   for (final cite in fact.cites) {
     checks['$cite'] = cite.isNote
-        ? (noteExists(cite.note!) ? FactCheck.same : FactCheck.missing)
+        ? switch (noteExists?.call(cite.note!)) {
+            null => FactCheck.unknown,
+            true => FactCheck.same,
+            false => FactCheck.missing,
+          }
         : checkCodeCitation(
             cite,
             maps[cite.repo!.toLowerCase()],

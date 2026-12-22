@@ -9,10 +9,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/settle.dart';
+
 Future<void> _emptyStartup() async {}
-bool _waitForEnrichmentWorker = false;
 
 const _dayPath = 'daily/2026/10/2026-10-22.typ';
 const _day =
@@ -71,7 +73,13 @@ Future<(dynamic, _MemoryStorage)> _mount(
   await tester.pumpWidget(
     const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
   );
-  await _pump(tester);
+  // Let the app's start come to rest before the vault replaces it.
+  for (var i = 0; i < 20; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
   final dynamic home = tester.state(find.byType(HomeScreen));
   home.vaultRegistry = VaultRegistry(
     File('${Directory.systemTemp.path}/unused-vaults.json'),
@@ -90,26 +98,20 @@ Future<(dynamic, _MemoryStorage)> _mount(
   home.workspace.replaceNote(dayPath, _day);
   home.sourceController.text = _day;
   home.richController.loadSource(_day);
-  _waitForEnrichmentWorker = true;
   home.workspace.notifyListeners();
-  await _pump(tester);
+  await _settle(
+    tester,
+    () =>
+        find.byKey(const ValueKey('today-dock-incoming')).evaluate().isNotEmpty,
+  );
   await _openIncoming(tester);
   return (home, storage);
 }
 
-Future<void> _pump(WidgetTester tester) async {
-  if (_waitForEnrichmentWorker) {
-    _waitForEnrichmentWorker = false;
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 1)),
-    );
-  }
-  for (var i = 0; i < 20; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
+/// Waits for [done] and for what it starts to come to rest.
+Future<void> _settle(WidgetTester tester, bool Function() done) async {
+  await settleUntil(tester, done, pump: const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
 }
 
 /// The Incoming sheet is one lazy list: build the row before asking for it.
@@ -151,7 +153,16 @@ Future<void> _openIncoming(WidgetTester tester) async {
   // The review may show a progress spinner, which never settles.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
-  await _pump(tester);
+  final sheet = find.byKey(const ValueKey('enrich-sheet-scroll'));
+  await _settle(
+    tester,
+    () =>
+        sheet.evaluate().isNotEmpty &&
+        find
+            .descendant(of: sheet, matching: find.byType(LoadingIndicator))
+            .evaluate()
+            .isEmpty,
+  );
 }
 
 void main() {
@@ -180,7 +191,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('proposed-more-stravinsky')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('proposed-reject-stravinsky')));
-    await _pump(tester);
+    await settleUntilAsync(
+      tester,
+      () async =>
+          card.evaluate().isEmpty &&
+          (await loadEnrichFeedback(
+            storage,
+          )).any((row) => row.entity == 'proposed:stravinsky' && !row.accepted),
+      pump: const Duration(milliseconds: 100),
+    );
+    await tester.pumpAndSettle();
     expect(card, findsNothing);
     final rows = await loadEnrichFeedback(storage);
     expect(
@@ -198,7 +218,20 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('proposed-create-stravinsky')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create').last);
-    await _pump(tester);
+    await settleUntilAsync(
+      tester,
+      () async =>
+          card.evaluate().isEmpty &&
+          (await storage.readText(_dayPath)).contains('#tylog.ref-note(') &&
+          (await storage.readText(
+            'daily/2026/10/2026-10-23.typ',
+          )).contains('#tylog.ref-note(') &&
+          (await loadEnrichFeedback(
+            storage,
+          )).any((row) => row.entity == 'proposed:stravinsky' && row.accepted),
+      pump: const Duration(milliseconds: 100),
+    );
+    await tester.pumpAndSettle();
     expect(await storage.readText(_dayPath), contains('#tylog.ref-note('));
     expect(
       await storage.readText('daily/2026/10/2026-10-23.typ'),

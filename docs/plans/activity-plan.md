@@ -4123,12 +4123,12 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.8 Cards open the code they concern, and `explore` on a file shows its cards (from the `files` field; same as idea ID.3)
 - [x] `G11` FAST.9 The repo map in the vault follows main: a computer refreshes it when main has moved, and the page says how old it is (same as idea ID.2)
 - [x] `G11` FAST.10 Tests for a change: `explore --tests` lists the tests that reach the changed code, and says "all" when unsure; the full set still runs before a merge
-- [ ] `G11` FAST.11 Accepted decisions about this repository as a public copy in the repo, so cloud sessions can `recall` them; private ones never leave the vault
-- [ ] `G11` FAST.12 A short brief at the start of a session: current goals, the task, matching decisions, at most 2,000 characters and nothing when nothing matches; a hook on the Mac, a command named in `AGENTS.md` for cloud threads
-- [ ] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`); the limit of 20 waiting proposals is reviewed
-- [ ] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
+- [x] `G11` FAST.11 Cloud sessions can `recall` the accepted decisions: `anthorum facts export` writes a copy to the project's private folder (not into this public repository: accepting a decision is not a yes to publishing it); ones tagged `private` never leave the vault
+- [x] `G11` FAST.12 A short brief at the start of a session (`tool/brief.py`): current goals, the task, matching decisions, at most 2,000 characters and nothing when nothing matches; a hook on the Mac, a command named in `AGENTS.md` for cloud threads
+- [x] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`, or `tool/explore.sh --remember` in the cloud); the limit of 20 waiting proposals stays, since the owner decided 18 in one evening
+- [x] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
 - [ ] `G11` FAST.15 Measure again on 10 January with the table of the plan, and remove what did not help
-- [ ] `G11` FAST.18 Tests wait for their state everywhere: about 44 test files still wait a fixed short time for real file work, which fails on a busy CI machine (`news_frames_test` on 22 December); one shared helper, `settleUntil`, replaces those loops
+- [x] `G11` FAST.18 Tests wait for their state: 32 test files that waited a fixed short time for real file work now use `settleUntil` (`test/support/settle.dart`); short fixed waits stay only where a test proves that nothing happens
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 
@@ -4224,7 +4224,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.71 Levels on a board: milestone, phase, wave and task to any depth, foldable in Gantt and Table (owner 2026-12-22; property `parent`, or a tag that is another task's id; docs/plans/2026-12-22-board-views-plan.md)
 - [x] `G2` RC.72 Named views of a board: save a filter, sort, group and view under a name, in the board file so they sync
 - [ ] `G2` RC.73 Phone check of the board: the real roadmap (about 300 tasks) opens, filters and unfolds without a visible wait
-- [ ] `G11` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted
+- [x] `G11` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted (done 2026-12-22: 18 decisions accepted; the first check showed that `recall` with a repository hid decisions citing only notes and ranked "new" in "News" like a word, both fixed)
 - [ ] `later` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
 - [ ] `later` RC.76 Linux app updates itself: check GitHub, download the new AppImage, verify its checksum, replace the file and restart (owner asked 2026-12-22; Linux is on hold; `lib/desktop_updater.dart` covers macOS and the Windows launcher only; the tar.gz install stays manual)
 - [ ] `G11` RC.77 Test memory, repo map and plan together on small new projects: each project uses all three from its first day, and what does not work goes into a list of fixes (owner 2026-12-22: after the next release and its fixes; depends on G1, whose exit is that release)

@@ -238,7 +238,9 @@ void main() {
     controller.note = null;
     expect(await database.pendingRevisionUploads(), isNotEmpty);
     controller.startCloudPolling();
-    for (var i = 0; i < 50; i++) {
+    // Wait for the publish itself; the limit only ends a wait that cannot win.
+    final clock = Stopwatch()..start();
+    while (clock.elapsed < const Duration(seconds: 15)) {
       if ((await storage.list(path: '_system/revisions')).isNotEmpty) break;
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }

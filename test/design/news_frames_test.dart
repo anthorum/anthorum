@@ -12,6 +12,7 @@ import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -164,11 +165,12 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        // The outbox, the publish setting and the draft are read from disk,
-        // one after the other.
-        for (var i = 0; i < 10; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        // The outbox, the publish setting and the draft are read from disk
+        // and shown together. A channel peek shows nothing new after it.
+        if (news) {
+          await settleUntil(
+            tester,
+            () => find.byKey(const Key('news-draft')).evaluate().isNotEmpty,
           );
           await tester.pumpAndSettle();
         }
@@ -178,22 +180,16 @@ void main() {
             find.byKey(Key(news ? 'news-skip' : 'channel-remove')),
           );
           await tester.pumpAndSettle();
-          // The tap's outbox write is real file I/O.
-          await tester.runAsync(() async {
-            await tester.tap(
+          // The tap's outbox write is real file I/O; Undo shows after it.
+          await tester.runAsync(
+            () => tester.tap(
               find.byKey(Key(news ? 'news-skip' : 'channel-remove')),
-            );
-            for (var i = 0; i < 100; i++) {
-              if ((await readNewsDecisions(
-                storage,
-                'amadora-news',
-              )).isNotEmpty) {
-                break;
-              }
-              await Future<void>.delayed(const Duration(milliseconds: 50));
-            }
-            await Future<void>.delayed(const Duration(milliseconds: 50));
-          });
+            ),
+          );
+          await settleUntil(
+            tester,
+            () => find.byKey(const Key('news-undo')).evaluate().isNotEmpty,
+          );
           await tester.pumpAndSettle();
         }
         if (frame == 'news_peek_edit') {
@@ -230,22 +226,14 @@ void main() {
         ),
       ),
     );
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
-    await tester.pump();
     // The tap's outbox write is real file I/O.
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('news-publish')));
-      for (var i = 0; i < 100; i++) {
-        if ((await readNewsDecisions(storage, 'amadora-news')).isNotEmpty) {
-          break;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    });
-    await tester.pump();
+    await tester.runAsync(
+      () => tester.tap(find.byKey(const Key('news-publish'))),
+    );
+    await settleUntil(
+      tester,
+      () => find.text('Waiting for the bot: Queue').evaluate().isNotEmpty,
+    );
     expect(find.text('Waiting for the bot: Queue'), findsOneWidget);
     final sent = await tester.runAsync(
       () => readNewsDecisions(storage, 'amadora-news'),
@@ -260,16 +248,6 @@ void main() {
     );
     addTearDown(() => tester.runAsync(() => deleteTempDir(dir!)));
     final storage = LocalVaultStorage(dir!);
-    // Real file I/O: wait for what it puts on the screen, not for a time.
-    Future<void> settle(Finder shown) async {
-      for (var i = 0; i < 250 && shown.evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
-      }
-    }
-
     await tester.runAsync(
       () => storage.writeText(
         'r.typ',
@@ -293,7 +271,11 @@ void main() {
         ),
       ),
     );
-    await settle(find.byKey(const Key('news-reopen')));
+    // Real file I/O: wait for what it puts on the screen.
+    await settleUntil(
+      tester,
+      () => find.byKey(const Key('news-reopen')).evaluate().isNotEmpty,
+    );
     expect(find.byKey(const Key('news-reopen')), findsOneWidget);
     await tester.tap(find.byKey(const Key('news-edit')));
     await tester.pump();
@@ -307,7 +289,10 @@ void main() {
     await tester.runAsync(
       () => tester.tap(find.byKey(const Key('news-edit-publish'))),
     );
-    await settle(find.text('Waiting for the bot: Edit'));
+    await settleUntil(
+      tester,
+      () => find.text('Waiting for the bot: Edit').evaluate().isNotEmpty,
+    );
     expect(find.text('Waiting for the bot: Edit'), findsOneWidget);
     expect(find.textContaining('a typo in it'), findsOneWidget);
     final sent = await tester.runAsync(

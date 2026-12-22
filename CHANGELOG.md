@@ -11,6 +11,7 @@ their history is in the commit log and the GitHub release notes.
 - Screenshots: a table next to the picture cards, with status, date and month as columns; sort, group and save views.
 - Audio: cards and a table, grouped by month, with date, length in minutes, recording app and tags as columns.
 - Search in any list also finds words written in the other alphabet.
+- Command line: `anthorum facts export` copies the accepted decisions about one repository to a folder, never those tagged `private`, for agents that can't reach the vault; `anthorum facts import` brings their proposals back to Incoming.
 - Events found in screenshots go to the calendar by themselves, without a notification. The Incoming of the day the screenshot was taken lists them: hold one to keep it or to remove it from the calendar, with Undo. Only what was still ahead when the screenshot was taken is added; anything less sure stays under "Tasks and dates" in Incoming. A date without a year means the next one, and the same event in two screenshots is one entry. A computer with the vault open does this.
 
 ### Changed
@@ -25,6 +26,7 @@ their history is in the commit log and the GitHub release notes.
 - Today's agenda shows events kept as notes, such as those from screenshots. It listed only events from calendar feeds; the calendar itself showed both.
 - Family tree: opening it from a person's page opens the saved tree again instead of saving a new copy each time. When the family has changed, the tree is drawn again in place; a tree you rearranged stays as it is and the new drawing is saved next to it. Copies saved earlier are not removed, and the one changed last opens.
 - Boards: the search field for choosing a task's parent says "Filter tasks".
+- Agent memory: asked about a repository, `recall` also returns accepted decisions that cite only notes; before it left them out. Among equal matches, whole words count before parts of words.
 
 ## 0.47.0+231
 
