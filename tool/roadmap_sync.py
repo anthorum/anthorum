@@ -389,6 +389,15 @@ def write_vault(note, before, after):
     save(note, after)
 
 
+def merge_when_green(number):
+    """GitHub merges at once when the checks pass. Waiting for our next pass, the
+    roadmap on main has often changed again and the pull request conflicts."""
+    try:
+        run("gh", "pr", "merge", str(number), "--auto", "--squash", "--repo", REPO)
+    except RuntimeError as error:
+        print("  ", f"no auto-merge, a later pass merges it: {error}")
+
+
 def publish(repo, result):
     """Our pull request with this copy and tracker."""
     old = read(repo / COPY)
@@ -402,10 +411,12 @@ def publish(repo, result):
     run("git", "push", "-q", "--force", "origin", f"HEAD:refs/heads/{BRANCH}", cwd=repo)
     save(JOB / "proposed.typ", result.copy)
     owner = REPO.split("/")[0]
-    if not api(f"pulls?state=open&head={owner}:{BRANCH}"):
+    pulls = api(f"pulls?state=open&head={owner}:{BRANCH}")
+    if not pulls:
         body = ("The owner's vault board changed. This brings the public copy and the tracker in line "
                 "(`tool/roadmap_sync.py`, runs on the Mac and merges this when the checks are green).")
-        api("pulls", "-f", f"title={title}", "-f", f"head={BRANCH}", "-f", "base=main", "-f", f"body={body}")
+        pulls = [api("pulls", "-f", f"title={title}", "-f", f"head={BRANCH}", "-f", "base=main", "-f", f"body={body}")]
+    merge_when_green(pulls[0]["number"])
     return f"pull request sent: {names or 'order or text'}"
 
 

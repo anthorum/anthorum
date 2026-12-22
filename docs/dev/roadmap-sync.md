@@ -2,14 +2,14 @@
 
 The owner's vault board "Anthorum roadmap board" is the one list of planned work. A job on the Mac (`org.anthorum.roadmap-sync`, every 15 minutes, `tool/roadmap_sync.py`) keeps it equal with `docs/roadmap/anthorum-roadmap-board.typ` and `docs/plans/activity-plan.md`. The website follows the repository.
 
-So: no session copies the board by hand any more. Change the plan in the repository as before (tracker line, then `python3 tool/roadmap.py sync`); after the merge the vault has it within about 15 minutes. The owner changes the board in the app; it reaches main in 15 to 45 minutes.
+So: no session copies the board by hand any more. Change the plan in the repository as before (tracker line, then `python3 tool/roadmap.py sync`); after the merge the vault has it within about 15 minutes. The owner changes the board in the app; it reaches main in 5 to 25 minutes.
 
 ## What a pass does
 
 1. Waits when the note was edited in the last 5 minutes.
 2. Compares each field of each task in three texts: the vault, main, and main as it was when both last agreed.
 3. Writes what changed on main into the vault note, after a backup.
-4. Puts what changed in the vault into one pull request (branch `roadmap/vault-sync`) and merges it on a later pass, when the checks are green.
+4. Puts what changed in the vault into one pull request (branch `roadmap/vault-sync`) and turns auto-merge on: GitHub merges it when the checks pass, else a later pass does.
 
 ## What never leaves the vault
 
