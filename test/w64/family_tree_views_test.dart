@@ -27,10 +27,14 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import '../design/support/frame_digest.dart';
 import '../design/support/screen_compare.dart';
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
 const _partners = {
-  'kate': ['[[max|Max Moss]] married 2008, divorced 2015', '[[leo|Leo Park]] married 2018'],
+  'kate': [
+    '[[max|Max Moss]] married 2008, divorced 2015',
+    '[[leo|Leo Park]] married 2018',
+  ],
 };
 
 /// (id, name, born, parents, spouse)
@@ -53,7 +57,8 @@ const _people = [
   ('gus', 'Hart Gus', '1991', ['paul', 'iris'], null),
 ];
 
-String _link(String id) => '[[$id|${_people.firstWhere((p) => p.$1 == id).$2}]]';
+String _link(String id) =>
+    '[[$id|${_people.firstWhere((p) => p.$1 == id).$2}]]';
 
 NoteRef _note((String, String, String, List<String>, String?) p) => NoteRef(
   id: p.$1,
@@ -71,23 +76,36 @@ NoteRef _note((String, String, String, List<String>, String?) p) => NoteRef(
 );
 
 Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(File('design/figcraft/specs/${frame}_${brightness.name}.json').readAsStringSync()) as Map)
+    (jsonDecode(
+              File(
+                'design/figcraft/specs/${frame}_${brightness.name}.json',
+              ).readAsStringSync(),
+            )
+            as Map)
         .cast<String, Object?>();
 
 Map<String, Object?> _entry(String frame) =>
-    (((jsonDecode(File('design/screens.json').readAsStringSync()) as Map)['frames'] as Map)[frame] as Map)
+    (((jsonDecode(File('design/screens.json').readAsStringSync())
+                    as Map)['frames']
+                as Map)[frame]
+            as Map)
         .cast<String, Object?>();
 
-Set<String> _list(String frame, String key) => ((_entry(frame)[key] as List?) ?? const []).cast<String>().toSet();
+Set<String> _list(String frame, String key) =>
+    ((_entry(frame)[key] as List?) ?? const []).cast<String>().toSet();
 
 Future<void> _loadFonts() async {
-  final cache = '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts';
-  Future<ByteData> bytes(String name) async => ByteData.sublistView(File('$cache/$name').readAsBytesSync());
+  final cache =
+      '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts';
+  Future<ByteData> bytes(String name) async =>
+      ByteData.sublistView(File('$cache/$name').readAsBytesSync());
   await (FontLoader('Roboto')
         ..addFont(bytes('Roboto-Regular.ttf'))
         ..addFont(bytes('Roboto-Medium.ttf')))
       .load();
-  await (FontLoader('MaterialIcons')..addFont(bytes('MaterialIcons-Regular.otf'))).load();
+  await (FontLoader(
+    'MaterialIcons',
+  )..addFont(bytes('MaterialIcons-Regular.otf'))).load();
 }
 
 void main() {
@@ -109,7 +127,10 @@ void main() {
       );
     }
     final notes = [for (final p in _people) _note(p)];
-    index = VaultIndex(notesByPath: {for (final n in notes) n.path: n}, backlinksByTarget: const {});
+    index = VaultIndex(
+      notesByPath: {for (final n in notes) n.path: n},
+      backlinksByTarget: const {},
+    );
   });
   tearDown(() => deleteTempDir(dir));
 
@@ -120,12 +141,15 @@ void main() {
     ),
   ))!;
 
-  Future<void> settle(WidgetTester tester) async {
+  // Waits for [done] (real file I/O), then moves the fake clock over the
+  // animations and the save debounce.
+  Future<void> settle(WidgetTester tester, [bool Function()? done]) async {
     await tester.pump();
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-      await tester.pump(const Duration(milliseconds: 50));
+    if (done != null) {
+      await settleUntil(tester, done, pump: const Duration(milliseconds: 50));
     }
+    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pumpAndSettle();
   }
 
   /// 1x1 PNG.
@@ -151,11 +175,21 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: anthorumTheme(brightness),
-          home: Whiteboard(board: board, storage: storage, index: index, onAddPicture: addPicture),
+          home: Whiteboard(
+            board: board,
+            storage: storage,
+            index: index,
+            onAddPicture: addPicture,
+          ),
         ),
       ),
     );
-    await settle(tester);
+    // The board has read its file's hash: a change of view now saves.
+    await settle(
+      tester,
+      () =>
+          (tester.state(find.byType(Whiteboard)) as dynamic).fileExists == true,
+    );
   }
 
   Future<void> wholeTree(WidgetTester tester) async {
@@ -171,14 +205,17 @@ void main() {
   Future<void> save(WidgetTester tester, String name) async {
     if (renderDir == null) return;
     await tester.runAsync(() async {
-      final boundary = shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final boundary =
+          shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await boundary.toImage(pixelRatio: 2);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       Directory(renderDir).createSync(recursive: true);
       File('$renderDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
     });
     final board = shown(tester);
-    final viewer = tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    final viewer = tester.widget<InteractiveViewer>(
+      find.byType(InteractiveViewer),
+    );
     final m = viewer.transformationController!.value;
     final canvas = tester.getRect(find.byType(InteractiveViewer));
     File('$renderDir/$name.json').writeAsStringSync(
@@ -204,38 +241,66 @@ void main() {
     expect(result.ok, isTrue, reason: result.toString());
   }
 
-  Rect card(WidgetTester tester, String id) => tester.getRect(find.byKey(ValueKey('board-card-$id')));
+  Rect card(WidgetTester tester, String id) =>
+      tester.getRect(find.byKey(ValueKey('board-card-$id')));
 
   Future<void> zoomTo(WidgetTester tester, double zoom, Offset scene) async {
-    final viewer = tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    final viewer = tester.widget<InteractiveViewer>(
+      find.byType(InteractiveViewer),
+    );
     viewer.transformationController!.value = Matrix4.identity()
-      ..translateByDouble(-(scene.dx + 50000) * zoom, -(scene.dy + 50000) * zoom, 0, 1)
+      ..translateByDouble(
+        -(scene.dx + 50000) * zoom,
+        -(scene.dy + 50000) * zoom,
+        0,
+        1,
+      )
       ..scaleByDouble(zoom, zoom, zoom, 1);
     await settle(tester);
   }
 
-  testWidgets('a drawn view is never saved; the default view comes back', (tester) async {
+  testWidgets('a drawn view is never saved; the default view comes back', (
+    tester,
+  ) async {
     await open(tester, Brightness.light);
     await wholeTree(tester);
     // The whole tree's own zoom is saved; a drawn view is not.
     final path = boardPath('family-ann');
-    Future<String> read() async => (await tester.runAsync(() => storage.readText(path)))!;
-    var before = await read();
-    for (var i = 0; i < 20 && Board.fromJson(jsonDecode(before) as Map<String, dynamic>).viewport.zoom == 1; i++) {
-      await settle(tester); // the save's write can land late on a busy machine
-      before = await read();
-    }
-    expect(Board.fromJson(jsonDecode(before) as Map<String, dynamic>).viewport.zoom, lessThan(0.7));
+    var before = '';
+    // The save's write can land late on a busy machine.
+    await settleUntilAsync(tester, () async {
+      before = await storage.readText(path);
+      return Board.fromJson(
+            jsonDecode(before) as Map<String, dynamic>,
+          ).viewport.zoom !=
+          1;
+    }, pump: const Duration(milliseconds: 50));
+    expect(
+      Board.fromJson(jsonDecode(before) as Map<String, dynamic>).viewport.zoom,
+      lessThan(0.7),
+    );
     await tester.tap(find.byKey(const Key('family-direction')));
     await settle(tester);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
+    // Nothing must be saved, so there is no state to wait for: give a wrong
+    // save its file steps and time.
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 700)),
+    );
     expect(await tester.runAsync(() => storage.readText(path)), before);
     await tester.tap(find.byKey(const Key('family-direction')));
     await settle(tester);
     expect(card(tester, 'may').top, lessThan(card(tester, 'ann').top));
   });
 
-  testWidgets('tree lines are read by people\'s names, never by helper ids', (tester) async {
+  testWidgets('tree lines are read by people\'s names, never by helper ids', (
+    tester,
+  ) async {
     // persona roles 2026-12-16: "Link from u:paul-moreau+rosa-moreau to …:bar"
     final semantics = tester.ensureSemantics();
     await open(tester, Brightness.light);
@@ -245,7 +310,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Add picture in the long-press menu puts the face on the card', (tester) async {
+  testWidgets('Add picture in the long-press menu puts the face on the card', (
+    tester,
+  ) async {
     await open(tester, Brightness.light);
     await wholeTree(tester);
     final kate = shown(tester).cards.singleWhere((c) => c.id == 'kate');
@@ -255,8 +322,24 @@ void main() {
     await tester.longPress(find.byKey(const ValueKey('board-card-kate')));
     await settle(tester);
     await tester.tap(find.text('Add picture'));
-    await settle(tester);
-    expect(tester.widget<CircleAvatar>(find.descendant(of: face, matching: find.byType(CircleAvatar))).foregroundImage, isNotNull);
+    final avatar = find.descendant(
+      of: face,
+      matching: find.byType(CircleAvatar),
+    );
+    await settle(
+      tester,
+      () =>
+          avatar.evaluate().isNotEmpty &&
+          tester.widget<CircleAvatar>(avatar).foregroundImage != null,
+    );
+    expect(
+      tester
+          .widget<CircleAvatar>(
+            find.descendant(of: face, matching: find.byType(CircleAvatar)),
+          )
+          .foregroundImage,
+      isNotNull,
+    );
     expect(find.text('Park Kate'), findsOneWidget);
     await tester.longPress(find.byKey(const ValueKey('board-card-kate')));
     await settle(tester);
@@ -264,87 +347,131 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    testWidgets('w64_family_tree_right ${brightness.name}: oldest on the left', (tester) async {
-      await open(tester, brightness);
-      await wholeTree(tester);
-      await tester.tap(find.byKey(const Key('family-direction')));
-      await settle(tester);
-      await save(tester, 'family_tree_right_${brightness.name}');
-      expect(card(tester, 'may').left, lessThan(card(tester, 'rose').left));
-      expect(card(tester, 'rose').left, lessThan(card(tester, 'ann').left));
-      expect(card(tester, 'ann').left, lessThan(card(tester, 'lily').left));
-      expect(card(tester, 'ann').left, card(tester, 'tom').left);
-      final view = tester.getRect(find.byType(InteractiveViewer));
-      for (final id in ['may', 'gus', 'mia']) {
-        expect(view.contains(card(tester, id).center), isTrue, reason: id);
-      }
-      compare(tester, 'w64_family_tree_right', brightness);
-    });
+    testWidgets(
+      'w64_family_tree_right ${brightness.name}: oldest on the left',
+      (tester) async {
+        await open(tester, brightness);
+        await wholeTree(tester);
+        await tester.tap(find.byKey(const Key('family-direction')));
+        await settle(tester);
+        await save(tester, 'family_tree_right_${brightness.name}');
+        expect(card(tester, 'may').left, lessThan(card(tester, 'rose').left));
+        expect(card(tester, 'rose').left, lessThan(card(tester, 'ann').left));
+        expect(card(tester, 'ann').left, lessThan(card(tester, 'lily').left));
+        expect(card(tester, 'ann').left, card(tester, 'tom').left);
+        final view = tester.getRect(find.byType(InteractiveViewer));
+        for (final id in ['may', 'gus', 'mia']) {
+          expect(view.contains(card(tester, id).center), isTrue, reason: id);
+        }
+        compare(tester, 'w64_family_tree_right', brightness);
+      },
+    );
 
-    testWidgets('w64_family_tree_years ${brightness.name}: by birth year, with a ruler', (tester) async {
-      await open(tester, brightness);
-      await wholeTree(tester);
-      await tester.tap(find.byKey(const Key('family-direction')));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('family-years')));
-      await settle(tester);
-      final b = shown(tester);
-      BoardCard c(String id) => b.cards.singleWhere((x) => x.id == id);
-      // Sam (1988) before Gus (1991); Lily (2010) before Mia (2019).
-      expect(c('sam').x, lessThan(c('gus').x));
-      expect(c('lily').x, lessThan(c('mia').x));
-      await zoomTo(tester, 0.5, Offset(c('ann').x - 260.0, c('ann').y - 360.0));
-      await save(tester, 'family_tree_years_${brightness.name}');
-      expect(find.byKey(const ValueKey('board-year-1980')), findsOneWidget);
-      expect(find.text('Reed Ann'), findsOneWidget);
-      compare(tester, 'w64_family_tree_years', brightness);
-    });
+    testWidgets(
+      'w64_family_tree_years ${brightness.name}: by birth year, with a ruler',
+      (tester) async {
+        await open(tester, brightness);
+        await wholeTree(tester);
+        await tester.tap(find.byKey(const Key('family-direction')));
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('family-years')));
+        await settle(tester);
+        final b = shown(tester);
+        BoardCard c(String id) => b.cards.singleWhere((x) => x.id == id);
+        // Sam (1988) before Gus (1991); Lily (2010) before Mia (2019).
+        expect(c('sam').x, lessThan(c('gus').x));
+        expect(c('lily').x, lessThan(c('mia').x));
+        await zoomTo(
+          tester,
+          0.5,
+          Offset(c('ann').x - 260.0, c('ann').y - 360.0),
+        );
+        await save(tester, 'family_tree_years_${brightness.name}');
+        expect(find.byKey(const ValueKey('board-year-1980')), findsOneWidget);
+        expect(find.text('Reed Ann'), findsOneWidget);
+        compare(tester, 'w64_family_tree_years', brightness);
+      },
+    );
 
-    testWidgets('w64_family_tree_focus ${brightness.name}: an hourglass around one person', (tester) async {
-      await open(tester, brightness);
-      // The tree is too big to read when fitted: it opens on its own person.
-      final viewer = tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
-      expect(viewer.transformationController!.value.getMaxScaleOnAxis(), greaterThanOrEqualTo(0.69));
-      expect(tester.getRect(find.byType(InteractiveViewer)).contains(card(tester, 'ann').center), isTrue);
-      expect(find.byKey(const Key('family-back')), findsNothing);
-      await save(tester, 'family_tree_focus_${brightness.name}');
-      compare(tester, 'w64_family_tree_focus', brightness);
-      await wholeTree(tester);
-      expect(shown(tester).cards.where((c) => c.type == 'person'), hasLength(_people.length));
-      await tester.tap(find.byKey(const Key('family-home')));
-      await settle(tester);
-      // the 48 dp steppers can sit under the Filters button until scrolled to
-      await tester.ensureVisible(find.byKey(const Key('family-up')));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('family-up')));
-      await settle(tester);
-      await tester.tap(find.text('1').last);
-      await settle(tester);
-      final ids = shown(tester).cards.where((c) => c.type == 'person').map((c) => c.id).toSet();
-      // Ann, Tom, her parents; Tom's parents are not Ann's ancestors.
-      expect(ids, {'ann', 'tom', 'rose', 'bob'});
-      expect(shown(tester).cards.singleWhere((c) => c.id == 'ann').extra['focus'], isTrue);
-      expect(find.byKey(const Key('family-focus')), findsOneWidget);
-      expect(find.byKey(const Key('family-back')), findsOneWidget);
-    });
+    testWidgets(
+      'w64_family_tree_focus ${brightness.name}: an hourglass around one person',
+      (tester) async {
+        await open(tester, brightness);
+        // The tree is too big to read when fitted: it opens on its own person.
+        final viewer = tester.widget<InteractiveViewer>(
+          find.byType(InteractiveViewer),
+        );
+        expect(
+          viewer.transformationController!.value.getMaxScaleOnAxis(),
+          greaterThanOrEqualTo(0.69),
+        );
+        expect(
+          tester
+              .getRect(find.byType(InteractiveViewer))
+              .contains(card(tester, 'ann').center),
+          isTrue,
+        );
+        expect(find.byKey(const Key('family-back')), findsNothing);
+        await save(tester, 'family_tree_focus_${brightness.name}');
+        compare(tester, 'w64_family_tree_focus', brightness);
+        await wholeTree(tester);
+        expect(
+          shown(tester).cards.where((c) => c.type == 'person'),
+          hasLength(_people.length),
+        );
+        await tester.tap(find.byKey(const Key('family-home')));
+        await settle(tester);
+        // the 48 dp steppers can sit under the Filters button until scrolled to
+        await tester.ensureVisible(find.byKey(const Key('family-up')));
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('family-up')));
+        await settle(tester);
+        await tester.tap(find.text('1').last);
+        await settle(tester);
+        final ids = shown(
+          tester,
+        ).cards.where((c) => c.type == 'person').map((c) => c.id).toSet();
+        // Ann, Tom, her parents; Tom's parents are not Ann's ancestors.
+        expect(ids, {'ann', 'tom', 'rose', 'bob'});
+        expect(
+          shown(tester).cards.singleWhere((c) => c.id == 'ann').extra['focus'],
+          isTrue,
+        );
+        expect(find.byKey(const Key('family-focus')), findsOneWidget);
+        expect(find.byKey(const Key('family-back')), findsOneWidget);
+      },
+    );
 
-    testWidgets('w64_family_filters ${brightness.name}: side, surname, unsure, years', (tester) async {
-      await open(tester, brightness);
-      await wholeTree(tester);
-      await tester.tap(find.byKey(const Key('family-filters')));
-      await settle(tester);
-      expect(find.text('Filters'), findsOneWidget);
-      await tester.tap(find.byKey(ValueKey('family-surname-${familySurnameKey('Hart')}')));
-      await settle(tester);
-      await save(tester, 'family_filters_${brightness.name}');
-      compare(tester, 'w64_family_filters', brightness);
-      // Not a Hart: faded in place.
-      final b = shown(tester);
-      expect(b.cards.singleWhere((c) => c.id == 'tom').extra['faded'], isTrue);
-      expect(b.cards.singleWhere((c) => c.id == 'rose').extra.containsKey('faded'), isFalse);
-    });
+    testWidgets(
+      'w64_family_filters ${brightness.name}: side, surname, unsure, years',
+      (tester) async {
+        await open(tester, brightness);
+        await wholeTree(tester);
+        await tester.tap(find.byKey(const Key('family-filters')));
+        await settle(tester);
+        expect(find.text('Filters'), findsOneWidget);
+        await tester.tap(
+          find.byKey(ValueKey('family-surname-${familySurnameKey('Hart')}')),
+        );
+        await settle(tester);
+        await save(tester, 'family_filters_${brightness.name}');
+        compare(tester, 'w64_family_filters', brightness);
+        // Not a Hart: faded in place.
+        final b = shown(tester);
+        expect(
+          b.cards.singleWhere((c) => c.id == 'tom').extra['faded'],
+          isTrue,
+        );
+        expect(
+          b.cards.singleWhere((c) => c.id == 'rose').extra.containsKey('faded'),
+          isFalse,
+        );
+      },
+    );
 
-    testWidgets('w64_family_card_menu ${brightness.name}: long-press a card', (tester) async {
+    testWidgets('w64_family_card_menu ${brightness.name}: long-press a card', (
+      tester,
+    ) async {
       await open(tester, brightness);
       await wholeTree(tester);
       await zoomTo(tester, 0.8, const Offset(500, 100));
@@ -358,23 +485,32 @@ void main() {
       compare(tester, 'w64_family_card_menu', brightness);
     });
 
-    testWidgets('w64_family_path ${brightness.name}: how Kate is related to Ann', (tester) async {
-      await open(tester, brightness);
-      await wholeTree(tester);
-      final kate = shown(tester).cards.singleWhere((c) => c.id == 'kate');
-      await zoomTo(tester, 0.8, Offset(kate.x - 100.0, kate.y - 200.0));
-      await tester.longPress(find.byKey(const ValueKey('board-card-kate')));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('family-menu-path')));
-      await settle(tester);
-      expect(find.text('How are we related?'), findsOneWidget);
-      expect(find.text('Partner of Reed Ann'), findsOneWidget);
-      expect(find.text('Child of Reed Jane'), findsOneWidget);
-      await save(tester, 'family_path_${brightness.name}');
-      compare(tester, 'w64_family_path', brightness);
-      final b = shown(tester);
-      expect(b.cards.singleWhere((c) => c.id == 'may').extra['faded'], isTrue);
-      expect(b.cards.singleWhere((c) => c.id == 'jane').extra.containsKey('faded'), isFalse);
-    });
+    testWidgets(
+      'w64_family_path ${brightness.name}: how Kate is related to Ann',
+      (tester) async {
+        await open(tester, brightness);
+        await wholeTree(tester);
+        final kate = shown(tester).cards.singleWhere((c) => c.id == 'kate');
+        await zoomTo(tester, 0.8, Offset(kate.x - 100.0, kate.y - 200.0));
+        await tester.longPress(find.byKey(const ValueKey('board-card-kate')));
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('family-menu-path')));
+        await settle(tester);
+        expect(find.text('How are we related?'), findsOneWidget);
+        expect(find.text('Partner of Reed Ann'), findsOneWidget);
+        expect(find.text('Child of Reed Jane'), findsOneWidget);
+        await save(tester, 'family_path_${brightness.name}');
+        compare(tester, 'w64_family_path', brightness);
+        final b = shown(tester);
+        expect(
+          b.cards.singleWhere((c) => c.id == 'may').extra['faded'],
+          isTrue,
+        );
+        expect(
+          b.cards.singleWhere((c) => c.id == 'jane').extra.containsKey('faded'),
+          isFalse,
+        );
+      },
+    );
   }
 }

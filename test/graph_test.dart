@@ -5,6 +5,7 @@ import 'package:anthorum/graph.dart';
 import 'package:anthorum/models.dart';
 
 import 'support/index_links.dart';
+import 'support/settle.dart';
 
 void main() {
   testWidgets('legend hides an edge kind through the atlas, nodes stay', (
@@ -113,19 +114,10 @@ void main() {
     );
     // 150 connected nodes: the layout runs in an isolate.
     expect(find.byWidgetPredicate(_isGraphPaint), findsNothing);
-    Future<void> settleIsolate() async {
-      for (var i = 0; i < 50; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump();
-        if (find.byWidgetPredicate(_isGraphPaint).evaluate().isNotEmpty) {
-          return;
-        }
-      }
-    }
-
-    await settleIsolate();
+    await settleUntil(
+      tester,
+      () => find.byWidgetPredicate(_isGraphPaint).evaluate().isNotEmpty,
+    );
     Map<String, Offset> positions() =>
         (tester
                     .widget<CustomPaint>(find.byWidgetPredicate(_isGraphPaint))
@@ -138,12 +130,7 @@ void main() {
     await tester.pump();
     expect(identical(positions(), before), isTrue);
 
-    for (var i = 0; i < 50 && identical(positions(), before); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(tester, () => !identical(positions(), before));
     expect(positions().keys, hasLength(140));
   });
 
