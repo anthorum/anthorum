@@ -79,6 +79,16 @@ Future<List<String>> _pump(
 }
 
 void main() {
+  testWidgets('says how old the map is', (tester) async {
+    final now = DateTime.now();
+    final made = now.subtract(const Duration(days: 9));
+    await _pump(
+      tester,
+      map: _map()..at = made.toIso8601String().substring(0, 10),
+    );
+    expect(find.textContaining('Updated 9 days ago · Commit'), findsOneWidget);
+  });
+
   testWidgets('shows the summary, draws areas, opens files at the commit', (
     tester,
   ) async {

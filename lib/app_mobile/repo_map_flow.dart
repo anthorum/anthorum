@@ -73,6 +73,62 @@ extension _RepoMapFlow on _HomeScreenState {
             unawaited(_openRepoMap(repo, named: files, namedBy: note))
       : null;
 
+  /// The one update path, for the button and the background follow.
+  Future<RepoMap> _runRepoMapUpdate(
+    Vault v,
+    GitHubClient client,
+    GitHubRepoRef repo, {
+    void Function(String step)? onStep,
+    String? head,
+    bool existingOnly = false,
+    bool Function()? mayWrite,
+  }) async {
+    final (map, written) = await updateRepoMap(
+      v.storage,
+      client,
+      repo,
+      onStep: onStep,
+      head: head,
+      existingOnly: existingOnly,
+      mayWrite: mayWrite,
+    );
+    if (written != null && identical(vault, v)) {
+      v.restoreWriteMarkers(written, stale: false, pendingSync: true);
+      workspace.queueCloudSync();
+      unawaited(_loadRepoPaths(v));
+    }
+    return map;
+  }
+
+  /// Brings the vault's saved maps to their default branch (FAST.9).
+  Future<void> _followRepoMaps() async {
+    final v = vault;
+    final entry = workspace.entry;
+    final registry = vaultRegistry;
+    if (v == null || entry == null || registry == null) return;
+    bool allowed() =>
+        mounted &&
+        identical(vault, v) &&
+        workspace.enabledExtensions.value.contains('dev') &&
+        !workspace.syncing &&
+        !workspace.rebuilding;
+    await _repoMapFollower.run(
+      storage: v.storage,
+      vaultId: entry.id,
+      registry: registry,
+      allowed: allowed,
+      client: workspace.githubClient,
+      update: (repo, client, head) => _runRepoMapUpdate(
+        v,
+        client,
+        repo,
+        head: head,
+        existingOnly: true,
+        mayWrite: allowed,
+      ),
+    );
+  }
+
   Future<void> _openRepoMap(
     GitHubRepoRef repo, {
     List<RepoFileMention> named = const [],
@@ -98,20 +154,12 @@ extension _RepoMapFlow on _HomeScreenState {
               Navigator.pop(context);
               unawaited(_openPath(note.path));
             },
-            onUpdate: (onStep) async {
-              final (map, written) = await updateRepoMap(
-                v.storage,
-                await workspace.githubClient(),
-                repo,
-                onStep: onStep,
-              );
-              if (written != null && identical(vault, v)) {
-                v.restoreWriteMarkers(written, stale: false, pendingSync: true);
-                workspace.queueCloudSync();
-                unawaited(_loadRepoPaths(v));
-              }
-              return map;
-            },
+            onUpdate: (onStep) async => _runRepoMapUpdate(
+              v,
+              await workspace.githubClient(),
+              repo,
+              onStep: onStep,
+            ),
           ),
         ),
       ),

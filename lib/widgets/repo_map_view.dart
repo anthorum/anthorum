@@ -29,6 +29,7 @@ class RepoMapView extends StatefulWidget {
     this.named = const [],
     this.namedBy,
     this.cards = const {},
+    this.now,
   });
 
   final GitHubRepoRef repo;
@@ -52,6 +53,9 @@ class RepoMapView extends StatefulWidget {
 
   /// File path to the titles of the task cards that name it.
   final Map<String, List<String>> cards;
+
+  /// The clock the map's age is counted from; tests set it.
+  final DateTime Function()? now;
 
   @override
   State<RepoMapView> createState() => _RepoMapViewState();
@@ -85,6 +89,23 @@ class _RepoMapViewState extends State<RepoMapView> {
     } finally {
       if (mounted) setState(() => _step = null);
     }
+  }
+
+  /// How old the map is, in plain words; empty for a map with no date.
+  String _age(RepoMap map) {
+    final made = DateTime.tryParse(map.at ?? '');
+    if (made == null) return '';
+    final today = widget.now?.call() ?? DateTime.now();
+    final days = DateTime.utc(
+      today.year,
+      today.month,
+      today.day,
+    ).difference(DateTime.utc(made.year, made.month, made.day)).inDays;
+    return switch (days) {
+      <= 0 => 'Updated today · ',
+      1 => 'Updated yesterday · ',
+      _ => 'Updated $days days ago · ',
+    };
   }
 
   String _blob(RepoMap map, String path, [int? line]) =>
@@ -220,7 +241,7 @@ class _RepoMapViewState extends State<RepoMapView> {
     return [
       const SizedBox(height: kSpace12),
       Text(
-        'Commit $commit · ${map.files.length} files · ${map.lines} lines'
+        '${_age(map)}Commit $commit · ${map.files.length} files · ${map.lines} lines'
         '${codeFiles == 0 ? '' : ' · ${langs.entries.take(4).map((e) => '${e.key} ${(100 * e.value / codeFiles).round()}%').join(', ')}'}',
         key: const Key('repo-map-summary'),
         style: theme.textTheme.bodyMedium,

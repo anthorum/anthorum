@@ -28,6 +28,23 @@ Future<RepoMap?> readSavedRepoMap(
   }
 }
 
+Future<String?> _savedText(VaultStorage storage, GitHubRepoRef repo) async {
+  final path = repoMapPath(repo);
+  try {
+    return await storage.exists(path) ? await storage.readText(path) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+RepoMap? _decodeOrNull(String? text) {
+  try {
+    return text == null ? null : RepoMap.decode(text);
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Pins the default branch's current commit of [repo], maps that snapshot and
 /// saves the map in the vault (`_system/derived/repo-map@1/`), so every device
 /// and agent reads it without downloading the repository. An unchanged commit
@@ -36,22 +53,32 @@ Future<RepoMap?> readSavedRepoMap(
 /// the saved one ([RepoMap.change]): files added, removed and changed. The zipball is read in memory and
 /// never written to disk. Returns the map and the path written (null when the
 /// saved map was still current).
+///
+/// Nothing is written when the saved map changed on disk since it was read (a
+/// sync brought one, or another update finished) or [mayWrite] says no. [head]
+/// is the latest commit when the caller already asked for it; [existingOnly]
+/// never makes a first map.
 Future<(RepoMap, String?)> updateRepoMap(
   VaultStorage storage,
   GitHubClient client,
   GitHubRepoRef repo, {
   void Function(String step)? onStep,
+  String? head,
+  bool existingOnly = false,
+  bool Function()? mayWrite,
 }) async {
   onStep?.call('Checking the latest commit');
   final String sha;
   try {
-    sha = await client.commitSha(repo.slug, 'HEAD');
+    sha = head ?? await client.commitSha(repo.slug, 'HEAD');
   } on GitHubHttpError catch (error) {
     // GitHub answers 409 for a repository with no commits yet.
     if (error.statusCode == 409) throw const EmptyRepoError();
     rethrow;
   }
-  final saved = await readSavedRepoMap(storage, repo);
+  final before = await _savedText(storage, repo);
+  final saved = _decodeOrNull(before);
+  if (existingOnly && saved == null) throw StateError('No saved map');
   if (saved != null && saved.commit == sha && saved.rules >= repoMapRules) {
     await writeRepoMapClaimsOffUi(storage, saved);
     return (saved, null);
@@ -80,6 +107,10 @@ Future<(RepoMap, String?)> updateRepoMap(
     if (!await storage.exists(dir)) await storage.createDirectory(dir);
   }
   final path = repoMapPath(repo);
+  final current = await _savedText(storage, repo);
+  if (current != before || !(mayWrite?.call() ?? true)) {
+    return (_decodeOrNull(current) ?? RepoMap.decode(encoded), null);
+  }
   await storage.writeText(path, encoded);
   final map = RepoMap.decode(encoded);
   await writeRepoMapClaimsOffUi(storage, map);

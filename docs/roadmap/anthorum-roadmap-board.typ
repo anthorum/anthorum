@@ -38,7 +38,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "14"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "13"),
 )
 
 #tylog.task(
@@ -51,7 +51,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "7"),
+  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "6"),
 )
 
 #tylog.task(
@@ -181,7 +181,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "14"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "7"),
 )
 
 #tylog.task(
@@ -230,7 +230,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "P2P.F1",
   text: "Direct sync tunnel test sometimes loses data",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -366,16 +366,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.73",
   text: "Phone check of the board",
   status: "todo",
-  tags: ("g2",),
-)
-
-#tylog.task(
-  id: "RC.77",
-  text: "Test memory, repo map and plan together on small new projects",
-  status: "todo",
-  scheduled: "2027-01-04",
-  due: "2027-01-10",
-  dependencies: ("g1",),
   tags: ("g2",),
 )
 
@@ -1596,9 +1586,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.1",
   text: "Every change is checked once, not twice",
-  status: "todo",
-  scheduled: "2026-12-23",
-  due: "2026-12-23",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1606,9 +1596,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.2",
   text: "Checks run side by side, under 15 minutes",
-  status: "todo",
-  scheduled: "2026-12-23",
-  due: "2026-12-24",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: ("FAST.1",),
   tags: ("g11",),
 )
@@ -1616,9 +1606,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.3",
   text: "Changes to documents only skip the app tests",
-  status: "todo",
-  scheduled: "2026-12-24",
-  due: "2026-12-24",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: ("FAST.2",),
   tags: ("g11",),
 )
@@ -1626,9 +1616,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.4",
   text: "Fix the tests that fail now and then",
-  status: "todo",
-  scheduled: "2026-12-24",
-  due: "2026-12-24",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1636,9 +1626,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.5",
   text: "Cloud sessions start with Flutter, Typst and the repo map",
-  status: "todo",
-  scheduled: "2026-12-23",
-  due: "2026-12-23",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1646,9 +1636,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.6",
   text: "One command shows the next task",
-  status: "todo",
-  scheduled: "2026-12-27",
-  due: "2026-12-27",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1657,8 +1647,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.7",
   text: "A task says when it is done and which files it touches",
   status: "done",
-  scheduled: "2026-12-27",
-  due: "2026-12-28",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1667,8 +1657,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.8",
   text: "Cards open their code, and code shows its cards",
   status: "done",
-  scheduled: "2026-12-28",
-  due: "2026-12-29",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: ("FAST.7",),
   tags: ("g11",),
 )
@@ -1676,9 +1666,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.9",
   text: "The repo map in the vault updates itself",
-  status: "todo",
-  scheduled: "2026-12-29",
-  due: "2026-12-30",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1686,9 +1676,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.10",
   text: "The map names the tests for a change",
-  status: "todo",
-  scheduled: "2026-12-30",
-  due: "2026-12-30",
+  status: "done",
+  scheduled: "2026-12-22",
+  due: "2026-12-22",
   dependencies: (),
   tags: ("g11",),
 )
@@ -1730,6 +1720,16 @@ This is the one list of planned work. Every planned task is on it, under its goa
   scheduled: "2027-01-04",
   due: "2027-01-04",
   dependencies: ("FAST.12",),
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "RC.77",
+  text: "Test memory, repo map and plan together on small new projects",
+  status: "todo",
+  scheduled: "2027-01-04",
+  due: "2027-01-10",
+  dependencies: ("g1",),
   tags: ("g11",),
 )
 
@@ -2748,6 +2748,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.16",
   text: "Local model reviews each pull request",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FAST.17",
+  text: "Finished sections of the tracker move to an archive file",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),

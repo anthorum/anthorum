@@ -185,6 +185,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         withMermaidDrawings;
 
 import 'widgets/repo_map_view.dart';
+import 'repo_map_follow.dart';
+import 'github/github_client.dart' show GitHubClient;
+import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
 import 'retrieval/graph_svg.dart';
 import 'retrieval/hybrid_search.dart';
 import 'retrieval/semantic_search_controller.dart';
@@ -650,6 +653,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Paths of the repositories mapped in [vault], for the files a note names
   /// (Repo map); loaded once per vault and after a map update.
   RepoPathIndex? _repoPaths;
+  final _repoMapFollower = RepoMapFollower(
+    desktop: Platform.isMacOS || Platform.isWindows || Platform.isLinux,
+  );
+  Timer? _repoMapTimer;
   Object? _repoPathsVault;
 
   Future<void> _loadRepoPaths(Vault v) async {
@@ -1479,6 +1486,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Skipped under `flutter test`: it would hit GitHub and leave an unawaited
     // rootBundle/HTTP load pending past teardown, wedging the asset channel for
     // the next test (appVersion hangs).
+    // Repo maps follow their default branch (FAST.9). The first tick is well
+    // after startup; a tick asks GitHub only for a map not checked in 6 hours.
+    if (_repoMapFollower.desktop &&
+        !Platform.environment.containsKey('FLUTTER_TEST')) {
+      _repoMapTimer = Timer.periodic(
+        const Duration(minutes: 5),
+        (_) => unawaited(_followRepoMaps()),
+      );
+    }
     if ((Platform.isMacOS || updater.windowsSelfUpdatable()) &&
         !Platform.environment.containsKey('FLUTTER_TEST')) {
       WidgetsBinding.instance.addPostFrameCallback(
@@ -1493,6 +1509,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_stopClosedP2p());
     _screenshotsApplyTimer?.cancel();
     _screenshotsPullTimer?.cancel();
+    _repoMapTimer?.cancel();
     _enrichBundleTimer?.cancel();
     _openGeneration++;
     _databaseController?.dispose();

@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Repo maps follow their repository: on a computer with the Developer extension on and GitHub signed in, a saved map is checked at most every 6 hours and updated when the default branch has a new commit. A repository is never mapped for the first time this way. The map page says how old the map is, such as "Updated 3 days ago".
 - Boards: "Filter and group" in Kanban and Gantt. Find tasks by words, filter by status, parent, priority, dates, tags or people, sort them, and group them, for example under their goal. The filter holds in both views and is kept per board on this device; each active filter is a chip with its own remove button.
 - Boards: levels in Gantt, to any depth (milestone, phase, wave, task). Parents fold, run from the first start to the last end below them unless they have dates of their own, and show how much is done, such as 3/8. A red line shows a task that ends after its parent. Moving a parent moves its open tasks, with one Undo. A Kanban card names its parent, and an opened task has a Parent field.
 - Boards: a Table view, one row per task with levels that fold. Tap a cell to change status, priority, dates or parent; tap the name to open the task. The filter and the open parents are shared with the other views. On a phone the views are in one menu button.

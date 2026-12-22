@@ -36,6 +36,10 @@ main_library_sections_dark.json	stale
 main_library_sections_light.json	stale
 pick_link_target_sheet_dark.json	missing
 pick_link_target_sheet_light.json	missing
+repo_map_page_dark.json	stale
+repo_map_page_light.json	stale
+repo_map_page_note_dark.json	stale
+repo_map_page_note_light.json	stale
 sync_dashboard_paired_cloud_dark.json	missing
 sync_dashboard_paired_cloud_light.json	missing
 sync_overview_page_dark.json	stale
