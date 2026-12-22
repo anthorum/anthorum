@@ -32,6 +32,10 @@ Future<int> runTylog(List<String> arguments) async {
     stdout.writeln(_usage);
     return 0;
   }
+  if (arguments.first == '--version') {
+    stdout.writeln('anthorum ${cliVersion()} (${Platform.resolvedExecutable})');
+    return 0;
+  }
   final command = arguments.first;
   final args = arguments.skip(1).toList();
   return switch (command) {

@@ -16,7 +16,7 @@ The gap this closes: none of them keeps a private board and a public copy equal 
 
 ## FAST.30 The roadmap syncs by itself
 
-Files: `tool/roadmap_sync.py`, `tool/test_roadmap_sync.py`, `tool/launchd/`, `docs/dev/roadmap-sync.md`. Every 30 minutes on the Mac: compare the vault board, the copy on main and the last agreed copy, field by field. Changes made in the repository go into the vault note; changes made in the vault go into one pull request, which the job merges when its checks are green. It stops, changes nothing and says so when both sides changed the same field of a task. Only known fields of tasks that the tracker names leave the vault; new text outside tasks is held back.
+Files: `tool/roadmap_sync.py`, `tool/test_roadmap_sync.py`, `tool/launchd/`, `docs/dev/roadmap-sync.md`. every 15 minutes on the Mac: compare the vault board, the copy on main and the last agreed copy, field by field. Changes made in the repository go into the vault note; changes made in the vault go into one pull request, which the job merges when its checks are green. It stops, changes nothing and says so when both sides changed the same field of a task. Only known fields of tasks that the tracker names leave the vault; new text outside tasks is held back.
 
 ## FAST.28 The tools follow the app
 
