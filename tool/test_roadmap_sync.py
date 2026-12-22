@@ -144,6 +144,15 @@ def test_new_goals_wait_and_damage_stops():
         sync.compare(board(A, A, B), COPY, TRACKER, COPY)
 
 
+def test_another_layout_is_no_change():
+    lines = B.replace('(column: "backlog")', '(\n    column: "backlog",\n    "done-when": "x",\n  )')
+    one = B.replace('(column: "backlog")', '(column: "backlog", done-when: "x",)')
+    main = board(A, lines)
+    assert sync.compare(board(A, one), main, TRACKER, main).copy == main
+    changed = sync.compare(board(A, one.replace("Second", "2nd")), main, TRACKER, main).copy
+    assert "2nd" in changed and "done-when" in changed
+
+
 def test_a_deleted_task_comes_back():
     r = sync.compare(board(B), COPY, TRACKER, COPY)
     assert "AA.1" in r.vault and any("cancel it" in n for n in r.notes)

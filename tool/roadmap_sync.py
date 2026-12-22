@@ -24,6 +24,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -142,6 +143,10 @@ def public_fields(values, shown):
         else:
             held.append(name)
     return out, held
+
+
+def same_task(a, b):
+    return {k: meaning(v) for k, v in fields(a).items()} == {k: meaning(v) for k, v in fields(b).items()}
 
 
 def blocks(board, where):
@@ -291,6 +296,10 @@ def compare(vault, copy, tracker, base=None, proposed=None, keep=None):
             notes.append(f"{tid}: {', '.join(held)} stays in the vault")
             result = result.replace(block, write_block(out), 1)
     result = roadmap.public(result, tracker)
+    # The same task in another layout is no change: keep the text of main.
+    for tid, block in blocks(result, "new copy").items():
+        if tid in theirs and block != theirs[tid] and same_task(block, theirs[tid]):
+            result = result.replace(block, theirs[tid], 1)
     again, same, _ = roadmap.merge(result, tracker)
     if (roadmap.public(again, same), same) != (result, tracker):
         raise Stop("the new copy and the tracker would not agree")
@@ -401,7 +410,16 @@ def publish(repo, result):
 
 
 def one_pass(note, keep, dry):
-    if not note.is_file():
+    # macOS holds the first look into Documents until somebody clicks Allow,
+    # also after an update of Python.
+    waiting = threading.Timer(60, tell, ["Click Allow for Python and the Documents folder, the sync waits for it"])
+    waiting.daemon = True
+    waiting.start()
+    try:
+        there = note.is_file() and bool(read(note))
+    finally:
+        waiting.cancel()
+    if not there:
         raise Stop(f"no board note at {note}")
     if time.time() - note.stat().st_mtime < QUIET and not dry:
         return "the note was edited just now; next time", []
