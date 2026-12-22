@@ -3,6 +3,17 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Added
+
+- Boards: "Filter and group" in Kanban and Gantt. Find tasks by words, filter by status, parent, priority, dates, tags or people, sort them, and group them, for example under their goal. The filter holds in both views and is kept per board on this device; each active filter is a chip with its own remove button.
+- Choosing "is any of" in a filter takes several values at once, in tables too.
+
+### Fixed
+
+- Boards: a task added in one view is there after switching to another view before the note index has caught up.
+
 ## 0.46.1+230
 
 ### Fixed
