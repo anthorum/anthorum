@@ -304,7 +304,11 @@ void main() {
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const ValueKey('extension-install')));
       // Saving goes to disk: wait for the result, not for a fixed time.
-      for (var i = 0; i < 100 && !workspace.enabledExtensions.value.contains('olt'); i++) {
+      for (
+        var i = 0;
+        i < 100 && !workspace.enabledExtensions.value.contains('olt');
+        i++
+      ) {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
     });

@@ -10,7 +10,8 @@ class _MemoryStorage extends VaultStorage {
   final files = <String, Uint8List>{};
 
   @override
-  Future<bool> exists(String path) async => files.containsKey(path) ||
+  Future<bool> exists(String path) async =>
+      files.containsKey(path) ||
       files.keys.any((key) => key.startsWith('$path/'));
   @override
   Future<void> createDirectory(String path) async {}
@@ -22,6 +23,7 @@ class _MemoryStorage extends VaultStorage {
   Future<void> writeBytes(String path, List<int> bytes) async {
     files[path] = Uint8List.fromList(bytes);
   }
+
   @override
   Future<String> hash(String path) async => base64Encode(files[path]!);
   @override
@@ -31,6 +33,7 @@ class _MemoryStorage extends VaultStorage {
         ? null
         : VaultStorageEntry(path: path, isDirectory: false, size: bytes.length);
   }
+
   @override
   Future<List<VaultStorageEntry>> list({
     String path = '',
@@ -69,12 +72,14 @@ void main() {
         outgoingLinks: const [],
       );
       if (project % 10 == 0) {
-        tasks.add(TaskRef(
-          id: 'task-$project',
-          notePath: path,
-          text: 'Task',
-          project: id,
-        ));
+        tasks.add(
+          TaskRef(
+            id: 'task-$project',
+            notePath: path,
+            text: 'Task',
+            project: id,
+          ),
+        );
       }
       for (var child = 0; child < 99; child++) {
         if (project == 0 && child == 0) continue;
@@ -103,9 +108,13 @@ void main() {
       tasks: tasks,
     );
 
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: BoardsTab(storage: storage, index: index)),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BoardsTab(storage: storage, index: index),
+        ),
+      ),
+    );
     // Well under a second on a laptop. The limit catches work that grows with
     // the square of the notes; a busy CI machine alone once needed 2.4 s.
     const limit = Duration(seconds: 5);

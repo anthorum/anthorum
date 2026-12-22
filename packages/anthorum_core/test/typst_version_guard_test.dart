@@ -22,9 +22,9 @@ void main() {
     final app = lockVersion('$repo/packages/typst_flutter/rust/Cargo.lock');
     final engine = lockVersion('$repo/packages/anthorum_engine/Cargo.lock');
     for (final file in ['workflows/ci.yml', 'actions/flutter/action.yml']) {
-      final ci = RegExp(r'typst-version:\s*(\S+)')
-          .firstMatch(File('$repo/.github/$file').readAsStringSync())
-          ?.group(1);
+      final ci = RegExp(
+        r'typst-version:\s*(\S+)',
+      ).firstMatch(File('$repo/.github/$file').readAsStringSync())?.group(1);
       expect(ci, app, reason: '$file tests against another Typst CLI');
     }
     expect(engine, app, reason: 'anthorum-engine and typst_flutter differ');
