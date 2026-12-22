@@ -140,8 +140,13 @@ ANTHORUM_MACHINE_DIR ?= $(if $(filter Darwin,$(shell uname -s)),$(HOME)/Library/
 
 install-indexer:
 	@mkdir -p "$(HOME)/.local/bin" "$(ANTHORUM_MACHINE_DIR)/typst"
-	@cd packages/anthorum_core && dart compile exe bin/anthorum.dart -o "$(HOME)/.local/bin/anthorum.new"
-	@mv -f "$(HOME)/.local/bin/anthorum.new" "$(HOME)/.local/bin/anthorum"
+	@# A link is the app's own copy, which follows the app: keep it.
+	@if [ -L "$(HOME)/.local/bin/anthorum" ]; then \
+		echo "anthorum is the app's copy ($$(readlink "$(HOME)/.local/bin/anthorum")); not replaced"; \
+	else \
+		(cd packages/anthorum_core && dart compile exe bin/anthorum.dart -o "$(HOME)/.local/bin/anthorum.new") && \
+		mv -f "$(HOME)/.local/bin/anthorum.new" "$(HOME)/.local/bin/anthorum"; \
+	fi
 	@rsync -a --delete typst/ "$(ANTHORUM_MACHINE_DIR)/typst/"
 	@# Installed jobs move to the new paths (docs/app-folders.md);
 	@# anthorum clean-legacy lists anything left.

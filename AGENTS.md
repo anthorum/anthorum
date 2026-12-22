@@ -3,10 +3,18 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 ## Working rules
 
 - Don't wait for green: after opening your PR, turn auto-merge on and end the turn (cloud: `gh api -X PUT repos/berlogabob/TypstSeq/pulls/N/ccr/auto_merge -f merge_method=merge`; Mac: `gh pr merge N --auto --merge`). GitHub merges when `test` passes; come back for a failure or a conflict (a conflicting PR gets no CI), then report. Checks already green: merge it yourself. A real-device check is needed: no auto-merge, ask. Auto mode blocks a merge: ask once, cite this rule.
+- Run tests, analyze and builds as `tool/quiet.sh <command>`: a pass prints its last lines, a failure prints in full, the whole output goes to a file.
 - No release per small fix; release per goal. Inside a scope the owner set, merge, push and tag without more approval (post a readiness table first, as information).
 - Public repository: no real family or student data, journal-trained model weights or secrets. Made-up names in tests.
 - Answer the owner short and simple (no code review), status as a table. Long work: one line every 15 minutes, `<wave or PR + name> · 00/00 done · ETA 14 min ~HH:MM` (Lisbon). Hide tasks dated to a later day.
 - Plans, research and reports go to the vault as notes. Its Hermes folder and thesis notes are read only.
+
+## Pull requests say what changed
+
+CI runs `python3 tool/pr_notes.py --base <ref>` on each pull request; run it before a push.
+- An app change needs a line in `CHANGELOG.md`, or `No user change: <reason>`.
+- A changed file that a guide describes needs that guide, or `Guide unchanged: <reason>`.
+- Either reason line goes in the pull request's description or a commit message.
 
 ## Workers: save this session's tokens
 
@@ -20,7 +28,7 @@ Never install, uninstall, clear or launch `org.anthorum.app` or `org.tylog.tylog
 
 The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/activity-plan.md` holds the detail under the same ids. Read `docs/ROADMAP.md` (One list, Ideas, Working rules) before you add, plan or sync work.
 - `python3 tool/roadmap.py next` lists what can start, `show ID` prints one task. Never read the tracker whole.
-- Owner requests and planned work go on the list the same day: ``- [ ] `G5` XX.1 text``, then `python3 tool/roadmap.py sync`.
+- Owner requests and planned work go on the list the same day: ``- [ ] `G5` XX.1 text``, then `python3 tool/roadmap.py sync`. The vault board follows by itself after the merge (`docs/dev/roadmap-sync.md`): never copy it by hand.
 - Ideas and questions with no order to act now (not urgent): ``- [ ] `idea` ID.n text`` in the section Ideas. Do not build them.
 - Before work: `done-when` and `files` (`docs/vault-format.md`, Tasks). One task = one session = one PR; tick it there and sync.
 - A `private` task stays in the vault.
