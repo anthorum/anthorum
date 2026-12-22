@@ -4077,6 +4077,10 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G1` SR.1 stop the breakage, what is left of step 1: notes before assets on a first sync, a 500-line log that keeps every error, Windows firewall rule at a fixed path with a Public-network hint, relay fallback after 30 s
 - [ ] `G1` SR.2 Linux freeze at "Finishing sync": reproduce on a test vault and fix
 - [ ] `G1` SR.3 Mac crash of 19 Dec: read the next crash report with the release's symbols
+  - Read 2026-12-22 (0.46.0, 10:51): the Dart garbage collector (`MarkingVisitor::VisitCards`) meets a damaged pointer in a list over 256 KB while the UI isolate decodes `sync_state.json` and the vault worker runs `scanIssues`. Same place in three reports of 18 Dec (0.44.0). The reports of 18 Dec 14:58 and 19 Dec 14:08 look like the same damage but have no symbols.
+  - Not reproduced: large-list stress in pure Dart 3.14.0 (Linux x64, macOS arm64) and 4 CLI index runs over 33,400 notes. Open: Dart VM on macOS or one of the app's native libraries. The Flutter 3.50.1-3.50.4 notes list no matching fix.
+- [x] `G1` SR.3a sync record: no rewrite when nothing changed, kept in memory after a save, one copy per remote (`sync_state.dart`). A mitigation for SR.3, not a fix.
+- [ ] `G1` SR.3b device check on the Mac after the release: CPU over 60 s and disk writes with the app open for an hour, against 22 Dec (about 50% of a core, 8.6 GB in 3.7 h on 21 Dec)
 - [ ] `G1` SR.4 the 3 settings files that conflict at every sync: split shared and per-device settings (in progress, owner 2026-12-22)
 - [ ] `G5` SR.5 receipts: a change counter per device, "Synced" only when the other device confirmed, pending counts for every vault, a synced vault id (step 2; DV.5 starts it)
 - [ ] `G5` SR.6 pairing links devices only; vaults are shared per device afterwards; joining a non-empty vault asks merge or new vault; no bridging (step 3)

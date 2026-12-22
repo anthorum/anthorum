@@ -9,8 +9,24 @@ typedef _SyncState = ({
   bool legacy,
 });
 
-final Expando<({String remoteKey, int size, int modifiedMs, _SyncState state})>
-_syncStateCache = Expando();
+typedef _CachedSyncState = ({
+  String remoteKey,
+  int size,
+  int modifiedMs,
+  _SyncState state,
+});
+
+/// The last state read or written per state file. Keyed by path as well as
+/// vault: Nextcloud and each paired device have their own file, and polls that
+/// alternate between them must not evict each other. A vault of 28k files has
+/// a 10 MB state, so a miss costs a large decode on the UI isolate.
+final Expando<Map<String, _CachedSyncState>> _syncStateCache = Expando();
+
+/// A cursor as [SyncCursor.fromJson] would read it back.
+SyncCursor _storedCursor(SyncCursor cursor) =>
+    cursor.uploadedSha256 != null || cursor.localSha256 == null
+    ? cursor
+    : SyncCursor.fromJson(cursor.toJson());
 
 _SyncState _copySyncState(_SyncState state) => (
   cursors: Map.of(state.cursors),
@@ -85,7 +101,7 @@ extension _SyncStatePersistence on NextcloudSync {
     }
     final stat = await vault.storage.stat(path);
     final remoteKey = _remoteKey;
-    final cached = _syncStateCache[vault];
+    final cached = _syncStateCache[vault]?[path];
     final size = stat?.size;
     final modifiedMs = stat?.modified?.millisecondsSinceEpoch;
     if (size != null &&
@@ -169,7 +185,7 @@ extension _SyncStatePersistence on NextcloudSync {
           !state.remoteMismatch &&
           size != null &&
           modifiedMs != null) {
-        _syncStateCache[vault] = (
+        (_syncStateCache[vault] ??= {})[path] = (
           remoteKey: remoteKey,
           size: size,
           modifiedMs: modifiedMs,
@@ -206,19 +222,60 @@ extension _SyncStatePersistence on NextcloudSync {
     String? rootEtag,
     Map<String, String?>? folders,
   }) async {
+    final path = config.syncStatePath;
+    final remoteKey = _remoteKey;
+    final _SyncState next = (
+      cursors: {
+        for (final e in state.entries) nfcPath(e.key): _storedCursor(e.value),
+      },
+      recovered: false,
+      remoteMismatch: false,
+      rootEtag: rootEtag,
+      folders: {
+        for (final e in (folders ?? const <String, String?>{}).entries)
+          nfcPath(e.key): e.value,
+      },
+      legacy: false,
+    );
+    // Most full passes find nothing to do. Rewriting the same megabytes wears
+    // the disk and used to throw the cache away.
+    final cached = _syncStateCache[vault]?[path];
+    if (cached != null &&
+        !cached.state.legacy &&
+        cached.remoteKey == remoteKey &&
+        cached.state.rootEtag == next.rootEtag &&
+        mapEquals(cached.state.folders, next.folders) &&
+        mapEquals(cached.state.cursors, next.cursors)) {
+      final onDisk = await vault.storage.stat(path);
+      if (onDisk != null &&
+          onDisk.size == cached.size &&
+          onDisk.modified?.millisecondsSinceEpoch == cached.modifiedMs) {
+        return;
+      }
+    }
+    _syncStateCache[vault]?.remove(path);
     await vault.storage.writeText(
-      config.syncStatePath,
+      path,
       jsonEncode({
         'schema': 2,
-        'remoteKey': _remoteKey,
+        'remoteKey': remoteKey,
         'rootEtag': ?rootEtag,
         'folders': ?folders,
         'cursors': {
-          for (final e in state.entries) nfcPath(e.key): e.value.toJson(),
+          for (final e in next.cursors.entries) e.key: e.value.toJson(),
         },
       }),
     );
-    _syncStateCache[vault] = null;
+    final written = await vault.storage.stat(path);
+    final size = written?.size;
+    final modifiedMs = written?.modified?.millisecondsSinceEpoch;
+    if (size == null || modifiedMs == null) return;
+    (_syncStateCache[vault] ??= {})[path] = (
+      remoteKey: remoteKey,
+      size: size,
+      modifiedMs: modifiedMs,
+      state: next,
+    );
   }
 
   Future<void> _trace(Vault vault, List<Map<String, Object?>> events) async {

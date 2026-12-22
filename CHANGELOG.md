@@ -3,6 +3,12 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Sync: a pass that changed nothing no longer rewrites the sync record (10 MB on a vault of 28,000 files), and a saved record is kept in memory instead of being read back; Nextcloud and paired devices each keep their own copy. The Mac app was reading this record when it crashed on 22 Dec; the cause of that crash is still open (SR.3).
+
 ## 0.46.0+229
 
 ### Added

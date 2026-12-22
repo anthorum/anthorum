@@ -463,6 +463,30 @@ class SyncCursor {
     if (uploadedSha256 != null) 'uploadedSha256': uploadedSha256,
     if (remoteEtag != null) 'remoteEtag': remoteEtag,
   };
+
+  @override
+  bool operator ==(Object other) =>
+      other is SyncCursor &&
+      other.remoteConfirmed == remoteConfirmed &&
+      other.localMillis == localMillis &&
+      other.recordedAt == recordedAt &&
+      other.localSize == localSize &&
+      other.remoteMillis == remoteMillis &&
+      other.localSha256 == localSha256 &&
+      other.uploadedSha256 == uploadedSha256 &&
+      other.remoteEtag == remoteEtag;
+
+  @override
+  int get hashCode => Object.hash(
+    remoteConfirmed,
+    localMillis,
+    recordedAt,
+    localSize,
+    remoteMillis,
+    localSha256,
+    uploadedSha256,
+    remoteEtag,
+  );
 }
 
 class SyncDecision {
