@@ -4144,13 +4144,14 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [ ] `G11` FAST.25 Short threads: one task is one thread; above 150,000 tokens of conversation it writes down its state and a new thread goes on, since each step sends the whole conversation again
 - [ ] `G11` FAST.26 Agents get only the tasks they need: `list_tasks` takes the app's filters (words, parent, priority, dates, tags, people, own fields), a saved view by name and the wanted columns; core has them in `taskTable` and `queryRows`, and `anthorum tasks` is the same in the terminal
 - [ ] `G11` FAST.27 Agents change a task in one call: a tool for status, dates, parent, people and own fields, and `add_task` accepts them too; core has `setTaskFields` and `applyTaskStatus`
-- [ ] `G11` FAST.28 Own tools follow the app: `anthorum --version`, the MCP server reports the app's version, and the app replaces an old separate copy on PATH after a backup or says so (on the owner's Mac a copy from 18 December stayed behind)
+- [x] `G11` FAST.28 Own tools follow the app: `anthorum --version`, the MCP server reports the app's version, and the app replaces an old separate copy on PATH after a backup or says so (on the owner's Mac a copy from 18 December stayed behind)
 - [ ] `G11` FAST.29 Workers get Anthorum's tools: the MCP server is set up for the personal Claude and Codex on the Mac, and `tool/worker.py` lets them use the reading tools
 - [ ] `G11` FAST.30 The roadmap syncs by itself: a job on the Mac brings the vault board to the repository through a pull request and the merged state back to the vault note; private tasks never leave the vault, and it stops when both sides changed the same task
-- [ ] `G11` FAST.31 Every feature has its doors: the check that covers the graph functions covers all core features, and each has a command and an MCP tool or a written reason why not
-- [ ] `G11` FAST.32 Tool and command pages come from the code: the lists in `docs/mcp.md` and a page with all commands on the website are generated, and CI fails when they differ
-- [ ] `G11` FAST.33 A pull request that changes the app says so: CI asks for a changelog line or the words "no user change", and names the guide page that may need an update; a worker drafts the text
+- [x] `G11` FAST.31 Every feature has its doors: the check that covers the graph functions covers all core features, and each has a command and an MCP tool or a written reason why not
+- [x] `G11` FAST.32 Tool and command pages come from the code: the lists in `docs/mcp.md` and a page with all commands on the website are generated, and CI fails when they differ
+- [x] `G11` FAST.33 A pull request that changes the app says so: CI asks for a changelog line or the words "no user change", and names the guide page that may need an update; a worker drafts the text
 - [ ] `G11` FAST.34 Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort as the app
+- [ ] `idea` FAST.35 Features without a command or an MCP tool: `packages/anthorum_core/test/doors_test.dart` lists them (`missing: FAST.35`), among them boards, documents, reports, calendars and links to other vaults; choose which ones agents need
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 

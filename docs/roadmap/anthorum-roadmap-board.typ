@@ -66,6 +66,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "FAST.35",
+  text: "Features without a command or an MCP tool",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -221,7 +229,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "16"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "12"),
 )
 
 #tylog.task(
@@ -1997,7 +2005,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.28",
   text: "Own tools follow the app",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "After an app update every anthorum on the computer reports the app's version",
@@ -2030,7 +2038,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.31",
   text: "Every feature has its doors",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "A new core feature without a door or a reason fails CI",
@@ -2041,7 +2049,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.32",
   text: "Tool and command pages come from the code",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "A new command shows on the website, and a missing one fails CI",
@@ -2052,7 +2060,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.33",
   text: "A pull request that changes the app says so",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "A pull request that changes the app without a changelog line fails",

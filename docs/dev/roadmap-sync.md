@@ -1,0 +1,47 @@
+# The roadmap syncs by itself
+
+The owner's vault board "Anthorum roadmap board" is the one list of planned work. A job on the Mac (`org.anthorum.roadmap-sync`, every 15 minutes, `tool/roadmap_sync.py`) keeps it equal with `docs/roadmap/anthorum-roadmap-board.typ` and `docs/plans/activity-plan.md`. The website follows the repository.
+
+So: no session copies the board by hand any more. Change the plan in the repository as before (tracker line, then `python3 tool/roadmap.py sync`); after the merge the vault has it within about 15 minutes. The owner changes the board in the app; it reaches main in 15 to 45 minutes.
+
+## What a pass does
+
+1. Waits when the note was edited in the last 5 minutes.
+2. Compares each field of each task in three texts: the vault, main, and main as it was when both last agreed.
+3. Writes what changed on main into the vault note, after a backup.
+4. Puts what changed in the vault into one pull request (branch `roadmap/vault-sync`) and merges it on a later pass, when the checks are green.
+
+## What never leaves the vault
+
+- tasks tagged `private`, and tasks without a tracker id (the log lists them, so somebody gives them one);
+- fields other than those in `FIELDS` and `PROPERTIES` of the script, such as people or your own fields;
+- a dependency or parent that is such a task, new goals, and new text around the tasks.
+
+The words of a task that is public already are public: renaming it on the board renames it on the website.
+
+## When it stops
+
+It changes nothing, and the Mac shows a notification once, when it stops twice in a row:
+
+| Message | What to do |
+|---|---|
+| `X: due changed in the vault and in the repository` | run it once with `--keep X=vault` or `--keep X=repo` |
+| `X is now private but is already public` | take its line out of the tracker and the public copy first, or remove the tag |
+| `N tasks are missing from the vault board` | the note is damaged: restore it from `backups/` or the app's history |
+| `the checks of pull request N failed` | read the checks; main's format changed or the tracker has a mistake |
+
+A task deleted in the vault comes back while it is open. Cancel it instead.
+
+## On the Mac
+
+Log: `~/Library/Logs/Anthorum/roadmap-sync.log`. State, the last 30 backups of the note and the job's own small checkout: `~/Library/Application Support/org.anthorum.app/jobs/roadmap-sync/`. The job uses the owner's `gh` login and runs only the script that is on main.
+
+```sh
+note="$HOME/Documents/Anthorum/Vault/projects/20261220-anthorum-roadmap-board.typ"
+python3 tool/roadmap_sync.py "$note" --dry-run      # first: what would it do?
+tool/launchd/install.sh roadmap-sync                # writes the job
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.anthorum.roadmap-sync.plist
+launchctl bootout gui/$(id -u)/org.anthorum.roadmap-sync     # stops it
+```
+
+The first pass has no "last agreed" copy, so the vault decides. When main is ahead, save the copy of the last sync by hand as `base.typ` in the job's folder first.
