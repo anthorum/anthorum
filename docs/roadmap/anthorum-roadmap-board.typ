@@ -43,8 +43,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "ID.7",
-  text: "Publish to web",
+  id: "ID.8",
+  text: "The same archive and bot for other groups",
   status: "todo",
   tags: ("idea",),
   properties: (column: "ideas"),
@@ -127,7 +127,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "23"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "24"),
 )
 
 #tylog.task(
@@ -153,7 +153,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "12"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "13"),
 )
 
 #tylog.task(
@@ -911,6 +911,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "SR.9",
   text: "Links across vaults: @ finds archive items",
   status: "todo",
+  dependencies: ("EV.3",),
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -929,6 +930,17 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   tags: ("g5",),
   properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "EV.3",
+  text: "Connected vaults",
+  status: "todo",
+  dependencies: ("RC.1",),
+  tags: ("g5",),
+  properties: (
+    "done-when": "The contact book vault is connected on the Mac and the phone, listed under Connected vaults, found by search with its name, and nothing in the main vault can change it",
+  ),
 )
 
 == G6 Paper archive results
@@ -1051,6 +1063,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.25",
   text: "List the first packs in the marketplace",
   status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.7",
+  text: "Publish to web",
+  status: "todo",
+  dependencies: ("EV.3",),
   tags: ("g7",),
   properties: (column: "backlog"),
 )
