@@ -273,10 +273,10 @@ const _surnameEndings = [
 ];
 
 /// Each person's surname as written in their title. Names come in either
-/// order ("Smith John", "John Smith", "Савелий Агафонов"), so the word is
-/// the one that is shared with a parent or child; else one with a surname
-/// ending (a first name such as "Вера" can be shared by more people than a
-/// surname); else the one shared with most people in the tree; else the
+/// order ("Smith John", "John Smith", "Остап Воронцов"), so the word is
+/// one with a surname ending (a mother and daughter can share a first name,
+/// so a shared word alone is not enough); else the one shared with a parent
+/// or child; else the one shared with most people in the tree; else the
 /// first word. Possessives and lower-case words ("Anna's grandmother") are
 /// not names, so a title with no other word gives no surname. People whose title has no usable word are left out.
 Map<String, String> familySurnameWords(FamilyTreeData data) {
@@ -308,8 +308,8 @@ Map<String, String> familySurnameWords(FamilyTreeData data) {
     (int, int, int, int) score(int i) {
       final sharing = people[familySurnameKey(list[i])] ?? const <String>{};
       return (
-        sharing.any(family.contains) ? 1 : 0,
         ending(list[i]) ? 1 : 0,
+        sharing.any(family.contains) ? 1 : 0,
         sharing.length >= 2 ? sharing.length : 0,
         -i,
       );
