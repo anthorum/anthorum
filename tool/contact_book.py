@@ -2,6 +2,7 @@
 """A contact book from the introductions in a Telegram group: one person page per member who introduced themselves.
 
     python3 tool/contact_book.py import EXPORT VAULT [--limit N] [--dry-run]
+    python3 tool/contact_book.py pdf VAULT [--title TITLE]
     python3 tool/contact_book.py remove VAULT TELEGRAM_ID
 
 EXPORT is Telegram Desktop's result.json, its folder, or a folder of ChatExport_* folders (the newest export of
@@ -17,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -412,6 +414,112 @@ def remove(vault, uid):
     return bool(file)
 
 
+def _header(source, key):
+    match = re.search(rf'"{key}": (\((?:"(?:[^"\\]|\\.)*"(?:, )?)*\)|"(?:[^"\\]|\\.)*")', source.split("\n)\n")[0])
+    values = [re.sub(r"\\(.)", r"\1", v) for v in re.findall(r'"((?:[^"\\]|\\.)*)"', match.group(1))] if match else []
+    return values if match and match.group(1).startswith("(") else (values or [""])[0]
+
+
+def people_of(vault):
+    """What the PDF shows of each page. Somebody who said no to being published is left out."""
+    people = []
+    for uid, file in pages(vault).items():
+        source = file.read_text("utf-8")
+        body = re.search(r"\n== In their own words\n(.*?)\n#link\([^\n]*\)\[Open in Telegram\]", source, re.S)
+        if not body or _header(source, "publish") == "no":
+            continue
+        name = re.sub(r"\\(.)", r"\1", re.search(r'^  title: "((?:[^"\\]|\\.)*)"', source, re.M).group(1))
+        photo = _header(source, "pictures").split(",")[0].strip() if _header(source, "pictures") else ""
+        people.append({
+            "id": uid, "name": name, "text": body.group(1).strip(), "message": _header(source, "intro_link"),
+            "photo": photo if photo and (vault / photo).is_file() else "", "city": _header(source, "city"),
+            **{key: _header(source, key) or [] for key in ("area", "keywords", "looking_for", "open_to")}})
+        people[-1]["area"] = people[-1]["area"] or ["другое"]
+    return sorted(people, key=lambda p: p["name"].casefold())
+
+
+BOOK = """#set document(title: TITLE)
+#set page(width: 110mm, height: 190mm, margin: (x: 8mm, top: 9mm, bottom: 12mm), numbering: "1")
+#set text(size: 9.5pt, lang: "ru", font: ("Helvetica Neue", "Arial", "Noto Sans", "DejaVu Sans"), fallback: true)
+#set par(leading: 0.6em, spacing: 0.9em)
+#show link: set text(fill: rgb("#1f5fa8"))
+#show heading.where(level: 1): it => { pagebreak(weak: true); block(below: 1em, text(17pt, it.body)) }
+#show heading.where(level: 2): it => text(12pt, it.body)
+#let face(name, photo, color) = box(width: 15mm, height: 15mm, radius: 50%, clip: true, fill: color,
+  if photo != none { image(photo, width: 15mm, height: 15mm, fit: "cover") }
+  else { align(center + horizon, text(14pt, white, weight: "bold", name)) })
+#let chips(words) = words.map(w => box(fill: luma(236), inset: (x: 1.6mm, y: 0.9mm), radius: 1.5mm, text(8pt, w))).join(" ")
+#let fact(name, value) = block(spacing: 0.7em, text(8.5pt)[#text(luma(90))[#name:] #value])
+#let person(id, name, initials, photo, color, facts, words, message, body) = [
+  #block(breakable: false, sticky: true, below: 1.1em)[#grid(columns: (15mm, 1fr), gutter: 3.5mm, align: horizon,
+    face(initials, photo, color), [#heading(level: 2, name) #label(id)
+    #if words.len() > 0 { block(above: 0.6em, par(leading: 0.95em, chips(words))) }])
+  #v(0.2em) #for (name, value) in facts { fact(name, value) }]
+  #body
+
+  #text(8.5pt, link(message)[Открыть сообщение в Telegram])
+  #v(1.5mm) #line(length: 100%, stroke: 0.4pt + luma(205)) #v(1.5mm)
+]
+"""
+
+
+def book(vault, title):
+    """The contact book as one Typst source: contents, people by area, keyword index."""
+    people = people_of(vault)
+    colors = dict(zip(AREAS, ["#7a4fb5", "#2f6f9f", "#a8453a", "#b5762a", "#3d8a5f", "#8c3f6d", "#c0563f", "#4b6a8a", "#9a5b8f",
+                              "#7d6a3a", "#444a55", "#b0563f", "#2d7d7d", "#5f7f2f", "#4f63b0", "#b04a6f", "#6b6b6b"]))
+    areas = sorted({a for p in people for a in p["area"]}, key=lambda a: (a == "другое", AREAS.index(a)))
+    out = [BOOK.replace("TITLE", _string(title))]
+
+    def names(some):
+        return ", ".join(f"#link(<p{p['id']}>)[{_mark(p['name'])}]" for p in some)
+
+    out.append(f"#v(14mm)\n#text(24pt, weight: \"bold\")[{_mark(title)}]\n\n"
+               f"Контакты участников чата, по их собственным рассказам о себе. Людей: {len(people)}.\n\n"
+               "Нажмите на раздел или имя, чтобы перейти. Чтобы написать человеку, откройте его сообщение в Telegram.\n\n#v(3mm)")
+    for number, area in enumerate(areas):
+        count = sum(area in p["area"] for p in people)
+        out.append(f"#block(spacing: 0.75em)[#link(<a{number}>)[{_mark(area.capitalize() if area[0].islower() else area)}] "
+                   f"#h(1fr) {count}]")
+    out.append("#block(spacing: 0.75em)[#link(<words>)[Ключевые слова]]")
+    for number, area in enumerate(areas):
+        inside = [p for p in people if area in p["area"]]
+        out.append(f"= {_mark(area[0].upper() + area[1:])} <a{number}>\n\n{names(inside)}\n\n#v(2mm) #line(length: 100%) #v(2mm)")
+        for p in inside:
+            if p["area"][0] != area:
+                continue  # printed once, under the first area; the list above links to it
+            initials = "".join(w[0] for w in re.findall(r"[^\W\d_]+", p["name"])[:2]).upper() or "•"
+            facts = [(label, value) for label, value in (
+                ("Области", ", ".join(p["area"]) if len(p["area"]) > 1 else ""), ("Город", p["city"]),
+                ("Ищет", ", ".join(p["looking_for"])), ("Готов к", ", ".join(p["open_to"]))) if value]
+            pairs = "(" + "".join(f"({_string(a)}, {_string(b)}), " for a, b in facts) + ")"
+            photo = _string("/" + p["photo"]) if p["photo"] else "none"
+            out.append(f"#person({_string('p' + p['id'])}, {_string(p['name'])}, {_string(initials)}, {photo}, "
+                       f"rgb({_string(colors[area])}), {pairs}, {_list(p['keywords'])}, {_string(p['message'])})[\n{p['text']}\n]")
+    words = {}
+    for p in people:
+        for word in p["keywords"]:
+            words.setdefault(word, []).append(p)
+    out.append("= Ключевые слова <words>\n\nСлова, которые есть хотя бы у двух человек.\n")
+    out += [f"*{_mark(word)}*: {names(some)}\n" for word, some in sorted(words.items()) if len(some) > 1]
+    return "\n".join(out) + "\n"
+
+
+def pdf(vault, title=None):
+    """Writes outputs/<title>.pdf in the vault with the `typst` command and returns its path."""
+    vault = Path(vault).expanduser()
+    title = title or vault.name
+    source = vault / "_system/contact-book/book.typ"
+    target = vault / "outputs" / (re.sub(r'[<>:"/\\|?*]', "_", title) + ".pdf")
+    target.parent.mkdir(exist_ok=True)
+    source.write_text(book(vault, title), "utf-8")
+    try:
+        subprocess.run(["typst", "compile", "--root", str(vault), str(source), str(target)], check=True)
+    finally:
+        source.unlink()
+    return target
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -420,6 +528,9 @@ def main():
     one.add_argument("vault")
     one.add_argument("--limit", type=int)
     one.add_argument("--dry-run", action="store_true")
+    three = commands.add_parser("pdf")
+    three.add_argument("vault")
+    three.add_argument("--title")
     two = commands.add_parser("remove")
     two.add_argument("vault")
     two.add_argument("telegram_id")
@@ -427,6 +538,9 @@ def main():
     if args.command == "import":
         counts = run(args.export, args.vault, limit=args.limit, dry_run=args.dry_run)
         sys.exit(1 if counts.get("failed") else 0)
+    if args.command == "pdf":
+        print(pdf(args.vault, args.title))
+        return
     print("removed" if remove(args.vault, args.telegram_id) else "no page; the import will skip this person")
 
 
