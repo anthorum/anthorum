@@ -376,3 +376,33 @@ def test_a_notification_over_the_app_is_not_tapped(explorer, monkeypatch):
     assert len(sent) == 3 and "isVisible=true && echo covered || input tap 5 6" in sent[0]
     with pytest.raises(SystemExit, match="notification"):
         explorer["touch"]("tap", 5, 6)
+
+
+def test_note_content_is_grouped_and_app_controls_are_not(explorer, tmp_path):
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib/a.dart").write_text(
+        """Text('Sync'); Text("Task options"); Text('Citation'); Text('cited source'); Text('Open $title'); Text('$a · $b');""",
+        encoding="utf-8")
+    x = explorer
+    x["app_text"](tmp_path)
+    for label in ("Sync", "Task options (long-press)", "Citation cited source", "Open Roadmap", ""):
+        assert not x["is_content"](label), label
+    for label in ("Roadmap", "Sync, protected Typst Sync", "Return the camera", "Tea · Lena"):
+        assert x["is_content"](label), label
+    monday = [("Sync", (650, 100, 750, 200)), *[(f"Note {c}", (0, 400 + 200 * i, 1080, 500 + 200 * i)) for i, c in enumerate("abcde")]]
+    root = screen(*monday, *tabs("Today"))
+    sig = learn(x, root)
+    state = x["cov"]["states"][sig]
+    state["name"] = f"s000_{sig}"
+    for e in x["elements"](root):
+        state["elements"][e["key"]], state["gids"][e["key"]] = e["label"], e["gid"]
+    x["GROUP"] = True
+    notes = [k for k, v in state["elements"].items() if v.startswith("Note")]
+    x["content_turn"] = False
+    assert not set(notes) & set(x["todo"](state)) and "Sync" in [state["elements"][k] for k in x["todo"](state)]
+    x["content_turn"] = True
+    assert set(notes) <= set(x["todo"](state))
+    for k in notes[:3]:
+        state["tried"][k] = "changed in place"
+        x["note_example"](sig, k, "changed in place")
+    assert not set(notes) & set(x["todo"](state))  # three examples with nothing new: the other two are grouped
