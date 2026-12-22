@@ -4077,7 +4077,7 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G1` SR.1 stop the breakage, what is left of step 1: notes before assets on a first sync, a 500-line log that keeps every error, Windows firewall rule at a fixed path with a Public-network hint, relay fallback after 30 s
 - [ ] `G1` SR.2 Linux freeze at "Finishing sync": reproduce on a test vault and fix
 - [ ] `G1` SR.3 Mac crash of 19 Dec: read the next crash report with the release's symbols
-- [ ] `G1` SR.4 the 3 settings files that conflict at every sync: split shared and per-device settings (in progress, owner 2026-12-22)
+- [x] `G1` SR.4 the settings files that conflict at every sync (PR 301, section AC): the app settles its own files; the device check is AC.3
 - [ ] `G5` SR.5 receipts: a change counter per device, "Synced" only when the other device confirmed, pending counts for every vault, a synced vault id (step 2; DV.5 starts it)
 - [ ] `G5` SR.6 pairing links devices only; vaults are shared per device afterwards; joining a non-empty vault asks merge or new vault; no bridging (step 3)
 - [ ] `G5` SR.7 introducer: a paired device shares the devices it knows (step 3)
@@ -4091,3 +4091,11 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G7` EV.2 the Amadora news bot writes to its own News vault instead of the main one
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
 - [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories, `@preview/anthorum` and the vault rewrite (needs the owner's yes)
+
+## App files never ask in sync (AC) (2026-12-22)
+
+Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting records were the app's own files: two `_system/reading/<device>.json`, `_system/screenshots/status.json`, `_system/decisions/mcp.jsonl` and an enrich record. They had no merge rule, or were recorded before one existed and were never tried again.
+
+- [x] AC.1 settings and lists merge key by key, logs keep both copies' rows, a status report keeps the newer copy; records already waiting are settled on the next full sync
+- [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
+- [ ] AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files

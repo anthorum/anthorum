@@ -27,7 +27,7 @@ class NextcloudHint {
   final String username;
   final String remoteFolder;
 
-  /// The device that last synced the vault with this server.
+  /// The device that recorded this server.
   final String? deviceName;
 
   /// That device's P2P node id, to match it against paired devices.
@@ -106,8 +106,10 @@ Future<NextcloudHint?> readNextcloudHint(VaultStorage storage) async {
 }
 
 /// Records [config] as the vault's Nextcloud server. Writes only when the
-/// stored hint differs, so a sync pass does not keep making a new change.
-/// Returns whether it wrote.
+/// server, user or folder differs, or when the recording device's own details
+/// changed. Another device on the same server leaves the file alone: it is
+/// shared, and two signed-in devices each writing their own name into it made
+/// a new "both copies changed" on every sync. Returns whether it wrote.
 Future<bool> writeNextcloudHint(
   VaultStorage storage,
   NextcloudConfig config, {
@@ -118,9 +120,17 @@ Future<bool> writeNextcloudHint(
   if (hint == null) return false;
   final text = '${const JsonEncoder.withIndent('  ').convert(hint.toJson())}\n';
   try {
-    if (await storage.exists(nextcloudHintPath) &&
-        await storage.readText(nextcloudHintPath) == text) {
-      return false;
+    if (await storage.exists(nextcloudHintPath)) {
+      if (await storage.readText(nextcloudHintPath) == text) return false;
+      final stored = await readNextcloudHint(storage);
+      if (stored != null &&
+          stored.serverUrl == hint.serverUrl &&
+          stored.username == hint.username &&
+          stored.remoteFolder == hint.remoteFolder &&
+          stored.deviceName != null &&
+          stored.deviceName != hint.deviceName) {
+        return false;
+      }
     }
   } catch (_) {
     // An unreadable hint is replaced.

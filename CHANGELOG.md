@@ -3,6 +3,13 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
+## Unreleased
+
+### Fixed
+
+- Sync: the app's own files in `_system/` (settings, reading lists, status reports, decision logs, favorites, saved searches) no longer stop on "both copies changed". Settings merge key by key, logs keep the rows of both copies, a status report keeps the newer one. Conflicts already waiting on these files are settled on the next full sync. Notes and templates still ask.
+- Sync: two devices signed in to the same Nextcloud no longer keep rewriting each other's device name in the shared `_system/settings/nextcloud.json`.
+
 ## 0.46.0+229
 
 ### Added

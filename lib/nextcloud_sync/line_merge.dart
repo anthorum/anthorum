@@ -249,8 +249,7 @@ Uint8List? mergeSettingsJson({
   required String path,
   List<int>? base,
 }) {
-  if (!path.endsWith('.json') ||
-      !_mergeableJsonFolders.any(path.startsWith)) {
+  if (!path.endsWith('.json') || !_mergeableJsonFolders.any(path.startsWith)) {
     return null;
   }
   Object? read(List<int>? bytes) {
@@ -288,16 +287,117 @@ Uint8List? mergeSettingsJson({
   );
 }
 
-/// Folders of JSON the app or its workers write: settings, plus derived
-/// state that is rebuilt anyway (topic clusters, worker heartbeats,
-/// enrichment), which conflicted on the first sync of a moved vault
-/// (2026-12-18: snapshot.json, proposals.json, history, workers/Mac.json).
+/// JSON the app or its workers write (folders, or single files): settings and
+/// lists the app keeps, plus derived state that is rebuilt anyway (topic
+/// clusters, worker heartbeats, enrichment), which conflicted on the first
+/// sync of a moved vault (2026-12-18: snapshot.json, proposals.json, history,
+/// workers/Mac.json).
 const _mergeableJsonFolders = [
   '_system/settings/',
   '_system/clusters/',
   '_system/workers/',
   '_system/enrich/',
+  '_system/databases/',
+  '_system/graph/',
+  '_system/health/',
+  '_system/favorites.json',
+  '_system/news-desk.json',
+  '_system/saved-searches.json',
+  '_system/tag-synonyms.json',
 ];
+
+/// Folders where each file is one device's or worker's latest report, so the
+/// newer report replaces the older one whole. Mixing two reports would make
+/// counts nobody measured.
+const _latestReportFolders = ['_system/reading/', '_system/screenshots/'];
+
+/// Whether sync settles two copies of [path] itself: a file the app writes, not
+/// a person. [mergeSettingsJson], [mergeJsonLines] and [newerReport] do it.
+bool isAppStatePath(String path) =>
+    path.endsWith('.json') &&
+        (_mergeableJsonFolders.any(path.startsWith) ||
+            _latestReportFolders.any(path.startsWith)) ||
+    path.startsWith('_system/') && path.endsWith('.jsonl');
+
+/// The newer of two copies of a status report ([_latestReportFolders]), by the
+/// latest time written inside it; null for other files and when either copy
+/// has no time. File times are no help: a download sets them to now.
+Uint8List? newerReport({
+  required List<int> local,
+  required List<int> remote,
+  required String path,
+}) {
+  if (!path.endsWith('.json') || !_latestReportFolders.any(path.startsWith)) {
+    return null;
+  }
+  final mine = _latestTime(local);
+  final theirs = _latestTime(remote);
+  if (mine == null || theirs == null) return null;
+  return Uint8List.fromList(mine.isAfter(theirs) ? local : remote);
+}
+
+DateTime? _latestTime(List<int> bytes) {
+  DateTime? latest;
+  void visit(Object? value) {
+    if (value is Map) {
+      value.values.forEach(visit);
+    } else if (value is List) {
+      value.forEach(visit);
+    } else if (value is String && _isoTime.hasMatch(value)) {
+      final time = DateTime.tryParse(value);
+      if (time != null && (latest == null || time.isAfter(latest!))) {
+        latest = time;
+      }
+    }
+  }
+
+  try {
+    visit(jsonDecode(utf8.decode(bytes)));
+  } on FormatException {
+    return null;
+  }
+  return latest;
+}
+
+final _isoTime = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}');
+
+/// Merges two copies of an append-only app log (`_system/**.jsonl`, such as
+/// the decision logs): every row of both, once, in time order when every row
+/// has an `at` time. Null for other files and for copies that aren't JSON
+/// rows.
+Uint8List? mergeJsonLines({
+  required List<int> local,
+  required List<int> remote,
+  required String path,
+}) {
+  if (!path.startsWith('_system/') || !path.endsWith('.jsonl')) return null;
+  final rows = <(String, DateTime?)>[];
+  final seen = <String>{};
+  try {
+    for (final copy in [remote, local]) {
+      for (final line in const LineSplitter().convert(utf8.decode(copy))) {
+        if (line.trim().isEmpty || !seen.add(line)) continue;
+        final row = jsonDecode(line);
+        final at = row is Map ? row['at'] : null;
+        rows.add((line, at is String ? DateTime.tryParse(at) : null));
+      }
+    }
+  } on FormatException {
+    return null;
+  }
+  if (rows.every((row) => row.$2 != null)) {
+    // List.sort is not stable; the index keeps rows of one moment in order.
+    final order = rows.indexed.toList()
+      ..sort((a, b) {
+        final byTime = a.$2.$2!.compareTo(b.$2.$2!);
+        return byTime != 0 ? byTime : a.$1.compareTo(b.$1);
+      });
+    rows.setAll(0, [for (final (_, row) in order) row]);
+  }
+  return Uint8List.fromList(
+    utf8.encode([for (final (line, _) in rows) '$line\n'].join()),
+  );
+}
 
 bool _sameJson(Object? a, Object? b) =>
     jsonEncode(_sorted(a)) == jsonEncode(_sorted(b));
