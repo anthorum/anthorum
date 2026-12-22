@@ -314,20 +314,34 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.68",
   text: "See a board as a table, next to Kanban and Gantt",
-  status: "todo",
+  status: "done",
   tags: ("g2",),
 )
 
 #tylog.task(
   id: "RC.69",
   text: "Filter and group a board by goal, tag, priority, status, date and words",
-  status: "todo",
+  status: "done",
   tags: ("g2",),
 )
 
 #tylog.task(
   id: "RC.70",
   text: "Add your own fields to a board's tasks, for extra grouping",
+  status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.72",
+  text: "Named views of a board",
+  status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.73",
+  text: "Phone check of the board",
   status: "todo",
   tags: ("g2",),
 )
@@ -2500,6 +2514,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AR.9",
   text: "Reserve: software paper, sync without a server",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.74",
+  text: "Accept agent memory proposals quickly",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.75",
+  text: "Agent memory keeps a table when it edits a note",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.76",
+  text: "Linux app updates itself",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),

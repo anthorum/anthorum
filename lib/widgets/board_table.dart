@@ -1,0 +1,191 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart';
+
+import '../table/cell_editor.dart';
+import '../table/table_grid.dart';
+import 'board_filter.dart';
+import 'board_levels.dart';
+import 'constants.dart';
+import 'ds/app_empty_state.dart';
+
+/// A board's tasks as a table, one row per task, at their levels. A cell is
+/// edited where it is; the task's name and the fields without an editor of
+/// their own open the task.
+class BoardTable extends StatefulWidget {
+  const BoardTable({
+    super.key,
+    required this.tree,
+    required this.columns,
+    required this.shown,
+    required this.chips,
+    required this.folds,
+    required this.onOpen,
+    required this.onMove,
+    required this.onPickParent,
+    required this.onSetField,
+  });
+
+  /// Every task of the board.
+  final TaskTree tree;
+
+  /// The board's column ids, in order.
+  final List<String> columns;
+  final BoardFilterResult shown;
+  final List<Widget> chips;
+  final BoardFolds folds;
+  final ValueChanged<TaskRef> onOpen;
+  final Future<void> Function(TaskRef task, String column) onMove;
+  final Future<void> Function(TaskRef task) onPickParent;
+
+  /// Writes the priority or a date ([TaskField]).
+  final Future<void> Function(TaskRef task, String field, String value)
+  onSetField;
+
+  @override
+  State<BoardTable> createState() => _BoardTableState();
+}
+
+class _BoardTableState extends State<BoardTable> {
+  static const _progress = 'progress';
+
+  /// The board's columns, and Cancelled: a task can always be called off.
+  List<String> get _columns => {...widget.columns, 'cancelled'}.toList();
+
+  TableData _data() {
+    final tree = widget.tree;
+    final data = taskTable(tree.tasks, columns: _columns);
+    if (!tree.hasLevels) return data;
+    String progress(TaskRef task) {
+      final (:done, :total) = tree.progressOf(task);
+      return total == 0 ? '' : '$done/$total';
+    }
+
+    return TableData(
+      title: data.title,
+      columns: [
+        data.columns.first,
+        const TableColumn(
+          _progress,
+          ColumnType.text,
+          label: 'Done',
+          readOnly: true,
+        ),
+        ...data.columns.skip(1),
+      ],
+      rows: [
+        for (final (i, row) in data.rows.indexed)
+          [row.first, progress(tree.tasks[i]), ...row.skip(1)],
+      ],
+      canDeleteRows: false,
+      fixedColumns: true,
+    );
+  }
+
+  Future<void> _edit(TableData data, int row, int column, Rect cell) async {
+    final task = widget.tree.tasks[row];
+    final field = data.columns[column];
+    if (field.name == TaskField.parent) return widget.onPickParent(task);
+    if (!const {
+      TaskField.status,
+      TaskField.priority,
+      TaskField.scheduled,
+      TaskField.due,
+    }.contains(field.name)) {
+      return widget.onOpen(task);
+    }
+    final old = data.rows[row][column];
+    final next = await editCellInPlace(
+      context,
+      cell: cell,
+      column: field,
+      value: old,
+    );
+    if (!mounted || next == null || next == old || next.isEmpty) return;
+    if (field.name == TaskField.status) {
+      final to = _columns.where((c) => boardColumnLabel(c) == next).firstOrNull;
+      if (to != null) await widget.onMove(task, to);
+      return;
+    }
+    final date = switch (field.name) {
+      TaskField.scheduled => task.scheduled,
+      TaskField.due => task.due,
+      _ => null,
+    };
+    // A time after the date is kept.
+    final time = date != null && date.length > 10 ? date.substring(10) : '';
+    await widget.onSetField(task, field.name, '$next$time');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tree = widget.tree;
+    final shown = widget.shown;
+    final data = _data();
+    final place = {for (final (i, task) in tree.tasks.indexed) task: i};
+    final filtered = shown.tasks.length < tree.tasks.length;
+    final levels = tree.hasLevels && !shown.grouped
+        ? {
+            for (final row in levelRows(
+              tree,
+              shown.tasks,
+              widget.folds,
+              filtered: filtered,
+            ))
+              place[row.task]!: row,
+          }
+        : null;
+    final chips = widget.chips;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (chips.isNotEmpty)
+          SizedBox(
+            height: kMinTapTarget,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: kSpace16),
+              child: BoardChipRow(chips: chips),
+            ),
+          ),
+        Expanded(
+          child: shown.tasks.isEmpty
+              ? AppEmptyState(
+                  icon: Icons.table_chart_outlined,
+                  title: chips.isEmpty ? 'No tasks yet' : 'No matching tasks',
+                  hint: chips.isEmpty
+                      ? 'Add a task in Kanban, or write one on any page of '
+                            'this project.'
+                      : 'Remove a filter to see more tasks.',
+                )
+              : TableGrid(
+                  data: data,
+                  order:
+                      levels?.keys.toList() ??
+                      [for (final task in shown.tasks) place[task]!],
+                  groups: shown.grouped
+                      ? [
+                          for (final group in shown.groups)
+                            RowGroup(group.name, [
+                              for (final task in group.tasks) place[task]!,
+                            ]),
+                        ]
+                      : null,
+                  rowLines: 2,
+                  firstColumnShare: levels == null ? 0.4 : 0.6,
+                  lead: levels == null
+                      ? null
+                      : (row) => LevelLead(
+                          row: levels[row]!,
+                          onFold: (task) => setState(
+                            () => widget.folds.toggle(task, filtered: filtered),
+                          ),
+                        ),
+                  dimmed: (row) => levels != null && !levels[row]!.found,
+                  onCellClick: (row, column, cell) =>
+                      _edit(data, row, column, cell),
+                ),
+        ),
+      ],
+    );
+  }
+}

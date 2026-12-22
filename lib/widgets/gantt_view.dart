@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart' show TaskTree;
 
 import 'board_filter.dart';
+import 'board_levels.dart';
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
 import 'ds/library_toolbar.dart';
@@ -56,10 +58,27 @@ bool _isDone(TaskRef t) => t.status == 'done' || t.status == 'cancelled';
 
 /// A task's bar: start and end day (inclusive). A task with only a due date
 /// is a milestone (start == end, [milestone] true); only a start date is one
-/// day long. Null when it has no dates.
-({DateTime start, DateTime end, bool milestone})? ganttSpan(TaskRef t) {
-  final start = ganttDay(t.scheduled);
-  final due = ganttDay(t.due);
+/// day long. With a [tree], a parent takes each date it lacks from what is
+/// below it: the first start, the last end. Dates in [moved] replace the
+/// task's own. Null when there are no dates.
+({DateTime start, DateTime end, bool milestone})? ganttSpan(
+  TaskRef t, {
+  TaskTree? tree,
+  Map<TaskRef, GanttChange> moved = const {},
+}) {
+  final now = moved[t];
+  var start = ganttDay(now == null ? t.scheduled : now.scheduled);
+  var due = ganttDay(now == null ? t.due : now.due);
+  if ((start == null || due == null) &&
+      tree != null &&
+      tree.childrenOf(t).isNotEmpty) {
+    final below = _below(t, tree, moved);
+    if (below != null) {
+      start ??= due != null && due.isBefore(below.start) ? due : below.start;
+      due ??= below.end.isBefore(start) ? start : below.end;
+      return (start: start, end: due, milestone: false);
+    }
+  }
   if (start == null && due == null) return null;
   if (start == null) return (start: due!, end: due, milestone: true);
   if (due == null || due.isBefore(start)) {
@@ -68,57 +87,93 @@ bool _isDone(TaskRef t) => t.status == 'done' || t.status == 'cancelled';
   return (start: start, end: due, milestone: false);
 }
 
+/// First start and last end of the tasks under [t]; cancelled ones do not
+/// count.
+({DateTime start, DateTime end})? _below(
+  TaskRef t,
+  TaskTree tree, [
+  Map<TaskRef, GanttChange> moved = const {},
+]) {
+  DateTime? first, last;
+  for (final task in tree.descendantsOf(t)) {
+    if (task.status == 'cancelled') continue;
+    final span = ganttSpan(task, moved: moved);
+    if (span == null) continue;
+    if (first == null || span.start.isBefore(first)) first = span.start;
+    if (last == null || span.end.isAfter(last)) last = span.end;
+  }
+  return first == null ? null : (start: first, end: last!);
+}
+
 /// The date changes of moving [task] by [days] (or only its start or end,
-/// with [edge]). Followers (tasks that list it, directly or through others,
-/// in `dependencies`) are pushed forward when the move makes them start
-/// before their predecessor ends, keeping their length; done tasks never move.
+/// with [edge]). Moving a parent moves everything below it. Followers (tasks
+/// that list it, directly or through others, in `dependencies`) are pushed
+/// forward when the move makes them start before their predecessor ends,
+/// keeping their length; done tasks never move.
 List<GanttChange> planGanttMove(
   TaskRef task,
   int days,
   List<TaskRef> all, {
   GanttEdge edge = GanttEdge.both,
+  TaskTree? tree,
 }) {
-  final span = ganttSpan(task);
+  final levels = tree ?? TaskTree(all);
+  final span = ganttSpan(task, tree: levels);
   if (days == 0 || span == null) return const [];
-  var start = span.start;
-  var end = span.end;
-  if (span.milestone || edge == GanttEdge.both) {
-    start = start.add(Duration(days: days));
-    end = end.add(Duration(days: days));
-  } else if (edge == GanttEdge.start) {
-    start = start.add(Duration(days: days));
-  } else {
-    end = end.add(Duration(days: days));
+  final changes = <TaskRef, GanttChange>{};
+  final queue = <TaskRef>[];
+
+  /// Moves [top] and the open tasks below it, and queues whatever now ends
+  /// at another day, so that its followers are looked at.
+  void move(TaskRef top, int by) {
+    final parents = levels.ancestorsOf(top);
+    final ends = [
+      for (final parent in parents)
+        ganttSpan(parent, tree: levels, moved: changes)?.end,
+    ];
+    final push = Duration(days: by);
+    for (final t in [top, ...levels.descendantsOf(top)]) {
+      if (t != top && _isDone(t)) continue;
+      queue.add(t);
+      final own = ganttSpan(t, moved: changes);
+      if (own == null) continue;
+      changes[t] = _datesFor(t, own.start.add(push), own.end.add(push));
+    }
+    for (final (i, parent) in parents.indexed) {
+      final end = ganttSpan(parent, tree: levels, moved: changes)?.end;
+      if (end != null && end != ends[i]) queue.add(parent);
+    }
   }
-  if (end.isBefore(start)) return const [];
-  final changes = <String, GanttChange>{task.id: _datesFor(task, start, end)};
-  final ends = <String, DateTime>{task.id: end};
-  final queue = [task.id];
-  while (queue.isNotEmpty) {
-    final id = queue.removeAt(0);
-    final before = ends[id]!;
+
+  if (span.milestone || edge == GanttEdge.both) {
+    move(task, days);
+  } else {
+    final shift = Duration(days: days);
+    final start = edge == GanttEdge.start ? span.start.add(shift) : span.start;
+    final end = edge == GanttEdge.end ? span.end.add(shift) : span.end;
+    if (end.isBefore(start)) return const [];
+    changes[task] = _datesFor(task, start, end);
+    queue.addAll([task, ...levels.ancestorsOf(task)]);
+  }
+  final fixed = {
+    task,
+    if (edge == GanttEdge.both) ...levels.descendantsOf(task),
+  };
+  // Tasks that wait for each other would push for ever.
+  for (var i = 0; i < queue.length && i < all.length * 8; i++) {
+    final before = queue[i];
+    final end = ganttSpan(before, tree: levels, moved: changes)?.end;
+    if (end == null) continue;
     for (final follower in all) {
-      if (follower.id == task.id || _isDone(follower)) continue;
-      if (!follower.dependencies.contains(id)) continue;
-      final current = changes[follower.id];
-      final fSpan = ganttSpan(
-        current == null
-            ? follower
-            : TaskRef.fromJson({
-                ...follower.toJson(),
-                'scheduled': current.scheduled,
-                'due': current.due,
-              }),
-      );
-      if (fSpan == null || fSpan.start.isAfter(before)) continue;
-      final push = Duration(days: before.difference(fSpan.start).inDays + 1);
-      changes[follower.id] = _datesFor(
-        follower,
-        fSpan.start.add(push),
-        fSpan.end.add(push),
-      );
-      ends[follower.id] = fSpan.end.add(push);
-      queue.add(follower.id);
+      if (!follower.dependencies.contains(before.id)) continue;
+      if (fixed.contains(follower) || _isDone(follower)) continue;
+      if (levels.ancestorsOf(follower).contains(before) ||
+          levels.ancestorsOf(before).contains(follower)) {
+        continue;
+      }
+      final start = ganttSpan(follower, tree: levels, moved: changes)?.start;
+      if (start == null || start.isAfter(end)) continue;
+      move(follower, end.difference(start).inDays + 1);
     }
   }
   return changes.values.toList();
@@ -144,8 +199,14 @@ GanttChange _datesFor(TaskRef task, DateTime start, DateTime end) {
 
 enum GanttEdge { both, start, end }
 
+/// A line of the chart: the header of a section, or a task at its level.
+typedef _Row = ({String? header, LevelRow? task});
+
+_Row _headerRow(String name) => (header: name, task: null);
+
 /// A Gantt view of a board's tasks: one bar per task from `scheduled` to
-/// `due`, grouped by board column, with a today line, zoom, drag to move or
+/// `due`, grouped by board column, or by their parents when tasks have one
+/// (levels that fold, see [TaskTree]), with a today line, zoom, drag to move or
 /// stretch (followers are pushed) and a tray of tasks without dates.
 /// Text stays the master: every drag goes through [onSetDates].
 class GanttView extends StatefulWidget {
@@ -161,6 +222,7 @@ class GanttView extends StatefulWidget {
     this.groups,
     this.sorted = false,
     this.chips = const [],
+    this.folds,
   });
 
   /// Every task of the board: a moved bar also pushes followers that a filter
@@ -178,6 +240,9 @@ class GanttView extends StatefulWidget {
 
   /// The active filter's chips, after the Late chip.
   final List<Widget> chips;
+
+  /// The open parents, when another view of the board shares them.
+  final BoardFolds? folds;
 
   /// Board column ids in board order; a task's group is [taskColumn].
   final List<String> columns;
@@ -202,11 +267,14 @@ class _GanttViewState extends State<GanttView> {
   final _body = ScrollController();
   final _timelineKey = GlobalKey();
   bool _scrolledToToday = false;
+  final _ownFolds = BoardFolds();
 
-  // The bar being dragged: its id, the edge and how many days so far.
+  // The bar being dragged: its [_key], the edge and how many days so far.
   String? _dragId;
   GanttEdge _dragEdge = GanttEdge.both;
   double _dragDx = 0;
+
+  static String _key(TaskRef t) => '${t.notePath}#${t.id}';
 
   @override
   void initState() {
@@ -270,8 +338,19 @@ class _GanttViewState extends State<GanttView> {
         final kept = widget.shown ?? all;
         final shown = _lateOnly ? kept.where(_late).toList() : kept;
         final dated = shown.where((t) => ganttSpan(t) != null).toList();
+        final tree = TaskTree(all);
+        // A chosen grouping replaces the levels.
+        final levels = tree.hasLevels && widget.groups == null;
+        // Under a parent, a task without dates has a row of its own.
         final undated = kept
-            .where((t) => ganttSpan(t) == null && !_isDone(t))
+            .where(
+              (t) =>
+                  ganttSpan(t) == null &&
+                  !_isDone(t) &&
+                  !(levels &&
+                      (tree.parentOf(t) != null ||
+                          tree.childrenOf(t).isNotEmpty)),
+            )
             .toList();
         final range = _range(all.where((t) => ganttSpan(t) != null).toList());
         final width = range.days * dayW;
@@ -308,7 +387,7 @@ class _GanttViewState extends State<GanttView> {
               group.tasks.where(visible.contains).toList(),
             ));
           }
-        } else {
+        } else if (!levels) {
           final byColumn = <String, List<TaskRef>>{};
           for (final t in dated) {
             (byColumn[taskColumn(t)] ??= []).add(t);
@@ -320,7 +399,7 @@ class _GanttViewState extends State<GanttView> {
             ));
           }
         }
-        final rows = <Object>[]; // String = header, TaskRef = task
+        final rows = <_Row>[];
         for (final (name, list) in sections) {
           if (list.isEmpty) continue;
           if (!widget.sorted) {
@@ -328,9 +407,22 @@ class _GanttViewState extends State<GanttView> {
               (a, b) => ganttSpan(a)!.start.compareTo(ganttSpan(b)!.start),
             );
           }
-          rows.add('$name · ${list.length}');
-          rows.addAll(list);
+          rows.add(_headerRow('$name · ${list.length}'));
+          rows.addAll([
+            for (final t in list)
+              (
+                header: null,
+                task: (
+                  task: t,
+                  level: 0,
+                  parent: false,
+                  open: false,
+                  found: true,
+                ),
+              ),
+          ]);
         }
+        if (levels) rows.addAll(_levels(tree, shown));
 
         Widget header(String label) => SizedBox(
           height: kMinTapTarget,
@@ -358,12 +450,16 @@ class _GanttViewState extends State<GanttView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final row in rows)
-                      row is String
-                          ? header(row)
-                          : _NameCell(
-                              task: row as TaskRef,
-                              onTap: widget.onOpen,
-                            ),
+                      if (row.header case final name?)
+                        header(name)
+                      else
+                        _NameCell(
+                          row: row.task!,
+                          levels: levels,
+                          progress: tree.progressOf(row.task!.task),
+                          onTap: widget.onOpen,
+                          onFold: _fold,
+                        ),
                   ],
                 ),
               )
@@ -374,33 +470,16 @@ class _GanttViewState extends State<GanttView> {
           children: [
             // Keyed by place: a task with two tags is in two groups.
             for (final (i, row) in rows.indexed)
-              row is String
-                  ? SizedBox(
-                      height: kMinTapTarget,
-                      width: width,
-                      // No name column on a phone: the header rides along at
-                      // the left edge of what is in view.
-                      child: wide
-                          ? null
-                          : AnimatedBuilder(
-                              animation: _body,
-                              builder: (context, child) => Stack(
-                                children: [
-                                  Positioned(
-                                    left: _body.hasClients ? _body.offset : 0,
-                                    top: 0,
-                                    bottom: 0,
-                                    child: child!,
-                                  ),
-                                ],
-                              ),
-                              child: header(row),
-                            ),
-                    )
-                  : KeyedSubtree(
-                      key: ValueKey(i),
-                      child: _lane(row as TaskRef, x, dayW, width, all, wide),
-                    ),
+              KeyedSubtree(
+                key: ValueKey(i),
+                child: SizedBox(
+                  width: width,
+                  height: kMinTapTarget,
+                  child: row.header != null
+                      ? (wide ? null : _pinned(header(row.header!)))
+                      : _lane(row.task!, x, dayW, width, all, tree, wide),
+                ),
+              ),
           ],
         );
 
@@ -554,6 +633,61 @@ class _GanttViewState extends State<GanttView> {
     );
   }
 
+  bool get _filtered =>
+      _lateOnly ||
+      (widget.shown?.length ?? widget.tasks.length) < widget.tasks.length;
+
+  /// The tasks of [shown] under their parents; those that share one go by
+  /// their start, tasks without dates last.
+  List<_Row> _levels(TaskTree tree, List<TaskRef> shown) => [
+    for (final row in levelRows(
+      tree,
+      shown,
+      widget.folds ?? _ownFolds,
+      filtered: _filtered,
+      arrange: widget.sorted
+          ? null
+          : (siblings) {
+              final starts = {
+                for (final t in siblings) t: ganttSpan(t, tree: tree)?.start,
+              };
+              final place = {for (final (i, t) in siblings.indexed) t: i};
+              siblings.sort((a, b) {
+                final (from, to) = (starts[a], starts[b]);
+                final byDate = from == null || to == null
+                    ? (from == null ? 1 : 0) - (to == null ? 1 : 0)
+                    : from.compareTo(to);
+                return byDate != 0 ? byDate : place[a]!.compareTo(place[b]!);
+              });
+            },
+    ))
+      // Tasks without dates and without a parent are in the tray.
+      if (row.level > 0 ||
+          tree.childrenOf(row.task).isNotEmpty ||
+          ganttSpan(row.task) != null)
+        (header: null, task: row),
+  ];
+
+  void _fold(TaskRef task) => setState(
+    () => (widget.folds ?? _ownFolds).toggle(task, filtered: _filtered),
+  );
+
+  /// [child] at the left edge of what is in view: a phone has no name column.
+  Widget _pinned(Widget child) => AnimatedBuilder(
+    animation: _body,
+    builder: (context, child) => Stack(
+      children: [
+        Positioned(
+          left: _body.hasClients ? _body.offset : 0,
+          top: 0,
+          bottom: 0,
+          child: child!,
+        ),
+      ],
+    ),
+    child: child,
+  );
+
   Widget _tray(
     List<TaskRef> undated,
     ColorScheme scheme,
@@ -643,17 +777,40 @@ class _GanttViewState extends State<GanttView> {
   }
 
   Widget _lane(
-    TaskRef t,
+    LevelRow row,
     double Function(DateTime) x,
     double dayW,
     double width,
     List<TaskRef> all,
+    TaskTree tree,
     bool wide,
   ) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final span = ganttSpan(t)!;
-    final dragging = _dragId == t.id;
+    final t = row.task;
+    // A parent is a thin line over its tasks, also when it is folded.
+    final below = tree.childrenOf(t).isNotEmpty && widget.groups == null;
+    final span = ganttSpan(t, tree: below ? tree : null);
+    // What is under a dragged parent moves with it.
+    final dragging =
+        _dragId == _key(t) ||
+        (_dragEdge == GanttEdge.both &&
+            !_isDone(t) &&
+            _dragId != null &&
+            tree.ancestorsOf(t).any((parent) => _key(parent) == _dragId));
+    if (span == null) {
+      final name = _RowName(
+        row: row,
+        progress: tree.progressOf(t),
+        style: text.labelMedium,
+        onTap: widget.onOpen,
+        onFold: _fold,
+      );
+      return SizedBox(
+        key: ValueKey('gantt-row-${t.id}'),
+        child: wide ? null : _pinned(_draggableChip(t, name)),
+      );
+    }
     final shift = dragging ? (_dragDx / dayW).round() : 0;
     var left = x(span.start);
     var barW = (span.end.difference(span.start).inDays + 1) * dayW;
@@ -687,7 +844,7 @@ class _GanttViewState extends State<GanttView> {
     Widget gesture({required GanttEdge edge, required Widget child}) {
       if (widget.readOnly) return child;
       void start() => setState(() {
-        _dragId = t.id;
+        _dragId = _key(t);
         _dragEdge = edge;
         _dragDx = 0;
       });
@@ -695,7 +852,7 @@ class _GanttViewState extends State<GanttView> {
       void end() {
         final days = (_dragDx / dayW).round();
         setState(() => _dragId = null);
-        final changes = planGanttMove(t, days, all, edge: edge);
+        final changes = planGanttMove(t, days, all, edge: edge, tree: tree);
         if (changes.isNotEmpty) widget.onSetDates(changes);
       }
 
@@ -738,6 +895,86 @@ class _GanttViewState extends State<GanttView> {
         color: labelInside ? fg : scheme.onSurface,
       ),
     );
+
+    if (below) {
+      final last = _below(t, tree)?.end;
+      final late = last != null && last.isAfter(span.end)
+          ? last.difference(span.end).inDays
+          : 0;
+      const height = 8.0;
+      Widget line(double width, Color color) => Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(kRadiusExtraSmall),
+        ),
+      );
+      final color = done || !row.found
+          ? scheme.outlineVariant
+          : scheme.onSurfaceVariant;
+      return SizedBox(
+        key: ValueKey('gantt-row-${t.id}'),
+        width: width,
+        height: kMinTapTarget,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: left,
+              top: 0,
+              bottom: 0,
+              child: Semantics(
+                button: true,
+                label:
+                    '${t.text}, ${_ymd(span.start)} to ${_ymd(span.end)}'
+                    '${late > 0 ? ', a task below ends later' : ''}',
+                child: gesture(
+                  edge: GanttEdge.both,
+                  child: InkWell(
+                    onTap: () => widget.onOpen(t),
+                    child: Align(
+                      // Under the name on a phone.
+                      alignment: wide
+                          ? Alignment.centerLeft
+                          : Alignment.bottomLeft,
+                      child: Row(
+                        key: ValueKey('gantt-bar-${t.id}'),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          line(barW, color),
+                          if (late > 0)
+                            Tooltip(
+                              message: 'A task below ends later',
+                              child: KeyedSubtree(
+                                key: ValueKey('gantt-late-${t.id}'),
+                                child: line(late * dayW, scheme.error),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (!wide)
+              _pinned(
+                gesture(
+                  edge: GanttEdge.both,
+                  child: _RowName(
+                    row: row,
+                    progress: tree.progressOf(t),
+                    style: text.labelMedium,
+                    onTap: widget.onOpen,
+                    onFold: _fold,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
 
     final Widget mark;
     if (span.milestone) {
@@ -881,15 +1118,37 @@ class _GanttViewState extends State<GanttView> {
   }
 }
 
+/// A task's name in the name column of a wide chart.
 class _NameCell extends StatelessWidget {
-  const _NameCell({required this.task, required this.onTap});
-  final TaskRef task;
+  const _NameCell({
+    required this.row,
+    required this.levels,
+    required this.progress,
+    required this.onTap,
+    required this.onFold,
+  });
+  final LevelRow row;
+
+  /// The chart shows levels: names line up after the fold buttons.
+  final bool levels;
+  final ({int done, int total}) progress;
   final ValueChanged<TaskRef> onTap;
+  final ValueChanged<TaskRef> onFold;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
+    final style = Theme.of(context).textTheme.bodyMedium;
+    if (levels) {
+      return _RowName(
+        row: row,
+        progress: progress,
+        style: style,
+        onTap: onTap,
+        onFold: onFold,
+        fill: true,
+      );
+    }
+    final task = row.task;
     return InkWell(
       onTap: () => onTap(task),
       child: SizedBox(
@@ -903,17 +1162,12 @@ class _NameCell extends StatelessWidget {
                   task.text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium,
+                  style: style,
                 ),
               ),
               if (task.assignees.isNotEmpty) ...[
                 const SizedBox(width: kSpace8),
-                Text(
-                  task.assignees.first,
-                  style: text.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
+                _Aside(task.assignees.first),
               ],
             ],
           ),
@@ -921,6 +1175,93 @@ class _NameCell extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The name of a task at its level, with the button that folds what is under
+/// it and how much of that is done.
+class _RowName extends StatelessWidget {
+  const _RowName({
+    required this.row,
+    required this.progress,
+    required this.style,
+    required this.onTap,
+    required this.onFold,
+    this.fill = false,
+  });
+  final LevelRow row;
+  final ({int done, int total}) progress;
+  final TextStyle? style;
+  final ValueChanged<TaskRef> onTap;
+  final ValueChanged<TaskRef> onFold;
+
+  /// Fills the name column; otherwise as wide as the name.
+  final bool fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final task = row.task;
+    final name = Text(
+      task.text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style?.copyWith(
+        color: row.found && !_isDone(task)
+            ? scheme.onSurface
+            : scheme.onSurfaceVariant,
+      ),
+    );
+    final aside = progress.total > 0
+        ? '${progress.done}/${progress.total}'
+        : fill
+        ? task.assignees.firstOrNull
+        : null;
+    return SizedBox(
+      height: kMinTapTarget,
+      child: Row(
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+        children: [
+          LevelLead(row: row, onFold: onFold),
+          Flexible(
+            fit: fill ? FlexFit.tight : FlexFit.loose,
+            child: InkWell(
+              onTap: () => onTap(task),
+              child: Row(
+                mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+                children: [
+                  if (fill)
+                    Expanded(child: name)
+                  else
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 200),
+                      child: name,
+                    ),
+                  if (aside != null) ...[
+                    const SizedBox(width: kSpace8),
+                    _Aside(aside),
+                  ],
+                  if (fill) const SizedBox(width: kSpace16),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Aside extends StatelessWidget {
+  const _Aside(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  );
 }
 
 class _DateHeader extends StatelessWidget {

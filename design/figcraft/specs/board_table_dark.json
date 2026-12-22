@@ -1,0 +1,322 @@
+{
+ "name": "Board table · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/board_table.dart",
+ "slot": 129,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Garden sensors Board",
+   "leading": "arrow_back",
+   "actions": [
+    "filter_list",
+    "table_chart_outlined"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "gridtable",
+   "cols": [
+    {
+     "title": "Task",
+     "kind": "text",
+     "w": 216,
+     "pin": true
+    },
+    {
+     "title": "Done",
+     "kind": "text",
+     "w": 96
+    },
+    {
+     "title": "Status",
+     "kind": "select",
+     "w": "fill"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "t": "row",
+      "name": "Name",
+      "w": "fill",
+      "gap": 0,
+      "cross": "center",
+      "c": [
+       {
+        "t": "iconbtn",
+        "v": "expand_more"
+       },
+       {
+        "t": "text",
+        "v": "Prototype",
+        "style": "bodyMedium",
+        "color": "onSurface",
+        "maxLines": 2,
+        "w": "fill"
+       }
+      ]
+     },
+     "1/4",
+     [
+      {
+       "t": "pill",
+       "v": "Todo",
+       "tone": "tertiary"
+      }
+     ]
+    ],
+    [
+     {
+      "t": "row",
+      "name": "Name",
+      "w": "fill",
+      "gap": 0,
+      "cross": "center",
+      "c": [
+       {
+        "t": "box",
+        "name": "Indent",
+        "w": 16,
+        "h": 8
+       },
+       {
+        "t": "iconbtn",
+        "v": "expand_more"
+       },
+       {
+        "t": "text",
+        "v": "Phase 1 Build",
+        "style": "bodyMedium",
+        "color": "onSurface",
+        "maxLines": 2,
+        "w": "fill"
+       }
+      ]
+     },
+     "1/3",
+     [
+      {
+       "t": "pill",
+       "v": "Todo",
+       "tone": "tertiary"
+      }
+     ]
+    ],
+    [
+     {
+      "t": "row",
+      "name": "Name",
+      "w": "fill",
+      "gap": 0,
+      "cross": "center",
+      "c": [
+       {
+        "t": "box",
+        "name": "Indent",
+        "w": 32,
+        "h": 8
+       },
+       {
+        "t": "box",
+        "name": "Indent",
+        "w": 48,
+        "h": 8
+       },
+       {
+        "t": "text",
+        "v": "Order parts",
+        "style": "bodyMedium",
+        "color": "onSurface",
+        "maxLines": 2,
+        "w": "fill"
+       }
+      ]
+     },
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
+     [
+      {
+       "t": "pill",
+       "v": "Done",
+       "tone": "tertiary"
+      }
+     ]
+    ],
+    [
+     {
+      "t": "row",
+      "name": "Name",
+      "w": "fill",
+      "gap": 0,
+      "cross": "center",
+      "c": [
+       {
+        "t": "box",
+        "name": "Indent",
+        "w": 32,
+        "h": 8
+       },
+       {
+        "t": "box",
+        "name": "Indent",
+        "w": 48,
+        "h": 8
+       },
+       {
+        "t": "text",
+        "v": "Wire the hub",
+        "style": "bodyMedium",
+        "color": "onSurface",
+        "maxLines": 2,
+        "w": "fill"
+       }
+      ]
+     },
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
+     [
+      {
+       "t": "pill",
+       "v": "In progress",
+       "tone": "tertiary"
+      }
+     ]
+    ],
+    [
+     {
+      "t": "row",
+      "name": "Name",
+      "w": "fill",
+      "gap": 0,
+      "cross": "center",
+      "c": [
+       {
+        "t": "box",
+        "name": "Indent",
+        "w": 32,
+        "h": 8
+       },
+       {
+        "t": "box",
+        "name": "Indent",
+        "w": 48,
+        "h": 8
+       },
+       {
+        "t": "text",
+        "v": "Label boxes",
+        "style": "bodyMedium",
+        "color": "onSurface",
+        "maxLines": 2,
+        "w": "fill"
+       }
+      ]
+     },
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
+     [
+      {
+       "t": "pill",
+       "v": "Todo",
+       "tone": "tertiary"
+      }
+     ]
+    ],
+    [
+     {
+      "t": "row",
+      "name": "Name",
+      "w": "fill",
+      "gap": 0,
+      "cross": "center",
+      "c": [
+       {
+        "t": "box",
+        "name": "Indent",
+        "w": 16,
+        "h": 8
+       },
+       {
+        "t": "iconbtn",
+        "v": "chevron_right"
+       },
+       {
+        "t": "text",
+        "v": "Phase 2 Field test",
+        "style": "bodyMedium",
+        "color": "onSurface",
+        "maxLines": 2,
+        "w": "fill"
+       }
+      ]
+     },
+     "0/1",
+     [
+      {
+       "t": "pill",
+       "v": "Todo",
+       "tone": "tertiary"
+      }
+     ]
+    ],
+    [
+     {
+      "t": "row",
+      "name": "Name",
+      "w": "fill",
+      "gap": 0,
+      "cross": "center",
+      "c": [
+       {
+        "t": "box",
+        "name": "Indent",
+        "w": 48,
+        "h": 8
+       },
+       {
+        "t": "text",
+        "v": "Write notes",
+        "style": "bodyMedium",
+        "color": "onSurface",
+        "maxLines": 2,
+        "w": "fill"
+       }
+      ]
+     },
+     {
+      "t": "box",
+      "name": "Empty",
+      "w": 8,
+      "h": 8
+     },
+     [
+      {
+       "t": "pill",
+       "v": "Todo",
+       "tone": "tertiary"
+      }
+     ]
+    ]
+   ],
+   "lines": 2,
+   "vlines": true,
+   "w": "fill"
+  }
+ ],
+ "bottom": []
+}

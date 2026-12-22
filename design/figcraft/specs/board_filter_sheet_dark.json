@@ -11,22 +11,7 @@
    "leading": "arrow_back",
    "actions": [
     "filter_list",
-    {
-     "t": "segmented",
-     "items": [
-      "Kanban",
-      "Gantt",
-      "Whiteboard"
-     ],
-     "icons": [
-      "view_kanban_outlined",
-      "view_timeline_outlined",
-      "gesture"
-     ],
-     "labels": false,
-     "sel": 0,
-     "w": "hug"
-    }
+    "view_kanban_outlined"
    ]
   },
   {

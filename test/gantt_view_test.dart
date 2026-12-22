@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/gantt_view.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart' show TaskTree;
 
 TaskRef task(
   String id, {
@@ -10,6 +11,7 @@ TaskRef task(
   String? due,
   String status = 'todo',
   List<String> deps = const [],
+  String? parent,
 }) => TaskRef(
   id: id,
   notePath: 'p.typ',
@@ -18,6 +20,7 @@ TaskRef task(
   scheduled: scheduled,
   due: due,
   dependencies: deps,
+  properties: {'parent': ?parent},
 );
 
 void main() {
@@ -110,6 +113,137 @@ void main() {
       expect(change.scheduled, '2026-12-08');
       expect(change.due, '2026-12-10');
     });
+  });
+
+  group('levels', () {
+    final phase = task('p');
+    final a = task(
+      'a',
+      parent: 'p',
+      scheduled: '2026-12-01',
+      due: '2026-12-03',
+    );
+    final b = task(
+      'b',
+      parent: 'p',
+      scheduled: '2026-12-04',
+      due: '2026-12-08',
+      deps: ['a'],
+    );
+    final old = task('o', parent: 'p', due: '2026-12-01', status: 'done');
+    final next = task('n', deps: ['p']);
+    final n1 = task(
+      'n1',
+      parent: 'n',
+      scheduled: '2026-12-09',
+      due: '2026-12-10',
+    );
+    final all = [phase, a, b, old, next, n1];
+    final tree = TaskTree(all);
+
+    test('a parent runs from the first start to the last end below it', () {
+      final span = ganttSpan(phase, tree: tree)!;
+      expect(span.start, DateTime.utc(2026, 12));
+      expect(span.end, DateTime.utc(2026, 12, 8));
+      expect(ganttSpan(phase), isNull);
+      final due = task('p', due: '2026-12-05');
+      final own = ganttSpan(due, tree: TaskTree([due, a, b]))!;
+      expect(own.start, DateTime.utc(2026, 12));
+      expect(own.end, DateTime.utc(2026, 12, 5), reason: 'its own date wins');
+    });
+
+    test('moving a parent moves what is open below it, once', () {
+      final changes = {
+        for (final c in planGanttMove(phase, 2, all, tree: tree)) c.task.id: c,
+      };
+      expect(changes['a']!.scheduled, '2026-12-03');
+      expect(changes['b']!.scheduled, '2026-12-06');
+      expect(changes['b']!.due, '2026-12-10');
+      expect(changes.containsKey('o'), isFalse, reason: 'done');
+      expect(changes.containsKey('p'), isFalse, reason: 'has no own dates');
+      // The next phase waits for this one, so its tasks are pushed.
+      expect(changes['n1']!.scheduled, '2026-12-11');
+    });
+
+    test('a child that makes its parent longer pushes what waits for it', () {
+      final ids = planGanttMove(
+        b,
+        1,
+        all,
+        edge: GanttEdge.end,
+      ).map((c) => c.task.id);
+      expect(ids, ['b', 'n1']);
+    });
+
+    test('tasks that wait for each other do not push for ever', () {
+      final x = task('x', scheduled: '2026-12-01', deps: ['z']);
+      final y = task('y', scheduled: '2026-12-01', deps: ['x', 'z']);
+      final z = task('z', scheduled: '2026-12-01', deps: ['y']);
+      expect(planGanttMove(x, 1, [x, y, z]), isNotEmpty);
+    });
+
+    for (final wide in [true, false]) {
+      testWidgets('rows fold, ${wide ? 'desktop' : 'phone'}', (tester) async {
+        GanttView.debugToday = DateTime(2026, 12, 2);
+        addTearDown(() => GanttView.debugToday = null);
+        tester.view.physicalSize = Size(wide ? 1280 : 360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        TaskRef? opened;
+        final undated = task('u', parent: 'p');
+        final tasks = [
+          task('m'),
+          task('p', parent: 'm', due: '2026-12-05'),
+          a,
+          b,
+          old,
+          undated,
+          task('lone'),
+        ];
+        Widget view({List<TaskRef>? shown}) => MaterialApp(
+          home: Scaffold(
+            body: GanttView(
+              tasks: tasks,
+              shown: shown,
+              columns: const ['todo', 'doing', 'done'],
+              onOpen: (t) => opened = t,
+              onSetDates: (_) async {},
+            ),
+          ),
+        );
+        Finder row(String id) => find.byKey(ValueKey('gantt-row-$id'));
+        Finder fold(String id) => find.byKey(ValueKey('board-fold-$id'));
+        await tester.pumpWidget(view());
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Todo ·'), findsNothing);
+        expect(row('m'), findsOneWidget);
+        expect(row('p'), findsNothing, reason: 'folded at first');
+        expect(find.text('1/4'), findsOneWidget);
+        expect(find.textContaining('1 task without dates'), findsOneWidget);
+
+        await tester.tap(fold('m'));
+        await tester.pumpAndSettle();
+        await tester.tap(fold('p'));
+        await tester.pumpAndSettle();
+        expect(row('a'), findsOneWidget);
+        expect(row('u'), findsOneWidget);
+        expect(find.byKey(const ValueKey('gantt-late-p')), findsOneWidget);
+        expect(find.byKey(const ValueKey('gantt-late-m')), findsNothing);
+        await tester.tap(find.text('Task u'));
+        expect(opened?.id, 'u');
+
+        // A filter opens the way to what it finds, and hides the rest.
+        await tester.pumpWidget(view(shown: [b]));
+        await tester.pumpAndSettle();
+        expect(row('m'), findsOneWidget);
+        expect(row('b'), findsOneWidget);
+        expect(row('a'), findsNothing);
+        await tester.tap(fold('p'));
+        await tester.pumpAndSettle();
+        expect(row('b'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('dragging a bar on desktop writes both dates', (tester) async {
