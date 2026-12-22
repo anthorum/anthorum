@@ -4275,6 +4275,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.8 The same archive and bot for other groups: a group's admin gets its own archive vault, contact book and bot, separate from every other group's (owner 2026-12-22; the owner talks to other admins first; builds on EV.3)
 - [ ] `idea` ID.9 Read the text of any picture added to a page, as with screenshots: a receipt or ticket gets shop, date, total and tax, takes over the tag and project of its line, and can be found and summed in a list (owner 2026-12-22; docs/research/2026-12-22-picture-text-and-long-captures.md)
 - [ ] `idea` ID.10 Several overlapping pictures as one: photos of a long receipt or a series of screenshots are grouped and read together; screenshots by time and pixels, photos of paper by one question (owner 2026-12-22; after ID.9, same research file)
+- [ ] `idea` ID.15 Seven weakest designs from the first picky designer run (2026-12-22, real screens): sync conflict shows bytes instead of the lines that differ; People and other cards show two and a half records per phone screen; a news story has six buttons in three rows, and Publish equals Queue; Library has seven tabs and its New button makes a page on every tab but Boards; Today and Journal show the same day; More mixes page actions, creating and settings; Add device shows three ways at once. The owner picks which to fix
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
