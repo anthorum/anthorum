@@ -463,6 +463,19 @@ def close_other(pkg):
         time.sleep(settle)
 
 
+def touch(*args):
+    """A tap or swipe, never while a pop-up notification or the pulled-down shade is over the app: a tap on
+    one opened a chat in the owner's Telegram (2026-12-22). Checked and sent in one command, so that hardly
+    any time is left for one to appear in between."""
+    for _ in range(120):
+        said = crawl.adb("shell", "dumpsys window NotificationShade | grep -q isVisible=true && echo covered || "
+                                  f"input {' '.join(map(str, args))}")
+        if "covered" not in said:
+            return
+        time.sleep(1)
+    raise SystemExit("a notification covered the app for 2 minutes")  # the main loop starts over
+
+
 def press(e, how):
     if DESK:
         if how == "long":
@@ -478,16 +491,16 @@ def press(e, how):
         time.sleep(settle)
         return
     if how == "long":
-        crawl.adb("shell", "input", "swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "900")
+        touch("swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "900")
     elif how == "edit":
-        crawl.adb("shell", "input", "tap", str(e["x"]), str(e["y"]))
+        touch("tap", str(e["x"]), str(e["y"]))
         time.sleep(settle)
         crawl.adb("shell", "input", "text", text().encode("ascii", "ignore").decode().replace(" ", "%s"))
         time.sleep(0.5)
         # long-press the field to select a word, so the formatting buttons that appear next act on it
-        crawl.adb("shell", "input", "swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "800")
+        touch("swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "800")
     else:
-        crawl.adb("shell", "input", "tap", str(e["x"]), str(e["y"]))
+        touch("tap", str(e["x"]), str(e["y"]))
     time.sleep(settle)
 
 
@@ -724,7 +737,7 @@ def scroll():
     if not area or DESK:
         return False
     _, x, y1, y2 = area
-    crawl.adb("shell", "input", "swipe", str(x), str(int(y2 - 0.15 * (y2 - y1))), str(x), str(int(y1 + 0.2 * (y2 - y1))), "500")
+    touch("swipe", str(x), str(int(y2 - 0.15 * (y2 - y1))), str(x), str(int(y1 + 0.2 * (y2 - y1))), "500")
     time.sleep(settle)
     return True
 

@@ -151,6 +151,11 @@ def test_android_17_front_app_line(explorer, monkeypatch):
         assert crawl.front() == "org.x"
 
 
+def touched(args):
+    """A tap or swipe without the check for a notification in front of it: ("shell", "input", "tap", x, y)."""
+    return ("shell", *args[-1].split("|| ")[1].split()) if "|| input" in str(args[-1]) else args
+
+
 class FakeApp:
     """A small app behind crawl.py's functions, with its own clock. Search is the trap of 2026-12-21:
     its List and Tree buttons leave when the page scrolls, so it then looks like another screen."""
@@ -183,6 +188,7 @@ class FakeApp:
         return self.page()
 
     def adb(self, *args, **kwargs):
+        args = touched(args)
         if args[:2] == ("exec-out", "screencap"):
             return b"png"
         if args[:3] == ("shell", "input", "swipe") and args[-1] == "500":
@@ -273,6 +279,7 @@ def test_a_page_that_swallows_time_is_left_and_the_run_goes_on(tmp_path, monkeyp
     good = app.adb
 
     def slow(*args, **kwargs):  # every press on Search hangs until adb gives up
+        args = touched(args)
         if app.at == "search" and args[:3] == ("shell", "input", "tap"):
             app.now += 200
             return ""
@@ -359,3 +366,13 @@ def test_an_app_that_a_press_opened_is_silenced_and_closed(explorer, monkeypatch
     front[0] = PKG  # Back was enough: the other app is left alone
     explorer["close_other"]("com.brave.browser")
     assert not any("force-stop" in s for s in sent)
+
+
+def test_a_notification_over_the_app_is_not_tapped(explorer, monkeypatch):
+    said, sent = ["covered", "covered", ""], []
+    monkeypatch.setattr(explorer["crawl"], "adb", lambda *a: sent.append(a[-1]) or (said.pop(0) if said else "covered"))
+    monkeypatch.setattr(explorer["time"], "sleep", lambda s: None)
+    explorer["touch"]("tap", 5, 6)
+    assert len(sent) == 3 and "isVisible=true && echo covered || input tap 5 6" in sent[0]
+    with pytest.raises(SystemExit, match="notification"):
+        explorer["touch"]("tap", 5, 6)
