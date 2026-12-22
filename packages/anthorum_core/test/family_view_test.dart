@@ -127,6 +127,23 @@ void main() {
       expect(familySurnameKey('(Smith)'), 'smith');
       expect(familySurnameKey('Ivanova'), isNot(familySurnameKey('Ivanenko')));
     });
+    test('surname is found whether it is written first or last', () {
+      final mixed = familyOf('kid', [
+        _person('dad', 'Воронцов Остап', {'spouse': '[[mum]]'}),
+        _person('mum', 'Мария Воронцова', {}),
+        _person('kid', 'Тимофей Воронцов', {'parents': '[[dad]], [[mum]]'}),
+        _person('aunt', 'Anna Lindqvist', {'parents': '[[dad]]'}),
+        _person('uncle', 'Mark Petrov', {'parents': '[[dad]]'}),
+      ]);
+      final words = familySurnameWords(mixed);
+      expect(words['kid'], 'Воронцов');
+      expect(words['mum'], 'Воронцова');
+      expect(words['dad'], 'Воронцов');
+      // Nothing shared: a surname ending decides, else the first word.
+      expect(words['uncle'], 'Petrov');
+      expect(words['aunt'], 'Anna');
+      expect(familySurnames(mixed).map((c) => (c.key, c.count)), [(familySurnameKey('Воронцов'), 3)]);
+    });
     test('chips: shared first words, most common first', () {
       final chips = familySurnames(data);
       expect(chips.map((c) => (c.label, c.count)), [('Smith', 9), ('Jones', 4), ('Brown', 2)]);

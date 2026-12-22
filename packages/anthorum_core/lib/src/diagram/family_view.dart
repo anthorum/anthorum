@@ -233,15 +233,102 @@ String familySurnameKey(String word) {
   return w;
 }
 
-/// Surname chips for a tree: the first word of each title (as surnames come
-/// first on these cards), by [familySurnameKey], with how many people share
-/// it. Only surnames of two or more people; most common first, then by name.
-/// The label is the form that occurs most often.
+List<String> _nameWords(String title) => [
+  for (final w in title.trim().split(RegExp(r'\s+')))
+    if (w.replaceAll(RegExp(r'[()\[\],.]'), '') case final word when word.length >= 2) word,
+];
+
+/// Endings that mark a word as a surname when nothing else decides.
+const _surnameEndings = [
+  'ov',
+  'ev',
+  'ova',
+  'eva',
+  'sky',
+  'skiy',
+  'skaya',
+  'enko',
+  'yan',
+  'son',
+  'sen',
+  'ов',
+  'ев',
+  'ова',
+  'ева',
+  'ский',
+  'ская',
+  'цкий',
+  'цкая',
+  'енко',
+  'ян',
+];
+
+/// Each person's surname as written in their title. Names come in either
+/// order ("Smith John", "John Smith", "Савелий Агафонов"), so the word is
+/// the one that is shared with a parent or child; else the one shared with
+/// most people in the tree; else one with a surname ending; else the first
+/// word. People whose title has no usable word are left out.
+Map<String, String> familySurnameWords(FamilyTreeData data) {
+  final words = {for (final e in data.titles.entries) e.key: _nameWords(e.value)};
+  final people = <String, Set<String>>{};
+  for (final e in words.entries) {
+    for (final w in e.value) {
+      people.putIfAbsent(familySurnameKey(w), () => {}).add(e.key);
+    }
+  }
+  final relatives = <String, Set<String>>{};
+  for (final p in data.people) {
+    for (final parent in p.parents) {
+      if (parent == p.id) continue;
+      relatives.putIfAbsent(p.id, () => {}).add(parent);
+      relatives.putIfAbsent(parent, () => {}).add(p.id);
+    }
+  }
+  bool ending(String w) {
+    final f = foldPageName(w.replaceAll(RegExp(r'[()\[\],.]'), '')).trim();
+    return _surnameEndings.any((e) => f.length > e.length + 1 && f.endsWith(foldPageName(e)));
+  }
+
+  final out = <String, String>{};
+  for (final e in words.entries) {
+    final list = e.value;
+    if (list.isEmpty) continue;
+    final family = relatives[e.key] ?? const <String>{};
+    (int, int, int, int) score(int i) {
+      final sharing = people[familySurnameKey(list[i])] ?? const <String>{};
+      return (
+        sharing.any(family.contains) ? 1 : 0,
+        sharing.length >= 2 ? sharing.length : 0,
+        ending(list[i]) ? 1 : 0,
+        -i,
+      );
+    }
+
+    var best = 0;
+    for (var i = 1; i < list.length; i++) {
+      final a = score(i), b = score(best);
+      if (a.$1 != b.$1
+          ? a.$1 > b.$1
+          : a.$2 != b.$2
+          ? a.$2 > b.$2
+          : a.$3 != b.$3
+          ? a.$3 > b.$3
+          : a.$4 > b.$4) {
+        best = i;
+      }
+    }
+    out[e.key] = list[best].replaceAll(RegExp(r'[()\[\],.]'), '');
+  }
+  return out;
+}
+
+/// Surname chips for a tree: each person's surname ([familySurnameWords]),
+/// by [familySurnameKey], with how many people share it. Only surnames of
+/// two or more people; most common first, then by name. The label is the
+/// form that occurs most often.
 List<({String key, String label, int count})> familySurnames(FamilyTreeData data) {
   final forms = <String, Map<String, int>>{};
-  for (final title in data.titles.values) {
-    final word = title.trim().split(RegExp(r'\s+')).first.replaceAll(RegExp(r'[()\[\],.]'), '');
-    if (word.length < 2) continue;
+  for (final word in familySurnameWords(data).values) {
     final key = familySurnameKey(word);
     final m = forms.putIfAbsent(key, () => {});
     m[word] = (m[word] ?? 0) + 1;

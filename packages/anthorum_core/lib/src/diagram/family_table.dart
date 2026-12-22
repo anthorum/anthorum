@@ -48,9 +48,10 @@ TableData familyTable(
   };
   final years = familyBornYears(data);
   String nameOf(String id) => data.titles[id] ?? id;
+  final surnameWords = familySurnameWords(data);
   String surnameOf(String id) {
-    final word = nameOf(id).trim().split(RegExp(r'\s+')).first;
-    return surnames[familySurnameKey(word)] ?? word.replaceAll(RegExp(r'[()\[\],.]'), '');
+    final word = surnameWords[id] ?? '';
+    return surnames[familySurnameKey(word)] ?? word;
   }
 
   String decadeOf(String id) => switch (years[id]) {

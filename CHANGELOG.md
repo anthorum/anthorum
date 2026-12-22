@@ -20,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Family tree: the people table and the surname chips find each person's surname whether the name is written surname first or last (a name written first name first was listed under its first name): the word shared with a parent or child counts, then the one shared most in the tree, then a surname ending.
 - Boards: a task added in one view is there after switching to another view before the note index has caught up.
 
 ## 0.46.1+230
