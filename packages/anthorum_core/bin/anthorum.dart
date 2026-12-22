@@ -7,6 +7,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/command_docs.dart';
 
 import 'mcp.dart';
 
@@ -15,7 +16,7 @@ Future<void> main(List<String> arguments) async {
     exitCode = await runTylog(arguments);
   } on _UsageException catch (error) {
     stderr.writeln(error.message);
-    stderr.writeln(_usage);
+    stderr.writeln(cliHelp());
     exitCode = 64;
   } catch (error) {
     stderr.writeln(
@@ -29,7 +30,7 @@ Future<void> main(List<String> arguments) async {
 
 Future<int> runTylog(List<String> arguments) async {
   if (arguments.isEmpty || arguments.first == '--help') {
-    stdout.writeln(_usage);
+    stdout.writeln(cliHelp());
     return 0;
   }
   final command = arguments.first;
@@ -3250,72 +3251,3 @@ const _packageHint =
     'compiles offline. Outside a vault: '
     '#import "@preview/tylog:0.3.0" as tylog '
     '(https://typst.app/universe/package/tylog)';
-
-const _usage = '''Anthorum repository CLI
-Anthorum was called TyLog; the command was `tylog`.
-
-Typst package: https://typst.app/universe/package/tylog
-(outside a vault: #import "@preview/tylog:0.3.0" as tylog)
-
-Usage:
-  anthorum mcp <vault>
-  anthorum call <vault> <tool> ['{json arguments}']
-    runs one MCP tool once (for scripts and the tylog agent skill); without a tool, lists them
-  anthorum lsp [--stdio] [--syntax-only] [--offline]
-  anthorum preview <file.typ> [--port N] [--no-open] [--offline]
-    --offline: Typst packages only from the vault's _system/packages and
-    local package folders, never downloaded
-    live preview in the browser; a click prints the source position
-    language server for editors: note links, backlinks, hover, dead links
-  anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]
-  anthorum graph check <vault> [--json]
-    checks the claim files in _system/derived/graph@1 and _system/graph/model; exit 1 on errors
-  anthorum graph claims <vault> [--about <id>] [--relation <r>] [--limit <n>] [--json]
-  anthorum graph export <vault> [--format mermaid|graphml] [--about <id>] [--depth 1|2] [--unsure] [--out <file>]
-    lists the notes' own claims (from the saved index) and the claim files; reads only
-  anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]
-    a note, repository, file or declaration with its claims grouped by relation; reads only
-  anthorum explore <vault> --tests [FILE...]
-    the test files that the files (default: changed since origin/main) reach; `all` when unsure
-  anthorum facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
-  anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S] [--from YYYY-MM-DD] [--until YYYY-MM-DD]
-  anthorum facts <vault> propose "<statement>" --cite C... --source S [--reason R] [--agent A] [--from D] [--until D]
-    a proposal for the user to decide (as MCP remember); refused without a source, with an unknown citation, a duplicate, or 20 waiting
-  anthorum facts <vault> accept|retract|supersede <fact-id> [--by <new-fact-id>]
-  anthorum facts <vault> export <folder> --repo owner/name
-    copies the accepted decisions about a repository, never private ones
-  anthorum facts <vault> import <folder>
-    brings the proposals waiting in that folder into Incoming
-  anthorum recall <vault> [query] [--repo owner/name] [--budget CHARS] [--as-of YYYY-MM-DD]
-  anthorum repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--area A] [--budget CHARS]
-  anthorum init [vault=.]
-  anthorum import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]
-  anthorum index [vault=.] [--force]
-  anthorum clean-legacy [--apply]
-  anthorum cluster <vault>
-  anthorum doctor [vault=.]
-  anthorum vault-health <vault>
-  anthorum heal <vault> [--only D] [--json OUT | --apply] | --claim | --undo ID
-  anthorum dedupe <vault> [--apply]
-  anthorum migrate-mentions <vault> [--apply]
-  anthorum repair-merges <vault> [--apply] [--only PATH]
-  anthorum export <file.typ> [output.pdf]
-  anthorum show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]
-    prints a note in the terminal (pipe to `less -R` for paging)
-  anthorum pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]
-  anthorum pack-validate <file.tylogpack>
-  anthorum ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]
-    shares AI settings (server addresses and task routing, never keys) as a pack
-  anthorum share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]
-  anthorum share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]
-  anthorum review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>
-  anthorum review-open <file.tylogreview> <vault>
-  anthorum group-sync-build <space-dir> <member-id> <out.tylogsync>
-  anthorum group-sync-open <file.tylogsync> <space-dir>
-  anthorum cluster-diff --vault <dir> --from YYYY-MM-DD --to YYYY-MM-DD
-  anthorum eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]
-  anthorum eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]
-  anthorum export-domain --vault <dir> --id <domain|core> --out <dir> [--class <kind>]
-  anthorum slm-readiness --vault <dir>
-  anthorum loans <vault> [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--csv out] [--jsonl out]
-    --jsonl exports every loan task; --from/--to affect totals only''';

@@ -1,0 +1,437 @@
+/// The one table of `anthorum` commands. `anthorum --help`,
+/// `docs/commands.md` and the tool table in `docs/mcp.md` are made from here
+/// and from `mcpTools`: run `dart run tool/command_docs.dart` after a change.
+library;
+
+/// One command: [usage] lines as typed, then what it does.
+class CliCommand {
+  const CliCommand(this.name, this.usage, this.help);
+  final String name;
+  final List<String> usage;
+
+  /// Plain sentences. Keep `<placeholders>` and paths inside backticks, or
+  /// the website drops or reshapes them.
+  final List<String> help;
+}
+
+const cliCommandGroups = <String, List<CliCommand>>{
+  'Vault': [
+    CliCommand(
+      'init',
+      ['anthorum init [vault=.]'],
+      ['Creates a vault in the folder, or brings its managed files up to date.'],
+    ),
+    CliCommand(
+      'index',
+      ['anthorum index [vault=.] [--force]'],
+      [
+        'Scans the notes, writes the index and search data, and publishes '
+            'them for your other devices; `--force` reads every note again.',
+      ],
+    ),
+    CliCommand(
+      'cluster',
+      ['anthorum cluster <vault>'],
+      [
+        'Groups related notes and writes proposals; it does work only once a '
+            'day after 03:00 or when a run was requested, so it can be '
+            'scheduled often.',
+      ],
+    ),
+    CliCommand(
+      'cluster-diff',
+      ['anthorum cluster-diff --vault <dir> --from YYYY-MM-DD --to YYYY-MM-DD'],
+      ['Says how the groups of notes changed between two saved days.'],
+    ),
+    CliCommand(
+      'clean-legacy',
+      ['anthorum clean-legacy [--apply]'],
+      [
+        'Lists the old TyLog files outside the vault, or with `--apply` moves '
+            'them into the app folders; notes are never touched.',
+      ],
+    ),
+    CliCommand(
+      'import-contacts',
+      [
+        'anthorum import-contacts --vault <dir> --file <contacts.vcf|contacts.csv> [--write]',
+      ],
+      [
+        'Makes person notes from a contacts file without changing existing '
+            'files; without `--write` it only counts them.',
+      ],
+    ),
+  ],
+  'Notes': [
+    CliCommand(
+      'show',
+      [
+        'anthorum show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]',
+      ],
+      ['Prints a note in the terminal (pipe to `less -R` for paging).'],
+    ),
+    CliCommand(
+      'export',
+      ['anthorum export <file.typ> [output.pdf]'],
+      ['Compiles a note to PDF with the installed `typst` program.'],
+    ),
+    CliCommand(
+      'loans',
+      [
+        'anthorum loans <vault> [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--csv out] [--jsonl out]',
+      ],
+      [
+        'Prints how often and how long each piece of equipment was lent.',
+        '`--jsonl` exports every loan task; `--from`/`--to` affect totals only.',
+      ],
+    ),
+  ],
+  'Sharing': [
+    CliCommand(
+      'share-build',
+      [
+        'anthorum share-build <vault> <share-id> <out.tylogshare> [--owner NAME] [--recipient age1…]… [--passphrase P] [--dry-run]',
+      ],
+      [
+        'Builds a share file from a share record of the vault; `--dry-run` '
+            'lists what would go in.',
+      ],
+    ),
+    CliCommand(
+      'share-open',
+      [
+        'anthorum share-open <file.tylogshare> <space-dir> [--identity FILE] [--passphrase P]',
+      ],
+      [
+        'Opens a share file into a shared-space folder; files you changed '
+            'there are kept.',
+      ],
+    ),
+    CliCommand(
+      'review-build',
+      [
+        'anthorum review-build <space-dir> <out.tylogreview> <reviewer name> <reviewer-id>',
+      ],
+      ['Packs your review notes from a shared space to send to the owner.'],
+    ),
+    CliCommand(
+      'review-open',
+      ['anthorum review-open <file.tylogreview> <vault>'],
+      ["Adds a reviewer's notes to the owner's vault under `notes/reviews/`."],
+    ),
+    CliCommand(
+      'group-sync-build',
+      ['anthorum group-sync-build <space-dir> <member-id> <out.tylogsync>'],
+      ["Packs a member's edits in a group space."],
+    ),
+    CliCommand(
+      'group-sync-open',
+      ['anthorum group-sync-open <file.tylogsync> <space-dir>'],
+      [
+        'Applies those edits to a group space; where both sides edited, both '
+            'copies are kept.',
+      ],
+    ),
+  ],
+  'Graph and memory': [
+    CliCommand(
+      'graph',
+      [
+        'anthorum graph check <vault> [--json]',
+        'anthorum graph claims <vault> [--about <id>] [--relation <r>] [--limit <n>] [--json]',
+        'anthorum graph export <vault> [--format mermaid|graphml] [--about <id>] [--depth 1|2] [--unsure] [--out <file>]',
+      ],
+      [
+        '`check` checks the claim files in `_system/derived/graph@1` and '
+            '`_system/graph/model`; exit 1 on errors.',
+        "`claims` lists the notes' own claims (from the saved index) and the "
+            'claim files; reads only.',
+        '`export` writes the same claims as a Mermaid or GraphML graph.',
+      ],
+    ),
+    CliCommand(
+      'explore',
+      [
+        'anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]',
+        'anthorum explore <vault> --tests [FILE...]',
+      ],
+      [
+        'Shows a note, repository, file or declaration with its claims '
+            'grouped by relation; reads only.',
+        '`--tests` lists the test files that the files (default: changed since '
+            'origin/main) reach; `all` when unsure.',
+      ],
+    ),
+    CliCommand(
+      'facts',
+      [
+        'anthorum facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]',
+        'anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S] [--from YYYY-MM-DD] [--until YYYY-MM-DD]',
+        'anthorum facts <vault> propose "<statement>" --cite C... --source S [--reason R] [--agent A] [--from D] [--until D]',
+        'anthorum facts <vault> accept|retract|supersede <fact-id> [--by <new-fact-id>]',
+        'anthorum facts <vault> export <folder> --repo owner/name',
+        'anthorum facts <vault> import <folder>',
+      ],
+      [
+        'Without an action it lists decisions, by default the proposed ones.',
+        '`add` saves your own decision, accepted at once.',
+        '`propose` makes a proposal for the user to decide (as MCP remember); '
+            'refused without a source, with an unknown citation, a duplicate, '
+            'or 20 waiting.',
+        '`accept`, `retract` and `supersede` decide on one fact.',
+        '`export` copies the accepted decisions about a repository, never '
+            'private ones.',
+        '`import` brings the proposals waiting in that folder into Incoming.',
+      ],
+    ),
+    CliCommand(
+      'recall',
+      [
+        'anthorum recall <vault> [query] [--repo owner/name] [--budget CHARS] [--as-of YYYY-MM-DD]',
+      ],
+      [
+        'Prints the accepted decisions and notes that match the words, the '
+            'same answer as MCP recall.',
+      ],
+    ),
+    CliCommand(
+      'repo-map',
+      [
+        'anthorum repo-map <dir> [--repo owner/name] [--commit SHA] [--out map.json] [--area A] [--budget CHARS]',
+      ],
+      [
+        'Maps the source files of a folder and prints an overview; `--out` '
+            'saves the map.',
+      ],
+    ),
+    CliCommand(
+      'session-log',
+      [
+        'anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> [--project ID | --project-title T] [--agent A] [--date YYYY-MM-DD]',
+      ],
+      [
+        "Logs a coding session's commits and pull requests to the vault when "
+            'the agent did not log the session itself.',
+      ],
+    ),
+    CliCommand(
+      'export-domain',
+      [
+        'anthorum export-domain --vault <dir> --id <domain|core> --out <dir> [--class <kind>]',
+      ],
+      [
+        'Writes one field of the ontology as files: its items, your decisions '
+            'about them and a Turtle file.',
+      ],
+    ),
+  ],
+  'Packs': [
+    CliCommand(
+      'pack-build',
+      [
+        'anthorum pack-build --vault <dir> --spec <file.json> --out <file.tylogpack> [--dry-run]',
+      ],
+      [
+        'Builds a pack from the notes that the spec file selects; `--dry-run` '
+            'lists them instead of writing.',
+      ],
+    ),
+    CliCommand(
+      'pack-validate',
+      ['anthorum pack-validate <file.tylogpack>'],
+      ["Checks a pack's manifest, hashes, paths and imports."],
+    ),
+    CliCommand(
+      'ai-pack',
+      [
+        'anthorum ai-pack <vault> <id> <name> <out.tylogpack> [--connections a,b] [--tasks screenshots,transcribe] [--version V]',
+      ],
+      [
+        'Shares AI settings (server addresses and task routing, never keys) as '
+            'a pack.',
+      ],
+    ),
+  ],
+  'Checks': [
+    CliCommand(
+      'doctor',
+      ['anthorum doctor [vault=.]'],
+      ['Reads every note again and lists problems; exit 1 on errors.'],
+    ),
+    CliCommand(
+      'vault-health',
+      ['anthorum vault-health <vault>'],
+      ['Scans the vault and saves a dated report in `_system/health/`.'],
+    ),
+    CliCommand(
+      'heal',
+      [
+        'anthorum heal <vault> [--only D] [--json OUT | --apply] | --claim | --undo ID',
+      ],
+      [
+        'Finds problems it can fix, such as broken links, and only counts them '
+            'unless `--apply` is given.',
+        '`--claim` makes this computer the one that heals; `--undo` takes one '
+            'fix back.',
+      ],
+    ),
+    CliCommand(
+      'dedupe',
+      ['anthorum dedupe <vault> [--apply]'],
+      [
+        'Finds notes that share an ID and, with `--apply`, merges, removes or '
+            'renumbers the copies.',
+      ],
+    ),
+    CliCommand(
+      'migrate-mentions',
+      ['anthorum migrate-mentions <vault> [--apply]'],
+      [
+        'Moves links and tags out of the old generated Mentions block into the '
+            'text and header; a dry run without `--apply`.',
+      ],
+    ),
+    CliCommand(
+      'repair-merges',
+      ['anthorum repair-merges <vault> [--apply] [--only PATH]'],
+      [
+        'Repairs pages damaged by an old bulk merge, with a backup; a dry run '
+            'without `--apply`.',
+      ],
+    ),
+    CliCommand(
+      'eval-links',
+      [
+        'anthorum eval-links --vault <dir> --gold <file.jsonl> [--ontology] [--per-source] [--ledger-before YYYY-MM-DD]',
+        'anthorum eval-links --vault <dir> --sample N --out <file.jsonl> [--ambiguous]',
+      ],
+      [
+        'Measures link suggestions against a file of right answers, or with '
+            '`--sample` writes mentions to label.',
+      ],
+    ),
+    CliCommand(
+      'slm-readiness',
+      ['anthorum slm-readiness --vault <dir>'],
+      [
+        'Shows for each class how much decision data there is for training a '
+            'small model, and what is missing.',
+      ],
+    ),
+  ],
+  'Editors': [
+    CliCommand(
+      'mcp',
+      ['anthorum mcp <vault>'],
+      ['Runs the MCP server for agents on standard input and output.'],
+    ),
+    CliCommand(
+      'call',
+      ["anthorum call <vault> <tool> ['{json arguments}']"],
+      [
+        'Runs one MCP tool once (for scripts and the tylog agent skill); '
+            'without a tool, lists them.',
+      ],
+    ),
+    CliCommand(
+      'lsp',
+      ['anthorum lsp [--stdio] [--syntax-only] [--offline]'],
+      [
+        'Language server for editors: note links, backlinks, hover, dead '
+            'links.',
+        '`--syntax-only` never compiles, to save memory.',
+        "`--offline`: Typst packages only from the vault's `_system/packages` "
+            'and local package folders, never downloaded.',
+      ],
+    ),
+    CliCommand(
+      'preview',
+      ['anthorum preview <file.typ> [--port N] [--no-open] [--offline]'],
+      [
+        'Live preview in the browser; a click prints the source position.',
+        "`--offline`: Typst packages only from the vault's `_system/packages` "
+            'and local package folders, never downloaded.',
+      ],
+    ),
+  ],
+};
+
+/// What `anthorum --help` prints.
+String cliHelp() {
+  final out = StringBuffer('''Anthorum repository CLI
+Anthorum was called TyLog; the command was `tylog`.
+
+Typst package: https://typst.app/universe/package/tylog
+(outside a vault: #import "@preview/tylog:0.3.0" as tylog)
+
+Usage:''');
+  for (final group in cliCommandGroups.entries) {
+    out.write('\n\n${group.key}:');
+    for (final command in group.value) {
+      for (final line in command.usage) {
+        out.write('\n  $line');
+      }
+      for (final line in command.help) {
+        out.write('\n    $line');
+      }
+    }
+  }
+  return out.toString();
+}
+
+/// `docs/commands.md`, also the website's page `/commands/`.
+String commandsMarkdown() {
+  final out = StringBuffer('''---
+# Generated from packages/anthorum_core/lib/src/command_docs.dart. Do not edit; run `dart run tool/command_docs.dart` in packages/anthorum_core.
+title: Commands
+description: "Every command of the anthorum command-line tool."
+---
+
+Every command of `anthorum`, the command-line tool, as `anthorum --help` shows it. The tool was called `tylog`.
+''');
+  for (final group in cliCommandGroups.entries) {
+    out.write('\n## ${group.key}\n');
+    for (final command in group.value) {
+      out.write('\n### ${command.name}\n\n```text\n');
+      out.write('${command.usage.join('\n')}\n```\n\n');
+      out.write('${command.help.join('\n\n')}\n');
+    }
+  }
+  return out.toString();
+}
+
+const mcpTableBegin =
+    '<!-- tools: generated by `dart run tool/command_docs.dart` -->';
+const mcpTableEnd = '<!-- /tools -->';
+
+/// [document] with the table between the two markers made from [tools].
+String withMcpToolTable(String document, List<Map<String, Object>> tools) {
+  final begin = document.indexOf(mcpTableBegin);
+  final end = document.indexOf(mcpTableEnd);
+  if (begin < 0 || end < begin) {
+    throw const FormatException('Tool table markers are missing');
+  }
+  String cell(Object? text) =>
+      '$text'.replaceAll('|', r'\|').replaceAll('<', r'\<');
+  String type(Map schema) => schema['type'] == 'array'
+      ? 'array of ${type(schema['items'] as Map)}'
+      : '${schema['type']}';
+  final table = StringBuffer(
+    '| Tool | Arguments | Description |\n| --- | --- | --- |\n',
+  );
+  for (final tool in tools) {
+    final schema = tool['inputSchema'] as Map;
+    final required = schema['required'] as List? ?? const [];
+    final arguments = [
+      for (final entry in (schema['properties'] as Map).entries)
+        '`${entry.key}` (${type(entry.value as Map)}'
+            '${required.contains(entry.key) ? ', required' : ''})',
+    ].join(', ');
+    table.writeln(
+      '| `${tool['name']}` | ${arguments.isEmpty ? 'None' : arguments} '
+      '| ${cell(tool['description'])} |',
+    );
+  }
+  return '${document.substring(0, begin + mcpTableBegin.length)}\n'
+      '$table${document.substring(end)}';
+}
