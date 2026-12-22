@@ -364,6 +364,8 @@ Anthorum was called TyLog; the command was `tylog`.
 Typst package: https://typst.app/universe/package/tylog
 (outside a vault: #import "@preview/tylog:0.3.0" as tylog)
 
+`anthorum --version` says which app version this tool belongs to.
+
 Usage:''');
   for (final group in cliCommandGroups.entries) {
     out.write('\n\n${group.key}:');
@@ -387,7 +389,7 @@ title: Commands
 description: "Every command of the anthorum command-line tool."
 ---
 
-Every command of `anthorum`, the command-line tool, as `anthorum --help` shows it. The tool was called `tylog`.
+Every command of `anthorum`, the command-line tool, as `anthorum --help` shows it. The tool was called `tylog`. `anthorum --version` says which app version it belongs to.
 ''');
   for (final group in cliCommandGroups.entries) {
     out.write('\n## ${group.key}\n');

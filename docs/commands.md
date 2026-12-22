@@ -4,7 +4,7 @@ title: Commands
 description: "Every command of the anthorum command-line tool."
 ---
 
-Every command of `anthorum`, the command-line tool, as `anthorum --help` shows it. The tool was called `tylog`.
+Every command of `anthorum`, the command-line tool, as `anthorum --help` shows it. The tool was called `tylog`. `anthorum --version` says which app version it belongs to.
 
 ## Vault
 

@@ -3,6 +3,7 @@
 // somebody decides where it belongs.
 import 'dart:io';
 
+import 'package:anthorum_core/src/command_docs.dart';
 import 'package:test/test.dart';
 
 import '../bin/mcp.dart' show mcpTools;
@@ -37,7 +38,8 @@ Feature _feature(
   noMcp: noMcp,
 );
 
-const _missing = 'missing: no task yet';
+// One task decides which of these get a door.
+const _missing = 'missing: FAST.35';
 
 final List<Feature> features = [
   _feature(
@@ -438,7 +440,9 @@ final List<Feature> features = [
 /// Files in lib/src that many features use, or that are not one themselves.
 const helpers = <String, String>{
   'ascii_tree.dart': 'reads a drawn folder tree',
+  'chunked_list.dart': 'a list kept in small blocks',
   'cli_typst_inspector.dart': 'runs the Typst command',
+  'command_docs.dart': 'the help text and the pages made from it',
   'models.dart': 'shared data types',
   'storage.dart': 'file access',
   'tree_layout.dart': 'shared tree layout',
@@ -465,7 +469,7 @@ const List<({String function, String cli, String? mcp})> doors = [
   (function: 'exportClaims', cli: 'graph export', mcp: 'explore'),
 ];
 
-final _reason = RegExp(r'^missing: (no task yet|[A-Z]+\.\d+[a-z]?)$');
+final _reason = RegExp(r'^missing: [A-Z]+\.\d+[a-z]?$');
 
 void main() {
   final root = Directory.current;
@@ -492,7 +496,12 @@ void main() {
 
   void expectCommand(String command) {
     expect(cli, contains("'${command.split(' ').first}' =>"));
-    expect(cli, contains('anthorum $command'));
+    final [name, ...rest] = command.split(' ');
+    final usage = [
+      for (final entry in cliCommandGroups.values.expand((group) => group))
+        if (entry.name == name) ...entry.usage,
+    ];
+    expect(usage, anyElement(stringContainsInOrder([name, ...rest])));
   }
 
   test('every core file belongs to one feature or is a helper', () {
@@ -512,7 +521,7 @@ void main() {
     expect(
       sources.difference(seen),
       isEmpty,
-      reason: 'add each new file to a feature or to helpers',
+      reason: 'add each new file to a feature or to helpers in this test',
     );
     expect(seen.difference(sources), isEmpty, reason: 'no such file');
     expect(helpers.values, everyElement(isNotEmpty));

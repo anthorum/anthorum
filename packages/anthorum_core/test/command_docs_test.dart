@@ -5,7 +5,8 @@ import 'package:test/test.dart';
 
 import '../bin/mcp.dart' show mcpTools;
 
-const _again = 'run `dart run tool/command_docs.dart` in packages/anthorum_core';
+const _again =
+    'run `dart run tool/command_docs.dart` in packages/anthorum_core';
 
 /// Line endings of a Windows checkout do not count.
 String _read(String path) =>
