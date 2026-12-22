@@ -1,8 +1,20 @@
-# Anthorum roadmap (draft 2026-12-20)
+# Anthorum roadmap
 
 Status: draft for the owner. Dates are suggestions until the owner answers the questions at the end.
 Master copy: the owner's vault (note `20261220-anthorum-roadmap`); this file is the repo copy.
-Day-to-day tasks stay in `docs/plans/activity-plan.md`; this file says which of them matter and when.
+The tasks themselves are on the roadmap board (One list, below); this file says what each goal means and when.
+
+## One list
+
+Owner, 2026-12-22: the roadmap must be one source of truth for planning and working.
+
+| Place | What it is |
+|---|---|
+| Vault note `20261220-anthorum-roadmap-board` ("Anthorum roadmap board") | **The list.** Every planned task under its goal, with status, column and dates. The owner adds, moves, renames, finishes and cancels here. |
+| `docs/plans/activity-plan.md` | The technical detail of the same tasks, under the same ids, and the history. |
+| `docs/roadmap/anthorum-roadmap-board.typ` | Public copy of the board, made by the script. The website reads it. Do not edit it by hand. |
+
+`python3 tool/roadmap.py sync [board note]` makes them equal: the board decides title, goal, column and dates; an item closed on either side is closed on both (to open it again, open both); a new tracker item goes onto the board; a board task without a tracker id is reported and stays out of the public copy. CI fails when the tracker and the copy differ. The vault itself is not reachable from CI, so whoever works with the vault runs the sync with the board note.
 
 ## Why this exists
 
@@ -54,12 +66,14 @@ Every open item in `docs/plans/activity-plan.md` gets one goal tag (G1-G9) or `l
 
 Done 2026-12-20 (`docs/plans/2026-12-20-roadmap-triage.md`): 164 open items -> G1 5, G2 3, G3 1, G4 24, G5 16, G6 2, G7 4, G8 25, G9 6, later 66, 11 closed as stale. A new item takes its goal tag when it is added.
 
-2026-12-22: the owner missed UML and Mermaid in the roadmap. Added UD (class and sequence diagrams in G9, the rest later) and RG (sync steps, links across vaults, extension vaults, update channels and other planned work that had no tracker item). The full readable list, every task by goal, is the vault note `20261222-full-roadmap`.
+2026-12-22: the owner missed UML and Mermaid in the roadmap. Added UD (class and sequence diagrams in G9, the rest later) and RG (sync steps, links across vaults, extension vaults, update channels and other planned work that had no tracker item). The full list moved onto the board the same day.
+
+2026-12-22, later: the owner found more missing. Added RC (67 items from the project chat, notes and plans that had no tracker item) and AR (nine article tasks), and made the board the one list.
 
 ## Questions for the owner (suggested answers)
 
 1. Is the MSc submission date known? Suggested: plan for end of June 2027; tell me the real date.
 2. Three goals at a time and a Monday review? Suggested: yes.
 3. ~~G1 sync before any new feature?~~ Owner 20 Dec: build the Gantt now and ship it in the same release as the sync fix.
-4. Should the roadmap live as tasks on a vault board (dogfooding) instead of GitHub issues? Suggested: vault board; GitHub stays one-way for bugs.
+4. ~~Should the roadmap live as tasks on a vault board?~~ Yes: the board is the one list (2026-12-22).
 5. ~~Triage the open items?~~ Owner 20 Dec: go; done by Claude (PC frozen), see the triage file.

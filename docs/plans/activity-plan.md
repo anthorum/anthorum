@@ -1194,7 +1194,7 @@ Plan: `docs/plans/2026-11-28-graph-atlas/README.md`. Audit: `docs/audits/2026-11
 - [x] P4 Structure map; Network ranked by notes; Timeline window **Done in Wave 60 (W60.23 58732819 network_graph_test.dart, W60.27b 5db07c5b, W60.28b b8272aa3); ticked 2026-12-03.**
 - [x] P5 Recency lens; saved views in `_system/graph/views.json` **Done in Wave 57 (W57.16-22: 79b66dd2 views file, 1c44605c Recency lens, 6a5d1ca8 views menu; test/atlas_views_test.dart, atlas_state_test.dart); ticked 2026-12-03.**
 - [x] P6 docs: manual, ADR 0002, conceptual model, changelog **Done in Wave 60 (W60.30 0132d882 manual and changelog, W60.31 eabb2751 ADR 0002 and conceptual model); ticked 2026-12-03.**
-- [ ] `G3` (user) Read the sources in literature sections 7 and 8; ask the supervisor which source he means for anthology, memory layer and conceptual data model
+- [ ] `G3` LIT.1 (user) Read the sources in literature sections 7 and 8; ask the supervisor which source he means for anthology, memory layer and conceptual data model
 - [x] (stale, closed in the roadmap triage 2026-12-20) (user) Paste the ScienceDirect conceptual-data-model text if a quote is wanted (page returned 403)
 
 ## Wave 43 (2026-11-28): issues from the user's review of open items
@@ -1425,7 +1425,7 @@ Adopt: propose-never-apply for judgment (tier 2), ignored != rejected, tier 1 to
 
 - [x] W45.0 (from W44.28, 2026-11-29) 93 broken links that wait for the IADE material: 31 Logseq-daily links to `IADE/Classes/{Project I, Creative Programming, Automatic Applied Learning, Physical Computing and Internet of Things, Introduction To Artificial Intelligence}`, 1 `Portuguese for you.pdf`, 61 inside the Obsidian exports GameFrameworks_Obsidian_Vault (28), vault-AI-Generativa-en (27), vault-AI-exam-en (6) — `_assets/pdfs/*.pdf`, `../01Foudos/…` garbled `.md` paths, `05 - GANs.md`-style anchors. Score: `tool/w44_metrics.sh` dead_links_total 93 -> 0 once the packs and PDFs are imported DONE 2026-11-29 18:20 (user OK via plan approval; backup ~/.tylog/backups/w450-20261129-182032): no IADE material was missing. 53 notes rewritten (98 refs): 45 PDF links -> `#tylog.attachment("assets/obsidian/<pack>/X.pdf")` with 19 PDFs (41 MB) copied from ~/Nextcloud/Notes/vaults/<pack>/_assets/pdfs; Portuguese for you.pdf -> existing assets/logseq copy; 13 garbled `.md` links -> their pack note (letter-subsequence match, unique only); 21 IADE class links -> existing pages (Project I -> IADE-Pr01 via its Logseq alias); 2 class pages created (Automatic Applied Learning, Introduction To Artificial Intelligence) for the other 10; folder links and template placeholders -> plain text; `Type` -> page `type`. 11 more were a scanner bug (source:: value written as links taken as one name; fixed, index v26). No note compiles worse. Real vault index v26: dead links 94 -> 0. Prevention: file wikilinks import as attachments (af796483). Indexer CLI reinstalled (v26).
 
-- [ ] `later` Obsidian import = IADE exam materials: each class becomes its own self-contained pack (extension). Full item and duplicate pairs in Wave 43; moved here 2026-11-29 by the user's choice (not a release blocker)
+- [ ] `later` PK.1 Obsidian import = IADE exam materials: each class becomes its own self-contained pack (extension). Full item and duplicate pairs in Wave 43; moved here 2026-11-29 by the user's choice (not a release blocker)
 
 ## Wave 48 (2026-11-30): journal fixes as small scored tasks (Ornith 35b + codex luna)
 
@@ -3374,7 +3374,7 @@ P2P.F1 (2026-12-15): the tunnel test sometimes got back only part of 3 MB. Cause
 - [x] Pairing by QR code (shown everywhere, scanned on Android/iOS/macOS via mobile_scanner; paste still works); a shown code disappears after 10 minutes
 - [x] A 6 s reachability probe before each peer sync (a drop mid-transfer still waits for the 60 s request timeout)
 - [x] Stray `libiroh*.so`: setup script deletes non-engine .so after cargo-ndk; APK packaging excludes `**/libiroh*.so`
-- [ ] `G5` Battery and network cost with one paired peer idle (node runs while a peer is paired; 20 s sync timer)
+- [ ] `G5` P2P.B1 Battery and network cost with one paired peer idle (node runs while a peer is paired; 20 s sync timer)
 - [x] (stale, closed in the roadmap triage 2026-12-20) Decide whether to use it on the real vault
 - [x] Resolve peer conflicts without Nextcloud (2026-12-12): conflict records name the device (`peerId`); a resolve goes to that device through `WorkspaceController.peerConfigFor` (set while P2P runs; an untagged record on a device-only vault goes to its one paired device). The dialog names the device; frame `sync_conflict_resolve_peer`
 
@@ -3384,7 +3384,7 @@ Trigger: the A24 (0.38.0+203, AU.1 bug) replaced the PC's 17:38 entry in daily 2
 
 - [x] `mergeAddedLines` (`lib/nextcloud_sync/line_merge.dart`): two copies of a note (`.typ`/`.md`/`.txt`, not `_system/`) that differ only by added lines merge without a conflict; where both sides differ at one place, only timed entries (`- HH:MM`, with continuation lines) are interleaved by time; anything else stays a conflict. Wired into the both-changed branch of path sync after `fastForwardWinner`; upload guarded by the captured remote etag. Covers P2P too (same engine).
 - [x] Three-way with a base (2026-12-12): receipts of local saves and uploads keep the note text (up to 256 KB, `Vault.localRevisionBytes`); the merge uses the text both sides last agreed on (cursor `localSha256`) as the base, so a line one side deleted or rewrote stays deleted. No base kept (an edit outside the app, an old receipt) falls back to the two-way rule, where a deleted line can still come back. A base equal to one side is ignored (that case keeps its own rules).
-- [ ] `G1` Watch real dailies for a week: `auto-merged-lines` in `sync_trace.jsonl`.
+- [ ] `G1` MRG.1 Watch real dailies for a week: `auto-merged-lines` in `sync_trace.jsonl`.
 
 ## FigCraft sync screens and screen inventory (2026-12-12)
 
@@ -3394,7 +3394,7 @@ Andre asked whether the FigCraft design covers the new line merge. The merge has
 - [x] `design/screen_inventory.json` + `test/design/screen_inventory_test.dart`: a new screen, sheet or dialog class fails CI until it has a frame; AGENTS.md rule
 - [x] Batch 1 (2026-12-13): Settings home, General, Sync and storage, AI, Calendars, About, Short commands and the Vaults sheet (over Sync and storage), light and dark, `test/design/settings_frames_test.dart`; `unframed` 41 → 33
 - [x] Batch 2 (2026-12-14): Maintenance page; Edit calendar, IADE calendars, View name, Connect Nextcloud and the GitHub sign-in code dialogs, each over the page that opens it (`test/design/settings_dialog_frames_test.dart`); the Nextcloud Backend menu overflowed a phone-width dialog, now expanded; `unframed` 33 → 27
-- [ ] `G8` Frame the 27 screens still under `unframed` (Extensions, Health report, Duplicates, Sync dashboard, Knowledge, Processing, PDF reader, Audio, dialogs, ...), lowering `baseline.unframed` each time
+- [ ] `G8` FR.1 Frame the 27 screens still under `unframed` (Extensions, Health report, Duplicates, Sync dashboard, Knowledge, Processing, PDF reader, Audio, dialogs, ...), lowering `baseline.unframed` each time
 
 ## Family tree board layout (2026-12-13)
 
@@ -3407,7 +3407,7 @@ Andre (P30, real family): the Family tree board did not read as a family tree. A
 - [x] Opening fit: centred across, from the top; a board of only person cards fits down to zoom 0.1
 - [x] Frames `w64_family_tree_board` (fitted) and `w64_family_tree_board_zoom`, covered by `test/w64/family_tree_board_test.dart` (made-up family; `RENDER_DIR` saves PNGs)
 - [x] Partnerships (Andre: second marriage, child with another person): GEDCOM-style unions. Person fields `partners` (every partnership; a link, optionally with status and years, `[[id|Name]] married 1998, divorced 2015`, or a dictionary `(person:, status:, from:, to:)`) and `adoptive_parents`; `spouse` still reads as a marriage. Each couple has its own children (half-siblings under their own parent pair); the partner line is solid (married or unknown), dashed (divorced, separated), dotted (unmarried partner), labelled with years; lines to adopted children dashed. Reader `familyOf(person, notes)` in tylog_core (also for printing a tree in a note). An untouched first `family.json` pack is upgraded with the new fields.
-- [ ] `G4` P30 check on the real family with the next build (draw a new board: ⋮ > Family tree; old boards keep their saved layout)
+- [ ] `G4` FT.R1 P30 check on the real family with the next build (draw a new board: ⋮ > Family tree; old boards keep their saved layout)
 
 ## Diagram layout audit (2026-12-13)
 
@@ -3447,10 +3447,10 @@ Findings:
 - [x] SH.5b repaired the 3 broken screenshots (shot-e9ef16e00b38ae8c, shot-4e32888f763c4ce1, shot-3fc124938de9210e: unlink the label) with SH.4
 - [x] SH.6 health compile check: pages changed since the last run (up to 200, cursor `checkedAt`) every run, plus the rotating batch of 20
 - [ ] `later` SH.6b nightly full compile pass (~15 min with 8 parallel compiles)
-- [ ] `later` SH.7 heal on the Mac while the app is open: let the app's own tier-1 run cover it, or let the CLI apply when no page it touches is open
+- [ ] `later` SHL.7 heal on the Mac while the app is open: let the app's own tier-1 run cover it, or let the CLI apply when no page it touches is open
 - [ ] `later` SH.8 self-improve feedback: count repeated "ignored" as weak negative, learn rejects by pattern (short/ambiguous names, same target), track "page broken or reverted after a machine edit" as a negative signal
 - [x] SH.1b real-vault dry run: 154 pages flagged, scratch apply on 3 pages compiles. Narrowed to merged sections only (it would have turned a prompt template's placeholders and a movie log's `tag:: #tylog.ref-note(…)` into header tags), never touches lines with secrets, dedupes aliases, also drops repeated titles later in a merged section
-- [ ] `later` SH.10 the 34 pages with `key::` lines stranded outside merges (Omnivore, lecture notes, movie logs): decide per kind; templates and per-block data must stay
+- [ ] `later` SHL.10 the 34 pages with `key::` lines stranded outside merges (Omnivore, lecture notes, movie logs): decide per kind; templates and per-block data must stay
 - [x] SH.11 health: flag pages with plaintext credentials (`pswrd::`, password, backup code); report only page, line and fixed message, never the secret value
 - [ ] `later` SH.9 health detectors for content: repeated top-level titles, missing assets with a fix card (re-fetch or drop the image)
 
@@ -4010,24 +4010,24 @@ Top-20 comparison: `docs/research/2026-12-21-graph-memory-tools-comparison.md`. 
 - [ ] `later` GF.8 evidence, with GF.5 after 4 Jan 2027 (owner chose this on 2026-12-21): memory pilot stage 4 (checks tied to the wording of the fact, smaller one-rule tasks picked from 8-10 calibrated candidates, Sonnet or better as the agent, 3 runs per cell, a per-run record of whether the change applies the fact); a public memory benchmark (LoCoMo) alongside; explore measured on a second repository by questions not written by its builders
 - [x] GF.7b stage 3 task folders `tool/memory_pilot/tasks/s3-01..04` built by `build_stage3.py` (deciding fact + 5 distractors, hidden checks by test name, `as_of` = solution commit time); no runs
 - [ ] `later` GF.7b before stage 3 runs: `run.py` must honour `check_names` (`--plain-name`) and run recall as of `as_of`; validate rule V (base fails, solution passes) per task; s3-02's check is a Flutter test (root `test/`)
-- [ ] `later` GF.7b explore free text: the gold file was in the word matches for 3/3 held-out questions but a candidate list scores 0; decide whether a single strong word match should be answered directly
-- [ ] `later` GF.7b explore lists a class as calling and called by itself (`RepoFile` → `RepoFile`, a constructor call inside its own factory); drop self edges in `calls`
+- [ ] `later` GF.7c explore free text: the gold file was in the word matches for 3/3 held-out questions but a candidate list scores 0; decide whether a single strong word match should be answered directly
+- [ ] `later` GF.7d explore lists a class as calling and called by itself (`RepoFile` → `RepoFile`, a constructor call inside its own factory); drop self edges in `calls`
 
 ## Local AI benchmark (LB) (2026-12-21)
 
 Plan: `docs/plans/2026-12-21-local-ai-benchmark-plan.md` (vault note `20261221-local-ai-benchmark-plan`). Owner 2026-12-21: test local models on the Mac and a generic Windows laptop, without and with the app, against 4-6 competitors on the same tasks and hardware, local only; own LLM to SLM; recommended settings per device; yearly competition. Roadmap goal G10, LATER (owner 21 Dec 17:19: future task; focus on current work, MacBook only).
 
 - [x] LB.0 plan (questions B1-B4, tiers T1-T3, eight tasks L1-L8, arms A0/A1/C1-C5, metrics, protocol, competition)
-- [ ] `later` LB.1 re-check model and competitor lists on the start day; pre-register the protocol (tagged commit)
-- [ ] `later` LB.2 public bench vault (ru/en/pt-PT, about 2 000 notes, screenshots, audio, fake forms) + gold labels; 20% held out
-- [ ] `later` LB.3 harness `tool/bench/` from `tool/championship/`: one runner per arm, shared scorer, energy and egress checks
-- [ ] `later` LB.4 Mac runs (A0, A1, model picks per job)
-- [ ] `later` LB.5 generic Windows laptop runs (needs the laptop)
-- [ ] `later` LB.6 competitor runs (Obsidian, Logseq, Reor, Khoj, AnythingLLM) on both tiers
-- [ ] `later` LB.7 own small model: re-teach from Qwen4 on the PC, score on L5/L6, second job if it holds
-- [ ] `later` LB.8 "Recommended for this device" AI setup packs in the app (FigCraft frame for any new screen)
-- [ ] `later` LB.9 write-up for the thesis evaluation and the article series
-- [ ] `later` LB.10 competition pilot (June 2027), first open edition end of 2027
+- [ ] `G10` LB.1 re-check model and competitor lists on the start day; pre-register the protocol (tagged commit)
+- [ ] `G10` LB.2 public bench vault (ru/en/pt-PT, about 2 000 notes, screenshots, audio, fake forms) + gold labels; 20% held out
+- [ ] `G10` LB.3 harness `tool/bench/` from `tool/championship/`: one runner per arm, shared scorer, energy and egress checks
+- [ ] `G10` LB.4 Mac runs (A0, A1, model picks per job)
+- [ ] `G10` LB.5 generic Windows laptop runs (needs the laptop)
+- [ ] `G10` LB.6 competitor runs (Obsidian, Logseq, Reor, Khoj, AnythingLLM) on both tiers
+- [ ] `G10` LB.7 own small model: re-teach from Qwen4 on the PC, score on L5/L6, second job if it holds
+- [ ] `G10` LB.8 "Recommended for this device" AI setup packs in the app (FigCraft frame for any new screen)
+- [ ] `G10` LB.9 write-up for the thesis evaluation and the article series
+- [ ] `G10` LB.10 competition pilot (June 2027), first open edition end of 2027
 
 ## OpenBoard ideas (OB) (2026-12-21)
 
@@ -4106,4 +4106,91 @@ Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting
 
 - [x] AC.1 settings and lists merge key by key, logs keep both copies' rows, a status report keeps the newer copy; records already waiting are settled on the next full sync
 - [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
-- [ ] AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files
+- [ ] `G1` AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files
+
+## Article series (AR) (2026-12-21)
+
+Owner 2026-12-21: 5 to 7 articles over time from the thesis and the app, a future task. Plan: vault note `20261221-article-series-plan`. Dates marked "expected" are guesses until the 2027 call is out.
+
+- [ ] `later` AR.1 A1 gap and conceptual model: preprint (Jan-Feb 2027), then ACM Hypertext 2027 (expected Mar-Apr)
+- [ ] `later` AR.2 A2 systematic review: register the protocol, search, screen, extract; journal, own target June 2027
+- [ ] `later` AR.3 A3 system paper: measurements on two machines, figures; ACM DocEng 2027 (abstract 13 Apr, paper 20 Apr; short paper 4 Jun)
+- [ ] `later` AR.4 A4 graph format and agent memory (uses GF.5, GF.7): second code base and vault, questions by another person; K-CAP 2027 (expected Jun-Jul)
+- [ ] `later` AR.5 A5 main experiment: IUI 2028 or CHIIR 2028 (expected Oct 2027)
+- [ ] `later` AR.6 A6 local models on a MacBook and a generic Windows laptop, with and without the app, 4-6 other tools, own small model; EPIA 2027 (expected May)
+- [ ] `later` AR.7 A7 paper archive digitisation (uses DS.11, DS.13); TPDL 2027 (expected May) or DocEng 2027 short (4 Jun)
+- [ ] `later` AR.8 recheck every "expected" deadline in February 2027 when the calls are out
+- [ ] `later` AR.9 reserve: software paper (JOSS after six months of public history, needs proof of research use), sync without a server (PaPoC)
+
+## Roadmap check (RC) (2026-12-22)
+
+Owner 2026-12-22: the roadmap was not all that was planned; it "must be one source of truth for planning and working". Everything below was asked for or planned in the project chat, the notes or a plan, and had no tracker item. The vault board is the one list, and `tool/roadmap.py` keeps this tracker and the public copy equal to it (`docs/ROADMAP.md`, One list).
+
+- [x] RC.0 one list: board note with every task, `tool/roadmap.py sync` and `check` (in CI through `tool/test_roadmap.py`), the rule in `AGENTS.md`
+- [ ] `G1` RC.1 Three-day sync test on the Mac and the phone: no crash, no false conflict (exit test of G1; starts with 0.46.1)
+- [ ] `G1` RC.2 Inserting a table never overwrites the table above it (PC editor lost text on 2026-12-18 14:50; failing test first)
+- [ ] `G1` RC.3 First sync of an existing vault: no conflicts on files nobody edited (18 on 2026-12-18; without a base the newer side wins, bot records merge field by field)
+- [ ] `G2` RC.4 Set a task to Cancelled from the opened task (owner 2026-12-22, on the board)
+- [ ] `G2` RC.5 GitHub board shows one card per issue (owner's note; check first whether it still doubles)
+- [ ] `G3` RC.6 Proposal: write the gap as views of different fields, from the literature (co-supervisor's advice of 17 Dec)
+- [ ] `G3` RC.7 Every article found for the thesis as a note in the thesis folder, readable in the app (owner 2026-12-17)
+- [ ] `G3` RC.8 Thesis chapters follow the new question and gap; fresh PDF
+- [ ] `G3` RC.9 Confirm the MSc submission date
+- [ ] `G4` RC.10 Restart the PC and read its logs: our app, Unsloth Studio or the memory (frozen since 20 Dec)
+- [ ] `G4` RC.11 PC runs on Ollama only for a week, to see if Unsloth Studio caused the freeze (owner 2026-12-22; first check Qwen 4 speed and quality there)
+- [ ] `G4` RC.12 PC comes back by itself after a freeze: smart plug and power-on setting
+- [ ] `G4` RC.13 After 4 January: move the Mac's AI jobs back to the PC (delete `_system/settings/ai.local.json` on the Mac)
+- [ ] `G4` RC.14 Which model does which job on the PC: Qwen 4 or Ornith for tags and translation, Gemma for scans (score with the gold labels; the code still names Ornith)
+- [ ] `G4` RC.15 Full test round on the PC with the desktop roles
+- [ ] `G4` RC.16 iPad mini 4: install the iPadOS 15 version
+- [ ] `G4` RC.17 Move the loan sync job from the Mac to the lab's Linux node
+- [ ] `G5` RC.18 Nextcloud: pick the server folder from a list instead of typing it (draft PR 248)
+- [ ] `G5` RC.19 Pairing works the first time, and the Mac can show the code for the phone to scan (5 to 6 tries on 2026-12-17)
+- [ ] `G6` RC.20 Finish the review of the paper archive and hand-check 10 forms for the accuracy figure
+- [ ] `G6` RC.21 A results page for the paper archive: what was read, how well (owner 2026-12-10)
+- [ ] `G6` RC.22 Put the scan reading scripts in a repository
+- [ ] `G7` RC.23 Due dates of a course pack show in the main agenda (owner 2026-12-21: yes)
+- [ ] `G7` RC.24 Choose on each device which extension vaults it keeps (no News vault on a family phone, for example)
+- [ ] `G7` RC.25 List the first packs in the marketplace (the registry is still empty)
+- [ ] `G8` RC.26 Phone: turn selected lines into a table from the magic menu (owner 2026-12-22, a convert icon)
+- [ ] `G8` RC.27 One name for each feature in the whole app, as a list for the guide and onboarding (owner 2026-12-22)
+- [ ] `G8` RC.28 User guide and first steps for new people (uses the feature names)
+- [ ] `G8` RC.29 Phone: text in a note can be selected, and the page stays still when the keyboard opens (owner 2026-12-09 and 2026-12-15)
+- [ ] `G8` RC.30 Typing # shows your most used tags first (owner 2026-12-10)
+- [ ] `G8` RC.31 No extra space added by itself after a chip (owner 2026-12-08; check on phone and Mac)
+- [ ] `G8` RC.32 Long note names in links look right, and a saved web page opens from its link (owner, daily notes)
+- [ ] `G8` RC.33 Note history: see, compare and bring back older versions of a note (owner 2026-12-16; the versions are already in `_system/revisions`)
+- [ ] `G8` RC.34 Clean-up of code and app: unused code, slow parts, old TyLog names (owner's audit request)
+- [ ] `G8` RC.35 Updates on the computer: say clearly what was updated and when
+- [ ] `G8` RC.36 Trademark search, and register anthorum.com, .app and .dev
+- [ ] `G8` RC.37 Contributor agreement before outside code is accepted (AGPL app, needed for later choices)
+- [ ] `G8` RC.38 Choose the first 5 to 10 testers
+- [ ] `G8` RC.39 Try a shared group space with real people
+- [ ] `G8` RC.40 Try direct sync with a second person on a new vault
+- [ ] `G8` RC.41 Phone test of every button: finish the run on real notes (693 of 1,273 pressed on 2026-12-22, resumable)
+- [ ] `G8` RC.42 Phone test: long press and typing, and screens that need prepared data (about 70 flows)
+- [ ] `G8` RC.43 Go through the planned features that are not built yet, about 125, and keep or drop each (from the feature maps)
+- [ ] `G8` RC.44 Sync test with two real devices in the test fleet (phone and computer, `sync_pair.py`)
+- [ ] `G8` RC.45 Text contrast check on every screen in the automatic tests (Flutter guideline, async helper)
+- [ ] `G8` RC.46 Small findings of the test rounds: small buttons, a "Saved" sign, a first-sync explanation, alike icons
+- [ ] `G8` RC.47 Editor error "RangeError" on the computer: find it with the next log (desktop round 2026-12-17)
+- [ ] `G9` RC.48 Systematic literature review: register, search, screen, extract (protocol v0.2 is ready)
+- [ ] `G9` RC.49 Build for the thesis: agents only propose, versioned passages, corrections that reach every agent, snapshot tool (starts after the proposal is approved)
+- [ ] `G9` RC.50 Freeze the archive twice for the evaluation: 31 January and 31 May 2027
+- [ ] `G9` RC.51 Study with 5 to 10 participants and consent forms, spring 2027
+- [ ] `later` RC.52 Linux: device links and the screenshots inbox (after Mac and phone)
+- [ ] `later` RC.53 Report the empty Linux window to Flutter (draft is ready)
+- [ ] `later` RC.54 Old phones and cameras as sensors in your own network
+- [ ] `later` RC.55 One vault memory for every agent, with a one-line install
+- [ ] `later` RC.56 Agents on two computers know when the memory changed on the other one
+- [ ] `later` RC.57 Name the computer that really did an AI job (job files say "studio" when the Mac did it)
+- [ ] `later` RC.58 Bots can remove a field from their own notes
+- [ ] `later` RC.59 Compare the search models too, and list the best settings per computer (goes with LB.1 and LB.8)
+- [ ] `later` RC.60 Images: text around them, crop, fixed place (owner 2026-10-07)
+- [ ] `later` RC.61 A big table or CSV file as a searchable, protected table (owner 2026-11-30)
+- [ ] `later` RC.62 "Exclude from search" switch for a page
+- [ ] `later` RC.63 Portuguese course: a tag for "I want to work on this question" (owner 2026-11-27)
+- [ ] `later` RC.64 Songwriting with FlowGroove: a shared extension
+- [ ] `later` RC.65 Scanner: spiral notebooks and a photo from the clipboard
+- [ ] `later` RC.66 Try the ready-made Android explorer Fastbot2 against ours
+- [ ] `later` RC.67 iPhone and iPad release in the App Store (needs an Apple developer account)
