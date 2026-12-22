@@ -197,7 +197,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "3"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "2"),
 )
 
 #tylog.task(
@@ -416,6 +416,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.82",
   text: "One list system for all content",
   status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.83",
+  text: "Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a...",
+  status: "done",
   tags: ("g2",),
 )
 
@@ -1796,7 +1803,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.18",
   text: "Tests wait for their state everywhere",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

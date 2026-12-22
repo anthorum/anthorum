@@ -4128,7 +4128,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`, or `tool/explore.sh --remember` in the cloud); the limit of 20 waiting proposals stays, since the owner decided 18 in one evening
 - [x] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
 - [ ] `G11` FAST.15 Measure again on 10 January with the table of the plan, and remove what did not help
-- [ ] `G11` FAST.18 Tests wait for their state everywhere: about 44 test files still wait a fixed short time for real file work, which fails on a busy CI machine (`news_frames_test` on 22 December); one shared helper, `settleUntil`, replaces those loops
+- [x] `G11` FAST.18 Tests wait for their state: 32 test files that waited a fixed short time for real file work now use `settleUntil` (`test/support/settle.dart`); short fixed waits stay only where a test proves that nothing happens
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 
@@ -4233,6 +4233,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.80 Slice the family tree: a table of its people with filter, sort, group and saved views, by side, surname, generation, birth year and unsure (owner 2026-12-22, for the next release)
 - [x] `G2` RC.81 A straight line to an only child in the family tree, clear of the marriage years (owner 2026-12-22, for 0.47.0)
 - [ ] `G2` RC.82 One list system for all content: screenshots, audio, articles, people, tasks and the rest get the same views (cards, table), columns, filter, sort, group, saved views and picture, with the same flow and behaviour; screenshots and audio first (owner 2026-12-22, for the release after 0.47.0; boards and the family tree share the table already, Library > Screenshots has its own cards and filter chips in `work_surface.dart`)
+- [x] `G2` RC.83 Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a notification (owner 2026-12-22; E5 stopped at an Accept card nobody pressed; `lib/screenshot_events.dart`, docs/research/2026-12-22-screenshot-events.md)
 
 ## Ideas (ID) (2026-12-22)
 

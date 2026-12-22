@@ -8,9 +8,15 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - Command line: `anthorum facts export` copies the accepted decisions about one repository to a folder, never those tagged `private`, for agents that can't reach the vault; `anthorum facts import` brings their proposals back to Incoming.
+- Events found in screenshots go to the calendar by themselves, without a notification. The Incoming of the day the screenshot was taken lists them: hold one to keep it or to remove it from the calendar, with Undo. Only what was still ahead when the screenshot was taken is added; anything less sure stays under "Tasks and dates" in Incoming. A date without a year means the next one, and the same event in two screenshots is one entry. A computer with the vault open does this.
+
+### Changed
+
+- A screenshot suggestion with a date but no time becomes an all-day event in the calendar instead of a task in the screenshot's page.
 
 ### Fixed
 
+- Today's agenda shows events kept as notes, such as those from screenshots. It listed only events from calendar feeds; the calendar itself showed both.
 - Agent memory: asked about a repository, `recall` also returns accepted decisions that cite only notes; before it left them out. Among equal matches, whole words count before parts of words.
 
 ## 0.47.0+231
@@ -31,7 +37,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Boards: a Kanban card with a picture and a running timer shows the timer under its text, so the text is no longer squeezed to a few letters per line on a phone.
-- Family tree: the people table and the surname chips find each person's surname whether the name is written surname first or last (a name written first name first was listed under its first name): the word shared with a parent or child counts, then a surname ending, then the one shared most in the tree; possessives such as "Anna's" are not taken as surnames.
+- Family tree: the people table and the surname chips find each person's surname whether the name is written surname first or last (a name written first name first was listed under its first name): a surname ending counts first (a mother and daughter can share a first name), then the word shared with a parent or child, then the one shared most in the tree; possessives such as "Anna's" are not taken as surnames.
 - Boards: a task added in one view is there after switching to another view before the note index has caught up.
 - Family tree: the line from a couple to their only child is straight; for a person with two partners it had a small step. The line also starts below the marriage years instead of running through them, on screen and in print. Trees saved earlier are drawn this way too.
 

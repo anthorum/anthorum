@@ -1504,6 +1504,112 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
 
+  testWidgets('an event ahead of its screenshot goes to the calendar by itself', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester);
+    // The day note [_mount] leaves open.
+    const today = '2026-10-22';
+    const soon = '2026-10-25';
+    const path = 'screenshots/2026/11/shot-y.typ';
+    const source =
+        '#import "/_system/tylog.typ" as tylog\n#show: tylog.note.with(id: "shot-y", title: "Invite", kind: "screenshot", date: "$today")\n\n== Text\n\nJantar $soon 20:30\n';
+    Map<String, Object?> item(int n, String title, String date) => {
+      'id': 'shot:shot-y:$n',
+      'title': title,
+      'text': title,
+      'kind': 'agenda',
+      'date': date,
+      'time': '20:30',
+      'place': 'Tomar',
+    };
+    await tester.runAsync(() async {
+      await storage.writeText(path, source);
+      await storage.writeText(
+        '_system/enrich/actions/shot-y.json',
+        jsonEncode({
+          'schema': 1,
+          'note': path,
+          'items': [
+            item(0, 'Jantar', soon),
+            item(1, 'JANTAR!', soon),
+            item(2, 'Old post', '2024-05-01'),
+          ],
+        }),
+      );
+    });
+    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+    final oldIndex = home.workspace.index as VaultIndex;
+    home.workspace.index = VaultIndex(
+      notesByPath: {
+        ...oldIndex.notesByPath,
+        path: NoteRef(
+          id: 'shot-y',
+          path: path,
+          title: 'Invite',
+          kind: 'screenshot',
+          date: today,
+          outgoingLinks: const [],
+          properties: const {'captured_at': '2026-10-22T09:07:00'},
+        ),
+      },
+      backlinksByTarget: const {},
+    );
+    home.workspace.notifyListeners();
+    const event = 'events/2026/10/shot-shot-y-0.typ';
+    for (var i = 0; i < 50; i++) {
+      await _pump(tester);
+      if (await tester.runAsync(() => storage.exists(event)) ?? false) break;
+    }
+    await _pump(tester);
+    final saved = await tester.runAsync(() => storage.readText(event));
+    expect(saved, contains('title: "Jantar"'));
+    expect(saved, contains('"found_on": "$today"'));
+    expect(find.byType(SnackBar), findsNothing);
+    expect(
+      await tester.runAsync(
+        () => storage.exists(event.replaceFirst('-0.typ', '-1.typ')),
+      ),
+      isFalse,
+      reason: 'the same event twice is one entry',
+    );
+    final ledger = await tester.runAsync(
+      () => storage.readText('_system/decisions/dev1.jsonl'),
+    );
+    expect(ledger, contains('"item":"shot:shot-y:0"'));
+    expect(ledger, contains('"item":"shot:shot-y:1"'));
+    expect(ledger, isNot(contains('shot:shot-y:2')));
+
+    final index = home.workspace.index as VaultIndex;
+    home.workspace.index = VaultIndex(
+      notesByPath: {...index.notesByPath, event: scanNote(event, saved!)},
+      backlinksByTarget: const {},
+    );
+    home.workspace.notifyListeners();
+    await _pump(tester);
+    Future<void> settle(bool Function(bool exists) done) async {
+      for (var i = 0; i < 50; i++) {
+        await _pump(tester);
+        final exists = await tester.runAsync(() => storage.exists(event));
+        if (done(exists ?? false)) return;
+      }
+    }
+
+    await tester.tap(find.byKey(const ValueKey('today-dock-incoming')));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(const ValueKey(event)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from calendar'));
+    await settle((exists) => !exists);
+    expect(await tester.runAsync(() => storage.exists(event)), isFalse);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await settle((exists) => exists);
+    expect(await tester.runAsync(() => storage.readText(event)), saved);
+    await _pump(tester);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: desktop);
+
   testWidgets('a Fill info draft is added to its page from Incoming', (
     tester,
   ) async {
