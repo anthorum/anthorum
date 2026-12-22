@@ -137,7 +137,11 @@ class ContentList<T> extends StatefulWidget {
     this.searchPaths,
     this.searchReady = true,
     this.searchRevision = 0,
+    this.revision,
   });
+
+  /// The fields are read again when it changes, such as with a new day.
+  final Object? revision;
 
   /// Names the views file and the device setting, such as `screenshot`.
   final String name;
@@ -263,7 +267,8 @@ class _ContentListState<T> extends State<ContentList<T>> {
       ..fields = widget.fields
       ..pathOf = widget.pathOf
       ..modifiedOf = widget.modifiedOf;
-    if (!listEquals(widget.items, _source.items)) {
+    if (widget.revision != old.revision ||
+        !listEquals(widget.items, _source.items)) {
       _source.items = widget.items;
       unawaited(_controller.load());
     }

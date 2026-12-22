@@ -1,0 +1,281 @@
+import 'dart:async';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show VaultStorage, boardColumnLabel;
+import 'package:anthorum_core/table.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../models.dart';
+import '../table/content_list.dart';
+import 'app_icons.dart';
+import 'constants.dart';
+import 'date_format.dart';
+import 'task_agenda.dart';
+import 'task_fields.dart' show taskPriorities, taskStatuses;
+import 'task_row.dart';
+
+/// Library > Tasks.
+class TaskList extends StatefulWidget {
+  const TaskList({
+    super.key,
+    required this.tasks,
+    required this.notes,
+    required this.onOpenPath,
+    required this.onSetStatus,
+    this.onSetField,
+    this.indexing = false,
+    this.storage,
+    this.prefs = const {},
+    this.onPrefsChanged,
+    this.searchOpen = false,
+  });
+
+  final List<TaskRef> tasks;
+  final Map<String, NoteRef> notes;
+  final ValueChanged<String> onOpenPath;
+  final Future<void> Function(TaskRef task, String status) onSetStatus;
+  final Future<void> Function(TaskRef, String, String)? onSetField;
+  final bool indexing;
+  final VaultStorage? storage;
+  final Map<String, String> prefs;
+  final ValueChanged<Map<String, String>>? onPrefsChanged;
+  final bool searchOpen;
+
+  @override
+  State<TaskList> createState() => _TaskListState();
+}
+
+class _TaskListState extends State<TaskList> {
+  Timer? _dayTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleDay();
+  }
+
+  void _scheduleDay() {
+    final now = DateTime.now();
+    _dayTimer = Timer(
+      DateTime(now.year, now.month, now.day + 1).difference(now),
+      () {
+        if (!mounted) return;
+        setState(() {});
+        _scheduleDay();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _dayTimer?.cancel();
+    super.dispose();
+  }
+
+  static String _day(String? date) => date?.split('T').first ?? '';
+
+  static String _sorted(Iterable<String> values) =>
+      joinMultiSelect(values.toList());
+
+  static List<String> _choices(Iterable<String> values) =>
+      values.where((v) => v.isNotEmpty).toSet().toList()..sort();
+
+  String _page(TaskRef task) =>
+      widget.notes[task.notePath]?.title ?? task.notePath;
+
+  Future<void> Function(TaskRef, String)? _field(String name) {
+    final write = widget.onSetField;
+    if (write == null) return null;
+    return (task, value) => write(task, name, value);
+  }
+
+  /// A date keeps the time written after it; no date clears it.
+  Future<void> Function(TaskRef, String)? _date(
+    String name,
+    String? Function(TaskRef task) of,
+  ) {
+    final write = _field(name);
+    if (write == null) return null;
+    return (task, value) {
+      final old = of(task);
+      final time = old != null && old.length > 10 ? old.substring(10) : '';
+      return write(task, value.isEmpty ? 'none' : '$value$time');
+    };
+  }
+
+  Future<void> _status(TaskRef task, String label) async {
+    for (final status in taskStatuses) {
+      if (boardColumnLabel(status) == label) {
+        return widget.onSetStatus(task, status);
+      }
+    }
+  }
+
+  List<ContentField<TaskRef>> _fields(String today) {
+    final editable = widget.onSetField != null;
+    return [
+      ContentField(
+        const TableColumn('task', ColumnType.text, label: 'Task'),
+        (task) => task.text,
+      ),
+      ContentField(
+        const TableColumn(
+          'when',
+          ColumnType.select,
+          label: 'When',
+          options: taskWhens,
+          ordered: true,
+          readOnly: true,
+        ),
+        (task) => taskWhen(task, widget.notes, today),
+      ),
+      ContentField(
+        TableColumn(
+          'status',
+          ColumnType.select,
+          label: 'Status',
+          ordered: true,
+          options: {
+            for (final status in taskStatuses) boardColumnLabel(status),
+            for (final task in widget.tasks) boardColumnLabel(task.status),
+          }.toList(),
+        ),
+        (task) => boardColumnLabel(task.status),
+        write: _status,
+      ),
+      ContentField(
+        TableColumn(
+          'priority',
+          ColumnType.select,
+          label: 'Priority',
+          ordered: true,
+          readOnly: !editable,
+          options: {
+            ...taskPriorities,
+            for (final task in widget.tasks) task.priority,
+          }.toList(),
+        ),
+        (task) => task.priority,
+        write: _field('priority'),
+      ),
+      ContentField(
+        TableColumn(
+          'scheduled',
+          ColumnType.date,
+          label: 'Start',
+          readOnly: !editable,
+        ),
+        (task) => _day(task.scheduled),
+        write: _date('scheduled', (task) => task.scheduled),
+      ),
+      ContentField(
+        TableColumn('due', ColumnType.date, label: 'Due', readOnly: !editable),
+        (task) => _day(task.due),
+        write: _date('due', (task) => task.due),
+      ),
+      ContentField(
+        TableColumn(
+          'project',
+          ColumnType.select,
+          label: 'Project',
+          readOnly: true,
+          options: _choices([for (final t in widget.tasks) t.project ?? '']),
+        ),
+        (task) => task.project ?? '',
+      ),
+      ContentField(
+        const TableColumn(
+          'page',
+          ColumnType.text,
+          label: 'Page',
+          readOnly: true,
+        ),
+        _page,
+      ),
+      ContentField(
+        TableColumn(
+          'tags',
+          ColumnType.multiSelect,
+          label: 'Tags',
+          readOnly: true,
+          options: _choices([for (final t in widget.tasks) ...t.tags]),
+        ),
+        (task) => _sorted(task.tags),
+      ),
+      ContentField(
+        TableColumn(
+          'assignees',
+          ColumnType.multiSelect,
+          label: 'People',
+          readOnly: true,
+          options: _choices([for (final t in widget.tasks) ...t.assignees]),
+        ),
+        (task) => _sorted(task.assignees),
+      ),
+    ];
+  }
+
+  Widget _card(BuildContext context, TaskRef task) {
+    final journal = task.due == null && task.scheduled == null
+        ? journalTaskDay(task, widget.notes)
+        : null;
+    return TaskRow(
+      task: task,
+      onSetStatus: widget.onSetStatus,
+      onSetField: widget.onSetField,
+      onOpenPath: widget.onOpenPath,
+      subtitle: journal != null && isJournalTask(task, widget.notes)
+          ? monthDay(journal)
+          : task.project,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = isoDay(DateTime.now());
+    return ContentList<TaskRef>(
+      name: 'tasks',
+      title: 'Tasks',
+      icon: Icons.checklist,
+      // A copy: the workspace updates its index in place.
+      items: tasksInAgendaOrder(widget.tasks, widget.notes),
+      revision: Object.hashAll([
+        today,
+        for (final task in widget.tasks) widget.notes[task.notePath],
+      ]),
+      fields: _fields(today),
+      pathOf: (task) => task.notePath,
+      onOpen: (task) => widget.onOpenPath(task.notePath),
+      chipFields: const ['when'],
+      home: const DatabaseView(
+        id: 'all',
+        name: 'All',
+        group: 'when',
+        sort: [SortKey('due')],
+      ),
+      cardOf: _card,
+      pictureOf: (task) => Icon(taskStatusIcon(task.status), size: kIcon),
+      actionsOf: (task) => [
+        ListAction(
+          'Open page',
+          AppIcons.read,
+          () => widget.onOpenPath(task.notePath),
+        ),
+        for (final status in taskStatuses)
+          ListAction(
+            boardColumnLabel(status),
+            taskStatusIcon(status),
+            () => unawaited(widget.onSetStatus(task, status)),
+            selected: task.status == status,
+          ),
+      ],
+      emptyTitle: 'No tasks yet',
+      emptyHint: 'Tasks written in pages show here.',
+      loading: widget.indexing,
+      storage: widget.storage,
+      prefs: widget.prefs,
+      onPrefsChanged: widget.onPrefsChanged,
+      searchOpen: widget.searchOpen,
+    );
+  }
+}
