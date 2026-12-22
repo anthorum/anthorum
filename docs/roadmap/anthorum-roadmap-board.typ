@@ -12,9 +12,9 @@
 
 = Anthorum roadmap board
 
-The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as tasks, so the board opens as a Gantt chart. Each task runs from its start (`scheduled`) to its end (`due`); `dependencies` draw the order. Rules: three goals at a time, Monday 09:00 review, stabilise before new features. Move a bar in the Gantt view and the dates here change. Open tracker items per goal: #tylog.ref-note("20261220-roadmap-triage")[Roadmap triage] (66 more are parked as later).
+The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as tasks, so the board opens as a Gantt chart. Each task runs from its start (`scheduled`) to its end (`due`); `dependencies` draw the order. Rules: three goals at a time, Monday 09:00 review, stabilise before new features. Move a bar in the Gantt view and the dates here change.
 
-Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roadmap")[Full roadmap: every planned task].
+This is the one list of planned work. Every planned task is on it, under its goal; Later holds the parked ones. Add a task here, or move, rename, finish or cancel one, and the technical plan in the repository follows. On the board, To do holds the goals of now (G1 to G3) and Backlog holds the rest.
 
 == Goals
 
@@ -28,7 +28,7 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "9"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "14"),
 )
 
 #tylog.task(
@@ -41,7 +41,7 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "3"),
+  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "8"),
 )
 
 #tylog.task(
@@ -54,7 +54,7 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Fernando's written OK on the proposal (gap from literature)", open-items: "1"),
+  properties: (exit: "Fernando's written OK on the proposal (gap from literature)", open-items: "5"),
 )
 
 #tylog.task(
@@ -80,7 +80,7 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   dependencies: ("campus",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "24"),
+  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "32"),
 )
 
 #tylog.task(
@@ -93,7 +93,7 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "21"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "23"),
 )
 
 #tylog.task(
@@ -106,7 +106,7 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   dependencies: ("g4",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Fields extracted on the PC, accuracy table in the thesis", open-items: "3"),
+  properties: (exit: "Fields extracted on the PC, accuracy table in the thesis", open-items: "6"),
 )
 
 #tylog.task(
@@ -119,7 +119,7 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "6"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "9"),
 )
 
 #tylog.task(
@@ -132,7 +132,7 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "27"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "49"),
 )
 
 #tylog.task(
@@ -140,12 +140,12 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   text: "G9 Thesis evaluation and writing",
   status: "todo",
   priority: "normal",
-  scheduled: "2027-03-01",
-  due: "2027-06-30",
+  scheduled: "2027-02-17",
+  due: "2027-06-18",
   dependencies: ("g3", "g6"),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Chapters drafted from the vault; evaluation data from G6, G10 and the persona fleet", open-items: "9"),
+  properties: (exit: "Chapters drafted from the vault; evaluation data from G6, G10 and the persona fleet", open-items: "13"),
 )
 
 #tylog.task(
@@ -172,4 +172,2335 @@ Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roa
   assignees: (),
   tags: ("roadmap",),
   properties: (exit: "Owner to confirm the real date"),
+)
+
+== G1 Sync works again
+
+#tylog.task(
+  id: "WIN.1",
+  text: "Windows: only one copy of the app may run at once",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "WIN.2",
+  text: "Windows: bundled files get the wrong line endings and conflict in sync",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AU.7",
+  text: "Check 35 notes whose saved history has two branches",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "MRG.1",
+  text: "Watch the daily pages for a week for wrongly merged lines",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "P2P.F1",
+  text: "Direct sync tunnel test sometimes loses data",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.1",
+  text: "Stop the breakage: notes first, longer log, Windows firewall, relay fallback",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.2",
+  text: "Linux freeze at \"Finishing sync\"",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.3",
+  text: "Mac crash: read the next crash report",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.3b",
+  text: "Check the lower CPU and disk use on the Mac after 0.46.1",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "SR.3d",
+  text: "Fewer disk writes while the app is open",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AC.3",
+  text: "Check: no more conflicts for the app's own settings files after 0.46.1",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "RC.1",
+  text: "Three-day sync test on the Mac and the phone: no crash, no false conflict",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "RC.2",
+  text: "Inserting a table never overwrites the table above it",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "RC.3",
+  text: "First sync of an existing vault: no conflicts on files nobody edited",
+  status: "todo",
+  tags: ("g1",),
+)
+
+== G2 Plan in the app
+
+#tylog.task(
+  id: "GR.5b",
+  text: "Drag tasks in the Gantt view on phone and Mac",
+  status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "GR.6",
+  text: "Roadmap level: projects as bars, milestones",
+  status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "GR.9",
+  text: "Snapshot of the plan against reality",
+  status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.4",
+  text: "Set a task to Cancelled from the opened task",
+  status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.5",
+  text: "GitHub board shows one card per issue",
+  status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.68",
+  text: "See a board as a table, next to Kanban and Gantt",
+  status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.69",
+  text: "Filter and group a board by goal, tag, priority, status, date and words",
+  status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.70",
+  text: "Add your own fields to a board's tasks, for extra grouping",
+  status: "todo",
+  tags: ("g2",),
+)
+
+== G3 Thesis proposal approved
+
+#tylog.task(
+  id: "LIT.1",
+  text: "Read the sources in literature sections 7 and 8; ask Fernando which source he means",
+  status: "todo",
+  tags: ("g3",),
+)
+
+#tylog.task(
+  id: "RC.6",
+  text: "Proposal: write the gap as views of different fields, from the literature",
+  status: "todo",
+  tags: ("g3",),
+)
+
+#tylog.task(
+  id: "RC.7",
+  text: "Every article found for the thesis as a note in the thesis folder, readable in the app",
+  status: "todo",
+  tags: ("g3",),
+)
+
+#tylog.task(
+  id: "RC.8",
+  text: "Thesis chapters follow the new question and gap; fresh PDF",
+  status: "todo",
+  tags: ("g3",),
+)
+
+#tylog.task(
+  id: "RC.9",
+  text: "Confirm the MSc submission date",
+  status: "todo",
+  tags: ("g3",),
+)
+
+== G4 Lab back
+
+#tylog.task(
+  id: "W48.36",
+  text: "Windows PC: sync finishes and lists skipped files",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RM.4",
+  text: "Repository map page on Mac and phone",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FT.R1",
+  text: "Family tree on the real family",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "TG.4",
+  text: "Topic cards are gone from Incoming; Territory map reads well",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "EP.8",
+  text: "New page header: sharing, chips, mentions",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "EXT.5",
+  text: "Extensions list, GitHub sign-in, OpenLabTwin switch",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LG.6",
+  text: "App icon on the phone",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "VW.4",
+  text: "Notes from other tools show up live on Mac, Windows, Linux",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.11",
+  text: "Shared packages: export, password, Windows, messengers",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LQ.4",
+  text: "Linux: the window is filled correctly",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "CX.9",
+  text: "New vault on a phone; your vault loses nothing with the new core",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "BP.3",
+  text: "Print the family tree on one page and share it",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PT.5c",
+  text: "First night run of the local reviewer",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PT.5d",
+  text: "Night run survives PC crashes",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PT.8b",
+  text: "First night with the full test team",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AIP.8",
+  text: "Family screenshot processed on your PC, end to end",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LAN.2",
+  text: "Sync on one router with no internet",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SN.3",
+  text: "Sync notices and battery prompt during a big sync",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SO.3b",
+  text: "Sync of a closed vault between Mac and Windows",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SO.4b",
+  text: "Pause, rename and online dot on real devices",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "BG.4",
+  text: "Running in the background on Windows, Linux and Mac",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FD.5",
+  text: "One app folder: Mac and PC move, lock, backup and restore",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FT.5",
+  text: "Local model compares real screenshots with the feature maps",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GB.2",
+  text: "Move a GitHub card on phone and desktop",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.10",
+  text: "Restart the PC and read its logs: our app, Unsloth Studio or the memory",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.11",
+  text: "PC runs on Ollama only for a week, to see if Unsloth Studio caused the freeze",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.12",
+  text: "PC comes back by itself after a freeze: smart plug and power-on setting",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.13",
+  text: "After 4 January: move the Mac's AI jobs back to the PC",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.14",
+  text: "Which model does which job on the PC: Qwen 4 or Ornith for tags and translation, Gemma for scans",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.15",
+  text: "Full test round on the PC with the desktop roles",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.16",
+  text: "iPad mini 4: install the iPadOS 15 version",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.17",
+  text: "Move the loan sync job from the Mac to the lab's Linux node",
+  status: "todo",
+  tags: ("g4",),
+  properties: (column: "backlog"),
+)
+
+== G5 Sync and devices redesign
+
+#tylog.task(
+  id: "P2P.B1",
+  text: "Battery and data cost of an idle paired device",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DS.9",
+  text: "PC serves a second vault (the archive) to the phone",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.7",
+  text: "Share encryption: key per device",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.14",
+  text: "Shared content updates in the background on Wi-Fi and charging",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.15",
+  text: "Battery and data with one family member connected",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.16",
+  text: "Invite to a share by QR code",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SO.2",
+  text: "Give a vault to a group of devices by tag",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SO.3",
+  text: "See devices of closed vaults",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SO.2b",
+  text: "Give a live share to a group by tag",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SN.2",
+  text: "Tray icon shows the sync state",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LAN.3",
+  text: "Remember device addresses on the local network",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FT.3",
+  text: "Devices page: rename, sync now, empty and error states",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DV.3",
+  text: "Rebuild the FigCraft file with the device screens",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DV.4",
+  text: "Your answers on sensors (file format, protocol, first hub)",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DV.5",
+  text: "Device kind and receipts, first part",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DV.7",
+  text: "Device jobs: which device does screenshots, audio, memory, with fallback",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SR.5",
+  text: "\"Synced\" only when the other device confirmed it",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SR.6",
+  text: "Pairing links devices only; vaults are chosen after",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SR.7",
+  text: "Introducer: devices share the devices they know",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SR.8",
+  text: "New Devices dashboard with real data",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SR.9",
+  text: "Links across vaults: @ finds archive items",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.18",
+  text: "Nextcloud: pick the server folder from a list instead of typing it",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.19",
+  text: "Pairing works the first time, and the Mac can show the code for the phone to scan",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+== G6 Paper archive results
+
+#tylog.task(
+  id: "DS.2",
+  text: "Scanner speed on phone and Windows",
+  status: "todo",
+  tags: ("g6",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DS.11",
+  text: "Import the 113 archive photos and make the accuracy table",
+  status: "todo",
+  tags: ("g6",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PS.1",
+  text: "Read the 32 PS4 loan scans on the PC",
+  status: "todo",
+  tags: ("g6",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.20",
+  text: "Finish the review of the paper archive and hand-check 10 forms for the accuracy figure",
+  status: "todo",
+  tags: ("g6",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.21",
+  text: "A results page for the paper archive: what was read, how well",
+  status: "todo",
+  tags: ("g6",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.22",
+  text: "Put the scan reading scripts in a repository",
+  status: "todo",
+  tags: ("g6",),
+  properties: (column: "backlog"),
+)
+
+== G7 Extensions and marketplace
+
+#tylog.task(
+  id: "OLT.7",
+  text: "OpenLabTwin public form loses date and time edits",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SC.8",
+  text: "Add ESP32 and other untagged items to the lab inventory; first real loan",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ND.8",
+  text: "News bot acts on Monitor, Archive and Competitor ticks",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SPC.1",
+  text: "Spaces: own folder per extension, search by space, family notes moved",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "EV.1",
+  text: "Course packs in their own linked vaults (waits for your OK)",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "EV.2",
+  text: "News bot gets its own News vault",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.23",
+  text: "Due dates of a course pack show in the main agenda",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.24",
+  text: "Choose on each device which extension vaults it keeps",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.25",
+  text: "List the first packs in the marketplace",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+== G8 Public test
+
+#tylog.task(
+  id: "W63.10",
+  text: "Mac app signing (needs an Apple ID) and first-start guide",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PUB.7",
+  text: "Answer Typst reviewers on our two packages",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FR.1",
+  text: "Draw the last 27 screens in FigCraft",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LG.8",
+  text: "Pick the final logo variant",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ND.13",
+  text: "News database stays at 0 while the index rebuilds",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AU-UP.5",
+  text: "Play Store build without the self-updater",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.21",
+  text: "A shared package opens on its first note, not an empty Today",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PC.6",
+  text: "Publish the blog post",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "TV.3",
+  text: "Publish the diagram package on Typst Universe",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DS1.4",
+  text: "Screen tests for the main pages",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DS1.5",
+  text: "Delete stray FigCraft copies on the Mac",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DS1.6",
+  text: "Design fixes from the phone test (small targets, cut text, empty states)",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PT.3",
+  text: "Test journeys: mother, student, professor",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PT.3b",
+  text: "Fix persona findings P-001 to P-008",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PT.5b",
+  text: "Fix journey findings J-001 to J-007 and D-001 to D-007",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LSP.11",
+  text: "VS Code and Zed extensions",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LSP.14",
+  text: "Typst Forum post and awesome-typst entry",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "N-011",
+  text: "Capture button right after a cold start",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WEB.3",
+  text: "Website: tick Enforce HTTPS (the site is live)",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "WEB.4",
+  text: "Website: a post with each release",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "STORE.1",
+  text: "List the app on IzzyOnDroid",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "STORE.3",
+  text: "Guide for updates with Obtainium",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DP.5",
+  text: "Use the design system's shadows and motion everywhere",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FT.4c",
+  text: "Check missing steps on the running app and fix them",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RM.3",
+  text: "Undo or ask first on the last removals",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "CH.1",
+  text: "Alpha and Beta update channels",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RN.1",
+  text: "Rename leftovers: GitHub repository, Typst package, vault (needs your yes)",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.26",
+  text: "Phone: turn selected lines into a table from the magic menu",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.27",
+  text: "One name for each feature in the whole app, as a list for the guide and onboarding",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.28",
+  text: "User guide and first steps for new people",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.29",
+  text: "Phone: text in a note can be selected, and the page stays still when the keyboard opens",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.30",
+  text: "Typing # shows your most used tags first",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.31",
+  text: "No extra space added by itself after a chip",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.32",
+  text: "Long note names in links look right, and a saved web page opens from its link",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.33",
+  text: "Note history: see, compare and bring back older versions of a note",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.34",
+  text: "Clean-up of code and app: unused code, slow parts, old TyLog names",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.35",
+  text: "Updates on the computer: say clearly what was updated and when",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.36",
+  text: "Trademark search, and register anthorum.com, .app and .dev",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.37",
+  text: "Contributor agreement before outside code is accepted",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.38",
+  text: "Choose the first 5 to 10 testers",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.39",
+  text: "Try a shared group space with real people",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.40",
+  text: "Try direct sync with a second person on a new vault",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.41",
+  text: "Phone test of every button: finish the run on real notes",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.42",
+  text: "Phone test: long press and typing, and screens that need prepared data",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.43",
+  text: "Go through the planned features that are not built yet, about 125, and keep or drop each",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.44",
+  text: "Sync test with two real devices in the test fleet",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.45",
+  text: "Text contrast check on every screen in the automatic tests",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.46",
+  text: "Small findings of the test rounds: small buttons, a \"Saved\" sign, a first-sync explanation, alike icons",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.47",
+  text: "Editor error \"RangeError\" on the computer: find it with the next log",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
+== G9 Thesis evaluation and writing
+
+#tylog.task(
+  id: "W36.27",
+  text: "Effort table: how long a loan takes the old way and the new ways",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "W66.N47",
+  text: "Convert the thesis project to the Anthorum note format",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DL.9",
+  text: "Mermaid diagrams in the thesis PDF build",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AMS.6",
+  text: "Agent memory pilot (stage 2 done, no effect found; stage 4 in January)",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.22",
+  text: "Share the whole thesis project with your supervisor",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PC.5",
+  text: "Poster: fill in the real numbers",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "UD.1",
+  text: "UML class diagram (Mermaid classDiagram)",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "UD.2",
+  text: "UML sequence diagram (Mermaid sequenceDiagram)",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "UD.3",
+  text: "Both UML diagrams in the note PDF and the thesis PDF",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.48",
+  text: "Systematic literature review: register, search, screen, extract",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.49",
+  text: "Build for the thesis: agents only propose, versioned passages, corrections that reach every agent, snapshot tool",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.50",
+  text: "Freeze the archive twice for the evaluation: 31 January and 31 May 2027",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.51",
+  text: "Study with 5 to 10 participants and consent forms, spring 2027",
+  status: "todo",
+  tags: ("g9",),
+  properties: (column: "backlog"),
+)
+
+== G10 Local AI benchmark
+
+#tylog.task(
+  id: "LB.1",
+  text: "Check models and competitors again on the start day",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LB.2",
+  text: "Public test vault in three languages",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LB.3",
+  text: "Test runner and scoring",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LB.4",
+  text: "Runs on the Mac",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LB.5",
+  text: "Runs on an ordinary Windows laptop",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LB.6",
+  text: "Runs of five other apps",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LB.7",
+  text: "Our own small model",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LB.8",
+  text: "\"Recommended for this device\" setup in the app",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LB.9",
+  text: "Write-up for thesis and articles",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LB.10",
+  text: "Yearly competition, pilot June 2027",
+  status: "todo",
+  tags: ("g10",),
+  properties: (column: "backlog"),
+)
+
+== Later: parked, no date
+
+=== Diagrams
+
+#tylog.task(
+  id: "DL.13",
+  text: "Print dialog: compact or overview plus parts",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "DL.10",
+  text: "Mind maps on both sides of the centre",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GR.8",
+  text: "Gantt chart in print",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "UD.4",
+  text: "Draw a UML class or sequence by hand on the whiteboard",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "UD.5",
+  text: "UML state, use case and activity diagrams",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "UD.6",
+  text: "Mermaid gantt and timeline",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "UD.7",
+  text: "Mermaid pie and xy charts",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "UD.8",
+  text: "Say it in the note when a diagram type is not supported",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "UD.9",
+  text: "Class diagram made from a repository",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Graph, maps and explore
+
+#tylog.task(
+  id: "PG.2",
+  text: "Territory map by any property; repository map as a graph; family charts",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RM-OA.2",
+  text: "Every fact a model extracts needs a quote from the source",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RM-OA.4",
+  text: "Test on the colleague's thesis data",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RM-OA.5",
+  text: "Graph view like Obsidian's",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RM-OA.6",
+  text: "Check every graph and map",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GF.2b-2",
+  text: "Function calls in the repository map for other languages",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GF.3c-1",
+  text: "Two pairs of audio tape notes share a name",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GF.3d",
+  text: "Index page per area",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GF.5",
+  text: "Local model reads text into graph facts",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GF.8",
+  text: "Memory pilot stage 4 and a public memory benchmark (after 4 January)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GF.7b",
+  text: "Memory pilot: fix the test runner first",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GF.7c",
+  text: "Explore: answer free text directly",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GF.7d",
+  text: "Explore: a class no longer lists itself",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.62",
+  text: "\"Exclude from search\" switch for a page",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Memory for agents
+
+#tylog.task(
+  id: "AM.A",
+  text: "Agent atlas: record where every fact came from",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AM.B",
+  text: "Agent atlas: shared database and search in the core",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AM.C",
+  text: "Agent atlas: outside sources in the core",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AM.D",
+  text: "Agent atlas: readers for code, documents and media",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AM.E",
+  text: "Agent atlas: ontology packs for code and memory",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AM.F",
+  text: "Agent atlas: one query service for all agents",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AM.G",
+  text: "Agent atlas: memory with nightly clean-up and dated facts",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AM.H",
+  text: "Agent atlas: new map views (sources, repository, memory timeline)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AM.I",
+  text: "Agent atlas: quality tests that run in CI",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.55",
+  text: "One vault memory for every agent, with a one-line install",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.56",
+  text: "Agents on two computers know when the memory changed on the other one",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Board
+
+#tylog.task(
+  id: "OB.5",
+  text: "Compare similar tools again before starting",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OB.1",
+  text: "Agents claim a card",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OB.2",
+  text: "History per card",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OB.3",
+  text: "Command palette (⌘K) for every action",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OB.4",
+  text: "Commits shown on a card",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== AI models and agent tools
+
+#tylog.task(
+  id: "W51.9",
+  text: "Windows command line tool with its own vault copy",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AIP.9",
+  text: "Audio transcription for the family on your computer",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "MCP.6",
+  text: "Agent tools in a web version",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SM.1",
+  text: "Screenshots: test Muse Glimmer on the PC",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SM.2",
+  text: "Screenshots: test a larger Qwen 4 on the PC",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SM.3",
+  text: "Screenshots: test Mistral 5 Nano when supported",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SM.4",
+  text: "Screenshots: retest Gemma 4 from Unsloth",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.57",
+  text: "Name the computer that really did an AI job",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.58",
+  text: "Bots can remove a field from their own notes",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.59",
+  text: "Compare the search models too, and list the best settings per computer",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Devices and sync
+
+#tylog.task(
+  id: "LAN.4",
+  text: "ESP32 and IoT sensors found on Wi-Fi",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SR.10",
+  text: "Vault checker: compare file counts across devices",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SR.11",
+  text: "Merge two vaults",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SR.12",
+  text: "Study Briar's pairing",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.52",
+  text: "Linux: device links and the screenshots inbox",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.53",
+  text: "Report the empty Linux window to Flutter",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.54",
+  text: "Old phones and cameras as sensors in your own network",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Sharing, review and groups
+
+#tylog.task(
+  id: "SH.10",
+  text: "Comments of the person you shared with survive updates",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.23",
+  text: "Add a PDF copy to a shared package",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.17",
+  text: "Share through Nextcloud",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.18",
+  text: "Share through GitHub",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.19",
+  text: "Read or write tickets for shares",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RT.3b",
+  text: "Review: a tag also goes into the note header",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RT.4c",
+  text: "Open review files by double-click or share",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RT.5",
+  text: "Your own notes in shared spaces are searchable",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GW.1c",
+  text: "Group space inside your personal vault",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GW.2",
+  text: "Group work over direct sync, Nextcloud or GitHub",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RV.1",
+  text: "Choose how many linked notes go with a share",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RV.2",
+  text: "Teaching course space",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Editor and export
+
+#tylog.task(
+  id: "PC.7",
+  text: "Zotero bridge and PDF/A export",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LSP.6",
+  text: "Editor: images in the terminal",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LSP.7",
+  text: "Editor: export PDF, PNG, SVG, HTML",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LSP.8",
+  text: "Editor: formatting, folding, highlighting",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LSP.9",
+  text: "Editor: rename notes; create a note from a dead link",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LSP.10",
+  text: "Editor: tags, tasks and dates",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LSP.12",
+  text: "Agent tools on any Typst project",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LSP.13",
+  text: "Agent memory in the editor",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.60",
+  text: "Images: text around them, crop, fixed place",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.61",
+  text: "A big table or CSV file as a searchable, protected table",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Actions from plain sentences
+
+#tylog.task(
+  id: "NC.1",
+  text: "A plain sentence starts an action (loan, issue, event)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "NC.2",
+  text: "Untagged lab items also become equipment notes",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "NC.3",
+  text: "Read a note for actions right after saving",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "NC.4",
+  text: "Check which connectors can write back",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "NC.5",
+  text: "Time the plain-sentence loan for the thesis table",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Vault clean-up
+
+#tylog.task(
+  id: "W56.L15",
+  text: "Recent list counts bulk tool rewrites as changes",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.4b",
+  text: "Split the merged \"Google Search\" page back into 17",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.6b",
+  text: "Nightly check that every page compiles",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SHL.7",
+  text: "Self-repair on the Mac while the app is open",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.8",
+  text: "Link suggestions learn from what you ignore",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SHL.10",
+  text: "Clean 34 pages with leftover Logseq fields",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SH.9",
+  text: "Find repeated titles and missing images, with a fix",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "FT.4",
+  text: "Move old Logseq fields into the page header",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "EP.6",
+  text: "Remove leftover \"Merged from\" headings",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Family tree
+
+#tylog.task(
+  id: "FV.7",
+  text: "Family tree: surname filter lists wrong words",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Course packs and showcase
+
+#tylog.task(
+  id: "PK.1",
+  text: "IADE exam materials from Obsidian, one pack per class",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "N3.0",
+  text: "Feature showcase: resume the design talk",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "U2.1",
+  text: "Portuguese course voice: test new pt-PT voices",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "U2.2",
+  text: "Portuguese course voice: redo the 98 clips with the winner",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "W60.54",
+  text: "IADE packs: real run on your vault",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "W60.55",
+  text: "Fit a small model for one finished class",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.63",
+  text: "Portuguese course: a tag for \"I want to work on this question\"",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.64",
+  text: "Songwriting with FlowGroove: a shared extension",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Lab inventory
+
+#tylog.task(
+  id: "W36.17",
+  text: "Import the Bluetooth/box pairing scan into OpenLabTwin (on hold)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "W36.18",
+  text: "Shelf labels and a stock count of room R15 and the vitrine",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.65",
+  text: "Scanner: spiral notebooks and a photo from the clipboard",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Tests
+
+#tylog.task(
+  id: "PT.6",
+  text: "Second wave of test personas",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "PT.7",
+  text: "Shared test tools with FlowGroove",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.66",
+  text: "Try the ready-made Android explorer Fastbot2 against ours",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Website and stores
+
+#tylog.task(
+  id: "WEB.5",
+  text: "Website: screenshots on the first page",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "STORE.2",
+  text: "List the app on F-Droid",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "RC.67",
+  text: "iPhone and iPad release in the App Store",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+=== Articles
+
+#tylog.task(
+  id: "AR.1",
+  text: "Article: Gap and conceptual model (Hypertext 2027)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AR.2",
+  text: "Article: Systematic review (journal)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AR.3",
+  text: "Article: System paper (DocEng 2027)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AR.4",
+  text: "Article: Graph format and agent memory (K-CAP 2027)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AR.5",
+  text: "Article: Main experiment (IUI or CHIIR 2028)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AR.6",
+  text: "Article: Local models on ordinary laptops (EPIA 2027)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AR.7",
+  text: "Article: Paper archive (TPDL or DocEng 2027)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AR.8",
+  text: "Check the expected deadlines again in February 2027",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "AR.9",
+  text: "Reserve: software paper, sync without a server",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
 )

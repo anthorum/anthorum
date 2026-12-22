@@ -1,5 +1,13 @@
 > **Start here:** a new session (or a new Claude account) reads [`docs/plans/2026-12-13-account-handoff.md`](docs/plans/2026-12-13-account-handoff.md) first: working rules, what is done, in progress and open.
 
+## Roadmap: one list
+
+The vault board "Anthorum roadmap board" is the one list of planned work; `docs/plans/activity-plan.md` holds the detail of the same items under the same ids. Details: `docs/ROADMAP.md`, One list.
+- Start work from it. Anything the owner asks for or a plan adds goes on it the same day: add ``- [ ] `G5` XX.1 text`` to the tracker (a unique id and a goal tag) and run `python3 tool/roadmap.py sync`.
+- Tick the tracker item in the pull request that finishes it, and run the sync. CI fails when the two differ (`tool/test_roadmap.py`).
+- When the owner's vault is reachable, run `python3 tool/roadmap.py sync <board note>` on a fresh copy of the note and write it back only if the note has not changed meanwhile. Give an id to every task it lists.
+- The repository is public: a private task keeps the tag `private` and stays in the vault.
+
 ## Dev tooling
 
 ### On-device profiling (Android)
