@@ -94,6 +94,35 @@ void main() {
     );
   });
 
+  test('a second device on the same server leaves the hint alone', () async {
+    await writeNextcloudHint(
+      storage,
+      _cloud,
+      deviceName: 'MacBook',
+      nodeId: 'node-mac',
+    );
+    expect(
+      await writeNextcloudHint(
+        storage,
+        _cloud,
+        deviceName: 'Phone',
+        nodeId: 'node-phone',
+      ),
+      isFalse,
+    );
+    expect((await readNextcloudHint(storage))!.deviceName, 'MacBook');
+    // The recording device's own new id is still written.
+    expect(
+      await writeNextcloudHint(
+        storage,
+        _cloud,
+        deviceName: 'MacBook',
+        nodeId: 'node-mac-2',
+      ),
+      isTrue,
+    );
+  });
+
   test('a paired device or plain WebDAV writes no hint', () async {
     const peer = NextcloudConfig(
       serverUrl: 'http://127.0.0.1:4000',

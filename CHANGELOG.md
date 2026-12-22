@@ -8,6 +8,8 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Sync: a pass that changed nothing no longer rewrites the sync record (10 MB on a vault of 28,000 files), and a saved record is kept in memory instead of being read back; Nextcloud and paired devices each keep their own copy. The Mac app was reading this record when it crashed on 22 Dec; the cause of that crash is still open (SR.3).
+- Sync: the app's own files in `_system/` (settings, reading lists, status reports, decision logs, favorites, saved searches) no longer stop on "both copies changed". Settings merge key by key, logs keep the rows of both copies, a status report keeps the newer one. Conflicts already waiting on these files are settled on the next full sync. Notes and templates still ask.
+- Sync: two devices signed in to the same Nextcloud no longer keep rewriting each other's device name in the shared `_system/settings/nextcloud.json`.
 
 ## 0.46.0+229
 

@@ -4078,10 +4078,12 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G1` SR.2 Linux freeze at "Finishing sync": reproduce on a test vault and fix
 - [ ] `G1` SR.3 Mac crash of 19 Dec: read the next crash report with the release's symbols
   - Read 2026-12-22 (0.46.0, 10:51): the Dart garbage collector (`MarkingVisitor::VisitCards`) meets a damaged pointer in a list over 256 KB while the UI isolate decodes `sync_state.json` and the vault worker runs `scanIssues`. Same place in three reports of 18 Dec (0.44.0). The reports of 18 Dec 14:58 and 19 Dec 14:08 look like the same damage but have no symbols.
+  - Measured 2026-12-22 with the full Linux app on a 30,500-file test vault with notes changing every 7 s: no crash in 5 starts; about 120% CPU, of which SR.3a saves about 4%. The cost is the full index pass after each changed note (about 14 s) and the server listing (about 3 s per poll): SR.3c.
   - Not reproduced: large-list stress in pure Dart 3.14.0 (Linux x64, macOS arm64) and 4 CLI index runs over 33,400 notes. Open: Dart VM on macOS or one of the app's native libraries. The Flutter 3.50.1-3.50.4 notes list no matching fix.
 - [x] `G1` SR.3a sync record: no rewrite when nothing changed, kept in memory after a save, one copy per remote (`sync_state.dart`). A mitigation for SR.3, not a fix.
 - [ ] `G1` SR.3b device check on the Mac after the release: CPU over 60 s and disk writes with the app open for an hour, against 22 Dec (about 50% of a core, 8.6 GB in 3.7 h on 21 Dec)
-- [ ] `G1` SR.4 the 3 settings files that conflict at every sync: split shared and per-device settings (in progress, owner 2026-12-22)
+- [ ] `G1` SR.3c index pass after a few changed notes: do only the work the change needs
+- [x] `G1` SR.4 the settings files that conflict at every sync (PR 301, section AC): the app settles its own files; the device check is AC.3
 - [ ] `G5` SR.5 receipts: a change counter per device, "Synced" only when the other device confirmed, pending counts for every vault, a synced vault id (step 2; DV.5 starts it)
 - [ ] `G5` SR.6 pairing links devices only; vaults are shared per device afterwards; joining a non-empty vault asks merge or new vault; no bridging (step 3)
 - [ ] `G5` SR.7 introducer: a paired device shares the devices it knows (step 3)
@@ -4095,3 +4097,11 @@ Found while listing the whole roadmap: decided or planned in vault notes, never 
 - [ ] `G7` EV.2 the Amadora news bot writes to its own News vault instead of the main one
 - [ ] `G8` CH.1 update channels: Alpha (every release, owner's devices) and Beta (Alpha after a few clean days, testers); no Stable until real people tested; built just before the first testers
 - [ ] `G8` RN.1 rename leftovers: GitHub repository name, sibling repositories, `@preview/anthorum` and the vault rewrite (needs the owner's yes)
+
+## App files never ask in sync (AC) (2026-12-22)
+
+Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting records were the app's own files: two `_system/reading/<device>.json`, `_system/screenshots/status.json`, `_system/decisions/mcp.jsonl` and an enrich record. They had no merge rule, or were recorded before one existed and were never tried again.
+
+- [x] AC.1 settings and lists merge key by key, logs keep both copies' rows, a status report keeps the newer copy; records already waiting are settled on the next full sync
+- [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
+- [ ] AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files
