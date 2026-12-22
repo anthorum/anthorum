@@ -301,6 +301,11 @@ def launch():
 
 
 SEED = Path(__file__).resolve().parents[2] / "test/personas/seed"
+if os.environ.get("ANTHORUM_SEED_VAULT"):  # a private local test vault, for example a sample of a real one
+    SEED = Path(os.environ["ANTHORUM_SEED_VAULT"]).expanduser().resolve()
+    if not (SEED / "_system/tylog.typ").is_file():
+        sys.exit(f"ANTHORUM_SEED_VAULT={SEED} is not a vault")
+    (out / "PRIVATE").write_text("real notes on these screens: local reviewers only\n", encoding="utf-8")
 EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
 PHONE_VAULT = opt("--phone-vault", None)  # night.py --vault: the phone's test vault folder
 
