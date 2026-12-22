@@ -109,3 +109,27 @@ def test_refuses_a_folder_with_other_content_and_another_group(tmp_path):
     book.run(export, tmp_path / "v", ask=lambda _: _answer([1]), log=lambda _: None)
     with pytest.raises(SystemExit):
         book.run(_export(tmp_path / "other", _message(1, 5, INTRO), chat=78), tmp_path / "v", log=lambda _: None)
+
+
+def test_a_removed_person_leaves_no_photo(tmp_path):
+    vault = tmp_path / "v"
+    (tmp_path / "e/photos").mkdir(parents=True)
+    messages = []
+    for number in (1, 2):
+        (tmp_path / f"e/photos/{number}.jpg").write_bytes(b"jpeg%d" % number)
+        messages.append(_message(number * 1000, number, INTRO, photo=f"photos/{number}.jpg"))
+    export = _export(tmp_path / "e", *messages)
+    ask = lambda found: _answer([found[0]["id"]])  # noqa: E731
+    book.run(export, vault, ask=ask, log=lambda _: None)
+    assert len(list((vault / "assets/people").iterdir())) == 2
+    book.remove(vault, "1")
+    book.pages(vault)["2"].unlink()  # deleted in the app; the next import cleans up
+    book.run(export, vault, ask=ask, log=lambda _: None)
+    assert not list((vault / "assets/people").iterdir())
+
+
+def test_an_export_still_being_written_is_skipped(tmp_path):
+    _export(tmp_path / "ChatExport_1", _message(1, 5, INTRO))
+    (tmp_path / "ChatExport_2").mkdir()
+    (tmp_path / "ChatExport_2/result.json").write_text('{"name": "Te')
+    assert book.find_export(tmp_path)[1].name == "ChatExport_1"

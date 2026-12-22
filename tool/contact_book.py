@@ -95,7 +95,11 @@ def find_export(path, chat=None):
         files = [path / "result.json", *path.glob("ChatExport_*/result.json")]
         files = sorted((f for f in files if f.is_file()), key=lambda f: f.stat().st_mtime, reverse=True)
     for file in files:
-        data = json.loads(file.read_text("utf-8"))
+        try:
+            data = json.loads(file.read_text("utf-8"))
+        except ValueError:  # Telegram is still writing it
+            print(f"{file.parent.name} is not a finished export, skipped", file=sys.stderr)
+            continue
         if "group" in str(data.get("type")) and chat in (None, data.get("id")):
             return data, file.parent
     raise SystemExit(f"No export of this group in {path}")
@@ -310,6 +314,7 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
     if state["chat"] not in (None, data["id"]):
         raise SystemExit("This contact book belongs to another group")
     state["chat"] = data["id"]
+    log(f"Group: {data.get('name')}")
     people, written = state["people"], pages(vault)
     counts = {"added": 0, "no intro": 0, "photos": 0, "removed": 0, "failed": 0}
     asked = 0
@@ -319,14 +324,17 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
             continue
         if entry and entry["status"] == "added":
             if uid not in written:
+                drop_photo(vault, entry.get("photo"))
                 people[uid] = {"status": "removed"}
                 counts["removed"] += 1
                 continue
             source = written[uid].read_text("utf-8")
+            if "photo" not in entry and (shown := re.search(r"assets/people/[\w.-]+", source)):
+                entry["photo"] = shown.group()
             photo = None if '"pictures":' in source or "pictures:" in source.split("\n)\n")[0] else photo_of(
                 member, [m for m in member if m["id"] in entry["intro"]] or member[:1], folder)
             if photo and "  properties: (" in source:
-                picture = save_photo(vault, photo)
+                picture = entry["photo"] = save_photo(vault, photo)
                 written[uid].write_text(source.replace(
                     "  properties: (", f'  properties: ("pictures": {_string(picture)}, ', 1), "utf-8")
                 counts["photos"] += 1
@@ -350,9 +358,10 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
         else:
             photo = photo_of(member, person["intro"], folder)
             aliases = [display] if display and display != person["name"] else []
-            _file(vault, person["name"]).write_text(
-                page(uid, person, data["id"], aliases, photo and save_photo(vault, photo)), "utf-8")
-            people[uid] = {"status": "added", "intro": [m["id"] for m in person["intro"]]}
+            picture = photo and save_photo(vault, photo)
+            _file(vault, person["name"]).write_text(page(uid, person, data["id"], aliases, picture), "utf-8")
+            people[uid] = {"status": "added", "intro": [m["id"] for m in person["intro"]],
+                           **({"photo": picture} if picture else {})}
             counts["added"] += 1
             counts["photos"] += bool(photo)
         _write(vault / STATE, state)
@@ -363,17 +372,23 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
     return counts
 
 
+def drop_photo(vault, path):
+    """Deletes a removed person's photo, unless another page shows it."""
+    if path and not any(path in p.read_text("utf-8") for p in (vault / "notes").rglob("*.typ")):
+        (vault / path).unlink(missing_ok=True)
+
+
 def remove(vault, uid):
     """Deletes a person's page and photo, and keeps only the id so the next import skips them."""
     vault = Path(vault).expanduser()
     state = json.loads((vault / STATE).read_text("utf-8"))
     file = pages(vault).get(uid)
+    photos = {state["people"].get(uid, {}).get("photo")}
     if file:
-        others = [p.read_text("utf-8") for p in (vault / "notes").rglob("*.typ") if p != file]
-        for path in re.findall(r"assets/people/[\w.-]+", file.read_text("utf-8")):
-            if not any(path in source for source in others):
-                (vault / path).unlink(missing_ok=True)
+        photos.update(re.findall(r"assets/people/[\w.-]+", file.read_text("utf-8")))
         file.unlink()
+    for photo in photos:
+        drop_photo(vault, photo)
     state["people"][uid] = {"status": "removed"}
     _write(vault / STATE, state)
     return bool(file)
