@@ -4194,3 +4194,6 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `later` RC.65 Scanner: spiral notebooks and a photo from the clipboard
 - [ ] `later` RC.66 Try the ready-made Android explorer Fastbot2 against ours
 - [ ] `later` RC.67 iPhone and iPad release in the App Store (needs an Apple developer account)
+- [ ] `G2` RC.68 Board as a table: a fourth view next to Kanban, Gantt and Whiteboard, one row per task, edit in place (owner 2026-12-22; reuse the table view of `lib/table/`, which has sort, filters and Group by for pages of a kind and note tables, but not for tasks)
+- [ ] `G2` RC.69 Filter and group the board in every view: by goal or tag, priority, status, date and words (owner 2026-12-22; today only "Late" in the Gantt view)
+- [ ] `G2` RC.70 Own fields on a board's tasks, shown as table columns and usable for grouping (owner 2026-12-22; saved in the task's `properties`; today Add column makes a Kanban column only, and priority is set in the opened task)
