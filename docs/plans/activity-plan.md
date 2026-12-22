@@ -4154,6 +4154,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.32 Tool and command pages come from the code: the lists in `docs/mcp.md` and a page with all commands on the website are generated, and CI fails when they differ
 - [x] `G11` FAST.33 A pull request that changes the app says so: CI asks for a changelog line or the words "no user change", and names the guide page that may need an update; a worker drafts the text
 - [ ] `G11` FAST.34 Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort as the app
+- [ ] `G11` ID.14 Picky designer: a fourth designer role for the test team, next to design_system, design_interaction and design_words, which check our rules. On screens it names the 3 weakest design choices, each with the reason and a better option. Before something new is built, it asks the owner one hard question at a time and saves the answers as proposed decisions (owner's "do it" 2026-12-22, planned for 2026-12-23; reference: https://www.skills.sh/mattpocock/skills/grill-me)
 - [ ] `idea` FAST.35 Features without a command or an MCP tool: `packages/anthorum_core/test/doors_test.dart` lists them (`missing: FAST.35`), among them boards, documents, reports, calendars and links to other vaults; choose which ones agents need
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
@@ -4274,7 +4275,6 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.8 The same archive and bot for other groups: a group's admin gets its own archive vault, contact book and bot, separate from every other group's (owner 2026-12-22; the owner talks to other admins first; builds on EV.3)
 - [ ] `idea` ID.9 Read the text of any picture added to a page, as with screenshots: a receipt or ticket gets shop, date, total and tax, takes over the tag and project of its line, and can be found and summed in a list (owner 2026-12-22; docs/research/2026-12-22-picture-text-and-long-captures.md)
 - [ ] `idea` ID.10 Several overlapping pictures as one: photos of a long receipt or a series of screenshots are grouped and read together; screenshots by time and pixels, photos of paper by one question (owner 2026-12-22; after ID.9, same research file)
-- [ ] `idea` ID.14 Picky designer: a fourth designer role for the test team, next to design_system, design_interaction and design_words, which check our rules. On screens it names the 3 weakest design choices, each with the reason and a better option. Before something new is built, it asks the owner one hard question at a time and saves the answers as proposed decisions (owner 2026-12-22; reference: https://www.skills.sh/mattpocock/skills/grill-me)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

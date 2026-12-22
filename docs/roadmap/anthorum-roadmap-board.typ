@@ -74,14 +74,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
-#tylog.task(
-  id: "ID.14",
-  text: "Picky designer",
-  status: "todo",
-  tags: ("idea",),
-  properties: (column: "ideas"),
-)
-
 == Goals
 
 #tylog.task(
@@ -237,7 +229,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "7"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
 )
 
 #tylog.task(
@@ -1981,6 +1973,18 @@ This is the one list of planned work. Every planned task is on it, under its goa
   scheduled: "2026-12-23",
   due: "2026-12-23",
   properties: (done-when: "A passed test run prints under 10 lines, a failed one shows the failure", files: "tool/quiet.sh, AGENTS.md",),
+)
+
+#tylog.task(
+  id: "ID.14",
+  text: "Picky designer",
+  status: "todo",
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  tags: ("g11",),
+  properties: (
+    "done-when": "On our screens it names the 3 weakest design choices with a better option each, and before something new it asks one hard question at a time and saves the answers as proposed decisions",
+  ),
 )
 
 #tylog.task(
