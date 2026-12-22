@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.scope.outputs.code }}
+      screens: ${{ steps.screens.outputs.screens }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -31,6 +32,16 @@ jobs:
             git diff --name-only HEAD^1 HEAD | python3 tool/ci_scope.py
           else
             echo code=true
+          fi | tee -a "$GITHUB_OUTPUT"
+      - id: screens
+        # The pixel goldens only matter when app or package code, the goldens,
+        # the packages or this CI setup change.
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only HEAD^1 HEAD \
+              | grep -qE '^(lib/|packages/[^/]+/lib/|test/golden/|pubspec\.(yaml|lock)$|\.github/(workflows/ci\.yml|actions/))'; then
+            echo screens=true
+          else
+            echo screens=false
           fi | tee -a "$GITHUB_OUTPUT"
 
   # The Python tools, the roadmap and the design audit: always.
@@ -137,10 +148,33 @@ jobs:
           name: coverage-part-${{ matrix.part }}
           path: coverage/lcov.info
 
+  # Pixel goldens (test/golden) are made on macOS, so they are checked there.
+  # Before this job they ran only nightly and before a release, and a stale
+  # golden stopped the 0.47.0 release. Remake them with Integration's
+  # update_goldens input.
+  goldens:
+    timeout-minutes: 25
+    needs: scope
+    if: needs.scope.outputs.screens == 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/flutter
+      - name: Golden tests
+        env:
+          GOLDENS: '1'
+        run: flutter test test/golden
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: golden-failures
+          path: test/golden/failures
+
   # The one result to look at: green only when every job above is green, or
   # skipped because the change is text only.
+  # The main ruleset requires it by this name: auto-merge waits for it.
   test:
-    needs: [scope, tools, static, core, app]
+    needs: [scope, tools, static, core, app, goldens]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -150,10 +184,12 @@ jobs:
         run: |
           echo "$RESULTS" | jq -e '
             .scope.outputs.code as $code
+            | .scope.outputs.screens as $screens
             | map_values(.result)
             | .scope == "success" and .tools == "success"
               and ([.static, .core, .app]
-                   | all(. == "success" or (. == "skipped" and $code == "false")))'
+                   | all(. == "success" or (. == "skipped" and $code == "false")))
+              and (.goldens == "success" or (.goldens == "skipped" and $screens == "false"))'
       - if: github.ref == 'refs/heads/main'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - if: github.ref == 'refs/heads/main'

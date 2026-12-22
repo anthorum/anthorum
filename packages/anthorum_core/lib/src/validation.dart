@@ -65,7 +65,6 @@ Future<PkmsValidationReport> validatePkmsStorage(
     'scan',
     'collection',
   };
-  const taskStatuses = {'todo', 'doing', 'done', 'cancelled'};
   const priorities = {'low', 'normal', 'high', 'urgent'};
 
   // One recursive listing answers every attachment-existence check; a

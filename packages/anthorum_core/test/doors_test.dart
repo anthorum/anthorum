@@ -83,15 +83,15 @@ final List<Feature> features = [
   ),
   _feature(
     'task list',
-    files: ['table/task_table.dart'],
-    noCli: 'missing: FAST.26',
+    files: ['table/task_table.dart', 'task_tools.dart'],
+    cli: 'tasks',
     mcp: 'list_tasks',
   ),
   _feature(
     'task changes',
     files: ['scanner/task_mutation.dart'],
-    noCli: 'anthorum call add_task runs the tool',
-    mcp: 'add_task',
+    cli: 'task',
+    mcp: 'update_task',
   ),
   _feature(
     'entities and records',

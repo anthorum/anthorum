@@ -26,7 +26,6 @@ TaskRef taskFromSource(String source, {String notePath = ''}) {
 
 const taskPriorities = ['urgent', 'high', 'normal', 'low'];
 const taskPriorityCommands = ['urgent', 'a', 'b', 'c'];
-const taskStatuses = ['todo', 'doing', 'done', 'cancelled'];
 
 /// Not a status: `onSetStatus(task, taskRemoveStatus)` asks the owner of the
 /// note to take the task out (with Undo, `removeTaskWithUndo`).

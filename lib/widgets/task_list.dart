@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show VaultStorage, boardColumnLabel, taskPictures;
+    show VaultStorage, boardColumnLabel, taskPictures, taskStatuses;
 import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +13,7 @@ import 'app_icons.dart';
 import 'constants.dart';
 import 'date_format.dart';
 import 'task_agenda.dart';
-import 'task_fields.dart' show taskPriorities, taskStatuses;
+import 'task_fields.dart' show taskPriorities;
 import 'task_row.dart';
 
 /// Library > Tasks.

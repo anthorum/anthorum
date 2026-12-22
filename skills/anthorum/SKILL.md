@@ -73,7 +73,8 @@ the same neighbourhood, `anthorum graph export "$VAULT" --about checkClaims
 | Find notes | `search '{"query":"words"}'` |
 | Read a note | `get_note '{"id":"<id>"}'` |
 | Notes linking to one | `backlinks '{"id":"<id>"}'` |
-| Open tasks | `list_tasks '{"status":"todo"}'` |
+| Open tasks | `list_tasks '{"status":"todo","columns":["text","due"]}'` |
+| Tasks under a goal, on a board | `anthorum tasks "$VAULT" --parent <id> --board <id> --where due:withinDays:14` |
 | New in Incoming | `incoming_list` |
 | A note in the terminal | `anthorum show <id or title> --vault "$VAULT" --plain` |
 
@@ -81,5 +82,10 @@ Lists come 25 items a page and notes 8000 characters a page. When there is
 more, the last line says so and gives a cursor: pass it back as
 `"cursor":"<value>"` to read on. Read further only when you need it.
 
-Writing notes (`edit_note`, `add_task`, `daily_append`) changes the user's
+To change a task: `anthorum task "$VAULT" <task id> --status done --due YYYY-MM-DD`
+(`anthorum --help` has every option; MCP: `update_task`). The user's
+running clock is not touched; add `--clock` to status `doing` only when the user
+asks to track time on the task.
+
+Writing notes (`edit_note`, `add_task`, `update_task`, `daily_append`) changes the user's
 journal: do it only when the user asked for it.

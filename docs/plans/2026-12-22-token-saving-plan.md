@@ -48,7 +48,7 @@ None of them connects the hand-over to a plan and a memory of decisions. Ours do
 |---|---|---|---|
 | FAST.19 | one command that hands a task over, with order, check and limit | 1 | done 22 Dec |
 | FAST.20 | CI gets ffmpeg without the Ubuntu mirror (the first task done by a worker) | 2 | done 22 Dec |
-| FAST.21 | nobody waits for green: GitHub merges a pull request itself when the checks pass, a thread wakes only for a failure | 2 | 23 Dec |
+| FAST.21 | nobody waits for green: GitHub merges a pull request itself when the checks pass, a thread wakes only for a failure | 2 | done 22 Dec |
 | FAST.25 | short threads: one task is one thread; above 150,000 tokens of conversation a thread writes down its state and a new one goes on | 2 | 23 Dec |
 | FAST.22 | the project's memory index from 36 KB to under 8 KB; old states move to their subject notes | 3 | 23 Dec |
 | FAST.23 | long commands print the result and the failures, the rest goes to a file (`tool/quiet.sh`, on by default in `AGENTS.md`) | 3 | 23 Dec |

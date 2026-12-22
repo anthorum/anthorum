@@ -2,7 +2,7 @@
 
 Anthorum exposes a local Model Context Protocol (MCP) server over
 standard input and output. It lets an MCP client search note source text and
-read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
+read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes and change them, upsert an owned record, and read or refresh the vault health report. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
 
 ## Requirements and launch command
 
@@ -98,6 +98,41 @@ an agent reads and of typical results; on a synthetic 300-note vault:
 | `get_note`, long note | 8,653 | 2,015 (page 1 of 5) |
 | `search` | 1,089 (50 matches) | 548 (25) |
 
+## Tasks
+
+`list_tasks` filters as the app's boards do. Conditions add up, and one that
+can't be read is refused with the names it could be, never answered with every
+task:
+
+```sh
+anthorum call <vault> list_tasks '{"parent":"g11","filter":[{"field":"due","op":"withinDays","value":14}],"sort":"priority,due","columns":["text","status","due"]}'
+anthorum tasks <vault> --parent g11 --where due:withinDays:14 --sort priority,due
+```
+
+- `status` also takes a board column. `todo` includes the tasks parked in a
+  column such as Backlog; the condition `status equals todo` does not, as on a
+  board.
+- `parent` lists the tasks directly under one. A task's parent is its property
+  `parent`, or a tag that is another task's ID.
+- `board` keeps to the tasks of one board, `view` applies a filter and order
+  saved there. Own fields work like any other column.
+- `columns` returns only those columns (and `id`); without it a page holds
+  whole tasks.
+
+`update_task` changes what it is given and leaves the rest of the note as it
+was. `add_task` takes the same arguments for a new task. The rules are those of
+the app: `done` moves a repeating task on and ends its own clock, and a column
+such as `backlog` parks a todo task. One rule differs, to keep the user's time
+log right: `doing` starts no clock and leaves the running one alone. With
+`"clock": true` (`--clock`) it does as in the app: the task's clock starts and
+the running task stops (the answer names it under `stopped`). People must have a person note. The
+note is read back before it is saved, and every change is logged in
+`_system/decisions/mcp.jsonl`. In the terminal:
+
+```sh
+anthorum task <vault> <task id> --status done --due 2027-01-05
+```
+
 ## Agent skill (no MCP server)
 
 `skills/anthorum/SKILL.md` is an Agent Skill that uses the CLI instead of a
@@ -155,14 +190,15 @@ Without a vault (for example a cloud session) it does nothing.
 | --- | --- | --- |
 | `upsert_record` | `kind` (string, required), `id` (string, required), `title` (string, required), `properties` (object, required), `body` (string), `owner` (string, required) | Create or update an owned record. |
 | `propose_mention` | `id` (string, required), `surface` (string, required), `type` (string, required), `line` (integer, required) | Queue a mention from a daily note for Incoming review. |
-| `add_task` | `id` (string, required), `text` (string, required) | Add a task to an existing note by its unique ID. |
+| `add_task` | `id` (string, required), `text` (string, required), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Add a task to an existing note by its unique ID. |
+| `update_task` | `id` (string, required), `note` (string), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Change a task by its ID (from list_tasks): only what is given changes. |
 | `edit_note` | `id` (string, required), `mode` (string, required), `text` (string, required), `heading` (string) | Edit an existing note by its ID: append text at the end, or replace the body of one section (found by its heading; added at the end when missing). text is Markdown. The note header is never changed. |
 | `daily_append` | `date` (string, required), `text` (string, required) | Append literal text to an existing daily note. |
 | `save_conversation` | `title` (string, required), `agent` (string, required), `model` (string), `mode` (string, required), `messages` (array of object), `summary` (string), `date` (string), `project` (string), `tags` (array of string), `prs` (array of string), `transcript` (string) | Save an agent conversation as a note linked from its day's daily page (today unless date; the page is created if missing). project: project note ID. Use mode summary to log work. |
 | `incoming_list` | `cursor` (string), `limit` (integer) | List vault notes with new attention, 25 a page. |
 | `health_report` | `refresh` (boolean), `cursor` (string) | Read the latest saved health report or generate a fresh one. |
 | `backlinks` | `id` (string, required), `cursor` (string), `limit` (integer) | List notes linking to a note, 25 a page. |
-| `list_tasks` | `status` (string), `cursor` (string), `limit` (integer) | List tasks in the vault, 25 a page. |
+| `list_tasks` | `query` (string), `status` (string), `parent` (string), `filter` (array of object), `sort` (string), `board` (string), `view` (string), `columns` (array of string), `cursor` (string), `limit` (integer) | List tasks, 25 a page, with the filters of the app's boards. Give columns for a short answer. |
 | `search` | `query` (string, required), `cursor` (string), `limit` (integer) | Search note source text, ignoring case, 25 a page. |
 | `repo_map` | `repo` (string), `area` (string), `budget` (integer) | Map of a GitHub repository mapped in Anthorum: areas and what each uses, most imported files and their declarations, outside packages. area: that area's files. Without repo: the mapped repositories. |
 | `short_commands` | None | Short commands Anthorum extensions offer in the slash menu, with the text each writes. To use one, write that text into a line (for example with daily_append). |

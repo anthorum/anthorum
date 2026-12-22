@@ -64,6 +64,15 @@ All CI steps run one after another in one job. The repository is public, so GitH
 - **Only the affected tests:** [flutter_testmap](https://pub.dev/packages/flutter_testmap) (MIT) follows calls from the changed code to the tests and runs everything when unsure. It is new (67 downloads). Our own map already holds calls from tests to code, so we can do the same without a new dependency.
 - **Prepared cloud machines:** a setup script that ends within about five minutes is [saved and reused](https://code.claude.com/docs/en/cloud-environments.md) for about two days. Flutter, Typst and packages fit.
 
+## How others let an agent filter and change tasks (FAST.26, FAST.27)
+
+| Project | Take | Leave |
+|---|---|---|
+| [GitHub MCP server](https://github.com/github/github-mcp-server) (MIT), project items | one filter argument, the wanted fields by name, an unknown name is an error, an empty value clears a field | its filter text syntax: ours is the condition a board file already saves |
+| [Beads](https://github.com/gastownhall/beads) (MIT) | one short command changes one task | its own claim state: our column `doing` says it |
+
+Ideas only, no code copied. What neither has: the same filter, saved views and status rules as the screen the person uses.
+
 ## What nobody else in this list has
 
 From their README pages, none of these projects links plan, code map and decisions in plain files that a person can open on a phone. That is what we already have in parts. The gap is not another tool. The parts don't reach the agent by themselves, and they don't point at each other.

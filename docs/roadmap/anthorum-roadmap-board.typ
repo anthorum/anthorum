@@ -86,7 +86,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "14"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "15"),
 )
 
 #tylog.task(
@@ -229,7 +229,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "12"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "7"),
 )
 
 #tylog.task(
@@ -348,6 +348,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SR.3f",
   text: "vaults of 100,000 files (owner 2026-12-22, for archives)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "RC.86",
+  text: "A note write can fail while the vault is scanned",
   status: "todo",
   tags: ("g1",),
 )
@@ -1939,14 +1946,11 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.21",
   text: "Nobody waits for green checks",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   scheduled: "2026-12-23",
   due: "2026-12-23",
-  properties: (
-    "done-when": "A green pull request merges with nobody awake, and one with a failed check never does",
-    files: ".github/workflows/ci.yml, AGENTS.md",
-  ),
+  properties: (done-when: "A green pull request merges with nobody awake, and one with a failed check never does", files: ".github/workflows/ci.yml, AGENTS.md",),
 )
 
 #tylog.task(
@@ -1964,14 +1968,11 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.23",
   text: "Quiet commands",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   scheduled: "2026-12-23",
   due: "2026-12-23",
-  properties: (
-    "done-when": "A passed test run prints under 10 lines, a failed one shows the failure",
-    files: "tool/quiet.sh, AGENTS.md",
-  ),
+  properties: (done-when: "A passed test run prints under 10 lines, a failed one shows the failure", files: "tool/quiet.sh, AGENTS.md",),
 )
 
 #tylog.task(
@@ -2001,23 +2002,17 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.26",
   text: "Agents get only the tasks they need",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
-  properties: (
-    "done-when": "One call returns the open G11 tasks as id, title and date",
-    files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/table/task_table.dart",
-  ),
+  properties: (done-when: "One call returns the open G11 tasks as id, title and date", files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/table/task_table.dart",),
 )
 
 #tylog.task(
   id: "FAST.27",
   text: "Agents change a task in one call",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
-  properties: (
-    "done-when": "An agent ticks a task and moves its date without reading the note",
-    files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/scanner/task_mutation.dart",
-  ),
+  properties: (done-when: "An agent ticks a task and moves its date without reading the note", files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/scanner/task_mutation.dart",),
 )
 
 #tylog.task(
@@ -2045,7 +2040,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.30",
   text: "The roadmap syncs by itself",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "A task ticked on the phone is ticked on the website without anybody doing it",

@@ -150,3 +150,28 @@ def test_a_place_or_another_member_is_not_their_link_and_keywords_are_reused(tmp
              log=lambda _: None)
     assert '"link": "https://example.org/ana"' in _page(vault)
     assert book.keywords_in(vault) == ["керамика"]
+
+
+def test_the_book_shows_each_person_once_and_skips_who_said_no(tmp_path):
+    vault = tmp_path / "v"
+    export = _export(tmp_path / "e", _message(1, 5, INTRO), _message(2, 6, INTRO, name="Rui \"R\" Exemplo"), _message(3, 7, INTRO, name="Eva Exemplo"))
+    book.run(export, vault, log=lambda _: None, ask=lambda found: _answer(
+        [found[0]["id"]], name="", area=["музыка", "фото"], looking_for=["барабанщик"]))
+    no = book.pages(vault)["7"]
+    no.write_text(no.read_text("utf-8").replace('"publish": "not asked"', '"publish": "no"') + "\nMy private note.\n", "utf-8")
+    yes = book.pages(vault)["5"]
+    yes.write_text(yes.read_text("utf-8") + "\nMy private note.\n", "utf-8")
+    yes.write_text(yes.read_text("utf-8").replace('"publish":', '"publish_fields": ("introduction", "area", "keywords", ), "publish":'), "utf-8")
+    source = book.book(vault, "Test")
+    assert source.count("#person(\"p") == 2 and source.count("<p5>") == 3  # music, photo and the keyword list
+    assert "Eva" not in source and "private" not in source
+    assert '"Rui \\"R\\" Exemplo"' in source and source.count('("Ищет", "барабанщик")') == 1
+
+
+def test_people_with_one_name_are_told_apart(tmp_path):
+    vault = tmp_path / "v"
+    words = {1: "вокал", 2: "бас-гитара"}
+    book.run(_export(tmp_path / "e", _message(1, 5, INTRO), _message(2, 6, INTRO)), vault, log=lambda _: None,
+             ask=lambda found: _answer([found[0]["id"]], keywords=[words[found[0]["id"]]]))
+    source = book.book(vault, "Test")
+    assert "[Ана] (вокал)" in source and r"[Ана] (бас\-гитара)" in source

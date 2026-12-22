@@ -4140,16 +4140,16 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [x] `G11` FAST.18 Tests wait for their state: 32 test files that waited a fixed short time for real file work now use `settleUntil` (`test/support/settle.dart`); short fixed waits stay only where a test proves that nothing happens
 - [x] `G11` FAST.19 Hand work to cheaper workers with one command: `tool/worker.py` sends a brief to the owner's personal Claude, then Codex, or the local model; it checks, commits and pushes to the thread's branch (`docs/dev/workers.md`, plan `docs/plans/2026-12-22-token-saving-plan.md`)
 - [x] `G11` FAST.20 CI gets ffmpeg without the Ubuntu mirror: a slow mirror failed the `tools` job on 22 December
-- [ ] `G11` FAST.21 Nobody waits for green checks: GitHub merges a pull request itself when the required checks pass, and a thread wakes only when one fails
+- [x] `G11` FAST.21 Nobody waits for green checks: GitHub merges a pull request itself when the required checks pass, and a thread wakes only when one fails
 - [x] `G11` FAST.22 Short project memory index: from 36 KB to under 8 KB, since every thread reads it at every step; old states move to their subject notes
-- [ ] `G11` FAST.23 Quiet commands: long commands print the result and the failures, the full output goes to a file (`tool/quiet.sh`)
+- [x] `G11` FAST.23 Quiet commands: long commands print the result and the failures, the full output goes to a file (`tool/quiet.sh`)
 - [ ] `G11` FAST.24 Answers are kept: what a worker found out about the code becomes a note with its cited files, `tool/brief.py` shows it next time, and it is marked old when a file changed
 - [ ] `G11` FAST.25 Short threads: one task is one thread; above 150,000 tokens of conversation it writes down its state and a new thread goes on, since each step sends the whole conversation again
-- [ ] `G11` FAST.26 Agents get only the tasks they need: `list_tasks` takes the app's filters (words, parent, priority, dates, tags, people, own fields), a saved view by name and the wanted columns; core has them in `taskTable` and `queryRows`, and `anthorum tasks` is the same in the terminal
-- [ ] `G11` FAST.27 Agents change a task in one call: a tool for status, dates, parent, people and own fields, and `add_task` accepts them too; core has `setTaskFields` and `applyTaskStatus`
+- [x] `G11` FAST.26 Agents get only the tasks they need: `list_tasks` takes the app's filters (words, parent, priority, dates, tags, people, own fields), a saved view by name and the wanted columns; core has them in `taskTable` and `queryRows`, and `anthorum tasks` is the same in the terminal
+- [x] `G11` FAST.27 Agents change a task in one call: a tool for status, dates, parent, people and own fields, and `add_task` accepts them too; core has `setTaskFields` and `applyTaskStatus`
 - [x] `G11` FAST.28 Own tools follow the app: `anthorum --version`, the MCP server reports the app's version, and the app replaces an old separate copy on PATH after a backup or says so (on the owner's Mac a copy from 18 December stayed behind)
 - [ ] `G11` FAST.29 Workers get Anthorum's tools: the MCP server is set up for the personal Claude and Codex on the Mac, and `tool/worker.py` lets them use the reading tools
-- [ ] `G11` FAST.30 The roadmap syncs by itself: a job on the Mac brings the vault board to the repository through a pull request and the merged state back to the vault note; private tasks never leave the vault, and it stops when both sides changed the same task
+- [x] `G11` FAST.30 The roadmap syncs by itself: a job on the Mac brings the vault board to the repository through a pull request and the merged state back to the vault note; private tasks never leave the vault, and it stops when both sides changed the same task
 - [x] `G11` FAST.31 Every feature has its doors: the check that covers the graph functions covers all core features, and each has a command and an MCP tool or a written reason why not
 - [x] `G11` FAST.32 Tool and command pages come from the code: the lists in `docs/mcp.md` and a page with all commands on the website are generated, and CI fails when they differ
 - [x] `G11` FAST.33 A pull request that changes the app says so: CI asks for a changelog line or the words "no user change", and names the guide page that may need an update; a worker drafts the text
@@ -4262,6 +4262,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.83 Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a notification (owner 2026-12-22; E5 stopped at an Accept card nobody pressed; `lib/screenshot_events.dart`, docs/research/2026-12-22-screenshot-events.md)
 - [x] `G2` RC.84 Family tree on a person's page reopens the saved tree instead of saving a copy each time; existing copies stay (0.47.0 phone test, 2026-12-22)
 - [x] `G2` RC.85 The Parent picker's search field says tasks, not notes (0.47.0 phone test, 2026-12-22)
+- [ ] `G1` RC.86 A note write can fail while the vault is scanned: `test/w61/part_of_merge_test.dart` ("retargets all supported parent forms") failed once in CI on 22 December with `PathNotFoundException` renaming a temp file in `.anthorum/index_dirty` (`writeFileAtomic`, `packages/anthorum_core/lib/src/storage.dart`, called from `commitIndexWrite`); the cause is a guess: a scan running at the same time removes the temp file
 
 ## Ideas (ID) (2026-12-22)
 
@@ -4279,7 +4280,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 A side quest from the owner and a test of the app with real people's pages: a creative community's introductions become a vault of its own. Script and rules: `docs/modules/workers/contact-book.md`. Real people never go into this repository.
 
 - [x] `G7` CB.1 Contact book from a Telegram group's introductions: a vault of its own with the original text, keywords and photos (owner 2026-12-22; `tool/contact_book.py`)
-- [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members were told on 2026-12-22 and can ask to be removed (owner 2026-12-22; after CB.1 goes well; first compare the changed prompt with the pages checked by hand)
+- [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members were told on 2026-12-22 and can ask to be removed (owner 2026-12-22; after CB.1 goes well; starts only after the group's owner agrees; first compare the changed prompt with the pages checked by hand; the bot also fetches profile pictures where a member's privacy settings allow it, because exports never have them: check Telegram's current bot rules first)
 - [ ] `G7` CB.3 Contact book as an extension the user can switch on: owner 2026-12-22, after CB.2
 
 ## STU. Studio PC health (2026-12-22)
