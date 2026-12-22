@@ -5,7 +5,7 @@ each formatting button, until nothing reachable is left untried. Coverage is kep
 so a night of rounds goes on where the last one stopped.
 
   uv run --no-project python tool/persona_audit/explorer.py <adb-serial> <out-dir> \
-      [--minutes 45 | full] [--repeats] [--stall 10] [--features devices,notes] [--max-depth 6] [--settle 0.6] [--fast-dump]
+      [--minutes 45 | full] [--repeats | --unpressed] [--stall 10] [--features devices,notes] [--max-depth 6] [--settle 0.6] [--fast-dump]
 
 Windows desktop (--desktop, tool/app_audit/desktop.py): serial is the word `desktop` and the
 app is a test copy of Anthorum beside the real one, with its own app folder and made-up vault:
@@ -79,13 +79,13 @@ def text():
     return f"{LINES[typed % len(LINES)]} ({typed})"
 # never pressed: they end the test or touch things outside the made-up vault
 SKIP = re.compile(r"uninstall|sign out|log ?out|disconnect|delete (this )?vault|remove vault|"
-                  r"forget (this )?device|reset app|new vault|update now|install update|download (and|update|model)|clear all data|factory|^quit|^exit\b|quit anthorum", re.I)
+                  r"forget (this )?device|reset app|new vault|update now|install update|download (and|update|model)|clear all data|factory|publish posts at once|^quit|^exit\b|quit anthorum", re.I)
 MONTH, DAY = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec", "mon|tue|wed|thu|fri|sat|sun"
 VOLATILE = re.compile(  # digits and the words of a date: every month of a calendar is one page
     r"\b(?:january|february|march|april|june|july|august|september|october|november|december"
     r"|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b"
     rf"|\b(?:{MONTH}|{DAY})\b(?=,? \d)|(?<=\d )(?:{MONTH})\b|\d", re.I)
-SAME_KIND = int(opt("--same-kind", "2"))  # rows of a list pressed per kind; the others count as alike  # times, dates, counts change between visits of the same screen
+SAME_KIND = int(opt("--same-kind", "12" if opt("--minutes", "45") == "full" else "2"))  # rows of a list pressed per kind; the others count as alike
 
 (out / "states").mkdir(parents=True, exist_ok=True)
 cov_file = out / "coverage.json"
@@ -97,6 +97,9 @@ if any("ident" not in s for s in cov["states"].values()):  # written before scre
 cov["runs"] += 1
 for _state in cov["states"].values():
     _state.pop("missed", None)  # given up in an earlier run: a new run tries again
+    _state.pop("similar", None)  # found again, with this run's --same-kind
+    _state.pop("absent", None)
+    _state["tried"] = {k: r for k, r in _state["tried"].items() if r != "gone"}  # a new run looks again
 deadline = time.time() + minutes * 60  # a safety cap: the run stops when its goal is met
 
 
@@ -634,12 +637,15 @@ def phases():
 
 FULL = minutes == math.inf
 REPEATS = "--repeats" in sys.argv
+UNPRESSED = "--unpressed" in sys.argv  # only buttons not pressed on any page yet; the last pass works that way too
 if REPEATS:  # known buttons (a tab, a row like the others) on every page too, after everything new
     PHASES.append("again")
 
 
 def todo(state, phase=None):
     keys = [k for k in state["elements"] if k not in state["tried"] and not SKIP.search(state["elements"][k])]
+    if UNPRESSED:
+        keys = [k for k in keys if not cov.setdefault("shared", {}).get(f"{state['gids'].get(base(k))}\t{how_of(k)}")]
     known = {k for k in keys if state["elements"][k] in cov.setdefault("leaves_app", []) or alike(state, k)}
     if phase == "again":
         return [k for k in keys if k in known]
@@ -679,6 +685,12 @@ log_step("reopen", None, here)
 save()
 MAX_PAGES = 6
 STALL = float(opt("--stall", "10")) * 60
+
+
+def pressed_now():
+    """Really pressed; "gone" (twice not on the page any more) is not a press, though it was counted as one
+    until 2026-12-22."""
+    return sum(r != "gone" for s in cov["states"].values() for r in s["tried"].values())
 
 
 def gained():
@@ -740,10 +752,14 @@ while time.time() < deadline:
         if (phase is None or phase == "edit" and phases() is PHASES) and unscrolled:
             phase = "tap"
         if phase is None:
-            if FULL and gained() != last_pass and any(s.get("missed") or todo(s) for s in cov["states"].values()):
-                last_pass = gained()  # a full round tries the given-up screens again until that finds nothing
+            if FULL and pressed_now() != last_pass and any(
+                    s.get("missed") or todo(s) or "gone" in s["tried"].values() for s in cov["states"].values()):
+                last_pass = pressed_now()  # a full round tries what it gave up again until that presses nothing
                 for s in cov["states"].values():
                     s.pop("missed", None)
+                    s.pop("absent", None)
+                    s["tried"] = {k: r for k, r in s["tried"].items() if r != "gone"}
+                UNPRESSED = not REPEATS
                 reset_at = -1  # on the seed vault again: pages the explorer's own edits replaced come back
                 relaunch()
                 here, els = look()
@@ -874,11 +890,17 @@ timing_line = (f"Where the time went this run: {spent / 60:.0f} min, {timing['pr
                "(a relaunch's own dumps count in both).\n")
 cov.setdefault("timings", []).append({k: round(v, 1) for k, v in timing.items()})
 found = sum(len(s["elements"]) for s in cov["states"].values())
-skipped = sum(1 for s in cov["states"].values() for k, v in s["elements"].items()
-              if k not in s["tried"] and (SKIP.search(v) or not REPEATS and alike(s, k)))
-tried = sum(len(s["tried"]) for s in cov["states"].values())
+tried = pressed_now()
+# The number that counts: different buttons, one that is on many pages (a tab, Back) once. Everything not
+# pressed counts as not pressed, also what was skipped on purpose (owner, 2026-12-22).
+buttons = {}
+for s in cov["states"].values():
+    for k in s["elements"]:
+        b = (s["gids"].get(base(k)), how_of(k))
+        buttons[b] = buttons.get(b, False) or s["tried"].get(k, "gone") != "gone"
+different, done_different = len(buttons), sum(buttons.values())
 unreached = sum(1 for s in cov["states"].values() if any(n >= 3 for n in s.get("missed", {}).values()))
-pct = 100 * tried / max(found - skipped, 1)
+pct = 100 * done_different / max(different, 1)
 cov["coverage_pct"] = round(pct, 1)
 save()
 start = next(iter(cov["states"]), None)
@@ -902,9 +924,10 @@ for sig, st in cov["states"].items():
             left.append((why, st["name"], v))
 dead = [(s["name"], s["elements"][k]) for s in cov["states"].values()
         for k, v in s["tried"].items() if v == "no change"]
-lines = [f"# Explorer: {pct:.0f}% pressed\n",
-         f"{len(cov['states'])} screen states, {found} pressable elements, {tried} tried, "
-         f"{skipped} skipped on purpose (risky, or list rows like the first {SAME_KIND}), {unreached} states given up (not reachable again, or nothing left that could be pressed), {cov['runs']} runs.\n",
+lines = [f"# Explorer: {pct:.0f}% of the different buttons pressed\n",
+         f"{done_different} of {different} different buttons (one that is on many pages counts once); "
+         f"{tried} of {found} when every button on every page counts. {len(cov['states'])} screen states, "
+         f"{unreached} given up, {cov['runs']} runs.\n",
          f"Ended because {ended}.\n",
          timing_line,
          f"## Crashes ({len(cov['crashes'])})\n", "| State | Element | Log |", "|---|---|---|"]
@@ -939,7 +962,7 @@ for sig, st in cov["states"].items():
     routes[st["name"]] = {"heading": st["ident"]["heading"] or st["ident"]["selected"], "steps": steps if way is not None else None}
 (out / "routes.json").write_text(json.dumps(routes, indent=1, ensure_ascii=False), encoding="utf-8")
 (out / "explore.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-print(f"explorer: {pct:.0f}% of {found - skipped} elements over {len(cov['states'])} states")
+print(f"explorer: {pct:.0f}% of {different} different buttons over {len(cov['states'])} states")
 if ended.startswith("STALLED"):
     print(f"explorer: {ended}", file=sys.stderr)
     sys.exit(3)

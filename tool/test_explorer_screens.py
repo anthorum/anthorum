@@ -263,3 +263,28 @@ def test_a_page_that_swallows_time_is_left_and_the_run_goes_on(tmp_path, monkeyp
     assert "STUCK" in (tmp_path / "progress.log").read_text(encoding="utf-8")
     assert {"Journal", "Pick a date", "Read or edit"} <= set(app.presses)
     assert "Ended because nothing reachable was left" in report
+
+
+def test_a_button_that_vanished_is_not_counted_as_pressed_and_is_tried_again(tmp_path, monkeypatch):
+    class Vanishing(FakeApp):
+        """Today has a button that is only there on a fresh seed vault, until something is written."""
+        def page(self):
+            root = super().page()
+            if self.at == "today" and not self.written:
+                root.extend(screen(("Seed only", (40, 1500, 400, 1600))))
+            return root
+    app = Vanishing()
+    run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    cov = json.loads((tmp_path / "coverage.json").read_text())
+    key = next(k for s in cov["states"].values() for k, v in s["elements"].items() if v == "Seed only")
+    assert "Seed only" in app.presses
+    app.presses.clear()
+    for s in cov["states"].values():  # as it was left on 2026-12-21: vanished, and counted as done
+        if key in s["tried"]:
+            s["tried"][key] = "gone"
+    cov["shared"] = {k: v for k, v in cov["shared"].items() if "Seed only" not in k}
+    (tmp_path / "coverage.json").write_text(json.dumps(cov))
+    app.at, app.written = "today", False
+    report = run_on(app, tmp_path, monkeypatch, "--minutes", "full", "--unpressed")
+    assert app.presses.count("Seed only") == 1 and len(app.presses) < 15, app.presses
+    assert "# Explorer: 100% of the different buttons pressed" in report
