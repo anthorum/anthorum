@@ -16,7 +16,6 @@ import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 // ignore: unused_import
 import '../support/settle.dart';
-import '../support/temp_dir.dart';
 
 Future<void> _emptyStartup() async {}
 
