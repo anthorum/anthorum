@@ -35,4 +35,3 @@ lens: >-
 # Remove a line when it is fixed; the test fails until you do.
 known_findings:
   - 'budget more_entries: 9 > 6'
-  - 'overflow library/audio: RenderFlex'

@@ -28,5 +28,4 @@ lens: >-
   Would a first-year student who only wants class notes and deadlines see
   anything here that makes the app look complicated?
 # Ratchet: findings already known (docs/audits/personas/2026-12-15/report.md).
-known_findings:
-  - 'overflow library/audio: RenderFlex'
+known_findings: []

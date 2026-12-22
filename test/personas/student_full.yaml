@@ -27,5 +27,4 @@ lens: >-
   Can a master's student do the whole thesis loop (read, note, cite, export)
   without leaving the app and without learning Typst?
 # Ratchet: findings already known (docs/audits/personas/2026-12-15/report.md).
-known_findings:
-  - 'overflow library/audio: RenderFlex'
+known_findings: []
