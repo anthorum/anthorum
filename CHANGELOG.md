@@ -3,10 +3,13 @@
 Notable changes per release. Builds before 0.2.0 were all tagged `0.1.0+N`;
 their history is in the commit log and the GitHub release notes.
 
-## Unreleased
+## 0.46.1+230
 
 ### Fixed
 
+- Sync: a pass that changed nothing no longer rewrites the sync record (10 MB on a vault of 28,000 files), and a saved record is kept in memory instead of being read back; Nextcloud and paired devices each keep their own copy. The Mac app was reading this record when it crashed on 22 Dec; the cause of that crash is still open (SR.3).
+- Mac: on a new install, the first start no longer moves the saved passwords file (`secrets.json`) out of the machine folder; the Nextcloud login was lost and the file ended up in the Anthorum folder.
+- Large vaults: the app no longer keeps a processor core busy while notes arrive from sync, a paired device or another program. Index passes for such changes now rest four times as long as the last pass took (at most 2 minutes), so new notes can show up to 2 minutes later in lists on a very large vault; your own edits are indexed at once, and small vaults behave as before. One pass is also shorter: it no longer compares every note with every problem.
 - Sync: the app's own files in `_system/` (settings, reading lists, status reports, decision logs, favorites, saved searches) no longer stop on "both copies changed". Settings merge key by key, logs keep the rows of both copies, a status report keeps the newer one. Conflicts already waiting on these files are settled on the next full sync. Notes and templates still ask.
 - Sync: two devices signed in to the same Nextcloud no longer keep rewriting each other's device name in the shared `_system/settings/nextcloud.json`.
 

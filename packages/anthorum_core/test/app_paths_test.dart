@@ -66,6 +66,7 @@ void main() {
       ..createSync(recursive: true)
       ..writeAsStringSync('db');
     File('${paths.machine}/keys.json').writeAsStringSync('{}');
+    File('${paths.machine}/secrets.json').writeAsStringSync('{}');
     final appVault = '${paths.machine}/vaults/My-1';
     Directory(appVault).createSync(recursive: true);
     final documents = Directory('${home.path}/Documents')..createSync();
@@ -82,6 +83,7 @@ void main() {
 
     expect(File('${paths.support}/anthorum_v1.db').readAsStringSync(), 'db');
     expect(File(paths.keys).existsSync(), isTrue);
+    expect(File('${paths.machine}/secrets.json').existsSync(), isTrue);
     expect(File('${documents.path}/vaults.json').existsSync(), isFalse);
     final registry =
         jsonDecode(File('${paths.support}/vaults.json').readAsStringSync())

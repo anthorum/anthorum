@@ -188,6 +188,35 @@ void main() {
       expect(controller.scanPasses, passes);
     });
 
+    test('on a slow vault, changes from elsewhere wait for one shared pass; '
+        'the user\'s own save does not', () async {
+      await open();
+      await controller.refreshIndex(always: true, updateStatus: false);
+      final passes = controller.scanPasses;
+      controller.lastScanTook = const Duration(seconds: 20);
+      await File('${root.path}/notes/one.typ').create(recursive: true);
+      await controller.applyExternalChanges({'notes/one.typ'});
+      await controller.applyExternalChanges({'notes/one.typ'});
+      expect(controller.scanPasses, passes);
+
+      controller.edit(_note('today', 'mine'));
+      await controller.save(syncAfter: false);
+      await controller.scanWhenRested();
+      expect(controller.scanPasses, passes + 1);
+      expect(controller.index!.notesByPath, contains('notes/one.typ'));
+    });
+
+    test('a waiting pass runs once the rest is over', () async {
+      await open();
+      await controller.refreshIndex(always: true, updateStatus: false);
+      final passes = controller.scanPasses;
+      controller.lastScanTook = const Duration(seconds: 2);
+      await controller.scanWhenRested();
+      expect(controller.scanPasses, passes);
+      await Future<void>.delayed(const Duration(milliseconds: 8500));
+      expect(controller.scanPasses, passes + 1);
+    });
+
     test('closing the vault stops the watch', () async {
       await open(watch: true);
       expect(controller.watchingVault, isTrue);

@@ -82,8 +82,7 @@ extension _P2pFlow on _HomeScreenState {
     _p2pRescanTimer?.cancel();
     _p2pRescanTimer = Timer(
       const Duration(seconds: 2),
-      () =>
-          unawaited(workspace.refreshIndex(updateStatus: false, always: true)),
+      workspace.scanWhenRested,
     );
   }
 

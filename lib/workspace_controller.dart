@@ -1241,7 +1241,7 @@ class WorkspaceController extends ChangeNotifier {
       }
     }
     if (foreign.isEmpty) return;
-    await refreshIndex(always: true, updateStatus: false);
+    await scanWhenRested();
   }
 
   DateTime? _lastFocusScan;
@@ -1297,6 +1297,49 @@ class WorkspaceController extends ChangeNotifier {
       }
     }
   }
+
+  /// Duration of the last index pass, and when it ended ([scanWhenRested]).
+  @visibleForTesting
+  Duration lastScanTook = Duration.zero;
+  DateTime? _lastScanEndedAt;
+  Timer? _pacedScan;
+  bool _restedScanAsked = false;
+
+  /// The index pass for changes that came from elsewhere (a poll, a paired
+  /// device, another program writing in the folder).
+  ///
+  /// A pass walks the whole vault. On a large one (14-25 s for 14,500 notes)
+  /// with notes arriving all day, one pass followed the other and kept a core
+  /// busy for good. These passes rest four times as long as the last one took,
+  /// at most [longestScanRest]. A pass under two seconds needs no rest, and
+  /// the user's own unindexed edits never wait.
+  Future<void> scanWhenRested() async {
+    if (_disposed || vault == null) return;
+    if (indexedRevision >= savedRevision) {
+      if (_indexing) {
+        _restedScanAsked = true;
+        return;
+      }
+      if (_pacedScan != null) return;
+      final ended = _lastScanEndedAt;
+      if (ended != null && lastScanTook >= const Duration(seconds: 2)) {
+        final rest = lastScanTook * 4;
+        final wait =
+            (rest > longestScanRest ? longestScanRest : rest) -
+            _now().difference(ended);
+        if (wait > Duration.zero) {
+          _pacedScan = Timer(wait, () {
+            _pacedScan = null;
+            unawaited(refreshIndex(always: true, updateStatus: false));
+          });
+          return;
+        }
+      }
+    }
+    await refreshIndex(always: true, updateStatus: false);
+  }
+
+  static const longestScanRest = Duration(minutes: 2);
 
   /// Index passes run since this controller opened a vault (tests).
   @visibleForTesting
