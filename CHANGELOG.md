@@ -13,9 +13,13 @@ their history is in the commit log and the GitHub release notes.
 - Search in any list also finds words written in the other alphabet.
 - Command line: `anthorum facts export` copies the accepted decisions about one repository to a folder, never those tagged `private`, for agents that can't reach the vault; `anthorum facts import` brings their proposals back to Incoming.
 - Events found in screenshots go to the calendar by themselves, without a notification. The Incoming of the day the screenshot was taken lists them: hold one to keep it or to remove it from the calendar, with Undo. Only what was still ahead when the screenshot was taken is added; anything less sure stays under "Tasks and dates" in Incoming. A date without a year means the next one, and the same event in two screenshots is one entry. A computer with the vault open does this.
+- Command line: `anthorum --version` says which app version the tool belongs to, and the MCP server reports the same version.
+- Website: a page with every command of the command-line tool.
 
 ### Changed
 
+- Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
+- `anthorum --help` is in groups, with every command explained.
 - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.
 - Tasks are grouped by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
 - Audio: Import and Record are under the + button.
@@ -23,12 +27,13 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Large vaults: the list of all files is kept in small blocks instead of one very large one, and the server's file list is handed over as text. The Mac app crashed twice on 22 December, once while reading that list. This removes one suspect; the cause is not proven.
 - Today's agenda shows events kept as notes, such as those from screenshots. It listed only events from calendar feeds; the calendar itself showed both.
 - Family tree: opening it from a person's page opens the saved tree again instead of saving a new copy each time. When the family has changed, the tree is drawn again in place; a tree you rearranged stays as it is and the new drawing is saved next to it. Copies saved earlier are not removed, and the one changed last opens.
 - Boards: the search field for choosing a task's parent says "Filter tasks".
 - Agent memory: asked about a repository, `recall` also returns accepted decisions that cite only notes; before it left them out. Among equal matches, whole words count before parts of words.
 
-## 0.47.0+231
+## 0.47.0+232
 
 ### Added
 

@@ -18,6 +18,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -33,7 +34,9 @@ SHORT = 25  # characters; "Всем привет!" says nothing about a person
 PHOTO_SECONDS = 600  # a photo sent this soon after the introduction belongs to it
 GREETING = re.compile(
     r"меня зовут|мене звати|о себе|обо мне|представ|познаком|знакомств|занимаюсь|my name|about me|i am |i['’]m |"
-    r"chamo-me|meu nome|eu sou", re.I)
+    r"chamo-me|meu nome|eu sou|(?:^|[.!?,)\n]\s*)я\s*(?:[-–—]\s*)?(?!не\b|уже\b|бы\b|тоже\b|так\b|только\b)[^\W\d_]{3,}", re.I)
+# A link to somebody else (the person who invited them) or to a place is not the member's own page.
+NOT_OWN = re.compile(r"://(?:t\.me|telegram\.me)/|://(?:maps\.|goo\.gl/maps|(?:www\.)?google\.[a-z.]+/maps)", re.I)
 
 AREAS = ["музыка", "фото", "видео и кино", "дизайн", "живопись и иллюстрация", "театр и перформанс", "танец", "тексты",
          "мода", "ремесло", "тату", "ивенты", "ИТ и игры", "маркетинг", "обучение", "красота и здоровье", "другое"]
@@ -56,15 +59,20 @@ PROMPT = """You read the first messages of ONE member of a Telegram group of cre
 New members are asked to say a few words about themselves. Reply with JSON only.
 
 intro: the ids of the messages where the member introduces THEMSELVES (who they are, what they do). Usually one id,
-more only when the introduction continues in the next message. An advert for an event, a question, a request, a
-greeting with nothing about the person, or an answer to somebody is NOT an introduction. No introduction: [].
-name: how the member calls themselves in the introduction, else "".
-area: up to 3 areas from the list the member works in or practises.
-keywords: 3 to 8 short keywords in Russian, lower case, nominative: professions, skills, instruments, styles, tools
-that the introduction names. Never guess. Not "Лиссабон", not "творчество". Keep a brand or tool name as written.
+more only when the introduction continues in the next message. A question, a request, a greeting with nothing about
+the person, an answer to somebody, or an advert for somebody else's event is NOT an introduction. When there is no
+introduction, an advert of the member's OWN work that shows what they do counts as one. Neither: [].
+name: the member's own first name or full name as they give it, else "". Not a profession, not a greeting, not the
+name of somebody they thank or mention.
+area: 1 to 3 areas from the list, only what the member does. "дизайн" only for a designer, "ивенты" only for somebody
+who organises events (a musician who performs is "музыка"); painting, drawing and comics are "живопись и иллюстрация".
+keywords: 3 to 8 short keywords in Russian, lower case, nominative, professions in the masculine form: professions,
+skills, instruments, styles, tools that the member HAS. Not what they look for in others. Never guess. Not "Лиссабон",
+not "творчество". Keep a brand or tool name as written. When a keyword of the list below means the same, use it
+exactly as it is there.
 looking_for: whom or what they say they look for, short, in Russian; [] when they do not say.
-open_to: only what they say themselves. "платная работа" = they offer services or take orders.
-city: where they live now, in Russian, only if they say it, else ""."""
+open_to: [] unless they say it in words. "платная работа" = they offer services or take orders.
+city: the city they live in NOW, in Russian, only if they name it, else "". Not a country, not where they come from."""
 
 FIELDS = {
     "area": {"options": AREAS, "label": "Area"},
@@ -95,7 +103,11 @@ def find_export(path, chat=None):
         files = [path / "result.json", *path.glob("ChatExport_*/result.json")]
         files = sorted((f for f in files if f.is_file()), key=lambda f: f.stat().st_mtime, reverse=True)
     for file in files:
-        data = json.loads(file.read_text("utf-8"))
+        try:
+            data = json.loads(file.read_text("utf-8"))
+        except ValueError:  # Telegram is still writing it
+            print(f"{file.parent.name} is not a finished export, skipped", file=sys.stderr)
+            continue
         if "group" in str(data.get("type")) and chat in (None, data.get("id")):
             return data, file.parent
     raise SystemExit(f"No export of this group in {path}")
@@ -116,12 +128,13 @@ def candidates(messages):
     return own[:FIRST] + later[:LATER]
 
 
-def ask(messages):
+def ask_model(messages, keywords=()):
+    """The local model's answer about one member. `keywords` are the book's own, so one skill keeps one spelling."""
     lines = [{"id": m["id"], "answers_somebody": "reply_to_message_id" in m, "text": text_of(m)[:3000]}
              for m in messages]
     payload = {"model": MODEL, "stream": False, "think": False, "format": SCHEMA,
-               "options": {"temperature": 0, "num_ctx": 8192},
-               "messages": [{"role": "system", "content": PROMPT},
+               "options": {"temperature": 0, "num_ctx": 12288},
+               "messages": [{"role": "system", "content": PROMPT + "\n\nKeywords in use: " + ", ".join(keywords)},
                             {"role": "user", "content": json.dumps(lines, ensure_ascii=False)}]}
     request = Request(URL.rstrip("/") + "/api/chat", data=json.dumps(payload).encode(),
                       headers={"Content-Type": "application/json"})
@@ -230,7 +243,7 @@ def page(uid, person, chat, aliases, picture):
     intro = person["intro"]
     links = [url for m in intro for part in m.get("text_entities") or [] if (url := _url(part))
              and url.startswith("http")]
-    own = [url for url in links if "://t.me/" not in url] or links
+    own = [url for url in links if not NOT_OWN.search(url)]
     message = f"https://t.me/c/{chat}/{intro[0]['id']}"
     fields = [(key, _list(person[key])) for key in ("area", "keywords", "looking_for", "open_to") if person[key]]
     fields += [(key, _string(value)) for key, value in (
@@ -297,7 +310,16 @@ def _file(vault, name):
     return path
 
 
-def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
+def keywords_in(vault, most=400):
+    """The keywords on the pages, most used first."""
+    count = Counter()
+    for file in pages(vault).values():
+        match = re.search(r'"keywords": \((.*?), \)', file.read_text("utf-8"))
+        count.update(re.findall(r'"((?:[^"\\]|\\.)+)"', match.group(1)) if match else [])
+    return [word for word, _ in count.most_common(most)]
+
+
+def run(export, vault, *, ask=None, limit=None, dry_run=False, log=print):
     vault = Path(vault).expanduser()
     known = json.loads((vault / STATE).read_text("utf-8")) if (vault / STATE).exists() else None
     data, folder = find_export(Path(export).expanduser(), known and known["chat"])
@@ -310,6 +332,7 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
     if state["chat"] not in (None, data["id"]):
         raise SystemExit("This contact book belongs to another group")
     state["chat"] = data["id"]
+    log(f"Group: {data.get('name')}")
     people, written = state["people"], pages(vault)
     counts = {"added": 0, "no intro": 0, "photos": 0, "removed": 0, "failed": 0}
     asked = 0
@@ -319,14 +342,17 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
             continue
         if entry and entry["status"] == "added":
             if uid not in written:
+                drop_photo(vault, entry.get("photo"))
                 people[uid] = {"status": "removed"}
                 counts["removed"] += 1
                 continue
             source = written[uid].read_text("utf-8")
+            if "photo" not in entry and (shown := re.search(r"assets/people/[\w.-]+", source)):
+                entry["photo"] = shown.group()
             photo = None if '"pictures":' in source or "pictures:" in source.split("\n)\n")[0] else photo_of(
                 member, [m for m in member if m["id"] in entry["intro"]] or member[:1], folder)
             if photo and "  properties: (" in source:
-                picture = save_photo(vault, photo)
+                picture = entry["photo"] = save_photo(vault, photo)
                 written[uid].write_text(source.replace(
                     "  properties: (", f'  properties: ("pictures": {_string(picture)}, ', 1), "utf-8")
                 counts["photos"] += 1
@@ -339,7 +365,7 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
         asked += 1
         display = " ".join((member[-1].get("from") or "").split())
         try:
-            person = checked(ask(found), found, display)
+            person = checked(ask(found) if ask else ask_model(found, keywords_in(vault)), found, display)
         except Exception as error:  # the next run asks again
             counts["failed"] += 1
             log(f"message {found[0]['id']}: {type(error).__name__}: {str(error)[:120]}")
@@ -350,9 +376,10 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
         else:
             photo = photo_of(member, person["intro"], folder)
             aliases = [display] if display and display != person["name"] else []
-            _file(vault, person["name"]).write_text(
-                page(uid, person, data["id"], aliases, photo and save_photo(vault, photo)), "utf-8")
-            people[uid] = {"status": "added", "intro": [m["id"] for m in person["intro"]]}
+            picture = photo and save_photo(vault, photo)
+            _file(vault, person["name"]).write_text(page(uid, person, data["id"], aliases, picture), "utf-8")
+            people[uid] = {"status": "added", "intro": [m["id"] for m in person["intro"]],
+                           **({"photo": picture} if picture else {})}
             counts["added"] += 1
             counts["photos"] += bool(photo)
         _write(vault / STATE, state)
@@ -363,17 +390,23 @@ def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
     return counts
 
 
+def drop_photo(vault, path):
+    """Deletes a removed person's photo, unless another page shows it."""
+    if path and not any(path in p.read_text("utf-8") for p in (vault / "notes").rglob("*.typ")):
+        (vault / path).unlink(missing_ok=True)
+
+
 def remove(vault, uid):
     """Deletes a person's page and photo, and keeps only the id so the next import skips them."""
     vault = Path(vault).expanduser()
     state = json.loads((vault / STATE).read_text("utf-8"))
     file = pages(vault).get(uid)
+    photos = {state["people"].get(uid, {}).get("photo")}
     if file:
-        others = [p.read_text("utf-8") for p in (vault / "notes").rglob("*.typ") if p != file]
-        for path in re.findall(r"assets/people/[\w.-]+", file.read_text("utf-8")):
-            if not any(path in source for source in others):
-                (vault / path).unlink(missing_ok=True)
+        photos.update(re.findall(r"assets/people/[\w.-]+", file.read_text("utf-8")))
         file.unlink()
+    for photo in photos:
+        drop_photo(vault, photo)
     state["people"][uid] = {"status": "removed"}
     _write(vault / STATE, state)
     return bool(file)

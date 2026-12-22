@@ -88,7 +88,7 @@ _parsePropfindBody(
         final folder = _isRootHrefFor(href, args.rootPath)
             ? ''
             : _relativeRemotePathFor(href, args.rootPath);
-        if (folder != null) {
+        if (folder != null && !folder.contains(_listingSep)) {
           folders[folder.endsWith('/') || folder.isEmpty
               ? folder
               : '$folder/'] = NextcloudSync._normEtag(
@@ -107,6 +107,9 @@ _parsePropfindBody(
       final path = _relativeRemotePathFor(href, args.rootPath);
       if (path == null) {
         throw const FormatException('path is outside configured folder');
+      }
+      if (path.contains(_listingSep)) {
+        throw const FormatException('path contains NUL');
       }
       final lengthValue = _xmlValue(block, 'getcontentlength');
       final length = lengthValue == null ? null : int.tryParse(lengthValue);
@@ -141,6 +144,90 @@ _parsePropfindBody(
     throw const HttpException('PROPFIND incomplete response entries');
   }
   return (files: files, rootEtag: rootEtag, folders: folders);
+}
+
+const _listingSep = '\u0000';
+
+/// [_parsePropfindBody] for compute(): the result crosses the isolate boundary
+/// as text, like the local listing. Handing over one object per vault file is a
+/// suspect in the Mac crashes (SR.3), not a proven cause.
+({String files, String folders, String? rootEtag}) _parsePropfindText(
+  ({String body, String rootPath, bool includeNonSyncable}) args,
+) {
+  final parsed = _parsePropfindBody(args);
+  final files = StringBuffer();
+  void write(StringBuffer out, Object? value) => out
+    ..write(value ?? '')
+    ..write(_listingSep);
+  parsed.files.forEach((path, file) {
+    write(files, path);
+    write(files, file.modified.millisecondsSinceEpoch);
+    // An empty etag and no etag are different things.
+    write(files, file.etag == null ? null : '=${file.etag}');
+    write(files, file.length);
+    write(files, file.sha256);
+    write(files, file.sha256Lowercase ? '1' : '0');
+  });
+  final folders = StringBuffer();
+  parsed.folders.forEach((path, etag) {
+    write(folders, path);
+    write(folders, etag == null ? null : '=$etag');
+  });
+  return (
+    files: files.toString(),
+    folders: folders.toString(),
+    rootEtag: parsed.rootEtag,
+  );
+}
+
+/// Rebuilds the maps of [_parsePropfindText], giving the caller's isolate a
+/// turn every 1,000 files.
+Future<
+  ({
+    Map<String, _RemoteFile> files,
+    String? rootEtag,
+    Map<String, String?> folders,
+  })
+>
+_readPropfindText(
+  ({String files, String folders, String? rootEtag}) text,
+) async {
+  String? etag(String value) => value.isEmpty ? null : value.substring(1);
+  var source = text.files;
+  var at = 0;
+  String next() {
+    final end = source.indexOf(_listingSep, at);
+    final part = source.substring(at, end);
+    at = end + 1;
+    return part;
+  }
+
+  final files = <String, _RemoteFile>{};
+  while (at < source.length) {
+    if (files.isNotEmpty && files.length % 1000 == 0) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    final path = next();
+    final modified = int.parse(next());
+    final tag = etag(next());
+    final length = int.tryParse(next());
+    final hash = next();
+    files[path] = _RemoteFile(
+      modified: DateTime.fromMillisecondsSinceEpoch(modified, isUtc: true),
+      etag: tag,
+      length: length,
+      sha256: hash.isEmpty ? null : hash,
+      sha256Lowercase: next() == '1',
+    );
+  }
+  source = text.folders;
+  at = 0;
+  final folders = <String, String?>{};
+  while (at < source.length) {
+    final path = next();
+    folders[path] = etag(next());
+  }
+  return (files: files, rootEtag: text.rootEtag, folders: folders);
 }
 
 bool _isRootHrefFor(String href, String root) {

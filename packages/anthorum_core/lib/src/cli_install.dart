@@ -22,6 +22,12 @@ String? bundledCliDir({String? executable, String? os}) {
   return dir.path;
 }
 
+/// The app version this command-line tool came with (the `VERSION` file beside
+/// the program), or `development` when it runs from a checkout.
+String cliVersion({String? executable}) =>
+    _version(File(executable ?? Platform.resolvedExecutable).parent.path) ??
+    'development';
+
 /// What [syncBundledCli] did.
 enum CliSync { upToDate, installed, failed }
 
@@ -83,12 +89,13 @@ void _copyDir(Directory from, Directory to) {
 }
 
 /// What [putCliOnPath] did.
-enum CliPath { added, already, skipped, failed }
+enum CliPath { added, replaced, already, skipped, failed }
 
 /// Makes `anthorum` a terminal command.
 ///
-/// macOS and Linux: a link `~/.local/bin/anthorum` → `<bin>/anthorum`. An
-/// existing real file there (a developer's own build) is left alone.
+/// macOS and Linux: a link `~/.local/bin/anthorum` → `<bin>/anthorum`. A real
+/// file there is a separate copy that would stay old, so it moves to
+/// `<bin>-replaced/` first.
 /// Windows: [bin] is added to the user's `Path` (no admin rights); new
 /// terminals see it.
 CliPath putCliOnPath({required String bin, required String home, String? os}) {
@@ -100,6 +107,7 @@ CliPath putCliOnPath({required String bin, required String home, String? os}) {
         return linkCli(
           target: '$bin/anthorum',
           link: '$home/.local/bin/anthorum',
+          backup: '$bin-replaced',
         );
       case 'windows':
         return _addToUserPath(bin);
@@ -110,14 +118,31 @@ CliPath putCliOnPath({required String bin, required String home, String? os}) {
   return CliPath.skipped;
 }
 
-/// Points [link] at [target] unless a real file is already there.
-CliPath linkCli({required String target, required String link}) {
+/// Points [link] at [target]. A real file there moves to the folder [backup]
+/// (the newest one is kept); without [target] or for a folder nothing changes.
+CliPath linkCli({
+  required String target,
+  required String link,
+  required String backup,
+}) {
   final type = FileSystemEntity.typeSync(link, followLinks: false);
   final existing = Link(link);
   if (type == FileSystemEntityType.link) {
     if (existing.targetSync() == target) return CliPath.already;
     existing.updateSync(target);
     return CliPath.added;
+  }
+  if (type == FileSystemEntityType.file) {
+    if (!File(target).existsSync()) return CliPath.skipped;
+    // Copied, then renamed over, so the command is never missing: the backup
+    // can be on another disk, and a job may start it at any moment.
+    Directory(backup).createSync(recursive: true);
+    File(link).copySync('$backup/anthorum');
+    final fresh = Link('$link.new');
+    if (fresh.existsSync()) fresh.deleteSync();
+    fresh.createSync(target);
+    fresh.renameSync(link);
+    return CliPath.replaced;
   }
   if (type != FileSystemEntityType.notFound) return CliPath.skipped;
   Directory(File(link).parent.path).createSync(recursive: true);

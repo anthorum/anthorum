@@ -8,6 +8,17 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 - Answer the owner short and simple (no code review), status as a table. Long work: one line every 15 minutes, `<wave or PR + name> · 00/00 done · ETA 14 min ~HH:MM` (Lisbon). Hide tasks dated to a later day.
 - Plans, research and reports go to the vault as notes. Its Hermes folder and thesis notes are read only.
 
+## Pull requests say what changed
+
+CI runs `python3 tool/pr_notes.py --base <ref>` on each pull request; run it before a push.
+- An app change needs a line in `CHANGELOG.md`, or `No user change: <reason>`.
+- A changed file that a guide describes needs that guide, or `Guide unchanged: <reason>`.
+- Either reason line goes in the pull request's description or a commit message.
+
+## Workers: save this session's tokens
+
+Plan, join and answer here; hand out the rest, in this order: the owner's personal Claude on the Mac, Codex, and the local model for plain text. One line, run on the Mac: `python3 tool/worker.py "task or ID" [--branch claude/... --check "command"]`. Read `docs/dev/workers.md` before the first hand-over. Changes under about 20 lines: do them yourself.
+
 ## Devices
 
 Never install, uninstall, clear or launch `org.anthorum.app` or `org.tylog.tylog` during development. Use only `org.anthorum.app.profiletest`. Never `flutter drive`. Read `docs/dev/devices.md` before any device work or work on the Mac.
@@ -16,7 +27,7 @@ Never install, uninstall, clear or launch `org.anthorum.app` or `org.tylog.tylog
 
 The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/activity-plan.md` holds the detail under the same ids. Read `docs/ROADMAP.md` (One list, Ideas, Working rules) before you add, plan or sync work.
 - `python3 tool/roadmap.py next` lists what can start, `show ID` prints one task. Never read the tracker whole.
-- Owner requests and planned work go on the list the same day: ``- [ ] `G5` XX.1 text``, then `python3 tool/roadmap.py sync`.
+- Owner requests and planned work go on the list the same day: ``- [ ] `G5` XX.1 text``, then `python3 tool/roadmap.py sync`. The vault board follows by itself after the merge (`docs/dev/roadmap-sync.md`): never copy it by hand.
 - Ideas and questions with no order to act now (not urgent): ``- [ ] `idea` ID.n text`` in the section Ideas. Do not build them.
 - Before work: `done-when` and `files` (`docs/vault-format.md`, Tasks). One task = one session = one PR; tick it there and sync.
 - A `private` task stays in the vault.
