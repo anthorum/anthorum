@@ -102,6 +102,7 @@ class VaultEntry {
       : LocalVaultStorage(Directory(path));
 
   VaultEntry copyWith({
+    String? id,
     String? name,
     String? path,
     String? storageKind,
@@ -114,7 +115,7 @@ class VaultEntry {
     List<PeerEntry>? shareRecipients,
     PeerEntry? shareSource,
   }) => VaultEntry(
-    id: id,
+    id: id ?? this.id,
     name: name ?? this.name,
     path: path ?? this.path,
     storageKind: storageKind ?? this.storageKind,
@@ -357,6 +358,14 @@ class VaultRegistry {
       final entries = <VaultEntry>[];
       var migrated = false;
       for (var entry in parsed) {
+        // Older builds could register a vault's old folder again under the
+        // id of its app-storage copy; give the later entry its own id.
+        if (entries.any((item) => item.id == entry.id)) {
+          entry = entry.copyWith(
+            id: _uniqueId(entry.treeUri ?? entry.path, entries),
+          );
+          migrated = true;
+        }
         final rebasedPath = rebaseIosVaultPath(entry.path, documents.path);
         if (rebasedPath != entry.path &&
             await Directory(rebasedPath).exists()) {
@@ -490,6 +499,11 @@ class VaultRegistry {
     return registry;
   }
 
+  /// An id no registered vault uses. A vault moved to app storage keeps the
+  /// id of its old folder, so adding that folder again must not reuse it:
+  /// two entries with one id both show as selected and forget removes both.
+  String _freeId(String location) => _uniqueId(location, entries);
+
   Future<VaultEntry> add(String path) async {
     final normalized = Directory(path).absolute.path;
     final existing = entries
@@ -497,7 +511,7 @@ class VaultRegistry {
         .firstOrNull;
     if (existing != null) return existing;
     final entry = VaultEntry(
-      id: _id(normalized),
+      id: _freeId(normalized),
       name: _name(normalized),
       path: normalized,
     );
@@ -521,7 +535,7 @@ class VaultRegistry {
   }) async {
     final directory = await _newAppDirectory(name, supportDirectory);
     final entry = VaultEntry(
-      id: _id(directory.path),
+      id: _freeId(directory.path),
       name: name,
       path: directory.path,
       storageKind: 'app-local',
@@ -620,7 +634,7 @@ class VaultRegistry {
         .firstOrNull;
     if (existing != null) return existing;
     final entry = VaultEntry(
-      id: _id(selection.uri),
+      id: _freeId(selection.uri),
       name: selection.name,
       path: '',
       storageKind: 'android-tree',
@@ -1043,6 +1057,14 @@ String _name(String path) =>
 
 String _id(String path) =>
     base64Url.encode(utf8.encode(path)).replaceAll('=', '');
+
+String _uniqueId(String location, List<VaultEntry> taken) {
+  var id = _id(location);
+  for (var n = 2; taken.any((entry) => entry.id == id); n++) {
+    id = _id('$location#$n');
+  }
+  return id;
+}
 
 double _readingFontScale(Object? value) => value is num && value.isFinite
     ? value.toDouble().clamp(0.8, 2).toDouble()

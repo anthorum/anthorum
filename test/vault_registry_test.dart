@@ -409,6 +409,33 @@ void main() {
     expect(await keptDirectory.exists(), isTrue);
   });
 
+  test('re-adding a moved vault\'s old folder gets its own id', () async {
+    final base = await Directory.systemTemp.createTemp('anthorum_readd_');
+    addTearDown(() => deleteTempDir(base));
+    const uri = 'content://provider/tree/Tygo';
+    // What moveToAppStorage leaves: the app copy keeps the folder's id.
+    final registry = VaultRegistry(File('${base.path}/vaults.json'), [], '');
+    final original = await registry.addTree(
+      const AndroidTreeSelection(uri: uri, name: 'Tygo'),
+    );
+    final moved = VaultEntry(
+      id: original.id,
+      name: 'Tygo',
+      path: '${base.path}/app',
+      storageKind: 'app-local',
+      backupPath: uri,
+    );
+    registry.entries[0] = moved;
+    registry.activeId = moved.id;
+
+    final readded = await registry.addTree(
+      const AndroidTreeSelection(uri: uri, name: 'Tygo'),
+    );
+
+    expect(readded.id, isNot(moved.id));
+    expect(registry.entries.map((entry) => entry.id).toSet(), hasLength(2));
+  });
+
   test('forget still removes the vault when the keystore fails', () async {
     // macOS keychain access can throw (entitlement/signature mismatch);
     // forgetting must not depend on the secret being deletable.
