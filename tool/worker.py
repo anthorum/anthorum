@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Hand one task to a cheaper worker and get a short answer back.
+
+Runs on the owner's Mac, where the workers are signed in. A cloud thread asks a
+Mac session to run exactly one of these lines (docs/dev/workers.md):
+
+    python3 tool/worker.py "Which code writes ai.local.json?"            # read only
+    python3 tool/worker.py FAST.21 --branch claude/my-thread --check "uv run --with pytest pytest tool/test_ci.py -q"
+    python3 tool/worker.py "Group these failures by cause" --to local --files build/test.log
+
+Order: the owner's personal Claude, then Codex when Claude is at its limit. `--to
+local` asks the model in Ollama, which gets the text of --files and no tools.
+
+The worker sees only the brief: the task, what `tool/brief.py` knows about it, the
+files and the rules. With --branch it edits a separate work tree of that branch; this
+script then runs --check, gives the worker one more try when it fails, commits and
+pushes. Without --branch nothing is changed. The answer is at most 2,500 characters;
+the whole output stays in the log folder.
+
+Exit code: 0 done, 1 the check or the worker failed, 3 every worker is at its limit.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HOME = Path.home() / ".cache/anthorum-worker"
+REPLY = 2500  # characters that go back to the thread
+LOCAL_INPUT = 24_000  # characters of files for the local model
+PAUSE = 3600  # seconds a worker rests after its limit
+LIMIT = re.compile(r"(hit your|reached your|usage|session|weekly|rate)[ -]limit|limit reached|too many requests", re.I)
+READ = ["Read", "Grep", "Glob", "Bash(git log:*)", "Bash(git show:*)", "Bash(git diff:*)", "Bash(git grep:*)",
+        "Bash(tool/explore.sh:*)", "Bash(python3 tool/roadmap.py show:*)"]
+WRITE = [*READ, "Edit", "Write", "Bash(dart format:*)", "Bash(dart analyze:*)", "Bash(flutter analyze:*)",
+         "Bash(flutter test:*)", "Bash(uv run --with pytest pytest:*)"]
+
+
+def brief(task, files, write, check):
+    """All the worker gets to know."""
+    run = subprocess.run([sys.executable, ROOT / "tool/brief.py", *task.split()], capture_output=True, text=True)
+    known = run.stdout.strip() if run.returncode == 0 else ""
+    parts = [f"Task: {task}"]
+    if known:
+        parts.append(f"What the plan and the memory say:\n{known}")
+    if files:
+        parts.append("Start with these files:\n" + "\n".join(files))
+    if write:
+        parts.append("Change only what the task needs. Follow AGENTS.md. Do not commit, push, install or start "
+                     "anything, and do not touch a device or the installed app.")
+        if check:
+            parts.append(f"Done means this passes: {check}")
+    else:
+        parts.append("Read only: change nothing.")
+    parts.append("Answer in at most 15 lines: the result first, then file:line for each claim, then what you are "
+                 "not sure of. No code blocks unless asked.")
+    return "\n\n".join(parts)
+
+
+def clean_env():
+    """Without the login and session variables of the program that started us."""
+    return {k: v for k, v in os.environ.items() if not re.match(r"(ANTHROPIC_|CLAUDE|OPENAI_|CODEX_)", k)}
+
+
+def ask_claude(text, cwd, write, args, log):
+    env = {**clean_env(), "CLAUDE_CONFIG_DIR": str(Path.home() / ".claude-personal")}
+    run = subprocess.run(
+        ["claude", "-p", "--model", args.model or "sonnet", "--output-format", "json", "--strict-mcp-config",
+         "--setting-sources", "project", "--settings", '{"disableAllHooks": true}', "--no-session-persistence",
+         "--tools", "Read,Grep,Glob,Bash,Edit,Write" if write else "Read,Grep,Glob,Bash", "--permission-mode", "acceptEdits" if write else "dontAsk", "--allowedTools", *(WRITE if write else READ)],
+        input=text, cwd=cwd, env=env, capture_output=True, text=True, timeout=args.minutes * 60)
+    log.write_text(run.stdout + run.stderr, encoding="utf-8")
+    try:
+        out = json.loads(run.stdout)
+    except ValueError:
+        return False, (run.stdout + run.stderr).strip(), 0
+    used = out.get("usage", {})
+    tokens = sum(used.get(k) or 0 for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens",
+                                            "cache_read_input_tokens"))
+    return run.returncode == 0 and not out.get("is_error"), str(out.get("result", "")), tokens
+
+
+def ask_codex(text, cwd, write, args, log):
+    last = log.with_suffix(".last.txt")
+    run = subprocess.run(
+        ["codex", "exec", "--json", "--ephemeral", "-m", args.model or "gpt-6.1-terra", "--sandbox", "workspace-write" if write else "read-only", "-C", str(cwd),
+         "-o", str(last), "-"],
+        input=text, env=clean_env(), capture_output=True, text=True, timeout=args.minutes * 60)
+    log.write_text(run.stdout + run.stderr, encoding="utf-8")
+    tokens = 0
+    for line in run.stdout.splitlines():
+        try:
+            used = json.loads(line).get("usage") or {}
+        except (ValueError, AttributeError):
+            continue
+        tokens += (used.get("input_tokens") or 0) + (used.get("output_tokens") or 0)
+    if run.returncode == 0 and last.is_file():
+        return True, last.read_text(encoding="utf-8"), tokens
+    return False, (run.stdout + run.stderr).strip()[-REPLY:], tokens
+
+
+def ask_local(text, cwd, write, args, log):
+    body, left = [text], LOCAL_INPUT
+    for name in args.files:
+        content = (Path(cwd) / name).read_text(encoding="utf-8", errors="replace")
+        if len(content) > left:
+            return False, f"{name} is too long for the local model ({len(content)} characters, {left} left)", 0
+        left -= len(content)
+        body.append(f"=== {name}\n{content}")
+    ask = json.dumps({"model": args.model or "gemma4:12b", "stream": False, "think": False,
+                      "options": {"num_ctx": 16384, "temperature": 0},
+                      "messages": [{"role": "user", "content": "\n\n".join(body)}]}).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(
+                "http://localhost:11434/api/chat", data=ask, headers={"Content-Type": "application/json"}),
+                timeout=args.minutes * 60) as reply:
+            out = json.loads(reply.read())
+    except OSError as error:
+        return False, f"Ollama: {error}", 0
+    log.write_text(json.dumps(out), encoding="utf-8")
+    return True, out["message"]["content"], (out.get("prompt_eval_count") or 0) + (out.get("eval_count") or 0)
+
+
+WORKERS = {"claude": ask_claude, "codex": ask_codex, "local": ask_local}
+
+
+def order(to, now, resting):
+    """The workers to ask, in order, without those that rest after a limit."""
+    names = ["claude", "codex"] if to == "auto" else [to]
+    return [n for n in names if to != "auto" or now - resting.get(n, 0) > PAUSE]
+
+
+def ask(text, cwd, write, args, folder):
+    """The first worker that is not at its limit: its name, success, answer and tokens."""
+    file = HOME / "limits.json"
+    resting = json.loads(file.read_text()) if file.is_file() else {}
+    for name in order(args.to, time.time(), resting):
+        log = folder / f"{name}-{len(list(folder.iterdir()))}.log"
+        try:
+            ok, answer, tokens = WORKERS[name](text, cwd, write, args, log)
+        except subprocess.TimeoutExpired:
+            return name, False, f"stopped after {args.minutes} minutes", 0
+        except FileNotFoundError:
+            print(f"{name} is not installed here", file=sys.stderr)
+            continue
+        if ok or not LIMIT.search(answer):
+            return name, ok, answer, tokens
+        print(f"{name} is at its limit: {answer[:200]}", file=sys.stderr)
+        resting[name] = time.time()
+        file.write_text(json.dumps(resting))
+    return None, False, "every worker is at its limit", 0
+
+
+def git(cwd, *words):
+    return subprocess.run(["git", *words], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def tree(branch):
+    """A work tree of its own for [branch], from the branch on GitHub or else from main."""
+    git(ROOT, "fetch", "-q", "origin", "main")
+    known = subprocess.run(["git", "fetch", "-q", "origin", branch], cwd=ROOT, capture_output=True).returncode == 0
+    base = git(ROOT, "rev-parse", "FETCH_HEAD" if known else "origin/main")
+    path = HOME / "trees" / re.sub(r"\W+", "-", branch)
+    if path.exists():
+        raise SystemExit(f"{path} is in use or left over: look at it, then `git worktree remove` it")
+    git(ROOT, "worktree", "add", "-q", "--detach", str(path), base)
+    return path
+
+
+def checked(command, cwd):
+    run = subprocess.run(command, shell=True, cwd=cwd, capture_output=True, text=True)
+    return run.returncode == 0, (run.stdout + run.stderr).strip()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("task", help="a task id of the board, or the task in words")
+    ap.add_argument("--to", default="auto", choices=("auto", *WORKERS))
+    ap.add_argument("--files", nargs="*", default=[])
+    ap.add_argument("--branch", help="let the worker change files, then commit and push to this branch")
+    ap.add_argument("--check", help="command that must pass before the push")
+    ap.add_argument("--model", help="with --to; default: sonnet, gpt-6.1-terra, gemma4:12b")
+    ap.add_argument("--minutes", type=int, default=20)
+    args = ap.parse_args()
+    if args.branch in ("main", "master") or (args.branch and args.to == "local"):
+        ap.error("a worker never pushes to main, and the local model has no tools to edit with")
+    if args.model and args.to == "auto":
+        ap.error("--model needs --to")
+    if args.branch and not args.check:
+        ap.error("--branch needs --check: work without a check comes back unread")
+
+    folder = HOME / time.strftime("%Y%m%d-%H%M%S")
+    folder.mkdir(parents=True)
+    cwd = tree(args.branch) if args.branch else ROOT
+    text = brief(args.task, args.files, bool(args.branch), args.check)
+    (folder / "brief.txt").write_text(text, encoding="utf-8")
+    start = time.time()
+    name, ok, answer, tokens = ask(text, cwd, bool(args.branch), args, folder)
+    lines = []
+    if ok and args.branch:
+        ok, output = checked(args.check, cwd)
+        if not ok:
+            again = f"{text}\n\nYour first try is in the files. The check still fails:\n{output[-3000:]}"
+            name, ok, answer, more = ask(again, cwd, True, args, folder)
+            tokens += more
+            if ok:
+                ok, output = checked(args.check, cwd)
+        (folder / "check.log").write_text(output, encoding="utf-8")
+        lines.append(f"Check {'passed' if ok else 'FAILED'}: {args.check}")
+        if not ok:
+            lines += [output[-800:], f"The work is in {cwd}, not pushed."]
+        elif not git(cwd, "status", "--porcelain"):
+            lines.append("The worker changed nothing.")
+            git(ROOT, "worktree", "remove", str(cwd))
+        else:
+            git(cwd, "add", "-A")
+            git(cwd, "commit", "-q", "-m", f"{args.task[:70]}\n\nWritten by {name}, checked with: {args.check}")
+            git(cwd, "push", "-q", "origin", f"HEAD:refs/heads/{args.branch}")
+            lines += [f"Pushed {git(cwd, 'rev-parse', '--short', 'HEAD')} to {args.branch}",
+                      git(cwd, "show", "--stat", "--format=", "HEAD")]
+            git(ROOT, "worktree", "remove", str(cwd))
+    elif args.branch:
+        lines.append(f"Nothing pushed. The work tree is {cwd}")
+    with (HOME / "runs.jsonl").open("a", encoding="utf-8") as runs:  # what FAST.15 measures
+        runs.write(json.dumps({"at": folder.name, "worker": name, "ok": ok, "tokens": tokens, "write": bool(args.branch),
+                               "seconds": round(time.time() - start)}) + "\n")
+    print(f"{name or 'nobody'}: {'done' if ok else 'FAILED'} in {time.time() - start:.0f} s, {tokens} tokens of its "
+          f"own. Log: {folder}")
+    print("\n".join(lines + [answer.strip()])[:REPLY])
+    return 0 if ok else 3 if name is None else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
