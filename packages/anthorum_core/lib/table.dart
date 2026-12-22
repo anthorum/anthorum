@@ -6,4 +6,5 @@ export 'src/table/table_settings.dart';
 export 'src/table/table_query.dart';
 export 'src/table/database_view.dart';
 export 'src/table/kind_columns.dart';
+export 'src/table/task_table.dart';
 export 'src/table/typst_table.dart';

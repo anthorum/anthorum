@@ -3,6 +3,7 @@ import 'package:anthorum_core/table.dart';
 
 import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';
+import '../widgets/ds/app_search_field.dart';
 import '../widgets/ds/app_sheet.dart';
 import '../widgets/ds/field_type_icons.dart';
 import 'database_controller.dart';
@@ -31,11 +32,7 @@ DatabaseView viewWith(
   group: clearGroup ? null : (group ?? v.group),
   fields: fields ?? v.fields,
   widths: v.widths,
-  extra: {
-    ...v.extra,
-    'rowLines': ?rowLines,
-    'pinned': ?pinned,
-  },
+  extra: {...v.extra, 'rowLines': ?rowLines, 'pinned': ?pinned},
 );
 
 /// Lines per grid row a view asks for; anything but 1, 2 or 3 reads as 1.
@@ -106,11 +103,14 @@ class _NameDialogState extends State<_NameDialog> {
 
 /// Opens the database display settings sheet. [viewCount] is the number of
 /// saved views, for the default name of a new one.
+///
+/// Without a [layout] it is the "Filter and group" sheet of a task board: a
+/// search field, filter, sort and group, but no layout and no fields.
 Future<void> showDisplaySheet(
   BuildContext context, {
   required DatabaseController controller,
-  required ViewLayout layout,
-  required ValueChanged<ViewLayout> onLayout,
+  ViewLayout? layout,
+  ValueChanged<ViewLayout>? onLayout,
   Future<void> Function(DatabaseView view)? onSaveAsView,
   int viewCount = 1,
   Set<String> hiddenQuickFilters = const {},
@@ -179,6 +179,43 @@ Future<int?> _choose(
   ),
 );
 
+/// A list sheet with a check box per label; returns the checked labels.
+Future<List<String>?> _chooseMany(
+  BuildContext context,
+  String title,
+  List<String> labels,
+) {
+  final picked = <String>{};
+  return showAppSheet<List<String>>(
+    context,
+    isScrollControlled: true,
+    builder: (sheet) => StatefulBuilder(
+      builder: (sheet, setState) => AppSheet(
+        title: title,
+        trailing: TextButton(
+          onPressed: picked.isEmpty
+              ? null
+              : () => Navigator.pop(sheet, [
+                  for (final label in labels)
+                    if (picked.contains(label)) label,
+                ]),
+          child: const Text('Done'),
+        ),
+        children: [
+          for (final label in labels)
+            CheckboxListTile(
+              title: Text(label),
+              value: picked.contains(label),
+              onChanged: (on) => setState(
+                () => on! ? picked.add(label) : picked.remove(label),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 Future<String?> _askText(
   BuildContext context,
   String title, {
@@ -219,8 +256,8 @@ class _DisplayBody extends StatefulWidget {
   });
 
   final DatabaseController controller;
-  final ViewLayout layout;
-  final ValueChanged<ViewLayout> onLayout;
+  final ViewLayout? layout;
+  final ValueChanged<ViewLayout>? onLayout;
   final Future<void> Function(DatabaseView view)? onSaveAsView;
   final int viewCount;
   final Set<String> hiddenQuickFilters;
@@ -232,10 +269,17 @@ class _DisplayBody extends StatefulWidget {
 }
 
 class _DisplayBodyState extends State<_DisplayBody> {
-  late ViewLayout _layout = widget.layout;
+  late ViewLayout? _layout = widget.layout;
+  late final _search = TextEditingController(text: _c.search);
   late Set<String> _hidden = {...widget.hiddenQuickFilters};
 
   DatabaseController get _c => widget.controller;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   void _update(DatabaseView view) => _c.setView(view);
 
@@ -275,7 +319,12 @@ class _DisplayBodyState extends State<_DisplayBody> {
     final op = ops[oi];
     Object? value;
     if (op == FilterOp.linksTo) {
-      value = (await widget.pickRelation!(context, col, '', allowCreate: false))?.id;
+      value = (await widget.pickRelation!(
+        context,
+        col,
+        '',
+        allowCreate: false,
+      ))?.id;
       if (value == null) return;
     } else if (filterOpNeedsValue(op)) {
       value = await _value(data, col, ci, op);
@@ -294,9 +343,8 @@ class _DisplayBodyState extends State<_DisplayBody> {
     FilterOp op,
   ) async {
     if (op == FilterOp.anyOf) {
-      // shortcut: one option per filter, several options need a multi-pick.
-      final i = await _choose(context, col.title, col.options);
-      return i == null ? null : [col.options[i]];
+      final picked = await _chooseMany(context, col.title, col.options);
+      return picked == null || picked.isEmpty ? null : picked;
     }
     if (col.type == ColumnType.date && op != FilterOp.withinDays) {
       final date = await showDatePicker(
@@ -411,67 +459,75 @@ class _DisplayBodyState extends State<_DisplayBody> {
         onPressed: onPressed,
       );
       return AppSheet(
-        title: 'Display',
+        title: _layout == null ? 'Filter and group' : 'Display',
         children: [
-          _heading('layout', 'Layout'),
-          SegmentedButton<ViewLayout>(
-            expandedInsets: EdgeInsets.zero,
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(
-                value: ViewLayout.cards,
-                icon: Icon(Icons.view_agenda),
-                label: Text('Cards'),
-              ),
-              ButtonSegment(
-                value: ViewLayout.table,
-                icon: Icon(Icons.table_chart),
-                label: Text('Table'),
-              ),
-              ButtonSegment(
-                value: ViewLayout.board,
-                icon: Icon(Icons.view_week),
-                label: Text('Board'),
-              ),
-            ],
-            selected: {_layout},
-            onSelectionChanged: (s) {
-              setState(() => _layout = s.first);
-              widget.onLayout(s.first);
-            },
-          ),
-          if (_layout == ViewLayout.table) ...[
-            _heading('rows', 'Row height'),
-            SegmentedButton<int>(
-              key: const Key('display-row-lines'),
+          if (_layout == null)
+            AppSearchField(
+              controller: _search,
+              hintText: 'Find in tasks',
+              onChanged: _c.setSearch,
+            )
+          else ...[
+            _heading('layout', 'Layout'),
+            SegmentedButton<ViewLayout>(
+              expandedInsets: EdgeInsets.zero,
               showSelectedIcon: false,
               segments: const [
-                ButtonSegment(value: 1, label: Text('1 line')),
-                ButtonSegment(value: 2, label: Text('2 lines')),
-                ButtonSegment(value: 3, label: Text('3 lines')),
+                ButtonSegment(
+                  value: ViewLayout.cards,
+                  icon: Icon(Icons.view_agenda),
+                  label: Text('Cards'),
+                ),
+                ButtonSegment(
+                  value: ViewLayout.table,
+                  icon: Icon(Icons.table_chart),
+                  label: Text('Table'),
+                ),
+                ButtonSegment(
+                  value: ViewLayout.board,
+                  icon: Icon(Icons.view_week),
+                  label: Text('Board'),
+                ),
               ],
-              selected: {rowLinesOf(view)},
-              onSelectionChanged: (s) =>
-                  _update(viewWith(view, rowLines: s.first)),
+              selected: {_layout!},
+              onSelectionChanged: (s) {
+                setState(() => _layout = s.first);
+                widget.onLayout!(s.first);
+              },
             ),
-            SwitchListTile(
-              key: const Key('display-pin'),
-              title: const Text('Pin header and first column'),
-              value: pinnedOf(view) ?? true,
-              onChanged: (on) => _update(viewWith(view, pinned: on)),
-            ),
+            if (_layout == ViewLayout.table) ...[
+              _heading('rows', 'Row height'),
+              SegmentedButton<int>(
+                key: const Key('display-row-lines'),
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 1, label: Text('1 line')),
+                  ButtonSegment(value: 2, label: Text('2 lines')),
+                  ButtonSegment(value: 3, label: Text('3 lines')),
+                ],
+                selected: {rowLinesOf(view)},
+                onSelectionChanged: (s) =>
+                    _update(viewWith(view, rowLines: s.first)),
+              ),
+              SwitchListTile(
+                key: const Key('display-pin'),
+                title: const Text('Pin header and first column'),
+                value: pinnedOf(view) ?? true,
+                onChanged: (on) => _update(viewWith(view, pinned: on)),
+              ),
+            ],
+            _heading('fields', 'Fields'),
+            for (final c in data.columns.skip(1))
+              SwitchListTile(
+                secondary: Icon(fieldTypeIcon(c.type), size: kIcon),
+                title: Text(c.title),
+                value: shown.contains(c.name),
+                // Hiding the last field would bring every field back.
+                onChanged: shown.length == 1 && shown.contains(c.name)
+                    ? null
+                    : (on) => _toggleField(data, c.name, on),
+              ),
           ],
-          _heading('fields', 'Fields'),
-          for (final c in data.columns.skip(1))
-            SwitchListTile(
-              secondary: Icon(fieldTypeIcon(c.type), size: kIcon),
-              title: Text(c.title),
-              value: shown.contains(c.name),
-              // Hiding the last field would bring every field back.
-              onChanged: shown.length == 1 && shown.contains(c.name)
-                  ? null
-                  : (on) => _toggleField(data, c.name, on),
-            ),
           _heading('filter', 'Filter'),
           if (custom)
             ListTile(

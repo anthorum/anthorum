@@ -11,6 +11,7 @@
    "v": "Garden sensors Board",
    "leading": "arrow_back",
    "actions": [
+    "filter_list",
     {
      "t": "segmented",
      "items": [

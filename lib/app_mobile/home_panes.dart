@@ -125,6 +125,8 @@ extension _HomePanes on _HomeScreenState {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => UnifiedBoard(
+          savedView: vaultRegistry?.shelfPrefs[boardViewPref(entity.id)],
+          onViewChanged: (view) => _saveBoardView(entity.id, view),
           onTaskAdded: _logBoardTask,
           entity: entity,
           sourceBoardId: board.id,
@@ -143,6 +145,17 @@ extension _HomePanes on _HomeScreenState {
           },
         ),
       ),
+    );
+  }
+
+  void _saveBoardView(String id, String view) {
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    unawaited(
+      registry.updateShelfPrefs({
+        ...registry.shelfPrefs,
+        boardViewPref(id): view,
+      }),
     );
   }
 
@@ -1051,6 +1064,10 @@ extension _HomePanes on _HomeScreenState {
                 ? () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => UnifiedBoard(
+                        savedView: vaultRegistry
+                            ?.shelfPrefs[boardViewPref(currentNote.id)],
+                        onViewChanged: (view) =>
+                            _saveBoardView(currentNote.id, view),
                         onTaskAdded: _logBoardTask,
                         entity: currentNote,
                         onOpenPath: _openPath,

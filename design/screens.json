@@ -1289,10 +1289,22 @@
     "pick_link_target_sheet": {
       "status": "covered",
       "test": "test/design/pick_link_target_frames_test.dart"
+    },
+    "kanban_board": {
+      "status": "covered",
+      "test": "test/design/board_filter_frames_test.dart"
+    },
+    "board_filter_sheet": {
+      "status": "covered",
+      "test": "test/design/board_filter_frames_test.dart"
+    },
+    "filter_choices_sheet": {
+      "status": "covered",
+      "test": "test/design/board_filter_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 143,
+    "covered": 146,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1436,9 +1448,12 @@
       "sync_vault_page": "69d2703b0e0deadd96f3e2c3ed8e04ba16bfcb102f2296638b28db82ca5ab9ea",
       "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e",
       "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
-      "gantt_board": "959ebb9076c81846ff45ddb1424c2051151e55685bd2cde35dbafd7e5223c30b",
-      "gantt_board_desktop": "a235f9df344eacb3b7a35edf58489c997765554bbd0e40a55dc7287db62125b1",
-      "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455"
+      "gantt_board": "ee4946641875d7f60a35a9dd88c454fc06fa3340f352ed51dc4690897dc0e637",
+      "gantt_board_desktop": "4f2ed517e20e53aa21da99d73ec7967ab15515108b6c5ea08bff96ab0b73c914",
+      "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455",
+      "kanban_board": "665a379994fe23f256b6affdcd56d1b4cbd3dc41ecba851f74d28851c766a930",
+      "board_filter_sheet": "0164f382ac624a0b89cf859bb6e4fb672e485aec0c7b2a7954b2047724098d57",
+      "filter_choices_sheet": "050f9bc08363b03333a7fd312cb825c748c7296f575d353147cb7a3c3727b818"
     }
   }
 }

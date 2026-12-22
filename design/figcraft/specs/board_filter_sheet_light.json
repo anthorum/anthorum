@@ -1,0 +1,297 @@
+{
+ "name": "Board filter sheet · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/board_filter.dart",
+ "slot": 124,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Garden sensors Board",
+   "leading": "arrow_back",
+   "actions": [
+    "filter_list",
+    {
+     "t": "segmented",
+     "items": [
+      "Kanban",
+      "Gantt",
+      "Whiteboard"
+     ],
+     "icons": [
+      "view_kanban_outlined",
+      "view_timeline_outlined",
+      "gesture"
+     ],
+     "labels": false,
+     "sel": 0,
+     "w": "hug"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Chips",
+   "gap": "s8",
+   "cross": "center",
+   "w": "fill",
+   "clip": true,
+   "pad": [
+    0,
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "chip",
+     "v": "Priority is any of urgent, high",
+     "trail": "close"
+    },
+    {
+     "t": "chip",
+     "v": "By parent",
+     "trail": "close"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "row",
+   "name": "Columns",
+   "gap": 0,
+   "clip": true,
+   "c": [
+    {
+     "t": "col",
+     "name": "Column/Backlog",
+     "w": 260,
+     "pad": "s8",
+     "gap": "s12",
+     "c": [
+      {
+       "t": "row",
+       "h": 48,
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Backlog",
+         "style": "titleMedium",
+         "color": "onSurface"
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "Phase 1 Build · 2",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill",
+       "maxLines": 2
+      },
+      {
+       "t": "card",
+       "name": "Task card",
+       "w": "fill",
+       "pad": "s16",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Wire the hub",
+         "style": "bodyLarge",
+         "color": "onSurface"
+        },
+        {
+         "t": "text",
+         "v": "urgent · 2026-12-26",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      },
+      {
+       "t": "card",
+       "name": "Task card",
+       "w": "fill",
+       "pad": "s16",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Order parts",
+         "style": "bodyLarge",
+         "color": "onSurface"
+        },
+        {
+         "t": "text",
+         "v": "high",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "Phase 2 Field test · 1",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill",
+       "maxLines": 2
+      },
+      {
+       "t": "card",
+       "name": "Task card",
+       "w": "fill",
+       "pad": "s16",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Ask the lab",
+         "style": "bodyLarge",
+         "color": "onSurface"
+        },
+        {
+         "t": "text",
+         "v": "high · 2027-01-06",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "name": "Column/Todo",
+     "w": 260,
+     "pad": "s8",
+     "gap": "s12",
+     "c": [
+      {
+       "t": "row",
+       "h": 48,
+       "cross": "center",
+       "c": [
+        {
+         "t": "text",
+         "v": "Todo",
+         "style": "titleMedium",
+         "color": "onSurface"
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "Phase 1 Build · 1",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill",
+       "maxLines": 2
+      },
+      {
+       "t": "card",
+       "name": "Task card",
+       "w": "fill",
+       "pad": "s16",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Pick sensors",
+         "style": "bodyLarge",
+         "color": "onSurface"
+        },
+        {
+         "t": "text",
+         "v": "high",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Filter and group",
+      "gap": "s4",
+      "c": [
+       {
+        "t": "searchfield",
+        "hint": "Find in tasks"
+       },
+       {
+        "t": "section",
+        "v": "Filter"
+       },
+       {
+        "t": "tile",
+        "lead": "filter_list",
+        "title": "Priority is any of urgent, high",
+        "trail": [
+         "close"
+        ]
+       },
+       {
+        "t": "button",
+        "kind": "text",
+        "icon": "add",
+        "v": "Add filter"
+       },
+       {
+        "t": "section",
+        "v": "Sort and group"
+       },
+       {
+        "t": "tile",
+        "lead": "sort",
+        "title": "Sort: none",
+        "trail": [
+         "chevron_right"
+        ]
+       },
+       {
+        "t": "tile",
+        "lead": "folder_open",
+        "title": "Group by: Parent",
+        "trail": [
+         "chevron_right"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

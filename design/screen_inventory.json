@@ -190,7 +190,9 @@
       "w64_db_diagram_sheet"
     ],
     "_DisplayBody": [
-      "db_display_sheet"
+      "db_display_sheet",
+      "board_filter_sheet",
+      "filter_choices_sheet"
     ],
     "_EdgeStyleSheet": [
       "w64_edge_sheet"
@@ -242,6 +244,9 @@
     ],
     "RenameDeviceDialog": [
       "sync_rename_dialog"
+    ],
+    "EntityBoard": [
+      "kanban_board"
     ]
   },
   "parts": {
@@ -255,7 +260,6 @@
   "unframed": {
     "AudioNoteScreen": "lib/widgets/audio_note_screen.dart",
     "EnrichReview": "lib/widgets/enrich_review.dart",
-    "EntityBoard": "lib/widgets/entity_board.dart",
     "ExternalEntityPage": "lib/widgets/external_entity_page.dart",
     "GitHubProjectBoard": "lib/widgets/github_project_board.dart",
     "HealthReportPage": "lib/widgets/settings/maintenance_page.dart",
@@ -276,6 +280,6 @@
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 21
+    "unframed": 20
   }
 }

@@ -18,6 +18,8 @@ import 'task_edit_sheet.dart';
 import 'task_fields.dart' show setOneTaskField;
 import 'gantt_view.dart';
 import 'ds/app_sheet.dart';
+import 'board_filter.dart';
+import '../table/database_controller.dart';
 
 class EntityBoard extends StatefulWidget {
   const EntityBoard({
@@ -35,7 +37,13 @@ class EntityBoard extends StatefulWidget {
     this.boardId,
     this.embedded = false,
     this.gantt = false,
+    this.view,
+    this.onIndex,
   });
+
+  /// The board's filter, sort and group, shared by the Kanban and Gantt views;
+  /// its source is a [BoardTaskSource]. Null shows every task.
+  final DatabaseController? view;
 
   final String? boardId;
   final bool embedded;
@@ -54,6 +62,10 @@ class EntityBoard extends StatefulWidget {
   final Future<void> Function(TaskRef, String) setStatus;
   final Future<bool> Function(String, String Function(String)) mutateNote;
   final Future<VaultIndex?> Function() refreshIndex;
+
+  /// Hears every newer index this board shows, so another view of the board
+  /// starts from the same tasks (a new task is there at once).
+  final ValueChanged<VaultIndex>? onIndex;
 
   @override
   State<EntityBoard> createState() => _EntityBoardState();
@@ -104,7 +116,13 @@ class _EntityBoardState extends State<EntityBoard> {
     title: widget.entity.title,
     scopeEntity: widget.entity.id,
   );
-  late VaultIndex index = widget.index;
+  late VaultIndex _index = widget.index;
+  VaultIndex get index => _index;
+  set index(VaultIndex value) {
+    _index = value;
+    widget.onIndex?.call(value);
+  }
+
   bool loading = true;
   bool busy = false;
   // Optimistic column per task key while its status write is pending.
@@ -118,8 +136,11 @@ class _EntityBoardState extends State<EntityBoard> {
   @override
   void initState() {
     super.initState();
+    widget.view?.addListener(_viewChanged);
     _load();
   }
+
+  void _viewChanged() => setState(() {});
 
   final _hScroll = ScrollController();
   Timer? _edgeTimer;
@@ -127,6 +148,7 @@ class _EntityBoardState extends State<EntityBoard> {
 
   @override
   void dispose() {
+    widget.view?.removeListener(_viewChanged);
     _edgeTimer?.cancel();
     _hScroll.dispose();
     super.dispose();
@@ -163,6 +185,10 @@ class _EntityBoardState extends State<EntityBoard> {
   @override
   void didUpdateWidget(EntityBoard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.view != widget.view) {
+      oldWidget.view?.removeListener(_viewChanged);
+      widget.view?.addListener(_viewChanged);
+    }
     if (!identical(oldWidget.index, widget.index)) index = widget.index;
   }
 
@@ -1113,6 +1139,11 @@ class _EntityBoardState extends State<EntityBoard> {
     }
   }
 
+  static List<String> _labels(Map<String, dynamic> issue) => [
+    for (final label in issue['labels'] as List? ?? const [])
+      if (label is Map && label['name'] is String) label['name'] as String,
+  ];
+
   String _noteTitle(String id) {
     for (final n in index.notes) {
       if (n.id == id) return n.title;
@@ -1133,6 +1164,7 @@ class _EntityBoardState extends State<EntityBoard> {
     final issues = issuesForEntity(widget.entity.id, index);
     final kids = childrenByParent(index.notes)[widget.entity.id]?.length ?? 0;
     final tasksByStatus = <String, List<TaskRef>>{};
+    final current = <TaskRef>[];
     for (var task in tasks) {
       final moved = _moved['${task.notePath}#${task.id}'];
       if (moved != null && moved != taskColumn(task)) {
@@ -1153,6 +1185,7 @@ class _EntityBoardState extends State<EntityBoard> {
         });
       }
       (tasksByStatus[taskColumn(task)] ??= []).add(task);
+      current.add(task);
     }
     final issuesByStatus = <String, List<IssueRef>>{};
     final linkedNumbers = <Object?>{};
@@ -1179,23 +1212,57 @@ class _EntityBoardState extends State<EntityBoard> {
           !board.columns.values.contains('cancelled'))
         'cancelled',
     ];
+    final shown = BoardFilterResult.of(widget.view, current, columns);
+    final chips = boardFilterChips(widget.view, shown);
     if (widget.gantt) {
       return loading
           ? const Center(child: LoadingIndicator())
           : GanttView(
-              tasks: [for (final list in tasksByStatus.values) ...list],
+              tasks: current,
+              shown: shown.active ? shown.tasks : null,
+              groups: shown.grouped ? shown.groups : null,
+              sorted: shown.sorted,
+              chips: chips,
               columns: columns,
               onOpen: _editTask,
               onSetDates: _setDates,
             );
     }
+    final actions = [
+      if (widget.githubClient != null)
+        IconButton(
+          tooltip: 'GitHub repository',
+          onPressed: busy || loading ? null : _configureRepo,
+          icon: const Icon(AppIcons.settings),
+        ),
+      if (widget.githubClient != null)
+        IconButton(
+          tooltip: 'Sync with GitHub',
+          onPressed: busy || loading ? null : _sync,
+          icon: const Icon(AppIcons.sync),
+        ),
+    ];
     return Scaffold(
-      appBar: AppBar(
-        // Embedded in the board screen, which already has the back arrow.
-        automaticallyImplyLeading: !widget.embedded,
-        title: widget.embedded
-            ? null
-            : Column(
+      // Embedded, the board screen has the title and the back arrow. The
+      // filter chips share the one row with the GitHub buttons, and without
+      // either there is no row.
+      appBar: widget.embedded
+          ? chips.isEmpty && actions.isEmpty
+                ? null
+                : PreferredSize(
+                    preferredSize: const Size.fromHeight(kMinTapTarget),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: kSpace16),
+                      child: Row(
+                        children: [
+                          Expanded(child: BoardChipRow(chips: chips)),
+                          ...actions,
+                        ],
+                      ),
+                    ),
+                  )
+          : AppBar(
+              title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1213,21 +1280,8 @@ class _EntityBoardState extends State<EntityBoard> {
                     ),
                 ],
               ),
-        actions: [
-          if (widget.githubClient != null)
-            IconButton(
-              tooltip: 'GitHub repository',
-              onPressed: busy || loading ? null : _configureRepo,
-              icon: const Icon(AppIcons.settings),
+              actions: actions,
             ),
-          if (widget.githubClient != null)
-            IconButton(
-              tooltip: 'Sync with GitHub',
-              onPressed: busy || loading ? null : _sync,
-              icon: const Icon(AppIcons.sync),
-            ),
-        ],
-      ),
       body: loading
           ? const Center(child: LoadingIndicator())
           : SingleChildScrollView(
@@ -1249,10 +1303,32 @@ class _EntityBoardState extends State<EntityBoard> {
                           byId.putIfAbsent(task.id, () => task);
                         }
                         final cards = [for (final id in orderedIds) byId[id]!];
-                        final columnIssues =
-                            issuesByStatus[column] ?? <IssueRef>[];
-                        final columnRemote =
-                            remoteByStatus[column] ?? <Map<String, dynamic>>[];
+                        // An int is the drop place before that card of the
+                        // whole column, a String a group's heading.
+                        final entries = shown.columnEntries(cards);
+                        // The tasks and issues of one column pass the same
+                        // filter.
+                        final columnIssues = [
+                          for (final issue
+                              in issuesByStatus[column] ?? <IssueRef>[])
+                            if (shown.keepsIssue(
+                              issue.text,
+                              column,
+                              tags: [_noteTitle(issue.marker)],
+                            ))
+                              issue,
+                        ];
+                        final columnRemote = [
+                          for (final remote
+                              in remoteByStatus[column] ??
+                                  <Map<String, dynamic>>[])
+                            if (shown.keepsIssue(
+                              remote['title'] as String? ?? '',
+                              column,
+                              tags: _labels(remote),
+                            ))
+                              remote,
+                        ];
                         Widget target(int position, {bool fill = false}) =>
                             DragTarget<Object>(
                               onWillAcceptWithDetails: (d) =>
@@ -1260,7 +1336,12 @@ class _EntityBoardState extends State<EntityBoard> {
                               onAcceptWithDetails: (details) {
                                 final item = details.data;
                                 if (item is TaskRef) {
-                                  _drop(item, column, position, cards);
+                                  // Sorted or grouped cards have no order of
+                                  // their own to change.
+                                  if (shown.ordered ||
+                                      taskColumn(item) != column) {
+                                    _drop(item, column, position, cards);
+                                  }
                                 } else if (item is IssueRef) {
                                   _dropIssue(item, column);
                                 } else if (item is Map<String, dynamic>) {
@@ -1343,23 +1424,27 @@ class _EntityBoardState extends State<EntityBoard> {
                                     slivers: [
                                       SliverList.builder(
                                         itemCount:
-                                            cards.length * 2 +
+                                            entries.length +
                                             columnIssues.length +
                                             columnRemote.length,
                                         itemBuilder: (context, itemIndex) {
-                                          if (itemIndex < cards.length * 2) {
-                                            final i = itemIndex ~/ 2;
-                                            if (itemIndex.isEven) {
-                                              return target(i);
+                                          if (itemIndex < entries.length) {
+                                            final entry = entries[itemIndex];
+                                            if (entry is int) {
+                                              return target(entry);
                                             }
+                                            if (entry is String) {
+                                              return BoardGroupHeading(entry);
+                                            }
+                                            final card = entry as TaskRef;
                                             return _draggable(
-                                              data: cards[i],
+                                              data: card,
                                               feedback: Material(
                                                 elevation: kBoardDragElevation,
                                                 child: SizedBox(
                                                   width: 240,
                                                   child: ListTile(
-                                                    title: Text(cards[i].text),
+                                                    title: Text(card.text),
                                                   ),
                                                 ),
                                               ),
@@ -1368,15 +1453,13 @@ class _EntityBoardState extends State<EntityBoard> {
                                               ),
                                               child: Card(
                                                 child: ListTile(
-                                                  onTap: () =>
-                                                      _editTask(cards[i]),
-                                                  title: Text(cards[i].text),
+                                                  onTap: () => _editTask(card),
+                                                  title: Text(card.text),
                                                   trailing:
-                                                      cards[i].runningClock !=
-                                                          null
+                                                      card.runningClock != null
                                                       ? TaskClock(
                                                           showText: false,
-                                                          task: cards[i],
+                                                          task: card,
                                                           onOpen: () {},
                                                           onStop: (t) =>
                                                               _moveTask(
@@ -1384,21 +1467,20 @@ class _EntityBoardState extends State<EntityBoard> {
                                                                 'todo',
                                                               ),
                                                           timeKey: ValueKey(
-                                                            'card-time-${cards[i].id}',
+                                                            'card-time-${card.id}',
                                                           ),
                                                           stopKey: ValueKey(
-                                                            'card-stop-${cards[i].id}',
+                                                            'card-stop-${card.id}',
                                                           ),
                                                         )
-                                                      : cards[i].clockedTotal >
+                                                      : card.clockedTotal >
                                                             Duration.zero
                                                       ? Text(
                                                           trackedTime(
-                                                            cards[i]
-                                                                .clockedTotal,
+                                                            card.clockedTotal,
                                                           ),
                                                           key: ValueKey(
-                                                            'card-time-${cards[i].id}',
+                                                            'card-time-${card.id}',
                                                           ),
                                                           style: Theme.of(context)
                                                               .textTheme
@@ -1412,23 +1494,21 @@ class _EntityBoardState extends State<EntityBoard> {
                                                       : null,
                                                   subtitle:
                                                       [
-                                                        if (cards[i].priority !=
+                                                        if (card.priority !=
                                                             'normal')
-                                                          cards[i].priority,
-                                                        if (cards[i].due !=
-                                                            null)
-                                                          cards[i].due!,
+                                                          card.priority,
+                                                        if (card.due != null)
+                                                          card.due!,
                                                       ].isEmpty
                                                       ? null
                                                       : Text(
                                                           [
-                                                            if (cards[i]
-                                                                    .priority !=
+                                                            if (card.priority !=
                                                                 'normal')
-                                                              cards[i].priority,
-                                                            if (cards[i].due !=
+                                                              card.priority,
+                                                            if (card.due !=
                                                                 null)
-                                                              cards[i].due!,
+                                                              card.due!,
                                                           ].join(' · '),
                                                         ),
                                                 ),
@@ -1436,7 +1516,7 @@ class _EntityBoardState extends State<EntityBoard> {
                                             );
                                           }
                                           final issueIndex =
-                                              itemIndex - cards.length * 2;
+                                              itemIndex - entries.length;
                                           if (issueIndex <
                                               columnIssues.length) {
                                             final issue =

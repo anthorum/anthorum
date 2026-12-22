@@ -116,6 +116,10 @@ String describeSort(List<SortKey> sort, TableData data) {
   if (sort.isEmpty) return 'Sort: none';
   return 'Sort: ${sort.map((key) {
     final column = _column(key.field, data);
+    if (column != null && column.ordered && column.options.isNotEmpty) {
+      final first = key.ascending ? column.options.first : column.options.last;
+      return '${column.title}, $first first';
+    }
     final direction = column?.type == ColumnType.number ? (key.ascending ? '1 to 9' : '9 to 1') : (key.ascending ? 'A to Z' : 'Z to A');
     return '${column?.title ?? key.field}, $direction';
   }).join(', then ')}';

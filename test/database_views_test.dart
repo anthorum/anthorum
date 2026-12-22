@@ -252,6 +252,7 @@ void main() {
     await _tap(tester, 'Role');
     await _tap(tester, 'is any of');
     await _tap(tester, 'Engineer');
+    await _tap(tester, 'Done');
     expect(_sheetText('Role is Engineer'), findsOneWidget);
     expect(controller.rows, [0, 2]);
     final row = find.ancestor(

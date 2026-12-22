@@ -1,0 +1,152 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/entity_board.dart';
+import 'package:anthorum/widgets/unified_board.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart';
+
+import '../support/temp_dir.dart';
+import 'support/frame_digest.dart';
+import 'support/screen_compare.dart';
+
+TaskRef _task(
+  String id,
+  String text, {
+  String priority = 'high',
+  String? column = 'backlog',
+  String? parent,
+  String? due,
+}) => TaskRef(
+  id: id,
+  notePath: 'garden.typ',
+  text: text,
+  priority: priority,
+  due: due,
+  properties: {'column': ?column, 'parent': ?parent},
+);
+
+/// Two phases and their tasks; the filter hides the phases themselves
+/// (normal priority) and Paint shed.
+final _tasks = [
+  _task('m1', 'Phase 1 Build', priority: 'normal'),
+  _task('m2', 'Phase 2 Field test', priority: 'normal'),
+  _task(
+    'a',
+    'Wire the hub',
+    priority: 'urgent',
+    parent: 'm1',
+    due: '2026-12-26',
+  ),
+  _task('b', 'Order parts', parent: 'm1'),
+  _task('c', 'Ask the lab', parent: 'm2', due: '2027-01-06'),
+  _task('d', 'Pick sensors', parent: 'm1', column: null),
+  _task('e', 'Paint shed', priority: 'low'),
+];
+
+final _view = jsonEncode(
+  const DatabaseView(
+    id: 'board',
+    name: 'Board',
+    filter: FilterCondition('priority', FilterOp.anyOf, ['urgent', 'high']),
+    group: 'parent',
+  ).toJson(),
+);
+
+void main() {
+  for (final frame in [
+    'kanban_board',
+    'board_filter_sheet',
+    'filter_choices_sheet',
+  ]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('$frame ${brightness.name}', (tester) async {
+        final spec =
+            (jsonDecode(
+                      File(
+                        'design/figcraft/specs/${frame}_${brightness.name}.json',
+                      ).readAsStringSync(),
+                    )
+                    as Map)
+                .cast<String, Object?>();
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        tester.view.physicalSize = const Size(360, 776);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final dir = (await tester.runAsync(
+          () => Directory.systemTemp.createTemp('board-filter-frames'),
+        ))!;
+        addTearDown(() => deleteTempDir(dir));
+        const entity = NoteRef(
+          id: 'garden',
+          path: 'garden.typ',
+          title: 'Garden sensors',
+          outgoingLinks: [],
+        );
+        final index = VaultIndex(
+          notesByPath: const {'garden.typ': entity},
+          backlinksByTarget: const {},
+          tasks: _tasks,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: anthorumTheme(brightness),
+            home: UnifiedBoard(
+              entity: entity,
+              vault: Vault(dir),
+              index: index,
+              setStatus: (_, _) async {},
+              mutateNote: (_, _) async => false,
+              refreshIndex: () async => index,
+              savedView: _view,
+            ),
+          ),
+        );
+        for (
+          var i = 0;
+          i < 300 && find.text('Wire the hub').evaluate().isEmpty;
+          i++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(EntityBoard), findsOneWidget);
+        if (frame != 'kanban_board') {
+          await tester.tap(find.byTooltip('Filter and group'));
+          await tester.pumpAndSettle();
+        }
+        if (frame == 'filter_choices_sheet') {
+          for (final text in ['Add filter', 'Priority', 'is any of']) {
+            await tester.tap(find.text(text).last);
+            await tester.pumpAndSettle();
+          }
+          await tester.tap(find.text('urgent').last);
+          await tester.tap(find.text('high').last);
+          await tester.pumpAndSettle();
+        }
+        final result = compareScreen(
+          tester,
+          frameDigest(spec),
+          brightness: brightness,
+          // Two columns side by side: their cards interleave top to bottom.
+          unordered: const {
+            'Todo',
+            'Phase 1 Build · 1',
+            'Pick sensors',
+            'high',
+          },
+        );
+        debugDefaultTargetPlatformOverride = null;
+        expect(result.ok, isTrue, reason: result.toString());
+      });
+    }
+  }
+}
