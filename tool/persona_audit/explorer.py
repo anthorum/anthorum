@@ -79,7 +79,8 @@ def text():
     return f"{LINES[typed % len(LINES)]} ({typed})"
 # never pressed: they end the test or touch things outside the made-up vault
 SKIP = re.compile(r"uninstall|sign out|log ?out|disconnect|delete (this )?vault|remove vault|"
-                  r"forget (this )?device|reset app|new vault|update now|install update|download (and|update|model)|clear all data|factory|publish posts at once|^quit|^exit\b|quit anthorum", re.I)
+                  r"forget (this )?device|reset app|new vault|update now|install update|download (and|update|model)|clear all data|factory|publish posts at once|"
+                  r"delete permanently|move to app storage|personavault\s+app storage|^quit|^exit\b|quit anthorum", re.I)
 MONTH, DAY = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec", "mon|tue|wed|thu|fri|sat|sun"
 VOLATILE = re.compile(  # digits and the words of a date: every month of a calendar is one page
     r"\b(?:january|february|march|april|june|july|august|september|october|november|december"
@@ -519,7 +520,10 @@ def ways_from(here, avoid=()):
 
 
 def route(here, target, avoid=()):
-    return ways_from(here, avoid).get(target)
+    """The shortest way without the presses that failed the last two times; only if there is none, with them."""
+    bad = {tuple(k.split("\t", 1)) for k, n in cov.get("lost", {}).items() if n >= 2}
+    way = ways_from(here, bad.union(avoid)).get(target)
+    return ways_from(here, avoid).get(target) if way is None else way
 
 
 def borrowed(els, target):
@@ -551,6 +555,7 @@ def go(target, here, els):
             e = next((x for x in els if x["key"] == key), None)
             if key not in (BACK, SCROLL) and e is None:
                 avoid.add((here, step))  # not on the screen now
+                cov.setdefault("lost", {})[f"{here}\t{step}"] = cov.get("lost", {}).get(f"{here}\t{step}", 0) + 1
                 continue
             back() if key == BACK else scroll() if key == SCROLL else press(e, how)
             here, els = look()
@@ -560,6 +565,9 @@ def go(target, here, els):
             elif here != expected:
                 avoid.add((frm, step))
                 add_edge(frm, key, how, here)
+                cov.setdefault("lost", {})[f"{frm}\t{step}"] = cov.get("lost", {}).get(f"{frm}\t{step}", 0) + 1
+            else:
+                cov.get("lost", {}).pop(f"{frm}\t{step}", None)
         elif here and lent < 3 and (hop := borrowed(els, target)):
             lent += 1
             press(hop[0], "tap")
@@ -678,6 +686,17 @@ if not DESK:
     crawl.adb("logcat", "-c")
 scales, rotate = animations(0), auto_rotate()
 relaunch()
+if PHONE_VAULT and not DESK:
+    # The explorer once moved the vault to app storage and then refreshed a folder the app no longer used, for
+    # two hours (2026-12-21). An open vault gets its _system/tylog.typ back within seconds.
+    for _ in range(20):
+        if "tylog.typ" in crawl.adb("shell", f"ls {PHONE_VAULT}/_system 2>/dev/null"):
+            break
+        time.sleep(1)
+    else:
+        animations(scales)
+        upright(rotate)
+        sys.exit(f"the app does not have {PHONE_VAULT} open: choose it in More, Vaults, then start again")
 upright()  # after the app is open and the first dump is done, so nothing at the start can undo it
 here, els = look()
 cov["states"][here]["quits"] = True

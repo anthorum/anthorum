@@ -155,6 +155,7 @@ class FakeApp:
     """A small app behind crawl.py's functions, with its own clock. Search is the trap of 2026-12-21:
     its List and Tree buttons leave when the page scrolls, so it then looks like another screen."""
     PKG, W, H = PKG, 1080, 2340
+    uses_folder = True
 
     def __init__(self):
         self.now, self.at, self.scrolled, self.presses, self.written = 1000.0, "today", False, [], False
@@ -202,6 +203,8 @@ class FakeApp:
             self.at, self.scrolled = "today", False
         elif "-mindepth 1 -delete" in args[-1]:  # the seed vault is copied in again
             self.written = False
+        elif "/_system 2>" in args[-1]:
+            return "settings tylog.typ" if self.uses_folder else "settings"
         return ""
 
 
@@ -239,6 +242,22 @@ def test_a_run_on_a_fake_app_ends_and_presses_everything(tmp_path, monkeypatch, 
     kinds = [json.loads(line)["how"] for line in (tmp_path / "steps.jsonl").read_text().splitlines() if '"press"' in line]
     assert {"tap", "long"} <= set(kinds)
     assert {"Search", "Journal", "Pick a date", "Read or edit", "List", "Tree", "Clear the search"} <= set(app.presses)
+
+
+def test_a_run_does_not_start_when_the_app_uses_another_vault(tmp_path, monkeypatch):
+    app = FakeApp()
+    app.uses_folder = False
+    with pytest.raises(SystemExit, match="does not have"):
+        run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    assert app.presses == []
+
+
+def test_buttons_that_take_the_test_vault_away_are_never_pressed(explorer):
+    for label in ("Move to app storage", "Delete permanently…", "Disconnect (keep files)", "Publish posts at once Off",
+                  "TyLogPersonaVault\nApp storage"):
+        assert explorer["SKIP"].search(label), label
+    for label in ("Delete", "Vaults", "TyLogPersonaVault\nPaused", "Add or create vault\nApp storage or external folder"):
+        assert not explorer["SKIP"].search(label), label
 
 
 def test_a_full_run_that_finds_nothing_new_stops_with_an_alarm(tmp_path, monkeypatch):
