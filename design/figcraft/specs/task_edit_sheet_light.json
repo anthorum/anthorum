@@ -789,6 +789,12 @@
         ]
        },
        {
+        "t": "field",
+        "label": "Cost",
+        "kind": "text",
+        "v": "120"
+       },
+       {
         "t": "button",
         "kind": "filled",
         "v": "Save",

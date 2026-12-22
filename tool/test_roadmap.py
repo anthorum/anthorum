@@ -61,3 +61,25 @@ def test_tasks_without_an_id_are_reported_and_stay_private():
 def test_tracker_problems_are_named():
     bad = roadmap.problems("- [ ] `G1` A.1 x\n- [ ] `G1` A.1 y\n- [ ] A.2 z\n- [ ] `G1` no id\n")
     assert len(bad) == 3
+
+
+def test_an_idea_waits_in_its_own_column_until_it_gets_a_goal():
+    tracker = "- [ ] `idea` ID.1 think about it: details\n"
+    empty = "= Board\n\n== Ideas\n\n== Goals\n" + goal("g1", "todo") + "\n== G1 One\n\n== Later\n"
+    new, same, _ = roadmap.merge(empty, tracker)
+    assert same == tracker
+    assert new.index("== Ideas") < new.index('"ID.1"') < new.index("== Goals")
+    assert 'column: "ideas"' in new and roadmap.unplanned(new) == []
+    assert roadmap.merge(new, same)[:2] == (new, same)
+
+    # Dragged to another column, but nobody said which goal it serves.
+    assert roadmap.unplanned(new.replace('"ideas"', '"backlog"')) == [("ID.1", "think about it")]
+
+    # Planned: the board gives it a goal, so it leaves the column.
+    planned, tracker, _ = roadmap.merge(new.replace('("idea",)', '("g1",)'), tracker)
+    assert "- [ ] `G1` ID.1 think about it: details" in tracker
+    assert 'column: "backlog"' in planned and "ideas" not in planned
+    current = new.replace('"Goal",\n  status: "todo"', '"Goal",\n  status: "doing"')
+    current = current.replace('("idea",)', '("g1",)')
+    now, _, _ = roadmap.merge(current, tracker)
+    assert "column" not in now

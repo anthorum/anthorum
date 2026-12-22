@@ -117,4 +117,67 @@ void main() {
     expect(set, startsWith('Hi\n#tylog.task('));
     expect(setTaskParent(set, 'a', ''), contains('"parent": ""'));
   });
+
+  test('a board adds its own fields to the table', () {
+    const size = TableColumn(
+      'size',
+      ColumnType.select,
+      label: 'Size',
+      options: ['S', 'L'],
+    );
+    const cost = TableColumn('cost', ColumnType.number);
+    final board = boardWithFields(
+      Board.fromJson({'id': 'b', 'title': 'B', 'mine': 1}),
+      [size, cost, const TableColumn('due', ColumnType.text)],
+    );
+    expect(board.extra['mine'], 1, reason: 'the rest of the file is kept');
+    final fields = boardFields(Board.fromJson(board.toJson()));
+    expect(fields.map((f) => f.name), ['size', 'cost'], reason: 'due is taken');
+    expect(fields.first.title, 'Size');
+
+    final data = taskTable(
+      [
+        _t('a', properties: {'size': 'L', 'cost': 12}),
+        _t('b', properties: {'size': 'XL', 'cost': '3.5'}),
+        _t('c', properties: {'size': 'S'}),
+      ],
+      columns: ['todo'],
+      fields: fields,
+    );
+    expect(data.columns[8].options, ['S', 'L', 'XL']);
+    expect(data.rows[0].skip(8), ['L', '12']);
+    expect(queryRows(data, sort: const [SortKey('size')]), [
+      2,
+      0,
+      1,
+    ], reason: 'sorted in the order of the options');
+    expect(queryRows(data, sort: const [SortKey('cost')]).take(2), [1, 0]);
+  });
+
+  test('setTaskProperty writes and removes one property', () {
+    const source = '#tylog.task(id: "a", text: "T", properties: ("x": 1,))';
+    final set = setTaskProperty(source, 'a', 'size', 'L "x"');
+    expect(set, contains(r'"size": "L \"x\""'));
+    expect(set, contains('"x": 1'));
+    expect(setTaskProperty(set, 'a', 'size', null), isNot(contains('size')));
+  });
+
+  test('saved views stay in the board file with their own keys', () {
+    const view = DatabaseView(
+      id: 'v1',
+      name: 'Urgent',
+      filter: FilterCondition('priority', FilterOp.equals, 'urgent'),
+      sort: [SortKey('due')],
+      group: 'parent',
+      extra: {'board': 'gantt', 'search': 'x'},
+    );
+    final board = boardWithViews(
+      Board.fromJson({'id': 'b', 'title': 'B', 'mine': 1}),
+      [view],
+    );
+    final read = Board.fromJson(board.toJson());
+    expect(read.extra['mine'], 1);
+    expect(boardViews(read).single.toJson(), view.toJson());
+    expect(boardViews(Board.fromJson({'id': 'b', 'views': 'broken'})), isEmpty);
+  });
 }

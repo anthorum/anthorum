@@ -27,6 +27,7 @@ final _tasks = [
     status: 'done',
     from: '2026-12-16',
     due: '2026-12-19',
+    cost: '40',
   ),
   _task(
     'b',
@@ -36,6 +37,7 @@ final _tasks = [
     priority: 'high',
     from: '2026-12-21',
     due: '2026-12-28',
+    cost: '120',
   ),
   _task('c', 'Label boxes', parent: 'p1'),
   _task('p2', 'Phase 2 Field test', parent: 'm'),
@@ -57,6 +59,7 @@ TaskRef _task(
   String? from,
   String? due,
   String? parent,
+  String? cost,
 }) => TaskRef(
   id: id,
   notePath: 'garden.typ',
@@ -65,7 +68,7 @@ TaskRef _task(
   priority: priority,
   scheduled: from,
   due: due,
-  properties: {'parent': ?parent},
+  properties: {'parent': ?parent, 'cost': ?cost},
 );
 
 void main() {
@@ -94,8 +97,10 @@ void main() {
         debugDefaultTargetPlatformOverride = desktop
             ? TargetPlatform.macOS
             : TargetPlatform.android;
+        // The test font is wider than the real one, and the grid builds only
+        // the columns on screen, so the table gets more room than its frame.
         tester.view.physicalSize = desktop
-            ? const Size(1280, 800)
+            ? Size(table ? 1800 : 1280, 800)
             : const Size(360, 776);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -124,6 +129,11 @@ void main() {
               title: 'Garden sensors',
               scopeEntity: 'garden',
               layout: table ? 'table' : 'gantt',
+              extra: const {
+                'fields': [
+                  {'key': 'cost', 'type': 'number', 'label': 'Cost'},
+                ],
+              },
             ),
           );
         });

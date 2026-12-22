@@ -14,7 +14,17 @@
 
 The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as tasks, so the board opens as a Gantt chart. Each task runs from its start (`scheduled`) to its end (`due`); `dependencies` draw the order. Rules: three goals at a time, Monday 09:00 review, stabilise before new features. Move a bar in the Gantt view and the dates here change.
 
-This is the one list of planned work. Every planned task is on it, under its goal; Later holds the parked ones. Add a task here, or move, rename, finish or cancel one, and the technical plan in the repository follows. On the board, To do holds the goals of now (G1 to G3) and Backlog holds the rest.
+This is the one list of planned work. Every planned task is on it, under its goal; Later holds the parked ones. Ideas holds what came up and is not planned yet: nobody works on it until a planning session gives it a goal, links it to a feature or drops it. Add a task here, or move, rename, finish or cancel one, and the technical plan in the repository follows. On the board, To do holds the goals of now (G1 to G3) and Backlog holds the rest.
+
+== Ideas: not planned yet
+
+#tylog.task(
+  id: "ID.1",
+  text: "Use the Anthorum MCP from Claude and ChatGPT on the web",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
 
 == Goals
 
@@ -41,7 +51,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "8"),
+  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "7"),
 )
 
 #tylog.task(
@@ -341,14 +351,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.70",
   text: "Add your own fields to a board's tasks, for extra grouping",
-  status: "todo",
+  status: "done",
   tags: ("g2",),
 )
 
 #tylog.task(
   id: "RC.72",
   text: "Named views of a board",
-  status: "todo",
+  status: "done",
   tags: ("g2",),
 )
 
@@ -356,6 +366,16 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.73",
   text: "Phone check of the board",
   status: "todo",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.77",
+  text: "Test memory, repo map and plan together on small new projects",
+  status: "todo",
+  scheduled: "2027-01-04",
+  due: "2027-01-10",
+  dependencies: ("g1",),
   tags: ("g2",),
 )
 

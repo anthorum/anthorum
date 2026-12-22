@@ -10,6 +10,8 @@ their history is in the commit log and the GitHub release notes.
 - Boards: "Filter and group" in Kanban and Gantt. Find tasks by words, filter by status, parent, priority, dates, tags or people, sort them, and group them, for example under their goal. The filter holds in both views and is kept per board on this device; each active filter is a chip with its own remove button.
 - Boards: levels in Gantt, to any depth (milestone, phase, wave, task). Parents fold, run from the first start to the last end below them unless they have dates of their own, and show how much is done, such as 3/8. A red line shows a task that ends after its parent. Moving a parent moves its open tasks, with one Undo. A Kanban card names its parent, and an opened task has a Parent field.
 - Boards: a Table view, one row per task with levels that fold. Tap a cell to change status, priority, dates or parent; tap the name to open the task. The filter and the open parents are shared with the other views. On a phone the views are in one menu button.
+- Boards: saved views. "Save as view" in Filter and group keeps the filter, sorting, group, search and view (Kanban, Gantt or table) under a name; one tap opens it again. Saved views sync with the board.
+- Boards: your own columns. The + after the last column of the table adds a field (text, number, date, checkbox or choice). It can be filled in from the table or the opened task, and filtered, sorted and grouped like the others. Hold its name to remove it; the values stay in the tasks.
 - Choosing "is any of" in a filter takes several values at once, in tables too.
 
 ### Fixed
