@@ -2538,10 +2538,10 @@ void main() {
     await tester.tap(find.text('Articles'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('import-markdown-articles')), findsOneWidget);
-    expect(find.text('Import Markdown articles'), findsOneWidget);
+    // The + of the list, and the button of the empty list.
+    expect(find.byTooltip('Import Markdown articles'), findsOneWidget);
     expect(
-      find.text('Select one or more .md or .markdown files'),
+      find.widgetWithText(FilledButton, 'Import Markdown articles'),
       findsOneWidget,
     );
   });

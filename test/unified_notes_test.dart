@@ -142,7 +142,8 @@ void main() {
       'Стравинский',
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('All · 1'), findsOneWidget);
+    expect(find.text('Stravinsky concert'), findsOneWidget);
+    expect(find.text('a-screenshot'), findsNothing);
   });
 
   testWidgets('library search fields follow the header search state', (

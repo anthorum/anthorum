@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/models.dart';
@@ -52,6 +55,19 @@ Widget _library({
   ),
 );
 
+Future<void> _groupByApp(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('list-display')));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Group by: None'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Group by: None'));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('App').last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('App').last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('screenshots library: group choice is reported for persistence', (
     tester,
@@ -60,13 +76,11 @@ void main() {
     await tester.pumpWidget(_library(onShelfPrefsChanged: saved.add));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('screenshots-group')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Group by source app').last);
-    await tester.pumpAndSettle();
+    await _groupByApp(tester);
 
     expect(saved, isNotEmpty);
-    expect(saved.last['screenshots.group'], 'source');
+    final view = jsonDecode(saved.last['list.screenshots.view']!);
+    expect(view['group'], 'app');
   });
 
   testWidgets('screenshots library: sort and group restore from saved prefs', (
@@ -74,9 +88,15 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _library(
-        shelfPrefs: const {
-          'screenshots.sort': 'title',
-          'screenshots.group': 'source',
+        shelfPrefs: {
+          'list.screenshots.view': jsonEncode(
+            const DatabaseView(
+              id: 'all',
+              name: 'All',
+              group: 'app',
+              sort: [SortKey('name')],
+            ).toJson(),
+          ),
         },
       ),
     );
@@ -85,10 +105,10 @@ void main() {
     // Source grouping restored: one header per app.
     expect(find.text('Safari · 1'), findsOneWidget);
     expect(find.text('Photos · 1'), findsOneWidget);
+    // The restored sort shows as a chip above the list.
     expect(
-      find.byTooltip('Sort: Title'),
+      find.widgetWithText(InputChip, 'Sort: Name, A to Z'),
       findsOneWidget,
-      reason: 'restored sort shows in the sort control tooltip',
     );
   });
 }

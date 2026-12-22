@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:anthorum_core/table.dart';
+import 'package:anthorum/table/list_shell.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -139,10 +143,11 @@ void main() {
     // processed→Unread, reading→Read, summarized→Extracted.
     expect(find.text('All · 3'), findsOneWidget);
     expect(find.text('Unread · 1'), findsOneWidget);
-    expect(find.text('Skimmed · 0'), findsOneWidget);
+    // A status nobody has gets no chip.
+    expect(find.textContaining('Skimmed ·'), findsNothing);
     expect(find.text('Read · 1'), findsOneWidget);
     expect(find.text('Extracted · 1'), findsOneWidget);
-    expect(find.text('Cited · 0'), findsOneWidget);
+    expect(find.textContaining('Cited ·'), findsNothing);
     // Per-row pickers show the stage label, never the raw stored status value.
     expect(find.text('processed'), findsNothing);
     expect(find.text('summarized'), findsNothing);
@@ -172,7 +177,15 @@ void main() {
   });
 
   testWidgets('article group headers use AppSectionHeader', (tester) async {
-    await tester.pumpWidget(shelf(shelfPrefs: const {'group': 'tag'}));
+    await tester.pumpWidget(
+      shelf(
+        shelfPrefs: {
+          'list.articles.view': jsonEncode(
+            const DatabaseView(id: 'all', name: 'All', group: 'tags').toJson(),
+          ),
+        },
+      ),
+    );
     await tester.tap(find.text('Articles'));
     await tester.pumpAndSettle();
 
@@ -196,7 +209,7 @@ void main() {
     final row = tester.widget<ListTile>(
       find.ancestor(of: title, matching: find.byType(ListTile)),
     );
-    expect(row.trailing, isA<PopupMenuButton<String>>());
+    expect(row.trailing, isA<ListActionsButton>());
     expect((row.title! as Text).maxLines, 2);
     expect((row.title! as Text).overflow, TextOverflow.ellipsis);
     final subtitle = find.byWidget(row.subtitle!);
@@ -214,10 +227,19 @@ void main() {
     await tester.tap(find.text('Articles'));
     await tester.pumpAndSettle();
 
-    // Only Fresh is relevance:high. The filter ChoiceChip is distinct from the
-    // per-row relevance PropertySelectChip, so target the ChoiceChip.
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'High'));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'High'));
+    // Only Fresh is relevance:high.
+    await tester.tap(find.byKey(const Key('list-display')));
+    await tester.pumpAndSettle();
+    for (final step in ['Add filter', 'Relevance', 'is any of', 'High']) {
+      final target = find.text(step).last;
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Done').last);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(find.text('Fresh'), findsOneWidget);
     expect(find.text('Halfway'), findsNothing);
