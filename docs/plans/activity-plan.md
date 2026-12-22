@@ -4240,7 +4240,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.1 Use the Anthorum MCP from Claude and ChatGPT on the web: an online version with a secure address and sign-in; a listing in their markets is optional and comes later (owner 2026-12-22; goes with RC.55)
 - [ ] `idea` ID.4 A small report with an infographic from the current slice of a family tree: charts the app already has, such as places on a map and a timeline (owner 2026-12-22; builds on RC.80)
 - [ ] `idea` ID.5 One page for all forms of a name: a proposed page named after a case form (Лиссабоне) becomes one proposal with the base form as its title (Лиссабон) and other languages as other names (Lisbon, Lisboa); the same for people's names in every case. Ask when a form is ambiguous: Александра is a name or a case of Александр (owner 2026-12-22; `proposedEntities` groups by exact spelling and transliteration only, `_sameStem` in `enrich.dart` matches endings for existing pages; compare existing tools first)
-- [ ] `idea` ID.6 Screenshots as a table: Library > Screenshots gets the table that boards and the family tree have, with columns, filter, sort, group, saved views and a small picture in each row (owner 2026-12-22; today it has cards with sorting, grouping and filter chips in `work_surface.dart`)
+- [ ] `idea` ID.6 One list system for all content: screenshots, audio, articles, people, tasks and the rest get the same views (cards, table), columns, filter, sort, group, saved views and picture, with the same flow and behaviour; screenshots and audio first (owner 2026-12-22; boards and the family tree share the table already, Library > Screenshots has its own cards and filter chips in `work_surface.dart`)
 
 ## STU. Studio PC health (2026-12-22)
 
