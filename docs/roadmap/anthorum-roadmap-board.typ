@@ -86,7 +86,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "14"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "15"),
 )
 
 #tylog.task(
@@ -348,6 +348,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SR.3f",
   text: "vaults of 100,000 files (owner 2026-12-22, for archives)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "RC.86",
+  text: "A note write can fail while the vault is scanned",
   status: "todo",
   tags: ("g1",),
 )

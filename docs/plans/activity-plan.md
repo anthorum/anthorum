@@ -4262,6 +4262,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.83 Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a notification (owner 2026-12-22; E5 stopped at an Accept card nobody pressed; `lib/screenshot_events.dart`, docs/research/2026-12-22-screenshot-events.md)
 - [x] `G2` RC.84 Family tree on a person's page reopens the saved tree instead of saving a copy each time; existing copies stay (0.47.0 phone test, 2026-12-22)
 - [x] `G2` RC.85 The Parent picker's search field says tasks, not notes (0.47.0 phone test, 2026-12-22)
+- [ ] `G1` RC.86 A note write can fail while the vault is scanned: `test/w61/part_of_merge_test.dart` ("retargets all supported parent forms") failed once in CI on 22 December with `PathNotFoundException` renaming a temp file in `.anthorum/index_dirty` (`writeFileAtomic`, `packages/anthorum_core/lib/src/storage.dart`, called from `commitIndexWrite`); the cause is a guess: a scan running at the same time removes the temp file
 
 ## Ideas (ID) (2026-12-22)
 
