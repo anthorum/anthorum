@@ -4048,3 +4048,10 @@ Vault note `20261221-mac-local-models` (section "Screenshot models compared"). O
 - [ ] `later` SM.2 Qwen4-35B-A3B at UD-Q4_K_XL or higher on the PC (1-bit on the Mac read well but at 55 s per screenshot)
 - [ ] `later` SM.3 Mistral 5 Nano (about 95B, 7B active, vision): smallest GGUF about 34 GB; waits on llama.cpp support
 - [ ] `later` SM.4 Unsloth Gemma 4 12B UD-Q4_K_XL: recheck only after a Studio/llama.cpp engine update (lost on the Mac with b13171)
+
+## Explorer full test (2026-12-22)
+
+667 of 681 different buttons pressed on the Nothing Phone 3, no crashes.
+
+- [ ] EX.1 Vaults: "Move to app storage" keeps the vault's id (`lib/vault_registry.dart:583`), so adding the old folder again gives a second entry with the same id. Both show as selected, and disconnecting one removes both (files stay).
+- [ ] EX.2 Extension page: tapping the "Off" text does nothing, only the switch works. Make the whole row tappable.
