@@ -18,5 +18,5 @@ Cold-start measurements: after `adb install -r` Android relaunches the isolated 
 
 Carried over from the [account handoff](../plans/2026-12-13-account-handoff.md) (working rules).
 
-- Heavy or bulk work goes to Codex CLI on the Mac, with the models the owner calls "terra" (`gpt-6.1-terra`) and "luna" (`gpt-6-luna`), to save Claude tokens.
+- Work goes to the workers in the order of [workers.md](workers.md). For Codex the owner calls the models "terra" (`gpt-6.1-terra`, the default there) and "luna" (`gpt-6-luna`).
 - Do vault work from one session on the Mac. Don't ask for folder access to the vault from every thread.

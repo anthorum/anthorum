@@ -205,7 +205,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "2"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "7"),
 )
 
 #tylog.task(
@@ -1857,6 +1857,75 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.18",
   text: "Tests wait for their state everywhere",
   status: "done",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.20",
+  text: "CI gets ffmpeg without the Ubuntu mirror",
+  status: "done",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A slow Ubuntu mirror can no longer fail the tools job",
+    files: ".github/workflows/ci.yml",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.21",
+  text: "Nobody waits for green checks",
+  status: "todo",
+  tags: ("g11",),
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  properties: (
+    "done-when": "A green pull request merges with nobody awake, and one with a failed check never does",
+    files: ".github/workflows/ci.yml, AGENTS.md",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.22",
+  text: "Short project memory index",
+  status: "todo",
+  tags: ("g11",),
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  properties: (
+    "done-when": "MEMORY.md is under 8 KB and every subject is still found from it",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.23",
+  text: "Quiet commands",
+  status: "todo",
+  tags: ("g11",),
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  properties: (
+    "done-when": "A passed test run prints under 10 lines, a failed one shows the failure",
+    files: "tool/quiet.sh, AGENTS.md",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.24",
+  text: "Answers are kept",
+  status: "todo",
+  tags: ("g11",),
+  scheduled: "2027-01-08",
+  due: "2027-01-08",
+  properties: (
+    "done-when": "The same question about the code is answered from the vault the second time",
+    files: "tool/worker.py, tool/brief.py",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.25",
+  text: "Short threads",
+  status: "todo",
   tags: ("g11",),
 )
 

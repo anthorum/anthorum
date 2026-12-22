@@ -25,6 +25,7 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 import time
 import urllib.request
 from pathlib import Path
@@ -36,13 +37,15 @@ LOCAL_INPUT = 24_000  # characters of files for the local model
 PAUSE = 3600  # seconds a worker rests after its limit
 LIMIT = re.compile(r"(hit your|reached your|usage|session|weekly|rate)[ -]limit|limit reached|too many requests", re.I)
 READ = ["Read", "Grep", "Glob", "Bash(git log:*)", "Bash(git show:*)", "Bash(git diff:*)", "Bash(git grep:*)",
-        "Bash(tool/explore.sh:*)", "Bash(python3 tool/roadmap.py show:*)"]
+        "Bash(tool/explore.sh:*)", "Bash(python3 tool/roadmap.py show:*)", "Bash(python3 tool/brief.py:*)"]
 WRITE = [*READ, "Edit", "Write", "Bash(dart format:*)", "Bash(dart analyze:*)", "Bash(flutter analyze:*)",
-         "Bash(flutter test:*)", "Bash(uv run --with pytest pytest:*)"]
+         "Bash(flutter test:*)", "Bash(uv run:*)"]
 
 
-def brief(task, files, write, check):
-    """All the worker gets to know."""
+def brief(task, files, write, check, tools=True):
+    """All the worker gets to know. Without [tools] it is a model that only reads what we send."""
+    if not tools:
+        return f"{task}\n\nUse only the text below. Say so when it does not hold the answer. At most 15 lines."
     run = subprocess.run([sys.executable, ROOT / "tool/brief.py", *task.split()], capture_output=True, text=True)
     known = run.stdout.strip() if run.returncode == 0 else ""
     parts = [f"Task: {task}"]
@@ -72,7 +75,9 @@ def ask_claude(text, cwd, write, args, log):
     run = subprocess.run(
         ["claude", "-p", "--model", args.model or "sonnet", "--output-format", "json", "--strict-mcp-config",
          "--setting-sources", "project", "--settings", '{"disableAllHooks": true}', "--no-session-persistence",
-         "--tools", "Read,Grep,Glob,Bash,Edit,Write" if write else "Read,Grep,Glob,Bash", "--permission-mode", "acceptEdits" if write else "dontAsk", "--allowedTools", *(WRITE if write else READ)],
+         "--tools", "Read,Grep,Glob,Bash,Edit,Write" if write else "Read,Grep,Glob,Bash",
+         "--permission-mode", "acceptEdits" if write else "dontAsk", "--allowedTools",
+         *(WRITE if write else READ), *([f"Bash({args.check})"] if args.check else [])],
         input=text, cwd=cwd, env=env, capture_output=True, text=True, timeout=args.minutes * 60)
     log.write_text(run.stdout + run.stderr, encoding="utf-8")
     try:
@@ -88,7 +93,8 @@ def ask_claude(text, cwd, write, args, log):
 def ask_codex(text, cwd, write, args, log):
     last = log.with_suffix(".last.txt")
     run = subprocess.run(
-        ["codex", "exec", "--json", "--ephemeral", "-m", args.model or "gpt-6.1-terra", "--sandbox", "workspace-write" if write else "read-only", "-C", str(cwd),
+        ["codex", "exec", "--json", "--ephemeral", "-m", args.model or "gpt-6.1-terra",
+         "--sandbox", "workspace-write" if write else "read-only", "-C", str(cwd),
          "-o", str(last), "-"],
         input=text, env=clean_env(), capture_output=True, text=True, timeout=args.minutes * 60)
     log.write_text(run.stdout + run.stderr, encoding="utf-8")
@@ -184,6 +190,7 @@ def main():
     ap.add_argument("--files", nargs="*", default=[])
     ap.add_argument("--branch", help="let the worker change files, then commit and push to this branch")
     ap.add_argument("--check", help="command that must pass before the push")
+    ap.add_argument("--title", help="first line of the commit; default: the start of the task")
     ap.add_argument("--model", help="with --to; default: sonnet, gpt-6.1-terra, gemma4:12b")
     ap.add_argument("--minutes", type=int, default=20)
     args = ap.parse_args()
@@ -197,7 +204,7 @@ def main():
     folder = HOME / time.strftime("%Y%m%d-%H%M%S")
     folder.mkdir(parents=True)
     cwd = tree(args.branch) if args.branch else ROOT
-    text = brief(args.task, args.files, bool(args.branch), args.check)
+    text = brief(args.task, args.files, bool(args.branch), args.check, args.to != "local")
     (folder / "brief.txt").write_text(text, encoding="utf-8")
     start = time.time()
     name, ok, answer, tokens = ask(text, cwd, bool(args.branch), args, folder)
@@ -219,7 +226,8 @@ def main():
             git(ROOT, "worktree", "remove", str(cwd))
         else:
             git(cwd, "add", "-A")
-            git(cwd, "commit", "-q", "-m", f"{args.task[:70]}\n\nWritten by {name}, checked with: {args.check}")
+            title = args.title or textwrap.shorten(args.task, 70)
+            git(cwd, "commit", "-q", "-m", f"{title}\n\nWritten by {name}, checked with: {args.check}")
             git(cwd, "push", "-q", "origin", f"HEAD:refs/heads/{args.branch}")
             lines += [f"Pushed {git(cwd, 'rev-parse', '--short', 'HEAD')} to {args.branch}",
                       git(cwd, "show", "--stat", "--format=", "HEAD")]
@@ -227,8 +235,8 @@ def main():
     elif args.branch:
         lines.append(f"Nothing pushed. The work tree is {cwd}")
     with (HOME / "runs.jsonl").open("a", encoding="utf-8") as runs:  # what FAST.15 measures
-        runs.write(json.dumps({"at": folder.name, "worker": name, "ok": ok, "tokens": tokens, "write": bool(args.branch),
-                               "seconds": round(time.time() - start)}) + "\n")
+        runs.write(json.dumps({"at": folder.name, "worker": name, "ok": ok, "tokens": tokens,
+                               "write": bool(args.branch), "seconds": round(time.time() - start)}) + "\n")
     print(f"{name or 'nobody'}: {'done' if ok else 'FAILED'} in {time.time() - start:.0f} s, {tokens} tokens of its "
           f"own. Log: {folder}")
     print("\n".join(lines + [answer.strip()])[:REPLY])
