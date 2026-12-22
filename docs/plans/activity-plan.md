@@ -4232,6 +4232,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.79 Pictures of people on the family tree: the face beside the name, added from the person's page or by holding the card (owner 2026-12-22, for the next release; the page's property `pictures`, files under `assets/people/`)
 - [x] `G2` RC.80 Slice the family tree: a table of its people with filter, sort, group and saved views, by side, surname, generation, birth year and unsure (owner 2026-12-22, for the next release)
 - [x] `G2` RC.81 A straight line to an only child in the family tree, clear of the marriage years (owner 2026-12-22, for 0.47.0)
+- [ ] `G2` RC.82 One list system for all content: screenshots, audio, articles, people, tasks and the rest get the same views (cards, table), columns, filter, sort, group, saved views and picture, with the same flow and behaviour; screenshots and audio first (owner 2026-12-22, for the release after 0.47.0; boards and the family tree share the table already, Library > Screenshots has its own cards and filter chips in `work_surface.dart`)
 
 ## Ideas (ID) (2026-12-22)
 
@@ -4239,6 +4240,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 
 - [ ] `idea` ID.1 Use the Anthorum MCP from Claude and ChatGPT on the web: an online version with a secure address and sign-in; a listing in their markets is optional and comes later (owner 2026-12-22; goes with RC.55)
 - [ ] `idea` ID.4 A small report with an infographic from the current slice of a family tree: charts the app already has, such as places on a map and a timeline (owner 2026-12-22; builds on RC.80)
+- [ ] `idea` ID.5 One page for all forms of a name: a proposed page named after a case form (Лиссабоне) becomes one proposal with the base form as its title (Лиссабон) and other languages as other names (Lisbon, Lisboa); the same for people's names in every case. Ask when a form is ambiguous: Александра is a name or a case of Александр (owner 2026-12-22; `proposedEntities` groups by exact spelling and transliteration only, `_sameStem` in `enrich.dart` matches endings for existing pages; compare existing tools first)
 
 ## STU. Studio PC health (2026-12-22)
 

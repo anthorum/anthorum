@@ -233,10 +233,19 @@ String familySurnameKey(String word) {
   return w;
 }
 
-List<String> _nameWords(String title) => [
-  for (final w in title.trim().split(RegExp(r'\s+')))
-    if (w.replaceAll(RegExp(r'[()\[\],.]'), '') case final word when word.length >= 2) word,
-];
+List<String> _nameWords(String title) {
+  final all = [
+    for (final w in title.trim().split(RegExp(r'\s+')))
+      if (w.replaceAll(RegExp(r'[()\[\],.]'), '') case final word when word.length >= 2) word,
+  ];
+  // "Anna's grandmother": a possessive or a lower-case word is not a name.
+  bool name(String w) {
+    final bare = w.replaceAll(RegExp(r'[()\[\],.]'), '');
+    return !RegExp(r"['’]s$").hasMatch(bare) && bare[0] != bare[0].toLowerCase();
+  }
+
+  return all.where(name).toList();
+}
 
 /// Endings that mark a word as a surname when nothing else decides.
 const _surnameEndings = [
@@ -264,10 +273,12 @@ const _surnameEndings = [
 ];
 
 /// Each person's surname as written in their title. Names come in either
-/// order ("Smith John", "John Smith", "Савелий Агафонов"), so the word is
-/// the one that is shared with a parent or child; else the one shared with
-/// most people in the tree; else one with a surname ending; else the first
-/// word. People whose title has no usable word are left out.
+/// order ("Smith John", "John Smith", "Остап Воронцов"), so the word is
+/// one with a surname ending (a mother and daughter can share a first name,
+/// so a shared word alone is not enough); else the one shared with a parent
+/// or child; else the one shared with most people in the tree; else the
+/// first word. Possessives and lower-case words ("Anna's grandmother") are
+/// not names, so a title with no other word gives no surname. People whose title has no usable word are left out.
 Map<String, String> familySurnameWords(FamilyTreeData data) {
   final words = {for (final e in data.titles.entries) e.key: _nameWords(e.value)};
   final people = <String, Set<String>>{};
@@ -297,9 +308,9 @@ Map<String, String> familySurnameWords(FamilyTreeData data) {
     (int, int, int, int) score(int i) {
       final sharing = people[familySurnameKey(list[i])] ?? const <String>{};
       return (
+        ending(list[i]) ? 1 : 0,
         sharing.any(family.contains) ? 1 : 0,
         sharing.length >= 2 ? sharing.length : 0,
-        ending(list[i]) ? 1 : 0,
         -i,
       );
     }

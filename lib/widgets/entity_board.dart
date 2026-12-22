@@ -1455,6 +1455,45 @@ class _EntityBoardState extends State<EntityBoard> {
           );
   }
 
+  /// A Kanban card: picture first, the text, the clock at the end. With a
+  /// picture and a clock both beside the text, a phone column left the text
+  /// about 55 dp, so the clock then goes under the text instead.
+  Widget _cardTile(TaskRef card, TaskTree tree) {
+    final picture = _cardPicture(card);
+    final Widget? clock = card.runningClock != null
+        ? TaskClock(
+            showText: false,
+            task: card,
+            onOpen: () {},
+            onStop: (t) => _moveTask(t, 'todo'),
+            timeKey: ValueKey('card-time-${card.id}'),
+            stopKey: ValueKey('card-stop-${card.id}'),
+          )
+        : card.clockedTotal > Duration.zero
+        ? Text(
+            trackedTime(card.clockedTotal),
+            key: ValueKey('card-time-${card.id}'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          )
+        : null;
+    final details = _cardDetails(card, tree);
+    final clockBelow = picture != null && clock != null;
+    return ListTile(
+      onTap: () => _editTask(card, tree),
+      leading: picture,
+      title: Text(card.text),
+      trailing: clockBelow ? null : clock,
+      subtitle: clockBelow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [?details, clock],
+            )
+          : details,
+    );
+  }
+
   /// Under a card's text: its parent, how much of what is below it is done,
   /// its priority and its due date.
   Widget? _cardDetails(TaskRef card, TaskTree tree) {
@@ -1809,53 +1848,7 @@ class _EntityBoardState extends State<EntityBoard> {
                                                 height: 48,
                                               ),
                                               child: Card(
-                                                child: ListTile(
-                                                  onTap: () =>
-                                                      _editTask(card, tree),
-                                                  leading: _cardPicture(card),
-                                                  title: Text(card.text),
-                                                  trailing:
-                                                      card.runningClock != null
-                                                      ? TaskClock(
-                                                          showText: false,
-                                                          task: card,
-                                                          onOpen: () {},
-                                                          onStop: (t) =>
-                                                              _moveTask(
-                                                                t,
-                                                                'todo',
-                                                              ),
-                                                          timeKey: ValueKey(
-                                                            'card-time-${card.id}',
-                                                          ),
-                                                          stopKey: ValueKey(
-                                                            'card-stop-${card.id}',
-                                                          ),
-                                                        )
-                                                      : card.clockedTotal >
-                                                            Duration.zero
-                                                      ? Text(
-                                                          trackedTime(
-                                                            card.clockedTotal,
-                                                          ),
-                                                          key: ValueKey(
-                                                            'card-time-${card.id}',
-                                                          ),
-                                                          style: Theme.of(context)
-                                                              .textTheme
-                                                              .bodySmall
-                                                              ?.copyWith(
-                                                                color: Theme.of(context)
-                                                                    .colorScheme
-                                                                    .onSurfaceVariant,
-                                                              ),
-                                                        )
-                                                      : null,
-                                                  subtitle: _cardDetails(
-                                                    card,
-                                                    tree,
-                                                  ),
-                                                ),
+                                                child: _cardTile(card, tree),
                                               ),
                                             );
                                           }
