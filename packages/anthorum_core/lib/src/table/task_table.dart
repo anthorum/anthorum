@@ -2,6 +2,7 @@ import '../board.dart' show Board, boardColumnLabel;
 import '../models.dart';
 import '../scanner.dart' show taskColumn;
 import 'column_types.dart';
+import 'database_view.dart';
 import 'table_data.dart';
 
 /// Column names of [taskTable]; a board's saved filter refers to them.
@@ -178,6 +179,19 @@ Board boardWithFields(Board board, List<TableColumn> fields) => Board.fromJson({
         if (field.options.isNotEmpty) 'options': field.options,
       },
   ],
+});
+
+/// The views saved under a name in the board file: a filter, sort and group.
+List<DatabaseView> boardViews(Board board) => [
+  if (board.extra['views'] case final List views)
+    for (final (i, view) in views.indexed)
+      ?DatabaseView.fromJson(view, index: i),
+];
+
+/// [board] with [views] as its saved views.
+Board boardWithViews(Board board, List<DatabaseView> views) => Board.fromJson({
+  ...board.toJson(),
+  'views': [for (final view in views) view.toJson()],
 });
 
 /// The value of a board's [field] in [task], as a table cell.

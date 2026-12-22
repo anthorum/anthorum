@@ -201,4 +201,77 @@ void main() {
     expect(find.text('Write docs'), findsOneWidget);
     expect(find.text('Fix sync'), findsNothing);
   });
+
+  testWidgets('a view is saved, opened, saved over and removed', (
+    tester,
+  ) async {
+    _saved = null;
+    await _open(tester, layout: 'gantt');
+    Future<List<Map>> views() async =>
+        ((await tester.runAsync(
+                  () => readBoard(_vault.storage, 'p'),
+                ))!.extra['views']
+                as List)
+            .cast<Map>();
+    Future<void> sheet() async {
+      await tester.tap(find.byKey(const ValueKey('board-filter')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> save(String name) async {
+      await _tap(tester, 'Save as view');
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        name,
+      );
+      await _tap(tester, 'Save');
+      await _settle(tester, find.text('Saved view $name'));
+    }
+
+    await sheet();
+    expect(find.text('Save as view'), findsNothing, reason: 'nothing to save');
+    await tester.enterText(find.byType(TextField), 'docs');
+    await tester.pumpAndSettle();
+    await save('Docs');
+    final first = (await views()).single;
+    expect(
+      (first['name'], first['board'], first['search']),
+      ('Docs', 'gantt', 'docs'),
+    );
+
+    // Cleared and on another board view, one tap brings it all back.
+    await tester.tap(find.byTooltip('Remove').first);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remove'), findsNothing);
+    await tester.tap(find.byTooltip('Kanban'));
+    await _settle(tester, find.text('Backlog'));
+    expect(find.byType(GanttView), findsNothing);
+    await sheet();
+    await _tap(tester, 'Docs');
+    await _settle(tester, find.byType(GanttView));
+    expect(find.text('Write docs'), findsWidgets);
+    expect(find.text('Fix sync'), findsNothing);
+
+    // The same name saves over it.
+    await sheet();
+    await tester.enterText(find.byType(TextField), 'sync');
+    await tester.pumpAndSettle();
+    await save('Docs');
+    final second = (await views()).single;
+    expect(second['id'], first['id']);
+    expect(second['search'], 'sync');
+
+    await sheet();
+    await tester.tap(find.byTooltip('Remove view'));
+    await _settle(tester, find.text('Removed view Docs'));
+    expect(await views(), isEmpty);
+    await _tap(tester, 'Undo');
+    for (var i = 0; i < 100 && (await views()).isEmpty; i++) {
+      await tester.pump();
+    }
+    expect((await views()).single['name'], 'Docs');
+  });
 }

@@ -161,4 +161,23 @@ void main() {
     expect(set, contains('"x": 1'));
     expect(setTaskProperty(set, 'a', 'size', null), isNot(contains('size')));
   });
+
+  test('saved views stay in the board file with their own keys', () {
+    const view = DatabaseView(
+      id: 'v1',
+      name: 'Urgent',
+      filter: FilterCondition('priority', FilterOp.equals, 'urgent'),
+      sort: [SortKey('due')],
+      group: 'parent',
+      extra: {'board': 'gantt', 'search': 'x'},
+    );
+    final board = boardWithViews(
+      Board.fromJson({'id': 'b', 'title': 'B', 'mine': 1}),
+      [view],
+    );
+    final read = Board.fromJson(board.toJson());
+    expect(read.extra['mine'], 1);
+    expect(boardViews(read).single.toJson(), view.toJson());
+    expect(boardViews(Board.fromJson({'id': 'b', 'views': 'broken'})), isEmpty);
+  });
 }

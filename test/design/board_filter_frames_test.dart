@@ -49,14 +49,14 @@ final _tasks = [
   _task('e', 'Paint shed', priority: 'low'),
 ];
 
-final _view = jsonEncode(
-  const DatabaseView(
-    id: 'board',
-    name: 'Board',
-    filter: FilterCondition('priority', FilterOp.anyOf, ['urgent', 'high']),
-    group: 'parent',
-  ).toJson(),
+const _open = DatabaseView(
+  id: 'v1',
+  name: 'Urgent by phase',
+  filter: FilterCondition('priority', FilterOp.anyOf, ['urgent', 'high']),
+  group: 'parent',
 );
+
+final _view = jsonEncode(_open.toJson());
 
 void main() {
   for (final frame in [
@@ -93,12 +93,30 @@ void main() {
           backlinksByTarget: const {},
           tasks: _tasks,
         );
+        final vault = Vault(dir);
+        // The choices frame has no saved views behind it.
+        if (frame == 'board_filter_sheet') {
+          await tester.runAsync(() async {
+            await vault.storage.createDirectory('boards');
+            await writeBoard(
+              vault.storage,
+              boardWithViews(
+                const Board(
+                  id: 'garden',
+                  title: 'Garden sensors',
+                  scopeEntity: 'garden',
+                ),
+                const [_open, DatabaseView(id: 'v2', name: 'This week')],
+              ),
+            );
+          });
+        }
         await tester.pumpWidget(
           MaterialApp(
             theme: anthorumTheme(brightness),
             home: UnifiedBoard(
               entity: entity,
-              vault: Vault(dir),
+              vault: vault,
               index: index,
               setStatus: (_, _) async {},
               mutateNote: (_, _) async => false,
