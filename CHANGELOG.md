@@ -13,9 +13,13 @@ their history is in the commit log and the GitHub release notes.
 - Search in any list also finds words written in the other alphabet.
 - Command line: `anthorum facts export` copies the accepted decisions about one repository to a folder, never those tagged `private`, for agents that can't reach the vault; `anthorum facts import` brings their proposals back to Incoming.
 - Events found in screenshots go to the calendar by themselves, without a notification. The Incoming of the day the screenshot was taken lists them: hold one to keep it or to remove it from the calendar, with Undo. Only what was still ahead when the screenshot was taken is added; anything less sure stays under "Tasks and dates" in Incoming. A date without a year means the next one, and the same event in two screenshots is one entry. A computer with the vault open does this.
+- Command line: `anthorum --version` says which app version the tool belongs to, and the MCP server reports the same version.
+- Website: a page with every command of the command-line tool.
 
 ### Changed
 
+- Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
+- `anthorum --help` is in groups, with every command explained.
 - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.
 - Tasks are grouped by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
 - Audio: Import and Record are under the + button.

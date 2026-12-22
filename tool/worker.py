@@ -166,11 +166,12 @@ def git(cwd, *words):
     return subprocess.run(["git", *words], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def tree(branch):
-    """A work tree of its own for [branch], from the branch on GitHub or else from main."""
-    git(ROOT, "fetch", "-q", "origin", "main")
-    known = subprocess.run(["git", "fetch", "-q", "origin", branch], cwd=ROOT, capture_output=True).returncode == 0
-    base = git(ROOT, "rev-parse", "FETCH_HEAD" if known else "origin/main")
+def tree(branch, base=None):
+    """A work tree of its own for [branch], from [base], the branch on GitHub or else main."""
+    if not base:
+        git(ROOT, "fetch", "-q", "origin", "main")
+        known = subprocess.run(["git", "fetch", "-q", "origin", branch], cwd=ROOT, capture_output=True).returncode == 0
+        base = git(ROOT, "rev-parse", "FETCH_HEAD" if known else "origin/main")
     path = HOME / "trees" / re.sub(r"\W+", "-", branch)
     if path.exists():
         raise SystemExit(f"{path} is in use or left over: look at it, then `git worktree remove` it")
@@ -189,6 +190,7 @@ def main():
     ap.add_argument("--to", default="auto", choices=("auto", *WORKERS))
     ap.add_argument("--files", nargs="*", default=[])
     ap.add_argument("--branch", help="let the worker change files, then commit and push to this branch")
+    ap.add_argument("--no-push", action="store_true", help="only commit to a new local branch, from the current commit")
     ap.add_argument("--check", help="command that must pass before the push")
     ap.add_argument("--title", help="first line of the commit; default: the start of the task")
     ap.add_argument("--model", help="with --to; default: sonnet, gpt-6.1-terra, gemma4:12b")
@@ -201,9 +203,10 @@ def main():
     if args.branch and not args.check:
         ap.error("--branch needs --check: work without a check comes back unread")
 
-    folder = HOME / time.strftime("%Y%m%d-%H%M%S")
+    folder = HOME / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
     folder.mkdir(parents=True)
-    cwd = tree(args.branch) if args.branch else ROOT
+    base = git(ROOT, "rev-parse", "HEAD") if args.no_push else None
+    cwd = tree(args.branch, base) if args.branch else ROOT
     text = brief(args.task, args.files, bool(args.branch), args.check, args.to != "local")
     (folder / "brief.txt").write_text(text, encoding="utf-8")
     start = time.time()
@@ -228,8 +231,12 @@ def main():
             git(cwd, "add", "-A")
             title = args.title or textwrap.shorten(args.task, 70)
             git(cwd, "commit", "-q", "-m", f"{title}\n\nWritten by {name}, checked with: {args.check}")
-            git(cwd, "push", "-q", "origin", f"HEAD:refs/heads/{args.branch}")
-            lines += [f"Pushed {git(cwd, 'rev-parse', '--short', 'HEAD')} to {args.branch}",
+            if args.no_push:
+                git(cwd, "branch", args.branch, "HEAD")
+            else:
+                git(cwd, "push", "-q", "origin", f"HEAD:refs/heads/{args.branch}")
+            lines += [f"{'Kept' if args.no_push else 'Pushed'} {git(cwd, 'rev-parse', '--short', 'HEAD')} "
+                      f"{'on' if args.no_push else 'to'} {args.branch}",
                       git(cwd, "show", "--stat", "--format=", "HEAD")]
             git(ROOT, "worktree", "remove", str(cwd))
     elif args.branch:
