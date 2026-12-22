@@ -20,7 +20,11 @@ class DatabaseBoard extends StatefulWidget {
     this.onChooseGroup,
     this.canMove,
     this.onMove,
+    this.pictureOf,
   });
+
+  /// A small picture before a card's title.
+  final Widget Function(int row)? pictureOf;
 
   final TableData data;
 
@@ -276,6 +280,7 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
           ],
           locked: data.isLocked(row),
           stacked: true,
+          picture: widget.pictureOf?.call(row),
           onTap: () => onOpen(row),
         ),
       ),

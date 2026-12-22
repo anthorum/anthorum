@@ -2,15 +2,24 @@ import 'package:anthorum_core/table.dart';
 
 /// One automatic chip above the records.
 class QuickFilter {
-  const QuickFilter.recent(this.count) : field = null, label = 'Recent';
-  const QuickFilter.noField(this.field, this.label, this.count);
+  const QuickFilter.recent(this.count)
+    : field = null,
+      value = null,
+      label = 'Recent';
+  const QuickFilter.noField(this.field, this.label, this.count) : value = null;
+  const QuickFilter.value(this.field, String this.value, this.count)
+    : label = value;
 
-  /// The column name of a `No <field>` chip; null for `Recent`.
+  /// The column name of a `No <field>` or a value chip; null for `Recent`.
   final String? field;
 
-  String get id => field ?? 'recent';
+  /// The value of [field] the chip keeps; null for the other chips.
+  final String? value;
 
-  /// What the chip shows before its count: `Recent`, or `No organization`.
+  String get id => value == null ? field ?? 'recent' : '$field=$value';
+
+  /// What the chip shows before its count: `Recent`, `No organization`, or
+  /// the value.
   final String label;
   final int count;
 }
@@ -75,6 +84,44 @@ List<QuickFilter> quickFilters(TableData data, DateTime now) {
   return filters;
 }
 
+/// A chip per value in use of each of [fields]: in the order of the column's
+/// options, or the [most] commonest first when the order means nothing.
+List<QuickFilter> valueFilters(
+  TableData data,
+  List<String> fields, {
+  int most = 6,
+}) {
+  final filters = <QuickFilter>[];
+  for (final field in fields) {
+    final index = data.columns.indexWhere((c) => c.name == field);
+    if (index < 0) continue;
+    final column = data.columns[index];
+    final counts = <String, int>{};
+    for (final row in data.rows) {
+      for (final value in _values(row[index], column.type)) {
+        counts[value] = (counts[value] ?? 0) + 1;
+      }
+    }
+    final values = column.ordered
+        ? column.options.where(counts.containsKey)
+        : (counts.keys.toList()..sort((a, b) {
+                final byCount = counts[b]!.compareTo(counts[a]!);
+                return byCount == 0 ? a.compareTo(b) : byCount;
+              }))
+              .take(most);
+    filters.addAll([
+      for (final value in values)
+        QuickFilter.value(field, value, counts[value]!),
+    ]);
+  }
+  return filters;
+}
+
+Iterable<String> _values(String cell, ColumnType type) =>
+    type == ColumnType.multiSelect
+    ? splitMultiSelect(cell).toSet()
+    : [if (cell.trim().isNotEmpty) cell];
+
 /// The rows of [data] that [filter] keeps.
 List<int> quickFilterRows(TableData data, QuickFilter filter, DateTime now) {
   final field = filter.field;
@@ -82,6 +129,17 @@ List<int> quickFilterRows(TableData data, QuickFilter filter, DateTime now) {
       ? -1
       : data.columns.indexWhere((column) => column.name == field);
   if (field != null && column == -1) return [];
+
+  final value = filter.value;
+  if (value != null) {
+    final type = data.columns[column].type;
+    return [
+      for (var i = 0; i < data.rows.length; i++)
+        if (!data.fixedRows.containsKey(i) &&
+            _values(data.rows[i][column], type).contains(value))
+          i,
+    ];
+  }
 
   final cutoff = now.subtract(const Duration(days: 7)).millisecondsSinceEpoch;
   final latest = now.millisecondsSinceEpoch;

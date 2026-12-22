@@ -1,0 +1,204 @@
+import 'package:anthorum_core/table.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../widgets/app_icons.dart';
+import '../widgets/constants.dart';
+import '../widgets/ds/app_sheet.dart';
+import 'quick_filters.dart';
+
+/// One thing to do with an item or a list: the same entry in a card's menu,
+/// on a long press and on a table row.
+class ListAction {
+  const ListAction(
+    this.label,
+    this.icon,
+    this.onSelected, {
+    this.selected = false,
+    this.destructive = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onSelected;
+
+  /// Marks the value the item has now.
+  final bool selected;
+  final bool destructive;
+}
+
+/// What makes a [DatabaseScreen] a list inside another page, such as a tab of
+/// Library: no title of its own, one row of chips and controls, and items
+/// that open where they belong instead of as records.
+class ListShell {
+  const ListShell({
+    required this.home,
+    required this.openRow,
+    this.cardOf,
+    this.gallery = false,
+    this.actionsOf,
+    this.addActions = const [],
+    this.top = const [],
+    this.search,
+    this.tree,
+    this.controlsOf,
+    required this.empty,
+  });
+
+  /// Draws the shown rows as a tree: a fourth layout of the list. The view
+  /// keeps the choice in its extra field [treeKey].
+  final Widget Function(BuildContext context, List<int> rows)? tree;
+  static const treeKey = 'tree';
+
+  /// Controls that belong to the chosen chip, before the layout button.
+  final List<Widget> Function(QuickFilter? chip)? controlsOf;
+
+  /// The view behind "All": how the list looks when nothing is chosen.
+  final DatabaseView home;
+
+  final void Function(int row) openRow;
+
+  /// The card of a row; null draws the record card of every table.
+  final Widget Function(BuildContext context, int row)? cardOf;
+
+  /// Cards are square pictures side by side.
+  final bool gallery;
+
+  final List<ListAction> Function(int row)? actionsOf;
+
+  /// Ways to add an item: a + at the end of the chip row.
+  final List<ListAction> addActions;
+
+  /// What scrolls above the first card, such as "Continue reading".
+  final List<Widget> top;
+
+  /// The search field, while search is open.
+  final Widget? search;
+
+  /// Shown when no item is left.
+  final Widget Function(BuildContext context) empty;
+}
+
+/// The menu button of a card.
+class ListActionsButton extends StatelessWidget {
+  const ListActionsButton({
+    super.key,
+    required this.actions,
+    this.tooltip = 'More',
+    this.icon = const Icon(AppIcons.overflow, size: kIcon),
+    this.style,
+  });
+
+  final List<ListAction> Function() actions;
+  final String tooltip;
+  final Widget icon;
+  final ButtonStyle? style;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<ListAction>(
+    tooltip: tooltip,
+    icon: icon,
+    style: style,
+    onSelected: (action) => action.onSelected(),
+    itemBuilder: (context) => [
+      for (final action in actions())
+        PopupMenuItem(
+          value: action,
+          child: Row(
+            children: [
+              Icon(
+                action.selected ? Icons.check : action.icon,
+                size: kIcon,
+                color: action.destructive
+                    ? Theme.of(context).colorScheme.error
+                    : null,
+              ),
+              const SizedBox(width: kSpace12),
+              Flexible(
+                child: Text(
+                  action.label,
+                  style: action.destructive
+                      ? TextStyle(color: Theme.of(context).colorScheme.error)
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+/// The same actions as a sheet, for a long press.
+Future<void> showListActions(
+  BuildContext context, {
+  required String title,
+  required List<ListAction> actions,
+}) async {
+  if (actions.isEmpty) return;
+  final chosen = await showAppSheet<ListAction>(
+    context,
+    isScrollControlled: true,
+    builder: (sheet) => AppSheet(
+      title: title,
+      children: [
+        for (final action in actions)
+          ListTile(
+            leading: Icon(action.icon),
+            title: Text(action.label),
+            selected: action.selected,
+            trailing: action.selected ? const Icon(Icons.check) : null,
+            textColor: action.destructive
+                ? Theme.of(sheet).colorScheme.error
+                : null,
+            iconColor: action.destructive
+                ? Theme.of(sheet).colorScheme.error
+                : null,
+            onTap: () => Navigator.pop(sheet, action),
+          ),
+      ],
+    ),
+  );
+  chosen?.onSelected();
+}
+
+/// The card of a list that is not made of pictures: a small picture or icon,
+/// the name, one line of facts, then what can be changed in place.
+class ContentCard extends StatelessWidget {
+  const ContentCard({
+    super.key,
+    required this.leading,
+    required this.title,
+    this.subtitle = '',
+    this.details,
+    this.actions,
+    required this.onOpen,
+  });
+
+  final Widget leading;
+  final String title;
+  final String subtitle;
+  final Widget? details;
+  final List<ListAction> Function()? actions;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: leading,
+    title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+    subtitle: subtitle.isEmpty && details == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (subtitle.isNotEmpty)
+                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ?details,
+            ],
+          ),
+    trailing: actions == null ? null : ListActionsButton(actions: actions!),
+    onTap: onOpen,
+    onLongPress: actions == null
+        ? null
+        : () => showListActions(context, title: title, actions: actions!()),
+  );
+}
