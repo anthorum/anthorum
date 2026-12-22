@@ -98,6 +98,24 @@ String applyTaskStatus(String source, String id, String next, DateTime now) {
   return replaceTaskStatus(source, id, next);
 }
 
+/// The statuses a task can have. Any other board column (Backlog, Review, a
+/// column of your own) is the `column` property of a todo task.
+const taskStatuses = {'todo', 'doing', 'done', 'cancelled'};
+
+/// Moves the task to a board [column], as a drop on the board does.
+String moveTaskToColumn(String source, String id, String column, DateTime now) {
+  final isStatus = taskStatuses.contains(column);
+  final target = isStatus ? column : 'todo';
+  final status = taskField(_locateTaskCall(source, id).source, 'status');
+  return setTaskColumn(
+    (status ?? 'todo') == target
+        ? source
+        : applyTaskStatus(source, id, target, now),
+    id,
+    isStatus ? null : column,
+  );
+}
+
 String replaceTaskStatus(String source, String id, String status) =>
     setTaskFields(source, id, status: status);
 
@@ -117,6 +135,23 @@ String addTaskAssignee(String source, String id, String personId) {
           allowed: writableTaskFields,
         )
       : call.source.replaceRange(field.valueStart, field.valueEnd, next);
+  return source.replaceRange(call.start, call.end, replacement);
+}
+
+/// Replaces the people of a task with [personIds].
+String setTaskAssignees(String source, String id, List<String> personIds) {
+  final call = _locateTaskCall(source, id);
+  final field = _locateTopLevelField(call.source, 'assignees');
+  if (field == null && personIds.isEmpty) return source;
+  final value = '(${personIds.map((p) => '${typstString(p)},').join(' ')})';
+  final replacement = field == null
+      ? _appendCallField(
+          call.source,
+          'assignees',
+          value,
+          allowed: writableTaskFields,
+        )
+      : call.source.replaceRange(field.valueStart, field.valueEnd, value);
   return source.replaceRange(call.start, call.end, replacement);
 }
 

@@ -7,6 +7,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
 import 'package:anthorum_core/src/command_docs.dart';
 
 import 'mcp.dart';
@@ -77,6 +78,8 @@ Future<int> runTylog(List<String> arguments) async {
     'graph' => _graph(args),
     'explore' => _explore(args),
     'recall' => _recallCli(args),
+    'tasks' => _tasks(args),
+    'task' => _task(args),
     _ => throw _UsageException('Unknown command: $command'),
   };
 }
@@ -3243,6 +3246,141 @@ Future<int> _recallCli(List<String> args) async {
   }
   stdout.writeln(text);
   return 0;
+}
+
+/// `anthorum tasks <vault> [words] ...`: MCP `list_tasks` as a table.
+Future<int> _tasks(List<String> args) async {
+  const texts = {'status', 'parent', 'sort', 'board', 'view', 'cursor'};
+  String? vault;
+  final words = <String>[];
+  final call = <String, Object?>{};
+  final filter = <Object>[];
+  var json = false;
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--json') {
+      json = true;
+    } else if (arg.startsWith('--')) {
+      if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
+      final value = args[++i];
+      final name = arg.substring(2);
+      if (texts.contains(name)) {
+        call[name] = value;
+      } else if (name == 'columns') {
+        call[name] = value.split(',');
+      } else if (name == 'limit') {
+        call[name] =
+            int.tryParse(value) ??
+            (throw _UsageException('Invalid limit: $value'));
+      } else if (name == 'where') {
+        final parts = value.split(':');
+        if (parts.length < 2) {
+          throw _UsageException('--where needs field:op:value');
+        }
+        final wanted = parts.skip(2).join(':');
+        filter.add({
+          'field': parts[0],
+          'op': parts[1],
+          if (parts.length > 2)
+            'value': parts[1] == 'anyOf' ? wanted.split(',') : wanted,
+        });
+      } else {
+        throw _UsageException('Invalid tasks option: $arg');
+      }
+    } else if (vault == null) {
+      vault = arg;
+    } else {
+      words.add(arg);
+    }
+  }
+  if (vault == null) throw _UsageException('tasks requires <vault>');
+  if (!json) call['columns'] ??= ['id', 'text', 'status', 'scheduled', 'due'];
+  final result = await _vaultTool(vault, 'tasks', 'list_tasks', {
+    ...call,
+    if (words.isNotEmpty) 'query': words.join(' '),
+    if (filter.isNotEmpty) 'filter': filter,
+  });
+  if (result == null) return 1;
+  final [page, ...more] = result;
+  if (json) {
+    stdout.writeln(page);
+  } else {
+    final columns = {'id', ...call['columns'] as List<String>};
+    stdout.writeln(
+      rowsToTsv(columns.toList(), [
+        for (final task in jsonDecode(page) as List)
+          [
+            for (final column in columns)
+              switch ((task as Map)[column]) {
+                null => '',
+                final List list => list.join(', '),
+                final value => '$value',
+              },
+          ],
+      ]),
+    );
+  }
+  more.forEach(stderr.writeln);
+  return 0;
+}
+
+/// `anthorum task <vault> <task id> ...`: MCP `update_task`.
+Future<int> _task(List<String> args) async {
+  if (args.length < 2 || args[0].startsWith('--') || args[1].startsWith('--')) {
+    throw _UsageException('task requires <vault> <task id>');
+  }
+  const texts = {'note', 'status', 'priority', 'scheduled', 'due', 'parent'};
+  final call = <String, Object?>{'id': args[1]};
+  final people = <String>[];
+  final fields = <String, String>{};
+  for (var i = 2; i < args.length; i += 2) {
+    final arg = args[i];
+    if (!arg.startsWith('--')) throw _UsageException('Unexpected: $arg');
+    if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
+    final value = args[i + 1];
+    final name = arg.substring(2);
+    if (texts.contains(name)) {
+      call[name] = value == 'none' ? '' : value;
+    } else if (name == 'person') {
+      call['people'] = people;
+      if (value != 'none') people.add(value);
+    } else if (name == 'field' && value.contains('=')) {
+      final at = value.indexOf('=');
+      fields[value.substring(0, at)] = value.substring(at + 1);
+      call['fields'] = fields;
+    } else {
+      throw _UsageException('Invalid task option: $arg $value');
+    }
+  }
+  final result = await _vaultTool(args[0], 'task', 'update_task', call);
+  result?.forEach(stdout.writeln);
+  return result == null ? 1 : 0;
+}
+
+/// The text blocks of one MCP tool's answer, or null after printing its error
+/// under the name of [command].
+Future<List<String>?> _vaultTool(
+  String vault,
+  String command,
+  String tool,
+  Map<String, Object?> arguments,
+) async {
+  final root = Directory(vault).absolute;
+  if ((await inspectVaultStorage(LocalVaultStorage(root))).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  final result =
+      await callMcpTool(root, {'name': tool, 'arguments': arguments}) as Map;
+  final blocks = [
+    for (final block in result['content'] as List)
+      (block as Map)['text'] as String,
+  ];
+  if (result['isError'] == true) {
+    stderr.writeln('$command: ${blocks.join('\n')}');
+    return null;
+  }
+  return blocks;
 }
 
 class _UsageException implements Exception {

@@ -76,6 +76,31 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ['Compiles a note to PDF with the installed `typst` program.'],
     ),
     CliCommand(
+      'tasks',
+      [
+        'anthorum tasks <vault> [words] [--status S] [--parent ID] [--where field:op:value]… [--board B] [--view NAME] [--sort due,-priority] [--columns a,b] [--limit N] [--cursor C] [--json]',
+      ],
+      [
+        "Lists tasks with the filters of the app's boards, 25 at a time.",
+        'Fields for `--where`: `status`, `parent`, `priority`, `scheduled`, '
+            '`due`, `tags`, `assignees`, `text` or an own field.',
+        'Ops: `equals`, `anyOf` (`tags:anyOf:a,b`), `contains`, `isEmpty`, '
+            '`isNotEmpty`, `before`, `after`, `on`, `withinDays`, `gt`, '
+            '`gte`, `lt`, `lte`, `isTrue`, `isFalse`.',
+      ],
+    ),
+    CliCommand(
+      'task',
+      [
+        'anthorum task <vault> <task id> [--status S] [--scheduled DAY] [--due DAY] [--priority P] [--parent ID] [--person ID]… [--field name=value]… [--note ID]',
+      ],
+      [
+        'Changes one task; `none` clears a day, the parent or the people.',
+        'Status `doing` starts its clock and stops the task that is running, '
+            'as in the app.',
+      ],
+    ),
+    CliCommand(
       'loans',
       [
         'anthorum loans <vault> [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--csv out] [--jsonl out]',
