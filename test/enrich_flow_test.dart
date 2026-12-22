@@ -10,11 +10,12 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/enrich_review.dart';
+import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'support/settle.dart';
 import 'support/temp_dir.dart';
 
 Future<void> _emptyStartup() async {}
-bool _waitForEnrichmentWorker = false;
 
 const _dayPath = 'daily/2026/10/2026-10-22.typ';
 const _day =
@@ -139,39 +140,53 @@ Future<(dynamic, _MemoryStorage)> _mount(
   home.workspace.replaceNote(dayPath, _day);
   home.sourceController.text = _day;
   home.richController.loadSource(_day);
-  _waitForEnrichmentWorker = true;
   home.workspace.notifyListeners();
-  await _pump(tester);
+  final count = find.descendant(
+    of: find.byKey(const ValueKey('today-dock-incoming')),
+    matching: find.text(health == null ? '1' : '2'),
+  );
+  await _pump(tester, () => count.evaluate().isNotEmpty);
   expect(find.byType(EnrichReview), findsNothing);
   expect(find.byKey(const ValueKey('enrich-day-chip')), findsNothing);
   expect(find.text('1 line to review'), findsNothing);
   expect(find.byKey(const ValueKey('review-lines')), findsNothing);
   expect(find.byKey(const ValueKey('format-fixes')), findsNothing);
-  expect(
-    find.descendant(
-      of: find.byKey(const ValueKey('today-dock-incoming')),
-      matching: find.text(health == null ? '1' : '2'),
-    ),
-    findsOneWidget,
-  );
+  expect(count, findsOneWidget);
   await _openIncoming(tester);
   return (home, storage);
 }
 
-Future<void> _pump(WidgetTester tester) async {
-  if (_waitForEnrichmentWorker) {
-    _waitForEnrichmentWorker = false;
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 1)),
-    );
-  }
+/// Plays the animations out, then waits for [until], the state that the next
+/// lines need. Without [until] the wait is fixed: only for steps after which
+/// nothing should change.
+Future<void> _pump(WidgetTester tester, [bool Function()? until]) async {
   for (var i = 0; i < 20; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 5)),
     );
     await tester.pump(const Duration(milliseconds: 100));
   }
+  if (until != null) {
+    await settleUntil(tester, until, pump: const Duration(milliseconds: 100));
+  }
 }
+
+/// The open Incoming sheet has its suggestions, or says why not.
+bool _incomingLoaded() =>
+    find.byKey(const ValueKey('enrich-sheet-scroll')).evaluate().isNotEmpty &&
+    find.byType(LoadingIndicator).evaluate().isEmpty;
+
+/// The day's mentions record is stamped with the text that is open now.
+Future<void> _stamped(
+  WidgetTester tester,
+  _MemoryStorage storage,
+  dynamic home,
+) => settleUntilAsync(
+  tester,
+  () async =>
+      (await readEnrichRecord(storage, _dayPath))?['content_sha'] ==
+      enrichContentSha(home.workspace.source as String),
+);
 
 /// The Incoming sheet is one lazy list: build the row before asking for it.
 /// The dock label also reads "Incoming"; the Incoming sheet's title is the one in a bottom sheet.
@@ -217,15 +232,16 @@ Future<void> _openIncoming(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('today-dock-incoming')));
   await tester.pumpAndSettle();
   final review = find.byKey(const ValueKey('review-lines'));
-  await tester.tap(
-    review.evaluate().isNotEmpty
-        ? review
-        : find.byKey(const ValueKey('incoming-open')),
+  final open = find.byKey(const ValueKey('incoming-open'));
+  await settleUntil(
+    tester,
+    () => review.evaluate().isNotEmpty || open.evaluate().isNotEmpty,
   );
+  await tester.tap(review.evaluate().isNotEmpty ? review : open);
   // The review may show a progress spinner, which never settles.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
-  await _pump(tester);
+  await _pump(tester, _incomingLoaded);
 }
 
 void main() {
@@ -334,7 +350,14 @@ void main() {
     final reject = find.byTooltip('Reject audio proposal');
     await _reveal(tester, reject);
     await tester.tap(reject);
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          proposal.evaluate().isEmpty &&
+          storage
+              .text('_system/decisions/dev1.jsonl')
+              .contains('"action":"rejected"'),
+    );
     expect(find.text('Send the meeting notes to the whole team'), findsNothing);
     expect(
       await storage.readText('_system/decisions/dev1.jsonl'),
@@ -414,7 +437,8 @@ void main() {
       }),
     );
     await tester.tap(find.text('Try again'));
-    await _pump(tester);
+    // The day's mentions come with the health findings, in one answer.
+    await _pump(tester, () => find.byType(EnrichReview).evaluate().isNotEmpty);
     await _reveal(
       tester,
       find.text('No Anthorum header, so the app cannot read this page'),
@@ -482,9 +506,10 @@ void main() {
       }),
     );
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
-    await _pump(tester);
     final chip = find.byKey(const ValueKey('today-dock-incoming'));
-    expect(find.descendant(of: chip, matching: find.text('2')), findsOneWidget);
+    Finder count(String n) => find.descendant(of: chip, matching: find.text(n));
+    await _pump(tester, () => count('2').evaluate().isNotEmpty);
+    expect(count('2'), findsOneWidget);
     await tester.tap(chip);
     await tester.pumpAndSettle();
     final fixes = find.byKey(const ValueKey('format-fixes'));
@@ -502,19 +527,29 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('enrich-more-7')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('enrich-skip-7')));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () => find.byKey(const ValueKey('enrich-more-7')).evaluate().isEmpty,
+    );
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
-    await _pump(tester);
-    expect(find.descendant(of: chip, matching: find.text('1')), findsOneWidget);
+    await _pump(tester, () => count('1').evaluate().isNotEmpty);
+    expect(count('1'), findsOneWidget);
     await tester.tap(chip);
     await tester.pumpAndSettle();
     final row = find.text('1 formatting fix');
     expect(row, findsOneWidget);
     await tester.tap(row);
-    await _pump(tester);
-    expect(find.text('Катя приехала, обсудили *IADE*.'), findsOneWidget);
+    final fixed = find.text('Катя приехала, обсудили *IADE*.');
+    await _pump(tester, () => fixed.evaluate().isNotEmpty);
+    expect(fixed, findsOneWidget);
     await tester.tap(find.text('Fix all'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage.text(_dayPath).contains('Катя приехала, обсудили *IADE*.') &&
+          find.text('Fix all').evaluate().isEmpty &&
+          count('1').evaluate().isEmpty,
+    );
     expect(
       await storage.readText(_dayPath),
       contains('Катя приехала, обсудили *IADE*.'),
@@ -569,10 +604,13 @@ void main() {
     await tester.ensureVisible(fix);
     await tester.pump();
     await tester.tap(fix);
-    await _pump(tester);
+    await _pump(tester, () => find.text('== Plan').evaluate().isNotEmpty);
     expect(find.text('== Plan'), findsOneWidget);
     await tester.tap(find.text('Fix all'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () => storage.text(path).contains('== Plan') && fix.evaluate().isEmpty,
+    );
     expect(
       await storage.readText(path),
       '$header== Plan\n- #tylog.task(id: "x-l3", text: "call", status: "done")\n',
@@ -609,7 +647,12 @@ void main() {
         final action = find.text(sourceMode ? 'Edit source' : 'Open page');
         await _reveal(tester, action);
         await tester.tap(action);
-        await _pump(tester);
+        await _pump(
+          tester,
+          () =>
+              home.workspace.note == 'notes/kz.typ' &&
+              home.mode == (sourceMode ? 'source' : 'normal'),
+        );
         expect(home.workspace.note, 'notes/kz.typ');
         expect(home.mode, sourceMode ? 'source' : 'normal');
         await tester.pumpWidget(const SizedBox());
@@ -640,7 +683,16 @@ void main() {
       'notes/iade.typ',
       await storage.readText('notes/iade.typ'),
     );
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage.text(_dayPath).contains('#tylog.ref-note("iade")[IADE]') &&
+          storage.text(_dayPath).contains('tags: ("design",)') &&
+          EnrichFeedback.parseLedger(
+                storage.text('$enrichFeedbackDir/dev1.jsonl'),
+              ).where((event) => event.proposedBy == 'auto').length >=
+              2,
+    );
 
     final saved = await storage.readText(_dayPath);
     expect(saved, contains('#tylog.ref-note("iade")[IADE]'));
@@ -681,11 +733,21 @@ void main() {
     expect(find.text('Search lives inside Library'), findsOneWidget);
     await tester.ensureVisible(find.byTooltip('Accept decision').first);
     await tester.tap(find.byTooltip('Accept decision').first);
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          find.text('Search lives inside Library').evaluate().isEmpty &&
+          find.byTooltip('Retract decision').evaluate().isNotEmpty,
+    );
     expect(find.text('Search lives inside Library'), findsNothing);
     await tester.ensureVisible(find.byTooltip('Retract decision'));
     await tester.tap(find.byTooltip('Retract decision'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage.text('_system/decisions/facts.jsonl').contains('retracted') &&
+          find.byTooltip('Accept decision').evaluate().isEmpty,
+    );
     final rows = parseFactDecisions(
       await storage.readText('_system/decisions/facts.jsonl'),
     );
@@ -738,7 +800,14 @@ void main() {
     await _openIncoming(tester);
     expect(find.text('ai → agents'), findsOneWidget);
     await tester.tap(find.byTooltip('Accept topic change'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage
+              .text('_system/decisions/dev1.jsonl')
+              .contains('rename:ai->agents') &&
+          find.text('ai → agents').evaluate().isEmpty,
+    );
     final decision = Decision.parseLog(
       await storage.readText('_system/decisions/dev1.jsonl'),
     ).single;
@@ -747,7 +816,10 @@ void main() {
     expect(decision.target, 'rename:ai->agents');
     expect(find.text('ai → agents'), findsNothing);
     await tester.tap(find.byTooltip('Recluster now'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () => find.text('Clusters updated').evaluate().isNotEmpty,
+    );
     expect(await storage.exists('_system/clusters/snapshot.json'), isTrue);
     expect(find.text('Clusters updated'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -763,6 +835,7 @@ void main() {
       'notes/iade.typ',
       await storage.readText('notes/iade.typ'),
     );
+    // A fixed wait: the note must stay as it is, so no state marks the end.
     await _pump(tester);
 
     expect(await storage.readText(_dayPath), '$edited\n');
@@ -781,6 +854,7 @@ void main() {
       'notes/kz.typ',
       await storage.readText('notes/kz.typ'),
     );
+    // A fixed wait: the note must stay as it is, so no state marks the end.
     await _pump(tester);
 
     expect(await storage.readText(_dayPath), _day);
@@ -809,7 +883,17 @@ void main() {
     expect(find.byKey(const ValueKey('enrich-tag-design')), findsOneWidget);
     await _openChooser(tester, 'Катя');
     await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage.text('$enrichFeedbackDir/dev1.jsonl').isNotEmpty &&
+          storage.text('notes/kz.typ').contains('aliases: ("Катя",)') &&
+          (home.workspace.source as String).contains(
+            '#tylog.ref-note("kz")[Катя] приехала',
+          ) &&
+          find.byKey(const ValueKey('enrich-row-7-Катя')).evaluate().isEmpty,
+    );
+    await _stamped(tester, storage, home);
     final ledger = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
     expect(jsonDecode(ledger.trim()), containsPair('decision', 'accept'));
     expect(storage.appended['$enrichFeedbackDir/dev1.jsonl'], [ledger]);
@@ -843,7 +927,14 @@ void main() {
     final before = home.workspace.source as String;
     await _openChooser(tester, 'Катя');
     await tester.tap(find.text('Not a person/ignore'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage
+              .text('$enrichFeedbackDir/dev1.jsonl')
+              .contains('mention:ignore') &&
+          find.byKey(const ValueKey('enrich-row-7-Катя')).evaluate().isEmpty,
+    );
     final events = EnrichFeedback.parseLedger(
       await storage.readText('$enrichFeedbackDir/dev1.jsonl'),
     );
@@ -878,7 +969,14 @@ void main() {
     // A tap recomputes the view without re-logging the remaining offers.
     await _openChooser(tester, 'Катя');
     await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage
+              .text('$enrichFeedbackDir/dev1.jsonl')
+              .contains('"decision":"accept"') &&
+          find.byKey(const ValueKey('enrich-row-7-Катя')).evaluate().isEmpty,
+    );
     expect(await shown(), hasLength(3));
     final feedback = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
     expect(jsonDecode(feedback.trim()), containsPair('decision', 'accept'));
@@ -886,6 +984,7 @@ void main() {
     final ledger = events.map((e) => jsonEncode(e)).join('\n');
     await tester.pumpWidget(const SizedBox());
     await _mount(tester, shown: ledger);
+    // A fixed wait: no offer must be logged again.
     await _pump(tester);
     // This is a fresh session whose note still contains all the offers.
     final dynamic fresh = tester.state(find.byType(HomeScreen));
@@ -903,7 +1002,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const ValueKey('enrich-menu-link')));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () => (home.workspace.source as String).contains(
+        '#tylog.ref-note("iade")[IADE]',
+      ),
+    );
     expect(home.workspace.source, contains('#tylog.ref-note("iade")[IADE]'));
     expect(home.workspace.source, isNot(contains(autoEntitiesMarker)));
     await tester.pumpWidget(const SizedBox());
@@ -918,7 +1022,14 @@ void main() {
         matching: find.byIcon(Icons.close),
       ),
     );
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage
+              .text('$enrichFeedbackDir/dev1.jsonl')
+              .contains('tag:design') &&
+          find.byKey(const ValueKey('enrich-tag-design')).evaluate().isEmpty,
+    );
     expect(home.workspace.source, isNot(contains('#tylog.tag("design")')));
     expect(home.workspace.source, isNot(contains('"design"')));
     final ledger = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
@@ -933,7 +1044,12 @@ void main() {
     expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsOneWidget);
     await _openChooser(tester, 'Катя');
     await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () => (home.workspace.source as String).contains(
+        '#tylog.ref-note("kz")[Катя]',
+      ),
+    );
     expect(home.workspace.source, contains('#tylog.ref-note("kz")[Катя]'));
     expect(home.workspace.source, isNot(contains(autoEntitiesMarker)));
     await tester.pumpWidget(const SizedBox());
@@ -950,7 +1066,12 @@ void main() {
     expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsOneWidget);
     await _openChooser(tester, 'Катя');
     await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () => (home.workspace.source as String).contains(
+        '#tylog.ref-note("kz")[Катя]',
+      ),
+    );
     expect(home.workspace.source, isNot(contains(autoEntitiesMarker)));
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
@@ -962,7 +1083,16 @@ void main() {
     final chip = find.byKey(const ValueKey('enrich-marker-fx-7'));
     expect(chip, findsOneWidget);
     await tester.tap(chip);
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          (home.workspace.source as String).contains(
+            '#tylog.ref-note("fx")[fixit] Катя приехала',
+          ) &&
+          storage.text('$enrichFeedbackDir/dev1.jsonl').contains('marker:fx') &&
+          chip.evaluate().isEmpty,
+    );
+    await _stamped(tester, storage, home);
     expect(
       home.workspace.source,
       contains('#tylog.ref-note("fx")[fixit] Катя приехала'),
@@ -981,9 +1111,17 @@ void main() {
   testWidgets('tapping the tag word offers removal too', (tester) async {
     final (home, storage) = await _mount(tester);
     await tester.tap(find.byKey(const ValueKey('enrich-tag-design')));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          find.byKey(const ValueKey('enrich-tag-remove')).evaluate().isNotEmpty,
+    );
     await tester.tap(find.byKey(const ValueKey('enrich-tag-remove')));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage.text('$enrichFeedbackDir/dev1.jsonl').contains('tag:design'),
+    );
     expect(home.workspace.source, isNot(contains('#tylog.tag("design")')));
     expect(
       await storage.readText('$enrichFeedbackDir/dev1.jsonl'),
@@ -996,9 +1134,20 @@ void main() {
     final (home, storage) = await _mount(tester);
     expect(home.workspace.source, isNot(contains('"design"')));
     await tester.tap(find.byKey(const ValueKey('enrich-tag-design')));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () => find.byKey(const ValueKey('enrich-tag-add')).evaluate().isNotEmpty,
+    );
     await tester.tap(find.byKey(const ValueKey('enrich-tag-add')));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          (home.workspace.source as String).contains('"design"') &&
+          storage
+              .text('$enrichFeedbackDir/dev1.jsonl')
+              .contains('"decision":"accept"'),
+    );
+    await _stamped(tester, storage, home);
     expect(home.workspace.source, contains('"design"'));
     // A tag is an answer, not new text: the mentions file is re-stamped so
     // the day's other suggestions are not treated as stale.
@@ -1022,7 +1171,12 @@ void main() {
     final candidate = find.widgetWithText(ListTile, 'katiazhavoronkova');
     await tester.tap(candidate);
     await tester.tap(candidate, warnIfMissed: false);
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage.text('$enrichFeedbackDir/dev1.jsonl').contains('"kz"') &&
+          find.byKey(const ValueKey('enrich-row-7-Катя')).evaluate().isEmpty,
+    );
     final ledger = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
     expect(
       ledger.trim().split('\n').where((l) => l.contains('"kz"')),
@@ -1039,10 +1193,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('enrich-more-7')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('enrich-skip-7')));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () => find.byKey(const ValueKey('enrich-more-7')).evaluate().isEmpty,
+    );
     expect(await storage.exists('$enrichFeedbackDir/dev1.jsonl'), isFalse);
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          find.byKey(const ValueKey('today-dock-incoming')).evaluate().isEmpty,
+    );
     expect(find.byKey(const ValueKey('review-lines')), findsNothing);
     // The skipped line was the last count, so the dock is gone with it.
     expect(find.byKey(const ValueKey('today-dock-incoming')), findsNothing);
@@ -1096,7 +1257,7 @@ void main() {
     expect(find.byType(EnrichReview), findsNothing);
     expect(find.text('Show older'), findsOneWidget);
     await tester.tap(find.text('Show older'));
-    await _pump(tester);
+    await _pump(tester, () => find.byType(EnrichReview).evaluate().isNotEmpty);
     expect(find.byType(EnrichReview), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
@@ -1121,7 +1282,6 @@ void main() {
         },
         backlinksByTarget: const {},
       );
-      _waitForEnrichmentWorker = true;
       // The Suggestions count opens the full Incoming review.
       Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
       await _pump(tester);
@@ -1150,7 +1310,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.widgetWithText(ListTile, 'katiazhavoronkova'));
-      await _pump(tester);
+      await _pump(
+        tester,
+        () =>
+            storage.text(older).contains('#tylog.ref-note("kz")[Катя]') &&
+            storage.text('$enrichFeedbackDir/dev1.jsonl').contains(older),
+      );
       final olderSource = await tester.runAsync(() => storage.readText(older));
       expect(olderSource, contains('#tylog.ref-note("kz")[Катя]'));
       expect(home.workspace.source, _day);
@@ -1196,13 +1361,20 @@ void main() {
       },
       backlinksByTarget: const {},
     );
-    _waitForEnrichmentWorker = true;
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
     await _reveal(tester, find.text('Add to agenda'));
     await tester.tap(find.text('Add to agenda'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage.text(path).contains('Send notes') &&
+          storage
+              .text('_system/decisions/dev1.jsonl')
+              .contains('"action":"accepted"') &&
+          find.text('Add to agenda').evaluate().isEmpty,
+    );
     final saved = await tester.runAsync(() => storage.readText(path));
     expect(saved, startsWith(source));
     expect(saved, contains('text: "Send notes"'));
@@ -1226,7 +1398,14 @@ void main() {
     final reject = find.byTooltip('Reject audio proposal');
     await _reveal(tester, reject);
     await tester.tap(reject);
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage
+              .text('_system/decisions/dev1.jsonl')
+              .contains('"action":"rejected"') &&
+          reject.evaluate().isEmpty,
+    );
     final ledger = await tester.runAsync(
       () => storage.readText('_system/decisions/dev1.jsonl'),
     );
@@ -1275,7 +1454,6 @@ void main() {
       },
       backlinksByTarget: const {},
     );
-    _waitForEnrichmentWorker = true;
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
@@ -1283,7 +1461,14 @@ void main() {
     expect(find.text('Jantar 20:30 · Tomar'), findsOneWidget);
     await _reveal(tester, find.text('Add to agenda'));
     await tester.tap(find.text('Add to agenda'));
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage.text('events/2026/11/shot-shot-x-0.typ').isNotEmpty &&
+          storage
+              .text('_system/decisions/dev1.jsonl')
+              .contains('"source":"screenshot"'),
+    );
     final event = await tester.runAsync(
       () => storage.readText('events/2026/11/shot-shot-x-0.typ'),
     );
@@ -1348,7 +1533,6 @@ void main() {
       },
       backlinksByTarget: const {},
     );
-    _waitForEnrichmentWorker = true;
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
@@ -1356,12 +1540,16 @@ void main() {
     expect(find.text('Info for Castle'), findsOneWidget);
     await _reveal(tester, find.text('Add to page'));
     await tester.tap(find.text('Add to page'));
-    String? saved;
-    for (var i = 0; i < 50; i++) {
-      await _pump(tester);
-      saved = await tester.runAsync(() => storage.readText(path));
-      if (saved?.contains('Кратко') ?? false) break;
-    }
+    await _pump(
+      tester,
+      () =>
+          storage.text(path).contains('Кратко') &&
+          storage
+              .text('_system/decisions/dev1.jsonl')
+              .contains('"source":"fill"') &&
+          find.text('Info for Castle').evaluate().isEmpty,
+    );
+    final saved = await tester.runAsync(() => storage.readText(path));
     expect(saved, contains('"type": "castle"'));
     expect(saved, contains('== Кратко\n\nЗамок на холме.'));
     expect(
@@ -1381,6 +1569,7 @@ void main() {
     await storage.writeText(_dayPath, edited);
     home.workspace.replaceNote(_dayPath, edited);
     home.workspace.notifyListeners();
+    // A fixed wait: the note must stay as it is, so no state marks the end.
     await _pump(tester);
     expect(home.workspace.source, edited);
     await tester.pumpWidget(const SizedBox());
@@ -1390,6 +1579,9 @@ void main() {
 class _MemoryStorage extends VaultStorage {
   final Map<String, Uint8List> _files = {};
   final appended = <String, List<String>>{};
+
+  /// What is in [path] now, empty when there is no file; for a wait.
+  String text(String path) => utf8.decode(_files[path] ?? const <int>[]);
 
   @override
   Future<void> appendBytes(String path, List<int> bytes) async {

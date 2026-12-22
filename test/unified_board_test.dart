@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/unified_board.dart';
+import 'support/settle.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -170,6 +171,15 @@ void main() {
       await tester.pump();
     }
     await tester.tap(find.byTooltip('Whiteboard'));
+    await settleUntil(tester, () {
+      final switches = tester.widget<SegmentedButton<String>>(
+        find.byType(SegmentedButton<String>),
+      );
+      return switches.selected.contains('free') &&
+          switches.onSelectionChanged != null;
+    });
+    // Nothing may be written, so no state marks the end: a short fixed wait,
+    // which also moves the clock past the save timer.
     for (var i = 0; i < 30; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),

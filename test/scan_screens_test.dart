@@ -10,6 +10,7 @@ import 'package:anthorum/widgets/picture_split.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart' show RgbaImage, encodeJpeg;
 
+import 'support/settle.dart';
 import 'support/temp_dir.dart';
 
 void main() {
@@ -69,16 +70,10 @@ void main() {
         ),
       ),
     );
-    for (
-      var i = 0;
-      i < 100 && find.text('Ana Exampel').evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(
+      tester,
+      () => find.text('Ana Exampel').evaluate().isNotEmpty,
+    );
     expect(find.text('2 × Arduino'), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextField, 'Ana Exampel'),
@@ -87,12 +82,12 @@ void main() {
     await tester.pump();
     expect(find.text('Corrected'), findsOneWidget);
     await tester.tap(find.byTooltip('Mark reviewed'));
-    for (var i = 0; i < 50; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
+    await settleUntilAsync(
+      tester,
+      () async =>
+          (await archive.scan(forms.id, scan.id))?.status ==
+          ScanStatus.reviewed,
+    );
     final saved = await tester.runAsync(() => archive.scan(forms.id, scan.id));
     expect(saved!.status, ScanStatus.reviewed);
     expect(saved.fields['name'], 'Ana Example');
@@ -116,12 +111,7 @@ void main() {
       RgbaImage(Uint8List.fromList(List.filled(64 * 64 * 4, 200)), 64, 64),
     );
     Future<void> waitFor(Finder finder) async {
-      for (var i = 0; i < 250 && finder.evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
-      }
+      await settleUntil(tester, () => finder.evaluate().isNotEmpty);
       expect(finder, findsOneWidget);
     }
 
@@ -151,12 +141,7 @@ void main() {
     }
     final photo = encodeJpeg(RgbaImage(pixels, w, h));
     Future<void> waitFor(Finder finder) async {
-      for (var i = 0; i < 250 && finder.evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
-      }
+      await settleUntil(tester, () => finder.evaluate().isNotEmpty);
       expect(finder, findsOneWidget);
     }
 
@@ -264,25 +249,20 @@ void main() {
         );
       }
     });
-    Future<void> settle(bool Function() done) async {
-      for (var i = 0; i < 200 && !done(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
-      }
-    }
-
     await tester.pumpWidget(
       MaterialApp(
         home: CollectionScreen(archive: archive, collection: forms),
       ),
     );
-    await settle(() => find.text('first.jpg').evaluate().isNotEmpty);
+    await settleUntil(
+      tester,
+      () => find.text('3 scans · 1 new · 2 read').evaluate().isNotEmpty,
+    );
     expect(find.text('3 scans · 1 new · 2 read'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1)); // the FAB scales in
     await tester.tap(find.text('Check next'));
-    await settle(
+    await settleUntil(
+      tester,
       () => find.textContaining('more to check').evaluate().isNotEmpty,
     );
     await tester.pump(const Duration(seconds: 1)); // the page slides in
@@ -295,7 +275,8 @@ void main() {
     );
 
     await tester.tap(find.byTooltip('Black and white'));
-    await settle(
+    await settleUntil(
+      tester,
       () => find
           .byKey(const ValueKey('scan-black-and-white'))
           .evaluate()
@@ -304,11 +285,13 @@ void main() {
     expect(find.byKey(const ValueKey('scan-black-and-white')), findsOneWidget);
 
     await tester.tap(find.byTooltip('Mark reviewed'));
-    await settle(
+    await settleUntil(
+      tester,
       () => find.widgetWithText(AppBar, 'second.jpg').evaluate().isNotEmpty,
     );
     await tester.pump(const Duration(seconds: 1));
-    await settle(
+    await settleUntil(
+      tester,
       () => find
           .byKey(const ValueKey('scan-black-and-white'))
           .evaluate()
@@ -322,7 +305,8 @@ void main() {
     );
 
     await tester.tap(find.byTooltip('Mark reviewed'));
-    await settle(
+    await settleUntil(
+      tester,
       () => find.text('3 scans · 1 new · 2 reviewed').evaluate().isNotEmpty,
     );
     expect(find.text('3 scans · 1 new · 2 reviewed'), findsOneWidget);
@@ -367,12 +351,7 @@ void main() {
       }
     });
     Future<void> settle(bool Function() done) async {
-      for (var i = 0; i < 200 && !done(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
-      }
+      await settleUntil(tester, done);
       await tester.pump(const Duration(seconds: 1));
     }
 
@@ -436,7 +415,12 @@ void main() {
     final zoomed = scale();
     expect(zoomed, greaterThan(1));
     await alt(LogicalKeyboardKey.arrowRight);
-    await settle(() => find.byType(InteractiveViewer).evaluate().isNotEmpty);
+    await settle(
+      () =>
+          title('b.jpg').evaluate().isNotEmpty &&
+          find.byType(InteractiveViewer).evaluate().isNotEmpty &&
+          (scale() - zoomed).abs() < 1e-6,
+    );
     expect(title('b.jpg'), findsOneWidget);
     expect(scale(), closeTo(zoomed, 1e-6));
 

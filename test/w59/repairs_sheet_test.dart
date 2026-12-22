@@ -12,12 +12,13 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/enrich_review.dart';
+import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 // ignore: unused_import
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
 Future<void> _emptyStartup() async {}
-bool _waitForEnrichmentWorker = false;
 
 const _dayPath = 'daily/2026/10/2026-10-22.typ';
 const _day =
@@ -136,39 +137,40 @@ Future<(dynamic, _MemoryStorage)> _mount(
   home.workspace.replaceNote(dayPath, _day);
   home.sourceController.text = _day;
   home.richController.loadSource(_day);
-  _waitForEnrichmentWorker = true;
   home.workspace.notifyListeners();
-  await _pump(tester);
+  final count = find.descendant(
+    of: find.byKey(const ValueKey('today-dock-incoming')),
+    matching: find.text(health == null ? '1' : '2'),
+  );
+  await _pump(tester, () => count.evaluate().isNotEmpty);
   expect(find.byType(EnrichReview), findsNothing);
   expect(find.byKey(const ValueKey('enrich-day-chip')), findsNothing);
   expect(find.text('1 line to review'), findsNothing);
   expect(find.byKey(const ValueKey('review-lines')), findsNothing);
   expect(find.byKey(const ValueKey('format-fixes')), findsNothing);
-  expect(
-    find.descendant(
-      of: find.byKey(const ValueKey('today-dock-incoming')),
-      matching: find.text(health == null ? '1' : '2'),
-    ),
-    findsOneWidget,
-  );
+  expect(count, findsOneWidget);
   await _openIncoming(tester);
   return (home, storage);
 }
 
-Future<void> _pump(WidgetTester tester) async {
-  if (_waitForEnrichmentWorker) {
-    _waitForEnrichmentWorker = false;
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 1)),
-    );
-  }
+/// Plays the animations out, then waits for [until], the state that the next
+/// lines need. Without [until] the wait is fixed: only for closing a sheet.
+Future<void> _pump(WidgetTester tester, [bool Function()? until]) async {
   for (var i = 0; i < 20; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 5)),
     );
     await tester.pump(const Duration(milliseconds: 100));
   }
+  if (until != null) {
+    await settleUntil(tester, until, pump: const Duration(milliseconds: 100));
+  }
 }
+
+/// The open Incoming sheet has its suggestions, or says why not.
+bool _incomingLoaded() =>
+    find.byKey(const ValueKey('enrich-sheet-scroll')).evaluate().isNotEmpty &&
+    find.byType(LoadingIndicator).evaluate().isEmpty;
 
 /// The Incoming sheet is one lazy list: build the row before asking for it.
 /// The dock label also reads "Incoming"; the Incoming sheet's title is the one in a bottom sheet.
@@ -207,18 +209,21 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 }
 
 Future<void> _openIncoming(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('today-dock-incoming')));
+  final dock = find.byKey(const ValueKey('today-dock-incoming'));
+  await settleUntil(tester, () => dock.evaluate().isNotEmpty);
+  await tester.tap(dock);
   await tester.pumpAndSettle();
   final review = find.byKey(const ValueKey('review-lines'));
-  await tester.tap(
-    review.evaluate().isNotEmpty
-        ? review
-        : find.byKey(const ValueKey('incoming-open')),
+  final open = find.byKey(const ValueKey('incoming-open'));
+  await settleUntil(
+    tester,
+    () => review.evaluate().isNotEmpty || open.evaluate().isNotEmpty,
   );
+  await tester.tap(review.evaluate().isNotEmpty ? review : open);
   // The review may show a progress spinner, which never settles.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
-  await _pump(tester);
+  await _pump(tester, _incomingLoaded);
 }
 
 const _postHeader =
@@ -282,7 +287,7 @@ Future<(dynamic, _MemoryStorage)> _repairFixture(
     await tester.tap(find.text('Review'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await _pump(tester);
+    await _pump(tester, _incomingLoaded);
   } else {
     await _openIncoming(tester);
   }
@@ -357,19 +362,24 @@ void main() {
       final button = find.byKey(Key('heal-$action-$id'));
       await _reveal(tester, button);
       await tester.tap(button);
-      await _pump(tester);
-      final records = parseHealLog(
-        await storage.readText('_system/heal/dev1.jsonl'),
-      );
-      expect(records.last.status, switch (action) {
+      final status = switch (action) {
         'accept' => 'accepted',
         'decline' => 'rejected',
         _ => 'ignored',
-      });
-      expect(
-        await storage.readText('notes/post.typ'),
-        '$_postHeader${action == 'accept' ? _fixed : _broken}',
+      };
+      final post = '$_postHeader${action == 'accept' ? _fixed : _broken}';
+      await _pump(
+        tester,
+        () =>
+            storage.healStatus == status &&
+            storage.text('notes/post.typ') == post &&
+            find.byKey(Key('heal-card-$id')).evaluate().isEmpty,
       );
+      final records = parseHealLog(
+        await storage.readText('_system/heal/dev1.jsonl'),
+      );
+      expect(records.last.status, status);
+      expect(await storage.readText('notes/post.typ'), post);
       expect(find.byKey(Key('heal-card-$id')), findsNothing);
       final remaining = await home.workspace.loadHealCards();
       expect(remaining.cards.where((card) => card.record.id == id), isEmpty);
@@ -405,7 +415,13 @@ void main() {
     final undo = find.byKey(Key('heal-undo-${record.id}'));
     await _reveal(tester, undo);
     await tester.tap(undo);
-    await _pump(tester);
+    await _pump(
+      tester,
+      () =>
+          storage.healStatus == 'reverted' &&
+          storage.text('notes/post.typ') == '$_postHeader$_broken' &&
+          find.byKey(Key('heal-undo-${record.id}')).evaluate().isEmpty,
+    );
     expect(await storage.readText('notes/post.typ'), '$_postHeader$_broken');
     expect(
       parseHealLog(
@@ -467,6 +483,11 @@ void main() {
 class _MemoryStorage extends VaultStorage {
   final Map<String, Uint8List> _files = {};
   final appended = <String, List<String>>{};
+
+  /// What is in [path] now, empty when there is no file; for a wait.
+  String text(String path) => utf8.decode(_files[path] ?? const <int>[]);
+  String? get healStatus =>
+      parseHealLog(text('_system/heal/dev1.jsonl')).lastOrNull?.status;
 
   @override
   Future<void> appendBytes(String path, List<int> bytes) async {

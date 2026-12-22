@@ -22,6 +22,7 @@ import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/widgets/settings/extensions_page.dart';
 import 'package:anthorum/workspace_controller.dart';
 
+import 'support/settle.dart';
 import 'support/temp_dir.dart';
 
 class _Inspector implements TypstInspector {
@@ -52,6 +53,7 @@ class _GitHub extends GitHubClient {
   final bool pushAllowed;
   int pushes = 0;
   int releaseChecks = 0;
+  int permissionChecks = 0;
   bool offline = false;
   @override
   Future<({String tag, List<({String name, String url})> assets})>
@@ -62,9 +64,11 @@ class _GitHub extends GitHubClient {
   }
 
   @override
-  Future<Map<String, dynamic>> repoPermissions(String repo) async => {
-    'push': pushAllowed,
-  };
+  Future<Map<String, dynamic>> repoPermissions(String repo) async {
+    permissionChecks++;
+    return {'push': pushAllowed};
+  }
+
   @override
   Future<String> putContent(
     String repo,
@@ -239,17 +243,19 @@ void main() {
       expect(find.text('Short commands'), findsNothing);
       expect(find.text('Sources'), findsNothing);
 
-      await tester.runAsync(() async {
-        await tester.tap(find.byKey(const ValueKey('extensions-olt-switch')));
-        for (
-          var i = 0;
-          i < 200 && !workspace.enabledExtensions.value.contains('olt');
-          i++
-        ) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-      });
-      await tester.pump();
+      await tester.runAsync(
+        () => tester.tap(find.byKey(const ValueKey('extensions-olt-switch'))),
+      );
+      final settingsFile = File(
+        '${root.path}/vault/_system/settings/extensions.json',
+      );
+      await settleUntil(
+        tester,
+        () =>
+            oltSwitch().value &&
+            settingsFile.existsSync() &&
+            settingsFile.readAsStringSync().contains('"olt"'),
+      );
       expect(workspace.enabledExtensions.value, {'olt'});
       expect(oltSwitch().value, isTrue);
       expect(find.byType(ExpansionTile), findsNothing);
@@ -295,21 +301,19 @@ void main() {
         storage: storage,
       );
       await tester.pumpWidget(
-        MaterialApp(home: ExtensionsPage(workspace: workspace, only: 'olt')),
+        MaterialApp(
+          home: ExtensionsPage(workspace: workspace, only: 'olt'),
+        ),
       );
     });
     await _pumpUntilText(tester, 'Off');
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Off'));
-      for (
-        var i = 0;
-        i < 200 && !workspace.enabledExtensions.value.contains('olt');
-        i++
-      ) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-    });
-    await tester.pump();
+    await tester.runAsync(() => tester.tap(find.text('Off')));
+    await settleUntil(
+      tester,
+      () =>
+          workspace.enabledExtensions.value.contains('olt') &&
+          find.text('On').evaluate().isNotEmpty,
+    );
     expect(workspace.enabledExtensions.value, {'olt'});
     expect(find.text('On'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -336,14 +340,11 @@ void main() {
         VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
         storage: LocalVaultStorage(Directory('${root.path}/vault')),
       );
-      for (
-        var i = 0;
-        i < 200 && !workspace.enabledExtensions.value.contains('olt');
-        i++
-      ) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
     });
+    await settleUntil(
+      tester,
+      () => workspace.enabledExtensions.value.contains('olt'),
+    );
     expect(workspace.enabledExtensions.value, {'olt'});
     await tester.runAsync(() async {
       workspace.dispose();
@@ -502,16 +503,13 @@ void main() {
       await workspace.mutateNote('ext/repo/note.typ', (text) => '$text second');
       await Future<void>.delayed(const Duration(milliseconds: 29200));
       expect(client.pushes, 0);
-      final deadline = DateTime.now().add(const Duration(seconds: 5));
-      while ((await (await workspace.githubOutbox).entriesFor(
-        'repo',
-      )).isNotEmpty) {
-        if (DateTime.now().isAfter(deadline)) {
-          throw TimeoutException('debounced push did not run');
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-      expect(client.pushes, 1);
+    });
+    Future<bool> sent() async =>
+        (await (await workspace.githubOutbox).entriesFor('repo')).isEmpty;
+    await settleUntilAsync(tester, sent);
+    expect(await tester.runAsync(sent), isTrue);
+    expect(client.pushes, 1);
+    await tester.runAsync(() async {
       workspace.dispose();
       await deleteTempDir(root);
     });
@@ -561,10 +559,6 @@ void main() {
         home: ExtensionsPage(workspace: workspace, only: 'dev'),
       ),
     );
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pump();
     // Editing and Push now sit in the source's menu, not in rows of their
     // own (EXT.4).
     await tester.scrollUntilVisible(
@@ -572,6 +566,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // The row's menu reads the permission it was answered.
+    await settleUntil(tester, () => client.permissionChecks > 0);
     await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
@@ -662,6 +658,7 @@ void main() {
   ) async {
     late Directory root;
     late WorkspaceController workspace;
+    final client = _GitHub();
     await tester.runAsync(() async {
       root = await Directory.systemTemp.createTemp('github-permission');
       final vault = Directory('${root.path}/vault');
@@ -669,7 +666,7 @@ void main() {
         taskScheduler: TaskScheduler(),
         inspector: _Inspector(),
         reconcileTasks: (_) async {},
-        githubClientFactory: (_) => _GitHub(),
+        githubClientFactory: (_) => client,
         mountCacheDirectory: Directory('${root.path}/cache'),
       );
       await workspace.openVault(
@@ -693,15 +690,13 @@ void main() {
         home: ExtensionsPage(workspace: workspace, only: 'dev'),
       ),
     );
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pump();
     await tester.scrollUntilVisible(
       find.byTooltip('More for Repo'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // Disabled before the answer too: wait for the answer itself.
+    await settleUntil(tester, () => client.permissionChecks > 0);
     await tester.pump();
     await tester.tap(find.byTooltip('More for Repo'));
     await tester.pump();
@@ -780,22 +775,27 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
     });
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
-    );
-    await tester.pump();
+    // A tap on a busy page is dropped.
+    await _waitIdle(tester, 'Refresh Bot');
     expect(workspace.mounts.single.push, isFalse);
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Bot'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
+    await tester.runAsync(() => tester.tap(find.text('Bot')));
     await _pumpUntilText(tester, 'item');
     expect(find.text('item'), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.text('item'));
       await tester.pump();
-      await Future<void>.delayed(const Duration(seconds: 2));
     });
+    await settleUntil(
+      tester,
+      () => find
+          .byType(SelectableText)
+          .evaluate()
+          .any(
+            (e) =>
+                (e.widget as SelectableText).data?.contains('Original text') ??
+                false,
+          ),
+    );
     await tester.pumpAndSettle();
     expect(
       tester.widget<SelectableText>(find.byType(SelectableText)).data,
@@ -854,22 +854,18 @@ void main() {
           null) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
-      await Future<void>.delayed(const Duration(milliseconds: 200));
     });
-    await tester.pump();
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Bot'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
+    await _waitIdle(tester, 'Refresh Bot');
+    await tester.runAsync(() => tester.tap(find.text('Bot')));
     await _pumpUntilText(tester, 'item-123');
     await tester.runAsync(
       () => File('${bot.path}/bot-vault.json').writeAsString('{"schema":2}'),
     );
-    await tester.runAsync(() async {
-      await tester.tap(find.text('item-123'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pump();
+    await tester.runAsync(() => tester.tap(find.text('item-123')));
+    await settleUntil(
+      tester,
+      () => find.textContaining('needs newer Anthorum').evaluate().isNotEmpty,
+    );
     expect(find.textContaining('needs newer Anthorum'), findsOneWidget);
     expect(find.text('Accept'), findsNothing);
     await tester.tap(find.text('Close').last);
@@ -881,54 +877,39 @@ void main() {
       await tester.tap(find.text('item-123'));
       await tester.pump();
     });
-    for (var i = 0; i < 50; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-      if (find.text('Accept').evaluate().isNotEmpty) break;
-    }
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Accept'));
-      // A fixed 200 ms lost the race under a full-suite load (W45.18); the
-      // file exists (opened for append) before its line is written (Linux CI).
-      final outbox = File('${bot.path}/outbox/decisions.jsonl');
-      for (
-        var i = 0;
-        i < 100 &&
-            (!outbox.existsSync() || !outbox.readAsStringSync().endsWith('\n'));
-        i++
-      ) {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-    });
+    await settleUntil(tester, () => find.text('Accept').evaluate().isNotEmpty);
+    await tester.runAsync(() => tester.tap(find.text('Accept')));
+    // The file exists (opened for append) before its line is written (Linux
+    // CI, W45.18).
+    final outbox = File('${bot.path}/outbox/decisions.jsonl');
+    await settleUntil(
+      tester,
+      () => outbox.existsSync() && outbox.readAsStringSync().endsWith('\n'),
+    );
     await tester.pumpAndSettle();
     final lines = await tester.runAsync(
       () => File('${bot.path}/outbox/decisions.jsonl').readAsLines(),
     );
     expect((jsonDecode(lines!.single) as Map)['action'], 'accepted');
     // The list refreshes after the outbox write; under -j 4 that is later.
-    for (
-      var i = 0;
-      i < 200 && find.text('item-123').evaluate().isNotEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
+    await settleUntil(
+      tester,
+      () =>
+          find.text('item-123').evaluate().isEmpty &&
+          find.text('No items found').evaluate().isNotEmpty,
+    );
     await tester.pumpAndSettle();
     expect(find.text('item-123'), findsNothing);
     expect(find.text('No items found'), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.text('Close').last);
       await tester.pumpAndSettle();
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      await tester.pump();
       await tester.tap(find.text('Bot'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
     });
+    await settleUntil(
+      tester,
+      () => find.text('No items found').evaluate().isNotEmpty,
+    );
     await tester.pumpAndSettle();
     expect(find.text('item-123'), findsNothing);
     expect(find.text('No items found'), findsOneWidget);
@@ -982,10 +963,15 @@ void main() {
       while (workspace.mounts.isEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      await File('${bot.path}/new.typ').writeAsString('= New item');
     });
-    await tester.pump();
+    await settleUntil(
+      tester,
+      () => find.byTooltip('Refresh Bot').evaluate().isNotEmpty,
+    );
+    await _waitIdle(tester, 'Refresh Bot');
+    await tester.runAsync(
+      () => File('${bot.path}/new.typ').writeAsString('= New item'),
+    );
     await tester.runAsync(() async {
       await tester.scrollUntilVisible(
         find.byTooltip('Refresh Bot'),
@@ -1084,11 +1070,11 @@ void main() {
         ),
       ),
     );
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Add bot vault'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pump();
+    await tester.runAsync(() => tester.tap(find.text('Add bot vault')));
+    await settleUntil(
+      tester,
+      () => find.textContaining('needs newer Anthorum').evaluate().isNotEmpty,
+    );
     expect(find.textContaining('needs newer Anthorum'), findsOneWidget);
     expect(workspace.mounts, isEmpty);
     await tester.pumpWidget(const SizedBox());
@@ -1151,7 +1137,11 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
     });
-    await tester.pump();
+    await settleUntil(
+      tester,
+      () => find.textContaining('1 notes').evaluate().isNotEmpty,
+    );
+    await _waitIdle(tester, 'Remove Reference');
     expect(pickerCalled.isCompleted, isTrue);
     expect(workspace.mounts, isNotEmpty);
     expect(find.text('Reference'), findsOneWidget);
