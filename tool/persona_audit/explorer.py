@@ -43,7 +43,7 @@ Speed: use --fast-dump. Nothing Phone 3, 2026-12-21: a screen read took 2.2 s wi
 (71% of the run, 2.3 presses a minute) and 0.04 s with it. Animations are off and the phone is held
 upright while it runs; both are restored at the end, but not when the run is killed.
 """
-import hashlib, json, math, os, re, subprocess, sys, time
+import collections, functools, hashlib, json, math, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -81,6 +81,10 @@ def text():
 SKIP = re.compile(r"uninstall|sign out|log ?out|disconnect|delete (this )?vault|remove vault|"
                   r"forget (this )?device|reset app|new vault|update now|install update|download (and|update|model)|clear all data|factory|publish posts at once|^(save and )?publish\b|"
                   r"delete permanently|move to app storage|personavault\s+app storage|^quit|^exit\b|quit anthorum", re.I)
+# never pressed either: they open a browser, YouTube, a mail app, or play sound on a phone somebody is near
+# (a link in a note started a YouTube video on the owner's phone, 2026-12-22)
+OUTSIDE = re.compile(r"^(https?://|www\.|mailto:|tel:|[\w.+-]+@[\w-]+\.\w)|^open link\b|^play\b|^sign in with browser", re.I)
+LINK_NAMES = set()  # filled from the test vault: the label of a named link does not show that it leaves the app
 MONTH, DAY = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec", "mon|tue|wed|thu|fri|sat|sun"
 VOLATILE = re.compile(  # digits and the words of a date: every month of a calendar is one page
     r"\b(?:january|february|march|april|june|july|august|september|october|november|december"
@@ -141,6 +145,27 @@ def save():
     tmp.replace(cov_file)
 
 
+LABEL = 60  # a label is cut to this many characters
+
+
+def link_names(vault):
+    """Labels of the web, mail and phone links with a name in the vault's notes, as the app says them:
+    'Name, protected Typst Name'. Links between notes have the same form and are pressed."""
+    names = set()
+    for note in Path(vault).rglob("*.typ"):
+        for name in re.findall(r'#link\("(?:https?|mailto|tel):[^"]*"\)\[((?:\\.|[^\]\\])+)\]',
+                               note.read_text(encoding="utf-8", errors="replace")):
+            name = re.sub(r"\\(.)", r"\1", name).strip().replace("\n", " ")
+            names.add(f"{name}, protected Typst {name}"[:LABEL].strip())
+    return names
+
+
+def skipped(label):
+    """Never pressed, in any way."""
+    plain = re.sub(r" \((long-press|type, select, format)\)$", "", label)
+    return bool(SKIP.search(label) or OUTSIDE.search(plain) or plain.strip() in LINK_NAMES)
+
+
 def elements(root):
     """Pressable elements of a screen: (key, x, y, long, edit)."""
     found = []
@@ -154,7 +179,7 @@ def elements(root):
         edit = a.get("class", "").endswith("EditText")
         if not (click or long_ or edit) or x2 <= x1 or y2 <= y1 or a.get("enabled") == "false":
             continue
-        label = (a.get("content-desc") or a.get("text") or "").strip().replace("\n", " ")[:60]
+        label = (a.get("content-desc") or a.get("text") or "").strip().replace("\n", " ")[:LABEL]
         cls = a.get("class", "").split(".")[-1]
         # a field's text is what was typed into it, not its name: it must not make a new state
         name = "field" if edit else VOLATILE.sub("#", label)
@@ -306,6 +331,7 @@ if os.environ.get("ANTHORUM_SEED_VAULT"):  # a private local test vault, for exa
     if not (SEED / "_system/tylog.typ").is_file():
         sys.exit(f"ANTHORUM_SEED_VAULT={SEED} is not a vault")
     (out / "PRIVATE").write_text("real notes on these screens: local reviewers only\n", encoding="utf-8")
+LINK_NAMES |= link_names(SEED)
 EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
 PHONE_VAULT = opt("--phone-vault", None)  # night.py --vault: the phone's test vault folder
 
@@ -421,6 +447,35 @@ def back_in_app():
     return crawl.front() == crawl.PKG
 
 
+# Android's own screens over the app; Back closes them
+SYSTEM = re.compile(r"^android$|^com\.android\.|launcher|permissioncontroller|documentsui|intentresolver|^com\.google\.android\.gms$")
+
+
+def close_other(pkg):
+    """Another app that a press opened: stop its sound and close it. YouTube went on playing in a small
+    floating window, which Back does not close, and the run took it for the app in front for 6 minutes."""
+    if DESK or not pkg or pkg == crawl.PKG or SYSTEM.search(pkg):
+        return
+    crawl.adb("shell", "input", "keyevent", "127")  # KEYCODE_MEDIA_PAUSE
+    back()
+    if crawl.front() == pkg or front_of(crawl.dump()) == pkg:
+        crawl.adb("shell", "am", "force-stop", pkg)
+        time.sleep(settle)
+
+
+def touch(*args):
+    """A tap or swipe, never while a pop-up notification or the pulled-down shade is over the app: a tap on
+    one opened a chat in the owner's Telegram (2026-12-22). Checked and sent in one command, so that hardly
+    any time is left for one to appear in between."""
+    for _ in range(120):
+        said = crawl.adb("shell", "dumpsys window NotificationShade | grep -q isVisible=true && echo covered || "
+                                  f"input {' '.join(map(str, args))}")
+        if "covered" not in said:
+            return
+        time.sleep(1)
+    raise SystemExit("a notification covered the app for 2 minutes")  # the main loop starts over
+
+
 def press(e, how):
     if DESK:
         if how == "long":
@@ -436,16 +491,16 @@ def press(e, how):
         time.sleep(settle)
         return
     if how == "long":
-        crawl.adb("shell", "input", "swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "900")
+        touch("swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "900")
     elif how == "edit":
-        crawl.adb("shell", "input", "tap", str(e["x"]), str(e["y"]))
+        touch("tap", str(e["x"]), str(e["y"]))
         time.sleep(settle)
         crawl.adb("shell", "input", "text", text().encode("ascii", "ignore").decode().replace(" ", "%s"))
         time.sleep(0.5)
         # long-press the field to select a word, so the formatting buttons that appear next act on it
-        crawl.adb("shell", "input", "swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "800")
+        touch("swipe", str(e["x"]), str(e["y"]), str(e["x"]), str(e["y"]), "800")
     else:
-        crawl.adb("shell", "input", "tap", str(e["x"]), str(e["y"]))
+        touch("tap", str(e["x"]), str(e["y"]))
     time.sleep(settle)
 
 
@@ -640,6 +695,86 @@ def alike(state, k):
                                   or (how_of(k) == "long" and same))
 
 
+# --group-content: with real notes on the pages the run found buttons faster than it pressed them (36 pressed,
+# 61 found in 16 minutes, 2026-12-22): note titles, links, task rows, transcript lines. An app control is a label
+# the app's own source has; anything else is content, and of each kind on a kind of page a few are pressed.
+GROUP, EXAMPLES = "--group-content" in sys.argv, 3
+APP_TEXT, APP_TEMPLATES = {"", "cut", "scrim"}, []  # no label, and what Flutter itself says
+# shortcut: the controls that tell kinds of pages apart are counted when the run starts, so a first run (no
+# coverage yet) knows a page only by heading and tabs; count again during the run when first runs use this.
+COMMON = {c for c, n in collections.Counter(c.split("|", 1)[1] for s in cov["states"].values() for c in s["ident"]["controls"]).items()
+          if n >= 20}
+content_turn = True  # False while app controls are left: they go first
+
+
+def app_text(root):
+    """The texts in the app's source: whole ones, and patterns for those with a value in them."""
+    for f in [*Path(root, "lib").rglob("*.dart"), *Path(root).glob("packages/*/lib/**/*.dart")]:
+        for a, b in re.findall(r"""'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)\"""", f.read_text(encoding="utf-8", errors="replace")):
+            t = re.sub(r"\\(.)", r"\1", a or b).strip()
+            if "$" not in t:
+                APP_TEXT.add(t.lower())
+            elif re.search(r"[A-Za-z]{4}", "".join(parts := re.split(r"\$\{[^}]*\}|\$\w+", t))):
+                APP_TEMPLATES.append(re.compile(".+".join(map(re.escape, parts)), re.I))
+
+
+def is_app_text(t, depth=0):
+    """A label is a text of the app, two of them (title and description), or one cut at LABEL characters."""
+    if t in APP_TEXT or len(t) > 6 and depth and any(a.startswith(t) for a in APP_TEXT):
+        return True
+    if depth < 3 and any(c == " " and t[:i] in APP_TEXT and is_app_text(t[i + 1:], depth + 1) for i, c in enumerate(t) if i > 1):
+        return True
+    return any(p.fullmatch(t) for p in APP_TEMPLATES)
+
+
+@functools.lru_cache(None)
+def is_content(label):
+    plain = re.sub(r" \((long-press|type, select, format)\)$", "", label).strip()
+    return ", protected" in plain or not (is_app_text(plain.lower()) or len(plain) > LABEL - 3 and any(
+        a.startswith(plain.lower()) for a in APP_TEXT))
+
+
+@functools.lru_cache(None)
+def page_kind(sig):
+    """The page without its content: its app heading, tabs and the app controls that many pages share."""
+    ident = cov["states"][sig]["ident"]
+    controls = {c.split("|", 1)[1] for c in ident["controls"]}
+    return json.dumps([[h for h in ident["heading"] if not is_content(h)], ident["selected"], ident["overlay"],
+                       sorted(controls & COMMON)], ensure_ascii=False)
+
+
+def content_kind(sig, k):
+    state = cov["states"][sig]
+    gid = str(state["gids"].get(base(k)))
+    what = "link" if ", protected" in state["elements"][k] else "|".join([k.split("|")[0], gid.split("|")[0] if gid.startswith(("row|", "inrow|")) else ""])
+    return f"{page_kind(sig)}\t{what}\t{how_of(k)}"
+
+
+examples = {}  # kind of content -> what its presses opened
+
+
+def note_example(sig, k, result):
+    if GROUP and how_of(k) != "edit" and result != "gone" and is_content(cov["states"][sig]["elements"][k]):
+        to = next((page_kind(s) for s, st in cov["states"].items() if result == f"-> {st['name']}"), result)
+        examples.setdefault(content_kind(sig, k), []).append(to)
+
+
+def enough(kind):
+    """EXAMPLES presses, and the last ones opened no new kind of page."""
+    seen = examples.get(kind, [])
+    return len(seen) >= EXAMPLES and set(seen[-EXAMPLES:]) <= set(seen[:-EXAMPLES] or seen[:1])
+
+
+if GROUP:
+    app_text(Path(__file__).resolve().parents[2])
+    if len(APP_TEXT) < 100:
+        sys.exit("--group-content: no app source next to this script")
+    for _sig, _state in cov["states"].items():
+        for _k, _result in _state["tried"].items():
+            if _k in _state["elements"]:
+                note_example(_sig, _k, _result)
+
+
 PHASES = ["tap", "long", "edit"]  # typing comes last: it changes the pages
 
 
@@ -656,9 +791,13 @@ if REPEATS:  # known buttons (a tab, a row like the others) on every page too, a
 
 
 def todo(state, phase=None):
-    keys = [k for k in state["elements"] if k not in state["tried"] and not SKIP.search(state["elements"][k])]
+    keys = [k for k in state["elements"] if k not in state["tried"] and not skipped(state["elements"][k])]
     if UNPRESSED:
         keys = [k for k in keys if not cov.setdefault("shared", {}).get(f"{state['gids'].get(base(k))}\t{how_of(k)}")]
+    if GROUP:
+        sig = state["name"].split("_", 1)[1]
+        keys = [k for k in keys if how_of(k) == "edit" or not is_content(state["elements"][k])
+                or content_turn and not enough(content_kind(sig, k))]
     known = {k for k in keys if state["elements"][k] in cov.setdefault("leaves_app", []) or alike(state, k)}
     if phase == "again":
         return [k for k in keys if k in known]
@@ -682,7 +821,7 @@ def scroll():
     if not area or DESK:
         return False
     _, x, y1, y2 = area
-    crawl.adb("shell", "input", "swipe", str(x), str(int(y2 - 0.15 * (y2 - y1))), str(x), str(int(y1 + 0.2 * (y2 - y1))), "500")
+    touch("swipe", str(x), str(int(y2 - 0.15 * (y2 - y1))), str(x), str(int(y1 + 0.2 * (y2 - y1))), "500")
     time.sleep(settle)
     return True
 
@@ -732,6 +871,13 @@ def step_line(sig, pressed, took, expected, note=""):
     """progress.log: one line per step, for whoever watches the run."""
     now = time.time()
     counts = [len(todo(s)) for s in cov["states"].values()]
+    if GROUP and not content_turn:  # content still to come: up to EXAMPLES of each kind
+        ahead_of = {}
+        for sig_, s in cov["states"].items():
+            for k in s["elements"]:
+                if k not in s["tried"] and how_of(k) != "edit" and is_content(s["elements"][k]) and not skipped(s["elements"][k]):
+                    ahead_of[content_kind(sig_, k)] = ahead_of.get(content_kind(sig_, k), 0) + 1
+        counts.append(sum(min(n, max(1, EXAMPLES - len(examples.get(kind, [])))) for kind, n in ahead_of.items() if not enough(kind)))
     ahead = sum(math.ceil(c / STEP_PRESSES) for c in counts)
     pace = (now - steps["began"]) / max(timing["presses"], 1)
     eta = time.strftime("%H:%M", time.localtime(now + sum(counts) * pace))
@@ -767,6 +913,7 @@ while time.time() < deadline:
             print(f"explorer: every flow of {', '.join(FEATURES)} seen", flush=True)
             ended = "every expected flow was seen"
             break
+        content_turn = False  # app controls first, wherever they are; note content after them
         # taps everywhere first, then long presses, then typing; nearest screen first
         near = ways_from(here) if here else {}
         known = {**ways_from(next(iter(cov["states"]), None)), **near}  # a page nobody knows the way to is not tried
@@ -775,6 +922,9 @@ while time.time() < deadline:
         unscrolled = [k for k, s in can.items() if not s.get("scrolled") and misses(s, "tap") < 3]
         if (phase is None or phase == "edit" and phases() is PHASES) and unscrolled:
             phase = "tap"
+        if phase is None and GROUP:
+            content_turn = True
+            phase = next((p for p in phases() if any(todo(s, p) and misses(s, p) < 3 for s in can.values())), None)
         if phase is None:
             if FULL and pressed_now() != last_pass and any(
                     s.get("missed") or todo(s) or "gone" in s["tried"].values() for s in cov["states"].values()):
@@ -854,10 +1004,12 @@ while time.time() < deadline:
                 cov["left_app"].append({"state": state["name"], "element": state["elements"][full], "front": front_pkg})
                 if front_pkg != "com.android.systemui" and "launcher" not in front_pkg:  # a person at the phone
                     leaves_app(state["elements"][full])
+                    close_other(front_pkg)
             elif after != sig:
                 result = f"-> {cov['states'][after]['name']}"
                 add_edge(sig, base(full), how, after)
             state["tried"][full] = result
+            note_example(sig, full, result)
             cov.setdefault("shared", {}).setdefault(f"{e['gid']}\t{how}", []).append(result)
             log_step("press", sig, after, e, how)
             save()
@@ -933,10 +1085,12 @@ for sig, st in cov["states"].items():
     for k, v in st["elements"].items():
         if k in st["tried"]:
             why = "no longer on the page" if st["tried"][k] == "gone" else None
-        elif SKIP.search(v):
-            why = "risky: it could end the test or reach outside the test vault"
+        elif skipped(v):
+            why = "risky: it could end the test, open another app or play sound, or reach outside the test vault"
         elif not REPEATS and v in cov.get("leaves_app", []):
             why = "opens another Android app, tried once elsewhere"
+        elif GROUP and how_of(k) != "edit" and is_content(v) and enough(content_kind(sig, k)):
+            why = "note content: enough examples of this kind were pressed on this kind of page"
         elif not REPEATS and alike(st, k):
             why = "the same button or kind of row gave the same result twice"
         else:
