@@ -51,6 +51,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
+  id: "ID.9",
+  text: "Read the text of any picture added to a page, as with screenshots",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.10",
+  text: "Several overlapping pictures as one",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
   id: "FAST.35",
   text: "Features without a command or an MCP tool",
   status: "todo",

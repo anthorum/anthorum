@@ -4268,6 +4268,8 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.4 A small report with an infographic from the current slice of a family tree: charts the app already has, such as places on a map and a timeline (owner 2026-12-22; builds on RC.80)
 - [ ] `idea` ID.5 One page for all forms of a name: a proposed page named after a case form (Лиссабоне) becomes one proposal with the base form as its title (Лиссабон) and other languages as other names (Lisbon, Lisboa); the same for people's names in every case. Ask when a form is ambiguous: Александра is a name or a case of Александр (owner 2026-12-22; `proposedEntities` groups by exact spelling and transliteration only, `_sameStem` in `enrich.dart` matches endings for existing pages; compare existing tools first)
 - [ ] `idea` ID.8 The same archive and bot for other groups: a group's admin gets its own archive vault, contact book and bot, separate from every other group's (owner 2026-12-22; the owner talks to other admins first; builds on EV.3)
+- [ ] `idea` ID.9 Read the text of any picture added to a page, as with screenshots: a receipt or ticket gets shop, date, total and tax, takes over the tag and project of its line, and can be found and summed in a list (owner 2026-12-22; docs/research/2026-12-22-picture-text-and-long-captures.md)
+- [ ] `idea` ID.10 Several overlapping pictures as one: photos of a long receipt or a series of screenshots are grouped and read together; screenshots by time and pixels, photos of paper by one question (owner 2026-12-22; after ID.9, same research file)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
