@@ -6,6 +6,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
 const _entity = NoteRef(id: 'p', path: 'p.typ', title: 'P', outgoingLinks: []);
@@ -64,12 +65,10 @@ void main() {
             ),
           ),
         );
-        for (var i = 0; i < 60 && find.text('Alpha').evaluate().isEmpty; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 80)),
-          );
-          await tester.pump();
-        }
+        await settleUntil(
+          tester,
+          () => find.text('Alpha').evaluate().isNotEmpty,
+        );
         final done = find.byKey(const ValueKey('board-column-done'));
         final gesture = await tester.startGesture(
           tester.getCenter(find.text('Alpha')),
@@ -91,12 +90,7 @@ void main() {
         );
         await tester.pump();
         await gesture.up();
-        for (var i = 0; i < 30; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 80)),
-          );
-          await tester.pump();
-        }
+        await settleUntil(tester, () => statuses.isNotEmpty);
         expect(statuses, ['a:done']);
         await tester.pumpWidget(const SizedBox());
       },

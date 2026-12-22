@@ -14,6 +14,8 @@ import 'package:anthorum/graph.dart';
 import 'package:anthorum/widgets/atlas_bar.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/settle.dart';
+
 void main() {
   group('home graph proposals', () {
     testWidgets('shows and opens a proposal from the vault', (tester) async {
@@ -69,20 +71,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Graph').last);
       await tester.pump();
-      for (var i = 0; i < 30; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-        if (find.byType(GraphView).evaluate().isNotEmpty &&
+      await settleUntil(
+        tester,
+        () =>
+            find.byType(GraphView).evaluate().isNotEmpty &&
             tester
                 .widget<GraphView>(find.byType(GraphView))
                 .graph
                 .nodes
-                .any((n) => n.noteKind == 'proposed')) {
-          break;
-        }
-      }
+                .any((n) => n.noteKind == 'proposed'),
+        pump: const Duration(milliseconds: 100),
+      );
       final graph = tester.widget<GraphView>(find.byType(GraphView));
       final ghosts = graph.graph.nodes
           .where((node) => node.noteKind == 'proposed')

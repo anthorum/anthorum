@@ -10,10 +10,12 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/enrich_review.dart';
+import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/settle.dart';
+
 Future<void> _emptyStartup() async {}
-bool _waitForEnrichmentWorker = false;
 
 const _dayPath = 'daily/2026/10/2026-10-22.typ';
 const _day =
@@ -94,7 +96,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
   await tester.pumpWidget(
     const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
   );
-  await _pump(tester);
+  await tester.pumpAndSettle();
   final dynamic home = tester.state(find.byType(HomeScreen));
   home.vaultRegistry = VaultRegistry(
     File('${Directory.systemTemp.path}/unused-vaults.json'),
@@ -132,9 +134,19 @@ Future<(dynamic, _MemoryStorage)> _mount(
   home.workspace.replaceNote(dayPath, _day);
   home.sourceController.text = _day;
   home.richController.loadSource(_day);
-  _waitForEnrichmentWorker = true;
   home.workspace.notifyListeners();
-  await _pump(tester);
+  // The dock count is the enrichment worker's result: once it is there, the
+  // things that must not show had their chance.
+  await _settle(
+    tester,
+    () => find
+        .descendant(
+          of: find.byKey(const ValueKey('today-dock-incoming')),
+          matching: find.text(health == null ? '1' : '2'),
+        )
+        .evaluate()
+        .isNotEmpty,
+  );
   expect(find.byType(EnrichReview), findsNothing);
   expect(find.byKey(const ValueKey('enrich-day-chip')), findsNothing);
   expect(find.text('1 line to review'), findsNothing);
@@ -151,19 +163,10 @@ Future<(dynamic, _MemoryStorage)> _mount(
   return (home, storage);
 }
 
-Future<void> _pump(WidgetTester tester) async {
-  if (_waitForEnrichmentWorker) {
-    _waitForEnrichmentWorker = false;
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 1)),
-    );
-  }
-  for (var i = 0; i < 20; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
+/// Waits for [done], then lets the dock and sheet animations finish.
+Future<void> _settle(WidgetTester tester, bool Function() done) async {
+  await settleUntil(tester, done, pump: const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
 }
 
 /// The Incoming sheet is one lazy list: build the row before asking for it.
@@ -205,7 +208,17 @@ Future<void> _openIncoming(WidgetTester tester) async {
   // The review may show a progress spinner, which never settles.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
-  await _pump(tester);
+  // Every list in the sheet is there once its loading indicator is gone.
+  final sheet = find.byKey(const ValueKey('enrich-sheet-scroll'));
+  await _settle(
+    tester,
+    () =>
+        sheet.evaluate().isNotEmpty &&
+        find
+            .descendant(of: sheet, matching: find.byType(LoadingIndicator))
+            .evaluate()
+            .isEmpty,
+  );
 }
 
 void main() {
@@ -216,7 +229,11 @@ void main() {
 
   Future<void> openIncoming(WidgetTester tester) async {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
-    await _pump(tester);
+    await _settle(
+      tester,
+      () =>
+          find.byKey(const ValueKey('enrich-sheet-scroll')).evaluate().isEmpty,
+    );
     await _openIncoming(tester);
   }
 
@@ -239,34 +256,35 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a repeated problem shows a count and the fix button says lines', (
-    tester,
-  ) async {
-    final (_, storage) = await _mount(tester);
-    await storage.writeText(path, '$header## Plan\n## Plan\n');
-    Map<String, Object?> issue(int line) => {
-      'path': path,
-      'code': 'markdown-heading',
-      'line': line,
-      'original': '## Plan',
-      'fix': '== Plan',
-      'message': 'A Markdown heading; Typst headings start with =',
-    };
-    await storage.writeText(
-      '_system/health/2026-11-04.json',
-      jsonEncode({
-        'issues': [issue(5), issue(6)],
-      }),
-    );
-    await openIncoming(tester);
-    await _reveal(tester, find.text(path).first);
-    expect(find.text('Fix 2 lines'), findsOneWidget);
-    expect(
-      find.text('A Markdown heading; Typst headings start with = (\u00d72)'),
-      findsOneWidget,
-    );
-    await tester.pumpWidget(const SizedBox());
-  });
+  testWidgets(
+    'a repeated problem shows a count and the fix button says lines',
+    (tester) async {
+      final (_, storage) = await _mount(tester);
+      await storage.writeText(path, '$header## Plan\n## Plan\n');
+      Map<String, Object?> issue(int line) => {
+        'path': path,
+        'code': 'markdown-heading',
+        'line': line,
+        'original': '## Plan',
+        'fix': '== Plan',
+        'message': 'A Markdown heading; Typst headings start with =',
+      };
+      await storage.writeText(
+        '_system/health/2026-11-04.json',
+        jsonEncode({
+          'issues': [issue(5), issue(6)],
+        }),
+      );
+      await openIncoming(tester);
+      await _reveal(tester, find.text(path).first);
+      expect(find.text('Fix 2 lines'), findsOneWidget);
+      expect(
+        find.text('A Markdown heading; Typst headings start with = (\u00d72)'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }
 
 class _MemoryStorage extends VaultStorage {
