@@ -350,6 +350,29 @@ void main() {
         expect(await vault.storage.readText(path), text, reason: path);
         expect(utf8.decode(remote[path]!.bytes), text, reason: path);
       }
+      // Removed here by the app while its conflict waited (the Mac's old link
+      // records): the other copy comes back instead of asking.
+      const record = '_system/enrich/mentions/daily/2026/12/2026-12-17.json';
+      await vault.storage.createDirectory(
+        '_system/enrich/mentions/daily/2026/12',
+      );
+      await vault.storage.writeText(record, '{"note":"a","prompt":8}');
+      await NextcloudSync(_config(dav)).sync(Vault(root));
+      await vault.storage.delete(record);
+      remote[record] = _MutableRemoteFile(
+        bytes: utf8.encode('{"note":"b","prompt":8}'),
+        etag: '"other-record"',
+        modified: DateTime.now().toUtc(),
+      );
+      await createSyncConflict(
+        vault,
+        record,
+        localBytes: utf8.encode('{"note":"a","prompt":8}'),
+        remoteBytes: utf8.encode('{"note":"b","prompt":8}'),
+      );
+      await NextcloudSync(_config(dav)).sync(Vault(root));
+      expect(await vault.storage.readText(record), '{"note":"b","prompt":8}');
+
       // A template is written by a person, so it still asks.
       expect((await loadSyncConflicts(vault)).map((c) => c.path), [template]);
     },

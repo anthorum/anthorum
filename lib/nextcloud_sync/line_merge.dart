@@ -311,6 +311,14 @@ const _mergeableJsonFolders = [
 /// counts nobody measured.
 const _latestReportFolders = ['_system/reading/', '_system/screenshots/'];
 
+/// Whether sync settles two copies of [path] itself: a file the app writes, not
+/// a person. [mergeSettingsJson], [mergeJsonLines] and [newerReport] do it.
+bool isAppStatePath(String path) =>
+    path.endsWith('.json') &&
+        (_mergeableJsonFolders.any(path.startsWith) ||
+            _latestReportFolders.any(path.startsWith)) ||
+    path.startsWith('_system/') && path.endsWith('.jsonl');
+
 /// The newer of two copies of a status report ([_latestReportFolders]), by the
 /// latest time written inside it; null for other files and when either copy
 /// has no time. File times are no help: a download sets them to now.

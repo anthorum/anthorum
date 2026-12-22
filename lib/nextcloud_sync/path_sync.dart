@@ -370,6 +370,20 @@ extension _PathSync on NextcloudSync {
       unresolvedConflict = null;
     }
 
+    // The app removed its own file here (old link records move into one file
+    // per folder) while a conflict on it waited: take the other copy, so
+    // nothing in it is lost, and the app tidies it up again.
+    var takeRemoteAppState = false;
+    if (unresolvedConflict != null &&
+        !localExists &&
+        remoteExists &&
+        isAppStatePath(path) &&
+        !await vault.storage.exists(path)) {
+      await _discardConflictsForPath(vault, path);
+      unresolvedConflict = null;
+      takeRemoteAppState = true;
+    }
+
     SyncConflictResolution? revisionWinner;
     Uint8List? revisionRemoteBytes;
     String? revisionRemoteEtag;
@@ -885,10 +899,12 @@ extension _PathSync on NextcloudSync {
       downloaded++;
       reason = 'missing-machine-revision';
     } else if (previous != null && !localExists && remoteExists) {
-      if ((remoteChanged || stateRecovered || possibleRename) &&
-          isRegenerableCachePath(path)) {
-        // A pruned donor racing its own republication. Take the remote copy
-        // rather than asking about a cache file.
+      if (takeRemoteAppState ||
+          (remoteChanged || stateRecovered || possibleRename) &&
+              (isRegenerableCachePath(path) || isAppStatePath(path))) {
+        // A pruned donor racing its own republication, or an app file removed
+        // here and changed elsewhere. Take the remote copy rather than asking
+        // about a file nobody wrote.
         action = SyncAction.download;
         final download = await _downloadStorage(
           path,
