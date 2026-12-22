@@ -223,14 +223,24 @@
      ]
     },
     {
+     "t": "avatar",
+     "name": "Picture of Kate Park",
+     "icon": "person",
+     "size": 32,
+     "abs": [
+      15,
+      182
+     ]
+    },
+    {
      "t": "text",
      "v": "Kate Park",
      "style": "titleSmall",
      "color": "onSurface",
-     "w": 128,
+     "w": 90,
      "maxLines": 1,
      "abs": [
-      15,
+      53,
       182
      ]
     },
@@ -251,10 +261,10 @@
      "v": "Sister of Tom",
      "style": "bodySmall",
      "color": "onSurfaceVariant",
-     "w": 128,
+     "w": 90,
      "maxLines": 1,
      "abs": [
-      15,
+      53,
       198
      ]
     },

@@ -61,7 +61,11 @@ Future<(LocalVaultStorage, VaultIndex)> _vault() async {
   await _write(
     root,
     'notes/records/person/family-grandpa.typ',
-    _person('family-grandpa', 'Grandpa Example', props: '"died": "1999",'),
+    _person(
+      'family-grandpa',
+      'Grandpa Example',
+      props: '"died": "1999", "pictures": "assets/people/grandpa.jpg",',
+    ),
   );
   await _write(
     root,
@@ -82,6 +86,7 @@ Future<(LocalVaultStorage, VaultIndex)> _vault() async {
   );
   await _write(root, 'assets/photos/grandma.jpg', 'jpeg-bytes');
   await _write(root, 'assets/photos/other.jpg', 'not shared');
+  await _write(root, 'assets/people/grandpa.jpg', 'jpeg-bytes');
   await _write(root, '_system/settings/ontology/family.json', familyPackJson());
   await _write(
     root,
@@ -181,6 +186,7 @@ void main() {
       'notes/records/person/family-grandpa.typ',
       'notes/records/person/family-cousin.typ',
       'assets/photos/grandma.jpg',
+      'assets/people/grandpa.jpg',
       '_system/settings/ontology/family.json',
       'boards/family.board.json',
     });
@@ -302,7 +308,7 @@ void main() {
       final (storage, index) = await _vault();
       final contents = parseSharePackage((await _build(storage, index)).zip);
       expect(contents.id, 'family-tree');
-      expect(contents.files, hasLength(6));
+      expect(contents.files, hasLength(7));
       expect(contents.spaceName, '$_owner-family-tree');
     });
 
@@ -462,7 +468,7 @@ void main() {
       final withPhrase = await lockSharePackage(zip, passphrase: phrase);
       expect(
         (await readShareFile(withPhrase, passphrase: phrase)).files,
-        hasLength(6),
+        hasLength(7),
       );
       // An unlocked package still reads.
       expect((await readShareFile(zip)).id, 'family-tree');

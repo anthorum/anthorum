@@ -33,6 +33,7 @@ class UnifiedBoard extends StatefulWidget {
     this.onOpenRepoFiles,
     this.onTaskAdded,
     this.imageResolver,
+    this.onAddPicture,
     this.deviceId = 'unknown',
     this.savedView,
     this.onViewChanged,
@@ -58,6 +59,9 @@ class UnifiedBoard extends StatefulWidget {
   /// Called after a "+" task is saved, to log it on today's page (W66.N24).
   final void Function(NoteRef entity, String text)? onTaskAdded;
   final Future<Uint8List?> Function(String)? imageResolver;
+
+  /// See [Whiteboard.onAddPicture].
+  final Future<String?> Function(NoteRef person)? onAddPicture;
   final String deviceId;
 
   @override
@@ -475,6 +479,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                         registerFlush: (callback) => flush = callback,
                         deviceId: widget.deviceId,
                         imageResolver: widget.imageResolver,
+                        onAddPicture: widget.onAddPicture,
                         onOpenPath: widget.onOpenPath,
                       ),
               ),

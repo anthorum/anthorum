@@ -98,11 +98,7 @@ class _BoardTableState extends State<BoardTable> {
           ),
         data.columns[1],
         if (pictures)
-          const TableColumn(
-            taskPicturesField,
-            ColumnType.text,
-            label: 'Pictures',
-          ),
+          const TableColumn(picturesField, ColumnType.text, label: 'Pictures'),
         ...data.columns.skip(2),
       ],
       rows: [
@@ -124,7 +120,7 @@ class _BoardTableState extends State<BoardTable> {
     final task = widget.tree.tasks[row];
     final field = data.columns[column];
     if (field.name == TaskField.parent) return widget.onPickParent(task);
-    if (field.name == taskPicturesField) return widget.onPictures(task);
+    if (field.name == picturesField) return widget.onPictures(task);
     final own = widget.fields.any((f) => f.name == field.name);
     if (!own &&
         !const {
@@ -239,7 +235,7 @@ class _BoardTableState extends State<BoardTable> {
                   dimmed: (row) => levels != null && !levels[row]!.found,
                   onAddColumn: widget.onAddField,
                   cellContent: (row, column) =>
-                      data.columns[column].name == taskPicturesField
+                      data.columns[column].name == picturesField
                       ? _picture(tree.tasks[row])
                       : null,
                   onHeaderLongPress: (column) {

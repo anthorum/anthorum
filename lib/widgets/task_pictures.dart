@@ -1,7 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:anthorum_core/anthorum_core.dart' show storeAsset;
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../vault.dart';
 import 'app_icons.dart';
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
@@ -9,6 +12,23 @@ import 'snack.dart';
 
 /// Reads a picture of the vault; null when it is not on this device (yet).
 typedef PictureReader = Future<Uint8List?> Function(String path);
+
+/// Asks for pictures from the gallery or the file dialog, copies them into
+/// [directory] of the vault and gives their paths; empty when cancelled.
+Future<List<String>> pickPictures(Vault vault, String directory) async {
+  final paths = <String>[];
+  for (final file in await FilePicker.pickFiles(type: FileType.image)) {
+    final path = await storeAsset(
+      vault.storage,
+      directory,
+      await file.readAsBytes(),
+      file.extension ?? '',
+    );
+    vault.restoreWriteMarkers(path, stale: false, pendingSync: true);
+    paths.add(path);
+  }
+  return paths;
+}
 
 /// A task's picture as a small square, on a card, in the table and in the
 /// opened task. [more] is how many other pictures the task has.
@@ -117,7 +137,7 @@ class TaskPicturesPage extends StatefulWidget {
     required this.title,
     required this.pictures,
     required this.read,
-    required this.onChanged,
+    this.onChanged,
     this.start = 0,
   });
 
@@ -127,7 +147,8 @@ class TaskPicturesPage extends StatefulWidget {
   final PictureReader read;
 
   /// Keeps the pictures that are left, and all of them again after an Undo.
-  final ValueChanged<List<String>> onChanged;
+  /// Without it the pictures are only shown.
+  final ValueChanged<List<String>>? onChanged;
 
   @override
   State<TaskPicturesPage> createState() => _TaskPicturesPageState();
@@ -167,7 +188,7 @@ class _TaskPicturesPageState extends State<TaskPicturesPage> {
   }
 
   void _show(List<String> pictures) {
-    widget.onChanged(pictures);
+    widget.onChanged?.call(pictures);
     if (!mounted) return;
     setState(() {
       _pictures = pictures;
@@ -202,7 +223,7 @@ class _TaskPicturesPageState extends State<TaskPicturesPage> {
               icon: const Icon(Icons.chevron_right),
             ),
         ],
-        if (_pictures.isNotEmpty)
+        if (_pictures.isNotEmpty && widget.onChanged != null)
           IconButton(
             key: const Key('task-picture-remove'),
             tooltip: 'Remove picture',

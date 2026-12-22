@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'models.dart';
+import 'pictures.dart' show picturePaths, picturesField;
 import 'scanner.dart' show locateTypstCalls, taskField;
 import 'storage.dart';
 
@@ -76,6 +77,7 @@ ClassPackPlan planClassPack(
     for (final note in notes)
       for (final attachment in note.attachments)
         if (attachment.path.startsWith('assets/')) attachment.path,
+    for (final note in notes) ...picturePaths(note.properties[picturesField]),
   }.toList()..sort();
   final externalLinks =
       <ExternalRef>[

@@ -51,7 +51,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "6"),
+  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "7"),
 )
 
 #tylog.task(
@@ -375,6 +375,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "done",
   scheduled: "2026-12-22",
   due: "2026-12-22",
+  tags: ("g2",),
+)
+
+#tylog.task(
+  id: "RC.80",
+  text: "Slice the family tree",
+  status: "todo",
   tags: ("g2",),
 )
 

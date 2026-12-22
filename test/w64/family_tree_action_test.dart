@@ -114,4 +114,58 @@ void main() {
     await tapFamilyTree(tester);
     expect(File('${dir.path}/$ontologyDir/family.json').readAsStringSync(), familyPackJson());
   });
+
+  testWidgets('a person gets a picture from the menu, and it opens full screen', (tester) async {
+    var asked = 0;
+    final set = <List<String>>[];
+    Future<void> show(Map<String, Object?> properties, {bool locked = false}) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EntityHeader(
+            note: NoteRef(
+              id: 'kid',
+              path: 'people/kid.typ',
+              title: 'Ada Lovelace',
+              kind: 'person',
+              outgoingLinks: const [],
+              properties: properties,
+            ),
+            onOpenUrl: (_) {},
+            imageResolver: (_) async => null,
+            familyTree: FamilyTreeHost(storage: storage, index: index),
+            onAddPicture: locked ? null : () => asked++,
+            onSetPictures: locked ? null : set.add,
+          ),
+        ),
+      ),
+    );
+    await show(const {});
+    expect(find.byKey(const Key('entity-picture')), findsNothing);
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add picture'));
+    await tester.pumpAndSettle();
+    expect(asked, 1);
+
+    await show(const {'pictures': 'assets/people/a.png, assets/people/b.png'});
+    // The pictures are not listed as text among the details.
+    expect(find.textContaining('assets/'), findsNothing);
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Change picture'), findsOneWidget);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('entity-picture')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove picture'));
+    await tester.pumpAndSettle();
+    expect(set.single, ['assets/people/b.png']);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await show(const {}, locked: true);
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add picture'), findsNothing);
+  });
 }

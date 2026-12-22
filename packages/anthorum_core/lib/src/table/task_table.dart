@@ -1,7 +1,7 @@
 import '../board.dart' show Board, boardColumnLabel;
 import '../models.dart';
+import '../pictures.dart' show picturesField;
 import '../scanner.dart' show taskColumn;
-import '../validation.dart' show isSafeVaultPath;
 import 'column_types.dart';
 import 'database_view.dart';
 import 'table_data.dart';
@@ -118,18 +118,6 @@ class TaskTree {
   }
 }
 
-/// The property that keeps a task's pictures.
-const taskPicturesField = 'pictures';
-
-/// The pictures of [task]: vault paths under `assets/`, comma-separated in its
-/// property, the first one standing for the task. Any other path is left out.
-List<String> taskPictures(TaskRef task) => {
-  for (final part in '${task.properties[taskPicturesField] ?? ''}'.split(','))
-    if (part.trim() case final path
-        when path.startsWith('assets/') && isSafeVaultPath(path))
-      path,
-}.toList();
-
 /// Task properties with a meaning of their own, and the columns every board
 /// has: no field may take their names.
 const _takenFields = {
@@ -141,7 +129,7 @@ const _takenFields = {
   TaskField.due,
   TaskField.tags,
   TaskField.assignees,
-  taskPicturesField,
+  picturesField,
   'progress',
   'column',
   'clocked',

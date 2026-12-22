@@ -128,6 +128,17 @@ void main() {
     }
   }
 
+  /// 1x1 PNG.
+  final png = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  );
+  Future<String?> addPicture(NoteRef person) async {
+    expect(person.id, 'kate');
+    Directory('${dir.path}/assets/people').createSync(recursive: true);
+    File('${dir.path}/assets/people/kate.png').writeAsBytesSync(png);
+    return 'assets/people/kate.png';
+  }
+
   Future<void> open(WidgetTester tester, Brightness brightness) async {
     final board = await draw(tester);
     if (renderDir != null) await tester.runAsync(_loadFonts);
@@ -140,7 +151,7 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: anthorumTheme(brightness),
-          home: Whiteboard(board: board, storage: storage, index: index),
+          home: Whiteboard(board: board, storage: storage, index: index, onAddPicture: addPicture),
         ),
       ),
     );
@@ -232,6 +243,24 @@ void main() {
     expect(find.bySemanticsLabel(RegExp(r'u:|:bar')), findsNothing);
     expect(find.bySemanticsLabel(RegExp('^Line to ')), findsWidgets);
     semantics.dispose();
+  });
+
+  testWidgets('Add picture in the long-press menu puts the face on the card', (tester) async {
+    await open(tester, Brightness.light);
+    await wholeTree(tester);
+    final kate = shown(tester).cards.singleWhere((c) => c.id == 'kate');
+    await zoomTo(tester, 0.8, Offset(kate.x - 100.0, kate.y - 200.0));
+    final face = find.byKey(const ValueKey('person-picture-kate'));
+    expect(face, findsNothing);
+    await tester.longPress(find.byKey(const ValueKey('board-card-kate')));
+    await settle(tester);
+    await tester.tap(find.text('Add picture'));
+    await settle(tester);
+    expect(tester.widget<CircleAvatar>(find.descendant(of: face, matching: find.byType(CircleAvatar))).foregroundImage, isNotNull);
+    expect(find.text('Park Kate'), findsOneWidget);
+    await tester.longPress(find.byKey(const ValueKey('board-card-kate')));
+    await settle(tester);
+    expect(find.text('Change picture'), findsOneWidget);
   });
 
   for (final brightness in Brightness.values) {

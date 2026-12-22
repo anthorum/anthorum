@@ -239,6 +239,13 @@ the first one shown on its card. The app stores what it adds as
 `assets/boards/<board id>/<hash>.<ext>`; removing a picture from a task leaves
 its file in the vault.
 
+A page keeps its own pictures the same way, in the `pictures` property of its
+header. The first one stands for the page: the round picture in the header, and
+a person's face on the family tree. Without the property the first image
+attached in the text is used. The app stores a person's pictures as
+`assets/people/<hash>.<ext>`. A share or class pack takes the pictures of its
+pages and tasks along.
+
 ## Issue lines
 
 Issues are task-like lines in notes under `daily/`, `notes/`, `projects/`,
