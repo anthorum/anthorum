@@ -4138,6 +4138,15 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 - [ ] `G11` FAST.23 Quiet commands: long commands print the result and the failures, the full output goes to a file (`tool/quiet.sh`)
 - [ ] `G11` FAST.24 Answers are kept: what a worker found out about the code becomes a note with its cited files, `tool/brief.py` shows it next time, and it is marked old when a file changed
 - [ ] `G11` FAST.25 Short threads: one task is one thread; above 150,000 tokens of conversation it writes down its state and a new thread goes on, since each step sends the whole conversation again
+- [ ] `G11` FAST.26 Agents get only the tasks they need: `list_tasks` takes the app's filters (words, parent, priority, dates, tags, people, own fields), a saved view by name and the wanted columns; core has them in `taskTable` and `queryRows`, and `anthorum tasks` is the same in the terminal
+- [ ] `G11` FAST.27 Agents change a task in one call: a tool for status, dates, parent, people and own fields, and `add_task` accepts them too; core has `setTaskFields` and `applyTaskStatus`
+- [ ] `G11` FAST.28 Own tools follow the app: `anthorum --version`, the MCP server reports the app's version, and the app replaces an old separate copy on PATH after a backup or says so (on the owner's Mac a copy from 18 December stayed behind)
+- [ ] `G11` FAST.29 Workers get Anthorum's tools: the MCP server is set up for the personal Claude and Codex on the Mac, and `tool/worker.py` lets them use the reading tools
+- [ ] `G11` FAST.30 The roadmap syncs by itself: a job on the Mac brings the vault board to the repository through a pull request and the merged state back to the vault note; private tasks never leave the vault, and it stops when both sides changed the same task
+- [ ] `G11` FAST.31 Every feature has its doors: the check that covers the graph functions covers all core features, and each has a command and an MCP tool or a written reason why not
+- [ ] `G11` FAST.32 Tool and command pages come from the code: the lists in `docs/mcp.md` and a page with all commands on the website are generated, and CI fails when they differ
+- [ ] `G11` FAST.33 A pull request that changes the app says so: CI asks for a changelog line or the words "no user change", and names the guide page that may need an update; a worker drafts the text
+- [ ] `G11` FAST.34 Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort as the app
 - [ ] `later` FAST.17 Finished sections of the tracker move to an archive file: split from FAST.6, since `next` and `show` already avoid reading it whole
 - [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
 
@@ -4234,7 +4243,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.72 Named views of a board: save a filter, sort, group and view under a name, in the board file so they sync
 - [ ] `G2` RC.73 Phone check of the board: the real roadmap (about 300 tasks) opens, filters and unfolds without a visible wait
 - [x] `G11` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted (done 2026-12-22: 18 decisions accepted; the first check showed that `recall` with a repository hid decisions citing only notes and ranked "new" in "News" like a word, both fixed)
-- [ ] `later` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
+- [ ] `G11` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
 - [ ] `later` RC.76 Linux app updates itself: check GitHub, download the new AppImage, verify its checksum, replace the file and restart (owner asked 2026-12-22; Linux is on hold; `lib/desktop_updater.dart` covers macOS and the Windows launcher only; the tar.gz install stays manual)
 - [ ] `G11` RC.77 Test memory, repo map and plan together on small new projects: each project uses all three from its first day, and what does not work goes into a list of fixes (owner 2026-12-22: after the next release and its fixes; depends on G1, whose exit is that release)
 - [x] `G2` RC.78 Pictures on a board's cards and in its table: a face for a person, screenshots for a problem to fix (owner 2026-12-22, for the next release; the task's property `pictures`, files under `assets/boards/`)

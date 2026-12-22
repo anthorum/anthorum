@@ -56,6 +56,38 @@ None of them connects the hand-over to a plan and a memory of decisions. Ours do
 | FAST.16 | the local model reads each pull request first | 1 | after the lab PC is healthy |
 | FAST.15 | measure: used tokens per task and worker (`runs.jsonl`), share of work done outside the cloud, tries per task | all | 10 Jan |
 
+## Our own tools for agents
+
+Owner, 22 Dec: do MCP and the command line need an update? Yes, in two ways.
+
+**They are behind the app.** `list_tasks` filters by status only and returns 25 whole tasks a page. No tool changes a task's status, dates, parent or own fields. Saved views, the Library lists, the family table and adding pictures have no door at all. The logic is already in the core package, so most of the work is the door itself. `anthorum call` runs any MCP tool, so one door serves both.
+
+**A copy can stay behind on a computer.** The app updates its own command line tool. It leaves a real file on PATH alone, so a copy installed by hand stays old and nothing says so.
+
+| Order | Task | Why in this place |
+|---|---|---|
+| 1 | FAST.28 version shown, old copy replaced | every other step reaches the agents only through an up-to-date copy |
+| 2 | FAST.26 filters, views and columns in `list_tasks` | one short answer instead of paging through about 300 tasks |
+| 3 | FAST.27 change a task in one call | today: read the note, edit its text, check it |
+| 4 | FAST.29 workers get the reading tools | they search the vault themselves, nobody copies text into the brief |
+| 5 | RC.75 tables stay tables in `edit_note` | saves repair rounds |
+| 6 | FAST.34 Library lists, family table, pictures | used less by agents |
+
+## Up to date by itself
+
+Owner, 22 Dec: MCP, command line, roadmap, website and documentation should stay current without anybody thinking of it.
+
+| What | Today | Missing | Task |
+|---|---|---|---|
+| Command line and MCP on a computer | the app copies its own on update | a hand-installed copy on PATH | FAST.28 |
+| Doors for new features | a check for the graph functions | the same check for every feature | FAST.31 |
+| Roadmap in the repository | `roadmap.py sync`, and CI fails when board and tracker differ | the vault side is copied by hand | FAST.30 |
+| Roadmap and changelog on the website | published on every change on main | nothing, it follows the repository | FAST.30 feeds it |
+| Tool and command lists | written by hand; most of the 40 commands are in no guide | made from the code, checked by CI | FAST.32 |
+| Changelog and guide | written by hand | a check on the pull request, a draft by a worker | FAST.33 |
+
+Order: FAST.28, FAST.30, FAST.31, FAST.32, FAST.33. FAST.30 runs on the owner's Mac with the owner's GitHub login, so it is set up only with the owner's yes, and it opens pull requests like everybody else.
+
 ## Choices
 
 - **Remote Control, no queue.** A program on the Mac that picks up tasks from GitHub by itself would save the go-between session. It would also run whatever lands in that queue, with the owner's logins, from a public repository. Not worth it.

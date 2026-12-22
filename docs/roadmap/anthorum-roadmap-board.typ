@@ -205,7 +205,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "7"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "17"),
 )
 
 #tylog.task(
@@ -1927,6 +1927,109 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Short threads",
   status: "todo",
   tags: ("g11",),
+  properties: (
+    "done-when": "Threads end below 150,000 tokens of conversation",
+    files: "AGENTS.md, docs/dev/workers.md",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.26",
+  text: "Agents get only the tasks they need",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "One call returns the open G11 tasks as id, title and date",
+    files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/table/task_table.dart",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.27",
+  text: "Agents change a task in one call",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "An agent ticks a task and moves its date without reading the note",
+    files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/scanner/task_mutation.dart",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.28",
+  text: "Own tools follow the app",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "After an app update every anthorum on the computer reports the app's version",
+    files: "packages/anthorum_core/lib/src/cli_install.dart, packages/anthorum_core/bin/anthorum.dart, packages/anthorum_core/bin/mcp.dart",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.29",
+  text: "Workers get Anthorum's tools",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A worker answers from the vault without text pasted into its brief",
+    files: "tool/worker.py",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.30",
+  text: "The roadmap syncs by itself",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A task ticked on the phone is ticked on the website without anybody doing it",
+    files: "tool/roadmap.py",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.31",
+  text: "Every feature has its doors",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A new core feature without a door or a reason fails CI",
+    files: "packages/anthorum_core/test/graph_doors_test.dart",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.32",
+  text: "Tool and command pages come from the code",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A new command shows on the website, and a missing one fails CI",
+    files: "docs/mcp.md, site/content",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.33",
+  text: "A pull request that changes the app says so",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "A pull request that changes the app without a changelog line fails",
+    files: ".github/workflows/ci.yml, tool/ci_scope.py",
+  ),
+)
+
+#tylog.task(
+  id: "FAST.34",
+  text: "Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (
+    "done-when": "An agent gets the same rows as the Library table for the same filter",
+    files: "packages/anthorum_core/bin/mcp.dart",
+  ),
 )
 
 == Later: parked, no date
@@ -2919,8 +3022,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.75",
   text: "Agent memory keeps a table when it edits a note",
   status: "todo",
-  tags: ("later",),
-  properties: (column: "backlog"),
+  tags: ("g11",),
 )
 
 #tylog.task(
