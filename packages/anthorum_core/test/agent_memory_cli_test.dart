@@ -239,4 +239,30 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 2)),
   );
+
+  test('recall in a repository keeps decisions that cite only notes, and a '
+      'whole word beats a part of one', () async {
+    Future<void> add(String text, String cite) async {
+      final r = await cli(['facts', vault.path, 'add', text, '--cite', cite]);
+      expect(r.exitCode, 0, reason: '${r.stderr}');
+    }
+
+    Future<String> recall(String query, String repo) async =>
+        (await cli(['recall', vault.path, query, '--repo', repo])).stdout
+            as String;
+
+    await add('Pairing connects two devices.', 'note:sync-notes');
+    await add('Every new screen gets a frame.', 'me/app:lib/sync.dart');
+    await add('News and screenshots stay in the core.', 'me/app:lib/sync.dart');
+    expect(await recall('pair a phone', 'me/app'), contains('Pairing'));
+    final out = await recall('add a new screen', 'me/app');
+    expect(
+      out.indexOf('Every new screen'),
+      allOf(isNonNegative, lessThan(out.indexOf('News and screenshots'))),
+    );
+    // A decision about another repository stays out.
+    final other = await recall('new screen pairing', 'me/other');
+    expect(other, contains('Pairing'));
+    expect(other, isNot(contains('Every new screen')));
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

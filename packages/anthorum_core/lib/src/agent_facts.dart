@@ -226,6 +226,11 @@ class AgentFact {
       if (!c.isNote) c.repo!.toLowerCase(),
   };
 
+  /// Whether this fact is about [repo] (lower-case `owner/name`): it cites
+  /// that repository, or no repository at all (a decision that rests on
+  /// notes only holds everywhere).
+  bool concerns(String repo) => repos.isEmpty || repos.contains(repo);
+
   /// How many content words of [query] ([plainWords]) appear in the
   /// statement, reason or citations (case ignored).
   int matchScore(String query) {
@@ -236,6 +241,12 @@ class AgentFact {
     ].join(' ').toLowerCase();
     return plainWords(query).where(hay.contains).length;
   }
+
+  /// How many content words of [query] are whole words of the statement or
+  /// reason; ranks facts with the same [matchScore].
+  int wholeWordScore(String query) => plainWords(
+    query,
+  ).intersection(plainWords('$statement ${reason ?? ''}')).length;
 
   /// Whether at least one content word of [query] matches. A query with no
   /// content words matches everything.
