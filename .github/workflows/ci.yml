@@ -34,11 +34,11 @@ jobs:
             echo code=true
           fi | tee -a "$GITHUB_OUTPUT"
       - id: screens
-        # The pixel goldens only matter when app or package code, the goldens
-        # themselves or the packages change.
+        # The pixel goldens only matter when app or package code, the goldens,
+        # the packages or this CI setup change.
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only HEAD^1 HEAD \
-              | grep -qE '^(lib/|packages/[^/]+/lib/|test/golden/|pubspec\.(yaml|lock)$)'; then
+              | grep -qE '^(lib/|packages/[^/]+/lib/|test/golden/|pubspec\.(yaml|lock)$|\.github/(workflows/ci\.yml|actions/))'; then
             echo screens=true
           else
             echo screens=false
