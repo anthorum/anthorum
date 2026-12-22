@@ -45,22 +45,15 @@ extension _IncomingFlow on _HomeScreenState {
     if (accept &&
         fromScreenshot &&
         proposal.kind == 'agenda' &&
-        proposal.date != null &&
-        proposal.time != null) {
-      // A dated, timed item is an event entity of its own, shown in Calendar.
+        proposal.date != null) {
+      // A dated item is an event entity of its own, shown in Calendar.
       await workspace.createPage(
         proposal.title,
         kind: 'event',
-        event: FeedEvent(
-          proposal.id.replaceAll(':', '-'),
-          proposal.title,
-          proposal.date!,
-          {
-            'event_type': 'screenshot',
-            'start': '${proposal.date}T${proposal.time}',
-            if (proposal.place != null) 'place': proposal.place,
-            'from': sourceNote!.id,
-          },
+        event: screenshotEvent(
+          proposal,
+          date: proposal.date!,
+          from: sourceNote!.id,
         ),
       );
     } else if (accept &&
@@ -137,10 +130,169 @@ extension _IncomingFlow on _HomeScreenState {
     }
   }
 
+  /// Puts events found in screenshots into the calendar without asking and
+  /// without a message; the Incoming of the screenshot's day lists them. What
+  /// [automaticEventDate] is not sure about stays an Incoming suggestion.
+  ///
+  /// Only on a computer, which is also where screenshots are read: a second
+  /// device adding from a half-synced vault would bring back removed events.
+  Future<void> _addScreenshotEvents() async {
+    final v = vault;
+    final device = vaultRegistry?.deviceId;
+    if (v == null ||
+        device == null ||
+        index == null ||
+        !_enrichAutoWrite ||
+        _addingScreenshotEvents) {
+      return;
+    }
+    _addingScreenshotEvents = true;
+    try {
+      bool unseen(AudioProposal proposal) =>
+          !_screenshotEventsSeen.contains((v, proposal.id)) &&
+          index?.notesByPath[proposal.note]?.kind == 'screenshot';
+      // The ledger is read only when a sidecar holds something new.
+      if (!(await _actionableSidecars.undecided(
+        v.storage,
+        const [],
+        only: 'screenshot',
+      )).any(unseen)) {
+        return;
+      }
+      final open = (await _actionableSidecars.undecided(
+        v.storage,
+        await loadDecisions(v.storage, includeEnrichment: false),
+        only: 'screenshot',
+      )).where(unseen).toList();
+      final added = <FeedEvent>[];
+      for (final proposal in open) {
+        if (!mounted || !identical(vault, v)) return;
+        final shot = index?.notesByPath[proposal.note];
+        if (shot == null) continue;
+        final source = await v.storage.readText(proposal.note);
+        final captured = screenshotCapturedAt(shot);
+        final date = automaticEventDate(
+          proposal,
+          captured: captured,
+          text: source.split(RegExp(r'^== Text\s*$', multiLine: true)).last,
+        );
+        if (!mounted || !identical(vault, v)) return;
+        if (date != null) {
+          final event = screenshotEvent(
+            proposal,
+            date: date,
+            from: shot.id,
+            foundOn: shot.date ?? isoDay(captured!),
+          );
+          final known =
+              added
+                  .where(
+                    (e) => sameEvent(
+                      event,
+                      e.title,
+                      e.date,
+                      e.properties['start'],
+                    ),
+                  )
+                  .firstOrNull
+                  ?.path ??
+              workspace.feedEvents
+                  .where(
+                    (e) => sameEvent(
+                      event,
+                      e.title,
+                      e.date,
+                      e.properties['start'],
+                    ),
+                  )
+                  .firstOrNull
+                  ?.path ??
+              index?.notes
+                  .where(
+                    (n) =>
+                        n.kind == 'event' &&
+                        sameEvent(
+                          event,
+                          n.title,
+                          n.date,
+                          n.properties['start'],
+                        ),
+                  )
+                  .firstOrNull
+                  ?.path;
+          if (known == null) {
+            await workspace.createPage(
+              event.title,
+              kind: 'event',
+              event: event,
+            );
+            added.add(event);
+          }
+          await _appendIncomingDecision(
+            v,
+            device,
+            Decision(
+              at: DateTime.now().toIso8601String(),
+              device: device,
+              item: proposal.id,
+              source: 'screenshot',
+              action: 'accepted',
+              target: known ?? event.path,
+              context: 'auto',
+            ),
+          );
+        }
+        _screenshotEventsSeen.add((v, proposal.id));
+      }
+      if (added.isNotEmpty) {
+        unawaited(workspace.refreshIndex(updateStatus: false, always: true));
+      }
+    } catch (error) {
+      // Tried again with the next index change.
+      debugPrint('Could not add screenshot events: $error');
+    } finally {
+      _addingScreenshotEvents = false;
+    }
+  }
+
+  /// Removes an event the app added by itself; Undo writes it back as it was.
+  Future<void> _removeFoundEvent(Vault v, String device, NoteRef note) async {
+    final source = await v.storage.readText(note.path);
+    Future<void> record(String action) => _appendIncomingDecision(
+      v,
+      device,
+      Decision(
+        at: DateTime.now().toIso8601String(),
+        device: device,
+        item: '${note.properties[kEventProposal]}',
+        source: 'screenshot',
+        action: action,
+        target: note.path,
+      ),
+    );
+    if (!await workspace.deleteNote(note.path)) {
+      if (mounted) showSnack(context, 'Could not remove ${note.title}');
+      return;
+    }
+    await record('rejected');
+    unawaited(workspace.refreshIndex(updateStatus: false, always: true));
+    if (!mounted) return;
+    showUndoSnack(context, 'Removed ${note.title}', () {
+      unawaited(() async {
+        if (!identical(vault, v)) return;
+        await v.storage.writeText(note.path, source);
+        await workspace.persistCreatedNote(note.path);
+        await record('accepted');
+        await workspace.refreshIndex(updateStatus: false, always: true);
+      }());
+    });
+  }
+
   Future<void> _decideIncoming(NoteRef note, String action) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
     if (v == null || device == null) return;
+    if (action == 'removed') return _removeFoundEvent(v, device, note);
     if (RegExp(
           r'^ext/([^/]+)/items/(item-[a-zA-Z0-9_-]+)\.typ$',
         ).firstMatch(note.path)

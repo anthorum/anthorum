@@ -99,7 +99,12 @@ flows:
     verb: act
     why: "a person reads the vault as a flat list, and can switch back to it from anywhere items are shown"
     expect: "List"
-    on: [main_library_sections, main_library_search]
+    on: [main_library_search]
+  - id: LIB-VIEW-TABLE
+    verb: act
+    why: "a person compares many items side by side, in the same way in every list"
+    expect: "Table"
+    on: [main_library_sections]
   - id: LIB-TOGGLE-TREE
     verb: act
     why: "a person wants to see how things nest, not only what is newest"
@@ -132,6 +137,9 @@ flows:
     on: [main_library_search]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
+  # Cards, Table and Tree are in the view menu (list-layout), closed on the frame.
+  LIB-VIEW-TABLE: unframed
+  LIB-TOGGLE-TREE: unframed
   LIB-SEARCH-OPEN: unframed
   LIB-SAVE-FROM-SEARCH: missing
   LIB-EDIT-ITEM: unframed
