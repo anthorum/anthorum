@@ -159,11 +159,19 @@ void main() {
           ),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
     });
+    // The pack is read from the vault in the background; under a loaded CI
+    // runner 100 ms was not always enough, so wait for its row to be built.
+    final update = find.byTooltip('Update to 2.0.0', skipOffstage: false);
+    for (var i = 0; i < 200 && update.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
     // Packs follow the built-in switches in the one Installed list.
-    await tester.ensureVisible(find.byTooltip('Update to 2.0.0'));
+    await tester.ensureVisible(update);
     await tester.pumpAndSettle();
     expect(
       tester.getSize(find.text('A long research methods course pack')).width,
