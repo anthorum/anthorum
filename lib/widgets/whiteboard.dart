@@ -559,7 +559,12 @@ class Whiteboard extends StatefulWidget {
 
 class _WhiteboardState extends State<Whiteboard> {
   static const origin = 50000.0;
-  late Board board = widget.board;
+  late Board board = _drawn(widget.board);
+
+  /// A family tree saved before 0.47.0 can have a small step in the line to
+  /// an only child; it is drawn straight, and saved so with the next edit.
+  static Board _drawn(Board saved) =>
+      isFamilyBoard(saved) ? straightFamilyLines(saved) : saved;
   late final TransformationController transform;
   Timer? timer;
   Future<void> writes = Future.value();
@@ -583,7 +588,7 @@ class _WhiteboardState extends State<Whiteboard> {
       ? familyOf(widget.board.scopeEntity!, widget.index!.notes)
       : null;
   FamilyView familyView = const FamilyView();
-  late Board familyDefault = widget.board;
+  late Board familyDefault = board;
   final familyBack = <String?>[];
 
   void setFamilyView(FamilyView next, {bool remember = true}) {
@@ -1057,7 +1062,7 @@ class _WhiteboardState extends State<Whiteboard> {
             savedHash = sha256.convert(utf8.encode(text)).toString();
             generation++;
             if (mounted) {
-              setState(() => board = synced);
+              setState(() => board = _drawn(synced));
               final v = synced.viewport;
               transform.removeListener(viewportChanged);
               transform.value = Matrix4.identity()
@@ -2584,6 +2589,8 @@ class _EdgePainter extends CustomPainter {
   final TextStyle? labelStyle;
   @override
   void paint(Canvas canvas, Size size) {
+    // Labels go over every line, so no line runs through a text.
+    final labels = <VoidCallback>[];
     for (final edge in edges) {
       final a = rects[edge.from];
       final b = rects[edge.to];
@@ -2651,9 +2658,14 @@ class _EdgePainter extends CustomPainter {
           width: text.width + 8,
           height: text.height + 4,
         );
-        canvas.drawRect(box, Paint()..color = colors.surface);
-        text.paint(canvas, box.topLeft + const Offset(4, 2));
+        labels.add(() {
+          canvas.drawRect(box, Paint()..color = colors.surface);
+          text.paint(canvas, box.topLeft + const Offset(4, 2));
+        });
       }
+    }
+    for (final label in labels) {
+      label();
     }
   }
 

@@ -2,7 +2,7 @@
  "name": "Family tree focus · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_view.dart",
  "slot": 80,
  "top": [
   {

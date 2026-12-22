@@ -21,7 +21,7 @@ APPBAR = {
     "t": "appbar",
     "leading": "arrow_back",
     "v": "Reed Ann family tree",
-    "actions": ["add", "crop_square", "share", "print", "more_vert"],
+    "actions": ["add", "more_vert"],
 }
 
 

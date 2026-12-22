@@ -2,7 +2,7 @@
  "name": "Family tree filters · Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
- "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_view.dart",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_view.dart",
  "slot": 68,
  "top": [
   {
@@ -112,7 +112,7 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      55,
+      58,
       56
      ]
     },
@@ -124,17 +124,6 @@
      "bg": "outline",
      "abs": [
       58,
-      73
-     ]
-    },
-    {
-     "t": "box",
-     "name": "Connector",
-     "w": 3,
-     "h": 1,
-     "bg": "outline",
-     "abs": [
-      55,
       73
      ]
     },
@@ -288,7 +277,7 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      167,
+      166,
       89
      ]
     },

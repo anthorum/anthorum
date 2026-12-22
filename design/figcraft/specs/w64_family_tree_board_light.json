@@ -2,7 +2,7 @@
  "name": "Family tree board · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/tylog_core/lib/src/diagram/family_layout.dart",
+ "source": "lib/widgets/whiteboard.dart + lib/widgets/family_tree_view.dart + packages/anthorum_core/lib/src/diagram/family_layout.dart",
  "slot": 82,
  "top": [
   {
@@ -265,7 +265,7 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      167,
+      166,
       89
      ]
     },
@@ -278,17 +278,6 @@
      "abs": [
       166,
       106
-     ]
-    },
-    {
-     "t": "box",
-     "name": "Connector",
-     "w": 1,
-     "h": 1,
-     "bg": "outline",
-     "abs": [
-      166,
-      105
      ]
     },
     {
@@ -309,7 +298,7 @@
      "h": 16,
      "bg": "outline",
      "abs": [
-      213,
+      214,
       89
      ]
     },
@@ -322,17 +311,6 @@
      "abs": [
       214,
       106
-     ]
-    },
-    {
-     "t": "box",
-     "name": "Connector",
-     "w": 1,
-     "h": 1,
-     "bg": "outline",
-     "abs": [
-      214,
-      105
      ]
     },
     {
