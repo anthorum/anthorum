@@ -253,7 +253,7 @@ def test_a_run_does_not_start_when_the_app_uses_another_vault(tmp_path, monkeypa
 
 
 def test_buttons_that_take_the_test_vault_away_are_never_pressed(explorer):
-    for label in ("Move to app storage", "Delete permanently…", "Disconnect (keep files)", "Publish posts at once Off",
+    for label in ("Move to app storage", "Delete permanently…", "Disconnect (keep files)", "Publish posts at once Off", "Publish", "Save and publish",
                   "TyLogPersonaVault\nApp storage"):
         assert explorer["SKIP"].search(label), label
     for label in ("Delete", "Vaults", "TyLogPersonaVault\nPaused", "Add or create vault\nApp storage or external folder"):
