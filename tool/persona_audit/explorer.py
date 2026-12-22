@@ -81,6 +81,10 @@ def text():
 SKIP = re.compile(r"uninstall|sign out|log ?out|disconnect|delete (this )?vault|remove vault|"
                   r"forget (this )?device|reset app|new vault|update now|install update|download (and|update|model)|clear all data|factory|publish posts at once|^(save and )?publish\b|"
                   r"delete permanently|move to app storage|personavault\s+app storage|^quit|^exit\b|quit anthorum", re.I)
+# never pressed either: they open a browser, YouTube, a mail app, or play sound on a phone somebody is near
+# (a link in a note started a YouTube video on the owner's phone, 2026-12-22)
+OUTSIDE = re.compile(r"^(https?://|www\.|mailto:|tel:|[\w.+-]+@[\w-]+\.\w)|^open link\b|^play\b|^sign in with browser", re.I)
+LINK_NAMES = set()  # filled from the test vault: the label of a named link does not show that it leaves the app
 MONTH, DAY = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec", "mon|tue|wed|thu|fri|sat|sun"
 VOLATILE = re.compile(  # digits and the words of a date: every month of a calendar is one page
     r"\b(?:january|february|march|april|june|july|august|september|october|november|december"
@@ -141,6 +145,27 @@ def save():
     tmp.replace(cov_file)
 
 
+LABEL = 60  # a label is cut to this many characters
+
+
+def link_names(vault):
+    """Labels of the web, mail and phone links with a name in the vault's notes, as the app says them:
+    'Name, protected Typst Name'. Links between notes have the same form and are pressed."""
+    names = set()
+    for note in Path(vault).rglob("*.typ"):
+        for name in re.findall(r'#link\("(?:https?|mailto|tel):[^"]*"\)\[((?:\\.|[^\]\\])+)\]',
+                               note.read_text(encoding="utf-8", errors="replace")):
+            name = re.sub(r"\\(.)", r"\1", name).strip().replace("\n", " ")
+            names.add(f"{name}, protected Typst {name}"[:LABEL].strip())
+    return names
+
+
+def skipped(label):
+    """Never pressed, in any way."""
+    plain = re.sub(r" \((long-press|type, select, format)\)$", "", label)
+    return bool(SKIP.search(label) or OUTSIDE.search(plain) or plain.strip() in LINK_NAMES)
+
+
 def elements(root):
     """Pressable elements of a screen: (key, x, y, long, edit)."""
     found = []
@@ -154,7 +179,7 @@ def elements(root):
         edit = a.get("class", "").endswith("EditText")
         if not (click or long_ or edit) or x2 <= x1 or y2 <= y1 or a.get("enabled") == "false":
             continue
-        label = (a.get("content-desc") or a.get("text") or "").strip().replace("\n", " ")[:60]
+        label = (a.get("content-desc") or a.get("text") or "").strip().replace("\n", " ")[:LABEL]
         cls = a.get("class", "").split(".")[-1]
         # a field's text is what was typed into it, not its name: it must not make a new state
         name = "field" if edit else VOLATILE.sub("#", label)
@@ -306,6 +331,7 @@ if os.environ.get("ANTHORUM_SEED_VAULT"):  # a private local test vault, for exa
     if not (SEED / "_system/tylog.typ").is_file():
         sys.exit(f"ANTHORUM_SEED_VAULT={SEED} is not a vault")
     (out / "PRIVATE").write_text("real notes on these screens: local reviewers only\n", encoding="utf-8")
+LINK_NAMES |= link_names(SEED)
 EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
 PHONE_VAULT = opt("--phone-vault", None)  # night.py --vault: the phone's test vault folder
 
@@ -419,6 +445,22 @@ def back_in_app():
         back()
     relaunch()
     return crawl.front() == crawl.PKG
+
+
+# Android's own screens over the app; Back closes them
+SYSTEM = re.compile(r"^android$|^com\.android\.|launcher|permissioncontroller|documentsui|intentresolver|^com\.google\.android\.gms$")
+
+
+def close_other(pkg):
+    """Another app that a press opened: stop its sound and close it. YouTube went on playing in a small
+    floating window, which Back does not close, and the run took it for the app in front for 6 minutes."""
+    if DESK or not pkg or pkg == crawl.PKG or SYSTEM.search(pkg):
+        return
+    crawl.adb("shell", "input", "keyevent", "127")  # KEYCODE_MEDIA_PAUSE
+    back()
+    if crawl.front() == pkg or front_of(crawl.dump()) == pkg:
+        crawl.adb("shell", "am", "force-stop", pkg)
+        time.sleep(settle)
 
 
 def press(e, how):
@@ -656,7 +698,7 @@ if REPEATS:  # known buttons (a tab, a row like the others) on every page too, a
 
 
 def todo(state, phase=None):
-    keys = [k for k in state["elements"] if k not in state["tried"] and not SKIP.search(state["elements"][k])]
+    keys = [k for k in state["elements"] if k not in state["tried"] and not skipped(state["elements"][k])]
     if UNPRESSED:
         keys = [k for k in keys if not cov.setdefault("shared", {}).get(f"{state['gids'].get(base(k))}\t{how_of(k)}")]
     known = {k for k in keys if state["elements"][k] in cov.setdefault("leaves_app", []) or alike(state, k)}
@@ -854,6 +896,7 @@ while time.time() < deadline:
                 cov["left_app"].append({"state": state["name"], "element": state["elements"][full], "front": front_pkg})
                 if front_pkg != "com.android.systemui" and "launcher" not in front_pkg:  # a person at the phone
                     leaves_app(state["elements"][full])
+                    close_other(front_pkg)
             elif after != sig:
                 result = f"-> {cov['states'][after]['name']}"
                 add_edge(sig, base(full), how, after)
@@ -933,8 +976,8 @@ for sig, st in cov["states"].items():
     for k, v in st["elements"].items():
         if k in st["tried"]:
             why = "no longer on the page" if st["tried"][k] == "gone" else None
-        elif SKIP.search(v):
-            why = "risky: it could end the test or reach outside the test vault"
+        elif skipped(v):
+            why = "risky: it could end the test, open another app or play sound, or reach outside the test vault"
         elif not REPEATS and v in cov.get("leaves_app", []):
             why = "opens another Android app, tried once elsewhere"
         elif not REPEATS and alike(st, k):

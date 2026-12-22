@@ -324,3 +324,38 @@ def test_a_local_test_vault_is_pushed_and_the_run_is_marked_private(tmp_path, mo
     run_on(app, out, monkeypatch, "--minutes", "full")
     assert f"{seed.resolve()}/." in pushed
     assert (out / "PRIVATE").is_file()
+
+
+def test_links_and_play_buttons_are_never_pressed_but_links_between_notes_are(explorer, tmp_path):
+    long = 'Blender Tutorial: Connect The Dots with Geometry Nodes, The "Plexus" Effect'
+    (tmp_path / "day.typ").write_text(
+        f'- #link("https://www.youtube.com/watch?v=x")[{long}]\n#link("mailto:a@b.pt")[Lab \\[mail\\]]\n'
+        '#link("https://x.pt")[Tasks] #tylog.ref-note("n1")[Roadmap]\n', encoding="utf-8")
+    explorer["LINK_NAMES"] |= explorer["link_names"](tmp_path)
+
+    def label(name):
+        root = screen((f"{name}, protected Typst\n{name}", (0, 0, 500, 100)))
+        return explorer["elements"](root)[0]["label"]
+    for name in (label(long), label(long) + " (long-press)", label("Lab [mail]"), label("Tasks"), label("https://x.pt/a"),
+                 label("ana@uni.pt"), "Open link", "Play", "www.x.pt", "Sign in with browser"):
+        assert explorer["skipped"](name), name
+    for name in (label("Roadmap"), "Tasks", "Display", "Playlist", "Audio 20261028-092922 00:48", "Replay", "Link note"):
+        assert not explorer["skipped"](name), name
+
+
+def test_an_app_that_a_press_opened_is_silenced_and_closed(explorer, monkeypatch):
+    sent, front = [], ["com.google.android.youtube"]
+    crawl = explorer["crawl"]
+    monkeypatch.setattr(crawl, "adb", lambda *a: sent.append(" ".join(a)) or "")
+    monkeypatch.setattr(crawl, "front", lambda: PKG)  # the floating window is only in the dump
+    monkeypatch.setattr(crawl, "dump", lambda: screen(("Video", (0, 0, 500, 100)), pkg=front[0]))
+    monkeypatch.setitem(explorer, "settle", 0)
+    explorer["close_other"](front[0])
+    assert "shell input keyevent 127" in sent and f"shell am force-stop {front[0]}" in sent
+    sent.clear()
+    for pkg in ("android", "com.google.android.documentsui", "com.nothing.launcher", PKG, ""):
+        explorer["close_other"](pkg)
+    assert not sent
+    front[0] = PKG  # Back was enough: the other app is left alone
+    explorer["close_other"]("com.brave.browser")
+    assert not any("force-stop" in s for s in sent)
