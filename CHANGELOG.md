@@ -23,6 +23,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Large vaults: the list of all files is kept in small blocks instead of one very large one, and the server's file list is handed over as text. The Mac app crashed twice on 22 December, once while reading that list. This removes one suspect; the cause is not proven.
 - Today's agenda shows events kept as notes, such as those from screenshots. It listed only events from calendar feeds; the calendar itself showed both.
 - Family tree: opening it from a person's page opens the saved tree again instead of saving a new copy each time. When the family has changed, the tree is drawn again in place; a tree you rearranged stays as it is and the new drawing is saved next to it. Copies saved earlier are not removed, and the one changed last opens.
 - Boards: the search field for choosing a task's parent says "Filter tasks".

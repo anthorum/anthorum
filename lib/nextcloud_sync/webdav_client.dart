@@ -56,11 +56,13 @@ extension _WebDavClient on NextcloudSync {
     // isolate for ~250-300 ms on a phone — the last blocking sync stage — so
     // the parse runs in a compute() isolate. Everything crossing the boundary
     // is plain data.
-    final listed = await compute(_parsePropfindBody, (
-      body: body,
-      rootPath: config.rootUri.path,
-      includeNonSyncable: includeNonSyncable,
-    ));
+    final listed = await _readPropfindText(
+      await compute(_parsePropfindText, (
+        body: body,
+        rootPath: config.rootUri.path,
+        includeNonSyncable: includeNonSyncable,
+      )),
+    );
     lap('parse');
     _listedFolders += depth == '1' ? 1 : listed.folders.length;
     _listedEntries += RegExp(r'<[^:>]*:?response\b').allMatches(body).length;
