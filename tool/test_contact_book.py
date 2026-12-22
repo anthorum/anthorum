@@ -41,6 +41,7 @@ def test_page_keeps_the_words_and_only_supported_answers(tmp_path):
     assert "Меня зовут Ана. \\\n" in page and r"\#1 \*ура\* \[да\]" in page
     assert '#link("https://example.org/ana")[инстаграм]' in page
     assert '"intro_link": "https://t.me/c/77/1"' in page
+    assert '"publish": "not asked"' in page
 
 
 def test_name_and_city_nobody_said_are_dropped():

@@ -12,6 +12,7 @@ python3 tool/contact_book.py remove ~/Documents/Anthorum/<Group> <telegram id>
 - **What is written:** the introduction word for word with its links, and the properties `area` (fixed list), `keywords`, `looking_for`, `open_to`, `city`, `link`, `intro_link`, `introduced`, `pictures`. A name or city that the text does not contain is dropped. The fields are declared in the vault's `contact-book` ontology, so the People table shows and filters them.
 - **Again:** a newer export adds only new people. An existing page is never rewritten, except to add a photo it lacks. State: `_system/contact-book/people.json` (Telegram id and status, no text).
 - **Removing somebody:** `remove`, or delete the page in the app. Either way the id is remembered and the person does not come back.
+- **Consent:** every page starts with `publish: "not asked"`. `yes` or `no`, and the fields a person agreed to show (`publish_fields`), are set by hand. Nothing publishes the pages yet; whatever does must take only `yes`.
 - **Privacy:** these are other people's data. The script only writes to a vault of its own, and real people never go into this repository, its tests or its issues.
 
 ## Compared with (2026-12-22)

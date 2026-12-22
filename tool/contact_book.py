@@ -75,6 +75,10 @@ FIELDS = {
     "link": {"type": "url", "label": "Link"},
     "intro_link": {"type": "url", "label": "Message in Telegram"},
     "introduced": {"type": "date", "label": "Introduced"},
+    # Whether the person agreed to be shown outside the vault, and what. Set by hand; nothing publishes yet.
+    "publish": {"options": ["not asked", "yes", "no"], "max": 1, "label": "May be published"},
+    "publish_fields": {"options": ["introduction", "area", "keywords", "looking_for", "open_to", "city", "link", "pictures"],
+                       "label": "Fields that may be published"},
 }
 
 
@@ -231,7 +235,7 @@ def page(uid, person, chat, aliases, picture):
     fields = [(key, _list(person[key])) for key in ("area", "keywords", "looking_for", "open_to") if person[key]]
     fields += [(key, _string(value)) for key, value in (
         ("city", person["city"]), ("link", own[0] if own else ""), ("intro_link", message),
-        ("introduced", intro[0]["date"][:10]), ("pictures", picture or "")) if value]
+        ("introduced", intro[0]["date"][:10]), ("pictures", picture or ""), ("publish", "not asked")) if value]
     return (
         '#import "/_system/tylog.typ" as tylog\n\n'
         "#show: tylog.note.with(\n"
