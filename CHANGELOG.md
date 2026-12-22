@@ -14,6 +14,8 @@ their history is in the commit log and the GitHub release notes.
 - Command line: `anthorum facts export` copies the accepted decisions about one repository to a folder, never those tagged `private`, for agents that can't reach the vault; `anthorum facts import` brings their proposals back to Incoming.
 - Events found in screenshots go to the calendar by themselves, without a notification. The Incoming of the day the screenshot was taken lists them: hold one to keep it or to remove it from the calendar, with Undo. Only what was still ahead when the screenshot was taken is added; anything less sure stays under "Tasks and dates" in Incoming. A date without a year means the next one, and the same event in two screenshots is one entry. A computer with the vault open does this.
 - Command line: `anthorum --version` says which app version the tool belongs to, and the MCP server reports the same version.
+- Agents and the terminal filter tasks like the boards do: `list_tasks` and the new `anthorum tasks` take words, status, parent, priority, dates, tags, people, own fields, a board and its saved views, sort, and return only the columns asked for.
+- Agents and the terminal change a task in one step: the tool `update_task` and `anthorum task` set status, dates, priority, parent, people and own fields; `add_task` takes them too. The running clock is left alone unless the change asks for it.
 - Website: a page with every command of the command-line tool.
 
 ### Changed

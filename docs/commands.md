@@ -74,6 +74,28 @@ anthorum export <file.typ> [output.pdf]
 
 Compiles a note to PDF with the installed `typst` program.
 
+### tasks
+
+```text
+anthorum tasks <vault> [words] [--status S] [--parent ID] [--where field:op:value]… [--board B] [--view NAME] [--sort due,-priority] [--columns a,b] [--limit N] [--cursor C] [--json]
+```
+
+Lists tasks with the filters of the app's boards, 25 at a time.
+
+Fields for `--where`: `status`, `parent`, `priority`, `scheduled`, `due`, `tags`, `assignees`, `text` or an own field.
+
+Ops: `equals`, `anyOf` (`tags:anyOf:a,b`), `contains`, `isEmpty`, `isNotEmpty`, `before`, `after`, `on`, `withinDays`, `gt`, `gte`, `lt`, `lte`, `isTrue`, `isFalse`.
+
+### task
+
+```text
+anthorum task <vault> <task id> [--status S] [--clock] [--scheduled DAY] [--due DAY] [--priority P] [--parent ID] [--person ID]… [--field name=value]… [--note ID]
+```
+
+Changes one task; `none` clears a day, the parent or the people.
+
+Your running clock stays as it is; `--clock` with status `doing` starts the clock of this task and stops the one that runs.
+
 ### loans
 
 ```text

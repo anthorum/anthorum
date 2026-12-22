@@ -4,12 +4,48 @@ import 'dart:math';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart' show typstString, escapeMarkup;
+import 'package:anthorum_core/src/task_tools.dart';
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
 import 'anthorum.dart' show generateHealthReport;
 
 const _cursorArg = {'type': 'string', 'description': 'From a previous page'};
 const _limitArg = {'type': 'integer', 'minimum': 1, 'maximum': 100};
+
+/// What `add_task` and `update_task` can set.
+const _taskArgs = {
+  'status': {
+    'type': 'string',
+    'description':
+        'todo, doing, done, cancelled or a board column such as backlog. '
+        'done moves a repeating task on',
+  },
+  'clock': {
+    'type': 'boolean',
+    'description':
+        'With status doing: start the user\'s time clock on it, which stops '
+        'the task that is running. Only when the user asks',
+  },
+  'priority': {
+    'type': 'string',
+    'enum': ['urgent', 'high', 'normal', 'low'],
+  },
+  'scheduled': {
+    'type': 'string',
+    'description': 'Start day, YYYY-MM-DD; empty clears it',
+  },
+  'due': {'type': 'string', 'description': 'YYYY-MM-DD; empty clears it'},
+  'parent': {'type': 'string', 'description': 'Task ID; empty for none'},
+  'people': {
+    'type': 'array',
+    'items': {'type': 'string'},
+    'description': 'IDs of person notes; replaces the people it has',
+  },
+  'fields': {
+    'type': 'object',
+    'description': 'Own fields, name: value; an empty value removes one',
+  },
+};
 
 const _tools = [
   {
@@ -53,8 +89,26 @@ const _tools = [
       'properties': {
         'id': {'type': 'string', 'minLength': 1},
         'text': {'type': 'string', 'minLength': 1},
+        ..._taskArgs,
       },
       'required': ['id', 'text'],
+    },
+  },
+  {
+    'name': 'update_task',
+    'description':
+        'Change a task by its ID (from list_tasks): only what is given changes.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'id': {'type': 'string', 'minLength': 1},
+        'note': {
+          'type': 'string',
+          'description': 'Note ID, when two notes have a task with this ID',
+        },
+        ..._taskArgs,
+      },
+      'required': ['id'],
     },
   },
   {
@@ -173,11 +227,76 @@ const _tools = [
   },
   {
     'name': 'list_tasks',
-    'description': 'List tasks in the vault, 25 a page.',
+    'description':
+        'List tasks, 25 a page, with the filters of the app\'s boards. Give '
+        'columns for a short answer.',
     'inputSchema': {
       'type': 'object',
       'properties': {
-        'status': {'type': 'string', 'description': 'For example todo, done'},
+        'query': {'type': 'string', 'description': 'Words, all must match'},
+        'status': {
+          'type': 'string',
+          'description':
+              'todo, doing, done, cancelled or a board column such as backlog',
+        },
+        'parent': {
+          'type': 'string',
+          'description': 'ID or text of the task they are under',
+        },
+        'filter': {
+          'type': 'array',
+          'description':
+              'Conditions that must all hold. field: status, parent, priority, '
+              'scheduled, due, tags, assignees, text or an own field',
+          'items': {
+            'type': 'object',
+            'properties': {
+              'field': {'type': 'string'},
+              'op': {
+                'type': 'string',
+                'enum': [
+                  'equals',
+                  'anyOf',
+                  'contains',
+                  'isEmpty',
+                  'isNotEmpty',
+                  'before',
+                  'after',
+                  'on',
+                  'withinDays',
+                  'gt',
+                  'gte',
+                  'lt',
+                  'lte',
+                  'isTrue',
+                  'isFalse',
+                ],
+              },
+              'value': {
+                'description':
+                    'anyOf: a list; before, after, on: YYYY-MM-DD; '
+                    'withinDays: days from today, negative for the past',
+              },
+            },
+            'required': ['field', 'op'],
+          },
+        },
+        'sort': {
+          'type': 'string',
+          'description': 'For example priority,-due (- is last first)',
+        },
+        'board': {
+          'type': 'string',
+          'description': 'ID or title: only the tasks of this board',
+        },
+        'view': {'type': 'string', 'description': 'Name of a saved board view'},
+        'columns': {
+          'type': 'array',
+          'items': {'type': 'string'},
+          'description':
+              'Filter fields, or note, project, recurrence, dependencies. '
+              'Default: whole tasks',
+        },
         'cursor': _cursorArg,
         'limit': _limitArg,
       },
@@ -1049,69 +1168,8 @@ Future<Object> callMcpTool(
       return reply('Invalid arguments', error: true);
     }
     try {
-      final matches = <String>[];
-      for (final dir in [
-        'daily',
-        'notes',
-        'projects',
-        'articles',
-        'screenshots',
-        'ext',
-      ]) {
-        final folder = Directory('${root.path}/$dir');
-        if (await FileSystemEntity.type(folder.path, followLinks: false) !=
-            FileSystemEntityType.directory) {
-          continue;
-        }
-        await for (final entry in folder.list(
-          recursive: true,
-          followLinks: false,
-        )) {
-          if (entry is! File || !entry.path.endsWith('.typ')) continue;
-          final path = entry.path
-              .substring(root.path.length + 1)
-              .replaceAll(Platform.pathSeparator, '/');
-          if (scanNote(path, await entry.readAsString()).id == id) {
-            matches.add(path);
-          }
-        }
-      }
-      if (matches.length != 1) {
-        throw FormatException(
-          matches.isEmpty ? 'Note not found' : 'Note ID is ambiguous',
-        );
-      }
-      final path = matches.single;
-      final parts = path.split('/');
-      for (var i = 1; i <= parts.length; i++) {
-        final type = await FileSystemEntity.type(
-          '${root.path}/${parts.take(i).join('/')}',
-          followLinks: false,
-        );
-        if (type !=
-            (i == parts.length
-                ? FileSystemEntityType.file
-                : FileSystemEntityType.directory)) {
-          throw const FileSystemException('Unsafe note path');
-        }
-      }
-      for (final part in [
-        '_system',
-        '_system/decisions',
-        '_system/decisions/mcp.jsonl',
-      ]) {
-        final type = await FileSystemEntity.type(
-          '${root.path}/$part',
-          followLinks: false,
-        );
-        if (type != FileSystemEntityType.notFound &&
-            type !=
-                (part.endsWith('.jsonl')
-                    ? FileSystemEntityType.file
-                    : FileSystemEntityType.directory)) {
-          throw const FileSystemException('Unsafe decision ledger');
-        }
-      }
+      final path = await _uniqueNotePath(root, id);
+      await _checkDecisionLedger(root);
       final storage = LocalVaultStorage(root);
       final source = await storage.readText(path);
       guardNoteWrite(path, utf8.encode(source));
@@ -1125,29 +1183,106 @@ Future<Object> callMcpTool(
       final random = Random.secure();
       final taskId =
           'mcp-${List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
-      final updated = appendAboveAutoBlock(
+      var updated = appendAboveAutoBlock(
         source,
         '#tylog.task(id: ${typstString(taskId)}, text: ${typstString(text)})',
       );
+      var stopped = const <String>[];
+      if (args.keys.any(TaskChange.names.contains)) {
+        final index = await scanVaultStorage(ReadOnlyVaultStorage(storage));
+        final change = TaskChange.read(args, index, await readBoards(storage));
+        final now = DateTime.now().toUtc();
+        updated = change.apply(updated, taskId, now);
+        if (change.startsClock) {
+          stopped = [
+            ..._runningIn(index, path, taskId),
+            ...await _stopRunningTasks(root, index, now, path),
+          ];
+        }
+      }
       await storage.writeText(path, updated);
-      await storage.appendBytes(
-        '_system/decisions/mcp.jsonl',
-        utf8.encode(
-          encodeDecisions([
-            Decision(
-              at: DateTime.now().toUtc().toIso8601String(),
-              device: 'mcp',
-              item: taskId,
-              source: 'mcp',
-              action: 'accepted',
-              target: path,
-            ),
-          ]),
-        ),
+      await _logTask(storage, taskId, 'accepted', path);
+      return reply(
+        jsonEncode({
+          'path': path,
+          'id': taskId,
+          if (stopped.isNotEmpty) 'stopped': stopped,
+        }),
       );
-      return reply(jsonEncode({'path': path, 'id': taskId}));
     } catch (error) {
       return reply('Unable to add task: $error', error: true);
+    }
+  }
+  if (name == 'update_task') {
+    final id = args['id'], noteId = args['note'];
+    if (id is! String ||
+        id.trim().isEmpty ||
+        (noteId != null && noteId is! String)) {
+      return reply('Invalid arguments', error: true);
+    }
+    try {
+      final storage = LocalVaultStorage(root);
+      final index = await scanVaultStorage(ReadOnlyVaultStorage(storage));
+      final found = [
+        for (final task in index.tasks)
+          if (task.id == id &&
+              (noteId == null ||
+                  index.notesByPath[task.notePath]?.id == noteId))
+            task,
+      ];
+      if (found.length != 1) {
+        final notes = {
+          for (final task in found)
+            index.notesByPath[task.notePath]?.id ?? task.notePath,
+        };
+        throw FormatException(
+          found.isEmpty
+              ? 'Task not found'
+              : notes.length == 1
+              ? 'The note ${notes.single} has this task ID more than once'
+              : 'More than one note has this task; give note: '
+                    '${notes.join(', ')}',
+        );
+      }
+      final task = found.single;
+      final change = TaskChange.read(
+        args,
+        index,
+        await readBoards(storage),
+        task: task,
+      );
+      if (change.isEmpty) {
+        throw FormatException('Give one of ${TaskChange.names.join(', ')}');
+      }
+      await _checkNotePath(root, task.notePath);
+      await _checkDecisionLedger(root);
+      final source = await storage.readText(task.notePath);
+      guardNoteWrite(task.notePath, utf8.encode(source));
+      final now = DateTime.now().toUtc();
+      final updated = change.apply(source, id, now);
+      // As in the app, a loan has no clock.
+      final stopped = change.startsClock && task.properties['loan'] != true
+          ? [
+              ..._runningIn(index, task.notePath, id),
+              ...await _stopRunningTasks(root, index, now, task.notePath),
+            ]
+          : const <String>[];
+      if (updated != source) {
+        await storage.writeText(task.notePath, updated);
+        await _logTask(storage, id, 'changed-task', task.notePath);
+      }
+      return reply(
+        jsonEncode({
+          'path': task.notePath,
+          'id': id,
+          if (updated == source) 'unchanged': true,
+          if (stopped.isNotEmpty) 'stopped': stopped,
+        }),
+      );
+    } on FormatException catch (error) {
+      return reply('Unable to change task: ${error.message}', error: true);
+    } catch (error) {
+      return reply('Unable to change task: $error', error: true);
     }
   }
   if (name == 'save_conversation') {
@@ -1583,15 +1718,14 @@ Future<Object> callMcpTool(
         );
       }
       if (name == 'list_tasks') {
-        final status = args['status'];
-        if (status != null && status is! String) {
-          return reply('Invalid arguments', error: true);
-        }
         return _listPage(
           [
-            for (final task in index.tasks)
-              if (status == null || task.status == status)
-                _compact(task.toJson()),
+            for (final task in listTasks(
+              index,
+              await readBoards(ReadOnlyVaultStorage(LocalVaultStorage(root))),
+              args,
+            ))
+              _compact(task),
           ],
           offset,
           limit,
@@ -1718,7 +1852,12 @@ Future<String> _uniqueNotePath(Directory root, String id) async {
       matches.isEmpty ? 'Note not found' : 'Note ID is ambiguous',
     );
   }
-  final path = matches.single;
+  await _checkNotePath(root, matches.single);
+  return matches.single;
+}
+
+/// Refuses [path] when a part of it is a link.
+Future<void> _checkNotePath(Directory root, String path) async {
   final parts = path.split('/');
   for (var i = 1; i <= parts.length; i++) {
     final type = await FileSystemEntity.type(
@@ -1732,8 +1871,67 @@ Future<String> _uniqueNotePath(Directory root, String id) async {
       throw const FileSystemException('Unsafe note path');
     }
   }
-  return path;
 }
+
+/// The tasks of one note that stop when the task [id] of it starts: the change
+/// to that note does it.
+List<String> _runningIn(VaultIndex index, String path, String id) => [
+  for (final other in index.tasks)
+    if (other.notePath == path &&
+        other.id != id &&
+        other.runningClock != null &&
+        other.properties['loan'] != true)
+      other.id,
+];
+
+/// Stops the tasks whose clock runs in notes other than [except], as the app
+/// does when another task starts, and returns their ids.
+Future<List<String>> _stopRunningTasks(
+  Directory root,
+  VaultIndex index,
+  DateTime now,
+  String except,
+) async {
+  final storage = LocalVaultStorage(root);
+  final stopped = <String>[];
+  for (final task in index.tasks) {
+    if (task.notePath == except ||
+        task.runningClock == null ||
+        task.properties['loan'] == true) {
+      continue;
+    }
+    await _checkNotePath(root, task.notePath);
+    final source = await storage.readText(task.notePath);
+    await storage.writeText(
+      task.notePath,
+      applyTaskStatus(source, task.id, 'todo', now),
+    );
+    await _logTask(storage, task.id, 'changed-task', task.notePath);
+    stopped.add(task.id);
+  }
+  return stopped;
+}
+
+Future<void> _logTask(
+  LocalVaultStorage storage,
+  String id,
+  String action,
+  String path,
+) => storage.appendBytes(
+  '_system/decisions/mcp.jsonl',
+  utf8.encode(
+    encodeDecisions([
+      Decision(
+        at: DateTime.now().toUtc().toIso8601String(),
+        device: 'mcp',
+        item: id,
+        source: 'mcp',
+        action: action,
+        target: path,
+      ),
+    ]),
+  ),
+);
 
 Future<void> _checkDecisionLedger(Directory root) async {
   for (final part in [
