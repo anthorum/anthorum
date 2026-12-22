@@ -4200,6 +4200,6 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.71 Levels on a board: milestone, phase, wave and task to any depth, foldable in Gantt and Table (owner 2026-12-22; property `parent`, or a tag that is another task's id; docs/plans/2026-12-22-board-views-plan.md)
 - [ ] `G2` RC.72 Named views of a board: save a filter, sort, group and view under a name, in the board file so they sync
 - [ ] `G2` RC.73 Phone check of the board: the real roadmap (about 300 tasks) opens, filters and unfolds without a visible wait
-- [ ] `later` RC.74 Agent memory: `recall` finds nothing in the real vault, because no proposed decision was ever accepted; make accepting them quick
-- [ ] `later` RC.75 Agent memory: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
+- [ ] `later` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted
+- [ ] `later` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
 - [ ] `later` RC.76 Linux app updates itself: check GitHub, download the new AppImage, verify its checksum, replace the file and restart (owner asked 2026-12-22; Linux is on hold; `lib/desktop_updater.dart` covers macOS and the Windows launcher only; the tar.gz install stays manual)

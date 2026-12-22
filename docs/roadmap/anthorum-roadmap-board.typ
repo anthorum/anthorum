@@ -2521,7 +2521,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "RC.74",
-  text: "Agent memory",
+  text: "Accept agent memory proposals quickly",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),
@@ -2529,7 +2529,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "RC.75",
-  text: "Agent memory",
+  text: "Agent memory keeps a table when it edits a note",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),
