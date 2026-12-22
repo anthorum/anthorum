@@ -153,7 +153,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "13"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "14"),
 )
 
 #tylog.task(
@@ -1037,10 +1037,26 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "EV.2",
-  text: "News bot gets its own News vault",
+  text: "Amadora news in its own vault",
   status: "todo",
+  dependencies: ("EV.3",),
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (
+    column: "backlog",
+    "done-when": "The bot writes only to the Amadora vault, News desk shows it and sends decisions back, and no news records are left in the main vault",
+  ),
+)
+
+#tylog.task(
+  id: "EV.4",
+  text: "A second news topic on the same bot",
+  status: "todo",
+  dependencies: ("EV.2",),
+  tags: ("g7",),
+  properties: (
+    column: "backlog",
+    "done-when": "One bot runs two topics, each writes to its own vault, and News desk switches between them",
+  ),
 )
 
 #tylog.task(
