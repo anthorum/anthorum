@@ -229,7 +229,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "7"),
 )
 
 #tylog.task(
@@ -1950,10 +1950,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g11",),
   scheduled: "2026-12-23",
   due: "2026-12-23",
-  properties: (
-    "done-when": "A green pull request merges with nobody awake, and one with a failed check never does",
-    files: ".github/workflows/ci.yml, AGENTS.md",
-  ),
+  properties: (done-when: "A green pull request merges with nobody awake, and one with a failed check never does", files: ".github/workflows/ci.yml, AGENTS.md",),
 )
 
 #tylog.task(
@@ -2007,10 +2004,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agents get only the tasks they need",
   status: "done",
   tags: ("g11",),
-  properties: (
-    "done-when": "One call returns the open G11 tasks as id, title and date",
-    files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/table/task_table.dart",
-  ),
+  properties: (done-when: "One call returns the open G11 tasks as id, title and date", files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/table/task_table.dart",),
 )
 
 #tylog.task(
@@ -2018,10 +2012,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agents change a task in one call",
   status: "done",
   tags: ("g11",),
-  properties: (
-    "done-when": "An agent ticks a task and moves its date without reading the note",
-    files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/scanner/task_mutation.dart",
-  ),
+  properties: (done-when: "An agent ticks a task and moves its date without reading the note", files: "packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/scanner/task_mutation.dart",),
 )
 
 #tylog.task(
@@ -2049,7 +2040,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.30",
   text: "The roadmap syncs by itself",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (
     "done-when": "A task ticked on the phone is ticked on the website without anybody doing it",
