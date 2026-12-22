@@ -8,6 +8,10 @@ The vault board "Anthorum roadmap board" is the one list of planned work; `docs/
 - When the owner's vault is reachable, run `python3 tool/roadmap.py sync <board note>` on a fresh copy of the note and write it back only if the note has not changed meanwhile. Give an id to every task it lists.
 - The repository is public: a private task keeps the tag `private` and stays in the vault.
 
+## Look before building
+
+Before planning or building something new, search GitHub for tools that already do it and compare them with what we have. Take the best practice, check the licence before copying any code, and write down what we took and what we left (`docs/research/`, and a note in the vault). Start from the comparisons already there. A bug fix needs none.
+
 ## Dev tooling
 
 ### On-device profiling (Android)

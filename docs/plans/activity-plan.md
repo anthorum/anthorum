@@ -4108,6 +4108,28 @@ Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting
 - [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
 - [ ] `G1` AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files
 
+## Faster development (FAST) (2026-12-22)
+
+Owner 2026-12-22: plan as the next steps everything we have that helps us develop better and faster; main focus. Goal G11. Plan: `docs/plans/2026-12-22-faster-development-plan.md`, research: `docs/research/2026-12-22-faster-development-tools.md`. RC.74 and RC.77 belong to it too.
+
+- [x] `G11` FAST.0 Rule: look for existing tools on GitHub before planning or building (in `AGENTS.md`)
+- [ ] `G11` FAST.1 One check run per change: `push` runs only on main, a pull request runs once (87 of 146 commits ran twice), and a run can be started by hand for a branch without a pull request
+- [ ] `G11` FAST.2 Checks run side by side: core and CLI, tools with analysis and Typst, app tests in 4 parts, one closing job that joins coverage and compares the number of tests; target under 15 minutes
+- [ ] `G11` FAST.3 Changes to documents only skip the app tests: the roadmap check and the design checks that read those files still run, and the closing job still reports
+- [ ] `G11` FAST.4 Unsteady tests: list every test that failed and then passed on the same commit since 15 December, fix each to wait for its state (P2P.F1 is one)
+- [ ] `G11` FAST.5 Cloud sessions start ready: a setup script installs Flutter 3.50.0, Typst 0.15.0 and the packages (under 5 minutes, so it is kept), and `tool/explore.sh` gets its packages itself when they are missing
+- [ ] `G11` FAST.6 Next task in one command: `tool/roadmap.py next` lists open tasks with nothing in front of them, `show ID` prints one task with its section only; finished sections move to an archive file
+- [ ] `G11` FAST.7 A task says when it is done: fields `done-when` and `files` on the board, filled in before work starts; one task is one session and one pull request
+- [ ] `G11` FAST.8 Cards open the code they concern, and `explore` on a file shows its cards (from the `files` field; same as idea ID.3)
+- [ ] `G11` FAST.9 The repo map in the vault follows main: a computer refreshes it when main has moved, and the page says how old it is (same as idea ID.2)
+- [ ] `G11` FAST.10 Tests for a change: `explore --tests` lists the tests that reach the changed code, and says "all" when unsure; the full set still runs before a merge
+- [ ] `G11` FAST.11 Accepted decisions about this repository as a public copy in the repo, so cloud sessions can `recall` them; private ones never leave the vault
+- [ ] `G11` FAST.12 A short brief at the start of a session: current goals, the task, matching decisions, at most 2,000 characters and nothing when nothing matches; a hook on the Mac, a command named in `AGENTS.md` for cloud threads
+- [ ] `G11` FAST.13 Lessons: when a fix needed a second try, the session proposes one decision about it (`remember`); the limit of 20 waiting proposals is reviewed
+- [ ] `G11` FAST.14 Shorter `AGENTS.md`: rules and commands stay, descriptions and device details move to the files that need them
+- [ ] `G11` FAST.15 Measure again on 10 January with the table of the plan, and remove what did not help
+- [ ] `later` FAST.16 Local model reviews each pull request: fixed code picks the files and rules, the model judges (after the lab PC is healthy)
+
 ## Article series (AR) (2026-12-21)
 
 Owner 2026-12-21: 5 to 7 articles over time from the thesis and the app, a future task. Plan: vault note `20261221-article-series-plan`. Dates marked "expected" are guesses until the 2027 call is out.
@@ -4200,6 +4222,6 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.71 Levels on a board: milestone, phase, wave and task to any depth, foldable in Gantt and Table (owner 2026-12-22; property `parent`, or a tag that is another task's id; docs/plans/2026-12-22-board-views-plan.md)
 - [ ] `G2` RC.72 Named views of a board: save a filter, sort, group and view under a name, in the board file so they sync
 - [ ] `G2` RC.73 Phone check of the board: the real roadmap (about 300 tasks) opens, filters and unfolds without a visible wait
-- [ ] `later` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted
+- [ ] `G11` RC.74 Accept agent memory proposals quickly: `recall` finds nothing in the real vault, because no proposed decision was ever accepted
 - [ ] `later` RC.75 Agent memory keeps a table when it edits a note: `edit_note` turns a Markdown table into a Typst table instead of leaving the raw text
 - [ ] `later` RC.76 Linux app updates itself: check GitHub, download the new AppImage, verify its checksum, replace the file and restart (owner asked 2026-12-22; Linux is on hold; `lib/desktop_updater.dart` covers macOS and the Windows launcher only; the tar.gz install stays manual)
