@@ -14,6 +14,8 @@
 
 The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as tasks, so the board opens as a Gantt chart. Each task runs from its start (`scheduled`) to its end (`due`); `dependencies` draw the order. Rules: three goals at a time, Monday 09:00 review, stabilise before new features. Move a bar in the Gantt view and the dates here change. Open tracker items per goal: #tylog.ref-note("20261220-roadmap-triage")[Roadmap triage] (66 more are parked as later).
 
+Every task of each goal, and the parked ones: #tylog.ref-note("20261222-full-roadmap")[Full roadmap: every planned task].
+
 == Goals
 
 #tylog.task(
@@ -26,7 +28,7 @@ The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as t
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "9"),
 )
 
 #tylog.task(
@@ -39,7 +41,7 @@ The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as t
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "5"),
+  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "3"),
 )
 
 #tylog.task(
@@ -52,7 +54,7 @@ The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as t
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Fernando's written OK on the proposal (gap from literature)", open-items: "3"),
+  properties: (exit: "Fernando's written OK on the proposal (gap from literature)", open-items: "1"),
 )
 
 #tylog.task(
@@ -91,7 +93,7 @@ The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as t
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "16"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "21"),
 )
 
 #tylog.task(
@@ -104,7 +106,7 @@ The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as t
   dependencies: ("g4",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Fields extracted on the PC, accuracy table in the thesis", open-items: "2"),
+  properties: (exit: "Fields extracted on the PC, accuracy table in the thesis", open-items: "3"),
 )
 
 #tylog.task(
@@ -117,7 +119,7 @@ The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as t
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "4"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "6"),
 )
 
 #tylog.task(
@@ -130,7 +132,7 @@ The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as t
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "25"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "27"),
 )
 
 #tylog.task(
@@ -143,7 +145,20 @@ The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as t
   dependencies: ("g3", "g6"),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Chapters drafted from the vault; evaluation data from G6 and the persona fleet", open-items: "6"),
+  properties: (exit: "Chapters drafted from the vault; evaluation data from G6, G10 and the persona fleet", open-items: "9"),
+)
+
+#tylog.task(
+  id: "g10",
+  text: "G10 Local AI benchmark (model alone vs Anthorum vs 5 apps, Mac + Windows laptop, own small model)",
+  status: "todo",
+  priority: "normal",
+  scheduled: none,
+  due: none,
+  dependencies: ("g1",),
+  assignees: (),
+  tags: ("roadmap", "thesis", "later"),
+  properties: (exit: "Results B1-B4 on both tiers; Recommended for this device packs; data in G9 and the articles", open-items: "10"),
 )
 
 #tylog.task(
