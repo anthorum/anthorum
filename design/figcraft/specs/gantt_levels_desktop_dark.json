@@ -1,0 +1,800 @@
+{
+ "name": "Gantt levels wide · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "size": "desktop",
+ "source": "lib/widgets/gantt_view.dart",
+ "slot": 127,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Garden sensors Board",
+   "leading": "arrow_back",
+   "actions": [
+    "filter_list",
+    {
+     "t": "segmented",
+     "items": [
+      "Kanban",
+      "Gantt",
+      "Table",
+      "Whiteboard"
+     ],
+     "icons": [
+      "view_kanban_outlined",
+      "view_timeline_outlined",
+      "table_chart_outlined",
+      "gesture"
+     ],
+     "labels": false,
+     "sel": 1,
+     "w": "hug"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Chips",
+   "gap": "s8",
+   "cross": "center",
+   "w": "fill",
+   "pad": [
+    0,
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "chip",
+     "v": "Late",
+     "count": 1
+    },
+    {
+     "t": "spacer"
+    },
+    {
+     "t": "button",
+     "kind": "text",
+     "v": "Month",
+     "icon": "arrow_drop_down"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Dates",
+   "gap": 0,
+   "w": "fill",
+   "h": 32,
+   "cross": "center",
+   "c": [
+    {
+     "t": "row",
+     "w": 240,
+     "pad": [
+      0,
+      "s16"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Task",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": 112,
+     "pad": [
+      0,
+      0,
+      0,
+      "s4"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "7 Dec",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": 112,
+     "pad": [
+      0,
+      0,
+      0,
+      "s4"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "14 Dec",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": 112,
+     "pad": [
+      0,
+      0,
+      0,
+      "s4"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "21 Dec",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": 112,
+     "pad": [
+      0,
+      0,
+      0,
+      "s4"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "28 Dec",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": 112,
+     "pad": [
+      0,
+      0,
+      0,
+      "s4"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "4 Jan",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": 112,
+     "pad": [
+      0,
+      0,
+      0,
+      "s4"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "11 Jan",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "w": 112,
+     "pad": [
+      0,
+      0,
+      0,
+      "s4"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "18 Jan",
+       "style": "labelSmall",
+       "color": "onSurfaceVariant",
+       "maxLines": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "t": "divider"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Timeline",
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "name": "Line/Prototype",
+     "gap": 0,
+     "w": "fill",
+     "cross": "center",
+     "c": [
+      {
+       "t": "row",
+       "name": "Name",
+       "h": 48,
+       "cross": "center",
+       "gap": 0,
+       "c": [
+        {
+         "t": "iconbtn",
+         "v": "expand_more"
+        },
+        {
+         "t": "text",
+         "v": "Prototype",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "box",
+         "w": 8,
+         "h": 8
+        },
+        {
+         "t": "text",
+         "v": "1/4",
+         "style": "labelSmall",
+         "color": "onSurfaceVariant",
+         "maxLines": 1
+        },
+        {
+         "t": "box",
+         "w": 16,
+         "h": 8
+        }
+       ],
+       "w": 240
+      },
+      {
+       "t": "col",
+       "name": "Lane",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "row",
+         "name": "Task/Prototype",
+         "h": 48,
+         "cross": "center",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "box",
+           "name": "Offset",
+           "w": 32,
+           "h": 8
+          },
+          {
+           "t": "box",
+           "name": "Parent line",
+           "w": 288,
+           "h": 8,
+           "radius": "extraSmall",
+           "bg": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line/Phase 1 Build",
+     "gap": 0,
+     "w": "fill",
+     "cross": "center",
+     "c": [
+      {
+       "t": "row",
+       "name": "Name",
+       "h": 48,
+       "cross": "center",
+       "gap": 0,
+       "c": [
+        {
+         "t": "box",
+         "name": "Indent",
+         "w": 16,
+         "h": 8
+        },
+        {
+         "t": "iconbtn",
+         "v": "expand_more"
+        },
+        {
+         "t": "text",
+         "v": "Phase 1 Build",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "box",
+         "w": 8,
+         "h": 8
+        },
+        {
+         "t": "text",
+         "v": "1/3",
+         "style": "labelSmall",
+         "color": "onSurfaceVariant",
+         "maxLines": 1
+        },
+        {
+         "t": "box",
+         "w": 16,
+         "h": 8
+        }
+       ],
+       "w": 240
+      },
+      {
+       "t": "col",
+       "name": "Lane",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "row",
+         "name": "Task/Phase 1 Build",
+         "h": 48,
+         "cross": "center",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "box",
+           "name": "Offset",
+           "w": 32,
+           "h": 8
+          },
+          {
+           "t": "box",
+           "name": "Parent line",
+           "w": 128,
+           "h": 8,
+           "radius": "extraSmall",
+           "bg": "onSurfaceVariant"
+          },
+          {
+           "t": "box",
+           "name": "Ends later",
+           "w": 80,
+           "h": 8,
+           "radius": "extraSmall",
+           "bg": "error"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line/Order parts",
+     "gap": 0,
+     "w": "fill",
+     "cross": "center",
+     "c": [
+      {
+       "t": "row",
+       "name": "Name",
+       "h": 48,
+       "cross": "center",
+       "gap": 0,
+       "c": [
+        {
+         "t": "box",
+         "name": "Indent",
+         "w": 32,
+         "h": 8
+        },
+        {
+         "t": "box",
+         "name": "Indent",
+         "w": 48,
+         "h": 8
+        },
+        {
+         "t": "text",
+         "v": "Order parts",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "box",
+         "w": 16,
+         "h": 8
+        }
+       ],
+       "w": 240
+      },
+      {
+       "t": "col",
+       "name": "Lane",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "row",
+         "name": "Task/Order parts",
+         "h": 48,
+         "cross": "center",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "box",
+           "name": "Offset",
+           "w": 32,
+           "h": 8
+          },
+          {
+           "t": "row",
+           "name": "Bar",
+           "w": 64,
+           "h": 32,
+           "radius": "small",
+           "bg": "surfaceContainerHighest",
+           "gap": "s4",
+           "pad": [
+            0,
+            "s8"
+           ],
+           "cross": "center",
+           "c": [
+            {
+             "t": "icon",
+             "v": "check",
+             "size": "dense",
+             "color": "onSurfaceVariant"
+            }
+           ]
+          },
+          {
+           "t": "box",
+           "w": 8,
+           "h": 8
+          },
+          {
+           "t": "text",
+           "v": "Order parts",
+           "style": "labelMedium",
+           "color": "onSurface",
+           "maxLines": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line/Wire the hub",
+     "gap": 0,
+     "w": "fill",
+     "cross": "center",
+     "c": [
+      {
+       "t": "row",
+       "name": "Name",
+       "h": 48,
+       "cross": "center",
+       "gap": 0,
+       "c": [
+        {
+         "t": "box",
+         "name": "Indent",
+         "w": 32,
+         "h": 8
+        },
+        {
+         "t": "box",
+         "name": "Indent",
+         "w": 48,
+         "h": 8
+        },
+        {
+         "t": "text",
+         "v": "Wire the hub",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "box",
+         "w": 16,
+         "h": 8
+        }
+       ],
+       "w": 240
+      },
+      {
+       "t": "col",
+       "name": "Lane",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "row",
+         "name": "Task/Wire the hub",
+         "h": 48,
+         "cross": "center",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "box",
+           "name": "Offset",
+           "w": 112,
+           "h": 8
+          },
+          {
+           "t": "row",
+           "name": "Bar",
+           "w": 128,
+           "h": 32,
+           "radius": "small",
+           "bg": "primary",
+           "gap": "s4",
+           "pad": [
+            0,
+            "s8"
+           ],
+           "cross": "center",
+           "c": [
+            {
+             "t": "text",
+             "v": "Wire the hub",
+             "style": "labelMedium",
+             "color": "onPrimary",
+             "maxLines": 1,
+             "w": "fill"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line/Label boxes",
+     "gap": 0,
+     "w": "fill",
+     "cross": "center",
+     "c": [
+      {
+       "t": "row",
+       "name": "Name",
+       "h": 48,
+       "cross": "center",
+       "gap": 0,
+       "c": [
+        {
+         "t": "box",
+         "name": "Indent",
+         "w": 32,
+         "h": 8
+        },
+        {
+         "t": "box",
+         "name": "Indent",
+         "w": 48,
+         "h": 8
+        },
+        {
+         "t": "text",
+         "v": "Label boxes",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "box",
+         "w": 16,
+         "h": 8
+        }
+       ],
+       "w": 240
+      },
+      {
+       "t": "col",
+       "name": "Lane",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "row",
+         "name": "Task/Label boxes",
+         "h": 48,
+         "cross": "center",
+         "gap": 0,
+         "w": "fill",
+         "c": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Line/Phase 2 Field test",
+     "gap": 0,
+     "w": "fill",
+     "cross": "center",
+     "c": [
+      {
+       "t": "row",
+       "name": "Name",
+       "h": 48,
+       "cross": "center",
+       "gap": 0,
+       "c": [
+        {
+         "t": "box",
+         "name": "Indent",
+         "w": 16,
+         "h": 8
+        },
+        {
+         "t": "iconbtn",
+         "v": "chevron_right"
+        },
+        {
+         "t": "text",
+         "v": "Phase 2 Field test",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "box",
+         "w": 8,
+         "h": 8
+        },
+        {
+         "t": "text",
+         "v": "0/1",
+         "style": "labelSmall",
+         "color": "onSurfaceVariant",
+         "maxLines": 1
+        },
+        {
+         "t": "box",
+         "w": 16,
+         "h": 8
+        }
+       ],
+       "w": 240
+      },
+      {
+       "t": "col",
+       "name": "Lane",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {
+         "t": "row",
+         "name": "Task/Phase 2 Field test",
+         "h": 48,
+         "cross": "center",
+         "gap": 0,
+         "w": "fill",
+         "c": [
+          {
+           "t": "box",
+           "name": "Offset",
+           "w": 256,
+           "h": 8
+          },
+          {
+           "t": "box",
+           "name": "Parent line",
+           "w": 64,
+           "h": 8,
+           "radius": "extraSmall",
+           "bg": "onSurfaceVariant"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "name": "Unscheduled tray",
+   "h": 56,
+   "cross": "center",
+   "gap": "s12",
+   "w": "fill",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "bg": "surfaceContainer",
+   "c": [
+    {
+     "t": "icon",
+     "v": "inbox",
+     "size": "small",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "1 task without dates · drag one onto a day",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant",
+     "maxLines": 1,
+     "w": "fill"
+    },
+    {
+     "t": "iconbtn",
+     "v": "expand_less"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 455,
+   "y": 145,
+   "node": {
+    "t": "box",
+    "name": "Today line",
+    "w": 2,
+    "h": 599,
+    "bg": "primary"
+   }
+  }
+ ]
+}

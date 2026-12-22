@@ -6,12 +6,20 @@ alternatives/mascot_dark.json	stale
 alternatives/mascot_light.json	stale
 board_filter_sheet_dark.json	missing
 board_filter_sheet_light.json	missing
+board_table_dark.json	missing
+board_table_desktop_dark.json	missing
+board_table_desktop_light.json	missing
+board_table_light.json	missing
 filter_choices_sheet_dark.json	missing
 filter_choices_sheet_light.json	missing
 gantt_board_dark.json	missing
 gantt_board_desktop_dark.json	missing
 gantt_board_desktop_light.json	missing
 gantt_board_light.json	missing
+gantt_levels_dark.json	missing
+gantt_levels_desktop_dark.json	missing
+gantt_levels_desktop_light.json	missing
+gantt_levels_light.json	missing
 graph_views_menu_dark.json	missing
 graph_views_menu_light.json	missing
 incoming_fact_decisions_dark.json	stale
@@ -36,3 +44,5 @@ sync_overview_tag_dark.json	stale
 sync_overview_tag_light.json	stale
 sync_overview_wide_dark.json	stale
 sync_overview_wide_light.json	stale
+task_edit_sheet_dark.json	missing
+task_edit_sheet_light.json	missing

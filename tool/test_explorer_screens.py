@@ -151,6 +151,11 @@ def test_android_17_front_app_line(explorer, monkeypatch):
         assert crawl.front() == "org.x"
 
 
+def touched(args):
+    """A tap or swipe without the check for a notification in front of it: ("shell", "input", "tap", x, y)."""
+    return ("shell", *args[-1].split("|| ")[1].split()) if "|| input" in str(args[-1]) else args
+
+
 class FakeApp:
     """A small app behind crawl.py's functions, with its own clock. Search is the trap of 2026-12-21:
     its List and Tree buttons leave when the page scrolls, so it then looks like another screen."""
@@ -183,6 +188,7 @@ class FakeApp:
         return self.page()
 
     def adb(self, *args, **kwargs):
+        args = touched(args)
         if args[:2] == ("exec-out", "screencap"):
             return b"png"
         if args[:3] == ("shell", "input", "swipe") and args[-1] == "500":
@@ -273,6 +279,7 @@ def test_a_page_that_swallows_time_is_left_and_the_run_goes_on(tmp_path, monkeyp
     good = app.adb
 
     def slow(*args, **kwargs):  # every press on Search hangs until adb gives up
+        args = touched(args)
         if app.at == "search" and args[:3] == ("shell", "input", "tap"):
             app.now += 200
             return ""
@@ -324,3 +331,78 @@ def test_a_local_test_vault_is_pushed_and_the_run_is_marked_private(tmp_path, mo
     run_on(app, out, monkeypatch, "--minutes", "full")
     assert f"{seed.resolve()}/." in pushed
     assert (out / "PRIVATE").is_file()
+
+
+def test_links_and_play_buttons_are_never_pressed_but_links_between_notes_are(explorer, tmp_path):
+    long = 'Blender Tutorial: Connect The Dots with Geometry Nodes, The "Plexus" Effect'
+    (tmp_path / "day.typ").write_text(
+        f'- #link("https://www.youtube.com/watch?v=x")[{long}]\n#link("mailto:a@b.pt")[Lab \\[mail\\]]\n'
+        '#link("https://x.pt")[Tasks] #tylog.ref-note("n1")[Roadmap]\n', encoding="utf-8")
+    explorer["LINK_NAMES"] |= explorer["link_names"](tmp_path)
+
+    def label(name):
+        root = screen((f"{name}, protected Typst\n{name}", (0, 0, 500, 100)))
+        return explorer["elements"](root)[0]["label"]
+    for name in (label(long), label(long) + " (long-press)", label("Lab [mail]"), label("Tasks"), label("https://x.pt/a"),
+                 label("ana@uni.pt"), "Open link", "Play", "www.x.pt", "Sign in with browser"):
+        assert explorer["skipped"](name), name
+    for name in (label("Roadmap"), "Tasks", "Display", "Playlist", "Audio 20261028-092922 00:48", "Replay", "Link note"):
+        assert not explorer["skipped"](name), name
+
+
+def test_an_app_that_a_press_opened_is_silenced_and_closed(explorer, monkeypatch):
+    sent, front = [], ["com.google.android.youtube"]
+    crawl = explorer["crawl"]
+    monkeypatch.setattr(crawl, "adb", lambda *a: sent.append(" ".join(a)) or "")
+    monkeypatch.setattr(crawl, "front", lambda: PKG)  # the floating window is only in the dump
+    monkeypatch.setattr(crawl, "dump", lambda: screen(("Video", (0, 0, 500, 100)), pkg=front[0]))
+    monkeypatch.setitem(explorer, "settle", 0)
+    explorer["close_other"](front[0])
+    assert "shell input keyevent 127" in sent and f"shell am force-stop {front[0]}" in sent
+    sent.clear()
+    for pkg in ("android", "com.google.android.documentsui", "com.nothing.launcher", PKG, ""):
+        explorer["close_other"](pkg)
+    assert not sent
+    front[0] = PKG  # Back was enough: the other app is left alone
+    explorer["close_other"]("com.brave.browser")
+    assert not any("force-stop" in s for s in sent)
+
+
+def test_a_notification_over_the_app_is_not_tapped(explorer, monkeypatch):
+    said, sent = ["covered", "covered", ""], []
+    monkeypatch.setattr(explorer["crawl"], "adb", lambda *a: sent.append(a[-1]) or (said.pop(0) if said else "covered"))
+    monkeypatch.setattr(explorer["time"], "sleep", lambda s: None)
+    explorer["touch"]("tap", 5, 6)
+    assert len(sent) == 3 and "isVisible=true && echo covered || input tap 5 6" in sent[0]
+    with pytest.raises(SystemExit, match="notification"):
+        explorer["touch"]("tap", 5, 6)
+
+
+def test_note_content_is_grouped_and_app_controls_are_not(explorer, tmp_path):
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib/a.dart").write_text(
+        """Text('Sync'); Text("Task options"); Text('Citation'); Text('cited source'); Text('Open $title'); Text('$a · $b');""",
+        encoding="utf-8")
+    x = explorer
+    x["app_text"](tmp_path)
+    for label in ("Sync", "Task options (long-press)", "Citation cited source", "Open Roadmap", ""):
+        assert not x["is_content"](label), label
+    for label in ("Roadmap", "Sync, protected Typst Sync", "Return the camera", "Tea · Lena"):
+        assert x["is_content"](label), label
+    monday = [("Sync", (650, 100, 750, 200)), *[(f"Note {c}", (0, 400 + 200 * i, 1080, 500 + 200 * i)) for i, c in enumerate("abcde")]]
+    root = screen(*monday, *tabs("Today"))
+    sig = learn(x, root)
+    state = x["cov"]["states"][sig]
+    state["name"] = f"s000_{sig}"
+    for e in x["elements"](root):
+        state["elements"][e["key"]], state["gids"][e["key"]] = e["label"], e["gid"]
+    x["GROUP"] = True
+    notes = [k for k, v in state["elements"].items() if v.startswith("Note")]
+    x["content_turn"] = False
+    assert not set(notes) & set(x["todo"](state)) and "Sync" in [state["elements"][k] for k in x["todo"](state)]
+    x["content_turn"] = True
+    assert set(notes) <= set(x["todo"](state))
+    for k in notes[:3]:
+        state["tried"][k] = "changed in place"
+        x["note_example"](sig, k, "changed in place")
+    assert not set(notes) & set(x["todo"](state))  # three examples with nothing new: the other two are grouped

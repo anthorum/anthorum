@@ -59,6 +59,9 @@ class TableGrid extends StatefulWidget {
     this.rowLines = 1,
     this.showAddHint = false,
     this.pinned = true,
+    this.lead,
+    this.dimmed,
+    this.firstColumnShare = 0.4,
   }) : assert(rowLines >= 1 && rowLines <= 3);
 
   final TableData data;
@@ -67,6 +70,8 @@ class TableGrid extends StatefulWidget {
   /// Rows shown under a header per group; null shows `order` as one list.
   final List<RowGroup>? groups;
   final void Function(int row, int column)? onCellTap;
+
+  /// A mouse click, or any tap when there is no [onCellTap].
   final void Function(int row, int column, Rect cell)? onCellClick;
   final void Function(int column)? onHeaderLongPress;
   final int rowLines;
@@ -76,6 +81,16 @@ class TableGrid extends StatefulWidget {
   /// keeps them pinned; `false` lets the header row and the first column
   /// scroll with the rest.
   final bool pinned;
+
+  /// What stands before the first cell of a row, such as its indent and fold
+  /// button; it takes the place of the cell's left padding.
+  final Widget Function(int row)? lead;
+
+  /// Rows drawn in grey.
+  final bool Function(int row)? dimmed;
+
+  /// How much of a narrow screen the pinned first column may take.
+  final double firstColumnShare;
 
   @override
   State<TableGrid> createState() => _TableGridState();
@@ -131,6 +146,9 @@ class _TableGridState extends State<TableGrid> {
               )
             : measure(row[column], body);
         if (width > maxWidth) maxWidth = width;
+      }
+      if (column == 0 && widget.lead != null) {
+        maxWidth += kMinTapTarget + 2 * kSpace16;
       }
       return (maxWidth + kSpace24).clamp(_kMinColumnWidth, _kMaxColumnWidth);
     });
@@ -247,7 +265,10 @@ class _TableGridState extends State<TableGrid> {
       // Fixed rows above the names row read as header text.
       final aboveNames =
           rowIndex < data.namesRow && data.fixedRows.containsKey(rowIndex);
-      final muted = locked || aboveNames ? scheme.onSurfaceVariant : null;
+      final muted =
+          locked || aboveNames || (widget.dimmed?.call(rowIndex) ?? false)
+          ? scheme.onSurfaceVariant
+          : null;
       final Widget main;
       if (widget.showAddHint &&
           value.isEmpty &&
@@ -323,12 +344,15 @@ class _TableGridState extends State<TableGrid> {
         pinnedColumnCount: widget.pinned && pinColumn ? 1 : 0,
         columnCount: data.columns.length,
         rowCount: items.length + 1,
-        // A pinned first column keeps at most 40 % of a narrow screen, so the
+        // A pinned first column keeps at most 40 % of a narrow screen (more
+        // with levels, whose indent takes room), so the
         // other columns stay readable on a phone (user 2026-12-06).
         columnBuilder: (column) => TableSpan(
           extent: FixedTableSpanExtent(
             column == 0 && widget.pinned && pinColumn && box.maxWidth.isFinite
-                ? widths[0].clamp(0, box.maxWidth * 0.4).toDouble()
+                ? widths[0]
+                      .clamp(0, box.maxWidth * widget.firstColumnShare)
+                      .toDouble()
                 : widths[column],
           ),
         ),
@@ -398,7 +422,8 @@ class _TableGridState extends State<TableGrid> {
                       : () {
                           final click = widget.onCellClick;
                           if (click != null &&
-                              _tapKind == PointerDeviceKind.mouse) {
+                              (widget.onCellTap == null ||
+                                  _tapKind == PointerDeviceKind.mouse)) {
                             final box =
                                 cellContext.findRenderObject()! as RenderBox;
                             click(
@@ -413,13 +438,25 @@ class _TableGridState extends State<TableGrid> {
                   onLongPress: header && widget.onHeaderLongPress != null
                       ? () => widget.onHeaderLongPress!(column)
                       : null,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: kSpace12),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: content(column, rowIndex),
-                    ),
-                  ),
+                  child: column == 0 && rowIndex != null && widget.lead != null
+                      ? Padding(
+                          padding: const EdgeInsets.only(right: kSpace12),
+                          child: Row(
+                            children: [
+                              widget.lead!(rowIndex),
+                              Expanded(child: content(column, rowIndex)),
+                            ],
+                          ),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: kSpace12,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: content(column, rowIndex),
+                          ),
+                        ),
                 ),
               ),
             ),

@@ -17,11 +17,13 @@
      "items": [
       "Kanban",
       "Gantt",
+      "Table",
       "Whiteboard"
      ],
      "icons": [
       "view_kanban_outlined",
       "view_timeline_outlined",
+      "table_chart_outlined",
       "gesture"
      ],
      "labels": false,

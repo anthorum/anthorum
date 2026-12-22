@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart' show TaskField, TaskTree;
 
 import '../vault.dart';
 import '../github/github_client.dart';
@@ -18,7 +19,10 @@ import 'task_edit_sheet.dart';
 import 'task_fields.dart' show setOneTaskField;
 import 'gantt_view.dart';
 import 'ds/app_sheet.dart';
+import 'note_picker_sheet.dart';
 import 'board_filter.dart';
+import 'board_levels.dart';
+import 'board_table.dart';
 import '../table/database_controller.dart';
 
 class EntityBoard extends StatefulWidget {
@@ -37,6 +41,8 @@ class EntityBoard extends StatefulWidget {
     this.boardId,
     this.embedded = false,
     this.gantt = false,
+    this.table = false,
+    this.folds,
     this.view,
     this.onIndex,
   });
@@ -50,6 +56,12 @@ class EntityBoard extends StatefulWidget {
 
   /// Shows the board's tasks as a Gantt timeline instead of columns.
   final bool gantt;
+
+  /// Shows them as a table instead.
+  final bool table;
+
+  /// The open parents, shared by the Gantt and Table views.
+  final BoardFolds? folds;
   final Future<GitHubClient> Function()? githubClient;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
@@ -141,6 +153,8 @@ class _EntityBoardState extends State<EntityBoard> {
   }
 
   void _viewChanged() => setState(() {});
+
+  final _folds = BoardFolds();
 
   final _hScroll = ScrollController();
   Timer? _edgeTimer;
@@ -622,11 +636,50 @@ class _EntityBoardState extends State<EntityBoard> {
     );
   }
 
-  Future<void> _editTask(TaskRef task) => showAppSheet<void>(
+  /// Asks for the task that [task] goes under: any task of the board except
+  /// itself and what is below it.
+  Future<TaskRef?> _pickParent(TaskRef task, TaskTree tree) async {
+    final below = {task, ...tree.descendantsOf(task)};
+    final others = [
+      for (final other in tree.tasks)
+        if (!below.contains(other) && other.id != task.id) other,
+    ];
+    final chosen = await showAppSheet<Object>(
+      context,
+      isScrollControlled: true,
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+        child: NotePickerSheet(
+          heading: 'Parent',
+          showDismissHint: false,
+          notes: [
+            for (final (i, other) in others.indexed)
+              NoteRef(
+                id: '$i',
+                path: other.notePath,
+                title: other.text,
+                outgoingLinks: const [],
+              ),
+          ],
+          subtitleFor: (note) =>
+              tree.parentOf(others[int.parse(note.id)])?.text ?? '',
+        ),
+      ),
+    );
+    return chosen is NoteRef ? others[int.parse(chosen.id)] : null;
+  }
+
+  Future<void> _setParent(TaskRef task, TaskRef? parent) =>
+      _writeTask(task, (s) => setTaskParent(s, task.id, parent?.id ?? ''));
+
+  Future<void> _editTask(TaskRef task, TaskTree tree) => showAppSheet<void>(
     context,
     isScrollControlled: true,
     builder: (sheet) => TaskEditSheet(
       task: task,
+      parent: tree.parentOf(task),
+      onPickParent: () => _pickParent(task, tree),
+      onSetParent: _setParent,
       onSetText: (t, text) =>
           _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
       onSetField: (t, f, v) =>
@@ -1158,6 +1211,30 @@ class _EntityBoardState extends State<EntityBoard> {
     return file.endsWith('.typ') ? file.substring(0, file.length - 4) : file;
   }
 
+  /// Under a card's text: its parent, how much of what is below it is done,
+  /// its priority and its due date.
+  Widget? _cardDetails(TaskRef card, TaskTree tree) {
+    final parent = tree.parentOf(card);
+    final (:done, :total) = tree.progressOf(card);
+    final details = [
+      if (total > 0) '$done/$total',
+      if (card.priority != 'normal') card.priority,
+      ?card.due,
+    ].join(' · ');
+    // The heading above a card grouped by parent already names it.
+    final name = widget.view?.view.group == TaskField.parent
+        ? null
+        : parent?.text;
+    if (name == null) return details.isEmpty ? null : Text(details);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        if (details.isNotEmpty) Text(details),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tasks = tasksForEntity(widget.entity.id, index);
@@ -1214,6 +1291,26 @@ class _EntityBoardState extends State<EntityBoard> {
     ];
     final shown = BoardFilterResult.of(widget.view, current, columns);
     final chips = boardFilterChips(widget.view, shown);
+    final tree = TaskTree(current);
+    if (widget.table) {
+      return loading
+          ? const Center(child: LoadingIndicator())
+          : BoardTable(
+              tree: tree,
+              columns: columns,
+              shown: shown,
+              chips: chips,
+              folds: widget.folds ?? _folds,
+              onOpen: (task) => _editTask(task, tree),
+              onMove: _moveTask,
+              onPickParent: (task) async {
+                final parent = await _pickParent(task, tree);
+                if (parent != null) await _setParent(task, parent);
+              },
+              onSetField: (t, f, v) =>
+                  _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
+            );
+    }
     if (widget.gantt) {
       return loading
           ? const Center(child: LoadingIndicator())
@@ -1223,8 +1320,9 @@ class _EntityBoardState extends State<EntityBoard> {
               groups: shown.grouped ? shown.groups : null,
               sorted: shown.sorted,
               chips: chips,
+              folds: widget.folds,
               columns: columns,
-              onOpen: _editTask,
+              onOpen: (task) => _editTask(task, tree),
               onSetDates: _setDates,
             );
     }
@@ -1453,7 +1551,8 @@ class _EntityBoardState extends State<EntityBoard> {
                                               ),
                                               child: Card(
                                                 child: ListTile(
-                                                  onTap: () => _editTask(card),
+                                                  onTap: () =>
+                                                      _editTask(card, tree),
                                                   title: Text(card.text),
                                                   trailing:
                                                       card.runningClock != null
@@ -1492,25 +1591,10 @@ class _EntityBoardState extends State<EntityBoard> {
                                                               ),
                                                         )
                                                       : null,
-                                                  subtitle:
-                                                      [
-                                                        if (card.priority !=
-                                                            'normal')
-                                                          card.priority,
-                                                        if (card.due != null)
-                                                          card.due!,
-                                                      ].isEmpty
-                                                      ? null
-                                                      : Text(
-                                                          [
-                                                            if (card.priority !=
-                                                                'normal')
-                                                              card.priority,
-                                                            if (card.due !=
-                                                                null)
-                                                              card.due!,
-                                                          ].join(' · '),
-                                                        ),
+                                                  subtitle: _cardDetails(
+                                                    card,
+                                                    tree,
+                                                  ),
                                                 ),
                                               ),
                                             );
