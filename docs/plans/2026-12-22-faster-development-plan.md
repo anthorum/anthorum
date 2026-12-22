@@ -56,7 +56,7 @@ Later, not in G11: agents claim a card (OB.1), local model reviews each pull req
 
 ## Risks
 
-- A split test run can hide a test that no machine picked up. The joining job compares the number of tests with the last full run.
+- A split test run can hide a test that no machine picked up. `tool/ci_shard.py` finds the files itself and a test checks that every file is in exactly one part.
 - A public copy of decisions could leak a private one. Same rule as the board: `private` never leaves the vault, and only accepted decisions that cite this repository are copied.
 - The brief grows until nobody reads it. Limit: 2,000 characters.
 - Repository hooks don't run in cloud threads of a project, so there the brief is a command that `AGENTS.md` names.

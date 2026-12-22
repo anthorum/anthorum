@@ -47,7 +47,7 @@ class _MemoryStorage extends VaultStorage {
 }
 
 void main() {
-  testWidgets('loads boards from a 20k note index within two seconds', (
+  testWidgets('loads boards from a 20k note index without a visible wait', (
     tester,
   ) async {
     final storage = _MemoryStorage();
@@ -106,9 +106,12 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(body: BoardsTab(storage: storage, index: index)),
     ));
+    // Well under a second on a laptop. The limit catches work that grows with
+    // the square of the notes; a busy CI machine alone once needed 2.4 s.
+    const limit = Duration(seconds: 5);
     final stopwatch = Stopwatch()..start();
     while (find.text('Stored board').evaluate().isEmpty &&
-        stopwatch.elapsed < const Duration(seconds: 2)) {
+        stopwatch.elapsed < limit) {
       await tester.pump();
     }
     stopwatch.stop();
@@ -118,6 +121,6 @@ void main() {
     expect(find.text('Project 199'), findsOneWidget);
     expect(find.text('Stored board'), findsOneWidget);
     expect(find.text('Empty structure'), findsNothing);
-    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(stopwatch.elapsed, lessThan(limit));
   });
 }

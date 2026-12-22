@@ -4114,7 +4114,7 @@ Owner 2026-12-22: plan as the next steps everything we have that helps us develo
 
 - [x] `G11` FAST.0 Rule: look for existing tools on GitHub before planning or building (in `AGENTS.md`)
 - [ ] `G11` FAST.1 One check run per change: `push` runs only on main, a pull request runs once (87 of 146 commits ran twice), and a run can be started by hand for a branch without a pull request
-- [ ] `G11` FAST.2 Checks run side by side: core and CLI, tools with analysis and Typst, app tests in 4 parts, one closing job that joins coverage and compares the number of tests; target under 15 minutes
+- [ ] `G11` FAST.2 Checks run side by side: core and CLI, tools with analysis and Typst, app tests in 4 parts, one closing job; coverage is measured on main only; target under 15 minutes
 - [ ] `G11` FAST.3 Changes to documents only skip the app tests: the roadmap check and the design checks that read those files still run, and the closing job still reports
 - [ ] `G11` FAST.4 Unsteady tests: list every test that failed and then passed on the same commit since 15 December, fix each to wait for its state (P2P.F1 is one)
 - [ ] `G11` FAST.5 Cloud sessions start ready: a setup script installs Flutter 3.50.0, Typst 0.15.0 and the packages (under 5 minutes, so it is kept), and `tool/explore.sh` gets its packages itself when they are missing
