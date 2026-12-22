@@ -17,6 +17,8 @@ Cloud threads can't reach the Mac's programs. Start a Remote Control session on 
 
 Several lines in one step matter: every step of the session in between sends its whole conversation again. For the same reason stop that session when it is done and start a new one next time. It may push only to its own branch, so name that one.
 
+Parts that touch different files can run side by side: give each line its own `--branch` with `--no-push` and end it with `&`, then `wait`. Each result is a local commit; the Mac session merges them into its own branch and pushes once. Look at the free memory first.
+
 Then fetch that branch, read the diff, merge it into yours and open the pull request. The code comes back through git, not through the chat.
 
 | You want | Line |
