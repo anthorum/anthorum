@@ -64,6 +64,9 @@ jobs:
             packages/anthorum_engine/target
           key: cargo-ci-${{ runner.os }}-${{ hashFiles('packages/anthorum_import_core/Cargo.lock', 'packages/typst_flutter/rust/Cargo.lock', 'packages/anthorum_engine/Cargo.lock') }}
           restore-keys: cargo-ci-${{ runner.os }}-
+      # Analysis reads the small package's tests, so its packages come first.
+      - run: dart pub get
+        working-directory: packages/anthorum_scan
       - run: flutter analyze
       - run: make test-typst
       - run: make test-rust
@@ -75,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1]
+        part: [0, 1, 2]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/flutter

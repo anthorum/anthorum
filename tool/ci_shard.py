@@ -17,13 +17,19 @@ SLOW = {
     "nextcloud_sync_test.dart": 48,
     "widget_test.dart": 36,
     "enrich_flow_test.dart": 31,
-    "mcp_cli_test.dart": 110,
+    "mcp_cli_test.dart": 144,
     "share_cli_test.dart": 38,
     "session_log_test.dart": 37,
     "cli_test.dart": 33,
-    "vault_health_cli_test.dart": 22,
+    "vault_health_cli_test.dart": 40,
     "migrate_mentions_cli_test.dart": 22,
     "agent_memory_cli_test.dart": 18,
+    "cluster_cli_test.dart": 27,
+    "graph_explore_test.dart": 23,
+    "cluster_diff_test.dart": 20,
+    "pack_build_cli_test.dart": 17,
+    "heal_cli_test.dart": 15,
+    "eval_links_test.dart": 14,
 }
 
 
