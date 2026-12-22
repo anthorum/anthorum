@@ -253,7 +253,7 @@ def test_a_run_does_not_start_when_the_app_uses_another_vault(tmp_path, monkeypa
 
 
 def test_buttons_that_take_the_test_vault_away_are_never_pressed(explorer):
-    for label in ("Move to app storage", "Delete permanently…", "Disconnect (keep files)", "Publish posts at once Off",
+    for label in ("Move to app storage", "Delete permanently…", "Disconnect (keep files)", "Publish posts at once Off", "Publish", "Save and publish",
                   "TyLogPersonaVault\nApp storage"):
         assert explorer["SKIP"].search(label), label
     for label in ("Delete", "Vaults", "TyLogPersonaVault\nPaused", "Add or create vault\nApp storage or external folder"):
@@ -307,3 +307,20 @@ def test_a_button_that_vanished_is_not_counted_as_pressed_and_is_tried_again(tmp
     report = run_on(app, tmp_path, monkeypatch, "--minutes", "full", "--unpressed")
     assert app.presses.count("Seed only") == 1 and len(app.presses) < 15, app.presses
     assert "# Explorer: 100% of the different buttons pressed" in report
+
+
+def test_a_local_test_vault_is_pushed_and_the_run_is_marked_private(tmp_path, monkeypatch):
+    seed, out = tmp_path / "sample", tmp_path / "run"
+    (seed / "_system").mkdir(parents=True)
+    out.mkdir()
+    monkeypatch.setenv("ANTHORUM_SEED_VAULT", str(seed))
+    app, pushed = FakeApp(), []
+    monkeypatch.setattr(app, "adb", lambda *a, **k: (pushed.append(a[1]) if a[0] == "push" else None)
+                        or FakeApp.adb(app, *a, **k))
+    with pytest.raises(SystemExit, match="is not a vault"):  # never empty the phone's vault for a wrong folder
+        run_on(app, out, monkeypatch, "--minutes", "full")
+    assert not pushed
+    (seed / "_system/tylog.typ").write_text("")
+    run_on(app, out, monkeypatch, "--minutes", "full")
+    assert f"{seed.resolve()}/." in pushed
+    assert (out / "PRIVATE").is_file()

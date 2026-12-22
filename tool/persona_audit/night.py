@@ -45,6 +45,10 @@ if vault and not (vault.startswith("/sdcard/") and vault.endswith("/TyLogPersona
     sys.exit("--vault must be a /sdcard/... folder named TyLogPersonaVault: it is emptied before each persona")
 avd, gpu = opt("--avd", None), opt("--gpu", "host")
 PKG = "org.anthorum.app.profiletest"
+# ANTHORUM_SEED_VAULT: the explorer's own local test vault; the journeys need the made-up one
+explorer_seed = Path(os.environ.get("ANTHORUM_SEED_VAULT") or ROOT / "test/personas/seed").expanduser().resolve()
+if not explorer_seed.is_dir():
+    sys.exit(f"ANTHORUM_SEED_VAULT={explorer_seed} does not exist")
 # --team: the team roles (test/personas/team/*.yaml) join the night: lens roles review the
 # personas' screens, the chaos monkey and the performance engineer run once per round, and the
 # product owner writes triage.md at the end
@@ -89,10 +93,13 @@ font = None  # the size being tested, set again after a restart
 EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
 
 
-def reset_vault(persona, extensions=None):
+SEED = ROOT / "test/personas/seed"
+
+
+def reset_vault(persona, extensions=None, seed=SEED):
     run(adb + ["shell", "am", "force-stop", PKG], check=True)
     run(adb + ["shell", f"find {vault} -mindepth 1 -delete"], check=True, stdout=subprocess.DEVNULL)
-    run(adb + ["push", str(ROOT / "test/personas/seed") + "/.", vault + "/"], check=True)
+    run(adb + ["push", f"{seed}/.", vault + "/"], check=True)
     on = extensions if extensions is not None else \
         yaml.safe_load((ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8"))["extensions"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -339,7 +346,7 @@ try:
             # every extension on, a fresh seed vault (its all-content page included); coverage
             # carries over between rounds in <out>/explore
             run(adb + ["shell", "settings", "put", "system", "font_scale", fonts[0]])
-            reset_vault("explorer", extensions=EXTENSIONS)
+            reset_vault("explorer", extensions=EXTENSIONS, seed=explorer_seed)
             minutes = opt("--explore-minutes", "full") if end is None else str(max(5, min(45, int((end - dt.datetime.now()).total_seconds() // 60))))
             explorer = subprocess.Popen(py + [str(ROOT / "tool/persona_audit/explorer.py"), serial,
                                               str(out / "explore"), "--minutes", minutes]

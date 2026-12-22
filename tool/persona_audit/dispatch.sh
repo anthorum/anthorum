@@ -8,6 +8,7 @@
 # Writes <run-dir>/findings-<lens or persona-id>.json; merge with tool/app_audit/merge.py.
 set -eu
 R=$1; L=$2; P=${3:-}
+[[ -f $R/PRIVATE ]] && { echo "$R shows real notes: local reviewers only"; exit 2; }
 LENS=tool/persona_audit/lenses
 [[ -f $LENS/$L.md ]] || { echo "no lens $L"; exit 2; }
 OUT=$L; EXTRA=""
