@@ -35,6 +35,7 @@ jobs:
 
   # The Python tools, the roadmap and the design audit: always.
   tools:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -42,12 +43,18 @@ jobs:
         with:
           typst-version: 0.15.0
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
-      # The transcribe worker tests cut audio with ffmpeg.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      # The transcribe worker tests cut audio with ffmpeg. The package mirror
+      # can hang (22 Dec, 10 minutes), so each try has a limit.
+      - run: |
+          for try in 1 2 3; do
+            sudo timeout 90 sh -c 'apt-get update && apt-get install -y --no-install-recommends ffmpeg' && exit 0
+          done
+          exit 1
       - run: uv run --with pytest pytest tool -q
 
   # Analysis, the Rust crates, the Typst package and the small packages.
   static:
+    timeout-minutes: 25
     needs: scope
     if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -72,6 +79,7 @@ jobs:
       - run: make test-rust
 
   core:
+    timeout-minutes: 25
     needs: scope
     if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -98,6 +106,7 @@ jobs:
           dart test $files
 
   app:
+    timeout-minutes: 25
     needs: scope
     if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
