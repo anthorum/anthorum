@@ -2078,6 +2078,31 @@ String repoMapSummary(RepoMap map, {String? area, int budget = 6000}) {
   return out.toString();
 }
 
+// ------------------------------------------------------------ task files
+
+/// A file a task names in its `files` property.
+typedef TaskFile = ({String path, String? decl});
+
+/// The files of a task's `files` property: comma-separated repository paths,
+/// each optionally `path#declaration`, once each in the written order.
+List<TaskFile> parseTaskFiles(Object? value) {
+  final out = <TaskFile>{};
+  for (final part in (value is List ? value.join(',') : '${value ?? ''}').split(
+    ',',
+  )) {
+    final hash = part.indexOf('#');
+    var path = (hash < 0 ? part : part.substring(0, hash)).trim();
+    while (path.startsWith('./') || path.startsWith('/')) {
+      path = path.substring(path.indexOf('/') + 1);
+    }
+    final decl = hash < 0 ? '' : part.substring(hash + 1).trim();
+    if (path.isNotEmpty) {
+      out.add((path: path, decl: decl.isEmpty ? null : decl));
+    }
+  }
+  return out.toList();
+}
+
 // ------------------------------------------------------------ note mentions
 
 /// A file of a mapped repository that a note names by path.

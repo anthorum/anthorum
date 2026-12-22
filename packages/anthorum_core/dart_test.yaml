@@ -1,0 +1,3 @@
+# The CLI tests start `dart run` processes; on a busy CI machine one start can
+# take longer than the default 30 s.
+timeout: 3m

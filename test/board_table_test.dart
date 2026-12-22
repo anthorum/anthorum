@@ -39,7 +39,7 @@ const _tasks = [
   TaskRef(id: 'c', notePath: 'p.typ', text: 'Paint shed'),
 ];
 
-typedef _Written = ({List<String> status, List<String> source});
+typedef _Written = ({List<String> status, List<String> source, Vault vault});
 
 Future<_Written> _open(WidgetTester tester, {double width = 1280}) async {
   tester.view.physicalSize = Size(width, 900);
@@ -57,7 +57,7 @@ Future<_Written> _open(WidgetTester tester, {double width = 1280}) async {
       const Board(id: 'p', title: 'P', scopeEntity: 'p', layout: 'table'),
     );
   });
-  final written = (status: <String>[], source: [_source]);
+  final written = (status: <String>[], source: [_source], vault: vault);
   final index = VaultIndex(
     notesByPath: const {'p.typ': _entity},
     backlinksByTarget: const {},
@@ -167,5 +167,66 @@ void main() {
       await tester.pump();
     }
     expect(find.byTooltip('View: Kanban'), findsOneWidget);
+  });
+
+  testWidgets('an own field is added, filled in and removed', (tester) async {
+    final written = await _open(tester, width: 2400);
+    Future<void> settle(Finder until) async {
+      for (var i = 0; i < 300 && until.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await _tap(tester, find.byKey(const Key('grid-add-column')));
+    expect(find.text('Link to'), findsNothing);
+    final name = find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.labelText == 'Name',
+    );
+    await tester.enterText(name, 'Due');
+    await tester.pump();
+    await _tap(tester, find.text('Add'));
+    expect(find.text('This field already exists'), findsOneWidget);
+    await tester.enterText(name, 'Cost');
+    await tester.pump();
+    await _tap(tester, find.text('Number'));
+    await _tap(tester, find.text('Add'));
+    final header = find.byKey(const Key('grid-header-cost'));
+    await settle(find.text('Added field Cost'));
+    expect(header, findsOneWidget);
+    final board = await tester.runAsync(
+      () => readBoard(written.vault.storage, 'p'),
+    );
+    expect(board!.layout, 'table');
+    expect((board.extra['fields'] as List).single, {
+      'key': 'cost',
+      'type': 'number',
+      'label': 'Cost',
+    });
+
+    // Paint shed is row 3; Cost comes after People.
+    await _tap(tester, _cell(3, 9));
+    await tester.enterText(find.byKey(const Key('cell-edit')), '12');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(written.source.last, contains('"cost": "12"'));
+
+    // The opened task has it too.
+    await _tap(tester, _cell(3, 0));
+    expect(find.byKey(const Key('task-edit-field-cost')), findsOneWidget);
+    await tester.tapAt(const Offset(640, 10));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(header);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Remove field'));
+    await settle(find.text('Undo'));
+    expect(header, findsNothing);
+    await _tap(tester, find.text('Undo'));
+    await settle(header);
+    expect(header, findsOneWidget);
   });
 }

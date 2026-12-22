@@ -3,10 +3,16 @@
 ## Roadmap: one list
 
 The vault board "Anthorum roadmap board" is the one list of planned work; `docs/plans/activity-plan.md` holds the detail of the same items under the same ids. Details: `docs/ROADMAP.md`, One list.
-- Start work from it. Anything the owner asks for or a plan adds goes on it the same day: add ``- [ ] `G5` XX.1 text`` to the tracker (a unique id and a goal tag) and run `python3 tool/roadmap.py sync`.
+- Start work from it: `python3 tool/roadmap.py next` lists what can start, `python3 tool/roadmap.py show ID` prints one task with its section; never read the tracker whole. Anything the owner asks to do or a plan adds goes on it the same day: add ``- [ ] `G5` XX.1 text`` to the tracker (a unique id and a goal tag) and run `python3 tool/roadmap.py sync`.
+- Before work starts, a task gets `done-when` and `files` (`docs/vault-format.md`, Tasks); one task = one session = one pull request.
+- An idea, check or question the owner raises without a direct instruction to do it now (and not urgent) goes to Ideas instead: ``- [ ] `idea` ID.n text`` in the tracker section Ideas, the first column of the board. Do not build it. A planning session with the owner gives it a goal, links it to a feature or drops it; planned work comes first. Details: `docs/ROADMAP.md`, Ideas.
 - Tick the tracker item in the pull request that finishes it, and run the sync. CI fails when the two differ (`tool/test_roadmap.py`).
 - When the owner's vault is reachable, run `python3 tool/roadmap.py sync <board note>` on a fresh copy of the note and write it back only if the note has not changed meanwhile. Give an id to every task it lists.
 - The repository is public: a private task keeps the tag `private` and stays in the vault.
+
+## Look before building
+
+Before planning or building something new, search GitHub for tools that already do it and compare them with what we have. Take the best practice, check the licence before copying any code, and write down what we took and what we left (`docs/research/`, and a note in the vault). Start from the comparisons already there. A bug fix needs none.
 
 ## Dev tooling
 
@@ -46,4 +52,5 @@ Caveat: imaging is lossy — byte-exact recall of long hex/IDs/secrets is imperf
 For code questions (who calls X, what breaks if X changes, where X is declared, where type X is used, what a file imports and who imports it) run `tool/explore.sh <name | path | path#decl>` before grep. It maps this checkout from the files on disk (only the Dart SDK needed; about 9 s the first time, then 0.2 s, 3 s after an edit) and answers from the map with line numbers.
 - Read the first line: `STALE` means the map is older than HEAD or mapped files have uncommitted edits. The script rebuilds when HEAD or tracked files change, so its map already holds your edits; trust a STALE line from a saved vault map less.
 - "Word matches (not graph facts)" are hints from names and paths. Check them before you rely on them.
+- Before a push, `tool/explore.sh --tests [FILE...]` lists the tests your change reaches through imports (default: everything changed since `origin/main`). Root tests go to stdout (`flutter test $(tool/explore.sh --tests)`), the commands for package tests to stderr. `all` means run every test; no output means no root tests, so do not run a bare `flutter test`. CI still runs everything.
 - Free text, string literals, design JSON and widget internals are not in the map: use grep for those.

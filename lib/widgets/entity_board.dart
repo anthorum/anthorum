@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum_core/table.dart' show TaskField, TaskTree;
+import 'package:anthorum_core/table.dart';
 
 import '../vault.dart';
 import '../github/github_client.dart';
@@ -23,6 +23,7 @@ import 'note_picker_sheet.dart';
 import 'board_filter.dart';
 import 'board_levels.dart';
 import 'board_table.dart';
+import '../table/add_field_dialog.dart';
 import '../table/database_controller.dart';
 
 class EntityBoard extends StatefulWidget {
@@ -37,6 +38,7 @@ class EntityBoard extends StatefulWidget {
     this.githubClient,
     this.onOpenUrl,
     this.onOpenPath,
+    this.onOpenRepoFiles,
     this.onTaskAdded,
     this.boardId,
     this.embedded = false,
@@ -65,6 +67,10 @@ class EntityBoard extends StatefulWidget {
   final Future<GitHubClient> Function()? githubClient;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
+
+  /// Opens a repository's map on files a task of [NoteRef] names.
+  final void Function(GitHubRepoRef, List<RepoFileMention>, NoteRef)?
+  onOpenRepoFiles;
 
   /// Called after a "+" task is saved, to log it on today's page (W66.N24).
   final void Function(NoteRef entity, String text)? onTaskAdded;
@@ -669,17 +675,138 @@ class _EntityBoardState extends State<EntityBoard> {
     return chosen is NoteRef ? others[int.parse(chosen.id)] : null;
   }
 
+  Future<void> _setOwnField(TaskRef task, String key, String value) =>
+      _writeTask(
+        task,
+        (s) => setTaskProperty(s, task.id, key, value.isEmpty ? null : value),
+      );
+
+  /// Writes the fields that [change] makes of the board file's own.
+  Future<bool> _saveFields(
+    List<TableColumn> Function(List<TableColumn> fields) change,
+  ) async {
+    try {
+      if (loadFailed) throw StateError('Board file could not be read');
+      final current = await readBoard(widget.vault.storage, id) ?? board;
+      final next = boardWithFields(current, change(boardFields(current)));
+      await writeBoard(widget.vault.storage, next);
+      widget.vault.restoreWriteMarkers(
+        boardPath(id),
+        stale: false,
+        pendingSync: true,
+      );
+      if (mounted) setState(() => board = next);
+      return true;
+    } catch (e) {
+      if (mounted) showSnack(context, 'Could not save the fields: $e');
+      return false;
+    }
+  }
+
+  void _addField() => showAddFieldDialog(
+    context,
+    kind: 'task',
+    types: const {
+      ColumnType.text,
+      ColumnType.number,
+      ColumnType.date,
+      ColumnType.checkbox,
+      ColumnType.select,
+    },
+    onAdd:
+        ({
+          required key,
+          required type,
+          label,
+          options = const [],
+          multiple = false,
+          range,
+        }) async {
+          if (!RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(key)) {
+            return AddFieldStatus.invalidKey;
+          }
+          // The dialog writes `_` for a space or a hyphen.
+          final name = key == 'done_when' ? 'done-when' : key;
+          if (!canAddBoardField(name) ||
+              boardFields(board).any((field) => field.name == name)) {
+            return AddFieldStatus.exists;
+          }
+          final field = TableColumn(
+            name,
+            switch (type) {
+              'number' => ColumnType.number,
+              'date' => ColumnType.date,
+              'boolean' => ColumnType.checkbox,
+              _ => options.isEmpty ? ColumnType.text : ColumnType.select,
+            },
+            label: label,
+            options: options,
+          );
+          return await _saveFields((fields) => [...fields, field])
+              ? AddFieldStatus.added
+              : AddFieldStatus.failed;
+        },
+  );
+
+  /// Takes [field] off the board; its values stay in the tasks, so Undo (or
+  /// adding it again) brings everything back.
+  Future<void> _removeField(TableColumn field) async {
+    final remove = await showAppSheet<bool>(
+      context,
+      builder: (sheet) => AppSheet(
+        title: field.title,
+        children: [
+          ListTile(
+            leading: const Icon(AppIcons.close),
+            title: const Text('Remove field'),
+            subtitle: const Text('Its values stay in the tasks'),
+            onTap: () => Navigator.pop(sheet, true),
+          ),
+        ],
+      ),
+    );
+    if (remove != true || !mounted) return;
+    final before = boardFields(board);
+    final saved = await _saveFields(
+      (fields) => [
+        for (final f in fields)
+          if (f.name != field.name) f,
+      ],
+    );
+    if (!saved || !mounted) return;
+    showUndoSnack(
+      context,
+      'Removed field ${field.title}',
+      () => _saveFields((_) => before),
+    );
+  }
+
   Future<void> _setParent(TaskRef task, TaskRef? parent) =>
       _writeTask(task, (s) => setTaskParent(s, task.id, parent?.id ?? ''));
+
+  /// Opens a file the task names, as a file mention in its note opens.
+  ValueChanged<TaskFile>? _taskFileOpener(TaskRef task) {
+    final open = widget.onOpenRepoFiles;
+    if (open == null || parseTaskFiles(task.properties['files']).isEmpty) {
+      return null;
+    }
+    final repo = repoOfTask(task, widget.index);
+    final note = widget.index.notesByPath[task.notePath];
+    if (repo == null || note == null) return null;
+    return (file) => open(repo, [RepoFileMention(repo.slug, file.path)], note);
+  }
 
   Future<void> _editTask(TaskRef task, TaskTree tree) => showAppSheet<void>(
     context,
     isScrollControlled: true,
     builder: (sheet) => TaskEditSheet(
       task: task,
+      onOpenFile: _taskFileOpener(task),
       parent: tree.parentOf(task),
       onPickParent: () => _pickParent(task, tree),
       onSetParent: _setParent,
+      fields: boardFields(board),
+      onSetOwnField: _setOwnField,
       onSetText: (t, text) =>
           _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
       onSetField: (t, f, v) =>
@@ -1289,7 +1416,13 @@ class _EntityBoardState extends State<EntityBoard> {
           !board.columns.values.contains('cancelled'))
         'cancelled',
     ];
-    final shown = BoardFilterResult.of(widget.view, current, columns);
+    final fields = boardFields(board);
+    final shown = BoardFilterResult.of(
+      widget.view,
+      current,
+      columns,
+      fields: fields,
+    );
     final chips = boardFilterChips(widget.view, shown);
     final tree = TaskTree(current);
     if (widget.table) {
@@ -1307,8 +1440,12 @@ class _EntityBoardState extends State<EntityBoard> {
                 final parent = await _pickParent(task, tree);
                 if (parent != null) await _setParent(task, parent);
               },
-              onSetField: (t, f, v) =>
-                  _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
+              fields: fields,
+              onAddField: _addField,
+              onRemoveField: _removeField,
+              onSetField: (t, f, v) => fields.any((field) => field.name == f)
+                  ? _setOwnField(t, f, v)
+                  : _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
             );
     }
     if (widget.gantt) {

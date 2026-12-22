@@ -59,6 +59,7 @@ Future<List<String>> _pump(
   WidgetTester tester, {
   RepoMap? map,
   Future<RepoMap> Function(void Function(String))? onUpdate,
+  Map<String, List<String>> cards = const {},
 }) async {
   final opened = <String>[];
   await tester.binding.setSurfaceSize(const Size(500, 1400));
@@ -71,6 +72,7 @@ Future<List<String>> _pump(
           map: map,
           onUpdate: onUpdate ?? (_) async => _map(),
           onOpenUrl: opened.add,
+          cards: cards,
         ),
       ),
     ),
@@ -79,6 +81,37 @@ Future<List<String>> _pump(
 }
 
 void main() {
+  testWidgets('says how old the map is', (tester) async {
+    final now = DateTime.now();
+    final made = now.subtract(const Duration(days: 9));
+    await _pump(
+      tester,
+      map: _map()..at = made.toIso8601String().substring(0, 10),
+    );
+    expect(find.textContaining('Updated 9 days ago · Commit'), findsOneWidget);
+  });
+
+  testWidgets('a file row names the cards that touch it', (tester) async {
+    final map = _map();
+    final area = map.areas.first;
+    final file = map.files.firstWhere((f) => f.area == area.id).path;
+    await _pump(
+      tester,
+      map: map,
+      cards: {
+        file: ['Fix the header', 'Shorter start'],
+      },
+    );
+    await tester.tap(find.byTooltip('Layers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('repo-layer-area:${area.id}')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Cards: Fix the header; Shorter start'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows the summary, draws areas, opens files at the commit', (
     tester,
   ) async {

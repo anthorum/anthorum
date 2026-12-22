@@ -1,3 +1,5 @@
+import pytest
+
 import roadmap
 
 TRACKER = """- [x] A.1 done here
@@ -61,3 +63,135 @@ def test_tasks_without_an_id_are_reported_and_stay_private():
 def test_tracker_problems_are_named():
     bad = roadmap.problems("- [ ] `G1` A.1 x\n- [ ] `G1` A.1 y\n- [ ] A.2 z\n- [ ] `G1` no id\n")
     assert len(bad) == 3
+
+
+def test_an_idea_waits_in_its_own_column_until_it_gets_a_goal():
+    tracker = "- [ ] `idea` ID.1 think about it: details\n"
+    empty = "= Board\n\n== Ideas\n\n== Goals\n" + goal("g1", "todo") + "\n== G1 One\n\n== Later\n"
+    new, same, _ = roadmap.merge(empty, tracker)
+    assert same == tracker
+    assert new.index("== Ideas") < new.index('"ID.1"') < new.index("== Goals")
+    assert 'column: "ideas"' in new and roadmap.unplanned(new) == []
+    assert roadmap.merge(new, same)[:2] == (new, same)
+
+    # Dragged to another column, but nobody said which goal it serves.
+    assert roadmap.unplanned(new.replace('"ideas"', '"backlog"')) == [("ID.1", "think about it")]
+
+    # Planned: the board gives it a goal, so it leaves the column.
+    planned, tracker, _ = roadmap.merge(new.replace('("idea",)', '("g1",)'), tracker)
+    assert "- [ ] `G1` ID.1 think about it: details" in tracker
+    assert 'column: "backlog"' in planned and "ideas" not in planned
+    current = new.replace('"Goal",\n  status: "todo"', '"Goal",\n  status: "doing"')
+    current = current.replace('("idea",)', '("g1",)')
+    now, _, _ = roadmap.merge(current, tracker)
+    assert "column" not in now
+
+
+def work(tid, goal="g1", status="todo", deps=None, start=None, due=None, extra=(), more=""):
+    """A board task with what `next` and `show` read."""
+    lines = [f'id: "{tid}"', f'text: "Title {tid}"', f'status: "{status}"']
+    lines += [f'{name}: "{value}"' for name, value in (("scheduled", start), ("due", due)) if value]
+    if deps is not None:
+        lines.append(f"dependencies: ({deps})")
+    lines.append("tags: (" + "".join(f'"{t}",' for t in (goal, *extra)) + ")")
+    if more:
+        lines.append(f"properties: ({more})")
+    return "#tylog.task(\n" + "".join(f"  {line},\n" for line in lines) + ")\n"
+
+
+def head(tid, status="doing", priority="normal"):
+    return goal(tid, status).replace("  properties", f'  priority: "{priority}",\n  properties')
+
+
+def listed(text):
+    return [line.split()[0] for line in text.split("\n")[:-1]]
+
+
+def test_next_lists_only_what_nothing_is_in_front_of():
+    text = board(
+        head("g1"), head("g2", "todo"),
+        work("A.1", deps=""), work("A.2", status="done"), work("A.3", status="cancelled"),
+        work("B.1", deps='"A.2", "A.3", "gone-9"'),
+        work("B.2", deps='\n    "A.2",\n    "A.1",\n  '),
+        work("B.3", deps='"g2"'), work("B.4", deps='"g9"'),
+        work("C.1", goal="later"), work("C.2", goal="idea"), work("C.3", extra=("private",)),
+        work("C.4", extra=("later",)), work("D.1", goal="g2"), work("campus"),
+    )
+    out = roadmap.next_tasks(text)
+    assert listed(out) == ["A.1", "B.1", "B.4"]
+    assert out.split("\n")[0] == "A.1  g1  -  Title A.1"
+    assert out.endswith("0 more can start, 2 blocked by open dependencies")
+    ended = text.replace(head("g2", "todo"), head("g2", "done"))
+    assert "B.3" in listed(roadmap.next_tasks(ended))
+
+
+def test_next_takes_the_goals_being_worked_on_unless_one_is_named():
+    text = board(head("g1"), head("g2", "todo"), work("A.1"), work("D.1", goal="g2"))
+    assert listed(roadmap.next_tasks(text)) == ["A.1"]
+    assert listed(roadmap.next_tasks(text, "G2")) == ["D.1"]
+    for wrong in ("later", "idea", "g7"):
+        with pytest.raises(SystemExit, match="No such goal"):
+            roadmap.next_tasks(text, wrong)
+
+
+def test_next_orders_by_doing_date_goal_priority_and_board():
+    text = board(
+        head("g1"), head("g2", priority="high"),
+        work("A.1"), work("A.2", due="2027-01-05"), work("A.3", start="2027-01-02", due="2027-02-01"),
+        work("A.4", status="doing"), work("A.5"), work("D.1", goal="g2"),
+    )
+    out = roadmap.next_tasks(text)
+    assert listed(out) == ["A.4", "A.3", "A.2", "D.1", "A.1", "A.5"]
+    assert "2027-01-02..2027-02-01" in out
+    short = roadmap.next_tasks(text, limit=2)
+    assert listed(short) == ["A.4", "A.3"] and "4 more can start" in short
+
+
+NOTES = """## Old
+
+- [x] B.9 elsewhere
+
+## Work (W) (2026-12-22)
+
+Intro first.
+
+Intro second.
+
+- [ ] `G1` A.1 neighbour
+- [ ] `G1` A.2 the item
+  its sub-line
+
+  - [ ] `G1` A.2.1 sub-item
+
+- [ ] `G1` A.3 other neighbour
+
+## Next
+"""
+
+
+def test_show_prints_one_task_with_its_section_only():
+    text = board(head("g1"), work("A.1"), work("A.2", deps='"A.1", "gone-9"', due="2027-01-05",
+                                               more='done-when: "a \\"b\\" passes", files: ("x.py", "y.py")'))
+    out = roadmap.show(text, NOTES, "a.2")
+    for line in ("A.2  Title A.2", "status: todo", "goal: g1", "dates: ..2027-01-05",
+                 "dependencies: A.1 (todo), gone-9 (unknown)", 'done-when: a "b" passes', "files: x.py, y.py",
+                 "## Work (W) (2026-12-22)", "Intro first.", "Intro second.", "  its sub-line", "A.2.1 sub-item"):
+        assert line in out
+    assert "neighbour" not in out and "## Next" not in out and "## Old" not in out
+    bare = roadmap.show(text, NOTES, "A.1")
+    assert "done-when" not in bare and "files" not in bare and "dependencies: -" in bare
+    assert "Not on the board." in roadmap.show(text, NOTES, "B.9")
+    assert "Not in the tracker." in roadmap.show(text, "", "A.1")
+    with pytest.raises(SystemExit, match="Unknown task id: Z.9"):
+        roadmap.show(text, NOTES, "Z.9")
+
+
+def test_next_and_show_read_a_board_note_and_write_nothing(tmp_path, capsys):
+    note = tmp_path / "note.typ"
+    note.write_text(board(head("g1"), work("Z.1"), work("Z.2")), encoding="utf-8")
+    before = [p.read_bytes() for p in (roadmap.TRACKER, roadmap.COPY, note)]
+    roadmap.main(["next", "g1", "-n", "1", str(note)])
+    assert capsys.readouterr().out == "Z.1  g1  -  Title Z.1\n1 more can start, 0 blocked by open dependencies\n"
+    roadmap.main(["show", "z.2", str(note)])
+    assert "Z.2  Title Z.2" in capsys.readouterr().out
+    assert [p.read_bytes() for p in (roadmap.TRACKER, roadmap.COPY, note)] == before

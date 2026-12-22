@@ -216,6 +216,24 @@ require a date-time. `properties` can carry extension data, including clock
 tracking. The app's parsed task index is derived from note source; do not edit
 an index copy to change a task.
 
+Two properties tie a task to the work it asks for. `done-when` is one line that
+says what is true when the task is done. `files` is the repository files it
+touches, comma-separated, each optionally with `#declaration`. The repository is
+the `github` property of the task's note or of its project's note. The opened
+task shows both, and `anthorum explore <vault> <file>` lists the notes whose
+tasks name the file, with the task titles.
+
+```typst
+#tylog.task(
+  id: "fix-timeline",
+  text: "Line up the timeline bars",
+  properties: (
+    "done-when": "A bar starts on its task's start day",
+    files: "lib/widgets/gantt_view.dart#GanttView, tool/roadmap.py",
+  ),
+)
+```
+
 ## Issue lines
 
 Issues are task-like lines in notes under `daily/`, `notes/`, `projects/`,
@@ -249,7 +267,7 @@ sidecars. It is not a general-purpose place for producer-owned records.
 | `_system/decisions/<device>.jsonl` | Append-only user decision ledger, partitioned by device. |
 | `_system/enrich/by-folder/<note folder>/mentions.json` | Derived mention and keyword suggestions, one file per note folder (note file name -> record). The old `_system/enrich/mentions/<note-path-without-.typ>.json` files are still read and are moved into these bundles. |
 | `_system/enrich/feedback/*.jsonl`, `_system/enrich/shown/*.jsonl` | Enrichment feedback and shown-item records. |
-| `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. |
+| `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. A computer with the Developer extension on and GitHub signed in updates an existing map when the default branch moves, checking at most every 6 hours; it never makes the first one. |
 | `_system/health/YYYY-MM-DD.json` | Dated vault-health report. |
 | `_system/health/typst-cursor.json` | Resumable cursor for bounded Typst compile checks. |
 | `_index/` | Rebuildable scanner, search, and graph caches; never authoritative note data. |

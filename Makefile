@@ -4,7 +4,7 @@ APP_NAME := anthorum
 BRANCH := $(shell git branch --show-current)
 OWNER_REPO ?= berlogabob/TypstSeq
 
-.PHONY: help setup-native test-core test-typst test test-once verify verify-android verify-real-vault build-android install-indexer release
+.PHONY: help setup-native test-core test-rust test-typst test test-once verify verify-android verify-real-vault build-android install-indexer release
 
 TEST_ONCE_CMD ?= $(MAKE) test
 
@@ -36,12 +36,15 @@ bump-version:
 setup-native:
 	@./tool/setup_typst_native.sh
 
-test-core:
+test-core: test-rust
+	@cargo build --manifest-path packages/anthorum_engine/Cargo.toml
+	@cd packages/anthorum_core && ANTHORUM_ENGINE=$(CURDIR)/packages/anthorum_engine/target/debug/anthorum-engine dart test
+
+# The Rust crates and the small Dart package; CI runs them apart from the core tests.
+test-rust:
 	@cargo fmt --manifest-path packages/anthorum_engine/Cargo.toml --check
 	@cargo clippy --manifest-path packages/anthorum_engine/Cargo.toml --all-targets -q -- -D warnings
-	@cargo build --manifest-path packages/anthorum_engine/Cargo.toml
 	@cargo test --manifest-path packages/anthorum_engine/Cargo.toml
-	@cd packages/anthorum_core && ANTHORUM_ENGINE=$(CURDIR)/packages/anthorum_engine/target/debug/anthorum-engine dart test
 	@cd packages/anthorum_scan && dart test
 	@cargo test --manifest-path packages/anthorum_import_core/Cargo.toml
 	@cargo test --manifest-path packages/typst_flutter/rust/Cargo.toml --lib

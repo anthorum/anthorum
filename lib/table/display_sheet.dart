@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 
@@ -5,6 +7,7 @@ import '../widgets/app_icons.dart';
 import '../widgets/constants.dart';
 import '../widgets/ds/app_search_field.dart';
 import '../widgets/ds/app_sheet.dart';
+import '../widgets/ds/edge_fade.dart';
 import '../widgets/ds/field_type_icons.dart';
 import 'database_controller.dart';
 import 'filter_ops.dart';
@@ -23,6 +26,7 @@ DatabaseView viewWith(
   String? id,
   int? rowLines,
   bool? pinned,
+  Map<String, Object?> extra = const {},
 }) => DatabaseView(
   id: id ?? v.id,
   name: name ?? v.name,
@@ -32,7 +36,7 @@ DatabaseView viewWith(
   group: clearGroup ? null : (group ?? v.group),
   fields: fields ?? v.fields,
   widths: v.widths,
-  extra: {...v.extra, 'rowLines': ?rowLines, 'pinned': ?pinned},
+  extra: {...v.extra, 'rowLines': ?rowLines, 'pinned': ?pinned, ...extra},
 );
 
 /// Lines per grid row a view asks for; anything but 1, 2 or 3 reads as 1.
@@ -105,7 +109,9 @@ class _NameDialogState extends State<_NameDialog> {
 /// saved views, for the default name of a new one.
 ///
 /// Without a [layout] it is the "Filter and group" sheet of a task board: a
-/// search field, filter, sort and group, but no layout and no fields.
+/// search field, filter, sort and group, but no layout and no fields. Its
+/// [savedViews] are chips below the search field; opening or removing one
+/// closes the sheet.
 Future<void> showDisplaySheet(
   BuildContext context, {
   required DatabaseController controller,
@@ -116,6 +122,9 @@ Future<void> showDisplaySheet(
   Set<String> hiddenQuickFilters = const {},
   Future<bool> Function(Set<String> hidden)? onQuickFilters,
   PickRelation? pickRelation,
+  List<DatabaseView> savedViews = const [],
+  ValueChanged<DatabaseView>? onOpenView,
+  ValueChanged<DatabaseView>? onRemoveView,
 }) => showAppSheet<void>(
   context,
   isScrollControlled: true,
@@ -128,6 +137,9 @@ Future<void> showDisplaySheet(
     hiddenQuickFilters: hiddenQuickFilters,
     onQuickFilters: onQuickFilters,
     pickRelation: pickRelation,
+    savedViews: savedViews,
+    onOpenView: onOpenView,
+    onRemoveView: onRemoveView,
   ),
 );
 
@@ -253,6 +265,9 @@ class _DisplayBody extends StatefulWidget {
     this.hiddenQuickFilters = const {},
     this.onQuickFilters,
     this.pickRelation,
+    this.savedViews = const [],
+    this.onOpenView,
+    this.onRemoveView,
   });
 
   final DatabaseController controller;
@@ -263,6 +278,9 @@ class _DisplayBody extends StatefulWidget {
   final Set<String> hiddenQuickFilters;
   final Future<bool> Function(Set<String> hidden)? onQuickFilters;
   final PickRelation? pickRelation;
+  final List<DatabaseView> savedViews;
+  final ValueChanged<DatabaseView>? onOpenView;
+  final ValueChanged<DatabaseView>? onRemoveView;
 
   @override
   State<_DisplayBody> createState() => _DisplayBodyState();
@@ -408,7 +426,13 @@ class _DisplayBodyState extends State<_DisplayBody> {
   Future<void> _saveAsView() async {
     final name = await askViewName(
       context,
-      initial: 'View ${widget.viewCount + 1}',
+      // An opened view is saved over itself unless it gets another name.
+      initial:
+          [
+            for (final view in widget.savedViews)
+              if (view.id == _c.view.id) view.name,
+          ].firstOrNull ??
+          'View ${widget.viewCount + 1}',
     );
     if (name == null || !mounted) return;
     final view = viewWith(
@@ -420,6 +444,11 @@ class _DisplayBodyState extends State<_DisplayBody> {
     Navigator.pop(context);
     await widget.onSaveAsView!(view);
   }
+
+  /// Whether the board shows exactly [saved], without later changes.
+  bool _isOpen(DatabaseView saved) =>
+      jsonEncode(saved.toJson()) == jsonEncode(_c.view.toJson()) &&
+      _c.search.trim() == (saved.extra['search'] ?? '');
 
   Widget _heading(String id, String text) {
     final theme = Theme.of(context);
@@ -453,6 +482,11 @@ class _DisplayBodyState extends State<_DisplayBody> {
           : view.fields.toSet();
       final conditions = conditionsOf(view.filter);
       final custom = !isEditableFilter(view.filter);
+      final narrowed =
+          _c.search.trim().isNotEmpty ||
+          view.filter != null ||
+          view.sort.isNotEmpty ||
+          view.group != null;
       Widget removeFilter(VoidCallback onPressed) => IconButton(
         tooltip: 'Remove filter',
         icon: const Icon(AppIcons.close),
@@ -528,6 +562,34 @@ class _DisplayBodyState extends State<_DisplayBody> {
                     : (on) => _toggleField(data, c.name, on),
               ),
           ],
+          if (widget.savedViews.isNotEmpty) ...[
+            _heading('views', 'Saved views'),
+            EdgeFade(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: kSpace8,
+                  children: [
+                    for (final saved in widget.savedViews)
+                      InputChip(
+                        key: Key('saved-view-${saved.id}'),
+                        label: Text(saved.name),
+                        selected: _isOpen(saved),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          widget.onOpenView?.call(saved);
+                        },
+                        onDeleted: () {
+                          Navigator.pop(context);
+                          widget.onRemoveView?.call(saved);
+                        },
+                        deleteButtonTooltipMessage: 'Remove view',
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           _heading('filter', 'Filter'),
           if (custom)
             ListTile(
@@ -586,7 +648,7 @@ class _DisplayBodyState extends State<_DisplayBody> {
                 onChanged: (shown) => _setQuick(f.id, shown),
               ),
           ],
-          if (widget.onSaveAsView != null) ...[
+          if (widget.onSaveAsView != null && (_layout != null || narrowed)) ...[
             const SizedBox(height: kSpace16),
             FilledButton(
               style: FilledButton.styleFrom(

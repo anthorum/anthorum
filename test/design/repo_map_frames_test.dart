@@ -37,6 +37,7 @@ RepoMap _map() {
     repo: _repo.slug,
     commit: '2cfd2a0b20ac8ac1a2fa07c49493942ea641a85e',
     inputSha: 'x',
+    at: '2026-12-13',
     readme: 'README.md',
     files: files,
     areas: [
@@ -98,6 +99,7 @@ Future<void> _pump(
           repo: _repo,
           map: _map(),
           named: named,
+          now: () => DateTime(2026, 12, 22),
           notes: const [
             NoteRef(
               id: 'n',
@@ -148,6 +150,7 @@ void main() {
             body: RepoMapView(
               repo: _repo,
               map: _map(),
+              now: () => DateTime(2026, 12, 22),
               notes: const [
                 NoteRef(
                   id: 'n',

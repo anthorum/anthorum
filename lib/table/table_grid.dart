@@ -62,6 +62,7 @@ class TableGrid extends StatefulWidget {
     this.lead,
     this.dimmed,
     this.firstColumnShare = 0.4,
+    this.onAddColumn,
   }) : assert(rowLines >= 1 && rowLines <= 3);
 
   final TableData data;
@@ -91,6 +92,9 @@ class TableGrid extends StatefulWidget {
 
   /// How much of a narrow screen the pinned first column may take.
   final double firstColumnShare;
+
+  /// Shows a + after the last column's name.
+  final VoidCallback? onAddColumn;
 
   @override
   State<TableGrid> createState() => _TableGridState();
@@ -342,14 +346,19 @@ class _TableGridState extends State<TableGrid> {
         // A merge may not span pinned and unpinned columns, so a table with a
         // colspan from the first column scrolls it with the rest.
         pinnedColumnCount: widget.pinned && pinColumn ? 1 : 0,
-        columnCount: data.columns.length,
+        columnCount: data.columns.length + (widget.onAddColumn == null ? 0 : 1),
         rowCount: items.length + 1,
         // A pinned first column keeps at most 40 % of a narrow screen (more
         // with levels, whose indent takes room), so the
         // other columns stay readable on a phone (user 2026-12-06).
         columnBuilder: (column) => TableSpan(
           extent: FixedTableSpanExtent(
-            column == 0 && widget.pinned && pinColumn && box.maxWidth.isFinite
+            column == data.columns.length
+                ? kMinTapTarget
+                : column == 0 &&
+                      widget.pinned &&
+                      pinColumn &&
+                      box.maxWidth.isFinite
                 ? widths[0]
                       .clamp(0, box.maxWidth * widget.firstColumnShare)
                       .toDouble()
@@ -360,6 +369,18 @@ class _TableGridState extends State<TableGrid> {
         cellBuilder: (context, vicinity) {
           final column = vicinity.column;
           final header = vicinity.row == namesAt;
+          if (column == data.columns.length) {
+            return TableViewCell(
+              child: header
+                  ? IconButton(
+                      key: const Key('grid-add-column'),
+                      tooltip: 'Add field',
+                      onPressed: widget.onAddColumn,
+                      icon: const Icon(Icons.add),
+                    )
+                  : const SizedBox.shrink(),
+            );
+          }
           final item = header
               ? null
               : items[vicinity.row < namesAt ? vicinity.row : vicinity.row - 1];

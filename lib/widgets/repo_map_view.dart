@@ -28,6 +28,8 @@ class RepoMapView extends StatefulWidget {
     this.onOpenNote,
     this.named = const [],
     this.namedBy,
+    this.cards = const {},
+    this.now,
   });
 
   final GitHubRepoRef repo;
@@ -48,6 +50,12 @@ class RepoMapView extends StatefulWidget {
 
   /// The note that names [named]; drawn in the graph, linked to its files.
   final NoteRef? namedBy;
+
+  /// File path to the titles of the task cards that name it.
+  final Map<String, List<String>> cards;
+
+  /// The clock the map's age is counted from; tests set it.
+  final DateTime Function()? now;
 
   @override
   State<RepoMapView> createState() => _RepoMapViewState();
@@ -81,6 +89,23 @@ class _RepoMapViewState extends State<RepoMapView> {
     } finally {
       if (mounted) setState(() => _step = null);
     }
+  }
+
+  /// How old the map is, in plain words; empty for a map with no date.
+  String _age(RepoMap map) {
+    final made = DateTime.tryParse(map.at ?? '');
+    if (made == null) return '';
+    final today = widget.now?.call() ?? DateTime.now();
+    final days = DateTime.utc(
+      today.year,
+      today.month,
+      today.day,
+    ).difference(DateTime.utc(made.year, made.month, made.day)).inDays;
+    return switch (days) {
+      <= 0 => 'Updated today · ',
+      1 => 'Updated yesterday · ',
+      _ => 'Updated $days days ago · ',
+    };
   }
 
   String _blob(RepoMap map, String path, [int? line]) =>
@@ -216,7 +241,7 @@ class _RepoMapViewState extends State<RepoMapView> {
     return [
       const SizedBox(height: kSpace12),
       Text(
-        'Commit $commit · ${map.files.length} files · ${map.lines} lines'
+        '${_age(map)}Commit $commit · ${map.files.length} files · ${map.lines} lines'
         '${codeFiles == 0 ? '' : ' · ${langs.entries.take(4).map((e) => '${e.key} ${(100 * e.value / codeFiles).round()}%').join(', ')}'}',
         key: const Key('repo-map-summary'),
         style: theme.textTheme.bodyMedium,
@@ -362,10 +387,16 @@ class _RepoMapViewState extends State<RepoMapView> {
     });
   }
 
+  String? _cardNote(String path) {
+    final titles = widget.cards[path];
+    return titles == null ? null : 'Cards: ${titles.join('; ')}';
+  }
+
   /// Line, importers and first names of a named file, from the map.
   Widget? _fileNote(RepoMap? map, RepoFileMention m) {
     final file = map?.files.where((f) => f.path == m.path).firstOrNull;
     final parts = [
+      ?_cardNote(m.path),
       if (m.line != null) 'line ${m.line}',
       if (file != null && file.importedBy > 0) 'imported by ${file.importedBy}',
       if (file != null && file.mainDefs.isNotEmpty)
@@ -468,10 +499,15 @@ class _RepoMapViewState extends State<RepoMapView> {
             dense: true,
             contentPadding: const EdgeInsets.only(left: kSpace12),
             title: Text(file.path),
-            subtitle: file.mainDefs.isEmpty
+            subtitle:
+                file.mainDefs.isEmpty && !widget.cards.containsKey(file.path)
                 ? null
                 : Text(
-                    file.mainDefs.take(8).map((d) => d.name).join(', '),
+                    [
+                      ?_cardNote(file.path),
+                      if (file.mainDefs.isNotEmpty)
+                        file.mainDefs.take(8).map((d) => d.name).join(', '),
+                    ].join(' · '),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),

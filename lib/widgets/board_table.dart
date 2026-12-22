@@ -24,6 +24,9 @@ class BoardTable extends StatefulWidget {
     required this.onMove,
     required this.onPickParent,
     required this.onSetField,
+    required this.fields,
+    required this.onAddField,
+    required this.onRemoveField,
   });
 
   /// Every task of the board.
@@ -38,7 +41,12 @@ class BoardTable extends StatefulWidget {
   final Future<void> Function(TaskRef task, String column) onMove;
   final Future<void> Function(TaskRef task) onPickParent;
 
-  /// Writes the priority or a date ([TaskField]).
+  /// The board's own fields.
+  final List<TableColumn> fields;
+  final VoidCallback onAddField;
+  final ValueChanged<TableColumn> onRemoveField;
+
+  /// Writes the priority, a date ([TaskField]) or one of [fields].
   final Future<void> Function(TaskRef task, String field, String value)
   onSetField;
 
@@ -54,7 +62,11 @@ class _BoardTableState extends State<BoardTable> {
 
   TableData _data() {
     final tree = widget.tree;
-    final data = taskTable(tree.tasks, columns: _columns);
+    final data = taskTable(
+      tree.tasks,
+      columns: _columns,
+      fields: widget.fields,
+    );
     if (!tree.hasLevels) return data;
     String progress(TaskRef task) {
       final (:done, :total) = tree.progressOf(task);
@@ -86,12 +98,14 @@ class _BoardTableState extends State<BoardTable> {
     final task = widget.tree.tasks[row];
     final field = data.columns[column];
     if (field.name == TaskField.parent) return widget.onPickParent(task);
-    if (!const {
-      TaskField.status,
-      TaskField.priority,
-      TaskField.scheduled,
-      TaskField.due,
-    }.contains(field.name)) {
+    final own = widget.fields.any((f) => f.name == field.name);
+    if (!own &&
+        !const {
+          TaskField.status,
+          TaskField.priority,
+          TaskField.scheduled,
+          TaskField.due,
+        }.contains(field.name)) {
       return widget.onOpen(task);
     }
     final old = data.rows[row][column];
@@ -101,7 +115,9 @@ class _BoardTableState extends State<BoardTable> {
       column: field,
       value: old,
     );
-    if (!mounted || next == null || next == old || next.isEmpty) return;
+    if (!mounted || next == null || next == old) return;
+    if (own) return widget.onSetField(task, field.name, next);
+    if (next.isEmpty) return;
     if (field.name == TaskField.status) {
       final to = _columns.where((c) => boardColumnLabel(c) == next).firstOrNull;
       if (to != null) await widget.onMove(task, to);
@@ -181,6 +197,13 @@ class _BoardTableState extends State<BoardTable> {
                           ),
                         ),
                   dimmed: (row) => levels != null && !levels[row]!.found,
+                  onAddColumn: widget.onAddField,
+                  onHeaderLongPress: (column) {
+                    final name = data.columns[column].name;
+                    for (final field in widget.fields) {
+                      if (field.name == name) widget.onRemoveField(field);
+                    }
+                  },
                   onCellClick: (row, column, cell) =>
                       _edit(data, row, column, cell),
                 ),

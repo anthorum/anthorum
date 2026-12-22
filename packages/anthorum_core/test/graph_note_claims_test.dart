@@ -266,4 +266,48 @@ void main() {
     // Reading writes nothing.
     expect((await storage.list(recursive: true)).length, before.length);
   });
+
+  test('task files are mentions of the note, with the task titles', () async {
+    expect(parseTaskFiles(' ./lib/a.dart#A , tool/x.py,lib/a.dart#A,'), [
+      (path: 'lib/a.dart', decl: 'A'),
+      (path: 'tool/x.py', decl: null),
+    ]);
+    expect(parseTaskFiles(null), isEmpty);
+    String task(String id, String files, {String project = ''}) =>
+        '#tylog.task(id: "$id", text: "Card $id", $project'
+        'properties: (files: "$files", "done-when": "it works"))\n';
+    await storage.writeText(
+      'notes/plan.typ',
+      _note(
+        'plan',
+        'note',
+        task('one', 'lib/a.dart#A') + task('two', 'lib/a.dart'),
+        header: '  properties: (github: "acme/tool",),\n',
+      ),
+    );
+    // The repository comes from the project's note; without one, no claim.
+    await storage.writeText(
+      'notes/other.typ',
+      _note(
+        'other',
+        'note',
+        task('three', 'lib/b.dart', project: 'project: "proj", ') +
+            task('four', 'lib/c.dart'),
+      ),
+    );
+    index = await scanVaultStorage(storage);
+    final cs = await claims();
+    expect(triples(cs, 'mentions').where((t) => t.contains('acme/')), [
+      'other mentions acme/tool:lib/b.dart',
+      'plan mentions acme/tool:lib/a.dart',
+      'plan mentions acme/tool:lib/a.dart#A',
+    ]);
+    await storage.writeBytes(
+      AnthorumVaultPaths.index,
+      encodeVaultIndexBytes(index),
+    );
+    final text = await exploreGraph(storage, what: 'lib/a.dart');
+    expect(text, contains('mentioned in'));
+    expect(text, contains('- plan  notes/plan.typ  task: Card one; Card two'));
+  });
 }

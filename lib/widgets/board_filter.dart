@@ -20,8 +20,12 @@ class BoardTaskSource implements TableSource {
   /// The board's column ids; the board sets them when it draws.
   List<String> columns = const BoardColumns().values;
 
+  /// The board's own fields, set in the same way.
+  List<TableColumn> fields = const [];
+
   @override
-  Future<TableData> load() async => taskTable(tasks(), columns: columns);
+  Future<TableData> load() async =>
+      taskTable(tasks(), columns: columns, fields: fields);
 
   @override
   Future<SaveResult> save(TableChanges changes) async => SaveResult.readOnly;
@@ -70,14 +74,19 @@ class BoardFilterResult {
   factory BoardFilterResult.of(
     DatabaseController? controller,
     List<TaskRef> tasks,
-    List<String> columns,
-  ) {
+    List<String> columns, {
+    List<TableColumn> fields = const [],
+  }) {
     final source = controller?.source;
-    if (source is BoardTaskSource) source.columns = columns;
+    if (source is BoardTaskSource) {
+      source
+        ..columns = columns
+        ..fields = fields;
+    }
     if (controller == null || !boardViewActive(controller)) {
       return BoardFilterResult._(null, columns, null, tasks, const []);
     }
-    final data = taskTable(tasks, columns: columns);
+    final data = taskTable(tasks, columns: columns, fields: fields);
     final view = controller.view;
     final rows = queryRows(
       data,

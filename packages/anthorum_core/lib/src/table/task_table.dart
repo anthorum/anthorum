@@ -1,7 +1,8 @@
-import '../board.dart' show boardColumnLabel;
+import '../board.dart' show Board, boardColumnLabel;
 import '../models.dart';
 import '../scanner.dart' show taskColumn;
 import 'column_types.dart';
+import 'database_view.dart';
 import 'table_data.dart';
 
 /// Column names of [taskTable]; a board's saved filter refers to them.
@@ -116,16 +117,106 @@ class TaskTree {
   }
 }
 
+/// Task properties with a meaning of their own, and the columns every board
+/// has: no field may take their names.
+const _takenFields = {
+  TaskField.text,
+  TaskField.status,
+  TaskField.parent,
+  TaskField.priority,
+  TaskField.scheduled,
+  TaskField.due,
+  TaskField.tags,
+  TaskField.assignees,
+  'progress',
+  'column',
+  'clocked',
+  'equipment',
+  'loan',
+  'borrower',
+  'item',
+};
+
+final _fieldKey = RegExp(r'^[a-z][a-z0-9_]*$');
+
+/// The fields a board adds to its tasks, from `fields` in the board file. A
+/// task keeps its value in the property of the same name.
+List<TableColumn> boardFields(Board board) {
+  final fields = board.extra['fields'];
+  final seen = <String>{};
+  return [
+    if (fields is List)
+      for (final field in fields)
+        if (field is Map)
+          if (field['key'] case final String key
+              when canAddBoardField(key) && seen.add(key))
+            TableColumn(
+              key,
+              ColumnType.values.asNameMap()[field['type']] ?? ColumnType.text,
+              label: field['label'] is String ? field['label'] as String : null,
+              options: [
+                if (field['options'] case final List options)
+                  for (final option in options)
+                    if (option is String) option,
+              ],
+            ),
+  ];
+}
+
+/// Whether a board may have a field with this name.
+bool canAddBoardField(String key) =>
+    (_fieldKey.hasMatch(key) || key == 'done-when') &&
+    !_takenFields.contains(key);
+
+/// [board] with [fields] as its own fields.
+Board boardWithFields(Board board, List<TableColumn> fields) => Board.fromJson({
+  ...board.toJson(),
+  'fields': [
+    for (final field in fields)
+      {
+        'key': field.name,
+        'type': field.type.name,
+        if (field.label != null) 'label': field.label,
+        if (field.options.isNotEmpty) 'options': field.options,
+      },
+  ],
+});
+
+/// The views saved under a name in the board file: a filter, sort and group.
+List<DatabaseView> boardViews(Board board) => [
+  if (board.extra['views'] case final List views)
+    for (final (i, view) in views.indexed)
+      ?DatabaseView.fromJson(view, index: i),
+];
+
+/// [board] with [views] as its saved views.
+Board boardWithViews(Board board, List<DatabaseView> views) => Board.fromJson({
+  ...board.toJson(),
+  'views': [for (final view in views) view.toJson()],
+});
+
+/// The value of a board's [field] in [task], as a table cell.
+String taskFieldValue(TaskRef task, TableColumn field) {
+  final value = task.properties[field.name];
+  return switch (value) {
+    null => '',
+    final List list => joinMultiSelect([for (final v in list) '$v']),
+    _ => '$value',
+  };
+}
+
 /// The date without its time: table filters and sorting work on whole days.
 String _day(String? date) =>
     date == null || date.length <= 10 ? date ?? '' : date.substring(0, 10);
 
 /// A board's [tasks] as a table, one row per task in the same order, so the
 /// filters, sorting and grouping of tables ([queryRows], [groupRows]) work on
-/// boards too. [columns] are the board's column ids, in board order.
+/// boards too. [columns] are the board's column ids, in board order, and
+/// [fields] its own fields ([boardFields]).
 TableData taskTable(
   List<TaskRef> tasks, {
   required List<String> columns,
+  List<TableColumn> fields = const [],
   String title = '',
 }) {
   final parents = taskParents(tasks);
@@ -183,6 +274,24 @@ TableData taskTable(
         label: 'People',
         options: sorted([for (final task in tasks) ...task.assignees]),
       ),
+      for (final field in fields)
+        if (field.type != ColumnType.select)
+          field
+        else
+          // Values typed in a task join the choices.
+          TableColumn(
+            field.name,
+            field.type,
+            label: field.label,
+            ordered: true,
+            options: {
+              ...field.options,
+              for (final task in tasks)
+                if (taskFieldValue(task, field) case final value
+                    when value.isNotEmpty)
+                  value,
+            }.toList(),
+          ),
     ],
     rows: [
       for (final (i, task) in tasks.indexed)
@@ -195,6 +304,7 @@ TableData taskTable(
           _day(task.due),
           joinMultiSelect(task.tags),
           joinMultiSelect(task.assignees),
+          for (final field in fields) taskFieldValue(task, field),
         ],
     ],
     rowPaths: [for (final task in tasks) task.notePath],

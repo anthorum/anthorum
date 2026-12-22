@@ -30,6 +30,7 @@ class UnifiedBoard extends StatefulWidget {
     this.githubClient,
     this.onOpenUrl,
     this.onOpenPath,
+    this.onOpenRepoFiles,
     this.onTaskAdded,
     this.imageResolver,
     this.deviceId = 'unknown',
@@ -51,6 +52,8 @@ class UnifiedBoard extends StatefulWidget {
   final Future<GitHubClient> Function()? githubClient;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
+  final void Function(GitHubRepoRef, List<RepoFileMention>, NoteRef)?
+  onOpenRepoFiles;
 
   /// Called after a "+" task is saved, to log it on today's page (W66.N24).
   final void Function(NoteRef entity, String text)? onTaskAdded;
@@ -99,7 +102,95 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
 
   Future<void> _filter() async {
     await _view.load();
-    if (mounted) await showDisplaySheet(context, controller: _view);
+    final saved = boardViews(board!);
+    if (!mounted) return;
+    await showDisplaySheet(
+      context,
+      controller: _view,
+      savedViews: saved,
+      viewCount: saved.length,
+      onSaveAsView: _saveView,
+      onOpenView: _openView,
+      onRemoveView: _removeView,
+    );
+  }
+
+  /// Writes the views that [change] makes of the board file's own.
+  Future<bool> _writeViews(
+    List<DatabaseView> Function(List<DatabaseView> views) change,
+  ) async {
+    try {
+      final storage = widget.vault.storage;
+      final current =
+          await readBoard(storage, widget.entity.id) ??
+          Board(
+            id: widget.entity.id,
+            title: widget.entity.title,
+            scopeEntity: widget.entity.id,
+            layout: layout,
+            schema: 2,
+          );
+      final views = change(boardViews(current));
+      await writeBoard(storage, boardWithViews(current, views));
+      widget.vault.restoreWriteMarkers(
+        boardPath(current.id),
+        stale: false,
+        pendingSync: true,
+      );
+      if (mounted) setState(() => board = boardWithViews(board!, views));
+      return true;
+    } catch (e) {
+      if (mounted) showSnack(context, 'Could not save the view: $e');
+      return false;
+    }
+  }
+
+  /// Saves the filter, sort, group, search words and board view as [view]; a
+  /// view of the same name is replaced.
+  Future<void> _saveView(DatabaseView view) async {
+    late DatabaseView kept;
+    final saved = await _writeViews((views) {
+      final at = views.indexWhere((v) => v.name == view.name);
+      kept = viewWith(
+        view,
+        id: at < 0 ? view.id : views[at].id,
+        extra: {'board': layout, 'search': _view.search.trim()},
+      );
+      return at < 0 ? [...views, kept] : ([...views]..[at] = kept);
+    });
+    if (!saved || !mounted) return;
+    _view.setView(kept);
+    showSnack(context, 'Saved view ${view.name}');
+  }
+
+  Future<void> _openView(DatabaseView view) async {
+    final search = view.extra['search'];
+    _view
+      ..setSearch(search is String ? search : '')
+      ..setView(view);
+    final shown = view.extra['board'];
+    if (shown != 'free' && _views.any((v) => v.layout == shown)) {
+      await select(shown as String);
+    }
+  }
+
+  Future<void> _removeView(DatabaseView view) async {
+    var at = 0;
+    final removed = await _writeViews((views) {
+      at = views.indexWhere((v) => v.id == view.id);
+      return [
+        for (final v in views)
+          if (v.id != view.id) v,
+      ];
+    });
+    if (!removed || !mounted) return;
+    showUndoSnack(
+      context,
+      'Removed view ${view.name}',
+      () => _writeViews(
+        (views) => [...views]..insert(at.clamp(0, views.length), view),
+      ),
+    );
   }
 
   @override
@@ -371,6 +462,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                         githubClient: widget.githubClient,
                         onOpenUrl: widget.onOpenUrl,
                         onOpenPath: widget.onOpenPath,
+                        onOpenRepoFiles: widget.onOpenRepoFiles,
                         onTaskAdded: widget.onTaskAdded,
                       )
                     : Whiteboard(

@@ -16,13 +16,24 @@ Owner, 2026-12-22: the roadmap must be one source of truth for planning and work
 
 `python3 tool/roadmap.py sync [board note]` makes them equal: the board decides title, goal, column and dates; an item closed on either side is closed on both (to open it again, open both); a new tracker item goes onto the board; a board task without a tracker id is reported and stays out of the public copy. CI fails when the tracker and the copy differ. The vault itself is not reachable from CI, so whoever works with the vault runs the sync with the board note.
 
+To pick work, `python3 tool/roadmap.py next [goal]` lists the open tasks that can start now and `python3 tool/roadmap.py show ID` prints one task with its section of the tracker, so nobody reads the tracker whole.
+
+## Ideas
+
+Owner, 2026-12-22: everything I bring up without a direct instruction to do it now is stored first, and we think about it when we plan.
+
+- **What goes in:** every idea, check or question of the owner that is not a direct instruction for now and not urgent. On the board it is a task with the tag `idea` in the first column, Ideas; in the tracker it is ``- [ ] `idea` ID.n text`` in the section Ideas. One that must stay private is added to the vault note only, with the tag `private`.
+- **Until planned:** nobody works on it. The planned work comes first.
+- **Planning session** (the Monday review, or when the owner asks): go through the column. Each idea gets a goal tag (`g1`.., with dates or a parent if it needs them), or is linked to the feature it belongs to (`parent`, then its goal's tag), or `later`, or is cancelled. The sync then moves it out of Ideas and gives the tracker item the same tag; it names an idea that left the column without a goal.
+- `later` is different: planned, but parked on purpose.
+
 ## Why this exists
 
 From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, sharing, P2P, scanner, persona fleet, devices dashboard concept), but without a plan above the task list. The activity plan now holds **158 open items** (about 46 are device checks, about 23 are "later" or "optional"), so nothing says what comes first. The rename added new breakage (Android P2P name, Mac jobs, Nextcloud "no server" on the phone, sync crashes). This roadmap puts the work into a few goals with an end date and an exit test.
 
 ## Working rules
 
-1. **Three goals at a time.** A new idea goes to the Later list, not into the current goals.
+1. **Three goals at a time.** A new idea goes to Ideas (below), not into the current goals.
 2. **Each goal has an exit test** (what is true when it is done) and an end date.
 3. **Weekly review, Monday 09:00 Lisbon:** done, late, next week's three goals. Ten minutes, one vault note.
 4. **Stabilise before new features:** a goal that adds features does not start while a sync or data-loss bug is open.
@@ -43,8 +54,9 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 | G8 | **Public test** (website, stores, Universe packages, editor extensions) | Mar - Apr | anthorum.org download, `@preview/anthorum` on Universe, VS Code / Zed extension, forum post | G7 |
 | G9 | **Thesis evaluation and writing** | Mar - Jun | Chapters drafted from the vault, with UML class and sequence figures; evaluation data from G6, G10 and the persona fleet | G3, G6 |
 | G10 | **Local AI benchmark** (model alone vs Anthorum vs 5 local-first apps, Mac + generic Windows laptop, own small model, yearly competition; plan `docs/plans/2026-12-21-local-ai-benchmark-plan.md`) | Later (owner 21 Dec: future task) | Results tables for B1-B4 on both tiers; "Recommended for this device" packs in the app; data in G9 and the articles | G1, GF |
+| G11 | **Faster development**: plan, repo map, memory and tests work as one path (plan `docs/plans/2026-12-22-faster-development-plan.md`; owner 22 Dec: main focus) | 23 Dec - 10 Jan | Checks under 15 minutes; a new cloud session has map, tests and decisions; the next task in one command | small projects test (RC.77): next release |
 
-Order of the next two weeks (campus closed, remote only): G1 first, G2 and G3 in parallel.
+Order until 10 January (campus closed until the 4th, remote only): G1 and G11, with G3 in parallel; what is left of G2 is a phone check.
 
 ## Rename fallout (part of G1)
 

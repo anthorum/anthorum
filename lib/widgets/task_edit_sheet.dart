@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart' show TableColumn, taskFieldValue;
 
 import 'app_icons.dart';
 import 'constants.dart';
+import 'ds/library_toolbar.dart';
+import 'ds/property_field.dart';
 import 'task_fields.dart';
 
 /// Edit sheet for one task: text, status, priority, due date, Open note (W67.A2-18).
@@ -17,6 +20,9 @@ class TaskEditSheet extends StatefulWidget {
     this.parent,
     this.onPickParent,
     this.onSetParent,
+    this.fields = const [],
+    this.onSetOwnField,
+    this.onOpenFile,
   });
   final TaskRef task;
   final Future<void> Function(TaskRef task, String text) onSetText;
@@ -33,6 +39,14 @@ class TaskEditSheet extends StatefulWidget {
   final Future<TaskRef?> Function()? onPickParent;
   final Future<void> Function(TaskRef task, TaskRef? parent)? onSetParent;
 
+  /// The board's own fields; a change is written at once.
+  final List<TableColumn> fields;
+  final Future<void> Function(TaskRef task, String key, String value)?
+  onSetOwnField;
+
+  /// Opens a file of the task's `files`; without it they are only listed.
+  final ValueChanged<TaskFile>? onOpenFile;
+
   @override
   State<TaskEditSheet> createState() => _TaskEditSheetState();
 }
@@ -41,6 +55,8 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
   late final TextEditingController _text;
   late final TextEditingController _due;
   late TaskRef? _parent = widget.parent;
+  late String _files = '${widget.task.properties['files'] ?? ''}';
+  bool _editFiles = false;
 
   @override
   void initState() {
@@ -77,6 +93,79 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
     if (picked != null && mounted) setState(() => _parent = picked);
   }
 
+  TableColumn? _own(String name) =>
+      widget.fields.where((field) => field.name == name).firstOrNull;
+
+  /// What makes the task done and the files it touches. A board's own field
+  /// of the same name is the one listing of its value.
+  List<Widget> _workNotes(BuildContext context) {
+    final doneWhen = '${widget.task.properties['done-when'] ?? ''}'.trim();
+    final files = parseTaskFiles(_files);
+    final field = _own('files');
+    final editing = field != null && (_editFiles || files.isEmpty);
+    return [
+      if (doneWhen.isNotEmpty && _own('done-when') == null) ...[
+        Text('Done when', style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          doneWhen,
+          key: const Key('task-edit-done-when'),
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: kSpace16),
+      ],
+      if (editing) ...[
+        _ownField(field),
+        const SizedBox(height: kSpace16),
+      ] else if (files.isNotEmpty) ...[
+        FilterChipRow(
+          rowKey: const Key('task-edit-files'),
+          chips: [
+            for (final file in files)
+              ActionChip(
+                key: ValueKey('task-file-${file.path}'),
+                avatar: const Icon(
+                  Icons.insert_drive_file_outlined,
+                  size: kIconSmall,
+                ),
+                label: Text(
+                  '${file.path.split('/').last}'
+                  '${file.decl == null ? '' : '#${file.decl}'}',
+                ),
+                tooltip: file.path,
+                onPressed: widget.onOpenFile == null
+                    ? null
+                    : () => widget.onOpenFile!(file),
+              ),
+          ],
+          trailing: field == null
+              ? null
+              : IconButton(
+                  key: const Key('task-edit-files-change'),
+                  tooltip: 'Edit files',
+                  onPressed: () => setState(() => _editFiles = true),
+                  icon: const Icon(AppIcons.edit),
+                ),
+        ),
+        const SizedBox(height: kSpace16),
+      ],
+    ];
+  }
+
+  Widget _ownField(TableColumn field) => PropertyField(
+    key: Key('task-edit-field-${field.name}'),
+    column: field,
+    value: field.name == 'files' ? _files : taskFieldValue(widget.task, field),
+    onChanged: (value) {
+      if (field.name == 'files') {
+        setState(() {
+          _files = value;
+          _editFiles = false;
+        });
+      }
+      widget.onSetOwnField?.call(widget.task, field.name, value);
+    },
+  );
+
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     child: Padding(
@@ -94,6 +183,7 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
             ),
           ),
           const SizedBox(height: kSpace16),
+          ..._workNotes(context),
           TextField(
             key: const Key('task-edit-due'),
             controller: _due,
@@ -166,6 +256,8 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
                 ),
             ],
           ),
+          for (final field in widget.fields)
+            if (field.name != 'files') _ownField(field),
           const SizedBox(height: kSpace16),
           FilledButton(
             key: const Key('task-edit-save'),

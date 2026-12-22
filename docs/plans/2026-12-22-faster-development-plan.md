@@ -1,0 +1,66 @@
+# Faster development: put our own tools to work (G11) (2026-12-22)
+
+Owner, 22 Dec 2026: plan as the next steps everything we have that helps us develop "better faster stronger"; it is the main focus. Research and sources: [`docs/research/2026-12-22-faster-development-tools.md`](../research/2026-12-22-faster-development-tools.md). Tasks: activity plan section FAST, roadmap goal G11.
+
+## The idea
+
+We already built the parts: a plan (roadmap board), a map of the code (repo map and `explore`), a memory of decisions (`recall`, `remember`) and automatic tests. The research found no tool worth switching to. What slows us down is that the parts wait to be asked, some don't work where the agents work, and every change waits about 40 minutes for its checks.
+
+So G11 builds little that is new. It makes one path out of the parts:
+
+1. **Start:** the agent gets the next task from the plan, with its files and what "done" means.
+2. **Look:** the map shows what the change touches, and which tests cover it.
+3. **Remember:** decisions about those files come along without asking.
+4. **Check:** the affected tests run in the session, the full set runs in under 15 minutes.
+5. **Learn:** what went wrong becomes a proposed decision for the owner.
+
+## Goal and exit test
+
+| Measure | 22 Dec | Target 10 Jan |
+|---|---|---|
+| CI run for a code change, median | 39 min | under 15 min |
+| CI run for documents only | 39 min | under 2 min |
+| Full runs per commit on a pull request | 2 | 1 |
+| Map, core tests and app tests work in a new cloud session | no | yes, without installing by hand |
+| Accepted decisions that agents can read | 0 | the 18 waiting ones reviewed, readable on the Mac and in the cloud |
+| Agent finds the next task without reading the 906 KB plan | no | yes, one command |
+
+The targets are estimates from the measured step times; step 1 shows if they hold.
+
+## Steps
+
+**Step 1, done 22 Dec: shorter wait.** It changes only our tools, not the app, so it can go in before the next release and shortens that release too.
+- FAST.1 one run per change; FAST.2 checks side by side; FAST.3 documents skip the app tests; FAST.4 unsteady tests; FAST.5 cloud sessions start with Flutter, Typst and the map.
+
+**Step 2, done 22 Dec: plan and map point at each other.**
+- FAST.6 `next` and `show`; FAST.7 "done when" and files on a task; FAST.8 cards open their code, and code shows its cards; FAST.9 the map follows main; FAST.10 tests for a change.
+
+**Step 3, 2-4 Jan: memory that arrives by itself.**
+- RC.74 the owner reviews the 18 decisions; FAST.11 a public copy for the cloud; FAST.12 a short brief at the start; FAST.13 lessons; FAST.14 shorter instructions.
+
+**Step 4, 4-10 Jan: the real test.**
+- RC.77 small new projects use plan, map and memory from day one; FAST.15 the numbers above are measured again, and what didn't help is removed.
+
+Later, not in G11: agents claim a card (OB.1), local model reviews each pull request (FAST.16, after the lab PC is healthy), memory pilot stage 4 (GF.8).
+
+## Choices made (the owner can change any)
+
+| Choice | Why |
+|---|---|
+| Keep our own board, map and memory | the strongest board rival is shutting down, Beads moved to a database; ours are plain files that sync to the phone |
+| Take ideas, not code | no new dependency; licences are listed in the research file if that changes |
+| CI first | every other step waits for CI too |
+| Tests are split, not joined into one file | 918 test files would share one process |
+| The full test set still runs on every code change | affected-only is for the session, never for the merge |
+| No automatic subagents | they cost tokens (project rule) |
+
+## Risks
+
+- A split test run can hide a test that no machine picked up. `tool/ci_shard.py` finds the files itself and a test checks that every file is in exactly one part.
+- A public copy of decisions could leak a private one. Same rule as the board: `private` never leaves the vault, and only accepted decisions that cite this repository are copied.
+- The brief grows until nobody reads it. Limit: 2,000 characters.
+- Repository hooks don't run in cloud threads of a project, so there the brief is a command that `AGENTS.md` names.
+
+## Rule
+
+Before planning or building something new: search GitHub for tools that already do it, compare them with what we have, take the best practice, check the licence before copying code, and write down what we took and what we left. It is in `AGENTS.md`, so it holds for every agent.

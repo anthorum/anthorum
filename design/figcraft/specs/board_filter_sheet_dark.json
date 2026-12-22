@@ -237,6 +237,31 @@
        },
        {
         "t": "section",
+        "v": "Saved views"
+       },
+       {
+        "t": "row",
+        "name": "Saved views",
+        "gap": "s8",
+        "cross": "center",
+        "w": "fill",
+        "clip": true,
+        "c": [
+         {
+          "t": "chip",
+          "v": "Urgent by phase",
+          "sel": true,
+          "trail": "close"
+         },
+         {
+          "t": "chip",
+          "v": "This week",
+          "trail": "close"
+         }
+        ]
+       },
+       {
+        "t": "section",
         "v": "Filter"
        },
        {
@@ -272,6 +297,12 @@
         "trail": [
          "chevron_right"
         ]
+       },
+       {
+        "t": "button",
+        "kind": "filled",
+        "v": "Save as view",
+        "w": "fill"
        }
       ]
      }
