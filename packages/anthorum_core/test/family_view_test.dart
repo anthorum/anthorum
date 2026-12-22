@@ -134,6 +134,10 @@ void main() {
         _person('kid', 'Тимофей Воронцов', {'parents': '[[dad]], [[mum]]'}),
         _person('aunt', 'Anna Lindqvist', {'parents': '[[dad]]'}),
         _person('uncle', 'Mark Petrov', {'parents': '[[dad]]'}),
+        // Two people share a first name; the surname ending still wins.
+        _person('cousin1', 'Белова Нина', {'parents': '[[aunt]]'}),
+        _person('cousin2', 'Нина Зуева', {'parents': '[[uncle]]'}),
+        _person('gran', "Anna's grandmother", {'parents': '[[aunt]]'}),
       ]);
       final words = familySurnameWords(mixed);
       expect(words['kid'], 'Воронцов');
@@ -142,6 +146,9 @@ void main() {
       // Nothing shared: a surname ending decides, else the first word.
       expect(words['uncle'], 'Petrov');
       expect(words['aunt'], 'Anna');
+      expect(words['cousin1'], 'Белова');
+      expect(words['cousin2'], 'Зуева');
+      expect(words['gran'], isNull);
       expect(familySurnames(mixed).map((c) => (c.key, c.count)), [(familySurnameKey('Воронцов'), 3)]);
     });
     test('chips: shared first words, most common first', () {

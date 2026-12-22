@@ -93,4 +93,64 @@ void main() {
     expect(stopped, ['a:todo']);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('a card with a picture and a running clock keeps room for its text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final dir = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('card-clock-picture'),
+    );
+    if (dir == null) throw StateError('No temp directory');
+    addTearDown(() => deleteTempDir(dir));
+    final vault = Vault(dir);
+    final started = DateTime.now()
+        .toUtc()
+        .subtract(const Duration(seconds: 5))
+        .toIso8601String();
+    final index = VaultIndex(
+      notesByPath: {'p.typ': _entity},
+      backlinksByTarget: const {},
+      tasks: [
+        TaskRef(
+          id: 'pic',
+          notePath: 'p.typ',
+          text: 'Thesis proposal approved',
+          status: 'doing',
+          clocked: [ClockEntry(start: started)],
+          properties: const {'pictures': 'assets/face.png'},
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EntityBoard(
+          boardId: 'board',
+          entity: _entity,
+          vault: vault,
+          index: index,
+          setStatus: (_, _) async {},
+          mutateNote: (_, _) async => false,
+          refreshIndex: () async => index,
+        ),
+      ),
+    );
+    final title = find.text('Thesis proposal approved');
+    for (var i = 0; i < 60 && title.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 80)),
+      );
+      await tester.pump();
+    }
+    expect(find.byKey(const ValueKey('card-stop-pic')), findsOneWidget);
+    // The clock sits under the text, not beside it.
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('card-stop-pic'))).dy,
+      greaterThan(tester.getTopLeft(title).dy),
+    );
+    expect(tester.getSize(title).width, greaterThan(100));
+  });
 }
