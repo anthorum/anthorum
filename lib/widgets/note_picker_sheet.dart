@@ -130,6 +130,7 @@ class NotePickerSheet extends StatelessWidget {
     this.showDismissHint = true,
     this.subtitleFor = _idSubtitle,
     this.pendingNotes,
+    this.searchHint = 'Filter notes',
   });
 
   static const createSentinel = 'create';
@@ -160,6 +161,9 @@ class NotePickerSheet extends StatelessWidget {
   final bool showDismissHint;
   final String Function(NoteRef) subtitleFor;
 
+  /// The search field's hint; name what the rows are when they are not notes.
+  final String searchHint;
+
   static String _idSubtitle(NoteRef note) => note.id;
 
   @override
@@ -174,6 +178,7 @@ class NotePickerSheet extends StatelessWidget {
       showDismissHint: showDismissHint,
       subtitleFor: subtitleFor,
       pendingNotes: pendingNotes,
+      searchHint: searchHint,
     ),
   );
 }
@@ -192,8 +197,10 @@ class _PickerList extends StatefulWidget {
     this.autofocus = false,
     this.inlineTitle = false,
     this.pendingNotes,
+    this.searchHint = 'Filter notes',
   });
 
+  final String searchHint;
   final List<NoteRef> notes;
   final Future<List<NoteRef>?>? pendingNotes;
   final String? heading;
@@ -299,7 +306,7 @@ class _PickerListState extends State<_PickerList> {
         if (widget.heading != null && widget.showDismissHint)
           const ListTile(subtitle: Text('Dismiss to use no filter')),
         AppSearchField(
-          hintText: 'Filter notes',
+          hintText: widget.searchHint,
           autofocus: widget.autofocus,
           onChanged: (value) => setState(() => _query = value),
         ),

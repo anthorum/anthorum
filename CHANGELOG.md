@@ -23,6 +23,8 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Today's agenda shows events kept as notes, such as those from screenshots. It listed only events from calendar feeds; the calendar itself showed both.
+- Family tree: opening it from a person's page opens the saved tree again instead of saving a new copy each time. When the family has changed, the tree is drawn again in place; a tree you rearranged stays as it is and the new drawing is saved next to it. Copies saved earlier are not removed, and the one changed last opens.
+- Boards: the search field for choosing a task's parent says "Filter tasks".
 
 ## 0.47.0+231
 
