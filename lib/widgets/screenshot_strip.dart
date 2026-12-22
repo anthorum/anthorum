@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'app_icons.dart';
 import 'constants.dart';
@@ -7,6 +8,7 @@ import '../github/github_outbox.dart';
 import '../controlled_editor.dart' show localTime;
 export 'package:anthorum_core/enrich.dart' show appendAboveAutoBlock;
 import 'package:anthorum_core/anthorum_core.dart' show attentionOf;
+import '../screenshot_events.dart' show kEventFoundOn;
 import 'ds/app_sheet.dart';
 
 List<NoteRef> githubConflictNotes(Iterable<GitHubOutboxEntry> entries) => [
@@ -41,6 +43,8 @@ List<NoteRef> screenshotsOnDay(VaultIndex? index, String day) =>
 List<NoteRef> incomingOnDay(VaultIndex? index, String day) {
   final notes = (index?.notes ?? const <NoteRef>[]).where((note) {
     if (attentionOf(note) != 'new') return false;
+    // An event found in a screenshot is news on the day it was found.
+    if (note.kind == 'event') return note.properties[kEventFoundOn] == day;
     if (note.date == day) return true;
     if (note.kind != 'audio' || note.date != null) return false;
     final stamp = RegExp(r'^audio-(\d{8})-').firstMatch(note.id)?.group(1);
@@ -87,6 +91,17 @@ String? screenshotAssetPath(NoteRef note) {
     return null;
   }
   return 'assets/screenshots/${date.substring(0, 4)}/${date.substring(5, 7)}/${note.id}.webp';
+}
+
+/// `28 Dec 23:59`, or only the day.
+String _eventWhen(NoteRef note) {
+  final date = DateTime.tryParse(note.date ?? '');
+  if (date == null) return '';
+  final start = '${note.properties['start'] ?? ''}'.split('T').last;
+  return [
+    DateFormat('d MMM', 'en').format(date),
+    if (start.isNotEmpty) start,
+  ].join(' ');
 }
 
 class ScreenshotThumbnail extends StatefulWidget {
@@ -239,6 +254,14 @@ class ScreenshotStrip extends StatelessWidget {
                                               ('Accept', 'accepted'),
                                               ('Reject', 'rejected'),
                                             ]
+                                          : note.kind == 'event'
+                                          ? [
+                                              ('Keep', 'accepted'),
+                                              (
+                                                'Remove from calendar',
+                                                'removed',
+                                              ),
+                                            ]
                                           : [
                                               (
                                                 'Add to today',
@@ -270,12 +293,13 @@ class ScreenshotStrip extends StatelessWidget {
                             Text(localTime(time)),
                         if (note.kind != 'screenshot')
                           Icon(
-                            note.kind == 'booking'
+                            note.kind == 'booking' || note.kind == 'event'
                                 ? Icons.event_available
                                 : note.kind == 'audio'
                                 ? Icons.mic
                                 : Icons.lightbulb_outline,
                           ),
+                        if (note.kind == 'event') Text(_eventWhen(note)),
                         Text(
                           note.title,
                           maxLines: 1,

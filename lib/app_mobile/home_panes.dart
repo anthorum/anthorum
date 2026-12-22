@@ -1256,15 +1256,20 @@ extension _HomePanes on _HomeScreenState {
                 },
               ),
             ),
-          ScreenshotStrip(
-            index: index,
-            day: day,
-            onOpenPath: _openPath,
-            imageResolver: _readAsset,
-            incoming: true,
-            external: external,
-            onDecide: (note, action) =>
-                unawaited(_decideIncoming(note, action)),
+          Builder(
+            builder: (context) => ScreenshotStrip(
+              index: index,
+              day: day,
+              onOpenPath: _openPath,
+              imageResolver: _readAsset,
+              incoming: true,
+              external: external,
+              onDecide: (note, action) {
+                // The Undo message would hide under the open sheet.
+                if (action == 'removed') Navigator.of(context).pop();
+                unawaited(_decideIncoming(note, action));
+              },
+            ),
           ),
           Builder(
             builder: (context) => ListTile(

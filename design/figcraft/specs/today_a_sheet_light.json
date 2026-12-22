@@ -719,7 +719,7 @@
           "c": [
            {
             "t": "icon",
-            "v": "link",
+            "v": "event_available",
             "size": "small",
             "color": "onSurfaceVariant"
            }
@@ -731,13 +731,13 @@
           "c": [
            {
             "t": "text",
-            "v": "Link \u201cInes\u201d",
+            "v": "Dinner with Ines",
             "style": "bodyMedium",
             "color": "onSurface"
            },
            {
             "t": "text",
-            "v": "person \u00b7 in Morning notes",
+            "v": "4 Dec 20:30 \u00b7 from a screenshot",
             "style": "bodySmall",
             "color": "onSurfaceVariant"
            }
@@ -749,12 +749,12 @@
            {
             "t": "iconbtn",
             "v": "check",
-            "name": "Accept"
+            "name": "Keep"
            },
            {
             "t": "iconbtn",
             "v": "close",
-            "name": "Dismiss"
+            "name": "Remove from calendar"
            }
           ]
          }

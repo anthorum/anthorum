@@ -5,8 +5,17 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Events found in screenshots go to the calendar by themselves, without a notification. The Incoming of the day the screenshot was taken lists them: hold one to keep it or to remove it from the calendar, with Undo. Only what was still ahead when the screenshot was taken is added; anything less sure stays under "Tasks and dates" in Incoming. A date without a year means the next one, and the same event in two screenshots is one entry. A computer with the vault open does this.
+
+### Changed
+
+- A screenshot suggestion with a date but no time becomes an all-day event in the calendar instead of a task in the screenshot's page.
+
 ### Fixed
 
+- Today's agenda shows events kept as notes, such as those from screenshots. It listed only events from calendar feeds; the calendar itself showed both.
 - Family tree: opening it from a person's page opens the saved tree again instead of saving a new copy each time. When the family has changed, the tree is drawn again in place; a tree you rearranged stays as it is and the new drawing is saved next to it. Copies saved earlier are not removed, and the one changed last opens.
 - Boards: the search field for choosing a task's parent says "Filter tasks".
 

@@ -274,6 +274,8 @@ Choose Anthorum under Settings > Apps > Default apps > Digital assistant app, th
 
 Settings > AI > Screenshots (OCR) sets when screenshots are read: only when you ask, right after a screenshot is added, or every day at a set time. The setting syncs, so you can change it on any device; the Mac running the OCR scripts applies it within a minute (a phone shows "Runs on your Mac; changes apply there after sync"). A Mac that runs both the on-the-fly watcher and the daily catch-up shows "On schedule".
 
+**Events in screenshots.** When a screenshot shows an event with a date (a ticket, an invitation, a deadline), the event goes into the calendar by itself on a computer that has the vault open; there is no notification. Today shows it on its day, and Incoming lists it on the day the screenshot was taken. Tap it to open it; hold it to **Keep** it (it leaves Incoming) or **Remove from calendar** (with Undo). Only events that were still ahead when the screenshot was taken are added. Others wait in Incoming under Tasks and dates, where **Add to agenda** adds them.
+
 On the Mac, choose the folder that holds the scripts (default `~/Nextcloud/InstantUpload/Screenshots`); this setting stays on that Mac. `uv` is found in Homebrew, `/usr/local/bin`, `~/.local/bin` or `~/.cargo/bin`. The status line shows the last run and the pipeline's health, or "Screenshot scripts not found in <folder>".
 
 ## Calendars

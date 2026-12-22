@@ -4233,8 +4233,9 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G2` RC.80 Slice the family tree: a table of its people with filter, sort, group and saved views, by side, surname, generation, birth year and unsure (owner 2026-12-22, for the next release)
 - [x] `G2` RC.81 A straight line to an only child in the family tree, clear of the marriage years (owner 2026-12-22, for 0.47.0)
 - [ ] `G2` RC.82 One list system for all content: screenshots, audio, articles, people, tasks and the rest get the same views (cards, table), columns, filter, sort, group, saved views and picture, with the same flow and behaviour; screenshots and audio first (owner 2026-12-22, for the release after 0.47.0; boards and the family tree share the table already, Library > Screenshots has its own cards and filter chips in `work_surface.dart`)
-- [x] `G2` RC.83 Family tree on a person's page reopens the saved tree instead of saving a copy each time; existing copies stay (0.47.0 phone test, 2026-12-22)
-- [x] `G2` RC.84 The Parent picker's search field says tasks, not notes (0.47.0 phone test, 2026-12-22)
+- [x] `G2` RC.83 Events found in screenshots go to the calendar and to that day's Incoming by themselves, without a notification (owner 2026-12-22; E5 stopped at an Accept card nobody pressed; `lib/screenshot_events.dart`, docs/research/2026-12-22-screenshot-events.md)
+- [x] `G2` RC.84 Family tree on a person's page reopens the saved tree instead of saving a copy each time; existing copies stay (0.47.0 phone test, 2026-12-22)
+- [x] `G2` RC.85 The Parent picker's search field says tasks, not notes (0.47.0 phone test, 2026-12-22)
 
 ## Ideas (ID) (2026-12-22)
 
