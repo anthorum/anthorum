@@ -5,7 +5,7 @@ each formatting button, until nothing reachable is left untried. Coverage is kep
 so a night of rounds goes on where the last one stopped.
 
   uv run --no-project python tool/persona_audit/explorer.py <adb-serial> <out-dir> \
-      [--minutes 45 | full] [--stall 10] [--features devices,notes] [--max-depth 6] [--settle 0.6] [--fast-dump]
+      [--minutes 45 | full] [--repeats] [--stall 10] [--features devices,notes] [--max-depth 6] [--settle 0.6] [--fast-dump]
 
 Windows desktop (--desktop, tool/app_audit/desktop.py): serial is the word `desktop` and the
 app is a test copy of Anthorum beside the real one, with its own app folder and made-up vault:
@@ -31,8 +31,8 @@ A state is a page: its heading, selected tabs and fixed controls. List rows, typ
 selection menu are its content, not another state (identity()). A button that gave the same result
 on two screens (a tab, Search) is not pressed on every other one (alike()).
 
---minutes full (a full round, owner 2026-12-21): no time limit, and known buttons (a tab, a row like the
-others) are pressed on every page too, after everything new. It ends when every reachable element
+--minutes full (a full round, owner 2026-12-21): no time limit. With --repeats known buttons (a tab, a row
+like the others) are pressed on every page too, after everything new. It ends when every reachable element
 was tried and one more try of the given-up screens finds nothing; after --stall minutes with
 nothing new it stops with exit code 3. explore.md lists everything not pressed with the reason.
 
@@ -626,7 +626,8 @@ def phases():
 
 
 FULL = minutes == math.inf
-if FULL:  # every button on every page (owner, 2026-12-21); the known ones come last
+REPEATS = "--repeats" in sys.argv
+if REPEATS:  # known buttons (a tab, a row like the others) on every page too, after everything new
     PHASES.append("again")
 
 
@@ -635,7 +636,7 @@ def todo(state, phase=None):
     known = {k for k in keys if state["elements"][k] in cov.setdefault("leaves_app", []) or alike(state, k)}
     if phase == "again":
         return [k for k in keys if k in known]
-    return [k for k in keys if (phase is None or how_of(k) == phase) and (k not in known or FULL and phase is None)]
+    return [k for k in keys if (phase is None or how_of(k) == phase) and (k not in known or REPEATS and phase is None)]
 
 
 def misses(state, phase):
@@ -862,7 +863,7 @@ timing_line = (f"Where the time went this run: {spent / 60:.0f} min, {timing['pr
 cov.setdefault("timings", []).append({k: round(v, 1) for k, v in timing.items()})
 found = sum(len(s["elements"]) for s in cov["states"].values())
 skipped = sum(1 for s in cov["states"].values() for k, v in s["elements"].items()
-              if k not in s["tried"] and (SKIP.search(v) or not FULL and alike(s, k)))
+              if k not in s["tried"] and (SKIP.search(v) or not REPEATS and alike(s, k)))
 tried = sum(len(s["tried"]) for s in cov["states"].values())
 unreached = sum(1 for s in cov["states"].values() if any(n >= 3 for n in s.get("missed", {}).values()))
 pct = 100 * tried / max(found - skipped, 1)
@@ -876,9 +877,9 @@ for sig, st in cov["states"].items():
             why = "no longer on the page" if st["tried"][k] == "gone" else None
         elif SKIP.search(v):
             why = "risky: it could end the test or reach outside the test vault"
-        elif not FULL and v in cov.get("leaves_app", []):
+        elif not REPEATS and v in cov.get("leaves_app", []):
             why = "opens another Android app, tried once elsewhere"
-        elif not FULL and alike(st, k):
+        elif not REPEATS and alike(st, k):
             why = "the same button or kind of row gave the same result twice"
         else:
             why = "no known way to the page" if route(start, sig) is None else "given up after 3 visits" \

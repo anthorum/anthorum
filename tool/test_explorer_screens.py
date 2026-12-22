@@ -213,12 +213,12 @@ def run_on(app, tmp_path, monkeypatch, *options):
     return (tmp_path / "explore.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("minutes", ["45", "full"])
+@pytest.mark.parametrize("minutes", ["45", "full", "full --repeats"])
 def test_a_run_on_a_fake_app_ends_and_presses_everything(tmp_path, monkeypatch, minutes):
     app = FakeApp()
-    report = run_on(app, tmp_path, monkeypatch, "--minutes", minutes)
+    report = run_on(app, tmp_path, monkeypatch, "--minutes", *minutes.split())
     assert "Ended because nothing reachable was left" in report and "## Not pressed" in report
-    if minutes == "full":  # the tabs too, on every page that has them
+    if "--repeats" in minutes:  # the tabs too, on every page that has them
         pressed = {(r["from"], r["label"]) for r in map(json.loads, (tmp_path / "steps.jsonl").read_text().splitlines())
                    if r["kind"] == "press"}
         states = json.loads((tmp_path / "coverage.json").read_text())["states"].values()
