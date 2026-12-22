@@ -33,19 +33,24 @@ Decisions behind these rules: `docs/plans/2026-10-14-design-system-and-menus.md`
 Naming: every token starts with `k`. Scales picked by value are named by value
 (`kSpace16`); scales picked by role are named by role (`kRadiusSmall`).
 
+## Layout rule
+
+Show content, not controls. Never stack control rows under a field or chip row. Pin controls at the chip row's end or in the app bar. View toggles are icon only.
+
 ## Design pipeline
 
 1. `design/tokens/tokens.json` is the only place a token value is edited.
 2. `dart run tool/design_tokens_gen.dart` writes `lib/widgets/tokens.g.dart` from it (`--check` fails when the file is stale).
 3. FigCraft frames are built from the same JSON: `design/figcraft/build.py`, specs in `design/figcraft/specs/`.
    There is one FigCraft file, `design/figcraft/tylog-screens.figcraft` on main, built only by `build.py all --save`; `build.py audit` and `design/figcraft/rebuild-queue.txt` (checked in CI) say which frames it lacks or has from an older spec (`design/figcraft/SPEC.md` → The one FigCraft file).
+   Never save it (or a copy) from a worktree or another folder. A spec or token change commits the spec plus the `build.py audit --queue` output (`design/figcraft/rebuild-queue.txt`), which CI checks.
 4. Each framed screen has a widget test that compares the screen with its frame (`test/design/support/frame_digest.dart`, `screen_compare.dart`).
 5. `design/screens.json` and `dart run tool/design_ratchet.dart` keep a matching screen from drifting: covered frames never fall, `manual` never grows, `knownDrift` never grows, and a changed frame forces its screen test to run again (then `dart run tool/design_ratchet.dart --update`).
 
 A new frame is added to `design/screens.json` as `pending` first.
 6. `design/screen_inventory.json` lists every screen, sheet and dialog class in `lib/` once: `framed` (its frames), `parts` (not a screen of its own) or `unframed` (shipped before the check, no frame yet). `test/design/screen_inventory_test.dart` finds those classes (a widget whose build puts up a `Scaffold`, `SettingsPage`, `AppSheet`, `AlertDialog` or `Dialog`) and fails on one that is not listed, so a new screen cannot land without its frame. `unframed` only shrinks: when a listed screen gets its frame, move it to `framed` and lower `baseline.unframed`.
 
-A new screen, sheet or dialog ships with its FigCraft frame in the same change: light and dark specs in `design/figcraft/specs/`, an entry in `design/screens.json` with a screen test (`test/design/*_frames_test.dart`), and its class under `framed`. Build it from the same `lib/widgets/ds` components and tokens the frame uses.
+A new screen, sheet or dialog ships with its FigCraft frame in the same change: light and dark specs in `design/figcraft/specs/`, an entry in `design/screens.json` with a screen test (`test/design/*_frames_test.dart`), and its class under `framed`. Build it from the same `lib/widgets/ds` components and tokens the frame uses. Behaviour with no screen of its own (a sync rule, a merge) needs no frame.
 
 ## Icons
 

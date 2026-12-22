@@ -14,7 +14,7 @@ Owner, 2026-12-22: the roadmap must be one source of truth for planning and work
 | `docs/plans/activity-plan.md` | The technical detail of the same tasks, under the same ids, and the history. |
 | `docs/roadmap/anthorum-roadmap-board.typ` | Public copy of the board, made by the script. The website reads it. Do not edit it by hand. |
 
-`python3 tool/roadmap.py sync [board note]` makes them equal: the board decides title, goal, column and dates; an item closed on either side is closed on both (to open it again, open both); a new tracker item goes onto the board; a board task without a tracker id is reported and stays out of the public copy. CI fails when the tracker and the copy differ. The vault itself is not reachable from CI, so whoever works with the vault runs the sync with the board note.
+`python3 tool/roadmap.py sync [board note]` makes them equal: the board decides title, goal, column and dates; an item closed on either side is closed on both (to open it again, open both); a new tracker item goes onto the board; a board task without a tracker id is reported and stays out of the public copy. CI fails when the tracker and the copy differ. The vault itself is not reachable from CI, so whoever works with the vault runs the sync with the board note: run it on a fresh copy of the note, write it back only if the note has not changed meanwhile, and give an id to every task it lists.
 
 To pick work, `python3 tool/roadmap.py next [goal]` lists the open tasks that can start now and `python3 tool/roadmap.py show ID` prints one task with its section of the tracker, so nobody reads the tracker whole.
 
