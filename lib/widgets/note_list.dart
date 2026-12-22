@@ -1,0 +1,273 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show VaultStorage, notePicture;
+import 'package:anthorum_core/table.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../models.dart';
+import '../table/content_list.dart';
+import '../table/content_picture.dart';
+import '../table/display_sheet.dart' show viewWith;
+import 'constants.dart';
+import 'date_format.dart';
+import 'entity_tree.dart';
+
+/// Library's Notes: pages, projects, people and every other kind in one list.
+class NoteList extends StatefulWidget {
+  const NoteList({
+    super.key,
+    required this.index,
+    this.pagedNotes,
+    required this.favoriteIds,
+    required this.recentPaths,
+    required this.indexing,
+    required this.onOpenPath,
+    required this.onCreateNote,
+    required this.onCreateEntity,
+    required this.shelfPrefs,
+    required this.onShelfPrefsChanged,
+    required this.onOpenKindTable,
+    this.storage,
+    this.imageResolver,
+    this.searchOpen = false,
+    this.searchPaths,
+    this.searchReady = true,
+    this.searchRevision = 0,
+    this.listArticles = false,
+    this.listAudio = false,
+  });
+
+  final VaultIndex? index;
+  final List<NoteRef>? pagedNotes;
+  final List<String> favoriteIds;
+  final List<String> recentPaths;
+  final bool indexing;
+  final ValueChanged<String> onOpenPath;
+  final ValueChanged<String> onCreateNote;
+  final VoidCallback onCreateEntity;
+  final Map<String, String> shelfPrefs;
+  final ValueChanged<Map<String, String>>? onShelfPrefsChanged;
+  final ValueChanged<String>? onOpenKindTable;
+  final VaultStorage? storage;
+  final Future<Uint8List?> Function(String)? imageResolver;
+  final bool searchOpen;
+  final Future<Set<String>> Function(String query)? searchPaths;
+  final bool searchReady;
+  final int searchRevision;
+
+  /// Lists articles and recordings here when they have no tab of their own.
+  final bool listArticles;
+  final bool listAudio;
+
+  @override
+  State<NoteList> createState() => _NoteListState();
+}
+
+class _NoteListState extends State<NoteList> {
+  static const _name = 'notes';
+  static const _home = DatabaseView(id: 'all', name: 'All');
+
+  /// The kind of the chosen chip, for "New note" and "Open database".
+  String? _kind;
+
+  static String _kindLabel(String kind) {
+    final plural = pluralLabelForKind(kind);
+    return plural == 'Entity' ? kind : plural;
+  }
+
+  /// The tree chosen before this list kept its own view.
+  Map<String, String> get _prefs {
+    final prefs = widget.shelfPrefs;
+    final key = listViewPref(_name);
+    if (prefs[key] != null || prefs['notes.view'] != 'tree') return prefs;
+    final tree = viewWith(_home, extra: {ListShell.treeKey: true});
+    return {...prefs, key: jsonEncode(tree.toJson())};
+  }
+
+  Widget _picture(NoteRef note, double size) => ContentPicture(
+    key: ValueKey(note.path),
+    path: notePicture(note),
+    icon: iconForKind(note.kind),
+    imageResolver: widget.imageResolver,
+    size: size,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final source =
+        widget.pagedNotes ?? widget.index?.notes ?? const <NoteRef>[];
+    final all = source.where((note) => note.kind != 'daily').toList();
+    final notes = [
+      for (final note in all)
+        if (note.kind != 'screenshot' &&
+            (widget.listArticles || note.kind != 'article') &&
+            (widget.listAudio || note.kind != 'audio'))
+          note,
+    ]..sort((a, b) => a.title.compareTo(b.title));
+    final byId = {for (final note in source) note.id: note};
+    final favorites = widget.favoriteIds.toSet();
+    final recent = widget.recentPaths.toSet();
+    final kinds = {for (final note in notes) note.kind}.toList()..sort();
+    final labels = {for (final kind in kinds) kind: _kindLabel(kind)};
+    final kindOptions = {...labels.values}.toList();
+    final tags = {for (final note in notes) ...note.tags}.toList()..sort();
+
+    ContentField<NoteRef> field(
+      String name,
+      String label,
+      ColumnType type,
+      String Function(NoteRef) read, {
+      List<String> options = const [],
+      bool ordered = false,
+    }) => ContentField(
+      TableColumn(
+        name,
+        type,
+        label: label,
+        options: options,
+        ordered: ordered,
+        readOnly: true,
+      ),
+      read,
+    );
+
+    return ContentList<NoteRef>(
+      name: _name,
+      title: 'Notes',
+      icon: Icons.description_outlined,
+      items: notes,
+      revision: [
+        ...widget.favoriteIds,
+        '',
+        ...widget.recentPaths,
+        '',
+        ...kindOptions,
+      ].join('\n'),
+      fields: [
+        field('name', 'Name', ColumnType.text, (note) => note.title),
+        field(
+          'kind',
+          'Kind',
+          ColumnType.select,
+          (note) => labels[note.kind] ?? _kindLabel(note.kind),
+          options: kindOptions,
+          ordered: true,
+        ),
+        field(
+          'shelf',
+          'Shelf',
+          ColumnType.multiSelect,
+          (note) => joinMultiSelect([
+            if (favorites.contains(note.id)) 'Favorites',
+            if (recent.contains(note.path)) 'Recent',
+          ]),
+          options: const ['Favorites', 'Recent'],
+          ordered: true,
+        ),
+        field(
+          'aliases',
+          'Also known as',
+          ColumnType.text,
+          (note) => note.aliases.join(', '),
+        ),
+        field(
+          'partOf',
+          'Part of',
+          ColumnType.text,
+          (note) => note.partOf.map((id) => byId[id]?.title ?? id).join(', '),
+        ),
+        field(
+          'tags',
+          'Tags',
+          ColumnType.multiSelect,
+          (note) => joinMultiSelect(note.tags),
+          options: tags,
+        ),
+        field(
+          'changed',
+          'Changed',
+          ColumnType.date,
+          (note) => switch (note.modifiedMillis) {
+            final millis? => isoDay(
+              DateTime.fromMillisecondsSinceEpoch(millis),
+            ),
+            null => '',
+          },
+        ),
+      ],
+      pathOf: (note) => note.path,
+      modifiedOf: (note) => note.modifiedMillis,
+      onOpen: (note) => widget.onOpenPath(note.path),
+      chipFields: const ['shelf', 'kind'],
+      home: _home,
+      cardOf: (context, note) => ContentCard(
+        leading: _picture(note, kSpace24 + kSpace16),
+        title: note.title,
+        subtitle: structuralNoteKinds.contains(note.kind)
+            ? ''
+            : [
+                note.kind,
+                if (note.aliases.isNotEmpty) note.aliases.join(', '),
+              ].join(' · '),
+        actions: () => _actions(note),
+        onOpen: () => widget.onOpenPath(note.path),
+      ),
+      pictureOf: (note) => _picture(note, kSpace24),
+      actionsOf: _actions,
+      addActions: [
+        ListAction(
+          'New note',
+          Icons.note_add_outlined,
+          () => widget.onCreateNote(_kind ?? 'note'),
+        ),
+        ListAction(
+          'New person or place',
+          Icons.person_add_alt,
+          widget.onCreateEntity,
+        ),
+      ],
+      tree: (context, shown) => ListView(
+        padding: const EdgeInsets.only(bottom: kFabClearance),
+        children: [
+          EntityTree(
+            nodes: buildEntityTree(all, {for (final note in shown) note.path}),
+            expand: shown.length < notes.length,
+            onOpen: widget.onOpenPath,
+          ),
+        ],
+      ),
+      controlsOf: (chip) {
+        _kind = chip?.field == 'kind'
+            ? kinds.where((kind) => labels[kind] == chip!.value).firstOrNull
+            : null;
+        final kind = _kind;
+        final open = widget.onOpenKindTable;
+        return [
+          if (kind != null && open != null)
+            IconButton(
+              key: const Key('notes-kind-table'),
+              tooltip: 'Open database',
+              icon: const Icon(Icons.table_chart_outlined, size: kIcon),
+              onPressed: () => open(kind),
+            ),
+        ];
+      },
+      emptyTitle: 'No notes yet',
+      emptyHint: 'Create a note or entity to get started.',
+      loading: widget.indexing,
+      storage: widget.storage,
+      prefs: _prefs,
+      onPrefsChanged: widget.onShelfPrefsChanged,
+      searchOpen: widget.searchOpen,
+      searchPaths: widget.searchPaths,
+      searchReady: widget.searchReady,
+      searchRevision: widget.searchRevision,
+    );
+  }
+
+  List<ListAction> _actions(NoteRef note) => [
+    ListAction('Open', Icons.open_in_new, () => widget.onOpenPath(note.path)),
+  ];
+}

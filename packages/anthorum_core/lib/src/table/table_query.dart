@@ -1,3 +1,4 @@
+import '../search_index.dart' show queryNeedles;
 import 'cell_codec.dart';
 import 'column_types.dart';
 import 'table_data.dart';
@@ -148,7 +149,11 @@ List<int> queryRows(
     return List.generate(data.rows.length, (index) => index);
   }
   // shortcut: parses cells per call, add a per-load cache if 5,000-row builds are slow
-  final words = _fold(search).split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  // A word is also found as written in the other script.
+  final words = [
+    for (final word in search.split(RegExp(r'\s+')))
+      if (word.isNotEmpty) [for (final v in queryNeedles(word)) _fold(v)],
+  ];
   final day = today ?? DateTime.now();
   final todayDay = DateTime.utc(day.year, day.month, day.day);
 
@@ -271,7 +276,8 @@ List<int> queryRows(
         else
           row[column],
     ];
-    if (words.every(_fold(shown.join(' ')).contains) &&
+    final text = words.isEmpty ? '' : _fold(shown.join(' '));
+    if (words.every((variants) => variants.any(text.contains)) &&
         (filter == null || matches(filter, row))) {
       result.add(i);
     }

@@ -85,6 +85,8 @@ extension _HomePanes on _HomeScreenState {
       if (registry == null) return;
       // Merge against the live map: a shelf sends only its own keys.
       unawaited(registry.updateShelfPrefs({...registry.shelfPrefs, ...prefs}));
+      // A tab built again later reads them from here.
+      if (mounted) setState(() {});
     },
     audioShelf: _audioShelf,
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),

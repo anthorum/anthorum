@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:anthorum_core/anthorum_core.dart'
-    show containsAnyNeedle, queryNeedles;
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -140,11 +138,7 @@ class ContentList<T> extends StatefulWidget {
     this.searchPaths,
     this.searchReady = true,
     this.searchRevision = 0,
-    this.revision,
   });
-
-  /// The fields are read again when it changes, such as with a new day.
-  final Object? revision;
 
   /// Names the views file and the device setting, such as `screenshot`.
   final String name;
@@ -218,7 +212,7 @@ class _ContentListState<T> extends State<ContentList<T>> {
   late final DebouncedSearchPaths _textHits = DebouncedSearchPaths(
     search: widget.searchPaths,
     onChanged: () {
-      if (mounted) _findHits();
+      if (mounted) _controller.setSearchHits(_textHits.paths);
     },
   );
   DatabaseViewStore? _store;
@@ -250,21 +244,6 @@ class _ContentListState<T> extends State<ContentList<T>> {
   String _json() =>
       jsonEncode(viewWith(_controller.view, layout: _layout).toJson());
 
-  /// What the search finds beside the cells as written: the text of the notes,
-  /// and the same word in the other alphabet.
-  void _findHits() {
-    final needles = queryNeedles(_query.text);
-    _controller.setSearchHits({
-      ..._textHits.paths,
-      if (needles.isNotEmpty)
-        for (final item in _source.items)
-          if (_source.fields.any(
-            (field) => containsAnyNeedle(field.read(item), needles),
-          ))
-            _source.pathOf(item),
-    });
-  }
-
   /// Remembers the view on this device, so the list opens as it was left.
   void _keep() {
     final now = _json();
@@ -292,11 +271,6 @@ class _ContentListState<T> extends State<ContentList<T>> {
         !listEquals(widget.items, _source.items)) {
       _source.items = widget.items;
       unawaited(_controller.load());
-      if (_query.text.trim().isNotEmpty) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _findHits();
-        });
-      }
     }
     if (widget.storage != old.storage) unawaited(_loadViews());
     if (old.searchOpen && !widget.searchOpen) {
@@ -403,7 +377,6 @@ class _ContentListState<T> extends State<ContentList<T>> {
               onChanged: (text) {
                 _textHits.update(text);
                 _controller.setSearch(text);
-                _findHits();
               },
             ),
       empty: _empty,

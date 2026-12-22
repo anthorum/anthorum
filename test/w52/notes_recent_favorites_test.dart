@@ -20,7 +20,7 @@ void main() {
   ];
 
   Widget surface({
-    List<String> favoriteIds = const ['c-id', 'a-id'],
+    List<String> favoriteIds = const ['d-id', 'a-id'],
     List<String> recentPaths = const ['notes/b.typ', 'notes/a.typ'],
   }) => MaterialApp(
     home: Scaffold(
@@ -60,14 +60,14 @@ void main() {
       )
       .selected;
 
-  testWidgets('Favorites and Recent chips filter notes in stored order', (
+  testWidgets('Favorites and Recent chips filter notes, by title', (
     tester,
   ) async {
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
 
-    final favorites = find.byKey(const Key('notes-favorites'));
-    final recent = find.byKey(const Key('notes-recent'));
+    final favorites = find.byKey(const Key('quick-chip-shelf=Favorites'));
+    final recent = find.byKey(const Key('quick-chip-shelf=Recent'));
     expect(favorites, findsOneWidget);
     expect(recent, findsOneWidget);
     expect(
@@ -98,10 +98,10 @@ void main() {
 
     await tester.tap(favorites);
     await tester.pumpAndSettle();
-    expect(visibleTitles(tester), ['C', 'A']);
+    expect(visibleTitles(tester), ['A', 'D']);
     await tester.tap(recent);
     await tester.pumpAndSettle();
-    expect(visibleTitles(tester), ['B', 'A']);
+    expect(visibleTitles(tester), ['A', 'B']);
     await tester.tap(recent);
     await tester.pumpAndSettle();
     expect(visibleTitles(tester), ['A', 'B', 'D']);
@@ -114,8 +114,8 @@ void main() {
       surface(favoriteIds: const [], recentPaths: const []),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('notes-favorites')), findsNothing);
-    expect(find.byKey(const Key('notes-recent')), findsNothing);
+    expect(find.byKey(const Key('quick-chip-shelf=Favorites')), findsNothing);
+    expect(find.byKey(const Key('quick-chip-shelf=Recent')), findsNothing);
 
     await tester.pumpWidget(
       surface(
@@ -124,10 +124,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('notes-favorites')));
+    await tester.tap(find.byKey(const Key('quick-chip-shelf=Favorites')));
     await tester.pumpAndSettle();
     expect(visibleTitles(tester), ['A']);
-    await tester.tap(find.byKey(const Key('notes-recent')));
+    await tester.tap(find.byKey(const Key('quick-chip-shelf=Recent')));
     await tester.pumpAndSettle();
     expect(visibleTitles(tester), ['B']);
   });
@@ -136,18 +136,22 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(surface());
-    await tester.tap(find.byKey(const Key('notes-favorites')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quick-chip-shelf=Favorites')));
     await tester.pumpAndSettle();
 
     await tester.pumpWidget(surface(favoriteIds: const []));
     await tester.pumpAndSettle();
     expect(visibleTitles(tester), ['A', 'B', 'D']);
-    expect(find.byKey(const Key('notes-favorites')), findsNothing);
+    expect(find.byKey(const Key('quick-chip-shelf=Favorites')), findsNothing);
 
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('notes-favorites')), findsOneWidget);
-    expect(chipSelected(tester, const Key('notes-favorites')), isFalse);
+    expect(find.byKey(const Key('quick-chip-shelf=Favorites')), findsOneWidget);
+    expect(
+      chipSelected(tester, const Key('quick-chip-shelf=Favorites')),
+      isFalse,
+    );
     expect(visibleTitles(tester), ['A', 'B', 'D']);
   });
 
@@ -155,18 +159,19 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(surface());
-    await tester.tap(find.byKey(const Key('notes-recent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quick-chip-shelf=Recent')));
     await tester.pumpAndSettle();
 
     await tester.pumpWidget(surface(recentPaths: const []));
     await tester.pumpAndSettle();
     expect(visibleTitles(tester), ['A', 'B', 'D']);
-    expect(find.byKey(const Key('notes-recent')), findsNothing);
+    expect(find.byKey(const Key('quick-chip-shelf=Recent')), findsNothing);
 
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('notes-recent')), findsOneWidget);
-    expect(chipSelected(tester, const Key('notes-recent')), isFalse);
+    expect(find.byKey(const Key('quick-chip-shelf=Recent')), findsOneWidget);
+    expect(chipSelected(tester, const Key('quick-chip-shelf=Recent')), isFalse);
     expect(visibleTitles(tester), ['A', 'B', 'D']);
   });
 }

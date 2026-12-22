@@ -460,7 +460,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   void _setLayout(ViewLayout layout) {
     if (layout == _layout) return;
     setState(() => _layout = layout);
-    widget.onViewChanged?.call(viewWith(_c.view, layout: layout));
+    // A table reports once, when its Display sheet closes.
+    if (widget.list != null) {
+      widget.onViewChanged?.call(viewWith(_c.view, layout: layout));
+    }
   }
 
   Set<String> get _hiddenQuick =>
@@ -560,7 +563,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     // In a list "All" takes everything chosen away; the layout stays.
     if (widget.list case final list? when v.id == 'all') {
       _c.setQuickFilter(null);
-      _c.setView(list.home);
+      _c.setView(
+        _tree
+            ? viewWith(list.home, extra: {ListShell.treeKey: true})
+            : list.home,
+      );
       return;
     }
     // With a quick chip on, the shown view's chip only clears that chip and

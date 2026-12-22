@@ -248,6 +248,11 @@ Future<void> _openCervejariaResult(WidgetTester tester, dynamic home) async {
   await tester.pumpAndSettle();
 }
 
+/// A database opened over the Library, not one of the Library's own lists.
+final _openDatabase = find.byWidgetPredicate(
+  (widget) => widget is DatabaseScreen && widget.list == null,
+);
+
 void main() {
   group('Library database destination', () {
     testWidgets('Open database shows the database inside the Library', (
@@ -330,7 +335,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(DatabaseScreen), findsNothing);
+      expect(_openDatabase, findsNothing);
       expect(home.mode, 'library');
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
@@ -351,7 +356,7 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(home.mode, 'library');
-        expect(find.byType(DatabaseScreen), findsNothing);
+        expect(_openDatabase, findsNothing);
       },
     );
 
@@ -367,7 +372,7 @@ void main() {
       await tester.tap(find.text('Open page'));
       await tester.pumpAndSettle();
       expect(home.mode, isNot('database'));
-      expect(find.byType(DatabaseScreen), findsNothing);
+      expect(_openDatabase, findsNothing);
     });
 
     testWidgets('selecting Journal leaves the database', (tester) async {
@@ -379,7 +384,7 @@ void main() {
           .onDestinationSelected!(1);
       await tester.pumpAndSettle();
       expect(home.mode, 'journal');
-      expect(find.byType(DatabaseScreen), findsNothing);
+      expect(_openDatabase, findsNothing);
     });
   });
   FlutterLocalNotificationsPlatform.instance = _FakeNotificationsPlatform();

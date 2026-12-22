@@ -1,7 +1,6 @@
 import '../github/github_client.dart';
 import 'dart:async';
-import 'package:anthorum_core/anthorum_core.dart'
-    show VaultStorage, Board, queryNeedles, containsAnyNeedle;
+import 'package:anthorum_core/anthorum_core.dart' show VaultStorage, Board;
 import 'whiteboard.dart';
 import 'dart:typed_data';
 import 'agenda_timeline.dart';
@@ -9,7 +8,7 @@ import 'article_list.dart';
 import 'screenshot_list.dart';
 import 'audio_shelf.dart' show ListHost;
 import 'app_icons.dart';
-import 'entity_tree.dart';
+import 'note_list.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -18,11 +17,7 @@ import '../controlled_editor.dart' show localTime;
 import '../article_jobs.dart';
 import 'calendar_tab.dart';
 import 'constants.dart';
-import 'ds/app_section.dart';
-import 'ds/app_tile.dart';
 import 'ds/edge_fade.dart';
-import 'ds/library_toolbar.dart';
-import 'ds/app_empty_state.dart';
 import 'date_format.dart';
 import 'task_row.dart';
 import 'task_agenda.dart';
@@ -421,11 +416,16 @@ class LibraryView extends StatelessWidget {
               Expanded(
                 child: TabBarView(
                   children: [
-                    _UnifiedNotesView(
+                    NoteList(
                       searchOpen: searchOpen,
                       // No Articles tab: articles list under Notes instead
                       // (persona journey J-003).
                       listArticles: !showArticles,
+                      listAudio: audioShelf == null,
+                      storage: boardStorage,
+                      imageResolver: imageResolver,
+                      searchPaths: searchPaths,
+                      searchRevision: searchRevision,
                       index: index,
                       pagedNotes: pagedNotes,
                       favoriteIds: favoriteIds,
@@ -540,252 +540,4 @@ class LibraryView extends StatelessWidget {
       },
     ),
   );
-}
-
-/// The unified primary list: notes, projects, and entities together, sliced
-/// by kind-tag filter chips instead of the old Notes/Projects/Entities silo
-/// tabs. Articles keep their own shelf (a reading-triage view, not a filter)
-/// and daily notes live in Journal/Calendar, so both stay out of "All" —
-/// each remains reachable via its chip.
-class _UnifiedNotesView extends StatefulWidget {
-  const _UnifiedNotesView({
-    required this.index,
-    this.pagedNotes,
-    required this.favoriteIds,
-    required this.recentPaths,
-    required this.indexing,
-    required this.onOpenPath,
-    required this.onCreateNote,
-    required this.onCreateEntity,
-    required this.shelfPrefs,
-    required this.onShelfPrefsChanged,
-    required this.onOpenKindTable,
-    this.searchOpen = false,
-    this.searchReady = true,
-    this.listArticles = false,
-  });
-
-  final bool searchOpen;
-  final bool searchReady;
-
-  /// Lists articles with the notes, for when the Articles tab is hidden.
-  final bool listArticles;
-  final Map<String, String> shelfPrefs;
-  final ValueChanged<Map<String, String>>? onShelfPrefsChanged;
-  final VaultIndex? index;
-  final List<NoteRef>? pagedNotes;
-  final List<String> favoriteIds;
-  final List<String> recentPaths;
-  final bool indexing;
-  final ValueChanged<String> onOpenPath;
-  final ValueChanged<String> onCreateNote;
-  final VoidCallback onCreateEntity;
-  final ValueChanged<String>? onOpenKindTable;
-
-  @override
-  State<_UnifiedNotesView> createState() => _UnifiedNotesViewState();
-}
-
-class _UnifiedNotesViewState extends State<_UnifiedNotesView> {
-  String? _kind;
-  String? _collection;
-  late bool _tree = widget.shelfPrefs['notes.view'] == 'tree';
-  final _query = TextEditingController();
-
-  @override
-  void didUpdateWidget(covariant _UnifiedNotesView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.searchOpen && !widget.searchOpen) _query.clear();
-    final source =
-        widget.pagedNotes ?? widget.index?.notes ?? const <NoteRef>[];
-    if (_collection == 'favorites' &&
-        !source.any((note) => widget.favoriteIds.contains(note.id))) {
-      _collection = null;
-    } else if (_collection == 'recent' &&
-        !source.any((note) => widget.recentPaths.contains(note.path))) {
-      _collection = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _query.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final source =
-        widget.pagedNotes ?? widget.index?.notes ?? const <NoteRef>[];
-    final all = source.where((note) => note.kind != 'daily').toList();
-    final byId = {for (final note in source) note.id: note};
-    final byPath = {for (final note in source) note.path: note};
-    final favorites = widget.favoriteIds
-        .map((id) => byId[id])
-        .whereType<NoteRef>()
-        .toList();
-    final recent = widget.recentPaths
-        .map((path) => byPath[path])
-        .whereType<NoteRef>()
-        .toList();
-    final kinds = {for (final note in all) note.kind}
-      ..remove('note')
-      ..remove('screenshot');
-    final chips = kinds.toList()..sort();
-    final selected = _kind;
-    final needles = queryNeedles(_query.text);
-    final searching = !widget.searchReady && needles.isNotEmpty;
-    final collection = _collection == 'favorites' ? favorites : recent;
-    final notes = (_collection == null ? all : collection).where((note) {
-      if (!containsAnyNeedle(note.title, needles)) return false;
-      if (_collection != null) return true;
-      if (selected != null) return note.kind == selected;
-      return (widget.listArticles || note.kind != 'article') &&
-          note.kind != 'screenshot';
-    }).toList();
-    if (_collection == null) {
-      notes.sort((a, b) => a.title.compareTo(b.title));
-    }
-    // The tree groups pages under their entities; with no entity kinds,
-    // favorites or recents there is nothing to group, and the toggle would
-    // stand alone on a row of its own.
-    final treeOffered =
-        widget.searchOpen ||
-        favorites.isNotEmpty ||
-        recent.isNotEmpty ||
-        chips.isNotEmpty;
-    final tree = _tree && treeOffered;
-    return Column(
-      children: [
-        LibraryToolbar(
-          controller: _query,
-          showSearch: widget.searchOpen,
-          searchKey: const Key('notes-search'),
-          hintText: 'Search notes',
-          onChanged: (_) => setState(() {}),
-          chips: [
-            if (favorites.isNotEmpty)
-              LibraryFilterChip(
-                key: const Key('notes-favorites'),
-                icon: Icons.star_outline,
-                label: 'Favorites',
-                count: favorites.length,
-                selected: _collection == 'favorites',
-                onSelected: (_) => setState(() {
-                  _kind = null;
-                  _collection = _collection == 'favorites' ? null : 'favorites';
-                }),
-              ),
-            if (recent.isNotEmpty)
-              LibraryFilterChip(
-                key: const Key('notes-recent'),
-                icon: Icons.history,
-                label: 'Recent',
-                count: recent.length,
-                selected: _collection == 'recent',
-                onSelected: (_) => setState(() {
-                  _kind = null;
-                  _collection = _collection == 'recent' ? null : 'recent';
-                }),
-              ),
-            for (final kind in chips)
-              LibraryFilterChip(
-                icon: iconForKind(kind),
-                label: pluralLabelForKind(kind) == 'Entity'
-                    ? kind
-                    : pluralLabelForKind(kind),
-                count: all.where((note) => note.kind == kind).length,
-                selected: selected == kind,
-                onSelected: (_) => setState(() {
-                  _collection = null;
-                  _kind = selected == kind ? null : kind;
-                }),
-              ),
-          ],
-          chipsTrailing: [
-            if (selected != null && widget.onOpenKindTable != null)
-              TextButton.icon(
-                key: const Key('notes-kind-table'),
-                icon: const Icon(Icons.table_chart_outlined),
-                label: const Text('Open database'),
-                onPressed: () => widget.onOpenKindTable!(selected),
-              ),
-            if (treeOffered)
-              EntityTreeToggle(
-                tree: _tree,
-                onChanged: (value) {
-                  setState(() => _tree = value);
-                  widget.onShelfPrefsChanged?.call({
-                    'notes.view': value ? 'tree' : 'list',
-                  });
-                },
-              ),
-          ],
-        ),
-        Expanded(
-          child: notes.isEmpty
-              ? AppEmptyState(
-                  icon: Icons.description_outlined,
-                  loading: widget.indexing || searching,
-                  title: widget.indexing
-                      ? 'Indexing…'
-                      : searching
-                      ? 'Indexing search…'
-                      : needles.isNotEmpty
-                      ? 'Nothing matches'
-                      : 'No notes yet',
-                  hint: needles.isNotEmpty
-                      ? 'Try another search or filter.'
-                      : 'Create a note or entity to get started.',
-                  primaryAction: FilledButton(
-                    onPressed: () => widget.onCreateNote(_kind ?? 'note'),
-                    child: const Text('New note'),
-                  ),
-                  secondaryAction: OutlinedButton(
-                    onPressed: widget.onCreateEntity,
-                    child: const Text('New person or place'),
-                  ),
-                )
-              : tree && _collection == null
-              ? ListView(
-                  padding: const EdgeInsets.only(bottom: kFabClearance),
-                  children: [
-                    EntityTree(
-                      nodes: buildEntityTree(
-                        all,
-                        notes.map((n) => n.path).toSet(),
-                      ),
-                      expand: needles.isNotEmpty || selected != null,
-                      onOpen: widget.onOpenPath,
-                    ),
-                  ],
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.only(bottom: kFabClearance),
-                  itemCount: notes.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final note = notes[i];
-                    final isEntity = !structuralNoteKinds.contains(note.kind);
-                    return AppTile(
-                      flat: true,
-                      chevron: true,
-                      // Shared kind→icon map so a person reads as a person here too.
-                      icon: iconForKind(note.kind),
-                      title: note.title,
-                      subtitle: isEntity
-                          ? [
-                              note.kind,
-                              if (note.aliases.isNotEmpty)
-                                note.aliases.join(', '),
-                            ].join(' · ')
-                          : null,
-                      onTap: () => widget.onOpenPath(note.path),
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
 }
