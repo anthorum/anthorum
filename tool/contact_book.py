@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""A contact book from the introductions in a Telegram group: one person page per member who introduced themselves.
+
+    python3 tool/contact_book.py import EXPORT VAULT [--limit N] [--dry-run]
+    python3 tool/contact_book.py remove VAULT TELEGRAM_ID
+
+EXPORT is Telegram Desktop's result.json, its folder, or a folder of ChatExport_* folders (the newest export of
+the chat already in the vault is read). VAULT is a vault of its own: these are other people's data, so the script refuses a folder that
+holds anything else. The introduction stays word for word; a local model (Ollama) only picks which message it is and
+lists area, keywords, city, what the person looks for and is open to.
+
+Run it again on a newer export and it adds only new people. It never changes a page it wrote, except to add the photo
+an earlier export left out. A page deleted in the vault, or removed with `remove`, does not come back.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+URL = os.environ.get("CONTACT_BOOK_URL", "http://127.0.0.1:11434")
+MODEL = os.environ.get("CONTACT_BOOK_MODEL", "gemma4:12b")
+STATE = "_system/contact-book/people.json"
+ONTOLOGY = "_system/settings/ontology/contact-book.json"
+REPO = Path(__file__).resolve().parents[1]
+
+FIRST = 5  # a member's first messages are looked at whatever they say
+LATER = 3  # and this many later ones that read like an introduction
+SHORT = 25  # characters; "Всем привет!" says nothing about a person
+PHOTO_SECONDS = 600  # a photo sent this soon after the introduction belongs to it
+GREETING = re.compile(
+    r"меня зовут|мене звати|о себе|обо мне|представ|познаком|знакомств|занимаюсь|my name|about me|i am |i['’]m |"
+    r"chamo-me|meu nome|eu sou", re.I)
+
+AREAS = ["музыка", "фото", "видео и кино", "дизайн", "живопись и иллюстрация", "театр и перформанс", "танец", "тексты",
+         "мода", "ремесло", "тату", "ивенты", "ИТ и игры", "маркетинг", "обучение", "красота и здоровье", "другое"]
+OPEN_TO = ["платная работа", "совместные проекты", "знакомства", "помощь другим"]
+WORDS = {"type": "array", "items": {"type": "string"}, "maxItems": 8}
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "intro": {"type": "array", "items": {"type": "integer"}},
+        "name": {"type": "string"},
+        "area": {"type": "array", "items": {"type": "string", "enum": AREAS}, "maxItems": 3},
+        "keywords": WORDS,
+        "looking_for": {**WORDS, "maxItems": 5},
+        "open_to": {"type": "array", "items": {"type": "string", "enum": OPEN_TO}},
+        "city": {"type": "string"},
+    },
+    "required": ["intro", "name", "area", "keywords", "looking_for", "open_to", "city"],
+}
+PROMPT = """You read the first messages of ONE member of a Telegram group of creative people in and around Lisbon.
+New members are asked to say a few words about themselves. Reply with JSON only.
+
+intro: the ids of the messages where the member introduces THEMSELVES (who they are, what they do). Usually one id,
+more only when the introduction continues in the next message. An advert for an event, a question, a request, a
+greeting with nothing about the person, or an answer to somebody is NOT an introduction. No introduction: [].
+name: how the member calls themselves in the introduction, else "".
+area: up to 3 areas from the list the member works in or practises.
+keywords: 3 to 8 short keywords in Russian, lower case, nominative: professions, skills, instruments, styles, tools
+that the introduction names. Never guess. Not "Лиссабон", not "творчество". Keep a brand or tool name as written.
+looking_for: whom or what they say they look for, short, in Russian; [] when they do not say.
+open_to: only what they say themselves. "платная работа" = they offer services or take orders.
+city: where they live now, in Russian, only if they say it, else ""."""
+
+FIELDS = {
+    "area": {"options": AREAS, "label": "Area"},
+    "keywords": {"options": [], "label": "Keywords"},
+    "looking_for": {"options": [], "label": "Looking for"},
+    "open_to": {"options": OPEN_TO, "label": "Open to"},
+    "city": {"type": "string", "label": "City"},
+    "link": {"type": "url", "label": "Link"},
+    "intro_link": {"type": "url", "label": "Message in Telegram"},
+    "introduced": {"type": "date", "label": "Introduced"},
+}
+
+
+def text_of(message):
+    return "".join(part.get("text", "") for part in message.get("text_entities") or [])
+
+
+def find_export(path, chat=None):
+    """The newest export under `path`, of the group `chat` when the vault already belongs to one."""
+    path = Path(path)
+    if path.is_file():
+        files = [path]
+    else:
+        files = [path / "result.json", *path.glob("ChatExport_*/result.json")]
+        files = sorted((f for f in files if f.is_file()), key=lambda f: f.stat().st_mtime, reverse=True)
+    for file in files:
+        data = json.loads(file.read_text("utf-8"))
+        if "group" in str(data.get("type")) and chat in (None, data.get("id")):
+            return data, file.parent
+    raise SystemExit(f"No export of this group in {path}")
+
+
+def by_member(data):
+    members = {}
+    for message in data["messages"]:
+        if message.get("type") == "message" and str(message.get("from_id", "")).startswith("user"):
+            members.setdefault(message["from_id"][4:], []).append(message)
+    return members
+
+
+def candidates(messages):
+    """The messages that may be the introduction: the first ones, and later ones that read like one."""
+    own = [m for m in messages if not m.get("forwarded_from") and len(text_of(m)) >= SHORT]
+    later = [m for m in own[FIRST:] if GREETING.search(text_of(m))]
+    return own[:FIRST] + later[:LATER]
+
+
+def ask(messages):
+    lines = [{"id": m["id"], "answers_somebody": "reply_to_message_id" in m, "text": text_of(m)[:3000]}
+             for m in messages]
+    payload = {"model": MODEL, "stream": False, "think": False, "format": SCHEMA,
+               "options": {"temperature": 0, "num_ctx": 8192},
+               "messages": [{"role": "system", "content": PROMPT},
+                            {"role": "user", "content": json.dumps(lines, ensure_ascii=False)}]}
+    request = Request(URL.rstrip("/") + "/api/chat", data=json.dumps(payload).encode(),
+                      headers={"Content-Type": "application/json"})
+    with urlopen(request, timeout=300) as response:
+        return json.loads(json.load(response)["message"]["content"])
+
+
+def _words(values, allowed=None):
+    seen = {}
+    for value in values if isinstance(values, list) else []:
+        value = " ".join(str(value).split()).strip(" .,;")
+        if value and (allowed is None or value in allowed):
+            seen.setdefault(value.casefold(), value)
+    return list(seen.values())
+
+
+def checked(reply, messages, display):
+    """The model's answer with everything the messages do not support left out; None when there is no introduction."""
+    chosen = set(reply.get("intro") or [])
+    intro = [m for m in messages if m["id"] in chosen]
+    if not intro:
+        return None
+    said = "\n".join(text_of(m) for m in intro).casefold()
+    name = " ".join(str(reply.get("name") or "").split())
+    if not name or len(name) > 60 or any(word.casefold() not in said for word in name.split()):
+        name = ""
+    # A one-word name is what half the group is called: the name in Telegram says more.
+    if display and (not name or (" " not in name and name.casefold() in display.casefold())):
+        name = display
+    city = " ".join(str(reply.get("city") or "").split())
+    latin = {"лисс": "lisb", "порт": "port", "каск": "casc", "синт": "sint", "сету": "set"}
+    stem = city.casefold()[:4]
+    if stem not in said and latin.get(stem, stem) not in said:
+        city = ""
+    return {"intro": intro, "name": name or "Без имени", "city": city,
+            "area": _words(reply.get("area"), AREAS), "keywords": _words(reply.get("keywords"))[:8],
+            "looking_for": _words(reply.get("looking_for"))[:5], "open_to": _words(reply.get("open_to"), OPEN_TO)}
+
+
+def _string(text):
+    return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
+
+
+def _url(part):
+    kind, text = part.get("type"), part.get("text", "")
+    if kind == "text_link":
+        return part.get("href") or None
+    if kind == "link":
+        return text if "://" in text else "https://" + text
+    if kind == "mention":
+        return "https://t.me/" + text.lstrip("@")
+    return "mailto:" + text if kind == "email" else None
+
+
+def original(message):
+    """The message as written, with its links kept (Telegram hides some behind a word)."""
+    out = []
+    for part in message.get("text_entities") or []:
+        text, url = part.get("text", ""), _url(part)
+        if url and text.strip():
+            core = text.strip()
+            start = text.index(core)
+            out += [_mark(text[:start]), f"#link({_string(url)})[{_mark(core)}]", _mark(text[start + len(core):])]
+        else:
+            out.append(_mark(text))
+    # `;` right after a call would end it silently.
+    return re.sub(r"\];", r"]\\;", _breaks("".join(out))).strip()
+
+
+def _mark(text):
+    """`text` as literal Typst: no character of it is markup."""
+    return re.sub(r"""([\\#$*_`<>@=\[\]~/+"'-])""", r"\\\1", text)
+
+
+def _breaks(text):
+    return re.sub(r"(?<=\S)[ \t]*\n(?=[ \t]*\S)", " \\\n", text)
+
+
+def _list(values):
+    return "(" + "".join(_string(v) + ", " for v in values) + ")"
+
+
+def photo_of(member, intro, folder):
+    """The photo sent with the introduction or right after it, when the export has the file."""
+    last = int(intro[-1]["date_unixtime"])
+    ids = {m["id"] for m in intro}
+    for message in member:
+        near = message["id"] in ids or 0 <= int(message["date_unixtime"]) - last <= PHOTO_SECONDS
+        photo = message.get("photo")
+        if near and photo and not message.get("forwarded_from"):
+            file = (folder / photo).resolve()
+            if file.is_file() and folder.resolve() in file.parents:
+                return file
+    return None
+
+
+def save_photo(vault, file):
+    data = file.read_bytes()
+    path = f"assets/people/{hashlib.sha256(data).hexdigest()[:16]}{file.suffix.lower() or '.jpg'}"
+    (vault / path).parent.mkdir(parents=True, exist_ok=True)
+    (vault / path).write_bytes(data)
+    return path
+
+
+def page(uid, person, chat, aliases, picture):
+    intro = person["intro"]
+    links = [url for m in intro for part in m.get("text_entities") or [] if (url := _url(part))
+             and url.startswith("http")]
+    own = [url for url in links if "://t.me/" not in url] or links
+    message = f"https://t.me/c/{chat}/{intro[0]['id']}"
+    fields = [(key, _list(person[key])) for key in ("area", "keywords", "looking_for", "open_to") if person[key]]
+    fields += [(key, _string(value)) for key, value in (
+        ("city", person["city"]), ("link", own[0] if own else ""), ("intro_link", message),
+        ("introduced", intro[0]["date"][:10]), ("pictures", picture or "")) if value]
+    return (
+        '#import "/_system/tylog.typ" as tylog\n\n'
+        "#show: tylog.note.with(\n"
+        f"  id: {_string('tg-' + uid)},\n"
+        f"  title: {_string(person['name'])},\n"
+        '  kind: "person",\n'
+        f"  date: {_string(intro[0]['date'][:10])},\n"
+        '  tags: ("person", ),\n'
+        f"  aliases: {_list(aliases)},\n"
+        "  project: none,\n"
+        "  properties: (" + "".join(f"{_string(key)}: {value}, " for key, value in fields) + "),\n"
+        ")\n\n"
+        "== In their own words\n\n"
+        + "\n\n".join(original(m) for m in intro)
+        + f"\n\n#link({_string(message)})[Open in Telegram]\n")
+
+
+def prepare(vault):
+    """Makes the vault, or refuses a folder that is not this script's own."""
+    state = vault / STATE
+    if not state.exists():
+        if vault.exists() and any(p.name != ".DS_Store" for p in vault.iterdir()):
+            raise SystemExit(f"{vault} is not empty and not a contact book: give the contact book its own folder")
+        for name in ("notes", "assets/people", ".anthorum", "_system/contact-book", "_system/settings/ontology"):
+            (vault / name).mkdir(parents=True, exist_ok=True)
+        for name in ("tylog.typ", "theme.typ", "export.typ"):
+            (vault / "_system" / name).write_bytes((REPO / "typst/vault" / name).read_bytes())
+        (vault / ".anthorum/settings.json").write_text(json.dumps({"name": "Anthorum", "version": 5}))
+        _write(vault / ONTOLOGY, {
+            "schema": 1, "id": "contact-book",
+            "classes": {"person": {"is_a": "thing", "fields": list(FIELDS)}},
+            "slots": {key: {**{k: v for k, v in slot.items() if k != "options" or v}, "domain": ["person"]}
+                      for key, slot in FIELDS.items()}})
+        _write(state, {"schema": 1, "chat": None, "people": {}})
+    return json.loads(state.read_text("utf-8"))
+
+
+def _write(path, data):
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    temporary.replace(path)
+
+
+def pages(vault):
+    """Telegram id -> page, by the id in the header: a page may be renamed or moved in the app."""
+    found = {}
+    for file in (vault / "notes").rglob("*.typ"):
+        match = re.search(r'^  id: "tg-(\d+)"', file.read_text("utf-8"), re.M)
+        if match:
+            found[match.group(1)] = file
+    return found
+
+
+def _file(vault, name):
+    stem = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", name).strip(". ")[:80] or "person"
+    path, number = vault / "notes" / f"{stem}.typ", 2
+    while path.exists():
+        path, number = vault / "notes" / f"{stem} {number}.typ", number + 1
+    return path
+
+
+def run(export, vault, *, ask=ask, limit=None, dry_run=False, log=print):
+    vault = Path(vault).expanduser()
+    known = json.loads((vault / STATE).read_text("utf-8")) if (vault / STATE).exists() else None
+    data, folder = find_export(Path(export).expanduser(), known and known["chat"])
+    if dry_run:
+        members = by_member(data)
+        waiting = sum(1 for uid, m in members.items() if candidates(m) and uid not in (known or {}).get("people", {}))
+        log(f"{len(members)} members wrote, {waiting} to read")
+        return {"waiting": waiting}
+    state = prepare(vault)
+    if state["chat"] not in (None, data["id"]):
+        raise SystemExit("This contact book belongs to another group")
+    state["chat"] = data["id"]
+    people, written = state["people"], pages(vault)
+    counts = {"added": 0, "no intro": 0, "photos": 0, "removed": 0, "failed": 0}
+    asked = 0
+    for uid, member in by_member(data).items():
+        entry = people.get(uid)
+        if entry and entry["status"] == "removed":
+            continue
+        if entry and entry["status"] == "added":
+            if uid not in written:
+                people[uid] = {"status": "removed"}
+                counts["removed"] += 1
+                continue
+            source = written[uid].read_text("utf-8")
+            photo = None if '"pictures":' in source or "pictures:" in source.split("\n)\n")[0] else photo_of(
+                member, [m for m in member if m["id"] in entry["intro"]] or member[:1], folder)
+            if photo and "  properties: (" in source:
+                picture = save_photo(vault, photo)
+                written[uid].write_text(source.replace(
+                    "  properties: (", f'  properties: ("pictures": {_string(picture)}, ', 1), "utf-8")
+                counts["photos"] += 1
+            continue
+        found = candidates(member)
+        if not found or (entry and found[-1]["id"] <= entry["seen"]):
+            continue
+        if limit is not None and asked >= limit:
+            break
+        asked += 1
+        display = " ".join((member[-1].get("from") or "").split())
+        try:
+            person = checked(ask(found), found, display)
+        except Exception as error:  # the next run asks again
+            counts["failed"] += 1
+            log(f"message {found[0]['id']}: {type(error).__name__}: {str(error)[:120]}")
+            continue
+        if person is None:
+            people[uid] = {"status": "no intro", "seen": found[-1]["id"]}
+            counts["no intro"] += 1
+        else:
+            photo = photo_of(member, person["intro"], folder)
+            aliases = [display] if display and display != person["name"] else []
+            _file(vault, person["name"]).write_text(
+                page(uid, person, data["id"], aliases, photo and save_photo(vault, photo)), "utf-8")
+            people[uid] = {"status": "added", "intro": [m["id"] for m in person["intro"]]}
+            counts["added"] += 1
+            counts["photos"] += bool(photo)
+        _write(vault / STATE, state)
+        if asked % 20 == 0:
+            log(f"{asked} read, {counts['added']} added")
+    _write(vault / STATE, state)
+    log(", ".join(f"{value} {key}" for key, value in counts.items()))
+    return counts
+
+
+def remove(vault, uid):
+    """Deletes a person's page and photo, and keeps only the id so the next import skips them."""
+    vault = Path(vault).expanduser()
+    state = json.loads((vault / STATE).read_text("utf-8"))
+    file = pages(vault).get(uid)
+    if file:
+        others = [p.read_text("utf-8") for p in (vault / "notes").rglob("*.typ") if p != file]
+        for path in re.findall(r"assets/people/[\w.-]+", file.read_text("utf-8")):
+            if not any(path in source for source in others):
+                (vault / path).unlink(missing_ok=True)
+        file.unlink()
+    state["people"][uid] = {"status": "removed"}
+    _write(vault / STATE, state)
+    return bool(file)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    one = commands.add_parser("import")
+    one.add_argument("export")
+    one.add_argument("vault")
+    one.add_argument("--limit", type=int)
+    one.add_argument("--dry-run", action="store_true")
+    two = commands.add_parser("remove")
+    two.add_argument("vault")
+    two.add_argument("telegram_id")
+    args = parser.parse_args()
+    if args.command == "import":
+        counts = run(args.export, args.vault, limit=args.limit, dry_run=args.dry_run)
+        sys.exit(1 if counts.get("failed") else 0)
+    print("removed" if remove(args.vault, args.telegram_id) else "no page; the import will skip this person")
+
+
+if __name__ == "__main__":
+    main()
