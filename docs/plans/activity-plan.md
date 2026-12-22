@@ -4272,8 +4272,8 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 
 A side quest from the owner and a test of the app with real people's pages: a creative community's introductions become a vault of its own. Script and rules: `docs/modules/workers/contact-book.md`. Real people never go into this repository.
 
-- [ ] `G7` CB.1 Contact book from a Telegram group's introductions: a vault of its own with the original text, keywords and photos (owner 2026-12-22; `tool/contact_book.py`)
-- [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members are told and can ask to be removed (owner 2026-12-22; after CB.1 goes well)
+- [x] `G7` CB.1 Contact book from a Telegram group's introductions: a vault of its own with the original text, keywords and photos (owner 2026-12-22; `tool/contact_book.py`)
+- [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members were told on 2026-12-22 and can ask to be removed (owner 2026-12-22; after CB.1 goes well; first compare the changed prompt with the pages checked by hand)
 - [ ] `G7` CB.3 Contact book as an extension the user can switch on: owner 2026-12-22, after CB.2
 
 ## STU. Studio PC health (2026-12-22)

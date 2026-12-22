@@ -109,3 +109,44 @@ def test_refuses_a_folder_with_other_content_and_another_group(tmp_path):
     book.run(export, tmp_path / "v", ask=lambda _: _answer([1]), log=lambda _: None)
     with pytest.raises(SystemExit):
         book.run(_export(tmp_path / "other", _message(1, 5, INTRO), chat=78), tmp_path / "v", log=lambda _: None)
+
+
+def test_a_removed_person_leaves_no_photo(tmp_path):
+    vault = tmp_path / "v"
+    (tmp_path / "e/photos").mkdir(parents=True)
+    messages = []
+    for number in (1, 2):
+        (tmp_path / f"e/photos/{number}.jpg").write_bytes(b"jpeg%d" % number)
+        messages.append(_message(number * 1000, number, INTRO, photo=f"photos/{number}.jpg"))
+    export = _export(tmp_path / "e", *messages)
+    ask = lambda found: _answer([found[0]["id"]])  # noqa: E731
+    book.run(export, vault, ask=ask, log=lambda _: None)
+    assert len(list((vault / "assets/people").iterdir())) == 2
+    book.remove(vault, "1")
+    book.pages(vault)["2"].unlink()  # deleted in the app; the next import cleans up
+    book.run(export, vault, ask=ask, log=lambda _: None)
+    assert not list((vault / "assets/people").iterdir())
+
+
+def test_an_export_still_being_written_is_skipped(tmp_path):
+    _export(tmp_path / "ChatExport_1", _message(1, 5, INTRO))
+    (tmp_path / "ChatExport_2").mkdir()
+    (tmp_path / "ChatExport_2/result.json").write_text('{"name": "Te')
+    assert book.find_export(tmp_path)[1].name == "ChatExport_1"
+
+
+@pytest.mark.parametrize("text", ["Привет! Я Ана, рисую комиксы для детей", "Всем добрый день\nя — фотограф, снимаю концерты"])
+def test_later_introductions_without_the_usual_words(text):
+    chatter = [_message(n, 5, "Кто-нибудь идёт сегодня на концерт?") for n in range(1, 9)]
+    found = book.candidates([*chatter, _message(20, 5, text), _message(21, 5, "Думаю, я не смогу прийти сегодня вечером")])
+    assert [m["id"] for m in found] == [1, 2, 3, 4, 5, 20]
+
+
+def test_a_place_or_another_member_is_not_their_link_and_keywords_are_reused(tmp_path):
+    parts = [{"type": "plain", "text": INTRO + " "}, {"type": "mention", "text": "@rui_exemplo"},
+             {"type": "link", "text": "https://maps.app.goo.gl/x"}, {"type": "link", "text": "example.org/ana"}]
+    vault = tmp_path / "v"
+    book.run(_export(tmp_path / "e", _message(1, 5, INTRO, entities=parts)), vault, ask=lambda _: _answer([1]),
+             log=lambda _: None)
+    assert '"link": "https://example.org/ana"' in _page(vault)
+    assert book.keywords_in(vault) == ["керамика"]
