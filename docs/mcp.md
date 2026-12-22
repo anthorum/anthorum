@@ -196,6 +196,8 @@ The server's instructions ask agents to call `recall` before working on a reposi
 
 `anthorum graph export <vault> [--format mermaid|graphml] [--about <id>] [--depth 1|2] [--unsure] [--out <file>]` writes the same claims as a Mermaid flowchart or GraphML: extracted solid, inferred dashed, ambiguous and held only with `--unsure` ([exports](graph-format.md#exports-gf6)). `--about` resolves like `explore`.
 
+`anthorum explore <vault> --tests [FILE...]` (`tool/explore.sh --tests`) is for a checkout, with no MCP tool: it prints the test files that the files (default: changed since `git merge-base HEAD origin/main`, plus uncommitted and untracked) reach through the map's imports, exports and parts, and through source paths that tests name in strings. Root tests go to stdout; package tests to stderr as ready commands. It prints `all`, with the reason on stderr, for anything it cannot follow: a file that is not plain Dart in `lib/` or `test/`, a deleted or generated one, or one nothing imports. Paths listed as text in `tool/ci_scope.py` need no tests. The map keeps only the first URI of a conditional import.
+
 `anthorum explore <vault> <what> [--depth 1|2] [--relation r] [--budget n]` is the MCP `explore` tool as plain text. Example on a vault holding the TypstSeq map (shortened):
 
 ```text

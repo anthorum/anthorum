@@ -7,6 +7,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'package:anthorum_core/anthorum_core.dart';
+
 import 'mcp.dart';
 
 Future<void> main(List<String> arguments) async {
@@ -2671,6 +2672,9 @@ String _toolText(Object result) {
 /// `anthorum explore <vault> <what> [--depth 1|2] [--relation r] [--budget n]`:
 /// [exploreGraph] as text; reads only.
 Future<int> _explore(List<String> args) async {
+  if (args.length >= 2 && args[1] == '--tests') {
+    return _exploreTests(args[0], args.sublist(2));
+  }
   const usage =
       'Expected explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>] [--checkout <dir>]';
   if (args.length < 2 || args[0].startsWith('-') || args[1].startsWith('-')) {
@@ -2711,6 +2715,104 @@ Future<int> _explore(List<String> args) async {
       checkoutDirs: checkouts,
     ),
   );
+  return 0;
+}
+
+/// `anthorum explore <vault> --tests [FILE...]`: [testsReaching] for the
+/// checkout in the working directory. stdout: root test files, or `all`;
+/// stderr: the reason, and the commands for package tests.
+Future<int> _exploreTests(String vault, List<String> named) async {
+  Future<String?> git(List<String> args) async {
+    final run = await Process.run('git', args, stdoutEncoding: utf8);
+    return run.exitCode == 0 ? run.stdout as String : null;
+  }
+
+  int all(String why) {
+    stdout.writeln('all');
+    stderr.writeln('Run every test: $why');
+    return 0;
+  }
+
+  final top = (await git(['rev-parse', '--show-toplevel']))?.trim();
+  if (top == null) throw StateError('explore --tests needs a git checkout');
+  final changed = <String>{};
+  if (named.isEmpty) {
+    final base = (await git(['merge-base', 'HEAD', 'origin/main']))?.trim();
+    if (base == null) return all('no merge base with origin/main');
+    for (final args in [
+      ['diff', '--name-only', '--no-renames', '-z', base],
+      ['ls-files', '--others', '--exclude-standard', '--full-name', '-z', top],
+    ]) {
+      final out = await git(['-C', top, ...args]);
+      if (out == null) return all('git ${args.first} failed');
+      changed.addAll(out.split('\x00').where((p) => p.isNotEmpty));
+    }
+  } else {
+    // A path outside the checkout stays absolute, so it answers `all`.
+    changed.addAll([
+      for (final p in named)
+        p.startsWith('$top/') ? p.substring(top.length + 1) : p,
+    ]);
+  }
+
+  final folder = Directory('$vault/$repoMapDir');
+  final maps = folder.existsSync()
+      ? (folder.listSync().whereType<File>().toList()..sort(
+          (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()),
+        ))
+      : const <File>[];
+  if (maps.isEmpty) throw StateError('No repo map in $vault');
+  final map = RepoMap.decode(maps.first.readAsStringSync());
+  for (final file in map.files) {
+    if (!changed.contains(file.path) || file.sha == null) continue;
+    final now = File('$top/${file.path}');
+    if (now.existsSync() &&
+        !sha1.convert(now.readAsBytesSync()).toString().startsWith(file.sha!)) {
+      return all('the map is older than ${file.path}; run repo-map again');
+    }
+  }
+  final scope = File('$top/tool/ci_scope.py');
+  final reach = testsReaching(
+    map,
+    changed.toList()..sort(),
+    testSources: {
+      for (final f in map.files)
+        if (f.lang == 'dart' &&
+            RegExp(r'^(packages/[^/]+/)?test/').hasMatch(f.path) &&
+            File('$top/${f.path}').existsSync())
+          f.path: File('$top/${f.path}').readAsStringSync(),
+    },
+    textOnly: scope.existsSync()
+        ? ciTextPaths(scope.readAsStringSync())
+        : const [],
+  );
+  if (reach.all case final why?) return all(why);
+
+  final byPackage = <String, List<String>>{};
+  for (final test in reach.tests) {
+    final package = RegExp(r'^packages/[^/]+/').stringMatch(test) ?? '';
+    (byPackage[package] ??= []).add(test.substring(package.length));
+  }
+  final root = byPackage.remove('') ?? const <String>[];
+  root.forEach(stdout.writeln);
+  stderr.writeln(
+    '${changed.length} changed files reach ${root.length} root tests and '
+    '${reach.tests.length - root.length} package tests.',
+  );
+  if (root.isEmpty) {
+    stderr.writeln('No root tests: do not run a bare `flutter test`.');
+  }
+  for (final e in byPackage.entries) {
+    final pubspec = File('$top/${e.key}pubspec.yaml');
+    final tool =
+        pubspec.existsSync() &&
+            pubspec.readAsStringSync().contains('sdk: flutter')
+        ? 'flutter'
+        : 'dart';
+    stderr.writeln(
+      'Also run: (cd ${e.key} && $tool test ${e.value.join(' ')})',
+    );
+  }
   return 0;
 }
 
@@ -3135,6 +3237,8 @@ Usage:
     lists the notes' own claims (from the saved index) and the claim files; reads only
   anthorum explore <vault> <what> [--depth 1|2] [--relation <r>] [--budget <tokens>]
     a note, repository, file or declaration with its claims grouped by relation; reads only
+  anthorum explore <vault> --tests [FILE...]
+    the test files that the files (default: changed since origin/main) reach; `all` when unsure
   anthorum facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]
   anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S] [--from YYYY-MM-DD] [--until YYYY-MM-DD]
   anthorum facts <vault> propose "<statement>" --cite C... --source S [--reason R] [--agent A] [--from D] [--until D]

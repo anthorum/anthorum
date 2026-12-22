@@ -101,4 +101,5 @@ export 'src/graph_note_claims.dart';
 export 'src/graph_explore.dart';
 export 'src/graph_export.dart';
 export 'src/graph_repo_claims.dart';
+export 'src/test_reach.dart';
 export 'src/fact_store.dart';
