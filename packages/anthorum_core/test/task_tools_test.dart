@@ -257,7 +257,17 @@ void main() {
     test('status: columns, done, and one running clock', () async {
       await change({'id': 'glass', 'status': 'ideas'});
       expect(taskColumn(await task('glass')), 'ideas');
+      // An agent's own work leaves the user's running clock alone.
+      final running = read('notes/other.typ');
       expect(await change({'id': 'glass', 'status': 'doing'}), {
+        'path': 'projects/garden.typ',
+        'id': 'glass',
+      });
+      expect(taskColumn(await task('glass')), 'doing');
+      expect((await task('glass')).clocked, isEmpty);
+      expect(read('notes/other.typ'), running);
+      // On request it starts, also for a task that is doing already.
+      expect(await change({'id': 'glass', 'status': 'doing', 'clock': true}), {
         'path': 'projects/garden.typ',
         'id': 'glass',
         'stopped': ['call'],
@@ -288,6 +298,8 @@ void main() {
         ({'id': 'glass'}, 'Give one of'),
         ({'id': 'glass', 'status': 'finished'}, 'Unknown status'),
         ({'id': 'glass', 'due': '2027-02-30'}, 'due is a day'),
+        ({'id': 'glass', 'status': 'done', 'clock': true}, 'goes with'),
+        ({'id': 'glass', 'clock': true}, 'goes with'),
         ({'id': 'glass', 'due': 5}, 'due is a day'),
         ({'id': 'glass', 'priority': 'top'}, 'priority is one of'),
         ({'id': 'glass', 'parent': 'nope'}, 'No task "nope"'),
@@ -389,7 +401,8 @@ void main() {
       vault.path,
       'paint',
       '--status',
-      'done',
+      'doing',
+      '--clock',
       '--due',
       'none',
       '--field',
@@ -397,8 +410,9 @@ void main() {
     ]);
     expect(run.exitCode, 0, reason: '${run.stderr}');
     final paint = await task('paint');
-    expect((paint.status, paint.due), ('done', null));
-    expect(paint.properties, isEmpty);
+    expect((paint.status, paint.due), ('doing', null));
+    expect(paint.runningClock, isNotNull);
+    expect(paint.properties.keys, ['clocked']);
     run = await cli(['task', vault.path, 'paint', '--due', 'soon']);
     expect(run.exitCode, 1);
     expect(run.stderr, contains('due is a day'));

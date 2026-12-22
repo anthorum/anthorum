@@ -121,9 +121,11 @@ anthorum tasks <vault> --parent g11 --where due:withinDays:14 --sort priority,du
 
 `update_task` changes what it is given and leaves the rest of the note as it
 was. `add_task` takes the same arguments for a new task. The rules are those of
-the app: `doing` starts the task's clock and stops the task that is running
-(the answer names it under `stopped`), `done` moves a repeating task on, and a
-column such as `backlog` parks a todo task. People must have a person note. The
+the app: `done` moves a repeating task on and ends its own clock, and a column
+such as `backlog` parks a todo task. One rule differs, to keep the user's time
+log right: `doing` starts no clock and leaves the running one alone. With
+`"clock": true` (`--clock`) it does as in the app: the task's clock starts and
+the running task stops (the answer names it under `stopped`). People must have a person note. The
 note is read back before it is saved, and every change is logged in
 `_system/decisions/mcp.jsonl`. In the terminal:
 
@@ -188,8 +190,8 @@ Without a vault (for example a cloud session) it does nothing.
 | --- | --- | --- |
 | `upsert_record` | `kind` (string, required), `id` (string, required), `title` (string, required), `properties` (object, required), `body` (string), `owner` (string, required) | Create or update an owned record. |
 | `propose_mention` | `id` (string, required), `surface` (string, required), `type` (string, required), `line` (integer, required) | Queue a mention from a daily note for Incoming review. |
-| `add_task` | `id` (string, required), `text` (string, required), `status` (string), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Add a task to an existing note by its unique ID. |
-| `update_task` | `id` (string, required), `note` (string), `status` (string), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Change a task by its ID (from list_tasks): only what is given changes. |
+| `add_task` | `id` (string, required), `text` (string, required), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Add a task to an existing note by its unique ID. |
+| `update_task` | `id` (string, required), `note` (string), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Change a task by its ID (from list_tasks): only what is given changes. |
 | `edit_note` | `id` (string, required), `mode` (string, required), `text` (string, required), `heading` (string) | Edit an existing note by its ID: append text at the end, or replace the body of one section (found by its heading; added at the end when missing). text is Markdown. The note header is never changed. |
 | `daily_append` | `date` (string, required), `text` (string, required) | Append literal text to an existing daily note. |
 | `save_conversation` | `title` (string, required), `agent` (string, required), `model` (string), `mode` (string, required), `messages` (array of object), `summary` (string), `date` (string), `project` (string), `tags` (array of string), `prs` (array of string), `transcript` (string) | Save an agent conversation as a note linked from its day's daily page (today unless date; the page is created if missing). project: project note ID. Use mode summary to log work. |

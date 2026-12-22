@@ -18,8 +18,13 @@ const _taskArgs = {
     'type': 'string',
     'description':
         'todo, doing, done, cancelled or a board column such as backlog. '
-        'doing starts its clock and stops the task that is running, done '
-        'moves a repeating task on',
+        'done moves a repeating task on',
+  },
+  'clock': {
+    'type': 'boolean',
+    'description':
+        'With status doing: start the user\'s time clock on it, which stops '
+        'the task that is running. Only when the user asks',
   },
   'priority': {
     'type': 'string',
@@ -1189,7 +1194,10 @@ Future<Object> callMcpTool(
         final now = DateTime.now().toUtc();
         updated = change.apply(updated, taskId, now);
         if (change.startsClock) {
-          stopped = await _stopRunningTasks(root, index, now, path);
+          stopped = [
+            ..._runningIn(index, path, taskId),
+            ...await _stopRunningTasks(root, index, now, path),
+          ];
         }
       }
       await storage.writeText(path, updated);
@@ -1255,13 +1263,7 @@ Future<Object> callMcpTool(
       // As in the app, a loan has no clock.
       final stopped = change.startsClock && task.properties['loan'] != true
           ? [
-              // The change itself stops those in the same note.
-              for (final other in index.tasks)
-                if (other.notePath == task.notePath &&
-                    other.id != id &&
-                    other.runningClock != null &&
-                    other.properties['loan'] != true)
-                  other.id,
+              ..._runningIn(index, task.notePath, id),
               ...await _stopRunningTasks(root, index, now, task.notePath),
             ]
           : const <String>[];
@@ -1870,6 +1872,17 @@ Future<void> _checkNotePath(Directory root, String path) async {
     }
   }
 }
+
+/// The tasks of one note that stop when the task [id] of it starts: the change
+/// to that note does it.
+List<String> _runningIn(VaultIndex index, String path, String id) => [
+  for (final other in index.tasks)
+    if (other.notePath == path &&
+        other.id != id &&
+        other.runningClock != null &&
+        other.properties['loan'] != true)
+      other.id,
+];
 
 /// Stops the tasks whose clock runs in notes other than [except], as the app
 /// does when another task starts, and returns their ids.

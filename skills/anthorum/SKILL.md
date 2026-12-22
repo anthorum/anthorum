@@ -83,8 +83,9 @@ more, the last line says so and gives a cursor: pass it back as
 `"cursor":"<value>"` to read on. Read further only when you need it.
 
 To change a task: `anthorum task "$VAULT" <task id> --status done --due YYYY-MM-DD`
-(`anthorum --help` has every option; MCP: `update_task`). `doing` starts its
-clock and stops the task the user has running.
+(`anthorum --help` has every option; MCP: `update_task`). The user's
+running clock is not touched; add `--clock` to status `doing` only when the user
+asks to track time on the task.
 
 Writing notes (`edit_note`, `add_task`, `update_task`, `daily_append`) changes the user's
 journal: do it only when the user asked for it.

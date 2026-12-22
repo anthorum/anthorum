@@ -315,9 +315,10 @@ const _priorities = {'urgent', 'high', 'normal', 'low'};
 
 /// A checked change to one task.
 class TaskChange {
-  TaskChange._(this._args, this._people, this._isDoing);
+  TaskChange._(this._args, this._people, this._running);
 
-  /// Reads the change in [args]: `status` (or a board column), `priority`,
+  /// Reads the change in [args]: `status` (or a board column), `clock` (true
+  /// starts the task's clock with status `doing`), `priority`,
   /// `scheduled` and `due` (null or '' clears), `parent` ('' for none),
   /// `people` (ids of person notes, replacing the old ones) and `fields`
   /// (own fields, null or '' removes one). [task] is the task it is for, null
@@ -340,6 +341,10 @@ class TaskChange {
           'Unknown status "$status". Use: ${columns.join(', ')}',
         );
       }
+    }
+    final clock = args['clock'];
+    if (clock != null && clock is! bool || clock == true && status != 'doing') {
+      throw const FormatException('clock: true goes with status doing');
     }
     if (args.containsKey('priority') &&
         !_priorities.contains(args['priority'])) {
@@ -408,7 +413,7 @@ class TaskChange {
         }
       }
     }
-    return TaskChange._(args, people, task?.status == 'doing');
+    return TaskChange._(args, people, task?.runningClock != null);
   }
 
   static const names = {
@@ -423,21 +428,24 @@ class TaskChange {
 
   final Map<Object?, Object?> _args;
   final List<String>? _people;
-  final bool _isDoing;
+  final bool _running;
 
   bool get isEmpty =>
       !_args.keys.any(names.contains) ||
       _args.keys.where(names.contains).every((k) => k == 'fields') &&
           (_args['fields'] as Map).isEmpty;
 
-  /// The status starts the task's clock, and only one clock runs at a time.
-  bool get startsClock => _args['status'] == 'doing' && !_isDoing;
+  /// Only on request: the clock is the user's time log, and starting one stops
+  /// the one that runs.
+  bool get startsClock => _args['clock'] == true && !_running;
 
   /// [source] with the change made to the task [id].
   String apply(String source, String id, DateTime now) {
     var next = source;
     if (_args['status'] case final String status) {
-      next = moveTaskToColumn(next, id, status, now);
+      next = startsClock
+          ? setTaskColumn(applyTaskStatus(next, id, status, now), id, null)
+          : moveTaskToColumn(next, id, status, now, clock: false);
     }
     if (_args['priority'] case final String priority) {
       next = setTaskFields(next, id, priority: priority);

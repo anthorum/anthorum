@@ -92,12 +92,12 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'task',
       [
-        'anthorum task <vault> <task id> [--status S] [--scheduled DAY] [--due DAY] [--priority P] [--parent ID] [--person ID]… [--field name=value]… [--note ID]',
+        'anthorum task <vault> <task id> [--status S] [--clock] [--scheduled DAY] [--due DAY] [--priority P] [--parent ID] [--person ID]… [--field name=value]… [--note ID]',
       ],
       [
         'Changes one task; `none` clears a day, the parent or the people.',
-        'Status `doing` starts its clock and stops the task that is running, '
-            'as in the app.',
+        'Your running clock stays as it is; `--clock` with status `doing` '
+            'starts the clock of this task and stops the one that runs.',
       ],
     ),
     CliCommand(

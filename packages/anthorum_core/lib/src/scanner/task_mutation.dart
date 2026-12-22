@@ -102,14 +102,23 @@ String applyTaskStatus(String source, String id, String next, DateTime now) {
 /// column of your own) is the `column` property of a todo task.
 const taskStatuses = {'todo', 'doing', 'done', 'cancelled'};
 
-/// Moves the task to a board [column], as a drop on the board does.
-String moveTaskToColumn(String source, String id, String column, DateTime now) {
+/// Moves the task to a board [column], as a drop on the board does. Without
+/// [clock], a task that becomes `doing` starts no clock and stops none.
+String moveTaskToColumn(
+  String source,
+  String id,
+  String column,
+  DateTime now, {
+  bool clock = true,
+}) {
   final isStatus = taskStatuses.contains(column);
   final target = isStatus ? column : 'todo';
   final status = taskField(_locateTaskCall(source, id).source, 'status');
   return setTaskColumn(
     (status ?? 'todo') == target
         ? source
+        : target == 'doing' && !clock
+        ? replaceTaskStatus(source, id, target)
         : applyTaskStatus(source, id, target, now),
     id,
     isStatus ? null : column,

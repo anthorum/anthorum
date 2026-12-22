@@ -3335,6 +3335,11 @@ Future<int> _task(List<String> args) async {
   final fields = <String, String>{};
   for (var i = 2; i < args.length; i += 2) {
     final arg = args[i];
+    if (arg == '--clock') {
+      call['clock'] = true;
+      i--;
+      continue;
+    }
     if (!arg.startsWith('--')) throw _UsageException('Unexpected: $arg');
     if (i + 1 >= args.length) throw _UsageException('Missing value: $arg');
     final value = args[i + 1];
