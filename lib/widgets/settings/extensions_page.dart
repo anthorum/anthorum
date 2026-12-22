@@ -712,6 +712,15 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
               title: enabled.contains(id) ? 'On' : 'Off',
               subtitle: builtInExtensionSummaries[id] ?? '',
               trailing: _extensionSwitch(id, enabled),
+              // The whole On/Off row toggles, not only the switch.
+              onTap: widget.workspace?.vault == null || _busy
+                  ? null
+                  : () => _run(
+                      () => widget.workspace!.setExtensionEnabled(
+                        id,
+                        !enabled.contains(id),
+                      ),
+                    ),
             ),
           ],
         ),

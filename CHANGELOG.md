@@ -31,6 +31,11 @@ their history is in the commit log and the GitHub release notes.
 - Mac menu bar: the Anthorum icon is a plain white (or black) mark like the other menu bar icons, instead of the coloured app tile.
 - Android: sync and reminder notifications show the Anthorum mark in the status bar (sync showed a generic upload arrow, reminders a blank shape).
 
+### Fixed
+
+- Adding a vault's old folder again after "Move to app storage" no longer gives both entries one id: the list no longer shows both as selected, and disconnecting one no longer removes the other (with its Nextcloud password). Lists saved by older builds are repaired on start.
+- On an extension's page, tapping the On/Off row turns the extension on or off, not only the switch.
+
 ## 0.45.2+228
 
 ### Fixed
