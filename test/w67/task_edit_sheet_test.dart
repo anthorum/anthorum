@@ -76,4 +76,38 @@ void main() {
     await tester.pump();
     expect(calls.opened, 1);
   });
+
+  testWidgets('a parent is picked, cleared and saved once', (tester) async {
+    const phase = TaskRef(id: 'p', notePath: 'notes/a.typ', text: 'Phase 1');
+    final set = <String?>[];
+    Future<void> pump(TaskRef? parent) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskEditSheet(
+            key: UniqueKey(),
+            task: _task,
+            onSetText: (_, _) async {},
+            onSetStatus: (_, _) async {},
+            onSetField: (_, _, _) async {},
+            parent: parent,
+            onPickParent: () async => phase,
+            onSetParent: (_, parent) async => set.add(parent?.id),
+          ),
+        ),
+      ),
+    );
+    await pump(null);
+    await tester.tap(find.byKey(const Key('task-edit-parent')));
+    await tester.pumpAndSettle();
+    expect(find.text('Phase 1'), findsOneWidget);
+    expect(set, isEmpty);
+    await tester.tap(find.byKey(const Key('task-edit-save')));
+    await tester.pumpAndSettle();
+    await pump(phase);
+    await tester.tap(find.byTooltip('No parent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('task-edit-save')));
+    await tester.pumpAndSettle();
+    expect(set, ['p', null]);
+  });
 }

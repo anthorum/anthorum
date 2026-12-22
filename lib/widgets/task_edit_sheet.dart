@@ -13,6 +13,9 @@ class TaskEditSheet extends StatefulWidget {
     required this.onSetStatus,
     required this.onSetField,
     this.onOpenNote,
+    this.parent,
+    this.onPickParent,
+    this.onSetParent,
   });
   final TaskRef task;
   final Future<void> Function(TaskRef task, String text) onSetText;
@@ -21,6 +24,14 @@ class TaskEditSheet extends StatefulWidget {
   onSetField;
   final VoidCallback? onOpenNote;
 
+  /// The task this one is under.
+  final TaskRef? parent;
+
+  /// Asks for another parent; null when nothing was chosen. Without it the
+  /// sheet has no Parent field.
+  final Future<TaskRef?> Function()? onPickParent;
+  final Future<void> Function(TaskRef task, TaskRef? parent)? onSetParent;
+
   @override
   State<TaskEditSheet> createState() => _TaskEditSheetState();
 }
@@ -28,6 +39,7 @@ class TaskEditSheet extends StatefulWidget {
 class _TaskEditSheetState extends State<TaskEditSheet> {
   late final TextEditingController _text;
   late final TextEditingController _due;
+  late TaskRef? _parent = widget.parent;
 
   @override
   void initState() {
@@ -53,7 +65,15 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
     if (due != (widget.task.due ?? '')) {
       await widget.onSetField(widget.task, 'due', due.isEmpty ? 'none' : due);
     }
+    if (_parent != widget.parent) {
+      await widget.onSetParent?.call(widget.task, _parent);
+    }
     await navigator.maybePop();
+  }
+
+  Future<void> _pickParent() async {
+    final picked = await widget.onPickParent!();
+    if (picked != null && mounted) setState(() => _parent = picked);
   }
 
   @override
@@ -78,12 +98,41 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
             controller: _due,
             decoration: const InputDecoration(
               border: kFieldBorder,
+              labelText: 'Due',
               hintText: 'YYYY-MM-DD',
             ),
           ),
           const SizedBox(height: kSpace16),
-          Text('Priority'),
+          if (widget.onPickParent != null) ...[
+            InkWell(
+              key: const Key('task-edit-parent'),
+              onTap: _pickParent,
+              child: InputDecorator(
+                isEmpty: _parent == null,
+                decoration: InputDecoration(
+                  border: kFieldBorder,
+                  labelText: 'Parent',
+                  suffixIcon: _parent == null
+                      ? const Icon(Icons.arrow_drop_down)
+                      : IconButton(
+                          tooltip: 'No parent',
+                          onPressed: () => setState(() => _parent = null),
+                          icon: const Icon(Icons.close),
+                        ),
+                ),
+                child: Text(
+                  _parent?.text ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+            ),
+            const SizedBox(height: kSpace16),
+          ],
+          Text('Priority', style: Theme.of(context).textTheme.titleSmall),
           Wrap(
+            spacing: kSpace8,
             children: [
               for (final priority in taskPriorities)
                 ChoiceChip(
@@ -99,8 +148,9 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
             ],
           ),
           const SizedBox(height: kSpace16),
-          Text('Status'),
+          Text('Status', style: Theme.of(context).textTheme.titleSmall),
           Wrap(
+            spacing: kSpace8,
             children: [
               for (final status in taskStatuses)
                 ChoiceChip(

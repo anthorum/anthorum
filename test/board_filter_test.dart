@@ -142,7 +142,9 @@ void main() {
     await tester.tap(find.byTooltip('Remove'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Remove'), findsNothing);
-    expect(find.textContaining('2 tasks without dates'), findsOneWidget);
+    // Paint shed; Goal one is the parent of the other two, a row of its own.
+    expect(find.textContaining('1 task without dates'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gantt-row-g1')), findsOneWidget);
   });
 
   testWidgets('groups cards under their goal in a column', (tester) async {

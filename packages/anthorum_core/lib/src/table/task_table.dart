@@ -48,7 +48,72 @@ Map<int, TaskRef> taskParents(List<TaskRef> tasks) {
     }
     if (parent != null) parents[i] = parent;
   }
+  // A loop (a under b under a) has no top: its first task loses its parent.
+  final place = {for (final (i, task) in tasks.indexed) task: i};
+  for (var i = 0; i < tasks.length; i++) {
+    final seen = {i};
+    for (var at = parents[i]; at != null; at = parents[place[at]!]) {
+      if (at == tasks[i]) {
+        parents.remove(i);
+        break;
+      }
+      if (!seen.add(place[at]!)) break;
+    }
+  }
   return parents;
+}
+
+/// A board's tasks as levels (milestone, phase, wave, task, to any depth),
+/// from [taskParents]. Children keep the order of the list.
+class TaskTree {
+  factory TaskTree(List<TaskRef> tasks) {
+    final parents = taskParents(tasks);
+    final children = <TaskRef, List<TaskRef>>{};
+    for (final (i, task) in tasks.indexed) {
+      final parent = parents[i];
+      if (parent != null) (children[parent] ??= []).add(task);
+    }
+    return TaskTree._(tasks, {
+      for (final entry in parents.entries) tasks[entry.key]: entry.value,
+    }, children);
+  }
+
+  TaskTree._(this.tasks, this._parents, this._children);
+
+  final List<TaskRef> tasks;
+
+  // Keyed by the task object: two notes can hold the same task id.
+  final Map<TaskRef, TaskRef> _parents;
+  final Map<TaskRef, List<TaskRef>> _children;
+
+  /// False when no task has a parent: the board is a flat list.
+  bool get hasLevels => _parents.isNotEmpty;
+
+  TaskRef? parentOf(TaskRef task) => _parents[task];
+
+  List<TaskRef> childrenOf(TaskRef task) => _children[task] ?? const [];
+
+  /// The parents of [task], nearest first.
+  List<TaskRef> ancestorsOf(TaskRef task) => [
+    for (var at = _parents[task]; at != null; at = _parents[at]) at,
+  ];
+
+  /// Everything under [task], at any depth.
+  List<TaskRef> descendantsOf(TaskRef task) => [
+    for (final child in childrenOf(task)) ...[child, ...descendantsOf(child)],
+  ];
+
+  /// How much of the work under [task] is done. Only tasks without children
+  /// count, and cancelled ones do not.
+  ({int done, int total}) progressOf(TaskRef task) {
+    var done = 0, total = 0;
+    for (final below in descendantsOf(task)) {
+      if (_children.containsKey(below) || below.status == 'cancelled') continue;
+      total++;
+      if (below.status == 'done') done++;
+    }
+    return (done: done, total: total);
+  }
 }
 
 /// The date without its time: table filters and sorting work on whole days.

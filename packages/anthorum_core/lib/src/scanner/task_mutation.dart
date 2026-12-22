@@ -635,3 +635,14 @@ String setTaskColumn(String source, String id, String? column) {
     ),
   );
 }
+
+/// Sets the task's `parent` property: the id of the task it belongs to, or ''
+/// for none (which also switches off a parent that comes from a tag).
+String setTaskParent(String source, String id, String parent) {
+  final call = _locateTaskCall(source, id);
+  return source.replaceRange(
+    call.start,
+    call.end,
+    _setTaskProperty(call.source, 'parent', typstString(parent)),
+  );
+}

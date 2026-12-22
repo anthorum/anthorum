@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/table.dart' show TaskField, TaskTree;
 
 import '../vault.dart';
 import '../github/github_client.dart';
@@ -18,6 +19,7 @@ import 'task_edit_sheet.dart';
 import 'task_fields.dart' show setOneTaskField;
 import 'gantt_view.dart';
 import 'ds/app_sheet.dart';
+import 'note_picker_sheet.dart';
 import 'board_filter.dart';
 import '../table/database_controller.dart';
 
@@ -622,11 +624,48 @@ class _EntityBoardState extends State<EntityBoard> {
     );
   }
 
-  Future<void> _editTask(TaskRef task) => showAppSheet<void>(
+  /// Asks for the task that [task] goes under: any task of the board except
+  /// itself and what is below it.
+  Future<TaskRef?> _pickParent(TaskRef task, TaskTree tree) async {
+    final below = {task, ...tree.descendantsOf(task)};
+    final others = [
+      for (final other in tree.tasks)
+        if (!below.contains(other) && other.id != task.id) other,
+    ];
+    final chosen = await showAppSheet<Object>(
+      context,
+      isScrollControlled: true,
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+        child: NotePickerSheet(
+          heading: 'Parent',
+          showDismissHint: false,
+          notes: [
+            for (final (i, other) in others.indexed)
+              NoteRef(
+                id: '$i',
+                path: other.notePath,
+                title: other.text,
+                outgoingLinks: const [],
+              ),
+          ],
+          subtitleFor: (note) =>
+              tree.parentOf(others[int.parse(note.id)])?.text ?? '',
+        ),
+      ),
+    );
+    return chosen is NoteRef ? others[int.parse(chosen.id)] : null;
+  }
+
+  Future<void> _editTask(TaskRef task, TaskTree tree) => showAppSheet<void>(
     context,
     isScrollControlled: true,
     builder: (sheet) => TaskEditSheet(
       task: task,
+      parent: tree.parentOf(task),
+      onPickParent: () => _pickParent(task, tree),
+      onSetParent: (t, parent) =>
+          _writeTask(t, (s) => setTaskParent(s, t.id, parent?.id ?? '')),
       onSetText: (t, text) =>
           _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
       onSetField: (t, f, v) =>
@@ -1158,6 +1197,30 @@ class _EntityBoardState extends State<EntityBoard> {
     return file.endsWith('.typ') ? file.substring(0, file.length - 4) : file;
   }
 
+  /// Under a card's text: its parent, how much of what is below it is done,
+  /// its priority and its due date.
+  Widget? _cardDetails(TaskRef card, TaskTree tree) {
+    final parent = tree.parentOf(card);
+    final (:done, :total) = tree.progressOf(card);
+    final details = [
+      if (total > 0) '$done/$total',
+      if (card.priority != 'normal') card.priority,
+      ?card.due,
+    ].join(' · ');
+    // The heading above a card grouped by parent already names it.
+    final name = widget.view?.view.group == TaskField.parent
+        ? null
+        : parent?.text;
+    if (name == null) return details.isEmpty ? null : Text(details);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        if (details.isNotEmpty) Text(details),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tasks = tasksForEntity(widget.entity.id, index);
@@ -1214,6 +1277,7 @@ class _EntityBoardState extends State<EntityBoard> {
     ];
     final shown = BoardFilterResult.of(widget.view, current, columns);
     final chips = boardFilterChips(widget.view, shown);
+    final tree = TaskTree(current);
     if (widget.gantt) {
       return loading
           ? const Center(child: LoadingIndicator())
@@ -1224,7 +1288,7 @@ class _EntityBoardState extends State<EntityBoard> {
               sorted: shown.sorted,
               chips: chips,
               columns: columns,
-              onOpen: _editTask,
+              onOpen: (task) => _editTask(task, tree),
               onSetDates: _setDates,
             );
     }
@@ -1453,7 +1517,8 @@ class _EntityBoardState extends State<EntityBoard> {
                                               ),
                                               child: Card(
                                                 child: ListTile(
-                                                  onTap: () => _editTask(card),
+                                                  onTap: () =>
+                                                      _editTask(card, tree),
                                                   title: Text(card.text),
                                                   trailing:
                                                       card.runningClock != null
@@ -1492,25 +1557,10 @@ class _EntityBoardState extends State<EntityBoard> {
                                                               ),
                                                         )
                                                       : null,
-                                                  subtitle:
-                                                      [
-                                                        if (card.priority !=
-                                                            'normal')
-                                                          card.priority,
-                                                        if (card.due != null)
-                                                          card.due!,
-                                                      ].isEmpty
-                                                      ? null
-                                                      : Text(
-                                                          [
-                                                            if (card.priority !=
-                                                                'normal')
-                                                              card.priority,
-                                                            if (card.due !=
-                                                                null)
-                                                              card.due!,
-                                                          ].join(' · '),
-                                                        ),
+                                                  subtitle: _cardDetails(
+                                                    card,
+                                                    tree,
+                                                  ),
                                                 ),
                                               ),
                                             );

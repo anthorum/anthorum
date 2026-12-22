@@ -1301,10 +1301,22 @@
     "filter_choices_sheet": {
       "status": "covered",
       "test": "test/design/board_filter_frames_test.dart"
+    },
+    "gantt_levels": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
+    },
+    "gantt_levels_desktop": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
+    },
+    "task_edit_sheet": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 146,
+    "covered": 149,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1453,7 +1465,10 @@
       "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455",
       "kanban_board": "665a379994fe23f256b6affdcd56d1b4cbd3dc41ecba851f74d28851c766a930",
       "board_filter_sheet": "0164f382ac624a0b89cf859bb6e4fb672e485aec0c7b2a7954b2047724098d57",
-      "filter_choices_sheet": "050f9bc08363b03333a7fd312cb825c748c7296f575d353147cb7a3c3727b818"
+      "filter_choices_sheet": "050f9bc08363b03333a7fd312cb825c748c7296f575d353147cb7a3c3727b818",
+      "gantt_levels": "ac670865697c376f8502f21e80caa48b093b06f293bd317d23bba43b5bc2a6c0",
+      "gantt_levels_desktop": "a020e3d0e517cefc929b51357062ba00e3108dddf7c8d1c79d0c609cca0cdbb9",
+      "task_edit_sheet": "0f7edd639a1e810a7697d81803bc64d1ff8cd8e1fb77e30130a1d220b7184e1f"
     }
   }
 }

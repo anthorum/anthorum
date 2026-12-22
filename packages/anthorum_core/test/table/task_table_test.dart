@@ -80,4 +80,41 @@ void main() {
     expect([for (final g in groups) g.name], ['Task g1', '']);
     expect(groups.first.rows, [1, 2]);
   });
+
+  group('levels', () {
+    final milestone = _t('m');
+    final phase = _t('p', properties: {'parent': 'm'});
+    final done = _t('x', status: 'done', properties: {'parent': 'p'});
+    final open = _t('y', properties: {'parent': 'p'});
+    final gone = _t('z', status: 'cancelled', properties: {'parent': 'm'});
+    final tree = TaskTree([milestone, phase, done, open, gone]);
+
+    test('any depth, with parents and everything below', () {
+      expect(tree.ancestorsOf(open), [phase, milestone]);
+      expect(tree.descendantsOf(milestone), [phase, done, open, gone]);
+      expect(TaskTree([_t('a'), _t('b')]).hasLevels, isFalse);
+    });
+
+    test('progress counts the lowest tasks, without cancelled ones', () {
+      expect(tree.progressOf(milestone), (done: 1, total: 2));
+      expect(tree.progressOf(open), (done: 0, total: 0));
+    });
+
+    test('a loop is cut and nothing in it is lost', () {
+      final a = _t('a', properties: {'parent': 'b'});
+      final b = _t('b', properties: {'parent': 'a'});
+      final under = _t('c', properties: {'parent': 'a'});
+      final cut = TaskTree([under, a, b]);
+      expect(cut.parentOf(a), isNull);
+      expect(cut.descendantsOf(a), [under, b]);
+    });
+  });
+
+  test('setTaskParent writes the property and leaves the rest', () {
+    const source = 'Hi\n#tylog.task(id: "a", text: "T")\nbye';
+    final set = setTaskParent(source, 'a', 'g1');
+    expect(set, contains('"parent": "g1"'));
+    expect(set, startsWith('Hi\n#tylog.task('));
+    expect(setTaskParent(set, 'a', ''), contains('"parent": ""'));
+  });
 }

@@ -46,9 +46,9 @@ void main() {
     expect(frames.keys.toSet(), equals({...specHashes.keys, ...planned}));
     expect(
       specHashes,
-      hasLength(165),
+      hasLength(168),
     ); // 42 + the four W60.F frames + the W62.F6 split + 9 W64 frames + the W67.C-29 palette + the three sync frames + the two repo map frames + the flowchart and journey boards + the two family tree board frames + the Incoming topic changes frame + the New page type frame + 9 Settings page frames + 5 Settings dialog frames + the Extensions page (EXT.4) + the Incoming decisions frame (AMS.5) + 6 Digitisation frames (DS.4) + 2 News desk peeks + the Update available dialog + 6 family tree view frames (FV.3) + 4 sharing frames (SH.6) + 3 live-share frames (SH.12) + the board print sheet + the reading review marks frame (RT.6) + the review sheet (RT.4) + the purpose sheet and Browse and detail pages (CX.6, CX.7) + the New document sheet (DV.2) + the Document sheet (DV.4) + News desk editing + the desktop scan review and its stacked layout (DS.16, DS.17) + the AI setup share sheet (AIP.4) + the sync overview page and device sheet (SO.1) + the graph Scope filter (PG.1) + the Library search empty-tab frame (J-004) + one extension's own page (EXT.5) + the first-start folder sheet (AF.6) + 8 removal Undo and ask frames (RM.1) + 7 wave 2 removal frames (RM.2) + the pair confirm sheet + the tag view, give-vault and offer sheets (SO.2) + the Keep Anthorum syncing dialog (SN.1) + the devices dashboard rework: vaults, wide, device page, vault page, rename dialog, minus the device sheet (SO.4) + the Gantt board phone and wide frames (GR.5) + the library delete ask (RM.3) + the pick link target sheet (GF.6) + the graph Views menu (GF.7)
-    expect(frames, hasLength(165));
+    expect(frames, hasLength(168));
     for (final name in planned) {
       expect(
         (frames[name] as Map)['status'],
