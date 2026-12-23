@@ -50,7 +50,7 @@ extension _HomePanes on _HomeScreenState {
     pagedNotes: _pagedLibraryNotes,
     calendar: workspace.calendar,
     dayMarks: workspace.calendarDayMarks,
-    indexing: workspace.awaitingIndex,
+    indexing: _awaitingNotes,
     // Insertion order stays newest-opened-first — the shelf's
     // continue-reading card takes the first in-progress entry.
     progressByPath: {for (final r in _mergedRecent()) r.path: r.progress},

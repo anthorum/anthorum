@@ -208,6 +208,34 @@ void main() {
     expect(again?.id, ann.id);
   });
 
+  testWidgets('More > Family tree reads parents written as bare ids', (tester) async {
+    NoteRef person(String id, [String? parents]) => NoteRef(
+      id: id,
+      path: 'people/$id.typ',
+      title: id,
+      kind: 'person',
+      outgoingLinks: const [],
+      properties: {'parents': ?parents},
+    );
+    Future<Board?> tree(List<NoteRef> people) => tester.runAsync<Board?>(
+      () => openFamilyTreeBoard(
+        FamilyTreeHost(
+          storage: storage,
+          index: VaultIndex(notesByPath: {for (final n in people) n.path: n}, backlinksByTarget: const {}),
+        ),
+      ),
+    );
+    // Words that name nobody are not a family.
+    expect(await tree([person('ann', 'not known, asked twice, no answer')]), isNull);
+    final board = await tree([
+      person('ann', 'not known, asked twice, no answer'),
+      person('bea', 'carl, dora'),
+      person('carl'),
+      person('dora'),
+    ]);
+    expect(board?.cards.where((c) => c.type == 'person'), hasLength(3));
+  });
+
   testWidgets('More > Family tree finds nothing in a vault without family links', (tester) async {
     final empty = VaultIndex(notesByPath: const {}, backlinksByTarget: const {});
     final board = await tester.runAsync(() => openFamilyTreeBoard(FamilyTreeHost(storage: storage, index: empty)));

@@ -9,6 +9,8 @@ import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show loadDecisions, redirectDecisionSource;
 
+import 'support/temp_dir.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -39,5 +41,55 @@ void main() {
     expect(row.item, 'gone-id');
     expect(row.target, '');
     expect(row.context, 'delete');
+  });
+
+  test('a deleted note leaves the index before the scan ends', () async {
+    final root = await Directory.systemTemp.createTemp('delete-at-once-');
+    addTearDown(() => deleteTempDir(root));
+    final storage = LocalVaultStorage(root);
+    final vault = Vault.withStorage(storage);
+    await vault.ensureCreated();
+    await storage.createDirectory('notes');
+    for (final name in ['gone', 'stays']) {
+      await storage.writeText(
+        'notes/$name.typ',
+        replaceNoteHeader(
+          'Body\n',
+          NoteMetadataDraft(id: '$name-id', title: name),
+        ),
+      );
+    }
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      reconcileTasks: (_) async {},
+    )..vault = vault;
+    addTearDown(controller.dispose);
+    controller.index = await scanVaultStorage(storage);
+
+    // A scan that began before the deletion must not bring the note back.
+    final early = controller.refreshIndex(always: true);
+    var deleted = false;
+    var cameBack = false;
+    controller.addListener(() {
+      final listed = controller.index!.notesByPath.containsKey(
+        'notes/gone.typ',
+      );
+      if (!listed) deleted = true;
+      if (deleted && listed) cameBack = true;
+    });
+    expect(await controller.deleteNote('notes/gone.typ'), isTrue);
+    expect(controller.index!.notesByPath, isNot(contains('notes/gone.typ')));
+    expect(controller.index!.notesByPath, contains('notes/stays.typ'));
+    await early;
+    await controller.waitForMutationRefresh();
+    expect(cameBack, isFalse);
+    expect(controller.index!.notesByPath, isNot(contains('notes/gone.typ')));
+
+    // The same path made again (Undo) shows again.
+    await storage.writeText('notes/gone.typ', 'Back\n');
+    await controller.persistCreatedNote('notes/gone.typ');
+    await controller.refreshIndex(always: true);
+    await controller.waitForMutationRefresh();
+    expect(controller.index!.notesByPath, contains('notes/gone.typ'));
   });
 }

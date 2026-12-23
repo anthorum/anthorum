@@ -243,7 +243,6 @@ extension _ReadingFlow on _HomeScreenState {
       if (mounted) showSnack(context, 'Could not delete ${ref.title}: $error');
       return;
     }
-    await workspace.refreshIndex(always: true);
     if (mounted) showSnack(context, 'Deleted ${ref.title}');
   }
 
@@ -282,7 +281,6 @@ extension _ReadingFlow on _HomeScreenState {
     if (logDeleted && ref.kind == 'article') {
       await _logReading(ref.title, verb: 'Deleted');
     }
-    await workspace.refreshIndex(always: true);
     if (mounted) showSnack(context, 'Deleted ${ref.title}');
   }
 
