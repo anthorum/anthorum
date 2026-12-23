@@ -15,6 +15,37 @@
   },
   {
    "t": "row",
+   "name": "Library kind",
+   "h": "tap",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s4",
+   "c": [
+    {
+     "t": "text",
+     "v": "Notes",
+     "style": "titleMedium",
+     "w": "hug"
+    },
+    {
+     "t": "icon",
+     "v": "arrow_drop_down"
+    },
+    {
+     "t": "box",
+     "bg": "none",
+     "w": "fill",
+     "h": 1
+    }
+   ]
+  },
+  {
+   "t": "row",
    "name": "Chips",
    "gap": "s8",
    "clip": true,
@@ -494,12 +525,12 @@
  ],
  "overlay": [
   {
-   "x": 240,
+   "x": 208,
    "y": 648,
    "node": {
     "t": "fab",
     "icon": "add",
-    "v": "New"
+    "v": "New page"
    }
   }
  ]

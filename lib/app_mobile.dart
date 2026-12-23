@@ -5,6 +5,7 @@ import 'widgets/ds/page_header.dart';
 import 'reading_log.dart';
 import 'review_queue.dart';
 import 'screenshot_events.dart';
+import 'screenshot_import.dart';
 import 'review/review_store.dart';
 import 'widgets/review_sheet.dart';
 import 'widgets/new_document_sheet.dart';
@@ -252,6 +253,7 @@ import 'widgets/linked_references.dart';
 import 'widgets/entity_timeline.dart';
 import 'widgets/entity_relationships.dart';
 import 'widgets/dialogs.dart';
+import 'widgets/library_add_dialogs.dart';
 import 'widgets/remove_asks.dart';
 import 'widgets/editor_panel.dart';
 import 'widgets/journal_feed.dart';
@@ -341,6 +343,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         readShareFile,
         shareRecordPath,
         writeShareRecord;
+import 'table/list_shell.dart' show ListAction;
 import 'widgets/work_surface.dart';
 import 'widgets/whiteboard.dart' show BoardsTabController;
 import 'widgets/today_dock.dart';
@@ -380,6 +383,7 @@ part 'app_mobile/navigation_flow.dart';
 part 'app_mobile/reading_flow.dart';
 part 'app_mobile/graph_flow.dart';
 part 'app_mobile/home_panes.dart';
+part 'app_mobile/library_add_flow.dart';
 part 'app_mobile/repo_map_flow.dart';
 part 'app_mobile/p2p_flow.dart';
 part 'app_mobile/shares_flow.dart';
@@ -750,6 +754,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   int primaryDestination = 0;
   int _libraryTab = 0;
+
+  /// The Library on screen: the add button around it asks it what to add.
+  LibraryView? _libraryShown;
+  final _libraryAddTarget = LibraryAddTarget();
   final _backViews =
       <
         ({
@@ -3245,7 +3253,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _selectDestination(int destination, {int libraryTab = 0}) async {
+  Future<void> _selectDestination(int destination, {int? libraryTab}) async {
     if (destination == 3) {
       await _showKnowledge();
       return;
@@ -3269,7 +3277,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case 2:
         setState(() {
           primaryDestination = 2;
-          _libraryTab = libraryTab;
+          // Keep the last kind unless a shortcut requests another one.
+          _libraryTab = libraryTab ?? _libraryTab;
           mode = 'library';
         });
         break;
@@ -3757,7 +3766,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _refreshPagedLibraryNotes();
         });
-        return _libraryPane(v, communities);
+        return _libraryShown = _libraryPane(v, communities);
       }(),
       'graph' => _graphPane(index, current),
       'database' when _databaseController != null => SafeArea(
@@ -4149,12 +4158,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Floats over the body (see workArea's Stack): transient status must
     // never take part in content layout, or every screen jumps when a sync
     // starts, changes stage, and ends.
-    // Bottom-anchored: the top of the body is where the Library's tab bar
-    // (Notes/Projects/Articles/…) lives, and a pill parked there hides the
-    // tabs for the whole of an index run.
+    // Keep the Library kind menu reachable while indexing.
     final runningTask = _runningTask;
     // Two slots: the error banner is interactive (Retry) and stays pinned at
-    // the top; the transient pills float at the bottom, clear of the tab bar.
+    // the top; the transient pills float at the bottom, clear of the kind menu.
     final typing = keyboardUp;
     final workArea = WorkSurface(
       child: Stack(

@@ -26,6 +26,7 @@ import '../widgets/ds/app_empty_state.dart';
 import '../widgets/ds/app_search_field.dart';
 import '../widgets/ds/app_sheet.dart';
 import '../widgets/whiteboard.dart';
+import '../widgets/ds/kind_menu.dart';
 import '../widgets/ds/library_toolbar.dart';
 import '../widgets/ds/record_card.dart';
 import '../widgets/dialogs.dart';
@@ -810,7 +811,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     );
   }
 
-  /// The one row above a list: what narrows it, then the controls.
+  /// What stands above a list: one row of what narrows it, then the controls.
+  /// On a page of several kinds ([ListHeading]) the controls end the row with
+  /// the kind's name, and what narrows the list follows under it.
   Widget _listBar() {
     final list = widget.list!;
     final data = _c.data;
@@ -822,76 +825,91 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             jsonEncode([for (final s in list.home.sort) s.toJson()]) ||
         _c.view.group != list.home.group;
     final allOn = !narrowed && _c.quickFilter == null && _c.view.id == 'all';
-    return Padding(
+    final chips = [
+      LibraryFilterChip(
+        key: const Key('database-chip-all'),
+        showCheck: false,
+        label: 'All',
+        count: _recordCount,
+        selected: allOn,
+        onSelected: (_) => _select(list.home),
+      ),
+      if (narrowed && data != null)
+        ...activeFilterChips(_c, data, words: false),
+      for (final v in views)
+        if (v.id != 'all') _viewChip(v, gap: false),
+      for (final f in _visibleQuick) _quickChip(f),
+    ];
+    final controls = [
+      ...?list.controlsOf?.call(_c.quickFilter),
+      PopupMenuButton<ViewLayout?>(
+        key: const Key('list-layout'),
+        tooltip: 'View: ${_tree ? 'Tree' : _layoutNames[_layout]!.$1}',
+        icon: Icon(
+          _tree ? Icons.account_tree : _layoutNames[_layout]!.$2,
+          size: kIcon,
+        ),
+        itemBuilder: (_) => [
+          for (final (layout, name, icon) in [
+            for (final MapEntry(key: layout, value: (name, icon))
+                in _layoutNames.entries)
+              (layout, name, icon),
+            if (list.tree != null) (null, 'Tree', Icons.account_tree),
+          ])
+            PopupMenuItem(
+              onTap: () => _setListLayout(layout),
+              child: Row(
+                children: [
+                  Icon(icon, size: kIcon),
+                  const SizedBox(width: kSpace12),
+                  Text(name),
+                ],
+              ),
+            ),
+        ],
+      ),
+      IconButton(
+        key: const Key('list-display'),
+        tooltip: 'Filter and group',
+        isSelected: narrowed,
+        icon: const Icon(Icons.tune, size: kIcon),
+        onPressed: data == null ? null : _display,
+      ),
+    ];
+    Widget chipRow([Widget? trailing]) => Padding(
       padding: const EdgeInsets.only(left: kSpace16),
       child: FilterChipRow(
         rowKey: const Key('list-chips'),
-        chips: [
-          LibraryFilterChip(
-            key: const Key('database-chip-all'),
-            showCheck: false,
-            label: 'All',
-            count: _recordCount,
-            selected: allOn,
-            onSelected: (_) => _select(list.home),
-          ),
-          if (narrowed && data != null)
-            ...activeFilterChips(_c, data, words: false),
-          for (final v in views)
-            if (v.id != 'all') _viewChip(v, gap: false),
-          for (final f in _visibleQuick) _quickChip(f),
+        chips: chips,
+        trailing: trailing,
+      ),
+    );
+    final search = list.search == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kSpace16),
+            child: list.search,
+          );
+    final menu = ListHeading.menuOf(context);
+    if (menu == null) {
+      return Column(
+        children: [
+          ?search,
+          chipRow(Row(mainAxisSize: MainAxisSize.min, children: controls)),
         ],
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+      );
+    }
+    return Align(
+      alignment: Alignment.centerLeft,
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: kListMaxWidth),
+        child: Column(
           children: [
-            ...?list.controlsOf?.call(_c.quickFilter),
-            PopupMenuButton<ViewLayout?>(
-              key: const Key('list-layout'),
-              tooltip: 'View: ${_tree ? 'Tree' : _layoutNames[_layout]!.$1}',
-              icon: Icon(
-                _tree ? Icons.account_tree : _layoutNames[_layout]!.$2,
-                size: kIcon,
-              ),
-              itemBuilder: (_) => [
-                for (final (layout, name, icon) in [
-                  for (final MapEntry(key: layout, value: (name, icon))
-                      in _layoutNames.entries)
-                    (layout, name, icon),
-                  if (list.tree != null) (null, 'Tree', Icons.account_tree),
-                ])
-                  PopupMenuItem(
-                    onTap: () => _setListLayout(layout),
-                    child: Row(
-                      children: [
-                        Icon(icon, size: kIcon),
-                        const SizedBox(width: kSpace12),
-                        Text(name),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-            IconButton(
-              key: const Key('list-display'),
-              tooltip: 'Filter and group',
-              isSelected: narrowed,
-              icon: const Icon(Icons.tune, size: kIcon),
-              onPressed: data == null ? null : _display,
-            ),
-            if (list.addActions case [final only])
-              IconButton(
-                key: const Key('list-add'),
-                tooltip: only.label,
-                icon: Icon(only.icon, size: kIcon),
-                onPressed: only.onSelected,
-              )
-            else if (list.addActions.isNotEmpty)
-              ListActionsButton(
-                key: const Key('list-add'),
-                tooltip: 'Add',
-                icon: const Icon(Icons.add, size: kIcon),
-                actions: () => list.addActions,
-              ),
+            KindRow(menu: menu, actions: controls),
+            ?search,
+            // "All · 0" over an empty list says nothing.
+            if (_recordCount > 0) chipRow(),
           ],
         ),
       ),
@@ -968,7 +986,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           padding: EdgeInsets.fromLTRB(
             list.gallery ? kSpace4 : 0,
             0,
-            list.gallery ? kSpace4 : 0,
+            list.gallery ? kSpace4 : listEndInset(box.maxWidth),
             kFabClearance,
           ),
           itemCount: items.length,
@@ -1106,16 +1124,28 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     final data = _c.data;
     final list = widget.list;
     if (data == null) {
-      if (_c.loadError == null) return const Center(child: LoadingIndicator());
-      return AppEmptyState.error(
-        title: 'Could not load records',
-        hint: 'The records could not be read. Check the vault, then retry.',
-        details: '${_c.loadError}',
-        primaryAction: FilledButton(
-          onPressed: _c.reload,
-          child: const Text('Retry'),
-        ),
-      );
+      final body = _c.loadError == null
+          ? const Center(child: LoadingIndicator())
+          : AppEmptyState.error(
+              title: 'Could not load records',
+              hint:
+                  'The records could not be read. Check the vault, then retry.',
+              details: '${_c.loadError}',
+              primaryAction: FilledButton(
+                onPressed: _c.reload,
+                child: const Text('Retry'),
+              ),
+            );
+      final menu = list == null ? null : ListHeading.menuOf(context);
+      // The way to another kind stays while this one loads or fails.
+      return menu == null
+          ? body
+          : Column(
+              children: [
+                KindRow(menu: menu),
+                Expanded(child: body),
+              ],
+            );
     }
     final pin = effectivePin(_c.view, MediaQuery.sizeOf(context).width);
     final notice = Container(
@@ -1134,15 +1164,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     );
     return Column(
       children: [
-        if (list != null) ...[
-          if (list.search case final search?)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: kSpace16),
-              child: search,
-            ),
-          _listBar(),
-        ] else
-          _header(theme),
+        if (list != null) _listBar() else _header(theme),
         if (_searching)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: kSpace16),

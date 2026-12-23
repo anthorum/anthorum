@@ -22,6 +22,9 @@ env:
 - assertVisible: "(?s).*flow body.*"
 - hideKeyboard
 - tapOn: "(?s)Library.*Tab 3 of 5"
-- tapOn: "(?s)Notes.*Tab 1 of 7"
+- tapOn:
+    id: "kind-menu"
+- tapOn:
+    id: "kind-option-Notes"
 - tapOn: "Recent.*"
 - assertVisible: ${TITLE}

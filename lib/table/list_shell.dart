@@ -36,7 +36,6 @@ class ListShell {
     this.cardOf,
     this.gallery = false,
     this.actionsOf,
-    this.addActions = const [],
     this.top = const [],
     this.search,
     this.tree,
@@ -65,9 +64,6 @@ class ListShell {
 
   final List<ListAction> Function(int row)? actionsOf;
 
-  /// Ways to add an item: a + at the end of the chip row.
-  final List<ListAction> addActions;
-
   /// What scrolls above the first card, such as "Continue reading".
   final List<Widget> top;
 
@@ -76,6 +72,21 @@ class ListShell {
 
   /// Shown when no item is left.
   final Widget Function(BuildContext context) empty;
+}
+
+/// Put around the lists of a page that shows one kind at a time (Library): the
+/// list draws [menu] at the start of its first row, with its own buttons at the
+/// end of that row, and its chips in the row under it.
+class ListHeading extends InheritedWidget {
+  const ListHeading({super.key, required this.menu, required super.child});
+
+  final Widget menu;
+
+  static Widget? menuOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ListHeading>()?.menu;
+
+  @override
+  bool updateShouldNotify(ListHeading old) => menu != old.menu;
 }
 
 /// The menu button of a card.

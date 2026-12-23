@@ -81,11 +81,20 @@
       "main_today",
       "main_journal",
       "main_library_sections",
+      "library_kind_menu",
+      "library_audio",
+      "library_screenshots",
+      "library_screenshots_table",
       "main_library_search",
       "main_more_sheet"
     ],
     "JoinShareDialog": [
       "share_join"
+    ],
+    "LibraryAddDialog": [
+      "library_link_dialog",
+      "library_task_dialog",
+      "library_event_dialog"
     ],
     "KnowledgeScreen": [
       "main_library_search",

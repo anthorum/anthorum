@@ -44,7 +44,9 @@ Widget _surface(
 );
 
 Future<void> _openShots(WidgetTester tester) async {
-  await tester.tap(find.text('Screenshots'));
+  await tester.tap(find.byKey(const Key('kind-menu')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('library-kind-Screenshots')));
   await tester.pumpAndSettle();
 }
 

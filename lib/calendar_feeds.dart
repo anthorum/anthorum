@@ -39,8 +39,16 @@ class FeedEvent {
   );
 }
 
+/// `event_type` of an event written by hand (Library > Calendar > New event).
+const kOwnEventType = 'own';
+
 String materializedEventLabel(NoteRef note) {
-  if (note.properties['event_type'] == 'screenshot') return note.title;
+  if (const {
+    'screenshot',
+    kOwnEventType,
+  }.contains(note.properties['event_type'])) {
+    return note.title;
+  }
   if (note.properties['event_type'] != 'consultation') {
     return '${note.title} · ${note.properties['source_status'] ?? 'current'}';
   }

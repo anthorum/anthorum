@@ -30,6 +30,7 @@ import 'note_picker_sheet.dart';
 import 'app_icons.dart';
 import 'snack.dart';
 import 'edge_marks.dart';
+import 'ds/app_empty_state.dart';
 import 'ds/app_sheet.dart';
 import 'loading.dart';
 
@@ -411,29 +412,42 @@ class _BoardsTabState extends State<BoardsTab> {
                 note.id: note,
             };
 
+            if (snapshot.data!.isEmpty) {
+              return const AppEmptyState(
+                icon: Icons.dashboard_outlined,
+                title: 'No boards yet',
+                hint: 'Boards you add show here.',
+              );
+            }
             // A column, not a lazy list: board rows are cheap and all must exist.
-            return SingleChildScrollView(
-              child: Column(
-                children: [
-                  for (final board in snapshot.data!)
-                    ListTile(
-                      leading: board.scopeEntity == null
-                          ? null
-                          : Icon(
-                              iconForKind(
-                                byId[board.scopeEntity]?.kind ?? 'note',
+            return LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                padding: EdgeInsets.only(
+                  right: listEndInset(box.maxWidth),
+                  bottom: kFabClearance,
+                ),
+                child: Column(
+                  children: [
+                    for (final board in snapshot.data!)
+                      ListTile(
+                        leading: board.scopeEntity == null
+                            ? null
+                            : Icon(
+                                iconForKind(
+                                  byId[board.scopeEntity]?.kind ?? 'note',
+                                ),
                               ),
-                            ),
-                      title: Text(board.title),
-                      subtitle: Text(
-                        board.scopeEntity != null && widget.index != null
-                            ? _countSubtitle(counts[board.scopeEntity!])
-                            : '${board.layout} · ${board.cards.length} cards',
+                        title: Text(board.title),
+                        subtitle: Text(
+                          board.scopeEntity != null && widget.index != null
+                              ? _countSubtitle(counts[board.scopeEntity!])
+                              : '${board.layout} · ${board.cards.length} cards',
+                        ),
+                        trailing: _menu(board),
+                        onTap: () => open(board),
                       ),
-                      trailing: _menu(board),
-                      onTap: () => open(board),
-                    ),
-                ],
+                  ],
+                ),
               ),
             );
           },

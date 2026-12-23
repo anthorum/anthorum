@@ -9,129 +9,52 @@
    "t": "appbar",
    "v": "Library",
    "actions": [
-    "search",
-    "more_vert"
+    "search"
    ]
   },
   {
    "t": "row",
-   "name": "Section tabs",
-   "clip": true,
-   "w": "fill",
+   "name": "Library kind",
+   "h": "tap",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s4",
    "c": [
     {
-     "t": "col",
-     "name": "Tab/Notes",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Notes",
-       "style": "titleSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "none",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
+     "t": "text",
+     "v": "Screenshots",
+     "style": "titleMedium",
+     "w": "hug"
     },
     {
-     "t": "col",
-     "name": "Tab/Screenshots",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Screenshots",
-       "style": "titleSmall",
-       "color": "primary",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "primary",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
+     "t": "icon",
+     "v": "arrow_drop_down"
     },
     {
-     "t": "col",
-     "name": "Tab/Tasks",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Tasks",
-       "style": "titleSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "none",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
+     "t": "box",
+     "bg": "none",
+     "w": "fill",
+     "h": 1
     },
     {
-     "t": "col",
-     "name": "Tab/Calendar",
-     "h": "tap",
-     "main": "center",
-     "pad": [
-      0,
-      "s16"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Calendar",
-       "style": "titleSmall",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      },
-      {
-       "t": "box",
-       "bg": "none",
-       "w": "fill",
-       "h": 3,
-       "name": "Indicator"
-      }
-     ]
+     "t": "iconbtn",
+     "v": "table_chart"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune",
+     "color": "primary"
     }
    ]
   },
   {
    "t": "row",
-   "name": "Chips and view",
+   "name": "Filters",
    "cross": "center",
    "pad": [
     0,
@@ -165,15 +88,6 @@
        "count": 3
       }
      ]
-    },
-    {
-     "t": "iconbtn",
-     "v": "table_chart"
-    },
-    {
-     "t": "iconbtn",
-     "v": "tune",
-     "color": "primary"
     }
    ]
   }
@@ -675,5 +589,16 @@
    ]
   }
  ],
- "bottom": []
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 208,
+   "y": 728,
+   "node": {
+    "t": "fab",
+    "icon": "add_photo_alternate_outlined",
+    "v": "Import"
+   }
+  }
+ ]
 }

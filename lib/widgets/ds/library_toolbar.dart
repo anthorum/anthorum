@@ -4,7 +4,7 @@ import '../constants.dart';
 import 'app_search_field.dart';
 import 'edge_fade.dart';
 
-/// The search-and-filter header shared by every Library tab: an always-visible
+/// The search-and-filter header of a page that is not a list of content: a
 /// search field with a clear button, optional [trailing] sort/group buttons,
 /// and one horizontally scrolling row of [chips] ([LibraryFilterChip]).
 ///

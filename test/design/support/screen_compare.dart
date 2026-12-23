@@ -73,6 +73,7 @@ ScreenCompare compareScreen(WidgetTester tester, FrameDigest digest,
     element.visitAncestorElements((ancestor) {
       final widget = ancestor.widget;
       if (widget is SnackBar || widget is PopupMenuItem ||
+          widget is MenuItemButton || widget.key == const ValueKey('library-new') ||
           widget.key == const ValueKey('record-side-panel')) {
         overlay = true;
         return false;

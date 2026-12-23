@@ -1,47 +1,24 @@
 part of '../app_mobile.dart';
 
-// The Library FAB menu on the Boards tab (W67.A2-32). Top level because a part
+// How Library's add button reaches the Boards list. Top level because a part
 // file cannot add State fields; one Library is mounted at a time.
 final _boardsController = BoardsTabController();
-final _onBoards = ValueNotifier<bool>(false);
 
 // Widgets cut out of _HomeScreenState.build (W63.13); context is the State's.
 extension _HomePanes on _HomeScreenState {
-  Future<void> _showNewBoardMenu() => showAppSheet<void>(
-    context,
-    builder: (sheet) {
-      void pick(VoidCallback? action) {
-        Navigator.pop(sheet);
-        action?.call();
-      }
-
-      return AppSheet(
-        title: 'New',
-        children: [
-          ListTile(
-            title: const Text('New whiteboard'),
-            onTap: () => pick(_boardsController.newWhiteboard),
-          ),
-          if (_boardsController.newProjectBoard != null)
-            ListTile(
-              title: const Text('New GitHub project board'),
-              onTap: () => pick(_boardsController.newProjectBoard),
-            ),
-          ListTile(
-            title: const Text('New page'),
-            onTap: () => pick(() => unawaited(_newPage())),
-          ),
-        ],
-      );
-    },
-  );
-
   /// Same index as global Search, so a tab finds what Search finds.
   Future<Set<String>> _searchPaths(String query) async => {
     for (final r in await workspace.searchNotes(query, limit: 1000)) r.path,
   };
 
-  Widget _libraryPane(Vault? v, CommunityMap? communities) => LibraryView(
+  LibraryView _libraryPane(Vault? v, CommunityMap? communities) => LibraryView(
+    addTarget: _libraryAddTarget,
+    onSaveLink: () => unawaited(_saveLink()),
+    onImportScreenshots: () => unawaited(_importScreenshots()),
+    onNewTask: () => unawaited(_newTask()),
+    onNewEvent: (day) => unawaited(_newEvent(day)),
+    onRecordAudio: () => unawaited(_recordAudioNote()),
+    onImportAudio: () => unawaited(_importAudioNote()),
     searchPaths: _searchPaths,
     searchReady: workspace.searchReady,
     searchRevision: workspace.searchRevision,
@@ -49,13 +26,13 @@ extension _HomePanes on _HomeScreenState {
     recentPaths: _recentPaths(),
     boardStorage: v?.storage,
     boardsController: _boardsController,
-    onBoardsTab: (on) => _onBoards.value = on,
     githubClient: workspace.githubClient,
     boardDeviceId: vaultRegistry?.deviceId ?? 'unknown',
     onOpenColumns: _openBoardScreen,
     showArticles: workspace.shows(Surface.libraryArticles),
     initialTab: _libraryTab,
-    onTabChanged: (tab) => _libraryTab = tab,
+    // The add button and the app bar's menu follow the kind.
+    onTabChanged: (tab) => _rebuild(() => _libraryTab = tab),
     articleJobs: _articleJobs,
     index: index,
     pagedNotes: _pagedLibraryNotes,
@@ -555,6 +532,9 @@ extension _HomePanes on _HomeScreenState {
     required bool compactHeight,
   }) {
     final wideNavigation = primaryNavIsWide(context);
+    final libraryAdds = mode == 'library'
+        ? _libraryShown?.adds(_libraryTab) ?? const <ListAction>[]
+        : const <ListAction>[];
     final canGoBack =
         _backViews.isNotEmpty || primaryDestination != 0 || mode != 'normal';
     final desktop =
@@ -788,6 +768,7 @@ extension _HomePanes on _HomeScreenState {
                       onPressed: _showSyncDashboard,
                     ),
                   ),
+                  ?libraryAddMenu(libraryAdds),
                 ],
               ),
         floatingActionButton:
@@ -801,22 +782,8 @@ extension _HomePanes on _HomeScreenState {
                   label: const Text('Add to note'),
                 ),
               )
-            : primaryDestination == 2 && mode == 'library' && !keyboardUp
-            ? ValueListenableBuilder<bool>(
-                valueListenable: _onBoards,
-                builder: (context, onBoards, _) =>
-                    FloatingActionButton.extended(
-                      key: const ValueKey('library-new'),
-                      // Search pops back onto Library while the old New is
-                      // still animating out; two default hero tags collide.
-                      heroTag: null,
-                      onPressed: onBoards
-                          ? () => unawaited(_showNewBoardMenu())
-                          : () => unawaited(_newPage()),
-                      icon: const Icon(Icons.add),
-                      label: const Text('New'),
-                    ),
-              )
+            : primaryDestination == 2 && !keyboardUp
+            ? libraryAddButton(libraryAdds)
             : null,
         bottomNavigationBar: wideNavigation
             ? null

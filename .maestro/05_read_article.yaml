@@ -7,7 +7,10 @@ tags: [audit]
     visible: "(?s).*Tab [1-5] of 5"
     timeout: 20000
 - tapOn: "(?s)Library.*Tab 3 of 5"
-- tapOn: "(?s)Articles.*Tab 2 of 7"
+- tapOn:
+    id: "kind-menu"
+- tapOn:
+    id: "kind-option-Articles"
 - assertVisible: "All · .*"
 - tapOn: "(?s).*Continue reading.*"
 - extendedWaitUntil:
@@ -21,4 +24,4 @@ tags: [audit]
 - assertVisible: "100%"
 - back
 - tapOn: "Back"
-- assertVisible: "(?s)Articles.*Tab 2 of 7"
+- assertVisible: "(?s)Articles.*"

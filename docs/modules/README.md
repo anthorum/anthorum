@@ -35,7 +35,7 @@ only its UI.
 ## UI budget
 
 - No new bottom-bar item, ever.
-- At most one Library tab, one More entry and one Settings page per built-in.
+- At most one Library kind, one More entry and one Settings page per built-in.
 - Built-in UI uses the design system (`lib/widgets/ds`) and has FigCraft
   frames, light and dark, in `design/figcraft/specs/` (see
   [../design-system.md](../design-system.md)).

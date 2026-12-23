@@ -57,14 +57,12 @@ String _app(NoteRef note) {
   return app is String ? app : '';
 }
 
-/// Library > Audio: every `kind: audio` note, newest first, plus record/import.
+/// Library > Audio: every `kind: audio` note, newest first.
 class AudioShelf extends StatelessWidget {
   const AudioShelf({
     super.key,
     required this.notes,
     required this.onOpen,
-    required this.onRecord,
-    required this.onImport,
     this.onDelete,
     this.searchPaths,
     this.host = _noHost,
@@ -74,8 +72,6 @@ class AudioShelf extends StatelessWidget {
 
   final List<NoteRef> notes;
   final ValueChanged<NoteRef> onOpen;
-  final VoidCallback onRecord;
-  final VoidCallback onImport;
 
   /// Asks before it deletes.
   final ValueChanged<NoteRef>? onDelete;
@@ -188,12 +184,8 @@ class AudioShelf extends StatelessWidget {
       ),
       pictureOf: (_) => const Icon(Icons.graphic_eq, size: kIcon),
       actionsOf: _actions,
-      addActions: [
-        ListAction('Record', Icons.mic, onRecord),
-        ListAction('Import file', Icons.audio_file_outlined, onImport),
-      ],
       emptyTitle: 'No recordings yet',
-      emptyHint: 'Record or import audio to get started.',
+      emptyHint: 'Recordings you make or import show here.',
       loading: host.loading,
       storage: host.storage,
       prefs: host.prefs,
