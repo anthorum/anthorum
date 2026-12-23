@@ -135,8 +135,11 @@ class _BoardsTabState extends State<BoardsTab> {
 
   @override
   void dispose() {
-    widget.controller?.newWhiteboard = null;
-    widget.controller?.newProjectBoard = null;
+    // On a vault switch the next Boards tab is there before this one leaves.
+    if (widget.controller?.newWhiteboard == _newWhiteboard) {
+      widget.controller?.newWhiteboard = null;
+      widget.controller?.newProjectBoard = null;
+    }
     super.dispose();
   }
 
@@ -1116,11 +1119,23 @@ class _WhiteboardState extends State<Whiteboard> {
     if (timer != null) save();
     try {
       await writes;
-      if (mounted && !saveFailed) {
-        Navigator.of(context).pop();
-      } else {
-        leaving = false;
+      if (!mounted) return;
+      if (saveFailed) {
+        final discard = await showConfirmDialog(
+          context,
+          title: 'Leave without saving?',
+          message:
+              'The board could not be saved. Your last change will be lost.',
+          cancelLabel: 'Stay',
+          confirmLabel: 'Leave without saving',
+          destructive: true,
+        );
+        if (!discard || !mounted) {
+          leaving = false;
+          return;
+        }
       }
+      Navigator.of(context).pop();
     } catch (_) {
       leaving = false;
     }
