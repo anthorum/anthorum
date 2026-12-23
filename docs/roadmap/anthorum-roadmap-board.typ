@@ -1248,32 +1248,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "GP.1",
-  text: "First alpha on Google Play (internal testing, 3 testers)",
-  status: "todo",
-  scheduled: "2026-12-23",
-  due: "2026-12-23",
-  dependencies: ("AU-UP.5",),
-  tags: ("g8",),
-  properties: (
-    "done-when": "The 3 testers install Anthorum from Google Play with the internal testing link and it opens on their phones",
-  ),
-)
-
-#tylog.task(
-  id: "GP.2",
-  text: "Automatic error reports from testers",
-  status: "todo",
-  scheduled: "2026-12-23",
-  due: "2026-12-23",
-  tags: ("g8",),
-  properties: (
-    parent: "GP.1",
-    "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
-  ),
-)
-
-#tylog.task(
   id: "SH.21",
   text: "A shared package opens on its first note, not an empty Today",
   status: "todo",
@@ -1615,6 +1589,32 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   tags: ("g8",),
   properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GP.1",
+  text: "First alpha on Google Play (internal testing, 3 testers)",
+  status: "todo",
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  dependencies: ("AU-UP.5",),
+  tags: ("g8",),
+  properties: (
+    "done-when": "The 3 testers install Anthorum from Google Play with the internal testing link and it opens on their phones",
+  ),
+)
+
+#tylog.task(
+  id: "GP.2",
+  text: "Automatic error reports from testers",
+  status: "todo",
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  tags: ("g8",),
+  properties: (
+    parent: "GP.1",
+    "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
+  ),
 )
 
 == G9 Thesis evaluation and writing
