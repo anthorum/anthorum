@@ -76,6 +76,8 @@ sync_conflict_resolve_peer_dark.json	stale
 sync_conflict_resolve_peer_light.json	stale
 sync_dashboard_paired_cloud_dark.json	missing
 sync_dashboard_paired_cloud_light.json	missing
+sync_devices_page_dark.json	stale
+sync_devices_page_light.json	stale
 sync_overview_page_dark.json	stale
 sync_overview_page_light.json	stale
 sync_overview_tag_dark.json	stale
@@ -84,6 +86,8 @@ sync_overview_wide_dark.json	stale
 sync_overview_wide_light.json	stale
 sync_resolve_all_sheet_dark.json	missing
 sync_resolve_all_sheet_light.json	missing
+sync_type_code_dialog_dark.json	missing
+sync_type_code_dialog_light.json	missing
 task_edit_sheet_dark.json	missing
 task_edit_sheet_light.json	missing
 task_pictures_page_dark.json	missing

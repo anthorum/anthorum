@@ -264,6 +264,9 @@
     "AddToNoteSheet": [
       "add_to_note_sheet",
       "add_to_note_popover"
+    ],
+    "_TypeCodeDialog": [
+      "sync_type_code_dialog"
     ]
   },
   "parts": {

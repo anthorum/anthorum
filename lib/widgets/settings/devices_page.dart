@@ -11,9 +11,9 @@ import '../../p2p/p2p_service.dart';
 import '../../p2p/pairing_code.dart';
 import '../ds/app_sheet.dart';
 import '../constants.dart';
+import '../loading.dart';
 import '../snack.dart';
 import 'pair_confirm_sheet.dart';
-import 'scope_note.dart';
 import 'settings_page.dart';
 
 /// Pair devices for P2P sync and see each one's state.
@@ -43,14 +43,24 @@ class DevicesPage extends StatefulWidget {
 }
 
 class _DevicesPageState extends State<DevicesPage> {
+  /// A code typed, pasted or scanned; kept so a pairing that was cancelled or
+  /// failed is still in the field.
   final _code = TextEditingController();
   String? _shownCode;
   Timer? _codeExpiry;
+  bool _expired = false;
+  bool _makingCode = false;
+  bool _askedForCode = false;
   bool _busy = false;
 
   /// How long a shown code stays valid (the node accepts it once, for 10
   /// minutes); after that the page stops showing it.
   static const codeLifetime = Duration(minutes: 10);
+
+  /// From [kSidePeekMinWidth] the column stops growing here.
+  static const _wideColumn = 480.0;
+
+  static const _qrSize = 240.0;
 
   /// Phones and Macs have a camera API the scanner supports.
   static bool get canScan =>
@@ -67,6 +77,7 @@ class _DevicesPageState extends State<DevicesPage> {
   void initState() {
     super.initState();
     service.addListener(_changed);
+    _showFirstCode();
   }
 
   @override
@@ -78,36 +89,61 @@ class _DevicesPageState extends State<DevicesPage> {
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    _showFirstCode();
+    setState(() {});
   }
 
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+  /// The code is on the page as soon as pairing is possible.
+  void _showFirstCode() {
+    if (_askedForCode || !service.running) return;
+    _askedForCode = true;
+    unawaited(_showCode());
+  }
+
+  Future<void> _report(Future<void> Function() action) async {
     try {
       await action();
     } on PeerError catch (error) {
       if (mounted) showSnack(context, error.message);
     } catch (error) {
       if (mounted) showSnack(context, '$error');
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _showCode() => _run(() async {
-    final code = PairingCode(
-      await service.pairingCode(),
-      vaultName: widget.vaultName,
-      noteCount: widget.noteCount,
-    ).encode();
-    _codeExpiry?.cancel();
-    _codeExpiry = Timer(codeLifetime, () {
+  Future<void> _showCode() async {
+    _makingCode = true;
+    _expired = false;
+    if (mounted) setState(() {});
+    await _report(() async {
+      final code = PairingCode(
+        await service.pairingCode(),
+        vaultName: widget.vaultName,
+        noteCount: widget.noteCount,
+      ).encode();
       if (!mounted) return;
-      setState(() => _shownCode = null);
-      showSnack(context, 'The pairing code expired. Show a new one.');
+      _codeExpiry?.cancel();
+      _codeExpiry = Timer(codeLifetime, () {
+        if (!mounted) return;
+        setState(() {
+          _shownCode = null;
+          _expired = true;
+        });
+      });
+      _shownCode = code;
     });
-    setState(() => _shownCode = code);
-  });
+    if (mounted) setState(() => _makingCode = false);
+  }
+
+  Future<void> _copyCode() async {
+    final code = _shownCode;
+    if (code == null) {
+      showSnack(context, 'This code expired');
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: code));
+    if (mounted) showSnack(context, 'Code copied');
+  }
 
   Future<void> _scan() async {
     final code = await Navigator.of(
@@ -118,8 +154,20 @@ class _DevicesPageState extends State<DevicesPage> {
     await _pair();
   }
 
+  Future<void> _type() async {
+    final pair = await showDialog<bool>(
+      context: context,
+      builder: (_) => _TypeCodeDialog(
+        code: _code,
+        onCopyMine: _shownCode == null ? null : _copyCode,
+      ),
+    );
+    if (pair == true && mounted) await _pair();
+  }
+
   Future<void> _pair() async {
     final code = PairingCode.parse(_code.text);
+    if (code.node.isEmpty) return;
     final theirs = code.vaultName;
     if (theirs != null) {
       final ok = await showAppSheet<bool>(
@@ -137,130 +185,184 @@ class _DevicesPageState extends State<DevicesPage> {
     await _pairNow();
   }
 
-  Future<void> _pairNow() => _run(() async {
-    final peer = await service.pair(_code.text.trim());
-    _code.clear();
-    if (mounted) showSnack(context, 'Paired with ${peer.name}');
-    unawaited(service.syncAll());
-  });
+  Future<void> _pairNow() async {
+    setState(() => _busy = true);
+    await _report(() async {
+      final peer = await service.pair(_code.text.trim());
+      _code.clear();
+      if (mounted) showSnack(context, 'Paired with ${peer.name}');
+      unawaited(service.syncAll());
+    });
+    if (mounted) setState(() => _busy = false);
+  }
+
+  /// The QR code, or what stands in its place.
+  Widget _codeArea(ThemeData theme) {
+    final shown = _shownCode;
+    if (shown != null) {
+      return Column(
+        children: [
+          // Black on white in both themes, so every camera reads it.
+          Container(
+            key: const ValueKey('pairing-qr'),
+            color: Colors.white,
+            padding: const EdgeInsets.all(kSpace8),
+            child: QrImageView(
+              data: shown,
+              size: _qrSize,
+              backgroundColor: Colors.white,
+              semanticsLabel: 'Pairing code for ${widget.vaultName}',
+            ),
+          ),
+          const SizedBox(height: kSpace8),
+          Text(
+            'Works once, for ${codeLifetime.inMinutes} minutes',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      );
+    }
+    if (_makingCode) {
+      return const SizedBox.square(
+        dimension: _qrSize,
+        child: Center(child: LoadingIndicator()),
+      );
+    }
+    return Column(
+      children: [
+        if (_expired) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text('This code expired', style: theme.textTheme.bodyMedium),
+          ),
+          const SizedBox(height: kSpace8),
+        ],
+        FilledButton.tonal(onPressed: _showCode, child: const Text('New code')),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final unavailable = service.unavailable;
+    final wide = MediaQuery.sizeOf(context).width >= kSidePeekMinWidth;
     return SettingsPage(
-      title: 'Add device',
+      title: 'Add device to ${widget.vaultName}',
       children: [
-        Padding(
-          padding: const EdgeInsets.all(kSpace8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Pair a device to sync ${widget.vaultName} with it directly, '
-                'without a server. Both devices need Anthorum running. '
-                'Paired devices are listed in Settings > Devices.',
-                style: theme.textTheme.bodyMedium,
+        Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: wide ? _wideColumn : double.infinity,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: kSpace16,
+                vertical: kSpace8,
               ),
-              ScopeNote('Vault: ${widget.vaultName}'),
-              if (unavailable != null) ...[
-                const SizedBox(height: kSpace8),
-                Text(
-                  unavailable,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (service.running) ...[
-          Padding(
-            padding: const EdgeInsets.all(kSpace8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Pair a device with ${widget.vaultName}',
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: kSpace8),
-                Text(
-                  canScan
-                      ? 'On one device show a code; on this one scan it or '
-                            'paste it. The code works once, for 10 minutes.'
-                      : 'On one device show a code; on the other scan it or '
-                            'paste it. The code works once, for 10 minutes.',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: kSpace8),
-                if (_shownCode != null) ...[
-                  Center(
-                    child: Container(
-                      key: const ValueKey('pairing-qr'),
-                      color: Colors.white,
-                      padding: const EdgeInsets.all(kSpace8),
-                      child: QrImageView(
-                        data: _shownCode!,
-                        size: 240,
-                        backgroundColor: Colors.white,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (unavailable != null)
+                    Text(
+                      unavailable,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: kSpace8),
-                  Text(
-                    'Adds a device to ${widget.vaultName}',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  SelectableText(
-                    _shownCode!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: 'monospace',
+                  if (service.running) ...[
+                    Text(
+                      'Open Anthorum on the other device, choose Add device '
+                      'and scan this.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
                     ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: _shownCode!));
-                      if (context.mounted) showSnack(context, 'Code copied');
-                    },
-                    icon: const Icon(Icons.copy_outlined),
-                    label: const Text('Copy code'),
-                  ),
-                ] else
-                  OutlinedButton(
-                    onPressed: _busy ? null : _showCode,
-                    child: const Text('Show a code'),
-                  ),
-                const SizedBox(height: kSpace16),
-                if (canScan) ...[
-                  FilledButton.tonalIcon(
-                    onPressed: _busy ? null : _scan,
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: const Text('Scan a code'),
-                  ),
-                  const SizedBox(height: kSpace8),
+                    const SizedBox(height: kSpace16),
+                    Center(child: _codeArea(theme)),
+                    const SizedBox(height: kSpace24),
+                    if (canScan) ...[
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _scan,
+                        icon: const Icon(Icons.qr_code_scanner),
+                        label: const Text('Scan their code instead'),
+                      ),
+                      const SizedBox(height: kSpace8),
+                      TextButton(
+                        onPressed: _busy ? null : _type,
+                        child: const Text('Type or paste a code'),
+                      ),
+                    ] else
+                      FilledButton(
+                        onPressed: _busy ? null : _type,
+                        child: const Text('Type or paste a code'),
+                      ),
+                  ],
                 ],
-                TextField(
-                  controller: _code,
-                  decoration: const InputDecoration(
-                    labelText: 'Code from the other device',
-                  ),
-                  maxLines: 2,
-                  minLines: 1,
-                ),
-                const SizedBox(height: kSpace8),
-                FilledButton(
-                  onPressed: _busy ? null : _pair,
-                  child: const Text('Pair'),
-                ),
-              ],
+              ),
             ),
           ),
-        ],
+        ),
       ],
     );
   }
+}
+
+/// A code typed or pasted by hand, and this device's own code as text for a
+/// device that cannot scan. Pops true to pair with what [code] holds.
+class _TypeCodeDialog extends StatelessWidget {
+  const _TypeCodeDialog({required this.code, this.onCopyMine});
+
+  final TextEditingController code;
+
+  /// Null while this page shows no code.
+  final VoidCallback? onCopyMine;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: code,
+    builder: (context, value, _) {
+      final filled = value.text.trim().isNotEmpty;
+      return AlertDialog(
+        title: const Text('Type or paste a code'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: code,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Code from the other device',
+                  border: kFieldBorder,
+                ),
+                maxLines: 2,
+                minLines: 1,
+              ),
+              const SizedBox(height: kSpace8),
+              TextButton.icon(
+                onPressed: onCopyMine,
+                icon: const Icon(Icons.copy_outlined),
+                label: const Text('Copy my code'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: filled ? () => Navigator.pop(context, true) : null,
+            child: const Text('Pair'),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 /// Full-screen camera that returns the first pairing code it reads.

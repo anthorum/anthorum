@@ -15,7 +15,7 @@ flows:
   - id: DEV-SCOPE
     verb: scope
     why: pairing joins the device to one vault; the screen must say which
-    expect: Pair a device with Journal
+    expect: Add device to Journal
     on: [sync_devices_page]
   - id: DEV-VIEW
     verb: view

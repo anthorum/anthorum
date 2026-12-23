@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/nextcloud_sync.dart';
@@ -40,6 +42,22 @@ class _FakeP2p extends P2pService {
 
   @override
   bool leads(String peerId) => peerId == 'pixel';
+
+  /// Codes handed out and codes used to pair.
+  int codes = 0;
+  final pairedWith = <String>[];
+
+  @override
+  Future<String> pairingCode() async => 'TYLOGcode${++codes}';
+
+  @override
+  Future<PeerEntry> pair(String code) async {
+    pairedWith.add(code);
+    return PeerEntry(nodeId: 'new', name: 'Tablet', pairedAt: DateTime.now());
+  }
+
+  @override
+  Future<void> syncAll() async {}
 }
 
 Map<String, Object?> _spec(String frame, Brightness brightness) =>
@@ -67,7 +85,116 @@ Future<void> _phone(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 }
 
+Future<_FakeP2p> _addDevice(
+  WidgetTester tester, {
+  Brightness brightness = Brightness.light,
+}) async {
+  await _phone(tester);
+  final service = _FakeP2p([]);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: anthorumTheme(brightness),
+      home: DevicesPage(service: service, vaultName: 'Journal'),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return service;
+}
+
+final _qr = find.byKey(const ValueKey('pairing-qr'));
+
+FilledButton _pairButton(WidgetTester tester) =>
+    tester.widget(find.widgetWithText(FilledButton, 'Pair'));
+
 void main() {
+  testWidgets('the code is there at once and an expired one offers a new one', (
+    tester,
+  ) async {
+    final service = await _addDevice(tester);
+    expect(_qr, findsOneWidget);
+    expect(tester.getSize(_qr).width, greaterThanOrEqualTo(172));
+    expect(find.text('Works once, for 10 minutes'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 9));
+    expect(_qr, findsOneWidget);
+    await tester.pump(const Duration(minutes: 1));
+    expect(_qr, findsNothing);
+    expect(find.text('This code expired'), findsOneWidget);
+    await tester.tap(find.text('New code'));
+    await tester.pumpAndSettle();
+    expect(_qr, findsOneWidget);
+    expect(find.text('This code expired'), findsNothing);
+    expect(service.codes, 2);
+  });
+
+  testWidgets('an empty field cannot pair; a typed code does', (tester) async {
+    final service = await _addDevice(tester);
+    await tester.tap(find.text('Type or paste a code'));
+    await tester.pumpAndSettle();
+    expect(_pairButton(tester).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.pump();
+    expect(_pairButton(tester).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), ' TYLOGother ');
+    await tester.pump();
+    await tester.tap(find.text('Pair'));
+    await tester.pumpAndSettle();
+    expect(service.pairedWith, ['TYLOGother']);
+    expect(find.text('Paired with Tablet'), findsOneWidget);
+  });
+
+  testWidgets('Copy my code copies the shown code', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await _addDevice(tester);
+    await tester.tap(find.text('Type or paste a code'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy my code'));
+    await tester.pumpAndSettle();
+    expect(copied, startsWith('TYLOGcode1~'));
+    expect(find.text('Code copied'), findsOneWidget);
+  });
+
+  testWidgets('no camera shows no scan button', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await _addDevice(tester);
+      expect(find.text('Scan their code instead'), findsNothing);
+      expect(
+        find.widgetWithText(FilledButton, 'Type or paste a code'),
+        findsOneWidget,
+      );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('a wide window keeps the column at 480 dp, centred', (
+    tester,
+  ) async {
+    await _addDevice(tester);
+    tester.view.physicalSize = const Size(1440, 900);
+    await tester.pumpAndSettle();
+    final button = tester.getRect(
+      find.widgetWithText(FilledButton, 'Scan their code instead'),
+    );
+    expect(button.width, lessThanOrEqualTo(480));
+    expect(button.center.dx, 720);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('sync_devices_page ${brightness.name} frame', (tester) async {
       await _phone(tester);
@@ -100,6 +227,22 @@ void main() {
         frameDigest(_spec('sync_devices_page', brightness)),
         brightness: brightness,
         knownDrift: _drift('sync_devices_page'),
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+    });
+
+    testWidgets('sync_type_code_dialog ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _addDevice(tester, brightness: brightness);
+      await tester.tap(find.text('Type or paste a code'));
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec('sync_type_code_dialog', brightness)),
+        brightness: brightness,
+        knownDrift: _drift('sync_type_code_dialog'),
+        unordered: const {'Cancel'},
       );
       expect(result.ok, isTrue, reason: result.toString());
     });

@@ -11,8 +11,8 @@ who: >-
 run: sync
 runs_on: [desktop]
 checks:
-  - {id: SY-FIND, check: "Pair a device is reachable from the start screen through Settings > Devices"}
-  - {id: SY-PAIR, check: "Show a code, Copy code, paste on the other device and Pair works first time, in under 60 s"}
+  - {id: SY-FIND, check: "Add device is reachable from the start screen through Settings > Devices"}
+  - {id: SY-PAIR, check: "Type or paste a code, Copy my code, paste on the other device and Pair works first time, in under 60 s"}
   - {id: SY-NEW, check: "a new note on one device appears on the other within 120 s"}
   - {id: SY-EDIT, check: "an edit on the second device comes back to the first within 120 s"}
   - {id: SY-DELETE, check: "a delete reaches the other device"}
