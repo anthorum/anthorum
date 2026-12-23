@@ -162,7 +162,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("campus",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "35"),
+  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "34"),
 )
 
 #tylog.task(
@@ -810,7 +810,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SM.5",
   text: "long screenshot translations need a limit",
-  status: "todo",
+  status: "done",
   tags: ("g4",),
   properties: (column: "backlog"),
 )
