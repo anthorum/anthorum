@@ -108,7 +108,7 @@ Changes save when you leave the row. Undo reverts the last change.
 
 Entity tables: in Library > Notes, pick a kind chip (for example, person) and tap Table. On an entity page, open Contains and tap the table icon next to a kind. Columns are the kind's fields from the kind registry, plus other fields those notes have. Title and Tags are read-only. With Edit on, a change writes only that note's field. Add row creates a new entity note. Rows are not deleted from the table; delete a note on its own page.
 Saving rewrites only the rows you changed.
-If the file changed on another device, choose Reload or Save as copy.
+If the file changed on another device, choose Keep both (your version is saved as a copy), Keep editing or Discard my edits.
 New table: In this note or Data table (creates a CSV file).
 To table: select two or more lines that share a separator (`|`, Tab, `;`, `:` or `,`), then right-click › Make table (phone: selection menu or Magic › Table). Pick the separator, turn on "First line is header" if needed, and Insert; the table replaces the selected lines.
 Tables in articles, course packs and the thesis are read-only.
@@ -302,7 +302,7 @@ Anthorum syncs durable v5 roots: `daily`, `notes`, `projects`, `articles`, `asse
 
 Uploads count as confirmed only after the server lists the file again. A missing unconfirmed upload is retried, and incomplete folder listings are rejected. Before sync replaces or deletes unconfirmed local content, it keeps a local copy under `.tylog/undo/sync-…`, except system files and revision records. Sync copies are kept for 30 days and are not synced.
 
-The Sync dashboard shows the complete bounded diagnostic log, transfer/deletion totals, storage access, and unresolved conflicts. Text conflicts support editing a final version. Binary and delete-versus-edit conflicts offer explicit device/Nextcloud choices. Sync never overwrites a version whose remote ETag changed during resolution.
+The Sync dashboard shows the complete bounded diagnostic log, transfer/deletion totals, storage access, and unresolved conflicts. A text conflict shows the page in order, with the lines only one copy has as ticked blocks: Keep both saves everything, untick a block to leave it out, or choose Edit the text myself. Binary and delete-versus-edit conflicts ask which side to keep and say what is lost. Sync never overwrites a version whose remote ETag changed during resolution.
 
 On Windows, files whose names Windows cannot use are skipped on this computer and listed on the Sync screen; they stay on the server.
 

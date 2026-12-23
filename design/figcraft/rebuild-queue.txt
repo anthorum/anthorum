@@ -42,6 +42,8 @@ main_library_search_dark.json	stale
 main_library_search_light.json	stale
 main_library_sections_dark.json	stale
 main_library_sections_light.json	stale
+page_changed_dialog_dark.json	missing
+page_changed_dialog_light.json	missing
 pick_link_target_sheet_dark.json	missing
 pick_link_target_sheet_light.json	missing
 repo_map_page_dark.json	stale
@@ -56,6 +58,12 @@ start_page_dark.json	missing
 start_page_desktop_dark.json	missing
 start_page_desktop_light.json	missing
 start_page_light.json	missing
+sync_conflict_deleted_dark.json	missing
+sync_conflict_deleted_light.json	missing
+sync_conflict_resolve_dark.json	stale
+sync_conflict_resolve_light.json	stale
+sync_conflict_resolve_peer_dark.json	stale
+sync_conflict_resolve_peer_light.json	stale
 sync_dashboard_paired_cloud_dark.json	missing
 sync_dashboard_paired_cloud_light.json	missing
 sync_overview_page_dark.json	stale
@@ -64,6 +72,8 @@ sync_overview_tag_dark.json	stale
 sync_overview_tag_light.json	stale
 sync_overview_wide_dark.json	stale
 sync_overview_wide_light.json	stale
+sync_resolve_all_sheet_dark.json	missing
+sync_resolve_all_sheet_light.json	missing
 task_edit_sheet_dark.json	missing
 task_edit_sheet_light.json	missing
 task_pictures_page_dark.json	missing

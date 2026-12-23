@@ -1,0 +1,65 @@
+{
+ "name": "Resolve all conflicts · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/sync_dashboard.dart",
+ "slot": 143,
+ "top": [
+  {"t": "appbar", "v": "Sync", "actions": ["settings_outlined"]}
+ ],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {"t": "box", "bg": "scrim", "w": 360, "h": 800, "opacity": 0.32, "name": "Scrim"}
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Resolve 7 conflicts",
+      "gap": 0,
+      "c": [
+       {"t": "text", "v": "2026-12-10 · 10 Dec 09:41", "style": "bodyMedium", "w": "fill"},
+       {"t": "text", "v": "Harbor · 10 Dec 09:41", "style": "bodyMedium", "w": "fill"},
+       {"t": "text", "v": "Reading list · 10 Dec 09:41", "style": "bodyMedium", "w": "fill"},
+       {"t": "text", "v": "Garden plan · 10 Dec 09:41", "style": "bodyMedium", "w": "fill"},
+       {"t": "text", "v": "Recipes · 10 Dec 09:41", "style": "bodyMedium", "w": "fill"},
+       {"t": "text", "v": "and 2 more", "style": "bodyMedium", "w": "fill"},
+       {"t": "spacer", "size": "s8"},
+       {
+        "t": "tile",
+        "lead": "fact_check_outlined",
+        "title": "Review one by one",
+        "sub": "Nothing is lost: you see both versions"
+       },
+       {
+        "t": "tile",
+        "lead": "smartphone",
+        "title": "Keep this device's version",
+        "sub": "What was changed on Nextcloud is lost"
+       },
+       {
+        "t": "tile",
+        "lead": "cloud_outlined",
+        "title": "Keep Nextcloud's version",
+        "sub": "What was changed on this device is lost"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

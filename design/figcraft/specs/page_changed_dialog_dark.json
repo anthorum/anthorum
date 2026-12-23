@@ -1,0 +1,64 @@
+{
+ "name": "Page changed on another device · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/table/conflict_dialog.dart",
+ "slot": 145,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {"t": "box", "bg": "scrim", "w": 360, "h": 800, "opacity": 0.32, "name": "Scrim"}
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [0, "s24"],
+    "c": [
+     {
+      "t": "col",
+      "name": "Dialog",
+      "bg": "surfaceContainerHigh",
+      "radius": "extraLarge",
+      "pad": "s24",
+      "gap": "s16",
+      "w": "fill",
+      "c": [
+       {"t": "text", "v": "This page changed on another device", "style": "headlineSmall", "w": "fill"},
+       {"t": "text", "v": "Your edits here are not saved yet.", "style": "bodyMedium", "w": "fill"},
+       {
+        "t": "col",
+        "name": "Actions",
+        "gap": 0,
+        "c": [
+         {"t": "button", "v": "Keep both", "kind": "filled", "w": "fill"},
+         {"t": "button", "v": "Keep editing", "kind": "text", "w": "fill"},
+         {
+          "t": "row",
+          "name": "Button/error text",
+          "h": "tap",
+          "main": "center",
+          "cross": "center",
+          "c": [
+           {"t": "text", "v": "Discard my edits", "style": "labelLarge", "color": "error", "w": "hug"}
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
