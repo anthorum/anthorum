@@ -1185,32 +1185,38 @@ extension _HomePanes on _HomeScreenState {
             },
           ),
         Expanded(
-          child:
-              references == null ||
+          // The same slot with and without the panel: it goes when the
+          // keyboard comes, and an editor that moves in the tree is a new one,
+          // without the cursor and the keyboard the tap just asked for.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final page = Expanded(
+                key: const ValueKey('page-content'),
+                child: content,
+              );
+              if (references == null ||
                   keyboardUp ||
                   currentDaily != null ||
-                  referencesInSheet
-              ? content
+                  referencesInSheet) {
+                return Column(children: [page]);
+              }
               // The references panel may take at most 40% of what is left
               // under the header, so the page text always stays visible
               // (on the P30 it used to squeeze the editor to nothing).
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final panel = ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: constraints.maxHeight * 0.4,
-                      ),
-                      child: references,
-                    );
-                    final page = Expanded(child: content);
-                    // Paper pages: thoughts elsewhere first, then the page.
-                    return Column(
-                      children: currentNote.kind == 'paper'
-                          ? [panel, page]
-                          : [page, panel],
-                    );
-                  },
+              final panel = ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * 0.4,
                 ),
+                child: references,
+              );
+              // Paper pages: thoughts elsewhere first, then the page.
+              return Column(
+                children: currentNote.kind == 'paper'
+                    ? [panel, page]
+                    : [page, panel],
+              );
+            },
+          ),
         ),
       ],
     );
