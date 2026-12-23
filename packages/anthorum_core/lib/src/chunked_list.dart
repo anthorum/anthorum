@@ -4,8 +4,10 @@ import 'dart:collection';
 ///
 /// For lists with an item per vault file. Dart gives an array of 32,768 or
 /// more items its own heap page and garbage-collects it on a separate path.
-/// The Mac crashes of 18 and 22 December 2026 all read damaged memory near
-/// such arrays (SR.3). That is a suspicion, not a proven cause.
+/// The Mac crashes of December 2026 read damaged memory in such an array: a
+/// crash made on purpose had the vault listing in it, and the same test with
+/// this list ran three times as long without one (SR.3). Why Dart damages the
+/// array is not known.
 class ChunkedList<E> extends ListBase<E> {
   ChunkedList();
 
