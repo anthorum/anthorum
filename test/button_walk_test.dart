@@ -1,0 +1,155 @@
+// The walker of integration_test/every_button_test.dart, on a small app.
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../integration_test/support/button_walk.dart';
+
+class _Small extends WalkApp {
+  _Small(this.pressed);
+
+  final Set<String> pressed;
+
+  @override
+  Future<void> start(WidgetController tester) async {
+    await (tester as WidgetTester).pumpWidget(
+      MaterialApp(key: UniqueKey(), home: _First(pressed)),
+    );
+  }
+
+  @override
+  Future<bool> home(WidgetController tester) async {
+    (tester as WidgetTester)
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .popUntil((route) => route.isFirst);
+    return true;
+  }
+
+  @override
+  List<String> pages(WidgetController tester) => [
+    if (find.byType(_Second).evaluate().isNotEmpty) 'Second' else 'First',
+  ];
+}
+
+class _First extends StatelessWidget {
+  const _First(this.pressed);
+
+  final Set<String> pressed;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Column(
+      children: [
+        TextButton(
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => _Second(pressed))),
+          child: const Text('Open'),
+        ),
+        TextButton(
+          onPressed: () => pressed.add('tap'),
+          onLongPress: () => pressed.add('long'),
+          child: const Text('Both'),
+        ),
+        const TextButton(onPressed: null, child: Text('Grey')),
+      ],
+    ),
+  );
+}
+
+class _Second extends StatelessWidget {
+  const _Second(this.pressed);
+
+  final Set<String> pressed;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: ListView(
+      children: [
+        TextField(
+          decoration: const InputDecoration(labelText: 'Name'),
+          onChanged: (_) => pressed.add('typed'),
+        ),
+        const SizedBox(height: 2000),
+        TextButton(
+          onPressed: () {
+            pressed.add('far down');
+            throw StateError('broken button');
+          },
+          child: const Text('Far down'),
+        ),
+      ],
+    ),
+  );
+}
+
+void main() {
+  Future<(Map<String, Object?>, Set<String>, List<Map>)> walk(
+    WidgetTester tester, {
+    Set<String> finished = const {},
+    List<List<WalkStep>> starts = const [],
+  }) async {
+    // Closing the last page asks the system to end the app.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (_) async => null,
+    );
+    final semantics = tester.ensureSemantics();
+    final pressed = <String>{};
+    final lines = <Map>[];
+    final report = await ButtonWalk(
+      tester,
+      _Small(pressed),
+      log: (line) => lines.add(jsonDecode(line) as Map),
+      finished: finished,
+      starts: starts,
+    ).run();
+    semantics.dispose();
+    return (report, pressed, lines);
+  }
+
+  testWidgets('presses, holds, types and scrolls on every page', (
+    tester,
+  ) async {
+    final (report, pressed, lines) = await walk(tester);
+    expect(pressed, {'tap', 'long', 'typed', 'far down'});
+    expect(report['finished'], isTrue);
+    expect(report['missing'], isEmpty);
+    expect(report['pages'], 2);
+    // The broken button is reported with its name, and the walk went on.
+    final error = (report['errors']! as List).single as Map;
+    expect(error['error'], contains('broken button'));
+    expect(error['after'], contains('Far down'));
+    expect(lines.last['event'], 'report');
+  });
+
+  testWidgets('goes on after an earlier run', (tester) async {
+    final (_, _, lines) = await walk(tester);
+    final ids = {
+      for (final line in lines)
+        if (line['event'] == 'done') line['id'] as String,
+    };
+    final (_, pressed, _) = await walk(tester, finished: ids);
+    expect(pressed, isEmpty);
+  });
+
+  testWidgets('opens one page directly', (tester) async {
+    final (_, _, lines) = await walk(tester);
+    final second = lines.lastWhere((line) => line['event'] == 'page');
+    final (_, pressed, _) = await walk(
+      tester,
+      starts: [
+        [
+          for (final step in second['path'] as List)
+            (
+              (step as List)[0] as String,
+              Press.values.byName(step[1] as String),
+            ),
+        ],
+      ],
+    );
+    expect(pressed, {'typed', 'far down'});
+  });
+}

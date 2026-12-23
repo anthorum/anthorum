@@ -1,0 +1,385 @@
+// Presses every button, long press and text field of the app from inside it,
+// on a throwaway vault in a folder of its own. Run it with
+// tool/every_button.py, which builds, installs over the test app and collects
+// the result; docs/dev/every-button.md says how.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path_provider/path_provider.dart';
+// ignore: depend_on_referenced_packages
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import '../test/support/main_places.dart';
+import 'support/button_walk.dart';
+
+const _extensions = ['olt', 'scan', 'news', 'family', 'research', 'ai', 'dev'];
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+
+  testWidgets('every button', (tester) async {
+    // Handed over with adb: seed/, screen_inventory.json, config.json.
+    final box = Directory(
+      '${(await getExternalStorageDirectory())!.path}/every_button',
+    );
+    final config =
+        jsonDecode(File('${box.path}/config.json').readAsStringSync()) as Map;
+    final inventory =
+        jsonDecode(File('${box.path}/screen_inventory.json').readAsStringSync())
+            as Map;
+    final results = File('${box.path}/results.jsonl');
+    final finished = config['resume'] == true && results.existsSync()
+        ? _finished(results.readAsLinesSync())
+        : <String>{};
+    final sink = results.openSync(
+      mode: finished.isEmpty ? FileMode.write : FileMode.append,
+    );
+
+    final base = PathProviderPlatform.instance;
+    final own = Directory(
+      '${await base.getApplicationSupportPath()}/every_button',
+    );
+    if (own.existsSync()) own.deleteSync(recursive: true);
+    own.createSync(recursive: true);
+    // Settings, database and vault list of this run only: the vaults that the
+    // test app already has are not read or changed.
+    PathProviderPlatform.instance = _OwnFolders(own.path);
+    HttpOverrides.global = _Offline();
+    final system = _System(tester.binding.defaultBinaryMessenger);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final semantics = tester.ensureSemantics();
+
+    final minutes = config['minutes'] as num?;
+    final walk = ButtonWalk(
+      tester,
+      _Anthorum(tester, own, Directory('${box.path}/seed'), system, {
+        ...(inventory['framed'] as Map).keys.cast<String>(),
+        ...(inventory['unframed'] as Map).keys.cast<String>(),
+      }),
+      limit: minutes == null ? null : Duration(seconds: (minutes * 60).round()),
+      repeats: config['repeats'] == true,
+      finished: finished,
+      starts: [
+        for (final path in config['starts'] as List? ?? const [])
+          [
+            for (final step in path as List)
+              (step[0] as String, Press.values.byName(step[1] as String)),
+          ],
+      ],
+      // Written through at once: the last line survives a crash of the app.
+      log: (line) => sink
+        ..writeStringSync('$line\n')
+        ..flushSync(),
+    );
+    final report = await walk.run();
+    semantics.dispose();
+    system.release();
+    sink.closeSync();
+    await tester.pumpWidget(const SizedBox());
+    expect(report['errors'], isEmpty);
+    expect(report['problems'], isEmpty);
+  }, timeout: Timeout.none);
+}
+
+/// The presses that are done, and those that ended the app: both are not
+/// pressed again.
+Set<String> _finished(List<String> lines) => {
+  for (final line in lines)
+    if (_event(line) case {'event': 'press' || 'done', 'id': final String id})
+      id,
+};
+
+Map<String, Object?> _event(String line) {
+  try {
+    return jsonDecode(line) as Map<String, Object?>;
+  } on FormatException {
+    return const {}; // cut off when the app died
+  }
+}
+
+class _Anthorum extends WalkApp {
+  _Anthorum(this.tester, this.own, this.seed, this.system, this.screens);
+
+  final WidgetTester tester;
+  final Directory own;
+  final Directory seed;
+  final _System system;
+  final Set<String> screens;
+  var _run = 0;
+  Directory? _vault;
+
+  dynamic get _home => tester.state(find.byType(HomeScreen));
+
+  @override
+  Future<void> start(WidgetController _) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 200));
+    final old = _vault;
+    final vault = _vault = Directory('${own.path}/vault-${++_run}');
+    await _copy(seed, vault);
+    final choices = File('${vault.path}/_system/settings/extensions.json');
+    await choices.parent.create(recursive: true);
+    await choices.writeAsString(
+      jsonEncode({
+        'enabled': {for (final id in _extensions) id: true},
+        'inferred': 1,
+      }),
+    );
+    await VaultRegistry(
+      File('${own.path}/vaults.json'),
+      [
+        VaultEntry(
+          id: 'every-button-$_run',
+          name: 'Every button',
+          path: vault.path,
+          storageKind: 'app-local',
+        ),
+      ],
+      'every-button-$_run',
+      autoUpdate: false,
+      keepSyncingAsked: true,
+    ).save();
+    await tester.pumpWidget(AnthorumApp(key: UniqueKey()));
+    final clock = Stopwatch()..start();
+    while (clock.elapsed < const Duration(seconds: 60)) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (healthy && _home.workspace.index != null) break;
+    }
+    if (_home.workspace.index == null) {
+      throw StateError(
+        'The test vault did not open: ${_home.workspace.status}',
+      );
+    }
+    try {
+      await old?.delete(recursive: true);
+    } on FileSystemException {
+      // Still being written by the app that was just closed: left behind.
+    }
+  }
+
+  @override
+  Future<bool> home(WidgetController _) async {
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .popUntil((route) => route.isFirst);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 50));
+    final journal = mainPlace('Journal').hitTestable();
+    if (journal.evaluate().isEmpty) return false;
+    await tester.tap(journal);
+    return true;
+  }
+
+  @override
+  bool get healthy =>
+      find.byType(HomeScreen, skipOffstage: false).evaluate().isNotEmpty &&
+      tester
+              .state(find.byType(HomeScreen, skipOffstage: false))
+              // ignore: avoid_dynamic_calls
+              .let((dynamic home) => home.workspace.entry?.path) ==
+          _vault?.path;
+
+  @override
+  List<String> pages(WidgetController _) {
+    final found = <String>[];
+    void visit(Element element) {
+      final name = '${element.widget.runtimeType}';
+      if (screens.contains(name)) found.add(name);
+      element.debugVisitOnstageChildren(visit);
+    }
+
+    tester.binding.rootElement?.visitChildren(visit);
+    // The home screen is under everything; the innermost page is on top.
+    return found.length > 2 ? found.sublist(found.length - 2) : found;
+  }
+
+  @override
+  Future<String?> typed(
+    WidgetController _,
+    EditableTextState field,
+    String text,
+  ) async {
+    // A phone also has to show its keyboard (finding 41 of the P30 round).
+    if (Platform.isAndroid) {
+      final view = tester.view;
+      for (var i = 0; i < 40 && view.viewInsets.bottom == 0; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      if (view.viewInsets.bottom == 0) return 'no keyboard';
+    }
+    if (field.widget.controller is! AnthorumEditingController) return null;
+    final clock = Stopwatch()..start();
+    while (clock.elapsed < const Duration(seconds: 6)) {
+      await tester.pump(const Duration(milliseconds: 250));
+      final path = _home.workspace.note as String?;
+      final file = File('${_vault!.path}/$path');
+      if (path != null &&
+          await file.exists() &&
+          (await file.readAsString()).contains(text)) {
+        return null;
+      }
+    }
+    return 'the text is not in the file';
+  }
+
+  @override
+  List<String> takeOutside() => system.take();
+}
+
+extension<T> on T {
+  R let<R>(R Function(T it) use) => use(this);
+}
+
+Future<void> _copy(Directory from, Directory to) async {
+  await to.create(recursive: true);
+  await for (final entry in from.list(recursive: true)) {
+    final path = '${to.path}${entry.path.substring(from.path.length)}';
+    if (entry is Directory) await Directory(path).create(recursive: true);
+    if (entry is File) {
+      await File(path).parent.create(recursive: true);
+      await entry.copy(path);
+    }
+  }
+}
+
+/// Answers for the system: whatever would open another app, a picker or a
+/// permission question is written down and answered as cancelled, and logins
+/// are kept in memory, away from the test app's own.
+class _System {
+  _System(this.messenger) {
+    messenger.allMessagesHandler = _handle;
+  }
+
+  final TestDefaultBinaryMessenger messenger;
+  final _asked = <String>[];
+  final _secrets = <String, String>{};
+
+  static const _codec = StandardMethodCodec();
+  static const _secure = 'plugins.it_nomads.com/flutter_secure_storage';
+  static final _outside = RegExp(
+    'url_launcher|plus/share|filepicker|file_picker|mobile_scanner'
+    '|record|local_notifications|anthorum.app/updater',
+  );
+
+  /// Calls of our own Android code that open a system screen.
+  static const _ownOutside = {
+    'requestAccess',
+    'openBatterySettings',
+    'startSyncForeground',
+  };
+
+  List<String> take() {
+    final all = _asked.toSet().toList();
+    _asked.clear();
+    return all;
+  }
+
+  void release() => messenger.allMessagesHandler = null;
+
+  Future<ByteData?>? _handle(
+    String channel,
+    MessageHandler? handler,
+    ByteData? message,
+  ) {
+    if (channel == _secure) return Future.value(_secret(message));
+    if (channel == 'flutter/platform' &&
+        const JSONMethodCodec().decodeMethodCall(message).method ==
+            'SystemNavigator.pop') {
+      _asked.add('closing the app');
+      return Future.value(const JSONMethodCodec().encodeSuccessEnvelope(null));
+    }
+    if (channel.contains('.pigeon.')) {
+      if (channel.contains('camera_android') &&
+          channel.endsWith('requestCameraPermissions')) {
+        _asked.add('camera');
+        // No answer: the page stays as it is while the question is open.
+        return Completer<ByteData?>().future;
+      }
+      if (_outside.hasMatch(channel)) {
+        _asked.add(channel.split('.').last);
+        // Pigeon: a list with the answer. True: it was opened.
+        return Future.value(const StandardMessageCodec().encodeMessage([true]));
+      }
+    } else if (_outside.hasMatch(channel) ||
+        channel.startsWith('org.anthorum.app/') &&
+            _ownOutside.contains(_codec.decodeMethodCall(message).method)) {
+      _asked.add('${channel.split('/').last} ${_method(message)}');
+      return Future.value(_codec.encodeSuccessEnvelope(null));
+    }
+    return handler != null
+        ? handler(message)
+        : messenger.delegate.send(channel, message);
+  }
+
+  String _method(ByteData? message) {
+    try {
+      return _codec.decodeMethodCall(message).method;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  ByteData _secret(ByteData? message) {
+    final call = _codec.decodeMethodCall(message);
+    final arguments = call.arguments as Map? ?? const {};
+    final key = arguments['key'] as String?;
+    Object? answer;
+    switch (call.method) {
+      case 'read':
+        answer = _secrets[key];
+      case 'write':
+        _secrets[key!] = arguments['value'] as String;
+      case 'delete':
+        _secrets.remove(key);
+      case 'deleteAll':
+        _secrets.clear();
+      case 'readAll':
+        answer = {..._secrets};
+      case 'containsKey':
+        answer = _secrets.containsKey(key);
+    }
+    return _codec.encodeSuccessEnvelope(answer);
+  }
+}
+
+/// No press reaches the internet: nothing is downloaded, published or sent.
+class _Offline extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context)
+        ..connectionFactory = (uri, proxyHost, proxyPort) =>
+            throw SocketException('Offline in this test', port: uri.port);
+}
+
+class _OwnFolders extends PathProviderPlatform {
+  _OwnFolders(this.root);
+
+  final String root;
+
+  Future<String> _folder(String name) async =>
+      (await Directory('$root$name').create(recursive: true)).path;
+
+  @override
+  Future<String?> getApplicationSupportPath() => _folder('');
+  @override
+  Future<String?> getApplicationDocumentsPath() => _folder('');
+  @override
+  Future<String?> getTemporaryPath() => _folder('/tmp');
+  @override
+  Future<String?> getApplicationCachePath() => _folder('/cache');
+  @override
+  Future<String?> getExternalStoragePath() => _folder('/external');
+  @override
+  Future<String?> getDownloadsPath() => _folder('/downloads');
+}
