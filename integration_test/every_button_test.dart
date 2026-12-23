@@ -293,6 +293,14 @@ class _Anthorum extends WalkApp {
       return {...results, 'search': 'the first page did not open'};
     }
     await walk.settle();
+    // Asked before Search covers the home screen.
+    final title = [
+      for (final note in _home.workspace.index.notes)
+        if (note.kind == 'project') note.title as String,
+    ].firstOrNull;
+    if (title == null) {
+      return results..['search'] = 'no project in the test vault';
+    }
     await tester.tap(mainPlace('Search'));
     // Search shows its field when its first data is there; until then the
     // journal's own field may still be on screen.
@@ -305,13 +313,6 @@ class _Anthorum extends WalkApp {
     }
     if (field.evaluate().isEmpty) {
       return results..['search'] = 'no field after 5 seconds';
-    }
-    final title = [
-      for (final note in _home.workspace.index.notes)
-        if (note.kind == 'project') note.title as String,
-    ].firstOrNull;
-    if (title == null) {
-      return results..['search'] = 'no project in the test vault';
     }
     await tester.tap(field.first);
     await walk.settle();

@@ -571,11 +571,11 @@ class ButtonWalk {
         if (to == null && page.path.length < maxDepth) {
           await _finish(_pageOf(after, [...page.path, step]));
         }
-        if (!identical(_known(_look()), page)) await _back();
-        if (!identical(_known(_look()), page)) {
+        if (!await _onward(page)) {
+          await _back();
           if (!await _open(page)) return _leave(page);
-          scrolls = 0;
         }
+        scrolls = 0;
       }
       screen = _look();
     }
@@ -670,10 +670,24 @@ class ButtonWalk {
     app.takeOutside();
   }
 
+  /// Opens [page] from a page on the way to it, when one is on screen.
+  Future<bool> _onward(WalkPage page) async {
+    final here = _known(_look());
+    if (here == null) return false;
+    if (identical(here, page)) return true;
+    final done = here.path.length;
+    if (done >= page.path.length) return false;
+    for (var i = 0; i < done; i++) {
+      if (here.path[i] != page.path[i]) return false;
+    }
+    return await _play(page.path.sublist(done)) &&
+        identical(_known(_look()), page);
+  }
+
   /// Opens [page] by playing back its presses: first from the first page,
   /// then on a fresh start.
   Future<bool> _open(WalkPage page) async {
-    if (app.healthy && identical(_known(_look()), page)) return true;
+    if (app.healthy && await _onward(page)) return true;
     for (var attempt = 0; attempt < 2; attempt++) {
       replays++;
       if (attempt > 0 || !app.healthy || !await app.home(tester)) {

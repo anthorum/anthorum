@@ -100,6 +100,37 @@ class _Filters extends _Small {
   }
 }
 
+/// Each choice folds the row again that showed it.
+class _Folding extends _Small {
+  _Folding(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    var open = false;
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (_, setState) => Column(
+              children: [
+                for (final name in open ? ['a', 'b', 'c'] : ['Unfold'])
+                  TextButton(
+                    onPressed: () => setState(() {
+                      if (open) pressed.add(name);
+                      open = !open;
+                    }),
+                    child: Text(name),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _First extends StatelessWidget {
   const _First(this.pressed);
 
@@ -232,6 +263,16 @@ void main() {
     expect(pressed, {'High', 'Low', 'None'});
     expect(report['pages'], 1);
     expect(report['replays'], 0);
+  });
+
+  testWidgets('goes on from where it stands, not from the start', (
+    tester,
+  ) async {
+    final (report, pressed, _) = await walk(tester, app: _Folding.new);
+    expect(pressed, {'a', 'b', 'c'});
+    // Only the way out of the unfolded page, not one for each choice.
+    expect(report['replays'], lessThanOrEqualTo(2));
+    expect(report['missing'], isEmpty);
   });
 
   testWidgets('a broken check does not stop the walk', (tester) async {
