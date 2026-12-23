@@ -573,7 +573,9 @@ extension _NavigationFlow on _HomeScreenState {
         _backViews.isEmpty &&
         path != note;
     if (!workspace.adoptNoteRead(path, snapshot)) return false;
-    if (rememberView &&
+    if (rememberView && _leaveSearch()) {
+      // Back goes to Search, which is kept already.
+    } else if (rememberView &&
         (mode == 'library' || mode == 'graph' || mode == 'database')) {
       _rememberView();
     } else if (rememberView && fromToday) {

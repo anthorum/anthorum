@@ -569,6 +569,78 @@ void main() {
     });
   }
 
+  // P30, 23 December: Graph changed the view under Search, out of sight.
+  testWidgets('More, Graph from Search shows the graph; Back is Search', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    Future<void> openGraph() async {
+      await tester.tap(inSearch(mainPlace('More')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph').last);
+      // The graph's own loading may turn for as long as it lasts.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    await openGraph();
+    expect(find.byType(KnowledgeScreen), findsNothing);
+    expect(home.mode, 'graph');
+    expect(home.primaryDestination, 0);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeScreen), findsOneWidget);
+    expect(home.mode, 'normal');
+
+    // Again, and with the graph already under Search.
+    await openGraph();
+    expect(home.mode, 'graph');
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    await openGraph();
+    expect(find.byType(KnowledgeScreen), findsNothing);
+    expect(home.mode, 'graph');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // The News desk and Channels under More open such a table.
+  testWidgets('a table opened over Search is shown; Back is Search', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    unawaited(home.openEntityKindTableForTesting('person'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeScreen), findsNothing);
+    expect(home.mode, 'database');
+    expect(home.primaryDestination, 2);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeScreen), findsOneWidget);
+    expect(home.mode, 'normal');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a page opened over Search is shown, not left under it', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 800));
+    await _prepareSearchResult(home);
+    await tester.tap(mainPlace('Search'));
+    await tester.pumpAndSettle();
+    unawaited(home.openReferenceForTesting('#tylog.ref-note("run")[Run]'));
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeScreen), findsNothing);
+    expect(home.note, 'notes/run.typ');
+    expect(home.mode, 'normal');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Search rail Journal tap leaves Search', (tester) async {
     final home = await _mountToday(tester, const Size(1100, 800));
     await tester.tap(mainPlace('Search'));

@@ -854,9 +854,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ));
   }
 
+  /// Closes the open Search and keeps it for Back; null while it is closed.
+  /// Search lies over the shell, so a view or page opened from More would
+  /// otherwise change out of sight, under it.
+  VoidCallback? _closeSearch;
+
+  bool _leaveSearch() {
+    final close = _closeSearch;
+    if (close == null) return false;
+    _closeSearch = null;
+    close();
+    return true;
+  }
+
   void _enterView(String next) {
-    if (mode == next) return;
-    _rememberView();
+    final destination = primaryDestination;
+    final left = _leaveSearch();
+    if (left && destination != kSearchPlace) primaryDestination = destination;
+    if (mode == next && !left) return;
+    if (!left) _rememberView();
     setState(() => mode = next);
   }
 
