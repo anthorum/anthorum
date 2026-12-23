@@ -293,9 +293,28 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 700)),
     );
     expect(await tester.runAsync(() => storage.readText(path)), before);
+    // A drawn view is read only: a tapped line has no arrow bar.
+    void tapLine() => tester
+        .widget<GestureDetector>(
+          find
+              .byWidgetPredicate(
+                (w) =>
+                    w is GestureDetector &&
+                    w.key is ValueKey<String> &&
+                    (w.key! as ValueKey<String>).value.startsWith('edge-'),
+              )
+              .first,
+        )
+        .onTap!();
+    tapLine();
+    await settle(tester);
+    expect(find.byKey(const ValueKey('edge-bar')), findsNothing);
     await tester.tap(find.byKey(const Key('family-direction')));
     await settle(tester);
     expect(card(tester, 'may').top, lessThan(card(tester, 'ann').top));
+    tapLine();
+    await settle(tester);
+    expect(find.byKey(const ValueKey('edge-bar')), findsOneWidget);
   });
 
   testWidgets('tree lines are read by people\'s names, never by helper ids', (

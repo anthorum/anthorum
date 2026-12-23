@@ -299,6 +299,14 @@ vault and never saved. Frames: `w64_family_tree_right`, `_years`, `_focus`,
 `design/figcraft/family_frames.py` from the renders of
 `test/w64/family_tree_views_test.dart`.
 
+### Arrow bar
+A selected arrow on a whiteboard shows `EdgeBar` (`lib/widgets/edge_bar.dart`), a floating bar
+(elevation 2) at the line, never a sheet or dialog: Start and End (menus with the drawn end before
+its name: None, Arrow, Open, "More shapes…"), Line (drawn solid, dashed, dotted), Label (a field in
+the bar) and a red bin. It stays inside the window and off the arrow's middle; on a phone it sits
+above the bottom edge. The pictures use the canvas painter (`lib/widgets/edge_marks.dart`). A drawn
+family view is read only and has no bar. Frames: `w64_edge_bar`, `_menu`, `_desktop`.
+
 ### `PropertyPill`
 Use `PropertyPill` for values of select, status and relation fields. Its
 `PropertyPillTone` can be neutral, primary or tertiary. Supply `onTap` to make

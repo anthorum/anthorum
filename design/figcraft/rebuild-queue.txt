@@ -94,6 +94,12 @@ task_pictures_page_dark.json	missing
 task_pictures_page_light.json	missing
 today_a_sheet_dark.json	stale
 today_a_sheet_light.json	stale
+w64_edge_bar_dark.json	missing
+w64_edge_bar_desktop_dark.json	missing
+w64_edge_bar_desktop_light.json	missing
+w64_edge_bar_light.json	missing
+w64_edge_bar_menu_dark.json	missing
+w64_edge_bar_menu_light.json	missing
 w64_family_card_menu_dark.json	stale
 w64_family_card_menu_light.json	stale
 w64_family_filters_dark.json	stale

@@ -911,10 +911,7 @@ Body
     expect(find.bySemanticsLabel('Link from A to B'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('edge-${saved!.edges.single.id}')));
     await tester.pumpAndSettle();
-    // The edge sheet scrolls; Delete edge sits below a 600 px test window.
-    await tester.ensureVisible(find.text('Delete edge'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete edge'));
+    await tester.tap(find.byTooltip('Delete edge'));
     await tester.pump(const Duration(milliseconds: 600));
     await settleUntilAsync(tester, () async {
       saved = await readBoard(storage, 'edges');

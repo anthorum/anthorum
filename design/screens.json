@@ -792,10 +792,6 @@
       "status": "covered",
       "test": "test/w64/database_diagram_menu_test.dart"
     },
-    "w64_edge_sheet": {
-      "status": "covered",
-      "test": "test/w64/edge_style_picker_test.dart"
-    },
     "w64_note_mermaid_converted": {
       "status": "covered",
       "test": "test/w64/mermaid_convert_test.dart"
@@ -1385,10 +1381,22 @@
     "sync_type_code_dialog": {
       "status": "covered",
       "test": "test/design/sync_frames_test.dart"
+    },
+    "w64_edge_bar": {
+      "status": "covered",
+      "test": "test/w64/edge_bar_test.dart"
+    },
+    "w64_edge_bar_menu": {
+      "status": "covered",
+      "test": "test/w64/edge_bar_test.dart"
+    },
+    "w64_edge_bar_desktop": {
+      "status": "covered",
+      "test": "test/w64/edge_bar_test.dart"
     }
   },
   "baseline": {
-    "covered": 164,
+    "covered": 166,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1423,7 +1431,6 @@
       "review_slm_card": "a43523b6df2657c5708cbe3d2780fc14c44bcba9a9adae5421fedb008f7c7b9e",
       "w64_db_diagram_sheet": "24273c190420433533e161993c02c4d3f66ec175a536c9ef151e14d197025816",
       "w64_db_menu_diagram": "b5b068184b96730f5253b0b3382de74c06be0ef706ef0b735e3276b6d41fe7ad",
-      "w64_edge_sheet": "86b023a15ccd7dcb2a7173922b2a16db444f5fe791bc7f92965c0e14fbf8a4c8",
       "w64_note_mermaid_converted": "e025ceb981074c229565a004373268ea4f1c6ca18a97e2271fcfefdabc9ea95e",
       "w64_note_mermaid_fence": "7152a7ec7b0bd1bcb200c7cb4a8890616c2ce9a41adc89f59d11e040861dac5f",
       "w64_person_family_tree": "6ecefb3c85e1e628e2164a9ac849687a47a21bd93e6c372317ac4837b906cb56",
@@ -1555,7 +1562,10 @@
       "page_changed_dialog": "5e0f4478dcadb0a202f8ffdcdacee2ebf3659e5d02e752c498302c0d7f3780e0",
       "filter_editor": "cdd95d64ad4dd2dd816dc88dca302617384674f552a475d96674f64594a152e2",
       "news_peek_menu": "dcc6b35d1d703fa3fe4a2da09901b4955365f7a14ff3d1d72ec8cc00552e638d",
-      "sync_type_code_dialog": "affb1e65df76af2349c5fcb38768013e215e599dd2944d2d49873357545319db"
+      "sync_type_code_dialog": "affb1e65df76af2349c5fcb38768013e215e599dd2944d2d49873357545319db",
+      "w64_edge_bar": "2c4cd428305e853c7dd1c58c4ee46ea82183c87a025ad4b86910eb731a1dc845",
+      "w64_edge_bar_menu": "57f794999fc5cc465ea4e2b4a72022e7a445fe6d249866ba8ab4c8f6b6a27db3",
+      "w64_edge_bar_desktop": "38358a4d07bfd7e4204e75f464ed24438a0bac0042a573fbae39761d20af65ad"
     }
   }
 }
