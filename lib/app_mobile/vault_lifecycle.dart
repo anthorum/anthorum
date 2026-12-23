@@ -116,11 +116,56 @@ extension _VaultLifecycle on _HomeScreenState {
       }
       await _openVault(active, trigger: 'startup');
       if (start?.way == StartWay.fresh) await _settleNewVault();
-      if (!registry.onboardingComplete) await registry.completeOnboarding();
-      if (start?.way == StartWay.device) unawaited(_showDevices());
-      if (start?.way == StartWay.nextcloud) unawaited(_showSyncSettings());
+      if (start?.way
+          case final way? && (StartWay.device || StartWay.nextcloud)) {
+        unawaited(_connectStart(way));
+      } else if (!registry.onboardingComplete) {
+        await registry.completeOnboarding();
+      }
     } catch (e) {
       _closeVault('Open failed: $e', nextCloud: _activeRegistryEntry?.cloud);
+    }
+  }
+
+  /// Opens the page that connects the other device or Nextcloud ([way]).
+  /// Closing it without connecting shows the start page again: the person may
+  /// have wanted one of the other choices.
+  Future<void> _connectStart(StartWay way) async {
+    final registry = vaultRegistry!;
+    final first = registry.active;
+    try {
+      while (true) {
+        if (way == StartWay.device) {
+          await _showDevices();
+        } else {
+          await _showSyncSettings();
+        }
+        final now = registry.active;
+        if (now.id != first.id || now.peers.isNotEmpty || now.cloud != null) {
+          break;
+        }
+        final next = await _askStart();
+        if (next == null) return;
+        way = next.way;
+        if (way == StartWay.device || way == StartWay.nextcloud) continue;
+        if (way == StartWay.fresh) {
+          await _settleNewVault();
+          break;
+        }
+        if (next.existing case final existing?) {
+          await registry.select(await registry.add(existing));
+        }
+        await _openVault(registry.active);
+        // Their own notes replace the empty vault made for this start.
+        if (registry.activeId != first.id &&
+            await vaultIsFresh(first.storage)) {
+          await registry.forget(first);
+        }
+        break;
+      }
+      if (!registry.onboardingComplete) await registry.completeOnboarding();
+    } catch (error) {
+      if (mounted) _rebuild(() => status = 'Could not connect: $error');
     }
   }
 
@@ -159,7 +204,9 @@ extension _VaultLifecycle on _HomeScreenState {
       if (!mounted) return null;
       final choice = await askStart(
         context,
-        onChangeFolder: AnthorumHome.active ? _pickAnthorumHome : null,
+        onChangeFolder: AnthorumHome.homeChoicePending
+            ? _pickAnthorumHome
+            : null,
         canOpenFolder: !Platform.isIOS,
       );
       if (choice == null) return null;
@@ -178,6 +225,13 @@ extension _VaultLifecycle on _HomeScreenState {
       );
       if (picked == null) continue;
       switch (await findNotesFolder(picked)) {
+        case (home: final home?, notes: _) when !AnthorumHome.homeChoicePending:
+          // This computer has its Anthorum folder already: only the notes.
+          return (
+            way: choice.way,
+            home: null,
+            existing: '$home${Platform.pathSeparator}Vault',
+          );
         case (home: final home?, notes: _):
           return (way: choice.way, home: home, existing: null);
         case (home: _, notes: final notes?):
