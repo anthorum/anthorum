@@ -38,6 +38,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     entry = null;
     note = null;
     index = null;
+    _openingTasks = [];
     // Tied to the index it was built from — a closed vault must not leave a
     // resolver behind that still answers for the old one.
     linkResolver = null;
@@ -73,6 +74,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     savedRevision = editRevision;
     indexedRevision = editRevision;
     recentWrites.clear();
+    _knownOnDisk.clear();
     lastEditAt = null;
     source = '';
     status = message;
@@ -158,6 +160,12 @@ extension _WorkspaceVaultOpen on WorkspaceController {
           : cached;
       if (_disposed || generation != _vaultGeneration) return;
       index = loaded;
+      _openingTasks =
+          loaded == null &&
+              cached != null &&
+              cached.version == kVaultIndexVersion
+          ? localTasks(cached)
+          : [];
       if (loaded != null) _startAutoCluster(loaded);
       // Not via _retainIndex — a new vault must not inherit the previous one's
       // index object. But the resolver still has to exist from the moment the
@@ -199,6 +207,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       savedRevision = editRevision;
       indexedRevision = editRevision;
       recentWrites.clear();
+      _knownOnDisk.clear();
       lastEditAt = null;
       _setDirty(false);
       final initialRead = await readNoteSnapshot(today);

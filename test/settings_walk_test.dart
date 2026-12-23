@@ -82,6 +82,7 @@ void main() {
       'App version',
       'Check for updates',
       'Typst help',
+      'Privacy policy',
     ]);
 
     await tester.tap(find.text('AI'));

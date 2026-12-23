@@ -190,7 +190,10 @@ void main() {
     }
 
     expect(await call('GET', 'notes/x.typ', 'family'), 200);
+    // A note whose saving was cut off is back before a peer sees the list.
+    await a.storage.writeText('notes/.y.typ.tylog-1.tmp', 'y');
     expect(await call('PROPFIND', 'notes/', 'family'), 207);
+    expect(await a.storage.readText('notes/y.typ'), 'y');
     for (final method in ['PUT', 'DELETE', 'MKCOL', 'MOVE', 'PROPPATCH']) {
       expect(await call(method, 'notes/x.typ', 'family'), 403, reason: method);
     }

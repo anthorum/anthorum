@@ -146,6 +146,17 @@ sealed class VaultWorkerEvent {
   const VaultWorkerEvent();
 }
 
+/// A cached index with mounts cannot be published, but its local tasks can.
+class CachedTasksEvent extends VaultWorkerEvent {
+  const CachedTasksEvent(this.tasks);
+  final List<TaskRef> tasks;
+}
+
+List<TaskRef> localTasks(VaultIndex index) => [
+  for (final task in index.tasks)
+    if (!task.notePath.startsWith('ext/')) task,
+];
+
 class IndexProgressEvent extends VaultWorkerEvent {
   const IndexProgressEvent(this.complete, this.total);
 
@@ -350,12 +361,14 @@ class _VaultWorker {
       });
       if (!_indexSent) {
         final cached = await _vault.loadIndex();
-        if (cached != null &&
-            cached.version == kVaultIndexVersion &&
-            !cached.notesByPath.keys.any((p) => p.startsWith('ext/'))) {
-          _send(IndexBuiltEvent(cached, fromCache: true));
-          _currentIndex = cached;
-          _indexSent = true;
+        if (cached != null && cached.version == kVaultIndexVersion) {
+          if (cached.notesByPath.keys.any((p) => p.startsWith('ext/'))) {
+            _send(CachedTasksEvent(localTasks(cached)));
+          } else {
+            _send(IndexBuiltEvent(cached, fromCache: true));
+            _currentIndex = cached;
+            _indexSent = true;
+          }
         }
       }
       // Battery mode leaves the native engine unstarted until a full scan.

@@ -24,6 +24,8 @@ extension _HomePanes on _HomeScreenState {
   }
 
   LibraryView _libraryPane(Vault? v, CommunityMap? communities) => LibraryView(
+    // Another vault starts without this one's search and filters.
+    key: ValueKey(('library', vaultRegistry?.activeId)),
     addTarget: _libraryAddTarget,
     onSaveLink: () => unawaited(_saveLink()),
     onImportScreenshots: () => unawaited(_importScreenshots()),
@@ -82,6 +84,31 @@ extension _HomePanes on _HomeScreenState {
     onDeleteArticle: _deleteArticle,
   );
 
+  /// Opens a page out of [board]. Back shows the board again, over the place
+  /// it was opened from.
+  Future<void> _openFromBoard(Board board, String path) async {
+    final from = note;
+    final before = _backViews.length;
+    await _openPath(path);
+    // A recording opens as a screen of its own: nothing to come back from.
+    if (!mounted || note != path) return;
+    // Over an open page nothing was kept: the page itself is the place.
+    final overPage = _backViews.length <= before;
+    if (overPage) _rememberView();
+    final place = _backViews.removeLast();
+    _backViews.add((
+      mode: place.mode,
+      destination: place.destination,
+      libraryTab: place.libraryTab,
+      knowledge: place.knowledge,
+      searchQuery: place.searchQuery,
+      board: board,
+      note: overPage ? from : null,
+    ));
+    // The app bar's arrow follows the places kept.
+    _redraw();
+  }
+
   void _openBoardScreen(BuildContext context, Board board) {
     final v = vault;
     if (v == null) return;
@@ -120,7 +147,7 @@ extension _HomePanes on _HomeScreenState {
           deviceId: vaultRegistry?.deviceId ?? 'unknown',
           imageResolver: _readAsset,
           onAddPicture: _addPersonPicture,
-          onOpenPath: _openPath,
+          onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
           onOpenRepoFiles: _openTaskFiles,
           vault: v,
           index: boardIndex,
@@ -703,7 +730,11 @@ extension _HomePanes on _HomeScreenState {
                 titleWidget: journal
                     ? Padding(
                         padding: EdgeInsets.only(left: wideNavigation ? 25 : 0),
-                        child: const Text('Journal'),
+                        // Never cut: a narrow phone with every button shown.
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Journal'),
+                        ),
                       )
                     : mode == 'library' || mode == 'database'
                     ? const Text('Library')
@@ -859,8 +890,14 @@ extension _HomePanes on _HomeScreenState {
                     ),
                 ],
               ),
-        floatingActionButton: primaryDestination == 2 && !keyboardUp
-            ? libraryAddButton(libraryAdds, menu: notesAdd)
+        floatingActionButton:
+            primaryDestination == 2 && !keyboardUp && libraryAdds.isNotEmpty
+            ? Padding(
+                padding: EdgeInsets.only(
+                  bottom: _runningTask == null ? 0 : kTimerBarRoom,
+                ),
+                child: libraryAddButton(libraryAdds, menu: notesAdd),
+              )
             : null,
         bottomNavigationBar: wideNavigation
             ? null
@@ -1030,7 +1067,8 @@ extension _HomePanes on _HomeScreenState {
                     storage: v.storage,
                     index: index!,
                     deviceId: vaultRegistry?.deviceId ?? 'unknown',
-                    onOpenPath: _openPath,
+                    onOpenPath: (board, path) =>
+                        unawaited(_openFromBoard(board, path)),
                     onAddPicture: _addPersonPicture,
                   ),
             onAddPicture: headerLock == null

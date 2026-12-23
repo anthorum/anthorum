@@ -807,7 +807,7 @@ class _SyncDistribution extends StatelessWidget {
         ),
         const SizedBox(height: kSpace12),
         Text(
-          '${result.remoteCount} files on Nextcloud',
+          '${result.remoteCount} files on the server',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
@@ -916,7 +916,7 @@ class _SyncStatusCard extends StatelessWidget {
       SyncStatusKind.devicesOnly =>
         'Edits travel directly between your paired devices. '
             '${cloudElsewhere == null ? 'Nextcloud is not connected.' : 'Nextcloud is set up on $cloudElsewhere, not here.'}',
-      SyncStatusKind.syncing => 'Checking this device and Nextcloud.',
+      SyncStatusKind.syncing => 'Checking this device and the server.',
       // Not the error text: it has its own card above, and printing it twice
       // just makes the screen noisier without making it clearer.
       SyncStatusKind.paused => 'The last action did not complete.',

@@ -472,6 +472,27 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('the Queued message goes away by itself', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showProcessingQueued(context, () {}),
+              child: const Text('Save'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Queued — see Processing'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Queued — see Processing'), findsNothing);
+  });
+
   testWidgets('badge counts active jobs and disappears when jobs finish', (
     tester,
   ) async {
@@ -491,13 +512,13 @@ void main() {
       ),
     );
     expect(find.byTooltip('Processing · 2'), findsOneWidget);
-    await tester.tap(find.byType(ActionChip));
+    await tester.tap(find.byType(IconButton));
     expect(opened, isTrue);
     storage.job('articles', 'a', {'status': 'done'});
     storage.job('transcripts', 'b', {'status': 'done'});
     await jobs.refresh(storage);
     await tester.pumpAndSettle();
-    expect(find.byType(ActionChip), findsNothing);
+    expect(find.byType(IconButton), findsNothing);
   });
 
   test('a stale load cannot replace the next vault snapshot', () async {

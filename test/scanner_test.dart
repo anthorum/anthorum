@@ -249,8 +249,22 @@ More prose that Typst now reads as raw text.
       '${dir.path}/articles/.Kept.typ.tylog-1.tmp',
     ).writeAsString('stale');
 
+    // Killed between "old one aside" and "new one in": the new text wins.
+    await File(
+      '${dir.path}/articles/.Edited.typ.tylog-1.backup',
+    ).writeAsString('old text');
+    await File(
+      '${dir.path}/articles/.Edited.typ.tylog-2.tmp',
+    ).writeAsString('new text');
+
     final index = await scanVaultStorage(LocalVaultStorage(dir));
 
+    final edited = File('${dir.path}/articles/Edited.typ');
+    expect(await edited.readAsString(), 'new text');
+    expect(
+      File('${dir.path}/articles/.Edited.typ.tylog-1.backup').existsSync(),
+      isFalse,
+    );
     expect(index.notesByPath['articles/Lost.typ']?.id, 'lost');
     expect(await File('${dir.path}/articles/Lost.typ').readAsString(), content);
     expect(

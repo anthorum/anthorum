@@ -82,6 +82,7 @@ void main() {
         offset: c.text.indexOf(caretAfter) + 1,
       );
       expect(await c.createTaskLine(), isTrue);
+      expect(c.onTaskLine, isTrue);
       final call = locateTypstCalls(
         c.document.toSource(),
         names: const {'tylog.task'},
@@ -105,6 +106,7 @@ void main() {
     addTearDown(c.dispose);
     c.selection = const TextSelection.collapsed(offset: 2);
     expect(await c.createTaskLine(), isFalse);
+    expect(c.onTaskLine, isFalse);
     expect(c.document.toSource(), '= Plans\n');
   });
 

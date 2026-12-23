@@ -151,7 +151,10 @@ fn unpaired_node_is_refused() {
 fn pairing_needs_the_right_fresh_unused_secret() {
     run(async {
         let (a, b, c) = (peer("Ay").await, peer("Bee").await, peer("Sea").await);
-        let code = loopback_code(&b.node.pairing_code().await.unwrap());
+        let shown = b.node.pairing_code().await.unwrap();
+        let code = loopback_code(&shown);
+        // A second code, made while the first is still open, changes nothing.
+        b.node.pairing_code().await.unwrap();
 
         let (addr, mut secret) = decode_code(&code).unwrap();
         secret[0] ^= 1;
@@ -164,7 +167,8 @@ fn pairing_needs_the_right_fresh_unused_secret() {
             peer,
             PairedPeer {
                 node_id: b.node.id(),
-                name: "Bee".into()
+                name: "Bee".into(),
+                code: code.clone()
             }
         );
         let events = b.paired.lock().unwrap().clone();
@@ -172,7 +176,8 @@ fn pairing_needs_the_right_fresh_unused_secret() {
             events,
             vec![PairedPeer {
                 node_id: a.node.id(),
-                name: "Ay".into()
+                name: "Ay".into(),
+                code: shown
             }]
         );
         // Both sides now let the other through, and B can dial A back.

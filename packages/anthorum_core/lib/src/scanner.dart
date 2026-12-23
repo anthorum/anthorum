@@ -480,7 +480,7 @@ Future<VaultIndex> scanVaultStorage(
       : const <TypstProject>[];
   final prepareTimer = Stopwatch()..start();
   final stageTimer = Stopwatch()..start();
-  final recovered = await _recoverStrandedWrites(storage, listing);
+  final recovered = await recoverStrandedWrites(storage, listing);
   final recoveryMs = stageTimer.elapsedMilliseconds;
   stageMillis?['recover-writes'] = recoveryMs;
   final files = <VaultStorageEntry>[];
@@ -1015,9 +1015,11 @@ final _strandedWrite = RegExp(r'^\.(.+)\.tylog-\d+\.(tmp|backup)$');
 /// the "phantom-deleted note" class: the note silently vanishes while its
 /// full content sits in an invisible dotfile next to it. Restore the copy
 /// when the target is missing; drop it as dead bytes when the target
-/// survived. Best-effort per file: a failure leaves the stray for the next
-/// scan.
-Future<List<VaultStorageEntry>> _recoverStrandedWrites(
+/// survived. Of two copies the `.tmp` holds the newer text: the write moves the
+/// old file aside only once the new one is complete. Best-effort per file: a
+/// failure leaves the stray for the next scan. Whoever takes a missing file
+/// for a deleted one (sync) calls this on its listing first.
+Future<List<VaultStorageEntry>> recoverStrandedWrites(
   VaultStorage storage,
   List<VaultStorageEntry> listing,
 ) async {
@@ -1026,8 +1028,15 @@ Future<List<VaultStorageEntry>> _recoverStrandedWrites(
       if (!entry.isDirectory) entry.path,
   };
   final restored = <VaultStorageEntry>[];
-  for (final entry in listing) {
-    if (entry.isDirectory) continue;
+  final strays = [
+    for (final entry in listing)
+      if (!entry.isDirectory && entry.path.contains('.tylog-')) entry,
+  ];
+  strays.sort(
+    (a, b) =>
+        (a.path.endsWith('.tmp') ? 0 : 1) - (b.path.endsWith('.tmp') ? 0 : 1),
+  );
+  for (final entry in strays) {
     final slash = entry.path.lastIndexOf('/');
     final dir = slash < 0 ? '' : entry.path.substring(0, slash + 1);
     final match = _strandedWrite.firstMatch(entry.path.substring(dir.length));

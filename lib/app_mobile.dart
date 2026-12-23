@@ -794,6 +794,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           int libraryTab,
           KnowledgeView? knowledge,
           String? searchQuery,
+          // Shown again over the view: the page was opened out of it.
+          Board? board,
+          // The page the board was opened over.
+          String? note,
         })
       >[];
 
@@ -857,6 +861,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       libraryTab: _libraryTab,
       knowledge: knowledge,
       searchQuery: searchQuery,
+      board: null,
+      note: null,
     ));
   }
 
@@ -899,6 +905,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final previous = _backViews.removeLast();
     if (previous.mode == 'today') {
       unawaited(_showToday());
+      if (previous.board case final board?) _openBoardScreen(context, board);
       return;
     }
     setState(() {
@@ -911,7 +918,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _showKnowledge(initialView: view, initialQuery: previous.searchQuery),
       );
     }
+    if (previous.note case final path? when path != note) {
+      unawaited(_openNote(path, rememberView: false));
+    }
+    if (previous.board case final board?) _openBoardScreen(context, board);
   }
+
+  /// The open person as last saved, until the scan has read the page.
+  (NoteRef, String, NoteRef)? _savedPersonMemo;
 
   String? selectedTag;
   VaultRegistry? vaultRegistry;
@@ -3301,6 +3315,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     while (_backViews.isNotEmpty &&
         _backViews.last.knowledge == null &&
+        _backViews.last.board == null &&
         const {
           'normal',
           'read',
@@ -3405,32 +3420,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               title: title,
               onTap: () => Navigator.pop(context, action),
             );
-        return AppSheet(
-          title: 'More',
-          children: [
-            tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
-            // Repairs and Small models live in this sheet; Today only links
-            // it on days with incoming items (FR device pass).
-            if (vault != null && workspace.shows(Surface.moreReview))
-              tile(_ShellAction.review, Icons.rate_review_outlined, 'Review'),
-            if (vault != null && workspace.shows(Surface.moreProcessing))
-              tile(_ShellAction.processing, Icons.hourglass_top, 'Processing'),
-            if (vault != null && workspace.shows(Surface.moreDigitisation))
-              tile(_ShellAction.digitisation, AppIcons.scan, 'Digitisation'),
-            if (vault != null && workspace.shows(Surface.moreNewsDesk)) ...[
-              // Channels share the News desk switch (Surface.moreChannels).
-              tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
-              tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
+        // It can be opened before the vault's extensions are read.
+        return ListenableBuilder(
+          listenable: workspace.enabledExtensions,
+          builder: (context, _) => AppSheet(
+            title: 'More',
+            children: [
+              tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
+              // Repairs and Small models live in this sheet; Today only links
+              // it on days with incoming items (FR device pass).
+              if (vault != null && workspace.shows(Surface.moreReview))
+                tile(_ShellAction.review, Icons.rate_review_outlined, 'Review'),
+              if (vault != null && workspace.shows(Surface.moreProcessing))
+                tile(
+                  _ShellAction.processing,
+                  Icons.hourglass_top,
+                  'Processing',
+                ),
+              if (vault != null && workspace.shows(Surface.moreDigitisation))
+                tile(_ShellAction.digitisation, AppIcons.scan, 'Digitisation'),
+              if (vault != null && workspace.shows(Surface.moreNewsDesk)) ...[
+                // Channels share the News desk switch (Surface.moreChannels).
+                tile(_ShellAction.newsDesk, AppIcons.newsDesk, 'News desk'),
+                tile(_ShellAction.channels, AppIcons.channels, 'Channels'),
+              ],
+              // Two taps to the tree from anywhere (persona F-004).
+              if (vault != null && workspace.shows(Surface.moreFamilyTree))
+                tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
+              // Problems live in Settings > Maintenance (persona audit F-020:
+              // one place, fewer More entries).
+              const Divider(height: kSpace16),
+              tile(_ShellAction.vaults, AppIcons.folder, 'Vaults'),
+              tile(_ShellAction.settings, AppIcons.settings, 'Settings'),
             ],
-            // Two taps to the tree from anywhere (persona F-004).
-            if (vault != null && workspace.shows(Surface.moreFamilyTree))
-              tile(_ShellAction.familyTree, AppIcons.family, 'Family tree'),
-            // Problems live in Settings > Maintenance (persona audit F-020:
-            // one place, fewer More entries).
-            const Divider(height: kSpace16),
-            tile(_ShellAction.vaults, AppIcons.folder, 'Vaults'),
-            tile(_ShellAction.settings, AppIcons.settings, 'Settings'),
-          ],
+          ),
         );
       },
     );
@@ -3720,7 +3743,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final v = vault;
     final current = v == null || note == null ? null : note;
     final currentTitle = _currentTitle(current);
-    final currentNote = current == null ? null : index?.notesByPath[current];
+    final currentNote = _currentNoteRef();
 
     if (mode == 'read') {
       if (currentNote?.kind == 'screenshot' && !_editScreenshot) {
@@ -4248,7 +4271,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ...noteEvents(workspace.calendar, index, workspace.feedEvents),
                 ...oltCalendarOnDay(_oltCache, isoDay(currentDaily)),
               ],
-              tasks: index?.tasks ?? const [],
+              tasks: workspace.todayTasks,
               notes: index?.notesByPath ?? const {},
               onAllTasks: () => unawaited(_selectDestination(2, libraryTab: 3)),
               recent: _recentNotes(),
@@ -4287,7 +4310,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       gutter: mode != 'library',
       child: Stack(
         children: [
-          Positioned.fill(child: bodyContent),
+          Positioned.fill(
+            // Room for the timer's bar, which lies over the page.
+            bottom: runningTask == null || typing ? 0 : kTimerBarRoom,
+            child: bodyContent,
+          ),
           // left/right pinned on both so the MaterialBanner keeps a tight
           // width; only one vertical edge, so each shrink-wraps its height.
           Positioned(
@@ -4301,7 +4328,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           // never cover the editing tools.
           Positioned(
             top: typing ? 0 : null,
-            bottom: typing ? null : (runningTask == null ? 0 : 60),
+            bottom: typing ? null : (runningTask == null ? 0 : kTimerBarRoom),
             left: 0,
             right: 0,
             child: _statusBanner(v, error: false),
