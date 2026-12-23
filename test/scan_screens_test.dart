@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -416,6 +417,84 @@ void main() {
     await tester.runAsync(() => deleteTempDir(root));
   });
 
+  testWidgets('a deleted page goes and comes back before its files do', (
+    tester,
+  ) async {
+    late Directory root;
+    late _SlowStorage storage;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-delete');
+      storage = _SlowStorage(Directory('${root.path}/vault'));
+      var clock = DateTime(2026, 12, 15, 10);
+      archive = ScanArchive(storage, clock: () => clock);
+      forms = await archive.createCollection('Forms');
+      final page = Uint8List.fromList([1, 2, 3]);
+      for (final source in ['a.jpg', 'b.jpg', 'c.jpg']) {
+        clock = clock.subtract(const Duration(minutes: 1));
+        await archive.addScan(
+          forms,
+          original: page,
+          page: page,
+          source: source,
+        );
+      }
+    });
+    Future<int> stored() async =>
+        (await tester.runAsync(() => archive.scans(forms.id)))!.length;
+    Future<void> delete() async {
+      await tester.longPress(find.text('b.jpg'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete page'));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CollectionScreen(archive: archive, collection: forms),
+      ),
+    );
+    await settleUntil(tester, () => find.text('b.jpg').evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+
+    // The files wait, the list and the Undo offer do not.
+    storage.gate = Completer<void>();
+    await delete();
+    expect(find.text('b.jpg'), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('b.jpg')).dy,
+      inExclusiveRange(
+        tester.getTopLeft(find.text('a.jpg')).dy,
+        tester.getTopLeft(find.text('c.jpg')).dy,
+      ),
+    );
+    storage.gate!.complete();
+    final notes = Directory('${root.path}/vault/$scanNotesDir/${forms.id}');
+    await settleUntil(
+      tester,
+      () => storage.deleted >= 4 && notes.listSync().length == 3,
+    );
+    await tester.pumpAndSettle();
+    expect(await stored(), 3);
+    expect(find.text('b.jpg'), findsOneWidget);
+
+    // A delete that fails brings the row back and says so.
+    storage.gate = Completer<void>();
+    await delete();
+    expect(find.text('b.jpg'), findsNothing);
+    storage.refuse = true;
+    storage.gate!.complete();
+    await settleUntil(tester, () => find.text('b.jpg').evaluate().isNotEmpty);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Could not delete the page'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => deleteTempDir(root));
+  });
+
   testWidgets('Prev, Next, Alt+arrows; the split switches and drags', (
     tester,
   ) async {
@@ -524,4 +603,21 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => deleteTempDir(root));
   });
+}
+
+/// Deleting waits for [gate].
+class _SlowStorage extends LocalVaultStorage {
+  _SlowStorage(super.root);
+
+  Completer<void>? gate;
+  int deleted = 0;
+  bool refuse = false;
+
+  @override
+  Future<void> delete(String path) async {
+    await gate?.future;
+    if (refuse) throw const FileSystemException('no access');
+    await super.delete(path);
+    if (gate != null) deleted++;
+  }
 }

@@ -277,6 +277,14 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       _expectFrame(tester, 'scan_collection_removed', brightness);
+      // The list does not wait for the files.
+      final folder = Directory(
+        '${root.path}/vault/${scanFolder(forms.id, read.id)}',
+      );
+      final note = File(
+        '${root.path}/vault/${scanNotePath(forms.id, read.id)}',
+      );
+      await _settle(tester, () => !folder.existsSync());
       expect(
         await tester.runAsync(() => archive.scans(forms.id)),
         hasLength(2),
@@ -286,6 +294,7 @@ void main() {
         tester,
         () => find.text('batch01/GOPR1912.JPG').evaluate().isNotEmpty,
       );
+      await _settle(tester, note.existsSync); // written last
       expect(
         await tester.runAsync(() => archive.scans(forms.id)),
         hasLength(3),
