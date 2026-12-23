@@ -1377,10 +1377,14 @@
     "filter_editor": {
       "status": "covered",
       "test": "test/design/board_filter_frames_test.dart"
+    },
+    "news_peek_menu": {
+      "status": "covered",
+      "test": "test/design/news_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 162,
+    "covered": 163,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1459,8 +1463,8 @@
       "scan_review_desktop_stacked": "56873ac0b123142171df40598988ee8115799f9c63c8325ea72adb8410c7c2a5",
       "scan_new_collection": "23565d79eb58e254790e2890bcc5684ea1cecef8a18e9a45a54406663977dc50",
       "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
-      "news_peek": "4e1048e240d11ec3984db34d4ffcf078b01f95967887a2696a3d9612595f643b",
-      "news_peek_edit": "019da9dbd1308b0f5a291d240df4af47775b0a566ed72c0f9407a53235a6242a",
+      "news_peek": "35c640a2e5414f76d02dedabf1849158f7b7dab4abe9ce5f60e160bfdb98a3d4",
+      "news_peek_edit": "7166bc5e99b38598c7bd6c26d2935b71d3d40b15eb89eedcf4e82006c3694db3",
       "channel_peek": "5d4a36c896f287f1324fae451b9b7480abe679c7a8f1ceab6dca1f181ce4b484",
       "w64_family_tree_right": "17547b174395ac0c7f9958060dd11d0afc3c1da0065f2059400b12a3b3774619",
       "w64_family_tree_years": "689f91283b586da8a03d107f93d9a9f57cee757e5454afe26279d0abbb2d4a76",
@@ -1509,7 +1513,7 @@
       "scan_collection_removed": "257363f27a4d493e9ef5719af5737c7d4a27ce8a88d2c75e4de031c4bfab62c3",
       "task_options_menu": "af616d605134e9bbc196a6ac33af2c774c9827abd7ebb5a0fd64f12490af3b05",
       "task_removed": "3c32599bf33e0111a32ffeb88cbab503d7aabe0a6fd7579181eea4e3f363d2f7",
-      "news_peek_removed": "e67504f158b86018910962f736982511e384c185eb0139775d70ce59a6cc8318",
+      "news_peek_removed": "78670384bebe1dd8d57c411652925580d7d39d6418b346a1d2c0b5d364f62cf2",
       "channel_peek_removed": "74c6bcffc4f7426e772f0353194377afe1d5f9f6f9473b6972ae7a7681bd52ef",
       "share_remove_dialog": "6d63d086c2bea46e04613d07aa2ad51ae59ffe7d33503c68110e1153158351f5",
       "pair_confirm_sheet": "8f9724cdeaffdd9a67510432f06c349b91ae64052b14a058fbe6f4444f9b3f8c",
@@ -1545,7 +1549,8 @@
       "sync_conflict_deleted": "c54f61a1d2cee2a3e07e50f7dbfa38b49a503834dd2d8faf27e6e01cb4533cff",
       "sync_resolve_all_sheet": "750ff2f20fa8d12d37b3b1f5cc1aba81724e3e48ea50e7b9968d6af4025ee7ff",
       "page_changed_dialog": "5e0f4478dcadb0a202f8ffdcdacee2ebf3659e5d02e752c498302c0d7f3780e0",
-      "filter_editor": "cdd95d64ad4dd2dd816dc88dca302617384674f552a475d96674f64594a152e2"
+      "filter_editor": "cdd95d64ad4dd2dd816dc88dca302617384674f552a475d96674f64594a152e2",
+      "news_peek_menu": "dcc6b35d1d703fa3fe4a2da09901b4955365f7a14ff3d1d72ec8cc00552e638d"
     }
   }
 }

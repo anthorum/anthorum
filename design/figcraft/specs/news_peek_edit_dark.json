@@ -91,6 +91,11 @@
       "gap": "s8",
       "c": [
        {
+        "t": "text",
+        "v": "Example News \u00b7 Dec 7, 2026",
+        "style": "bodySmall"
+       },
+       {
         "t": "input",
         "label": "Draft text",
         "v": "The new library opens on Monday, with longer evening hours.",
@@ -124,28 +129,6 @@
         "t": "text",
         "v": "The bot keeps the source link. It remembers corrected names for the next drafts.",
         "style": "bodySmall"
-       },
-       {
-        "t": "spacer",
-        "size": "s12"
-       },
-       {
-        "t": "field",
-        "style": "notion",
-        "label": "Status",
-        "kind": "select",
-        "v": "pending",
-        "lock": true,
-        "greyed": true
-       },
-       {
-        "t": "field",
-        "style": "notion",
-        "label": "Source",
-        "kind": "text",
-        "v": "Example News",
-        "lock": true,
-        "greyed": true
        }
       ]
      }

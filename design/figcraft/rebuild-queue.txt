@@ -46,6 +46,14 @@ main_library_sections_dark.json	stale
 main_library_sections_light.json	stale
 page_changed_dialog_dark.json	missing
 page_changed_dialog_light.json	missing
+news_peek_dark.json	stale
+news_peek_edit_dark.json	stale
+news_peek_edit_light.json	stale
+news_peek_light.json	stale
+news_peek_menu_dark.json	missing
+news_peek_menu_light.json	missing
+news_peek_removed_dark.json	stale
+news_peek_removed_light.json	stale
 pick_link_target_sheet_dark.json	missing
 pick_link_target_sheet_light.json	missing
 repo_map_page_dark.json	stale

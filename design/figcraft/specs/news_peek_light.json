@@ -92,6 +92,11 @@
       "c": [
        {
         "t": "text",
+        "v": "Example News \u00b7 Dec 7, 2026",
+        "style": "bodySmall"
+       },
+       {
+        "t": "text",
         "v": "The new library opens on Monday, with longer evening hours.",
         "style": "bodyLarge"
        },
@@ -99,72 +104,32 @@
         "t": "row",
         "name": "Decisions",
         "gap": "s8",
-        "wrap": true,
+        "cross": "center",
         "c": [
          {
           "t": "button",
           "kind": "filled",
           "v": "Publish",
-          "icon": "send_outlined"
-         },
-         {
-          "t": "button",
-          "kind": "outlined",
-          "v": "Queue",
-          "icon": "hourglass_empty"
-         },
-         {
-          "t": "button",
-          "kind": "outlined",
-          "v": "Remove",
-          "icon": "block"
-         },
-         {
-          "t": "button",
-          "kind": "outlined",
-          "v": "Duplicate",
-          "icon": "content_copy_outlined"
-         },
-         {
-          "t": "button",
-          "kind": "outlined",
-          "v": "Error",
-          "icon": "report_outlined"
+          "icon": "send_outlined",
+          "w": "fill"
          },
          {
           "t": "button",
           "kind": "outlined",
           "v": "Edit",
           "icon": "edit_outlined"
+         },
+         {
+          "t": "iconbtn",
+          "v": "more_vert",
+          "name": "More actions"
          }
         ]
        },
        {
         "t": "text",
-        "v": "Publish puts it in the queue; the bot posts at the next slot.",
+        "v": "Goes out at the bot's next slot.",
         "style": "bodySmall"
-       },
-       {
-        "t": "spacer",
-        "size": "s12"
-       },
-       {
-        "t": "field",
-        "style": "notion",
-        "label": "Status",
-        "kind": "select",
-        "v": "pending",
-        "lock": true,
-        "greyed": true
-       },
-       {
-        "t": "field",
-        "style": "notion",
-        "label": "Source",
-        "kind": "text",
-        "v": "Example News",
-        "lock": true,
-        "greyed": true
        }
       ]
      }

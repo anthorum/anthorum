@@ -24,6 +24,7 @@ their history is in the commit log and the GitHub release notes.
 - Add to note shows every choice at once: small tiles on a phone, a list with search next to the button on a large window.
 - On a computer a short choice opens next to the button you pressed instead of at the bottom of the window, and no sheet is wider than 640.
 - "Filter and group" and "Display": a filter is made inside the sheet, with menus for the field and the condition and chips for the values, and the list behind changes at once. Tap a filter to change it. Sort and group are menus too, with one button for the direction.
+- News desk: a story now shows its source and date, the text and one row: Publish, Edit and ⋮ (Already posted, Report a mistake, Skip this story, Open page), with a line saying when Publish posts.
 - Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
 - `anthorum --help` is in groups, with every command explained.
 - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.

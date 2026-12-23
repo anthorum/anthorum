@@ -1,0 +1,175 @@
+{
+ "name": "News item menu \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/news/news_desk_actions.dart",
+ "slot": 133,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "newspaper_outlined",
+   "leadingColor": "primary",
+   "v": "News items \u00b7 3",
+   "actions": [
+    "search",
+    "more_vert"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "View switcher",
+   "pad": [
+    "s8",
+    "s16",
+    "s8",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "segmented",
+     "items": [
+      "Cards",
+      "Table",
+      "Board"
+     ],
+     "icons": [
+      "view_agenda",
+      "table_chart",
+      "view_column"
+     ],
+     "sel": 0,
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "body": [],
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "C\u00e2mara opens a new library",
+      "trailing": {
+       "t": "row",
+       "c": [
+        {
+         "t": "iconbtn",
+         "v": "chevron_left",
+         "name": "Previous"
+        },
+        {
+         "t": "iconbtn",
+         "v": "chevron_right",
+         "name": "Next"
+        }
+       ]
+      },
+      "gap": "s8",
+      "c": [
+       {
+        "t": "text",
+        "v": "Example News \u00b7 Dec 7, 2026",
+        "style": "bodySmall"
+       },
+       {
+        "t": "text",
+        "v": "The new library opens on Monday, with longer evening hours.",
+        "style": "bodyLarge"
+       },
+       {
+        "t": "row",
+        "name": "Decisions",
+        "gap": "s8",
+        "cross": "center",
+        "c": [
+         {
+          "t": "button",
+          "kind": "filled",
+          "v": "Publish",
+          "icon": "send_outlined",
+          "w": "fill"
+         },
+         {
+          "t": "button",
+          "kind": "outlined",
+          "v": "Edit",
+          "icon": "edit_outlined"
+         },
+         {
+          "t": "iconbtn",
+          "v": "more_vert",
+          "name": "More actions"
+         }
+        ]
+       },
+       {
+        "t": "text",
+        "v": "Goes out at the bot's next slot.",
+        "style": "bodySmall"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "x": 144,
+   "y": 484,
+   "node": {
+    "t": "card",
+    "name": "Menu",
+    "w": 216,
+    "gap": 0,
+    "pad": 0,
+    "bg": "surfaceContainer",
+    "radius": "extraSmall",
+    "c": [
+     {
+      "t": "tile",
+      "lead": "content_copy_outlined",
+      "title": "Already posted"
+     },
+     {
+      "t": "tile",
+      "lead": "report_outlined",
+      "title": "Report a mistake\u2026"
+     },
+     {
+      "t": "tile",
+      "lead": "block",
+      "title": "Skip this story"
+     },
+     {
+      "t": "tile",
+      "lead": "open_in_new",
+      "title": "Open page"
+     }
+    ]
+   }
+  }
+ ]
+}

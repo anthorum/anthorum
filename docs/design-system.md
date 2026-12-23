@@ -200,7 +200,7 @@ Every removal follows one rule, so a person never loses something by one tap:
 
 Inside a bottom sheet a snackbar would sit under the sheet: there the Undo is a `TextButton` with the
 undo icon in the sheet itself (News desk peek). Records another program owns (news stories, channels)
-are never deleted: Remove sets a status the owner skips, and Undo sets it back.
+are never deleted: Skip this story and Remove channel set a status the owner skips, and Undo sets it back.
 
 New asks go in `remove_asks.dart` with a frame in `test/design/remove_asks_frames_test.dart`; an Undo
 gets a `<screen>_removed` frame showing the snackbar. The feature maps (`test/features/*.yaml`,

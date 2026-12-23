@@ -92,12 +92,17 @@
       "c": [
        {
         "t": "text",
+        "v": "Example News \u00b7 Dec 7, 2026",
+        "style": "bodySmall"
+       },
+       {
+        "t": "text",
         "v": "The new library opens on Monday, with longer evening hours.",
         "style": "bodyLarge"
        },
        {
         "t": "text",
-        "v": "Waiting for the bot: Remove",
+        "v": "Waiting for the bot: Skip this story",
         "style": "titleSmall"
        },
        {
@@ -106,32 +111,24 @@
         "style": "bodySmall"
        },
        {
-        "t": "button",
-        "kind": "text",
-        "v": "Undo",
-        "icon": "undo"
-       },
-       {
-        "t": "spacer",
-        "size": "s12"
-       },
-       {
-        "t": "field",
-        "style": "notion",
-        "label": "Status",
-        "kind": "select",
-        "v": "pending",
-        "lock": true,
-        "greyed": true
-       },
-       {
-        "t": "field",
-        "style": "notion",
-        "label": "Source",
-        "kind": "text",
-        "v": "Example News",
-        "lock": true,
-        "greyed": true
+        "t": "row",
+        "name": "Decisions",
+        "gap": "s8",
+        "wrap": true,
+        "c": [
+         {
+          "t": "button",
+          "kind": "text",
+          "v": "Undo",
+          "icon": "undo"
+         },
+         {
+          "t": "button",
+          "kind": "outlined",
+          "v": "Open page",
+          "icon": "open_in_new"
+         }
+        ]
        }
       ]
      }

@@ -9,6 +9,7 @@ import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/table/record_peek.dart';
 import 'package:anthorum/widgets/app_icons.dart';
 import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/widgets/ds/app_sheet.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -85,10 +86,24 @@ class _Source implements TableSource {
   Future<void> saveSettings(TableSettings settings) async {}
 }
 
+Widget _alone(VaultStorage storage) => MaterialApp(
+  theme: anthorumTheme(Brightness.light),
+  home: Scaffold(
+    body: NewsDeskActions(
+      storage: storage,
+      record: 'amadora-1',
+      kind: newsItemKind,
+      owner: 'amadora-news',
+      properties: const {'status': 'pending'},
+    ),
+  ),
+);
+
 void main() {
   for (final frame in [
     'news_peek',
     'news_peek_edit',
+    'news_peek_menu',
     'channel_peek',
     'news_peek_removed',
     'channel_peek_removed',
@@ -126,6 +141,7 @@ void main() {
         await tester.runAsync(controller.load);
         addTearDown(controller.dispose);
         late BuildContext context;
+        String? opened;
         await tester.pumpWidget(
           MaterialApp(
             theme: anthorumTheme(brightness),
@@ -152,7 +168,7 @@ void main() {
           context,
           controller: controller,
           row: 0,
-          onOpenPath: (_) {},
+          onOpenPath: (path) => opened = path,
           recordActions: (_, _) => NewsDeskActions(
             storage: storage,
             record: 'r0',
@@ -160,7 +176,11 @@ void main() {
             kind: news ? newsItemKind : channelKind,
             owner: 'amadora-news',
             properties: news
-                ? {'status': 'pending'}
+                ? {
+                    'status': 'pending',
+                    'source': 'Example News',
+                    'drafted_at': '2026-12-07',
+                  }
                 : {'status': 'watching', 'monitor': 'true'},
           ),
         );
@@ -176,10 +196,14 @@ void main() {
         }
         if (frame.endsWith('_removed')) {
           // Remove, then Undo stays in the sheet while the bot is waited on.
-          await tester.ensureVisible(
-            find.byKey(Key(news ? 'news-skip' : 'channel-remove')),
-          );
-          await tester.pumpAndSettle();
+          if (!news) {
+            await tester.ensureVisible(find.byKey(const Key('channel-remove')));
+            await tester.pumpAndSettle();
+          }
+          if (news) {
+            await tester.tap(find.byKey(const Key('news-more')));
+            await tester.pumpAndSettle();
+          }
           // The tap's outbox write is real file I/O; Undo shows after it.
           await tester.runAsync(
             () => tester.tap(
@@ -192,6 +216,10 @@ void main() {
           );
           await tester.pumpAndSettle();
         }
+        if (frame == 'news_peek_menu') {
+          await tester.tap(find.byKey(const Key('news-more')));
+          await tester.pumpAndSettle();
+        }
         if (frame == 'news_peek_edit') {
           await tester.tap(find.byKey(const Key('news-edit')));
           await tester.pumpAndSettle();
@@ -200,8 +228,34 @@ void main() {
           tester,
           frameDigest(spec),
           brightness: brightness,
+          // The menu lies over the sheet, so their texts interleave by height.
+          unordered: frame == 'news_peek_menu'
+              ? const {
+                  'Already posted',
+                  'Report a mistake…',
+                  'Skip this story',
+                  'Open page',
+                }
+              : const {},
         );
         expect(result.ok, isTrue, reason: result.toString());
+        if (news) {
+          // Status and source are told above the text, not in rows.
+          for (final row in ['Status', 'Source']) {
+            expect(
+              find.descendant(
+                of: find.byType(AppSheet),
+                matching: find.text(row),
+              ),
+              findsNothing,
+            );
+          }
+        }
+        if (frame == 'news_peek_menu') {
+          await tester.tap(find.byKey(const Key('peek-open-page')));
+          await tester.pumpAndSettle();
+          expect(opened, path);
+        }
       });
     }
   }
@@ -212,35 +266,76 @@ void main() {
     );
     addTearDown(() => tester.runAsync(() => deleteTempDir(dir!)));
     final storage = LocalVaultStorage(dir!);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: anthorumTheme(Brightness.light),
-        home: Scaffold(
-          body: NewsDeskActions(
-            storage: storage,
-            record: 'amadora-1',
-            kind: newsItemKind,
-            owner: 'amadora-news',
-            properties: const {'status': 'pending'},
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_alone(storage));
+    expect(find.text("Goes out at the bot's next slot."), findsOneWidget);
+    // Off, Publish queues: the menu has no second way to do it.
+    await tester.tap(find.byKey(const Key('news-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('news-skip')), findsOneWidget);
+    expect(find.byKey(const Key('news-queue')), findsNothing);
+    await tester.tap(find.byKey(const Key('news-more')));
+    await tester.pumpAndSettle();
     // The tap's outbox write is real file I/O.
     await tester.runAsync(
       () => tester.tap(find.byKey(const Key('news-publish'))),
     );
     await settleUntil(
       tester,
-      () => find.text('Waiting for the bot: Queue').evaluate().isNotEmpty,
+      () => find
+          .text('Waiting for the bot: Put in the queue')
+          .evaluate()
+          .isNotEmpty,
     );
-    expect(find.text('Waiting for the bot: Queue'), findsOneWidget);
+    expect(find.text('Waiting for the bot: Put in the queue'), findsOneWidget);
     final sent = await tester.runAsync(
       () => readNewsDecisions(storage, 'amadora-news'),
     );
     expect(sent!.single.action, 'queue');
     expect(sent.single.record, 'amadora-1');
   });
+
+  for (final (keys, action, reason) in [
+    (['news-duplicate'], 'duplicate', null),
+    (['news-error', 'news-error-location'], 'error', 'location'),
+    (['news-skip'], 'skip', null),
+    (['news-queue'], 'queue', null),
+    (<String>[], 'publish', null),
+  ]) {
+    testWidgets('post at once on: $action is sent', (tester) async {
+      final dir = await tester.runAsync(
+        () => Directory.systemTemp.createTemp('news-now'),
+      );
+      addTearDown(() => tester.runAsync(() => deleteTempDir(dir!)));
+      final storage = LocalVaultStorage(dir!);
+      await tester.runAsync(() => setNewsPublishMode(storage, 'now'));
+      await tester.pumpWidget(_alone(storage));
+      await settleUntil(
+        tester,
+        () => find.text('Goes out right away.').evaluate().isNotEmpty,
+      );
+      if (keys.isNotEmpty) {
+        await tester.tap(find.byKey(const Key('news-more')));
+        await tester.pumpAndSettle();
+        for (final key in keys.take(keys.length - 1)) {
+          await tester.tap(find.byKey(Key(key)));
+          await tester.pumpAndSettle();
+        }
+      }
+      await tester.runAsync(
+        () => tester.tap(
+          find.byKey(Key(keys.isEmpty ? 'news-publish' : keys.last)),
+        ),
+      );
+      await settleUntil(
+        tester,
+        () => find.textContaining('Waiting for the bot').evaluate().isNotEmpty,
+      );
+      final sent = await tester.runAsync(
+        () => readNewsDecisions(storage, 'amadora-news'),
+      );
+      expect((sent!.single.action, sent.single.reason), (action, reason));
+    });
+  }
 
   testWidgets('a skipped draft is corrected and sent back', (tester) async {
     final dir = await tester.runAsync(
