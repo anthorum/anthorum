@@ -321,22 +321,24 @@ _DictEntry? _locateDictEntry(String dictSource, String key) {
   final barePattern = RegExp(r'^(\s*)([A-Za-z_][A-Za-z0-9_-]*)\s*:');
   var offset = 1;
   for (final part in _splitTopLevel(inner)) {
-    final quoted = quotedPattern.firstMatch(part);
-    final match = quoted ?? barePattern.firstMatch(part);
+    // A comment under the entry before is at the start of this part.
+    final skipped = _skipTrivia(part, 0);
+    final code = part.substring(skipped);
+    final quoted = quotedPattern.firstMatch(code);
+    final match = quoted ?? barePattern.firstMatch(code);
     if (match != null) {
       final rawKey = match.group(2)!;
       final decodedKey = quoted != null
           ? rawKey.replaceAllMapped(RegExp(r'\\(.)'), (m) => m.group(1)!)
           : rawKey;
       if (decodedKey == key) {
-        final leading = match.group(1)!.length;
-        var valueStart = match.end;
+        var valueStart = skipped + match.end;
         while (valueStart < part.length &&
             _space(part.codeUnitAt(valueStart))) {
           valueStart++;
         }
         return _DictEntry(
-          offset + leading,
+          offset + skipped,
           offset + part.length,
           offset + valueStart,
         );
@@ -471,7 +473,7 @@ Map<String, Object?> _parseProperties(String callSource) {
     dotAll: true,
   );
   final result = <String, Object?>{};
-  for (final entry in _splitTopLevel(inner)) {
+  for (final entry in _splitTopLevel(_withoutComments(inner))) {
     if (entry.trim().isEmpty) continue;
     final match = entryKeyValue.firstMatch(entry);
     if (match == null) continue;

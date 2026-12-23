@@ -27,6 +27,7 @@ class SyncConflictDialog extends StatefulWidget {
     required this.localBytes,
     required this.remoteBytes,
     required this.remoteExists,
+    required this.readsAsPage,
     this.localTime,
     this.remoteTime,
     this.remoteName = 'Nextcloud',
@@ -42,6 +43,10 @@ class SyncConflictDialog extends StatefulWidget {
   final int? localBytes;
   final int? remoteBytes;
   final bool remoteExists;
+
+  /// Whether Typst can read a text as this page. Asked before a joined or
+  /// edited `.typ` text is saved.
+  final Future<bool> Function(String text) readsAsPage;
 
   /// When each side was last changed, when known.
   final DateTime? localTime;
@@ -65,11 +70,63 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
   final _edited = TextEditingController();
   bool _editing = false;
 
+  /// What the ticked blocks give.
+  late String _merged = _merge();
+
+  /// While the text to save is being checked.
+  bool _checking = false;
+
+  /// The text that turned out not to be a readable page.
+  String? _refused;
+
   /// The side picked when the copies can't be shown line by line. Nothing is
   /// picked beforehand: a choice here can lose something.
   SyncConflictResolution? _picked;
 
-  String get _noun => widget.path.endsWith('.typ') ? 'page' : 'file';
+  bool get _isPage => widget.path.endsWith('.typ');
+
+  String get _noun => _isPage ? 'page' : 'file';
+
+  String _merge() => mergeConflictBlocks(
+    _blocks,
+    unticked: _unticked,
+    remoteName: _isPage ? widget.remoteName : null,
+  );
+
+  Future<bool> _reads(String text) async {
+    try {
+      return await widget.readsAsPage(text);
+    } catch (_) {
+      return false; // Not checked is not safe.
+    }
+  }
+
+  Future<void> _save(SyncConflictResolution resolution, String text) async {
+    final merging = resolution == SyncConflictResolution.merge;
+    if (merging && _isPage) {
+      setState(() => _checking = true);
+      // A page that was unreadable before may stay so.
+      final started = _merged == widget.remoteText
+          ? widget.remoteText!
+          : widget.localText!;
+      final fine = await _reads(text) || !await _reads(started);
+      if (!mounted) return;
+      setState(() {
+        _checking = false;
+        if (!fine) _refused = text;
+      });
+      // Closed, or changed again, while it was checked.
+      if (!fine ||
+          ModalRoute.of(context)?.isCurrent == false ||
+          text != (_editing ? _edited.text : _merged)) {
+        return;
+      }
+    }
+    Navigator.pop<ConflictDecision>(context, (
+      resolution: resolution,
+      text: merging ? text : null,
+    ));
+  }
 
   @override
   void dispose() {
@@ -107,7 +164,7 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
   // Two texts.
 
   Widget _textBody(BuildContext context) {
-    final merged = mergeConflictBlocks(_blocks, unticked: _unticked);
+    final merged = _merged;
     final changed = _blocks.any((block) => block.side != ConflictSide.both);
     final intro = Padding(
       padding: const EdgeInsets.only(bottom: kSpace8),
@@ -195,9 +252,10 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
       controlAffinity: ListTileControlAffinity.leading,
       isThreeLine: true,
       value: !_unticked.contains(index),
-      onChanged: (keep) => setState(
-        () => keep! ? _unticked.remove(index) : _unticked.add(index),
-      ),
+      onChanged: (keep) => setState(() {
+        keep! ? _unticked.remove(index) : _unticked.add(index);
+        _merged = _merge();
+      }),
       title: Text(
         [
           local ? 'Only on this device' : 'Only from ${widget.remoteName}',
@@ -220,7 +278,7 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
 
   Widget _textAction(BuildContext context) {
     final local = widget.localText!, remote = widget.remoteText!;
-    final merged = mergeConflictBlocks(_blocks, unticked: _unticked);
+    final merged = _merged;
     final text = _editing ? _edited.text : merged;
     final resolution = resolutionForText(text, local: local, remote: remote);
     final merging = resolution == SyncConflictResolution.merge;
@@ -232,6 +290,9 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
         : mergeBreaksJson(widget.path, text, local: local, remote: remote)
         ? 'The two versions do not work together in this file. '
               'Keep only one side.'
+        : text == _refused
+        ? "These two versions can't be joined safely. Nothing was changed. "
+              'Keep one side, or edit the text yourself.'
         : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -246,12 +307,9 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
             ),
           ),
         FilledButton.icon(
-          onPressed: problem != null
+          onPressed: problem != null || _checking
               ? null
-              : () => Navigator.pop<ConflictDecision>(context, (
-                  resolution: resolution,
-                  text: merging ? text : null,
-                )),
+              : () => _save(resolution, text),
           icon: const Icon(AppIcons.accept),
           label: Text(
             _unticked.isEmpty && text == merged

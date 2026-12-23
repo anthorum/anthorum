@@ -160,6 +160,7 @@ import 'widgets/settings/devices_page.dart';
 import 'p2p/sync_overview.dart';
 import 'widgets/settings/sync_overview_page.dart';
 import 'nextcloud_sync/conflict_choice.dart';
+import 'nextcloud_sync/page_check.dart';
 import 'nextcloud_sync/vault_hint.dart';
 
 import 'package:anthorum_core/validation.dart';
