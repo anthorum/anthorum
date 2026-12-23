@@ -5,6 +5,7 @@
 //
 //   dart compile exe tool/listing_gc_stress.dart -o /tmp/stress
 //   /tmp/stress <seconds> <entries> <big|chunk> <workers> <old objects>
+// ignore_for_file: avoid_print
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
@@ -72,7 +73,9 @@ List<Entry> decode(String s, bool chunk) {
   );
   if (chunk) {
     final out = Chunked<Entry>();
-    for (var i = 0; i + 3 < parts.length; i += 4) out.add(at(i));
+    for (var i = 0; i + 3 < parts.length; i += 4) {
+      out.add(at(i));
+    }
     return out;
   }
   return [for (var i = 0; i + 3 < parts.length; i += 4) at(i)];
@@ -121,10 +124,15 @@ Future<void> worker((SendPort, int, bool, int, int) a) async {
       check(entries, cancelled, []);
       await Future<void>.delayed(Duration.zero);
     }
+    port.send((id, index));
+    for (var k = 0; k < 40; k++) {
+      check(entries, cancelled, []);
+      if (k % 8 == 0) await Future<void>.delayed(Duration.zero);
+    }
     keep.add((entries, index));
     if (keep.length > 2) keep.removeFirst();
     for (var b = 0; b < ballast.length; b++) {
-      for (var i = rounds % 7; i < 1000; i += 7) {
+      for (var i = rounds % 2; i < 1000; i += 2) {
         ballast[b][i] = '$b $i $rounds';
       }
     }
@@ -138,7 +146,19 @@ Future<void> main(List<String> args) async {
   final chunk = args[2] == 'chunk', workers = int.parse(args[3]);
   final port = ReceivePort();
   final done = List.filled(workers, 0);
+  final received = <Map<String, List<String>>>[];
   port.listen((m) {
+    if (m case (int _, Map<String, List<String>> index)) {
+      final table = <String, List<String>>{};
+      for (final e in index.entries) {
+        table.putIfAbsent(e.key.toLowerCase(), () => []).add(e.value.last);
+      }
+      received
+        ..add(table)
+        ..add(index);
+      if (received.length > 6) received.removeRange(0, 2);
+      return;
+    }
     final (i, r) = m as (int, int);
     done[i] = r;
   });
