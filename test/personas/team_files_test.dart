@@ -21,7 +21,7 @@ void main() {
   final personaIds = Persona.loadAll().map((p) => p.id).toSet();
 
   test(
-    'the roles the owner chose are there (13 + explorer + sync tester + supervisor + feature tester)',
+    'the roles the owner chose are there (13 + explorer + sync tester + supervisor + feature tester + picky designer)',
     () {
       expect(roles.map((r) => r.$2['id']).toSet(), {
         'beta_first_day', 'beta_month', 'beta_power', //
@@ -33,6 +33,8 @@ void main() {
         'sync_tester', 'supervisor',
         // owner 2026-12-17: expected flows first, then the app
         'feature_tester',
+        // owner 2026-12-22: asks why a design is like this at all
+        'design_picky',
       });
     },
   );
