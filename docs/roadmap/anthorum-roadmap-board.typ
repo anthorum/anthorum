@@ -130,6 +130,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.23",
+  text: "Borrow four rules from a public UI/UX skill (github.com/smokeeaasd/flawless-ui-ux, not installed, in our...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
