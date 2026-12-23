@@ -440,16 +440,15 @@ extension _MagicFlow on _HomeScreenState {
           multiple: true,
           range: 'person',
         );
-    // Bare names with commas between them become one link each.
-    String links(Object? stored) {
-      final text = cellText(stored, column);
-      return text.contains('[[')
-          ? text
-          : [
-              for (final part in text.split(','))
-                if (part.trim().isNotEmpty) '[[${part.trim()}]]',
-            ].join(', ');
-    }
+    // Links as they are; bare names with commas between them, one link each.
+    String links(Object? stored) => [
+      for (final item in stored is List ? stored : [?stored])
+        if ('$item'.contains('[['))
+          '$item'
+        else
+          for (final part in '$item'.split(','))
+            if (part.trim().isNotEmpty) '[[${part.trim()}]]',
+    ].join(', ');
 
     final parent = await pick(
       context,

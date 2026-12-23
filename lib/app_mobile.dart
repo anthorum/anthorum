@@ -65,7 +65,6 @@ import 'package:anthorum_core/table.dart'
         ColumnType,
         TableColumn,
         ViewLayout,
-        cellText,
         columnsForKind,
         linkAdded,
         loadTypstTable,

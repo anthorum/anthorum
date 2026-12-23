@@ -16,7 +16,7 @@ their history is in the commit log and the GitHub release notes.
 - A task's date popup closes when another page opens, and no longer stands over its calendar.
 - Labels in the graph's territory map and the audio quality buttons no longer break inside a word; "1 vault" instead of "1 vaults".
 - "Add to note", Task also works on a line of a list, such as a line made with the time button. The month over a day's title shows all seven days on a phone.
-- Right after a start, going to the Library no longer says "No notes yet" or jumps back to the Journal. The family tree also opens when parents are written as plain names, and says when your notes are still loading. A person in a tree opened from a page opens their own page again, and cards show their pictures. "Add parent" on a person's page links a mother or father; it wrote "Part of" before.
+- Right after a start, going to the Library no longer says "No notes yet" or jumps back to the Journal. The family tree also opens when parents are written as plain names, and says when your notes are still loading. A person in a tree opened from a page opens their own page again, and cards show their pictures. "Add parent" on a person's page links a mother or father; it wrote "Part of" before. Search from the Library also finds articles when they are listed under Notes.
 - A deleted screenshot, article or page leaves its list at once, also in a very large vault. Titles on light screenshots stay readable.
 - Android: Back on an opened screenshot goes back to the list instead of leaving the app.
 - Library lists use the whole width of a phone, so the calendar shows Sunday completely.
