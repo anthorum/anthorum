@@ -36,6 +36,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
 import 'support/read_link.dart';
+import 'support/settle.dart';
 import 'support/temp_dir.dart';
 
 const _pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
@@ -130,6 +131,16 @@ Future<Directory> seedJournalVault(
     }),
   );
   return base;
+}
+
+/// The first scan ends with the articles it saw, written to `vaults.json`
+/// beside the vault. Deleting the folder before that fails the test.
+Future<void> settleJournalVault(WidgetTester tester, Directory base) async {
+  final registry = File('${base.path}/vaults.json');
+  Future<bool> written() async =>
+      (await registry.readAsString()).contains('"seenArticles"');
+  await settleUntilAsync(tester, written);
+  expect(await tester.runAsync(written), isTrue);
 }
 
 Future<void> teardownJournalVault(Directory base) async {
@@ -643,6 +654,7 @@ void main() {
     expect(find.byType(AnthorumRichEditor), findsOneWidget);
     // Lazy: rows far below the fold are not built, so their files are unread.
     expect(dayRows(), findsNothing);
+    await settleJournalVault(tester, base);
   });
 
   testWidgets('a short today shows the older days as rows, newest first', (
@@ -670,5 +682,6 @@ void main() {
     // One line each: no day is open until its arrow is tapped.
     expect(find.byType(AnthorumReadView), findsNothing);
     expect(dayRows().evaluate().length, lessThan(days.length - 1));
+    await settleJournalVault(tester, base);
   });
 }
