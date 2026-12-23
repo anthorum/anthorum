@@ -101,6 +101,15 @@ Every bottom sheet opens with `showAppSheet` and returns an `AppSheet`.
 `isDismissible`, `enableDrag`, `constraints`, and `bare` for the one sheet that
 paints its own draggable surface (Incoming).
 
+A bottom sheet is at most `kSheetMaxWidth` (640dp) wide, as in Material 3. On a
+window from `kPopoverMinWindow` (840dp) a short choice is no bottom sheet: it
+opens in a popover next to what was pressed (`showPopover`, `PopoverAnchor`),
+and the page behind stays bright. Every sheet that is not `isScrollControlled`
+is such a choice; `popover: true` with a `popoverWidth` asks for it from a
+taller one, `popover: false` keeps the bottom sheet. A sheet the app opens by
+itself stays at the bottom. Content that lays itself out differently asks
+`PopoverScope` (`PopoverScope.of(context)`).
+
 The sheet supplies the 16dp gutter and gives `ListTile`s inside it no inset of
 their own, so row text lines up with the title. Content inside a sheet adds no
 horizontal padding.

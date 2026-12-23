@@ -20,6 +20,7 @@ class AppSearchField extends StatefulWidget {
     this.controller,
     this.fieldKey,
     this.autofocus = false,
+    this.onSubmitted,
   });
 
   final String hintText;
@@ -27,6 +28,7 @@ class AppSearchField extends StatefulWidget {
   final TextEditingController? controller;
   final Key? fieldKey;
   final bool autofocus;
+  final ValueChanged<String>? onSubmitted;
 
   @override
   State<AppSearchField> createState() => _AppSearchFieldState();
@@ -58,6 +60,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
             controller: _controller,
             autofocus: widget.autofocus,
             onChanged: widget.onChanged,
+            onSubmitted: widget.onSubmitted,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               isDense: true,

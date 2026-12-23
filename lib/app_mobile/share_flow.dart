@@ -499,78 +499,9 @@ extension _ShareFlow on _HomeScreenState {
       final action = await showAppSheet<MagicAction>(
         context,
         isScrollControlled: true,
-        builder: (context) {
-          final columns = MediaQuery.sizeOf(context).width < 500 ? 3 : 4;
-          return AppSheet.body(
-            title: 'Add to note',
-            child: SizedBox(
-              height: MediaQuery.sizeOf(context).height * 0.8,
-              child: CustomScrollView(
-                slivers: [
-                  for (final group in kMagicActionGroups.entries) ...[
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(
-                        kSpace16,
-                        kSpace16,
-                        kSpace16,
-                        kSpace8,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: Text(
-                          group.key,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                    ),
-                    SliverGrid.count(
-                      crossAxisCount: columns,
-                      children: group.value
-                          // Draft notes need the project template's `draft`.
-                          .where(
-                            (action) =>
-                                action != MagicAction.draft ||
-                                _projectPreview?.path == note,
-                          )
-                          .map((action) {
-                            final display = kMagicActionDisplay[action]!;
-                            return InkWell(
-                              onTap: () => Navigator.pop(context, action),
-                              // The tile's own text would be read a second
-                              // time after the label (AU.5).
-                              child: Semantics(
-                                button: true,
-                                label: display.$2,
-                                excludeSemantics: true,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    if (action == MagicAction.heading)
-                                      Text(
-                                        'H1',
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleLarge,
-                                      )
-                                    else
-                                      Icon(display.$1),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      display.$2,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          })
-                          .toList(),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
+        popover: true,
+        popoverWidth: kAddToNoteWidth,
+        builder: (_) => AddToNoteSheet(canDraft: _projectPreview?.path == note),
       );
       if (action != null) {
         try {

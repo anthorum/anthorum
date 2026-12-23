@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/widgets/add_to_note_sheet.dart';
 import 'package:anthorum/widgets/app_icons.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/kind_registry.dart';
@@ -3897,10 +3898,7 @@ void main() {
     await tester.tap(find.byTooltip('Add to note'));
     await tester.pumpAndSettle();
 
-    final menu = find.descendant(
-      of: find.byType(AppSheet),
-      matching: find.byType(CustomScrollView),
-    );
+    final menu = find.byType(AddToNoteSheet);
     expect(menu, findsOneWidget);
     expect(find.text('Add to note'), findsOneWidget);
     expect(find.text('Insert'), findsOneWidget);
@@ -3935,8 +3933,9 @@ void main() {
         100,
         scrollable: find.descendant(
           of: menu,
+          // The tile grids inside do not scroll by themselves.
           matching: find.byType(Scrollable),
-        ),
+        ).first,
       );
       await tester.pumpAndSettle();
       expect(item, findsOneWidget);

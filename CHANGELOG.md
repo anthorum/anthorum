@@ -21,6 +21,8 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - The first start is one page: "Start writing" opens today's page, "I already use Anthorum" brings your notes from another device, Nextcloud or a folder. No more questions about what a vault is for; extensions wait in Settings. A computer still lets you change where everything is saved.
+- Add to note shows every choice at once: small tiles on a phone, a list with search next to the button on a large window.
+- On a computer a short choice opens next to the button you pressed instead of at the bottom of the window, and no sheet is wider than 640.
 - Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
 - `anthorum --help` is in groups, with every command explained.
 - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.

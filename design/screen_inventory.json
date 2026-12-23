@@ -258,6 +258,10 @@
       "start_page",
       "start_page_desktop",
       "start_error_reports"
+    ],
+    "AddToNoteSheet": [
+      "add_to_note_sheet",
+      "add_to_note_popover"
     ]
   },
   "parts": {

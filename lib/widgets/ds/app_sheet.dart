@@ -1,7 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app_icons.dart';
 import '../constants.dart';
+import 'app_popover.dart';
+
+/// Material 3 stops a bottom sheet here; on a wider window it is centred.
+const kSheetMaxWidth = 640.0;
+
+/// Width of a short choice shown next to its button.
+const kPopoverWidth = 360.0;
 
 /// Opens a modal bottom sheet. The only place the app calls
 /// [showModalBottomSheet], so every sheet shares one drag handle and frame.
@@ -9,6 +18,11 @@ import '../constants.dart';
 /// [builder] returns an [AppSheet] (or a widget built on one, such as a
 /// picker). Set [isScrollControlled] when the sheet holds a text field or
 /// needs more than half the screen.
+///
+/// On a large window ([kPopoverMinWindow]) a short choice opens next to what
+/// was pressed (Material 3: a menu, not a bottom sheet). [popover] decides it;
+/// by default every sheet that is not [isScrollControlled] is a short choice.
+/// Sheets the app opens by itself stay at the bottom.
 ///
 /// [bare] is for the rare sheet that paints its own surface (the draggable
 /// Incoming sheet): it makes the route transparent and inset by the safe area,
@@ -21,31 +35,50 @@ Future<T?> showAppSheet<T>(
   bool enableDrag = true,
   BoxConstraints? constraints,
   bool bare = false,
-}) => showModalBottomSheet<T>(
-  context: context,
-  // AppSheet draws the handle, so the Material one would be a second handle.
-  showDragHandle: false,
-  isScrollControlled: isScrollControlled,
-  isDismissible: isDismissible,
-  enableDrag: enableDrag,
-  // A full-height sheet would slide under the status bar; `useSafeArea`
-  // would also cut it off above the system navigation, so cap the height.
-  constraints:
-      constraints ??
-      (isScrollControlled && !bare
-          ? BoxConstraints(
-              maxHeight:
-                  MediaQuery.sizeOf(context).height -
-                  // The view's own inset: under a SafeArea the padding the
-                  // context reports is already zero.
-                  View.of(context).viewPadding.top /
-                      View.of(context).devicePixelRatio,
-            )
-          : null),
-  useSafeArea: bare,
-  backgroundColor: bare ? Colors.transparent : null,
-  builder: builder,
-);
+  bool? popover,
+  double popoverWidth = kPopoverWidth,
+}) {
+  final window = MediaQuery.sizeOf(context);
+  final short = popover ?? (!isScrollControlled && constraints == null);
+  if (short && !bare && isDismissible && window.width >= kPopoverMinWindow) {
+    if (PopoverAnchor.anchor() case final anchor?) {
+      return showPopover<T>(
+        context,
+        anchor: anchor,
+        width: popoverWidth,
+        builder: builder,
+      );
+    }
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    // AppSheet draws the handle, so the Material one would be a second handle.
+    showDragHandle: false,
+    isScrollControlled: isScrollControlled,
+    isDismissible: isDismissible,
+    enableDrag: enableDrag,
+    // A full-height sheet would slide under the status bar; `useSafeArea`
+    // would also cut it off above the system navigation, so cap the height.
+    constraints:
+        constraints ??
+        (isScrollControlled && !bare
+            ? BoxConstraints(
+                // Passing constraints drops Material's own limit, so it is
+                // repeated here (every tall sheet filled the Mac window).
+                maxWidth: math.min(window.width, kSheetMaxWidth),
+                maxHeight:
+                    window.height -
+                    // The view's own inset: under a SafeArea the padding the
+                    // context reports is already zero.
+                    View.of(context).viewPadding.top /
+                        View.of(context).devicePixelRatio,
+              )
+            : null),
+    useSafeArea: bare,
+    backgroundColor: bare ? Colors.transparent : null,
+    builder: builder,
+  );
+}
 
 /// The one frame for bottom sheets: drag handle, `titleLarge` title, safe
 /// area and [kSpace16] gutters. Open it with [showAppSheet].
@@ -86,9 +119,15 @@ class AppSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final popover = PopoverScope.of(context);
     final heading = Semantics(
       header: true,
-      child: Text(title, style: theme.textTheme.titleLarge),
+      child: Text(
+        title,
+        style: popover
+            ? theme.textTheme.titleMedium
+            : theme.textTheme.titleLarge,
+      ),
     );
     // A mouse user has no drag gesture to close a sheet: on a desktop a
     // dismissible sheet gets a Close button (desktop tester D-CLOSE,
@@ -105,17 +144,18 @@ class AppSheet extends StatelessWidget {
           )
         : null;
     final content = [
-      Center(
-        child: Container(
-          width: kMinTapTarget,
-          height: kSpace4,
-          margin: const EdgeInsets.only(bottom: kSpace16),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.onSurfaceVariant,
-            borderRadius: BorderRadius.circular(kRadiusSmall),
+      if (!popover)
+        Center(
+          child: Container(
+            width: kMinTapTarget,
+            height: kSpace4,
+            margin: const EdgeInsets.only(bottom: kSpace16),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurfaceVariant,
+              borderRadius: BorderRadius.circular(kRadiusSmall),
+            ),
           ),
         ),
-      ),
       if (trailing == null && close == null)
         heading
       else
@@ -137,16 +177,13 @@ class AppSheet extends StatelessWidget {
           ),
         ),
       ],
-      const SizedBox(height: kSpace12),
+      SizedBox(height: popover ? kSpace8 : kSpace12),
     ];
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          kSpace16,
-          kSpace8,
-          kSpace16,
-          kSpace24,
-        ),
+        padding: popover
+            ? const EdgeInsets.all(kSpace16)
+            : const EdgeInsets.fromLTRB(kSpace16, kSpace8, kSpace16, kSpace24),
         // The sheet already supplies the 16dp gutter, so rows inside it take
         // no inset of their own: their text lines up with the title.
         child: ListTileTheme.merge(
@@ -158,8 +195,9 @@ class AppSheet extends StatelessWidget {
   }
 
   static bool _desktop(TargetPlatform platform) => switch (platform) {
-    TargetPlatform.windows || TargetPlatform.macOS || TargetPlatform.linux =>
-      true,
+    TargetPlatform.windows ||
+    TargetPlatform.macOS ||
+    TargetPlatform.linux => true,
     _ => false,
   };
 

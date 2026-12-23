@@ -1353,6 +1353,18 @@
     "start_error_reports": {
       "status": "covered",
       "test": "test/design/start_page_frames_test.dart"
+    },
+    "add_to_note_sheet": {
+      "status": "pending",
+      "test": "test/design/add_to_note_frames_test.dart"
+    },
+    "add_to_note_popover": {
+      "status": "pending",
+      "test": "test/design/add_to_note_frames_test.dart"
+    },
+    "short_choice_popover": {
+      "status": "pending",
+      "test": "test/design/add_to_note_frames_test.dart"
     }
   },
   "baseline": {

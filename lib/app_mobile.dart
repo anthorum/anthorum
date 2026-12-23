@@ -33,6 +33,7 @@ import 'namespace_migration.dart';
 import 'dart:async';
 
 import 'widgets/app_icons.dart';
+import 'widgets/ds/app_popover.dart';
 import 'calendar_feeds.dart';
 
 import 'dart:ui' show AppExitResponse;
@@ -232,6 +233,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';
+import 'widgets/add_to_note_sheet.dart';
 import 'widgets/sync_conflict_dialog.dart';
 import 'p2p/peer_entry.dart';
 import 'widgets/date_format.dart';
@@ -513,6 +515,12 @@ class _AnthorumAppState extends State<AnthorumApp> {
   // persisted value in [VaultRegistry.themeMode] flows up from HomeScreen once
   // the registry has loaded, via [_setThemeMode].
   ThemeMode _themeMode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    PopoverAnchor.install();
+  }
 
   void _setThemeMode(ThemeMode mode) {
     if (mode == _themeMode) return;

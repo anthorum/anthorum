@@ -61,6 +61,7 @@ export '../dialogs.dart';
 export '../loading.dart';
 export '../snack.dart';
 export 'app_empty_state.dart';
+export 'app_popover.dart';
 export 'app_search_field.dart';
 export 'app_section.dart';
 export 'app_sheet.dart';
