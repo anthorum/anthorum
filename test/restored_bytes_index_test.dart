@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
@@ -117,4 +121,57 @@ void main() {
       expect(shown(), ['Essay 2026-10-23']);
     },
   );
+
+  test('a second task stays while an older scan ends', () async {
+    final root = await Directory.systemTemp.createTemp('anthorum_two_tasks_');
+    addTearDown(() => deleteTempDir(root));
+    final storage = _AfterRead(root);
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: _Inspector(),
+      reconcileTasks: (_) async {},
+    )..syntaxOnlyScans = true;
+    controller.vault = Vault.withStorage(storage);
+    await controller.vault!.ensureCreated();
+    addTearDown(controller.dispose);
+    const path = 'notes/plans.typ';
+    String task(String id) => '#tylog.task(id: "$id", text: "$id")\n';
+    await File('${root.path}/$path').create(recursive: true);
+    await File('${root.path}/$path').writeAsString('Plans\n');
+    await controller.refreshIndex(always: true);
+    List<String> shown() => [
+      for (final task in controller.index!.tasks) task.text,
+    ];
+    final views = <int>[];
+    controller.addListener(() => views.add(shown().length));
+
+    // The scan for the first task reads the page, then comes the second.
+    final second = Completer<bool>();
+    storage.afterRead = (read, source) async {
+      if (read != path || !source.contains('"t1"')) return;
+      storage.afterRead = null;
+      second.complete(
+        await controller.mutateNote(path, (now) => '$now${task('t2')}'),
+      );
+    };
+    await controller.mutateNote(path, (now) => '$now${task('t1')}');
+    expect(await second.future, isTrue);
+    await controller.waitForMutationRefresh();
+    expect(shown(), unorderedEquals(['t1', 't2']));
+    expect(views.skip(views.indexOf(2)), everyElement(2));
+  });
+}
+
+/// Runs [afterRead] when a page was read, before the reader goes on.
+class _AfterRead extends LocalVaultStorage {
+  _AfterRead(super.root);
+
+  Future<void> Function(String path, String source)? afterRead;
+
+  @override
+  Future<Uint8List> readBytes(String path) async {
+    final bytes = await super.readBytes(path);
+    await afterRead?.call(path, utf8.decode(bytes, allowMalformed: true));
+    return bytes;
+  }
 }

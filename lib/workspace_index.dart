@@ -625,6 +625,8 @@ extension _WorkspaceIndex on WorkspaceController {
     current.issueLines
       ..clear()
       ..addAll(next.issueLines);
+    // This scan began before these were written: their new tasks stay in view.
+    recentWrites.writtenAfter(_scanStamp).forEach(showWrittenTasks);
     return current;
   }
 }
