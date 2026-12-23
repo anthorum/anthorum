@@ -1253,7 +1253,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g8",),
   properties: (
     parent: "GP.1",
-    "done-when": "After one yes on first launch, an error on a tester's phone arrives with the last screens and buttons and the tester code, and holds no notes or typed text",
+    "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
   ),
 )
 
