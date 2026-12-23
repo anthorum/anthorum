@@ -3602,7 +3602,7 @@ Andre: "We discussed automatically update android app. Is it possible to do?" Ch
 - [x] AU-UP.2 daily automatic check on start and resume (20 h apart, `vaults.json` `autoUpdate`/`updateCheckedAt`), only on the `org.tylog.tylog` release build; Settings > About: Update automatically switch and Check for updates
 - [x] AU-UP.3 `UpdateAvailableDialog` shared with macOS/Windows, frames `update_available_dialog` (Sheets & Dialogs 54/55) and `settings_about` updated; release workflow publishes `tylog-android.apk.sha256`
 - [x] (stale, closed in the roadmap triage 2026-12-20) AU-UP.4 phone check by Andre: 0.38.9 has no updater, so the first release with it is installed by hand; the release after it is the first one the app offers. `.profiletest` and debug builds never offer updates (other package)
-- [ ] `G8` AU-UP.5 Play Store build, for GP.1 (planned for 2026-12-23): drop `REQUEST_INSTALL_PACKAGES` and the updater; Play forbids self-updates
+- [x] `G8` AU-UP.5 Play Store build, for GP.1 (planned for 2026-12-23): drop `REQUEST_INSTALL_PACKAGES` and the updater; Play forbids self-updates
 
 ## Linked references collapsed by default (2026-12-15)
 

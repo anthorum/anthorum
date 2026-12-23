@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -12,6 +13,13 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
+
+// The Google Play build: `flutter build appbundle --dart-define=ANTHORUM_PLAY=true`
+// (docs/google-play.md). Flutter hands its dart-defines to Gradle in base64.
+val playBuild = (project.findProperty("dart-defines") as? String).orEmpty()
+    .split(",")
+    .filter { it.isNotEmpty() }
+    .any { String(Base64.getDecoder().decode(it)) == "ANTHORUM_PLAY=true" }
 
 // Launcher label per build so test installs are distinguishable from the real app.
 androidComponents.onVariants { variant ->
@@ -54,6 +62,11 @@ android {
         }
         getByName("debug") {
             java.srcDirs("src/debug/kotlin")
+        }
+        if (playBuild) {
+            getByName("release") {
+                manifest.srcFile("src/play/AndroidManifest.xml")
+            }
         }
     }
 

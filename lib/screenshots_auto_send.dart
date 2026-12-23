@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:anthorum_core/storage.dart';
 
+import 'play_build.dart';
+
 /// Family AI (decision 0059, AIP.7b): a shared space on an Android phone can
 /// send the phone's new screenshots to the owner's AI by itself, on Wi-Fi,
 /// each time the space checks for updates (on opening it, and by hand).
@@ -63,7 +65,7 @@ class ScreenshotsSource {
 
   static const _channel = MethodChannel('org.anthorum.app/screenshots');
 
-  bool get available => Platform.isAndroid;
+  bool get available => Platform.isAndroid && !playBuild;
 
   Future<bool> requestAccess() async =>
       available &&
