@@ -29,7 +29,30 @@ extension _WorkspaceNoteIo on WorkspaceController {
       return _owns(opened, generation);
     }
     try {
-      await _persistNote(opened, path, value);
+      // Leaving the app asks for a save two or three times. A second write of
+      // the same text would only wipe what a sync put there after the first.
+      final running = _runningSave;
+      if (running != null &&
+          identical(running.vault, opened) &&
+          running.path == path &&
+          running.revision == revision &&
+          running.value == value) {
+        await running.write;
+      } else {
+        final write = _persistNote(opened, path, value);
+        final mine = _runningSave = (
+          vault: opened,
+          path: path,
+          revision: revision,
+          value: value,
+          write: write,
+        );
+        try {
+          await write;
+        } finally {
+          if (identical(_runningSave?.write, mine.write)) _runningSave = null;
+        }
+      }
       if (!_owns(opened, generation)) return false;
       _lastSavedSource = value;
       _lastSavedPath = path;
