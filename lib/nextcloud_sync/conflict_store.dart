@@ -14,6 +14,7 @@ class SyncConflict {
     this.remoteModified,
     this.remoteEtag,
     this.peerId,
+    this.local = false,
   });
 
   final String id;
@@ -31,6 +32,11 @@ class SyncConflict {
   /// The paired device whose copy is the other side, or null for Nextcloud
   /// (and for records written before peer conflicts were tagged).
   final String? peerId;
+
+  /// The second text was found in the vault folder on this device, not on a
+  /// server: another program wrote it. A sync knows nothing about that text, so
+  /// it leaves the page alone until the person has decided.
+  final bool local;
 
   bool get isText => isTextSyncPath(path);
 }
@@ -261,7 +267,15 @@ SyncConflict conflictFromRecordJson(
         ),
   remoteEtag: json['remoteEtag'] as String?,
   peerId: json['peerId'] as String?,
+  local: json['local'] == true,
 );
+
+/// Ends the conflict of [path]: its page holds what the person chose, and the
+/// next sync has to look at it again.
+Future<void> endSyncConflict(Vault vault, String path) async {
+  await _serializeConflictWrite(() => _discardConflictsForPath(vault, path));
+  vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
+}
 
 /// Deletes any existing unresolved conflict record (and its snapshots) for
 /// [path] so a fresh record replaces it instead of stacking. Conflicts are
@@ -306,17 +320,20 @@ Future<T> _serializeConflictWrite<T>(Future<T> Function() write) async {
   }
 }
 
+/// [local]: see [SyncConflict.local].
 Future<void> createSyncConflict(
   Vault vault,
   String path, {
   required List<int> localBytes,
   required List<int>? remoteBytes,
+  bool local = false,
 }) => _serializeConflictWrite(
   () => _createSyncConflictUnlocked(
     vault,
     path,
     localBytes: localBytes,
     remoteBytes: remoteBytes,
+    local: local,
   ),
 );
 
@@ -325,6 +342,7 @@ Future<void> _createSyncConflictUnlocked(
   String path, {
   required List<int> localBytes,
   required List<int>? remoteBytes,
+  required bool local,
 }) async {
   await _discardConflictsForPath(vault, path);
   final id = sha256
@@ -344,6 +362,7 @@ Future<void> _createSyncConflictUnlocked(
       'createdAt': DateTime.now().toUtc().toIso8601String(),
       'localExists': true,
       'remoteExists': remoteBytes != null,
+      if (local) 'local': true,
       'localSnapshot': '$base.local',
       if (remoteBytes != null) 'remoteSnapshot': '$base.remote',
     }),

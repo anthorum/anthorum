@@ -305,7 +305,9 @@ extension _SyncFlow on _HomeScreenState {
         readsAsPage: (text) => typstReadsPage(v.storage, conflict.path, text),
         localTime: conflict.localModified,
         remoteTime: conflict.remoteModified,
-        remoteName: _conflictRemoteName(conflict.peerId),
+        remoteName: conflict.local
+            ? 'another app or device'
+            : _conflictRemoteName(conflict.peerId),
       ),
     );
     if (decision != null) {

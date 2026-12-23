@@ -382,6 +382,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       path,
       localBytes: utf8.encode(value),
       remoteBytes: utf8.encode(disk),
+      local: true,
     );
     return true;
   }

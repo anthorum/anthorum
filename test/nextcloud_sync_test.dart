@@ -3800,6 +3800,51 @@ void main() {
     },
   );
 
+  test('a conflict between two programs on this device waits for the person, '
+      'and the server gets nothing until then', () async {
+    const path = 'notes/plan.typ';
+    final remote = <String, _MutableRemoteFile>{path: _remoteText('first')};
+    final server = await _mutableWebDavServer(remote);
+    final dir = await Directory.systemTemp.createTemp('anthorum_local_conf_');
+    final vault = Vault(dir);
+    addTearDown(() async {
+      await server.close(force: true);
+      await dir.delete(recursive: true);
+    });
+    await vault.ensureCreated();
+    Future<void> sync() => NextcloudSync(_config(server)).sync(vault);
+    String onServer() => utf8.decode(remote[path]!.bytes);
+    await sync();
+    // The server's text is one this device knows from before.
+    await vault.saveNote(path, 'second');
+    await sync();
+    expect(onServer(), contains('second'));
+
+    await vault.saveNote(path, 'typed');
+    await createSyncConflict(
+      vault,
+      path,
+      localBytes: utf8.encode('typed'),
+      remoteBytes: utf8.encode('from another program'),
+      local: true,
+    );
+    for (var pass = 0; pass < 2; pass++) {
+      await sync();
+      final conflict = (await loadSyncConflicts(vault)).single;
+      expect(conflict.local, isTrue);
+      expect(
+        await vault.storage.readText(conflict.remoteSnapshot!),
+        'from another program',
+      );
+      expect(onServer(), contains('second'));
+    }
+
+    await endSyncConflict(vault, path);
+    await sync();
+    expect(await loadSyncConflicts(vault), isEmpty);
+    expect(onServer(), contains('typed'));
+  });
+
   test('a server address without a folder syncs, archive or not', () async {
     final remote = <String, _MutableRemoteFile>{
       '_system/tylog.typ': _remoteText('helper'),

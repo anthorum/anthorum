@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -302,6 +303,39 @@ void main() {
         expect(controller.syncConflicts, hasLength(1));
         expect(controller.source, contains('the last word'));
         expect(unsaved().listSync(), isEmpty);
+      });
+
+      test('that conflict is decided without a server', () async {
+        for (final (resolution, merged, expected) in [
+          (SyncConflictResolution.keepLocal, null, 'the last word'),
+          (SyncConflictResolution.keepRemote, null, 'from the other app'),
+          (SyncConflictResolution.merge, _note('today', 'both'), 'both'),
+        ]) {
+          await open();
+          final path = controller.note!;
+          controller.edit(_note('today', 'before'));
+          await controller.save(syncAfter: false);
+          controller.edit(_note('today', 'the last word'));
+          await File(
+            '${root.path}/$path',
+          ).writeAsString(_note('today', 'from the other app'));
+          await controller.save(syncAfter: false);
+          final conflict = controller.syncConflicts.single;
+          expect(
+            await controller.resolveConflict(
+              conflict,
+              resolution,
+              mergedText: merged,
+            ),
+            isTrue,
+          );
+          expect(controller.syncConflicts, isEmpty);
+          expect(controller.source, contains(expected));
+          expect(
+            await File('${root.path}/$path').readAsString(),
+            contains(expected),
+          );
+        }
       });
 
       test('a finished save leaves nothing behind', () async {
