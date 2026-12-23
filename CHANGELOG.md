@@ -35,6 +35,7 @@ their history is in the commit log and the GitHub release notes.
 - Agents and the terminal filter tasks like the boards do: `list_tasks` and the new `anthorum tasks` take words, status, parent, priority, dates, tags, people, own fields, a board and its saved views, sort, and return only the columns asked for.
 - Agents and the terminal change a task in one step: the tool `update_task` and `anthorum task` set status, dates, priority, parent, people and own fields; `add_task` takes them too. The running clock is left alone unless the change asks for it.
 - Website: a page with every command of the command-line tool.
+- Settings, About links to the privacy policy.
 
 ### Changed
 
@@ -70,12 +71,13 @@ their history is in the commit log and the GitHub release notes.
 - Android: "Move to app storage" keeps the paired devices of the vault.
 - Saving a task on a board no longer waits for the vault to be read. Two changes in a table always go to the row you changed. An event with a badly written date no longer breaks the Journal.
 - Linked pages: tapping a link closes the list, so you see the page. "Add parent" keeps a name written next to a link. Changing links, lists or pictures in a page's details keeps what was added a moment before, also in a very large vault.
-- Android: when the system stops the app in the middle of a save, the vault opens at the next start, and a note caught in that moment comes back before a sync can take it for deleted.
+- Android: when the system stops the app in the middle of a save, the vault opens at the next start, and a note caught in that moment comes back before a sync can take it for deleted. The sync keeps its memory too, so deleted pages don't come back.
+- Sync with a WebDAV server whose address has no folder no longer stops with an error.
 - When another program changes the page you are typing on, both texts are kept and shown as a conflict.
 - An invite for live updates and an Add device code can be open at the same time.
 - Messages with a button, such as "Queued", go away by themselves. The Journal's title is never cut. The box of a task on a page is easier to hit.
 - Sync: WebDAV is called WebDAV when you connect it.
-- Phone: what you typed just before leaving the app is written before the files of a running sync. Digitisation opens without waiting for the sync.
+- Phone: what you typed just before leaving the app is kept, also when you close it at once while a big sync runs. The next start puts it into the page. Digitisation opens without waiting for the sync.
 - The Library starts without the filters of the vault you came from. "+ add" at Parents offers people, and a new one shows its name at once. Back from a page opened in the family tree returns to the tree, and Family tree is in More right after the start.
 - The bar of a running timer no longer covers a button. The number of today's tasks is right at once in a very large vault, and a large collection of scans opens faster.
 - A whiteboard that can't be saved can be left after a question. The question before deleting a screenshot says that its picture file stays in the vault folder.

@@ -1934,6 +1934,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _plainEditorKey.currentState?.flush();
   }
 
+  /// The text of the open page as it is on the screen, in the app's own folder
+  /// until the vault has it.
+  void _keepUnsaved() {
+    if (note == null || workspace.noteIsExtension) return;
+    _flushTyping();
+    workspace.keepUnsaved();
+  }
+
   void _queueCloudSync() => workspace.queueCloudSync();
 
   void _startCloudPolling() => workspace.startCloudPolling();
@@ -2739,6 +2747,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_exiting) return;
     if (state == AppLifecycleState.inactive) {
+      _keepUnsaved();
       if (dirty) unawaited(_save(syncAfter: false));
       return;
     }
@@ -2747,6 +2756,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _semantic?.pause();
       _batteryMode?.pause();
       unawaited(workspace.flushSearch());
+      _keepUnsaved();
       // Android may kill the app inside the 400 ms autosave debounce; flush
       // pending edits now so backgrounding never loses keystrokes.
       unawaited(

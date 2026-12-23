@@ -62,12 +62,21 @@ extension _VaultLifecycle on _HomeScreenState {
             storage is! AndroidTreeVaultStorage || await storage.hasAccess();
         if (storage is AndroidTreeVaultStorage && access) {
           await adoptLegacyVaultState(storage);
-          // Killed while it replaced the settings: put them back.
-          if (!await storage.exists(Vault.settingsPath)) {
-            await recoverStrandedWrites(
-              storage,
-              await storage.list(path: '.anthorum'),
-            );
+          // Killed while it replaced one of the app's own files: put it back
+          // before anything reads it and starts from nothing.
+          for (final folder in const [
+            '.anthorum',
+            '_system',
+            '_system/settings',
+          ]) {
+            try {
+              await recoverStrandedWrites(
+                storage,
+                await storage.list(path: folder),
+              );
+            } on PlatformException {
+              // Not there yet.
+            }
           }
         }
         if (storage is AndroidTreeVaultStorage &&

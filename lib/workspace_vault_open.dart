@@ -210,6 +210,12 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _knownOnDisk.clear();
       lastEditAt = null;
       _setDirty(false);
+      try {
+        await _bringBackUnsaved(opened, next.id);
+      } catch (_) {
+        // Its file stays for the next start.
+      }
+      if (_disposed || generation != _vaultGeneration) return;
       final initialRead = await readNoteSnapshot(today);
       startupMark('today-readable');
       if (initialRead.editRevision == editRevision) source = initialRead.source;
