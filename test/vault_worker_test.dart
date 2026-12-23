@@ -83,6 +83,34 @@ void main() {
     );
   });
 
+  test('a cache with a mount sends only local tasks before the scan', () async {
+    final seeded = await seed(1);
+    final folder = await Directory.systemTemp.createTemp('worker_tasks_');
+    addTearDown(() => deleteTempDir(folder));
+    await File(
+      '${folder.path}/outside.typ',
+    ).writeAsString('#tylog.task(id: "outside", text: "Other vault")');
+    final first = await VaultWorkerClient.spawn(entry: seeded.entry);
+    addTearDown(first.dispose);
+    final scan = await first
+        .run(
+          RebuildIndexCommand(
+            stale: const {},
+            mountPaths: {'ref': folder.path},
+          ),
+        )
+        .toList();
+    expect(scan.whereType<IndexBuiltEvent>().last.index.tasks, hasLength(2));
+
+    final reopened = await VaultWorkerClient.spawn(entry: seeded.entry);
+    addTearDown(reopened.dispose);
+    final events = await reopened
+        .run(const RebuildIndexCommand(stale: {}))
+        .toList();
+    final preview = events.first as CachedTasksEvent;
+    expect(preview.tasks.single.id, 'task-0');
+  });
+
   test('a rebuild round-trips through the worker isolate', () async {
     final vault = await seed(4);
     final worker = await VaultWorkerClient.spawn(entry: vault.entry);

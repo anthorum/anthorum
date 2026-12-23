@@ -4268,7 +4268,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ...noteEvents(workspace.calendar, index, workspace.feedEvents),
                 ...oltCalendarOnDay(_oltCache, isoDay(currentDaily)),
               ],
-              tasks: index?.tasks ?? const [],
+              tasks: workspace.todayTasks,
               notes: index?.notesByPath ?? const {},
               onAllTasks: () => unawaited(_selectDestination(2, libraryTab: 3)),
               recent: _recentNotes(),

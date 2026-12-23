@@ -93,6 +93,7 @@ import 'vault_worker.dart';
 import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
 import 'package:anthorum_core/values.dart';
+import 'widgets/screenshot_strip.dart' show screenshotAssetPath;
 import 'widgets/heal_cards.dart' show HealCard;
 
 part 'workspace_heal.dart';
@@ -1057,7 +1058,11 @@ class WorkspaceController extends ChangeNotifier {
     _noteMutationVersions[path] = (_noteMutationVersions[path] ?? 0) + 1;
     return _queueNoteMutation(path, () async {
       if (!_owns(opened, generation) || note == path) return false;
-      var id = index?.notesByPath[path]?.id;
+      final ref = index?.notesByPath[path];
+      final picture = ref?.kind == 'screenshot'
+          ? screenshotAssetPath(ref!)
+          : null;
+      var id = ref?.id;
       if (id == null) {
         try {
           id = scanNote(path, await opened.readText(path)).id;
@@ -1087,6 +1092,18 @@ class WorkspaceController extends ChangeNotifier {
         ]);
       }
       _queueMutationRefresh();
+      if (picture != null &&
+          current != null &&
+          RegExp(
+            r'^assets/screenshots/\d{4}/\d{2}/shot-[a-f0-9]{16}\.(png|jpe?g|webp)$',
+          ).hasMatch(picture) &&
+          await opened.storage.exists(picture) &&
+          _owns(opened, generation) &&
+          !(current.attachmentBacklinksByPath[picture] ?? const []).any(
+            (other) => other != path && current.notesByPath.containsKey(other),
+          )) {
+        await opened.storage.delete(picture);
+      }
       return true;
     });
   }
@@ -1188,15 +1205,16 @@ class WorkspaceController extends ChangeNotifier {
 
   /// Tasks that [showWrittenTasks] put into this index. The next scan brings
   /// a new index, with the same tasks read in full.
-  VaultIndex? _shownIn;
+  List<TaskRef>? _shownIn;
+  List<TaskRef> _openingTasks = [];
+  List<TaskRef> get todayTasks => index?.tasks ?? _openingTasks;
   final _shownTasks = <String>{};
 
   /// Shows the new tasks of a page that was just written, before the scan that
   /// finds them: that one takes over a minute in a very large vault. Tasks the
   /// scan knew stay as they are.
   void showWrittenTasks(String path, String source) {
-    final current = index;
-    if (current == null) return;
+    final current = todayTasks;
     if (!identical(current, _shownIn)) {
       _shownIn = current;
       _shownTasks.clear();
@@ -1204,7 +1222,7 @@ class WorkspaceController extends ChangeNotifier {
     final written = tasksInSource(path, source);
     if (written.isEmpty && _shownTasks.isEmpty) return;
     final known = {
-      for (final task in current.tasks)
+      for (final task in current)
         if (task.notePath == path && !_shownTasks.contains(task.id)) task.id,
     };
     final fresh = [
@@ -1212,12 +1230,12 @@ class WorkspaceController extends ChangeNotifier {
         if (!known.contains(task.id)) task,
     ];
     final before = [
-      for (final task in current.tasks)
+      for (final task in current)
         if (task.notePath == path && _shownTasks.contains(task.id)) task,
     ];
     if (fresh.isEmpty && before.isEmpty) return;
     try {
-      current.tasks
+      current
         ..removeWhere(before.contains)
         ..addAll(fresh);
     } on UnsupportedError {

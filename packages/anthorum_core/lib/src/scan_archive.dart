@@ -481,7 +481,6 @@ class ScanArchive {
 
   Future<Object?> _readJson(String path) async {
     try {
-      if (!await storage.exists(path)) return null;
       return jsonDecode(await storage.readText(path));
     } catch (_) {
       return null;
@@ -599,13 +598,20 @@ class ScanArchive {
   Future<List<ScanRecord>> scans(String collection) async {
     if (!_slugPattern.hasMatch(collection)) return [];
     final out = <ScanRecord>[];
-    for (final entry in await storage.list(
-      path: '$scanAssetsDir/$collection',
-    )) {
-      if (!entry.isDirectory) continue;
-      final record = await scan(collection, entry.path.split('/').last);
-      if (record != null) out.add(record);
+    final entries = await storage.list(path: '$scanAssetsDir/$collection');
+    // Keep a bounded number of file reads in flight on large collections.
+    final folders = entries.where((entry) => entry.isDirectory).iterator;
+    Future<void> readNext() async {
+      while (folders.moveNext()) {
+        final record = await scan(
+          collection,
+          folders.current.path.split('/').last,
+        );
+        if (record != null) out.add(record);
+      }
     }
+
+    await Future.wait(List.generate(8, (_) => readNext()));
     out.sort((a, b) => b.created.compareTo(a.created));
     return out;
   }

@@ -376,6 +376,9 @@ void main() {
       );
       await settleUntil(tester, () => find.text('Forms').evaluate().isNotEmpty);
       await tester.tap(find.text('Forms'));
+      await tester.pump();
+      // The shelf already read the records. No more file I/O before paint.
+      expect(find.text('Ana Example'), findsWidgets);
       await settleUntil(
         tester,
         () => find.text('Ana Example').evaluate().isNotEmpty,
