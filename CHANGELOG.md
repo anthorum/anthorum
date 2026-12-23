@@ -9,7 +9,7 @@ their history is in the commit log and the GitHub release notes.
 
 - Graph, News desk and Channels under More open from Search too. Back returns to Search.
 - Large vaults: a board, a filter and the choice of a value no longer freeze or crash the app when a field has thousands of different values. A filter with many values has a search field.
-- Large vaults: a new task shows in the list at once, also one made from a line on a page, Search shows its field right after a start, and going to the Library while the app still opens no longer jumps back to the Journal or says "No notes yet".
+- Large vaults: a new task shows in the list at once and stays there when you add the next one, also one made from a line on a page, Search shows its field right after a start, and going to the Library while the app still opens no longer jumps back to the Journal or says "No notes yet".
 - Search finds what you just wrote at once, also in a very large vault, and says when new changes are still being read. Pages with the searched words in their name come before long journal days.
 - Source view: "Add to note" is the first button in the row of signs instead of floating over it.
 - The sheet under a Journal page carries the date of that page, not always "Today". While the app still opens, the graph shows loading instead of "Graph is empty", and the sync icon no longer says "Folder access unavailable".

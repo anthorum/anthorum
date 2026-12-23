@@ -43,6 +43,13 @@ class RecentWrites {
       if (deleted > stamp) path,
   ];
 
+  /// Pages written after a scan began at [stamp], as path and source: that
+  /// scan may have read them before.
+  Map<String, String> writtenAfter(int stamp) => {
+    for (final MapEntry(key: path, value: page) in _pages.entries)
+      if (page.stamp > stamp) path: page.source,
+  };
+
   void clear() {
     _pages.clear();
     _deleted.clear();
