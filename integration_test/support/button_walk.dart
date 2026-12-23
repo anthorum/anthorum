@@ -220,7 +220,13 @@ class ButtonWalk {
     _clock.start();
     await app.start(tester);
     await settle();
-    checks.addAll(await app.check(this));
+    try {
+      checks.addAll(await app.check(this));
+    } catch (error, stack) {
+      // A check that breaks must not cost the walk.
+      checks['the checks'] = 'stopped: $error'.split('\n').first;
+      _error(error, stack, 'the checks');
+    }
     log(jsonEncode({'event': 'checks', 'checks': checks}));
     if (checks.isNotEmpty) await _restart();
     if (starts.isEmpty) _queue.add(_pageOf(_look(), const []));

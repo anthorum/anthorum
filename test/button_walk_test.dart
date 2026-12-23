@@ -33,6 +33,14 @@ class _Small extends WalkApp {
   ];
 }
 
+class _BrokenCheck extends _Small {
+  _BrokenCheck(super.pressed);
+
+  @override
+  Future<Map<String, String?>> check(ButtonWalk walk) async =>
+      throw StateError('broken check');
+}
+
 class _First extends StatelessWidget {
   const _First(this.pressed);
 
@@ -90,6 +98,7 @@ void main() {
     WidgetTester tester, {
     Set<String> finished = const {},
     List<List<WalkStep>> starts = const [],
+    WalkApp Function(Set<String>) app = _Small.new,
   }) async {
     // Closing the last page asks the system to end the app.
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -101,7 +110,7 @@ void main() {
     final lines = <Map>[];
     final report = await ButtonWalk(
       tester,
-      _Small(pressed),
+      app(pressed),
       log: (line) => lines.add(jsonDecode(line) as Map),
       finished: finished,
       starts: starts,
@@ -151,5 +160,11 @@ void main() {
       ],
     );
     expect(pressed, {'typed', 'far down'});
+  });
+
+  testWidgets('a broken check does not stop the walk', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _BrokenCheck.new);
+    expect(pressed, {'tap', 'long', 'typed', 'far down'});
+    expect(report['problems'], [contains('broken check')]);
   });
 }
