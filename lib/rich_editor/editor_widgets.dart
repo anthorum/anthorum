@@ -549,6 +549,30 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
   @override
   void didChangeMetrics() => _schedulePopupLayout();
 
+  /// Another page or sheet stands on this one.
+  bool _covered = false;
+
+  /// The popup's own date picker is open.
+  bool _pickingDate = false;
+
+  /// The popup floats above every page of the navigator: when another one
+  /// opens, it goes. For its own date picker it only hides.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = !(ModalRoute.isCurrentOf(context) ?? true);
+    if (covered == _covered) return;
+    _covered = covered;
+    if (_overlayEntry == null) return;
+    if (!covered || _pickingDate) {
+      _schedulePopupLayout();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _covered) _cancelAutocomplete();
+      });
+    }
+  }
+
   void _schedulePopupLayout() {
     if (_popupLayoutPending || _overlayEntry == null) return;
     _popupLayoutPending = true;

@@ -14,13 +14,14 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
   var serial = 0;
-  AnthorumEditingController editor([String source = '']) => AnthorumEditingController(
-    source: source,
-    onSourceChanged: (_) {},
-    onError: (e) => fail('$e'),
-    onProtectedTap: (_) {},
-    nextTaskId: (_) async => 'new-${serial++}',
-  );
+  AnthorumEditingController editor([String source = '']) =>
+      AnthorumEditingController(
+        source: source,
+        onSourceChanged: (_) {},
+        onError: (e) => fail('$e'),
+        onProtectedTap: (_) {},
+        nextTaskId: (_) async => 'new-${serial++}',
+      );
   void type(AnthorumEditingController c, String text) {
     c.value = TextEditingValue(
       text: text,
@@ -1138,5 +1139,46 @@ void main() {
     expect(c.document.toSource(), contains('completed: ('));
     expect(taskField(c.document.toSource(), 'status'), 'todo');
     check(c);
+  });
+
+  testWidgets('the date popup goes with its page, and waits for its calendar', (
+    tester,
+  ) async {
+    final c = editor(
+      '#tylog.task(id: "t", text: "Task", due: "${isoDay(DateTime.now())}")',
+    );
+    addTearDown(c.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnthorumRichEditor(controller: c, onInsert: () async {}),
+        ),
+      ),
+    );
+    await tester.pump();
+    final popup = find.byKey(const Key('autocomplete-popup'));
+    final chip = find.byKey(const Key('task-chip-t-due'));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(popup, findsOneWidget);
+    await tester.tap(find.byTooltip('Calendar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(popup, findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(popup, findsOneWidget);
+
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const Text('Linked pages')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Linked pages'), findsOneWidget);
+    expect(popup, findsNothing);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(popup, findsNothing);
   });
 }

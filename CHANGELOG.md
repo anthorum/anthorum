@@ -11,6 +11,7 @@ their history is in the commit log and the GitHub release notes.
 - Search finds what you just wrote at once, also in a very large vault, and says when new changes are still being read. Pages with the searched words in their name come before long journal days.
 - Source view: "Add to note" is the first button in the row of signs instead of floating over it.
 - The sheet under a Journal page carries the date of that page, not always "Today". While the app still opens, the graph shows loading instead of "Graph is empty", and the sync icon no longer says "Folder access unavailable".
+- A task's date popup closes when another page opens, and no longer stands over its calendar.
 - Android: Back on an opened screenshot goes back to the list instead of leaving the app.
 - Library lists use the whole width of a phone, so the calendar shows Sunday completely.
 - First start: Back from "On my other device" or "In Nextcloud" shows the choices again, instead of leaving you in an empty vault.
