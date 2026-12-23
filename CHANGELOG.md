@@ -67,6 +67,8 @@ their history is in the commit log and the GitHub release notes.
 - Undo: after a change in a table it still works when the app has read the list again. On a whiteboard it puts back only what you removed. A removed event comes back also after you switched to another vault, and a task never goes back into the wrong vault.
 - Digitisation: when a page can't be deleted or put back completely, its photo is kept, and you can try again.
 - A page that was changed by a sync or another app while Anthorum was in the background shows the new text when you come back. The last word typed just before you quit is saved. Leaving the app saves the page once, so a change that arrives right after stays.
+- A whiteboard opened from a page asks before you leave when its last change could not be saved.
+- Sync conflicts with a WebDAV server name "the server" instead of Nextcloud.
 - Sync conflicts: when the other copy changes while you choose, the app asks you to look again instead of saving over it.
 - Android: "Move to app storage" keeps the paired devices of the vault.
 - Saving a task on a board no longer waits for the vault to be read. Two changes in a table always go to the row you changed. An event with a badly written date no longer breaks the Journal.

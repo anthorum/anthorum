@@ -191,19 +191,24 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     return local.isAfter(remote) ? local : remote;
   }
 
+  /// What the other side is called; [cloud] not ready: it is a paired device.
+  String _remoteName(NextcloudConfig? cloud) => !(cloud?.isReady ?? false)
+      ? 'the other device'
+      : cloud!.isWebDav
+      ? 'the server'
+      : 'Nextcloud';
+
   /// Asks which side wins, then hands the whole batch to the caller.
   ///
   /// Deliberately not a default: applying "keep this device" across a backlog
   /// can discard whatever the other side added, and that is precisely the
   /// mistake the single-conflict dialog was changed to stop making.
-  /// [cloudReady] false: the other side is a paired device, not Nextcloud.
   Future<void> _resolveAll(
     List<SyncConflict> conflicts, {
-    required bool cloudReady,
+    required String remote,
   }) async {
     final count = conflicts.length;
     const listed = 5;
-    final remote = cloudReady ? 'Nextcloud' : 'the other device';
     final choice = await showAppSheet<SyncConflictResolution>(
       context,
       isScrollControlled: true,
@@ -231,11 +236,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
           ),
           ListTile(
             leading: const Icon(AppIcons.cloud),
-            title: Text(
-              cloudReady
-                  ? "Keep Nextcloud's version"
-                  : "Keep the other device's version",
-            ),
+            title: Text("Keep $remote's version"),
             subtitle: const Text('What was changed on this device is lost'),
             onTap: () =>
                 Navigator.pop(sheet, SyncConflictResolution.keepRemote),
@@ -485,7 +486,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                                 ? () => unawaited(
                                     _resolveAll(
                                       value.conflicts,
-                                      cloudReady: value.cloud?.isReady ?? false,
+                                      remote: _remoteName(value.cloud),
                                     ),
                                   )
                                 : null,
@@ -512,8 +513,8 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                                 : conflict.localExists && conflict.remoteExists
                                 ? 'Both copies changed'
                                 : conflict.localExists
-                                ? 'Nextcloud deleted; this device changed'
-                                : 'This device deleted; Nextcloud changed',
+                                ? 'Deleted on ${_remoteName(value.cloud)}; changed on this device'
+                                : 'Deleted on this device; changed on ${_remoteName(value.cloud)}',
                           ),
                           trailing: _resolving.contains(conflict.id)
                               ? const LoadingIndicator(
