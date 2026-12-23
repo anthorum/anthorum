@@ -1290,10 +1290,6 @@
       "status": "covered",
       "test": "test/design/board_filter_frames_test.dart"
     },
-    "filter_choices_sheet": {
-      "status": "pending",
-      "reason": "replaced by filter_editor: the app no longer opens this sheet; its specs can be deleted"
-    },
     "gantt_levels": {
       "status": "covered",
       "test": "test/design/board_levels_frames_test.dart"
@@ -1394,7 +1390,7 @@
       "db_board_drag": "78c7f9b9f6c6a1eb591b5635c6aa7a938bb5f79bf0436ec276841692ad0fb251",
       "db_board_no_group": "9c231619a1895aa69f585179809352297e5fa9f76b4acd9d562937045118ffb7",
       "db_board_readonly": "26c425b267e17feab0437b2e6ba1231122c71615c0c5315d2986106dc0480ac9",
-      "db_display_sheet": "470d729b35515d80c69998f59268bbaa752059779d5b9b5665a0226fda2a20a5",
+      "db_display_sheet": "add59ee1c6cd7f71a4dd304618910522dd67ddef12c6e6a540a47409ff921070",
       "db_locked_rows": "1e66ef99bb64f3b29febe8b51743212a4a38d78ccf214381d1fbc91159c3c943",
       "db_papers_cards": "53d4dcfcfe13e4028c97b8165257e98a5ae4f531d4c28d33609d3052562b113d",
       "db_peek_edit": "0999b2fc3772cdc3fd6975b9c61173b77353db66c01d6a02ddb15bfab477dcd1",
@@ -1530,8 +1526,7 @@
       "gantt_board_desktop": "96e35ad0e138b06a7b67a430a7aba68afcbb1bd9f04a89b4810f7f92b0196b55",
       "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455",
       "kanban_board": "11233d3dfc2ec33a3f1797ca3ea306a22de4483e357d4d3b61062c96c1af087c",
-      "board_filter_sheet": "3b7587aa8059d7fb0b95b222c11dd6261d6594ac7b79ea1ca18b33ceac7f579e",
-      "filter_choices_sheet": "a0ba0d6f5f8acc19778faf4484ae092eeebbc440438201a153bde063985650b5",
+      "board_filter_sheet": "0941f5e6f0ba493473c1cb8950961fbabeac89b32083add45c1f9260a44f64a6",
       "gantt_levels": "7c01ff50adf2a9c183b96b689b99618ad7e80a45e87558cec304c6a2ed68120c",
       "gantt_levels_desktop": "3a59a9d6fbd074692db2c3bf79e76e6d78453a79f4932547f37f0f71ff3da284",
       "task_edit_sheet": "41728925dc75db3045f790e8e03ac8f04e67ce7e8a43061440573eb8bcc622cc",
@@ -1549,7 +1544,8 @@
       "start_error_reports": "0a83fd9d7372fb89cf2a99106fc041bbd980cd86a6b1376fc14c5cb05aaa352f",
       "sync_conflict_deleted": "c54f61a1d2cee2a3e07e50f7dbfa38b49a503834dd2d8faf27e6e01cb4533cff",
       "sync_resolve_all_sheet": "750ff2f20fa8d12d37b3b1f5cc1aba81724e3e48ea50e7b9968d6af4025ee7ff",
-      "page_changed_dialog": "5e0f4478dcadb0a202f8ffdcdacee2ebf3659e5d02e752c498302c0d7f3780e0"
+      "page_changed_dialog": "5e0f4478dcadb0a202f8ffdcdacee2ebf3659e5d02e752c498302c0d7f3780e0",
+      "filter_editor": "cdd95d64ad4dd2dd816dc88dca302617384674f552a475d96674f64594a152e2"
     }
   }
 }
