@@ -1374,6 +1374,7 @@ extension _HomePanes on _HomeScreenState {
               },
               onOpen: (section) => showTodaySheet(
                 context,
+                day: currentDaily,
                 initial: section,
                 sections: {
                   if (incomingTotal > 0)

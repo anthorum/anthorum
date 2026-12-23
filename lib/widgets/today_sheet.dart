@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'date_format.dart';
 import 'ds/ds.dart';
 import 'today_dock.dart';
 
 /// Opens the Today [AppSheet] with sections selected through a segmented
-/// control, using [showAppSheet].
+/// control, using [showAppSheet]. Opened from the page of another [day], it
+/// carries that date.
 Future<void> showTodaySheet(
   BuildContext context, {
   required TodaySection initial,
   required Map<TodaySection, WidgetBuilder> sections,
+  DateTime? day,
 }) {
   final available = TodaySection.values.where(sections.containsKey).toList();
   var selected = sections.containsKey(initial) ? initial : available.first;
@@ -19,7 +22,9 @@ Future<void> showTodaySheet(
       maxHeight: MediaQuery.sizeOf(context).height * 0.8,
     ),
     builder: (context) => AppSheet.body(
-      title: 'Today',
+      title: day == null || isoDay(day) == isoDay(DateTime.now())
+          ? 'Today'
+          : humanDate(day),
       child: StatefulBuilder(
         builder: (context, setState) => Column(
           mainAxisSize: MainAxisSize.min,
