@@ -648,7 +648,10 @@ class WorkspaceController extends ChangeNotifier {
   bool _indexing = false;
   bool _indexPending = false;
   bool _indexFailed = false;
-  bool get awaitingIndex => vault != null && index == null && !_indexFailed;
+
+  /// Nothing is known yet: a vault is opening, or waits for its first scan.
+  bool get awaitingIndex =>
+      (vault != null || _indexPending) && index == null && !_indexFailed;
 
   bool get indexing =>
       _indexPending ||
@@ -1160,6 +1163,19 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> waitForMutationRefresh() async {
     final refresh = _mutationRefreshFuture;
     if (refresh != null) await refresh;
+  }
+
+  /// Shows a task that was just written, before the scan that finds it: that
+  /// one takes over a minute in a very large vault.
+  void showNewTask(TaskRef task) {
+    final shown = index?.tasks;
+    if (shown == null ||
+        shown.any((t) => t.id == task.id && t.notePath == task.notePath)) {
+      return;
+    }
+    shown.add(task);
+    indexRevision++;
+    notifyListeners();
   }
 
   /// [always] runs the scan even when the editor-revision guard says nothing

@@ -264,6 +264,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         oldWidget.searchRevision != widget.searchRevision) {
       _searchStateChanged();
     }
+    // The saved searches are read after the screen opened.
+    if (oldWidget.savedSearches.isEmpty && _savedSearches.isEmpty) {
+      _savedSearches.addAll(widget.savedSearches);
+    }
   }
 
   @override

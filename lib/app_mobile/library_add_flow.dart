@@ -57,6 +57,7 @@ extension _LibraryAddFlow on _HomeScreenState {
         await v.storage.writeText(day, apply(emptyDailyTemplate(day)!));
         await workspace.persistCreatedNote(day);
       }
+      workspace.showNewTask(TaskRef(id: id, notePath: day, text: text));
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       if (mounted) showSnack(context, 'Task added to today\'s page');
     } catch (error) {

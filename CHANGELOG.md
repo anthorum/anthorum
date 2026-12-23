@@ -7,6 +7,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Large vaults: a new task shows in the list at once, Search shows its field right after a start, and going to the Library while the app still opens no longer jumps back to the Journal or says "No notes yet".
+- Android: Back on an opened screenshot goes back to the list instead of leaving the app.
+- Library lists use the whole width of a phone, so the calendar shows Sunday completely.
 - First start: Back from "On my other device" or "In Nextcloud" shows the choices again, instead of leaving you in an empty vault.
 - In Library, tap the current list name to switch lists. The floating button now adds the kind of item you’re viewing.
 - One list for everything in the Library: screenshots, audio, articles, notes, people and other pages, and tasks now work the same way. Each has cards and a table, one row with a view menu, search, filter chips and "Filter and group", saved views, and a small picture. The chosen view is kept per device, saved views sync. Hold a card or a row for its actions (right click on a computer).
