@@ -20,6 +20,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'nextcloud_sync/chunked_upload.dart';
+import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nextcloud_sync/nfc.dart';
 import 'vault.dart';

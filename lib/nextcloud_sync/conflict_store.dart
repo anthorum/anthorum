@@ -337,6 +337,35 @@ Future<void> createSyncConflict(
   ),
 );
 
+/// [remote] with the lines an undecided conflict of [path] still holds: another
+/// program changed the page again, and one record keeps both of its texts.
+Future<List<int>> _withUndecidedText(
+  Vault vault,
+  String path,
+  List<int> remote,
+) async {
+  for (final conflict in await loadSyncConflicts(vault)) {
+    final earlier = conflict.remoteSnapshot;
+    if (nfcPath(conflict.path) != nfcPath(path) ||
+        !conflict.isText ||
+        !conflict.remoteExists ||
+        earlier == null ||
+        !await vault.storage.exists(earlier)) {
+      continue;
+    }
+    return utf8.encode(
+      mergeConflictBlocks(
+        conflictBlocks(
+          await vault.storage.readText(earlier),
+          utf8.decode(remote, allowMalformed: true),
+        ),
+        remoteName: path.endsWith('.typ') ? 'another app or device' : null,
+      ),
+    );
+  }
+  return remote;
+}
+
 Future<void> _createSyncConflictUnlocked(
   Vault vault,
   String path, {
@@ -344,6 +373,9 @@ Future<void> _createSyncConflictUnlocked(
   required List<int>? remoteBytes,
   required bool local,
 }) async {
+  if (local && remoteBytes != null) {
+    remoteBytes = await _withUndecidedText(vault, path, remoteBytes);
+  }
   await _discardConflictsForPath(vault, path);
   final id = sha256
       .convert(utf8.encode('$path:${DateTime.now().microsecondsSinceEpoch}'))

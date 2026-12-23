@@ -73,7 +73,7 @@ their history is in the commit log and the GitHub release notes.
 - Linked pages: tapping a link closes the list, so you see the page. "Add parent" keeps a name written next to a link. Changing links, lists or pictures in a page's details keeps what was added a moment before, also in a very large vault.
 - Android: when the system stops the app in the middle of a save, the vault opens at the next start, and a note caught in that moment comes back before a sync can take it for deleted. The sync keeps its memory too, so deleted pages don't come back.
 - Sync with a WebDAV server whose address has no folder no longer stops with an error.
-- When another program changes the page you are typing on, both texts are kept and shown as a conflict. A sync leaves that conflict alone until you decide.
+- When another program changes the page you are typing on, both texts are kept and shown as a conflict. A sync leaves that conflict alone until you decide. When the page is changed again before that, the conflict keeps both changes. The conflict button shows at once, not only after the running sync.
 - An invite for live updates and an Add device code can be open at the same time.
 - Messages with a button, such as "Queued", go away by themselves. The Journal's title is never cut. The box of a task on a page is easier to hit.
 - Sync: WebDAV is called WebDAV when you connect it.

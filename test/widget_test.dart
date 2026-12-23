@@ -2797,6 +2797,24 @@ void main() {
     expect(syncStatusTitle(kind), 'Syncing…');
   });
 
+  test('a conflict shows during a sync and without any sync set up', () {
+    for (final (cloud, syncing) in [(true, true), (false, false)]) {
+      expect(
+        syncStatusKind(
+          vaultOpen: true,
+          storageHealthy: true,
+          cloudConfigured: cloud,
+          desktopManaged: false,
+          syncing: syncing,
+          error: null,
+          conflicts: 1,
+          result: null,
+        ),
+        SyncStatusKind.conflicts,
+      );
+    }
+  });
+
   test('rename-only sync is reported as a completed change', () {
     final kind = syncStatusKind(
       vaultOpen: true,
