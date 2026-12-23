@@ -1100,14 +1100,6 @@
       "status": "covered",
       "test": "test/design/reading_review_frames_test.dart"
     },
-    "first_run_purpose": {
-      "status": "covered",
-      "test": "test/design/vault_purpose_frames_test.dart"
-    },
-    "anthorum_home": {
-      "status": "covered",
-      "test": "test/design/anthorum_home_frames_test.dart"
-    },
     "extensions_browse": {
       "status": "covered",
       "test": "test/design/extensions_frames_test.dart"
@@ -1357,10 +1349,26 @@
     "list_actions_sheet": {
       "status": "covered",
       "test": "test/design/library_list_frames_test.dart"
+    },
+    "start_page": {
+      "status": "covered",
+      "test": "test/design/start_page_frames_test.dart"
+    },
+    "start_page_desktop": {
+      "status": "covered",
+      "test": "test/design/start_page_frames_test.dart"
+    },
+    "start_existing_sheet": {
+      "status": "covered",
+      "test": "test/design/start_page_frames_test.dart"
+    },
+    "start_error_reports": {
+      "status": "covered",
+      "test": "test/design/start_page_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 160,
+    "covered": 162,
     "manual": 17,
     "drift": 263,
     "hashes": {
@@ -1461,8 +1469,6 @@
       "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
       "board_print_sheet": "6e979440d181f7136a4e38f0faba409571c327be0a42cc5d31f6163c1a53b87f",
       "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
-      "first_run_purpose": "dcfe0336ea3ca90abe84af9f4b7f4faf922c857fca2a549df0a7f877c29dbfbb",
-      "anthorum_home": "6174ffbc5b3d03c74130ee3460d3bc8149a2629280b53d5bbe632c337f31e628",
       "extensions_browse": "c8894f728a121e97dad7d1e5f280663d6f3b7fdf743939a8c2c2789b6a3beda0",
       "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
@@ -1523,7 +1529,11 @@
       "library_screenshots": "166b3320e4521655dc469ea90d7739e7c228b03fadc00a50e1f03ae0f95cec84",
       "library_screenshots_table": "7e143f742e13a30110500bf91bdf351cb8c7480a230852ea5338c9cfad488810",
       "library_audio": "a309136f69cbc676dab67c13539fae05ab8988146168410bf165f3fb32ae5c71",
-      "list_actions_sheet": "37b8a97c0cf06189fd2a44df42f5f2fe0a53ee7f1fdbc8ea3bfbe79019bb4b5e"
+      "list_actions_sheet": "37b8a97c0cf06189fd2a44df42f5f2fe0a53ee7f1fdbc8ea3bfbe79019bb4b5e",
+      "start_page": "2d268c07fa38047a17d51a9f65365b1167e18ea9c0f9b6cd06bf20ba7e79678a",
+      "start_page_desktop": "eace70e484379a3ed64ee7f94306ed9596fe767ed84f6ff4a05328e4bdc470af",
+      "start_existing_sheet": "905fff5e7cc7c51ac0a1e26280281a7f0681d21689f71bb99728d1379362bf1e",
+      "start_error_reports": "0a83fd9d7372fb89cf2a99106fc041bbd980cd86a6b1376fc14c5cb05aaa352f"
     }
   }
 }

@@ -4,6 +4,9 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         AppPaths,
+        LocalVaultStorage,
+        VaultStorageKind,
+        inspectVaultStorage,
         adoptPreviousSupport,
         homeFolderInUse,
         readHomePointer,
@@ -18,7 +21,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 /// [prepareAnthorumHome] runs first thing in `main`: it points Flutter's
 /// app-support and cache folders into `System`, so plugins that store files
 /// follow. On a computer that has never chosen a folder, [homeChoicePending]
-/// stays true until the first-start sheet calls [settleAnthorumHome]; until
+/// stays true until the start page calls [settleAnthorumHome]; until
 /// then [appSupportDirectory] waits, so nothing is written in the wrong place.
 abstract final class AnthorumHome {
   static final _ready = Completer<void>();
@@ -94,6 +97,26 @@ Future<String?> _documents() async {
   } catch (_) {
     return null;
   }
+}
+
+/// What [picked] holds for someone who already has notes: a whole Anthorum
+/// folder ([home]: settings and first vault, as copied from another computer)
+/// or one vault ([notes]). Both null when it is neither.
+Future<({String? home, String? notes})> findNotesFolder(String picked) async {
+  Future<bool> isVault(String path) async {
+    if (!await Directory(path).exists()) return false;
+    final found = await inspectVaultStorage(LocalVaultStorage(Directory(path)));
+    return found.kind == VaultStorageKind.validVault;
+  }
+
+  if (await isVault(picked)) return (home: null, notes: picked);
+  final sep = Platform.pathSeparator;
+  if (await isVault('$picked${sep}Vault')) {
+    return await Directory('$picked${sep}System').exists()
+        ? (home: picked, notes: null)
+        : (home: null, notes: '$picked${sep}Vault');
+  }
+  return (home: null, notes: null);
 }
 
 /// Flutter's app-support folder, once the Anthorum folder is settled.

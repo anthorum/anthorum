@@ -54,8 +54,9 @@ settle = float(opt("--settle", "0.6"))
 if "--fast-dump" in sys.argv:  # screen dumps through the uiautomator2 helper on the phone (crawl.u2_device)
     os.environ["ANTHORUM_U2"] = "1"
 os.environ.update(ANDROID_SERIAL=serial, RUN_DIR=str(out))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tool/app_audit"))
+sys.path[:0] = [str(Path(__file__).resolve().parents[2] / "tool/app_audit"), str(Path(__file__).resolve().parent)]
 import crawl  # noqa: E402
+import phone_vault  # noqa: E402
 
 DESK = serial == "desktop"
 if DESK:  # the same dump and front-app checks, from the Windows desktop test copy
@@ -328,9 +329,11 @@ def launch():
 SEED = Path(__file__).resolve().parents[2] / "test/personas/seed"
 if os.environ.get("ANTHORUM_SEED_VAULT"):  # a private local test vault, for example a sample of a real one
     SEED = Path(os.environ["ANTHORUM_SEED_VAULT"]).expanduser().resolve()
-    if not (SEED / "_system/tylog.typ").is_file():
+    made_up = (SEED / ".made-up").is_file()  # from make_vault.py
+    if not made_up and not (SEED / "_system/tylog.typ").is_file():
         sys.exit(f"ANTHORUM_SEED_VAULT={SEED} is not a vault")
-    (out / "PRIVATE").write_text("real notes on these screens: local reviewers only\n", encoding="utf-8")
+    if not made_up:
+        (out / "PRIVATE").write_text("real notes on these screens: local reviewers only\n", encoding="utf-8")
 LINK_NAMES |= link_names(SEED)
 EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # extension_settings.dart
 PHONE_VAULT = opt("--phone-vault", None)  # night.py --vault: the phone's test vault folder
@@ -352,8 +355,11 @@ def reset_vault():
         return
     if not PHONE_VAULT or not PHONE_VAULT.endswith("/TyLogPersonaVault"):
         return  # never empty a folder that is not the test vault
-    crawl.adb("shell", f"find {PHONE_VAULT} -mindepth 1 -delete")
-    crawl.adb("push", str(SEED) + "/.", PHONE_VAULT + "/")
+    if opt("--phone-seed", None):
+        phone_vault.reset(crawl.ADB, PHONE_VAULT, opt("--phone-seed", None))
+    else:
+        crawl.adb("shell", f"find {PHONE_VAULT} -mindepth 1 -delete")
+        crawl.adb("push", str(SEED) + "/.", PHONE_VAULT + "/")
     with _tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / "extensions.json"
         f.write_text(choices)
@@ -376,7 +382,7 @@ def relaunch():
         reset_at = typed
     launch()
     unreadable = 0
-    for _ in range(30):  # until the app is in front and the vault is open ("Opening vault..." gone)
+    for _ in range(30):  # until the app is in front and the vault is open ("Opening your notes..." gone)
         time.sleep(1)
         try:
             nodes = list(crawl.dump().iter("node"))
@@ -392,7 +398,7 @@ def relaunch():
             continue
         said = " ".join((n.get("content-desc") or n.get("text") or "") for n in nodes)
         if (any(n.get("package") == crawl.PKG for n in nodes)
-                and "Choose a vault" not in said and "Opening vault" not in said):
+                and "No notes are open" not in said and "Opening your notes" not in said):
             return
 
 

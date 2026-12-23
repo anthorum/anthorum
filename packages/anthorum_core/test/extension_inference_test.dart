@@ -60,19 +60,16 @@ void main() {
     expect(extensionOn(const {'research': true}, 'research'), isTrue);
   });
 
-  test('a vault purpose switches on its extensions once', () async {
-    expect(vaultPurposes['everything'], optionalBuiltInExtensions.keys.toSet());
-    expect(vaultPurposes['journal'], isEmpty);
-    final root = await Directory.systemTemp.createTemp('ext-purpose');
+  test('a new vault keeps the core only, whatever is written later', () async {
+    final root = await Directory.systemTemp.createTemp('ext-new');
     addTearDown(() => root.delete(recursive: true));
     final storage = LocalVaultStorage(root);
-    await applyVaultPurpose(storage, 'family');
-    expect(await readExtensionChoices(storage), {'family': true});
+    await applyInferredExtensions(storage, const {});
+    expect(await readExtensionChoices(storage), isEmpty);
     expect(await extensionsInferred(storage), isTrue);
-    expect(() => applyVaultPurpose(storage, 'nope'), throwsArgumentError);
   });
 
-  test('only a never-used vault asks what it is for', () async {
+  test('only a never-used vault is set to the core alone', () async {
     final dir = await Directory.systemTemp.createTemp('fresh-vault');
     addTearDown(() => dir.delete(recursive: true));
     final storage = LocalVaultStorage(dir);

@@ -21,6 +21,7 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - "Filter and group" and "Display": a filter is made inside the sheet, with menus for the field and the condition and chips for the values, and the list behind changes at once. Tap a filter to change it. Sort and group are menus too, with one button for the direction.
+- The first start is one page: "Start writing" opens today's page, "I already use Anthorum" brings your notes from another device, Nextcloud or a folder. No more questions about what a vault is for; extensions wait in Settings. A computer still lets you change where everything is saved.
 - Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
 - `anthorum --help` is in groups, with every command explained.
 - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.

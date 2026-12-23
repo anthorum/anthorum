@@ -28,6 +28,8 @@ from pathlib import Path
 
 import yaml
 
+import phone_vault
+
 ROOT = Path(__file__).resolve().parents[2]
 LENSES = ["heuristics", "ux-laws", "visual-design", "design-system", "flows-states", "accessibility"]
 
@@ -98,8 +100,11 @@ SEED = ROOT / "test/personas/seed"
 
 def reset_vault(persona, extensions=None, seed=SEED):
     run(adb + ["shell", "am", "force-stop", PKG], check=True)
-    run(adb + ["shell", f"find {vault} -mindepth 1 -delete"], check=True, stdout=subprocess.DEVNULL)
-    run(adb + ["push", f"{seed}/.", vault + "/"], check=True)
+    if opt("--phone-seed", None):  # a big vault stays on the phone; every role works in the same one
+        phone_vault.reset(adb, vault, opt("--phone-seed", None))
+    else:
+        run(adb + ["shell", f"find {vault} -mindepth 1 -delete"], check=True, stdout=subprocess.DEVNULL)
+        run(adb + ["push", f"{seed}/.", vault + "/"], check=True)
     on = extensions if extensions is not None else \
         yaml.safe_load((ROOT / f"test/personas/{persona}.yaml").read_text(encoding="utf-8"))["extensions"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -352,7 +357,8 @@ try:
                                               str(out / "explore"), "--minutes", minutes]
                                              + (["--features", opt("--explore-features", "")] if opt("--explore-features", "") else [])
                                              + (["--phone-vault", vault] if vault else [])
-                                             + (["--fast-dump"] if "--fast-dump" in sys.argv else []), cwd=ROOT)
+                                             + (["--phone-seed", opt("--phone-seed", "")] if opt("--phone-seed", "") else [])
+                                             + [f for f in ("--fast-dump", "--group-content") if f in sys.argv], cwd=ROOT)
             if explorer.wait() == 0:
                 mark(extra, "explorer")
             else:  # stalled or broken: the next start goes on from its coverage

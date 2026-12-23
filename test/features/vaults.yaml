@@ -20,16 +20,26 @@ flows:
     why: "a share someone sent must become a vault of mine, not a file that goes nowhere"
     expect: "Open shared file"
     on: [vaults_sheet]
-  - id: VAULT-SCOPE-PURPOSE
+  - id: VAULT-START
+    verb: add
+    why: "a new person wants to write, not to answer what a vault is for"
+    expect: "Start writing"
+    on: [start_page, start_page_desktop]
+  - id: VAULT-START-EXISTING
+    verb: add
+    why: "someone with notes on another device must not start with an empty app"
+    expect: "I already use Anthorum"
+    on: [start_page, start_page_desktop]
+  - id: VAULT-START-REPORTS
     verb: scope
-    why: "the purpose decides which extensions the vault gets and cannot be guessed later"
-    expect: "Journal only"
-    on: [first_run_purpose]
+    why: "a tester decides freely whether the test version may send error reports"
+    expect: "Not now"
+    on: [start_error_reports]
   - id: VAULT-SCOPE-FOLDER
     verb: scope
     why: "where a vault lives decides whether it survives a reinstall or works offline"
-    expect: "Choose another folder"
-    on: [anthorum_home]
+    expect: "Change"
+    on: [start_page_desktop]
   - id: VAULT-VIEW-LIST
     verb: view
     why: "you have to see every vault you own before opening one of them"
@@ -43,8 +53,8 @@ flows:
   - id: VAULT-OPEN
     verb: act
     why: "opening a vault is the whole point of having one"
-    expect: "Open an existing vault"
-    on: [anthorum_home]
+    expect: "In a folder on this device"
+    on: [start_existing_sheet]
   - id: VAULT-SWITCH
     verb: act
     why: "two vaults exist and moving between them must not mean going back to settings"

@@ -103,8 +103,7 @@ bool extensionOn(Map<String, bool> choices, String id) =>
 const _inferredKey = 'inferred';
 
 /// Whether the one-time check of what this vault already uses has run
-/// (CX.2). A vault made after it, or set up by the purpose picker, has the
-/// marker from the start.
+/// (CX.2). A new vault gets the marker from the start.
 Future<bool> extensionsInferred(VaultStorage storage) async {
   try {
     if (!await storage.exists(extensionSettingsPath)) return false;
@@ -189,33 +188,11 @@ Future<void> applyInferredExtensions(
   );
 }
 
-/// What a new vault is for (CX.6), each with the extensions it switches on.
-/// Journal only is the default: the core and nothing else.
-const vaultPurposes = <String, Set<String>>{
-  'journal': {},
-  'family': {'family'},
-  'research': {'research'},
-  // Digitising paper (letters, forms, archives) without the lab's loans.
-  'archive': {'scan'},
-  'lab': {'olt', 'scan'},
-  'everything': {'olt', 'scan', 'news', 'family', 'research', 'ai', 'dev'},
-};
-
-/// Switches on [purpose]'s extensions in a new vault and marks the one-time
-/// inference done, so a later note never switches anything on by itself.
-Future<void> applyVaultPurpose(VaultStorage storage, String purpose) {
-  final found = vaultPurposes[purpose];
-  if (found == null) {
-    throw ArgumentError.value(purpose, 'purpose', 'not a vault purpose');
-  }
-  return applyInferredExtensions(storage, found);
-}
-
 /// True for a vault that has never been used: no extension choices saved
-/// and no notes, daily pages or articles yet. Only such a vault asks what it
-/// is for (CX.6). A first start after an update that moves the app state
+/// and no notes, daily pages or articles yet. Only such a vault is
+/// set to the core alone. A first start after an update that moves the app state
 /// into the Anthorum folder opens an existing vault, which must keep its
-/// extensions (found on the PC, 0.43.2: closing the question there switched
+/// extensions (found on the PC, 0.43.2: a question asked there switched
 /// every extension off, on every synced device).
 Future<bool> vaultIsFresh(VaultStorage storage) async {
   if (await storage.exists(extensionSettingsPath)) return false;
