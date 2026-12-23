@@ -122,6 +122,7 @@ class ButtonWalk {
     required this.log,
     this.limit,
     this.repeats = false,
+    this.checkFirst = true,
     this.starts = const [],
     this.finished = const {},
     this.rowsPerList = 3,
@@ -137,6 +138,9 @@ class ButtonWalk {
 
   /// Null: until nothing is left.
   final Duration? limit;
+
+  /// Run [WalkApp.check] before the walk; not again after a crash.
+  final bool checkFirst;
 
   /// Press a known button (a tab, Search) on every page again.
   final bool repeats;
@@ -218,10 +222,11 @@ class ButtonWalk {
 
   Future<void> _walk() async {
     _clock.start();
+    log(jsonEncode({'event': 'start', 'checks': checkFirst}));
     await app.start(tester);
     await settle();
     try {
-      checks.addAll(await app.check(this));
+      if (checkFirst) checks.addAll(await app.check(this));
     } catch (error, stack) {
       // A check that breaks must not cost the walk.
       checks['the checks'] = 'stopped: $error'.split('\n').first;

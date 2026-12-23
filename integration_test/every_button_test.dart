@@ -37,11 +37,12 @@ void main() {
         jsonDecode(File('${box.path}/screen_inventory.json').readAsStringSync())
             as Map;
     final results = File('${box.path}/results.jsonl');
-    final finished = config['resume'] == true && results.existsSync()
+    final resume = config['resume'] == true;
+    final finished = resume && results.existsSync()
         ? _finished(results.readAsLinesSync())
         : <String>{};
     final sink = results.openSync(
-      mode: finished.isEmpty ? FileMode.write : FileMode.append,
+      mode: resume ? FileMode.append : FileMode.write,
     );
 
     final base = PathProviderPlatform.instance;
@@ -68,6 +69,7 @@ void main() {
         ...(inventory['unframed'] as Map).keys.cast<String>(),
       }),
       limit: minutes == null ? null : Duration(seconds: (minutes * 60).round()),
+      checkFirst: !resume,
       repeats: config['repeats'] == true,
       finished: finished,
       starts: [
