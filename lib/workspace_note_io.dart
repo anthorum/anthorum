@@ -131,6 +131,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     String path,
   ) async {
     opened.restoreWriteMarkers(path, stale: true, pendingSync: true);
+    recentWrites.created(path);
     try {
       final previous = _noteWrites[path];
       final wait = previous == null
