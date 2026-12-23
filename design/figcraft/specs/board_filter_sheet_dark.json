@@ -287,7 +287,7 @@
         "lead": "sort",
         "title": "Sort: none",
         "trail": [
-         "chevron_right"
+         "arrow_drop_down"
         ]
        },
        {
@@ -295,7 +295,7 @@
         "lead": "folder_open",
         "title": "Group by: Parent",
         "trail": [
-         "chevron_right"
+         "arrow_drop_down"
         ]
        },
        {

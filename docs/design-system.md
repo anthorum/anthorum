@@ -245,6 +245,10 @@ unless an enclosing `Tooltip` already labels it.
 ### Menus
 Overflow and pick-one menus are `PopupMenuButton` (`AppIcons.overflow` for
 overflow). The theme gives menus and `MenuAnchor` the extra-small radius (Material 3).
+The Display sheet ("Filter and group") never opens a second sheet: a filter is made
+in place (`_FilterEditor`, frame `filter_editor`), and field, condition, sort and
+group are `MenuAnchor` menus on their rows. A choice changes the list at once; an
+unfinished filter changes nothing.
 
 ### Chips
 | Chip | Use |

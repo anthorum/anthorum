@@ -1291,8 +1291,8 @@
       "test": "test/design/board_filter_frames_test.dart"
     },
     "filter_choices_sheet": {
-      "status": "covered",
-      "test": "test/design/board_filter_frames_test.dart"
+      "status": "pending",
+      "reason": "replaced by filter_editor: the app no longer opens this sheet; its specs can be deleted"
     },
     "gantt_levels": {
       "status": "covered",
@@ -1377,6 +1377,10 @@
     "page_changed_dialog": {
       "status": "covered",
       "test": "test/design/sync_frames_test.dart"
+    },
+    "filter_editor": {
+      "status": "covered",
+      "test": "test/design/board_filter_frames_test.dart"
     }
   },
   "baseline": {

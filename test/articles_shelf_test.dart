@@ -12,6 +12,8 @@ import 'package:anthorum/widgets/ds/app_tile.dart';
 import 'package:anthorum/widgets/ds/app_section.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 
+import 'support/filter_editor.dart';
+
 void main() {
   group('articleStatusStage', () {
     test('folds legacy and custom status values onto the five stages', () {
@@ -230,15 +232,9 @@ void main() {
     // Only Fresh is relevance:high.
     await tester.tap(find.byKey(const Key('list-display')));
     await tester.pumpAndSettle();
-    for (final step in ['Add filter', 'Relevance', 'is any of', 'High']) {
-      final target = find.text(step).last;
-      await tester.ensureVisible(target);
-      await tester.pumpAndSettle();
-      await tester.tap(target);
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(find.text('Done').last);
-    await tester.pumpAndSettle();
+    await startFilter(tester, 'Relevance', 'is any of');
+    await tapFilterChip(tester, 'High');
+    await tapShown(tester, filterDone);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(find.text('Fresh'), findsOneWidget);
