@@ -10,10 +10,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-<<<<<<< HEAD
 import 'package:anthorum/widgets/ds/app_popover.dart';
-=======
->>>>>>> Task form: the board's own statuses
 import 'package:material_ui/material_ui.dart';
 
 const designShotSizes = {'phone': Size(390, 844), 'mac': Size(1440, 900)};
@@ -143,10 +140,7 @@ _Target? _target() {
     if (w is Offstage && w.offstage) return;
     if (w is BottomSheet ||
         w is Dialog ||
-<<<<<<< HEAD
         w is PopoverScope ||
-=======
->>>>>>> Task form: the board's own statuses
         w is AlertDialog ||
         w is SimpleDialog) {
       popup = e;
@@ -175,15 +169,11 @@ _Target? _target() {
   final kind = menu != null
       ? 'menu'
       : popup != null
-<<<<<<< HEAD
       ? (popup!.widget is BottomSheet
                 ? 'sheet'
                 : popup!.widget is PopoverScope
                 ? 'popover'
                 : 'dialog')
-=======
-      ? (popup!.widget is BottomSheet ? 'sheet' : 'dialog')
->>>>>>> Task form: the board's own statuses
       : 'page';
   return (
     kind: kind,

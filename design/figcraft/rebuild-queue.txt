@@ -1,5 +1,9 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+add_to_note_popover_dark.json	missing
+add_to_note_popover_light.json	missing
+add_to_note_sheet_dark.json	missing
+add_to_note_sheet_light.json	missing
 alternatives/app_icon_dark.json	stale
 alternatives/app_icon_light.json	stale
 alternatives/mascot_dark.json	stale
@@ -12,10 +16,6 @@ board_table_dark.json	missing
 board_table_desktop_dark.json	missing
 board_table_desktop_light.json	missing
 board_table_light.json	missing
-db_display_sheet_dark.json	stale
-db_display_sheet_light.json	stale
-filter_editor_dark.json	missing
-filter_editor_light.json	missing
 channel_peek_dark.json	stale
 channel_peek_light.json	stale
 channel_peek_removed_dark.json	stale
@@ -72,8 +72,8 @@ db_typst_rich_cell_dark.json	stale
 db_typst_rich_cell_light.json	stale
 duplicates_dark.json	missing
 duplicates_light.json	missing
-filter_choices_sheet_dark.json	missing
-filter_choices_sheet_light.json	missing
+filter_editor_dark.json	missing
+filter_editor_light.json	missing
 gantt_board_dark.json	missing
 gantt_board_desktop_dark.json	missing
 gantt_board_desktop_light.json	missing
@@ -114,8 +114,6 @@ main_library_search_dark.json	stale
 main_library_search_light.json	stale
 main_library_sections_dark.json	stale
 main_library_sections_light.json	stale
-page_changed_dialog_dark.json	missing
-page_changed_dialog_light.json	missing
 news_peek_dark.json	stale
 news_peek_edit_dark.json	stale
 news_peek_edit_light.json	stale
@@ -124,12 +122,16 @@ news_peek_menu_dark.json	missing
 news_peek_menu_light.json	missing
 news_peek_removed_dark.json	stale
 news_peek_removed_light.json	stale
+page_changed_dialog_dark.json	missing
+page_changed_dialog_light.json	missing
 pick_link_target_sheet_dark.json	missing
 pick_link_target_sheet_light.json	missing
 repo_map_page_dark.json	stale
 repo_map_page_light.json	stale
 repo_map_page_note_dark.json	stale
 repo_map_page_note_light.json	stale
+short_choice_popover_dark.json	missing
+short_choice_popover_light.json	missing
 start_error_reports_dark.json	missing
 start_error_reports_light.json	missing
 start_existing_sheet_dark.json	missing
@@ -166,16 +168,6 @@ task_pictures_page_dark.json	missing
 task_pictures_page_light.json	missing
 today_a_sheet_dark.json	stale
 today_a_sheet_light.json	stale
-w64_edge_bar_dark.json	missing
-w64_edge_bar_desktop_dark.json	missing
-w64_edge_bar_desktop_light.json	missing
-w64_edge_bar_light.json	missing
-w64_edge_bar_menu_dark.json	missing
-w64_edge_bar_menu_light.json	missing
-w64_db_diagram_sheet_dark.json	stale
-w64_db_diagram_sheet_light.json	stale
-w64_db_menu_diagram_dark.json	stale
-w64_db_menu_diagram_light.json	stale
 today_a_summary_dark.json	stale
 today_a_summary_light.json	stale
 today_b_dock_dark.json	stale
@@ -186,6 +178,16 @@ today_c_agenda_dark.json	stale
 today_c_agenda_light.json	stale
 today_c_switch_dark.json	stale
 today_c_switch_light.json	stale
+w64_db_diagram_sheet_dark.json	stale
+w64_db_diagram_sheet_light.json	stale
+w64_db_menu_diagram_dark.json	stale
+w64_db_menu_diagram_light.json	stale
+w64_edge_bar_dark.json	missing
+w64_edge_bar_desktop_dark.json	missing
+w64_edge_bar_desktop_light.json	missing
+w64_edge_bar_light.json	missing
+w64_edge_bar_menu_dark.json	missing
+w64_edge_bar_menu_light.json	missing
 w64_family_card_menu_dark.json	stale
 w64_family_card_menu_light.json	stale
 w64_family_filters_dark.json	stale

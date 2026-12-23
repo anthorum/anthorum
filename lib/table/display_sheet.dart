@@ -128,6 +128,9 @@ Future<void> showDisplaySheet(
 }) => showAppSheet<void>(
   context,
   isScrollControlled: true,
+  // Next to its button on a large window, so the list shows each change.
+  popover: true,
+  popoverWidth: 400,
   // The value field of a filter stays above the keyboard.
   builder: (sheet) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),

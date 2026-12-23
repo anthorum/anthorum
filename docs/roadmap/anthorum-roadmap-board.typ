@@ -98,7 +98,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
-<<<<<<< HEAD
 #tylog.task(
   id: "ID.19",
   text: "Check all extension guides",
@@ -115,8 +114,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
-=======
->>>>>>> Task form: the board's own statuses
 == Goals
 
 #tylog.task(
@@ -1644,7 +1641,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
   ),
 )
 
-<<<<<<< HEAD
 #tylog.task(
   id: "FS.1",
   text: "A simple first start",
@@ -1653,8 +1649,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
-=======
->>>>>>> Task form: the board's own statuses
 == G9 Thesis evaluation and writing
 
 #tylog.task(
