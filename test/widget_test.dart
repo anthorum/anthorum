@@ -4154,9 +4154,9 @@ void main() {
     await tester.pumpAndSettle();
     final editor = find.byType(TextField);
     await tester.tap(editor);
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FloatingActionButton, 'Add to note'));
+    await tester.tap(find.byTooltip('Add to note'));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
