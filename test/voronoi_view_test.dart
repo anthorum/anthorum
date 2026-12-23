@@ -35,6 +35,29 @@ List<String> _labels(WidgetTester tester) {
 }
 
 void main() {
+  test('a label never breaks inside a word', () {
+    TextPainter label() => TextPainter(
+      text: const TextSpan(
+        text: 'Uncategorized',
+        style: TextStyle(fontSize: 20),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 2,
+      ellipsis: '…',
+    );
+    final wide = label()..layout();
+    int lines(TextPainter tp) => tp.computeLineMetrics().length;
+
+    final little = label();
+    expect(layoutWholeWords(little, wide.width * 0.9), isTrue);
+    expect(lines(little), 1);
+    expect(little.width, lessThanOrEqualTo(wide.width * 0.9));
+    expect(layoutWholeWords(label(), wide.width * 0.4), isFalse);
+    final room = label();
+    expect(layoutWholeWords(room, wide.width * 2), isTrue);
+    expect(room.width, wide.width);
+  });
+
   final index = VaultIndex(
     notesByPath: {
       for (final n in [

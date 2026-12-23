@@ -375,12 +375,13 @@ extension _EditorPopup on _AnthorumRichEditorState {
   }
 
   Future<void> _calendarTaskDate() async {
+    _pickingDate = true;
     final date = await showDatePicker(
       context: context,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
       initialDate: _dateCandidates.firstOrNull ?? DateTime.now(),
-    );
+    ).whenComplete(() => _pickingDate = false);
     if (!mounted || _taskField == null) return;
     if (date != null) {
       _pickDate(date);
@@ -446,7 +447,9 @@ extension _EditorPopup on _AnthorumRichEditorState {
       final editable = _window != null
           ? _windowEditable()
           : _editableIn(_editorKey.currentContext);
-      if (state == null || editable == null) return const SizedBox.shrink();
+      if (state == null || editable == null || _covered) {
+        return const SizedBox.shrink();
+      }
       final overlay =
           Overlay.of(context).context.findRenderObject()! as RenderBox;
       final selection = (_window ?? widget.controller).selection;

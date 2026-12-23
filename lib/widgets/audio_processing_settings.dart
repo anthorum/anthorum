@@ -354,6 +354,8 @@ class _AudioProcessingSettingsState extends State<AudioProcessingSettings> {
         Text(title),
         const SizedBox(height: kSpace4),
         SegmentedButton<String>(
+          // The tick took the room of "Balanced" on a phone.
+          showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: 'fast', label: Text('Fast')),
             ButtonSegment(value: 'balanced', label: Text('Balanced')),
