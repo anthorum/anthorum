@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'support/temp_dir.dart';
@@ -53,14 +54,21 @@ void main() {
     );
 
     expect(restore(entry).seenArticles, ['a', 'b']);
-    expect(restore(const VaultEntry(id: 'null', name: 'Vault', path: '/vault')).seenArticles, isNull);
     expect(
-      restore(const VaultEntry(
-        id: 'empty',
-        name: 'Vault',
-        path: '/vault',
-        seenArticles: [],
-      )).seenArticles,
+      restore(
+        const VaultEntry(id: 'null', name: 'Vault', path: '/vault'),
+      ).seenArticles,
+      isNull,
+    );
+    expect(
+      restore(
+        const VaultEntry(
+          id: 'empty',
+          name: 'Vault',
+          path: '/vault',
+          seenArticles: [],
+        ),
+      ).seenArticles,
       [],
     );
   });
@@ -213,13 +221,20 @@ void main() {
         username: 'alice',
         password: 'secret',
       );
-      const entry = VaultEntry(
+      final entry = VaultEntry(
         id: 'same-id',
         name: '../My vault',
         path: '',
         storageKind: 'android-tree',
         treeUri: 'content://test/tree',
         cloud: cloud,
+        peers: [
+          PeerEntry(nodeId: 'pc', name: 'Laptop', pairedAt: DateTime(2026)),
+        ],
+        shareRecipients: [
+          PeerEntry(nodeId: 'ana', name: 'Ana', pairedAt: DateTime(2026)),
+        ],
+        seenArticles: const ['a'],
       );
       final registry = VaultRegistry(File('${base.path}/vaults.json'), [
         entry,
@@ -239,6 +254,9 @@ void main() {
         final moved = await move();
         expect(moved.id, entry.id);
         expect(moved.cloud, same(cloud));
+        expect(moved.peers, entry.peers);
+        expect(moved.shareRecipients, entry.shareRecipients);
+        expect(moved.seenArticles, entry.seenArticles);
         expect(moved.backupPath, entry.treeUri);
         expect(moved.treeUri, isNull);
         expect(moved.storageKind, 'app-local');
@@ -344,7 +362,9 @@ void main() {
   });
 
   test('failed Android tree deletion keeps the vault registered', () async {
-    final base = await Directory.systemTemp.createTemp('anthorum_tree_failure_');
+    final base = await Directory.systemTemp.createTemp(
+      'anthorum_tree_failure_',
+    );
     addTearDown(() => deleteTempDir(base));
     const channel = MethodChannel('org.anthorum.app/saf');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -467,7 +487,9 @@ void main() {
   test(
     'forgetting the last vault empties the registry and active id',
     () async {
-      final base = await Directory.systemTemp.createTemp('anthorum_forget_last_');
+      final base = await Directory.systemTemp.createTemp(
+        'anthorum_forget_last_',
+      );
       addTearDown(() => deleteTempDir(base));
       final root = await Directory('${base.path}/only').create();
       final file = File('${base.path}/vaults.json');
@@ -537,7 +559,9 @@ void main() {
   }
 
   test('reading preferences use legacy defaults and survive reload', () async {
-    final base = await Directory.systemTemp.createTemp('anthorum_reading_prefs_');
+    final base = await Directory.systemTemp.createTemp(
+      'anthorum_reading_prefs_',
+    );
     addTearDown(() => deleteTempDir(base));
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -618,7 +642,9 @@ void main() {
   });
 
   test('update preferences default on and survive reload', () async {
-    final base = await Directory.systemTemp.createTemp('anthorum_update_prefs_');
+    final base = await Directory.systemTemp.createTemp(
+      'anthorum_update_prefs_',
+    );
     addTearDown(() => deleteTempDir(base));
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

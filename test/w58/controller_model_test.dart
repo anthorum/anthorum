@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum/table/database_controller.dart';
@@ -35,6 +37,18 @@ class _Source implements TableSource {
   Future<void> saveSettings(TableSettings settings) async {}
 }
 
+class _SlowSource extends _Source {
+  _SlowSource(super.data, {super.nextLoad});
+
+  final gate = Completer<void>();
+
+  @override
+  Future<SaveResult> save(TableChanges changes) async {
+    await gate.future;
+    return super.save(changes);
+  }
+}
+
 class _RefusingSource extends _Source implements RefusingTableSource {
   _RefusingSource(super.data, {super.nextResult});
 
@@ -64,6 +78,89 @@ TableData _data({
 );
 
 void main() {
+  group('Undo after the list was read again', () {
+    TableData pages(List<(String, List<String>)> rows) => TableData(
+      title: 'T',
+      columns: [
+        const TableColumn('Name', ColumnType.text),
+        const TableColumn('Status', ColumnType.text),
+        const TableColumn('Changed', ColumnType.text),
+      ],
+      rows: [for (final (_, row) in rows) List.of(row)],
+      rowPaths: [for (final (path, _) in rows) path],
+    );
+
+    Future<(DatabaseController, _Source)> edited(TableData later) async {
+      final source = _Source(
+        pages([
+          ('a.typ', ['A', 'todo', '1']),
+          ('b.typ', ['B', 'todo', '1']),
+        ]),
+        nextLoad: later,
+      );
+      final controller = DatabaseController(source);
+      addTearDown(controller.dispose);
+      await controller.load();
+      await controller.commitRow(1, ['B', 'done', '1']);
+      await controller.load();
+      return (controller, source);
+    }
+
+    test('finds the row and puts back only the edited cell', () async {
+      final (controller, source) = await edited(
+        pages([
+          ('new.typ', ['New', 'todo', '3']),
+          ('b.typ', ['B', 'done', '2']),
+          ('a.typ', ['A', 'todo', '1']),
+        ]),
+      );
+      expect(await controller.undo(), SaveResult.saved);
+      expect(source.saves.last.edited, {
+        1: ['B', 'todo', '2'],
+      });
+      expect(controller.canUndo, isFalse);
+    });
+
+    test('holds when the rows are read again during the write', () async {
+      final source = _SlowSource(
+        pages([
+          ('a.typ', ['A', 'todo', '1']),
+          ('b.typ', ['B', 'todo', '1']),
+        ]),
+        nextLoad: pages([
+          ('b.typ', ['B', 'done', '2']),
+          ('a.typ', ['A', 'todo', '1']),
+        ]),
+      );
+      final controller = DatabaseController(source);
+      addTearDown(controller.dispose);
+      await controller.load();
+      final saved = controller.commitRow(1, ['B', 'done', '1']);
+      await controller.load();
+      source.gate.complete();
+      expect(await saved, SaveResult.saved);
+      expect(await controller.undo(), SaveResult.saved);
+      expect(source.saves.last.edited, {
+        0: ['B', 'todo', '2'],
+      });
+    });
+
+    test('is gone when the cell changed since or the page went', () async {
+      for (final later in [
+        pages([
+          ('b.typ', ['B', 'doing', '2']),
+        ]),
+        pages([
+          ('a.typ', ['A', 'done', '1']),
+        ]),
+      ]) {
+        final (controller, source) = await edited(later);
+        expect(controller.canUndo, isFalse);
+        expect(source.saves, hasLength(1));
+      }
+    });
+  });
+
   test('load preserves the table model fields', () async {
     final source = _Source(
       _data(

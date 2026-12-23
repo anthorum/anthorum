@@ -173,6 +173,31 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Add parent keeps a name that stands beside a link', (tester) async {
+    final storage = await _vault();
+    await storage.writeText(
+      'notes/a.typ',
+      _entity('a', 'First', 'person', '"lab"')
+          .replaceFirst('part_of: (', '"parents": "Anna, [[b|Second]]", part_of: ('),
+    );
+    await storage.writeText('notes/c.typ', _entity('c', 'Third', 'person', '"lab"'));
+    final (s, home) = await _mount(tester, storage);
+    home.workspace.enabledExtensions.value = {'family'};
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add parent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Third').last);
+    await tester.pumpAndSettle();
+    await _read(tester, s, 'notes/a.typ', (t) => t.contains('[[c|Third]]'));
+    final saved = scanNote('notes/a.typ', await s.readText('notes/a.typ'));
+    expect('${saved.properties['parents']}',
+        allOf(contains('[[Anna]]'), contains('b|Second'), contains('c|Third')));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('header parent add keeps a bare id bare in default mode', (tester) async {
     final storage = await _vault();
     final (s, home) = await _mount(tester, storage, 'notes/b.typ');

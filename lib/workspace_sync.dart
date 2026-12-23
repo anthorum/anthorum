@@ -793,6 +793,7 @@ extension _WorkspaceSync on WorkspaceController {
     SyncConflict conflict,
     SyncConflictResolution resolution, {
     String? mergedText,
+    List<int>? shown,
     bool reindex = true,
   }) async {
     final opened = vault;
@@ -879,7 +880,13 @@ extension _WorkspaceSync on WorkspaceController {
             _owns(opened, generation) &&
             ((path != resolvingNote && path != note) ||
                 (revisionBeforeResolve == editRevision && !dirty)),
-      ).resolveConflict(opened, conflict, resolution, mergedText: mergedText);
+      ).resolveConflict(
+        opened,
+        conflict,
+        resolution,
+        mergedText: mergedText,
+        shown: shown,
+      );
       if (!_owns(opened, generation)) return false;
       if (resolvingNote == conflict.path && note == resolvingNote) {
         final resolvedSource = await opened.storage.exists(conflict.path)

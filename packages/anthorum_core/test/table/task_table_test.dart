@@ -160,6 +160,15 @@ void main() {
     expect(set, contains(r'"size": "L \"x\""'));
     expect(set, contains('"x": 1'));
     expect(setTaskProperty(set, 'a', 'size', null), isNot(contains('size')));
+    // The commas inside another field's text are not the ones to tidy up.
+    final tidy = setTaskProperty(
+      '#tylog.task(id: "a", text: "T", properties: ("x": "a,,b (, c", "y": 1,))',
+      'a',
+      'y',
+      null,
+    );
+    expect(tidy, contains('"x": "a,,b (, c"'));
+    expect(tidy, isNot(contains('"y"')));
   });
 
   test('pictures of a task are its vault pictures, once each', () {

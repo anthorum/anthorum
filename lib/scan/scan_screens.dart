@@ -473,17 +473,24 @@ class _CollectionScreenState extends State<CollectionScreen> {
           ..sort((a, b) => b.created.compareTo(a.created));
 
     final files = _change(without, () => widget.archive.deleteScan(record));
+    void putBack() => unawaited(
+      _change(withIt, () async {
+        await widget.archive.restoreScan(await files);
+      }).catchError((Object error) {
+        if (!mounted) return;
+        // The files are only in memory now: stays until answered.
+        showSnack(
+          context,
+          'Could not put the page back: $error',
+          action: SnackBarAction(label: 'Try again', onPressed: putBack),
+          persist: true,
+        );
+      }),
+    );
     showUndoSnack(
       context,
       'Removed ${scanTitle(record)}',
-      () => unawaited(
-        _change(withIt, () async {
-          await widget.archive.restoreScan(await files);
-        }).catchError((Object error) {
-          if (!mounted) return;
-          showSnack(context, 'Could not put the page back: $error');
-        }),
-      ),
+      putBack,
       // A deleted photo can't be taken again: time to notice the slip.
       duration: const Duration(seconds: 10),
     );

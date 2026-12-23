@@ -274,13 +274,19 @@ extension _IncomingFlow on _HomeScreenState {
       if (mounted) showSnack(context, 'Could not remove ${note.title}');
       return;
     }
-    await record('rejected');
+    try {
+      await record('rejected');
+    } catch (error) {
+      // The event is gone: Undo has to come up all the same.
+      debugPrint('Could not note the removed event: $error');
+    }
     unawaited(workspace.refreshIndex(updateStatus: false, always: true));
     if (!mounted) return;
     showUndoSnack(context, 'Removed ${note.title}', () {
       unawaited(() async {
-        if (!identical(vault, v)) return;
         await v.storage.writeText(note.path, source);
+        // Another vault is open by now: this one reads the page on opening.
+        if (!identical(vault, v)) return record('accepted');
         await workspace.persistCreatedNote(note.path);
         await record('accepted');
         await workspace.refreshIndex(updateStatus: false, always: true);
@@ -456,13 +462,14 @@ extension _IncomingFlow on _HomeScreenState {
     unawaited(workspace.refreshIndex(updateStatus: false, always: true));
   }
 
-  Future<void> _appendIncomingDecision(Vault v, String device, Decision row) =>
-      _enrichLedgerWrite = _enrichLedgerWrite.then((_) async {
-        final ledger = '$decisionsDir/$device.jsonl';
-        await v.storage.createDirectory(decisionsDir);
-        await v.storage.appendBytes(
-          ledger,
-          utf8.encode(encodeDecisions([row])),
-        );
-      });
+  Future<void> _appendIncomingDecision(Vault v, String device, Decision row) {
+    final write = _enrichLedgerWrite.then((_) async {
+      final ledger = '$decisionsDir/$device.jsonl';
+      await v.storage.createDirectory(decisionsDir);
+      await v.storage.appendBytes(ledger, utf8.encode(encodeDecisions([row])));
+    });
+    // One write that fails must not stop the ones after it.
+    _enrichLedgerWrite = write.catchError((_) {});
+    return write;
+  }
 }

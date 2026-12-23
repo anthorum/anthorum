@@ -125,7 +125,7 @@ class TodayPage extends StatelessWidget {
               );
       });
     final next = todayEvents.isEmpty ? upcoming.firstOrNull : null;
-    final nextDay = next == null ? null : DateTime.parse(next.date);
+    final nextDay = DateTime.tryParse(next?.date ?? '');
     final nextStart = DateTime.tryParse(
       '${next?.date}T${next?.start?.split('T').last}',
     );

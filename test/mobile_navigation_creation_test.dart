@@ -1764,6 +1764,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Linked pages'), findsNothing);
     expect(home.primaryDestination, 0);
+
+    // A link opens its page: the list goes, or the page stays hidden.
+    const day = 'daily/2026/10/2026-10-14.typ';
+    await home.workspace.vault.storage.writeText('notes/ana.typ', 'Hello');
+    home.workspace.index = VaultIndex(
+      notesByPath: {
+        for (final (id, path, links) in [
+          ('day', day, ['ana']),
+          ('ana', 'notes/ana.typ', <String>[]),
+        ])
+          path: NoteRef(id: id, path: path, title: id, outgoingLinks: links),
+      },
+      backlinksByTarget: const {},
+    );
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Page actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Linked pages'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'ana'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Linked pages'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -440,14 +440,14 @@ extension _MagicFlow on _HomeScreenState {
           multiple: true,
           range: 'person',
         );
-    // Links as they are; bare names with commas between them, one link each.
+    // Links as they are; bare names with commas between them, one link each,
+    // also when they stand beside a link.
+    final parts = RegExp(r'\[\[.*?\]\]|(?:(?!\[\[)[^,])+');
     String links(Object? stored) => [
       for (final item in stored is List ? stored : [?stored])
-        if ('$item'.contains('[['))
-          '$item'
-        else
-          for (final part in '$item'.split(','))
-            if (part.trim().isNotEmpty) '[[${part.trim()}]]',
+        for (final match in parts.allMatches('$item'))
+          if (match[0]!.trim() case final part when part.isNotEmpty)
+            part.startsWith('[[') ? part : '[[$part]]',
     ].join(', ');
 
     final parent = await pick(
