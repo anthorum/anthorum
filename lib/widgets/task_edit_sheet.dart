@@ -267,7 +267,10 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
 
   Widget _body() => SingleChildScrollView(
     child: Padding(
-      padding: widget.dialog ? EdgeInsets.zero : const EdgeInsets.all(kSpace16),
+      // Room for the first field's label, which stands on its border.
+      padding: widget.dialog
+          ? const EdgeInsets.only(top: kSpace8)
+          : const EdgeInsets.all(kSpace16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
