@@ -1299,6 +1299,10 @@
       "test": "test/design/board_filter_frames_test.dart"
     },
     "filter_choices_sheet": {
+      "status": "pending",
+      "reason": "replaced by filter_editor: the app no longer opens this sheet; its specs can be deleted"
+    },
+    "filter_editor": {
       "status": "covered",
       "test": "test/design/board_filter_frames_test.dart"
     },

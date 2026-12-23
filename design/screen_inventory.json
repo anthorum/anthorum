@@ -192,7 +192,7 @@
     "_DisplayBody": [
       "db_display_sheet",
       "board_filter_sheet",
-      "filter_choices_sheet"
+      "filter_editor"
     ],
     "_EdgeStyleSheet": [
       "w64_edge_sheet"

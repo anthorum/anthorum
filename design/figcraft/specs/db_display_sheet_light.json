@@ -316,7 +316,8 @@
         "lead": "sort",
         "title": "Sort: Name, A to Z",
         "trail": [
-         "chevron_right"
+         "arrow_upward",
+         "arrow_drop_down"
         ]
        },
        {
@@ -324,7 +325,7 @@
         "lead": "folder_open",
         "title": "Group by: None",
         "trail": [
-         "chevron_right"
+         "arrow_drop_down"
         ]
        }
       ],

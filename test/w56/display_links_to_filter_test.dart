@@ -8,6 +8,8 @@ import 'package:anthorum/widgets/ds/app_sheet.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart' show NoteRef;
 
+import '../support/filter_editor.dart';
+
 class _Source implements TableSource {
   @override
   Future<TableData> load() async => const TableData(
@@ -103,16 +105,15 @@ Future<void> _openSheet(
 }
 
 Future<void> _openOperatorChoices(WidgetTester tester) async {
-  await tester.tap(_sheetText('Add filter'));
-  await tester.pumpAndSettle();
-  await tester.tap(_sheetText('Organization'));
-  await tester.pumpAndSettle();
+  await tapShown(tester, _sheetText('Add filter'));
+  await chooseInMenu(tester, filterField, 'Organization');
+  await tapShown(tester, filterCondition);
 }
 
 Future<void> _addLinksTo(WidgetTester tester) async {
   await _openOperatorChoices(tester);
-  await tester.tap(_sheetText('links to'));
-  await tester.pumpAndSettle();
+  await tapShown(tester, menuItem('links to'));
+  await tapShown(tester, filterValue);
 }
 
 void main() {
@@ -123,17 +124,13 @@ void main() {
     await _openSheet(tester, controller, pickRelation: _Picker().pick);
     await _openOperatorChoices(tester);
 
-    expect(
-      tester
-          .widgetList<ListTile>(
-            find.descendant(
-              of: find.byType(AppSheet).last,
-              matching: find.byType(ListTile),
-            ),
-          )
-          .map((tile) => (tile.title! as Text).data),
-      ['links to', 'contains', 'is', 'is empty', 'is not empty'],
-    );
+    expect(menuLabels(tester), [
+      'links to',
+      'contains',
+      'is',
+      'is empty',
+      'is not empty',
+    ]);
   });
 
   testWidgets('links to picks a note and filters the matching row', (
@@ -176,17 +173,7 @@ void main() {
     await _openSheet(tester, controller);
     await _openOperatorChoices(tester);
 
-    expect(
-      tester
-          .widgetList<ListTile>(
-            find.descendant(
-              of: find.byType(AppSheet).last,
-              matching: find.byType(ListTile),
-            ),
-          )
-          .map((tile) => (tile.title! as Text).data),
-      ['contains', 'is', 'is empty', 'is not empty'],
-    );
+    expect(menuLabels(tester), ['contains', 'is', 'is empty', 'is not empty']);
   });
 
   testWidgets('removing the links to condition restores all rows', (

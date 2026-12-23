@@ -10,8 +10,12 @@ board_table_dark.json	missing
 board_table_desktop_dark.json	missing
 board_table_desktop_light.json	missing
 board_table_light.json	missing
+db_display_sheet_dark.json	stale
+db_display_sheet_light.json	stale
 filter_choices_sheet_dark.json	missing
 filter_choices_sheet_light.json	missing
+filter_editor_dark.json	missing
+filter_editor_light.json	missing
 gantt_board_dark.json	missing
 gantt_board_desktop_dark.json	missing
 gantt_board_desktop_light.json	missing

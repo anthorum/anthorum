@@ -6,6 +6,8 @@ import 'package:anthorum/table/display_sheet.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/filter_editor.dart';
+
 class _Source implements TableSource {
   const _Source({this.onlyTitle = false});
 
@@ -106,7 +108,7 @@ void main() {
     await _openDisplay(tester);
     await _tapText(tester, 'Group by: None');
 
-    expect(_choiceTitles(tester), ['None', 'Role', 'Note']);
+    expect(menuLabels(tester), ['None', 'Role', 'Note']);
     expect(_inLastSheet('Name'), findsNothing);
   });
 
@@ -151,16 +153,20 @@ void main() {
     expect(find.text('Bo'), findsOneWidget);
     await _tapText(tester, 'Group by: Name');
 
-    final tiles = tester.widgetList<ListTile>(
-      find.descendant(
-        of: find.byType(AppSheet).last,
-        matching: find.byType(ListTile),
-      ),
+    final items = tester.widgetList<MenuItemButton>(
+      find.byType(MenuItemButton),
     );
-    expect(tiles, isNotEmpty);
-    expect(tiles.every((tile) => tile.selected != true), isTrue);
+    expect(items, isNotEmpty);
+    expect(items.every((item) => item.trailingIcon == null), isTrue);
     await _tapText(tester, 'None');
     expect(controller.view.group, isNull);
+
+    // The mark follows a choice that is offered.
+    await _tapText(tester, 'Group by: None');
+    expect(
+      tester.widget<MenuItemButton>(menuItem('None')).trailingIcon,
+      isNotNull,
+    );
   });
 
   testWidgets('a title-only table offers None as its only group choice', (
@@ -170,7 +176,7 @@ void main() {
     await _openDisplay(tester);
     await _tapText(tester, 'Group by: None');
 
-    expect(_choiceTitles(tester), ['None']);
+    expect(menuLabels(tester), ['None']);
     expect(_inLastSheet('Name'), findsNothing);
   });
 }
