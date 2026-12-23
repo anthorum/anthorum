@@ -472,6 +472,27 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('the Queued message goes away by itself', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showProcessingQueued(context, () {}),
+              child: const Text('Save'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Queued — see Processing'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Queued — see Processing'), findsNothing);
+  });
+
   testWidgets('badge counts active jobs and disappears when jobs finish', (
     tester,
   ) async {

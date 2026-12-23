@@ -135,8 +135,11 @@ class _BoardsTabState extends State<BoardsTab> {
 
   @override
   void dispose() {
-    widget.controller?.newWhiteboard = null;
-    widget.controller?.newProjectBoard = null;
+    // On a vault switch the next Boards tab is there before this one leaves.
+    if (widget.controller?.newWhiteboard == _newWhiteboard) {
+      widget.controller?.newWhiteboard = null;
+      widget.controller?.newProjectBoard = null;
+    }
     super.dispose();
   }
 

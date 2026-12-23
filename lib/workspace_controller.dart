@@ -830,22 +830,25 @@ class WorkspaceController extends ChangeNotifier {
     final generation = _vaultGeneration;
     if (opened == null) return;
     try {
+      // First: menus show an extension's entries by it, and the kinds of a
+      // big vault take seconds to read.
+      final choices = await readExtensionChoices(opened.storage);
+      if (!_owns(opened, generation)) return;
+      enabledExtensions.value = {
+        for (final entry in choices.entries)
+          if (entry.value) entry.key,
+      };
       final domains = (await loadOntology(opened.storage)).domains;
       final registry = await readKindsWithOntology(
         opened.storage,
         domains: domains,
       );
-      final choices = await readExtensionChoices(opened.storage);
       if (!choices.containsKey('olt')) {
         // In the background: a keychain read must not hold up the registry.
         unawaited(_adoptOltSignIn(opened, generation));
       }
       final commands = await loadShortCommands(opened.storage);
       if (_owns(opened, generation)) {
-        enabledExtensions.value = {
-          for (final entry in choices.entries)
-            if (entry.value) entry.key,
-        };
         ontologyDomains.value = domains;
         kindRegistry.value = registry;
         shortCommandRegistry.value = commands;

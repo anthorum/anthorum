@@ -15,6 +15,7 @@ void showProcessingQueued(BuildContext context, VoidCallback? onOpen) =>
       action: onOpen == null
           ? null
           : SnackBarAction(label: 'Processing', onPressed: onOpen),
+      persist: false,
     );
 
 class ProcessingBadge extends StatelessWidget {
