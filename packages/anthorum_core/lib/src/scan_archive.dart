@@ -487,18 +487,32 @@ class ScanArchive {
     }
   }
 
+  /// [_readJson] for a waiting person: not behind a sync's files. A file
+  /// caught in the middle of a write is read again in turn.
+  Future<Object?> _readJsonNow(String path) async {
+    try {
+      return jsonDecode(utf8.decode(await storage.readBytesNow(path)));
+    } catch (_) {
+      return _readJson(path);
+    }
+  }
+
   Future<void> _writeJson(String path, Object json) => storage.writeText(
     path,
     '${const JsonEncoder.withIndent('  ').convert(json)}\n',
   );
 
-  Future<List<ScanCollection>> collections() async {
+  /// With [now] a person waits for it: a running sync does not go first.
+  Future<List<ScanCollection>> collections({bool now = false}) async {
     final out = <ScanCollection>[];
-    for (final entry in await storage.list(path: scanAssetsDir)) {
+    for (final entry
+        in now
+            ? await storage.listNow(path: scanAssetsDir)
+            : await storage.list(path: scanAssetsDir)) {
       if (!entry.isDirectory) continue;
       final id = entry.path.split('/').last;
       final collection = ScanCollection.fromJson(
-        await _readJson(scanCollectionRecordPath(id)),
+        await (now ? _readJsonNow : _readJson)(scanCollectionRecordPath(id)),
       );
       if (collection != null && collection.id == id) out.add(collection);
     }
@@ -577,28 +591,36 @@ class ScanArchive {
   }
 
   /// A scan's record; a `new` scan the PC has read counts as `read`.
-  Future<ScanRecord?> scan(String collection, String id) async {
+  Future<ScanRecord?> scan(
+    String collection,
+    String id, {
+    bool now = false,
+  }) async {
     if (!_slugPattern.hasMatch(collection) || !_idPattern.hasMatch(id)) {
       return null;
     }
     final record = ScanRecord.fromJson(
-      await _readJson(scanRecordPath(collection, id)),
+      await (now ? _readJsonNow : _readJson)(scanRecordPath(collection, id)),
     );
     if (record == null || record.id != id || record.collection != collection) {
       return null;
     }
+    final reading = scanReadingPath(collection, id);
     if (record.status == ScanStatus.fresh &&
-        await storage.exists(scanReadingPath(collection, id))) {
+        await (now ? storage.existsNow(reading) : storage.exists(reading))) {
       record.status = ScanStatus.read;
     }
     return record;
   }
 
   /// Every scan of a collection, newest first.
-  Future<List<ScanRecord>> scans(String collection) async {
+  /// [now] as in [collections].
+  Future<List<ScanRecord>> scans(String collection, {bool now = false}) async {
     if (!_slugPattern.hasMatch(collection)) return [];
     final out = <ScanRecord>[];
-    final entries = await storage.list(path: '$scanAssetsDir/$collection');
+    final entries = now
+        ? await storage.listNow(path: '$scanAssetsDir/$collection')
+        : await storage.list(path: '$scanAssetsDir/$collection');
     // Keep a bounded number of file reads in flight on large collections.
     final folders = entries.where((entry) => entry.isDirectory).iterator;
     Future<void> readNext() async {
@@ -606,6 +628,7 @@ class ScanArchive {
         final record = await scan(
           collection,
           folders.current.path.split('/').last,
+          now: now,
         );
         if (record != null) out.add(record);
       }

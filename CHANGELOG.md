@@ -75,7 +75,7 @@ their history is in the commit log and the GitHub release notes.
 - An invite for live updates and an Add device code can be open at the same time.
 - Messages with a button, such as "Queued", go away by themselves. The Journal's title is never cut. The box of a task on a page is easier to hit.
 - Sync: WebDAV is called WebDAV when you connect it.
-- Phone: what you typed just before leaving the app is written before the files of a running sync.
+- Phone: what you typed just before leaving the app is written before the files of a running sync. Digitisation opens without waiting for the sync.
 - The Library starts without the filters of the vault you came from. "+ add" at Parents offers people, and a new one shows its name at once. Back from a page opened in the family tree returns to the tree, and Family tree is in More right after the start.
 - The bar of a running timer no longer covers a button. The number of today's tasks is right at once in a very large vault, and a large collection of scans opens faster.
 - A whiteboard that can't be saved can be left after a question. The question before deleting a screenshot says that its picture file stays in the vault folder.

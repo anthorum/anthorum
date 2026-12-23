@@ -107,8 +107,8 @@ class _DigitisationScreenState extends State<DigitisationScreen> {
 
   Future<void> _load() async {
     final list = <ScanShelf>[];
-    for (final collection in await archive.collections()) {
-      final scans = await archive.scans(collection.id);
+    for (final collection in await archive.collections(now: true)) {
+      final scans = await archive.scans(collection.id, now: true);
       list.add((collection, scanCounts(scans), scans));
     }
     if (mounted) setState(() => _collections = list);
@@ -382,7 +382,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final turn = ++_turn;
     _reading = true;
     try {
-      final scans = await widget.archive.scans(widget.collection.id);
+      final scans = await widget.archive.scans(widget.collection.id, now: true);
       if (mounted && turn == _turn) setState(() => _scans = scans);
     } finally {
       if (turn == _turn) _reading = false;
