@@ -2,7 +2,7 @@ import every_button as eb
 
 PAGE = {"event": "page", "page": "p1", "kind": "HomeScreen>DevicesPage|More|", "path": [["button|More|3", "tap"]]}
 PRESS = {"event": "press", "id": "k\tbutton|A|1\ttap", "label": "A"}
-DONE = {"event": "done", "id": "k\tbutton|A|1\ttap", "label": "A"}
+DONE = {"event": "done", "id": "k\tbutton|A|1\ttap", "label": "A", "result": "typed"}
 
 
 def test_a_press_without_an_end_is_a_death():
@@ -24,3 +24,12 @@ def test_a_cut_line_is_left_out(tmp_path):
     file = tmp_path / "results.jsonl"
     file.write_text('{"event": "page"}\n{"event": "pre')
     assert eb.events(file) == [{"event": "page"}]
+
+
+def test_problems_from_before_a_restart_are_kept():
+    first, again = {"event": "start", "checks": True}, {"event": "start", "checks": False}
+    none = {"event": "checks", "checks": {}}
+    assert "died or hung in the checks" in eb.problems([first, again, none, PRESS, DONE])[0]
+    assert "did not end" in eb.problems([first])[0]
+    bad = [first, {"event": "checks", "checks": {"undo": "no button", "search": None}}, PRESS, DONE | {"result": "PROBLEM: no keyboard"}]
+    assert eb.problems(bad + [PRESS, again, none]) == ["CHECK undo: no button", "k: A: PROBLEM: no keyboard"]

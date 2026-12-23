@@ -58,6 +58,21 @@ def starts(rows, names):
     return [r["path"] for r in rows if r["event"] == "page" and any(n in r["kind"].split("|")[0].split(">") for n in names)]
 
 
+def problems(rows):
+    """From every start of the run: the last report knows only its own."""
+    out, checking = [], False
+    for row in rows:
+        if row["event"] in ("start", "checks", "report"):
+            if row["event"] == "start" and checking:
+                out.append("CHECK: the app died or hung in the checks before the walk")
+            checking = row["event"] == "start" and row["checks"]
+        if row["event"] == "checks":
+            out += [f"CHECK {what}: {wrong}" for what, wrong in row["checks"].items() if wrong]
+        if row["event"] == "done" and row["result"].startswith("PROBLEM"):
+            out.append(f"{row['id'].split(chr(9))[0]}: {row['label']}: {row['result']}")
+    return out + (["CHECK: the checks before the walk did not end"] if checking else [])
+
+
 def summary(rows):
     last = next((r for r in reversed(rows) if r["event"] == "report"), None)
     done = [r for r in rows if r["event"] == "done"]
@@ -71,7 +86,7 @@ def summary(rows):
         lines.append(f"No report: the app did not get to the end. {len(done)} presses.")
     for title, items in [("The app died after", [f"{d['id'].split(chr(9))[0]}: {d['label']}" for d in deaths(rows)]),
                          ("Errors", [f"{e['error']} (after {e['after']})" for e in rows if e["event"] == "error"]),
-                         ("Problems", (last or {}).get("problems", [])), ("Not pressed", (last or {}).get("missing", [])),
+                         ("Problems", problems(rows)), ("Not pressed", (last or {}).get("missing", [])),
                          ("Pages not opened again", (last or {}).get("unreached", []))]:
         if items:
             lines += ["", f"{title} ({len(items)}):", *(f"- {i}" for i in items)]
