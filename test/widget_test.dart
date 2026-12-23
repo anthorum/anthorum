@@ -812,6 +812,12 @@ void main() {
       await tester.pump();
       expect(find.text('No notes are open'), findsNothing);
       expect(find.text('Opening your notes...'), findsOneWidget);
+      // Library before the vault is found: loading, not an empty vault.
+      await tester.tap(find.text('Library').last);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('No notes yet'), findsNothing);
+      await tester.tap(find.text('Journal').last);
+      await tester.pump(const Duration(milliseconds: 500));
       opening.complete();
       await tester.pumpAndSettle();
       expect(find.text('Opening your notes...'), findsNothing);
@@ -2599,7 +2605,9 @@ void main() {
   });
 
   testWidgets('Articles starts with Markdown batch import', (tester) async {
-    await tester.pumpWidget(const AnthorumApp());
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+    );
     await tester.pumpAndSettle();
     // Articles belong to the Research extension (CX.3).
     final dynamic home = tester.state(find.byType(HomeScreen));

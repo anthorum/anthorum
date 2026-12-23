@@ -214,26 +214,37 @@ Future<Board?> openFamilyTreeBoard(FamilyTreeHost host) async {
       if (board != null) return board;
     }
   }
-  // Links are written `[[id|Name]]`, several to a value ("[[a]], [[b]]").
+  // `[[id|Name]]` links, several to a value ("[[a]], [[b]]"), or bare ids and
+  // names with commas between them ([familyFields]).
   int links(NoteRef n) {
     var count = 0;
     for (final f in familyFields) {
-      if (n.properties[f] case final v?) count += '[['.allMatches('$v').length;
+      final raw = n.properties[f];
+      for (final item in raw is List ? raw : [?raw]) {
+        final text = '$item';
+        count += text.contains('[[')
+            ? '[['.allMatches(text).length
+            : text.split(',').where((part) => part.trim().isNotEmpty).length;
+      }
     }
     return count;
   }
 
-  NoteRef? start;
-  var most = 0;
-  for (final n in host.index.notes) {
-    if (n.kind != 'person') continue;
-    final count = links(n);
-    if (count > most) {
-      most = count;
-      start = n;
+  final people = [
+    for (final n in host.index.notes)
+      if (n.kind == 'person') n,
+  ];
+  final linked = [
+    for (final n in people)
+      if (links(n) case final count when count > 0) (note: n, count: count),
+  ]..sort((a, b) => b.count.compareTo(a.count));
+  // Bare words may name nobody ("unknown"): the first one with a relative.
+  for (final person in linked.take(20)) {
+    if (familyOf(person.note.id, people).people.length > 1) {
+      return createFamilyTreeBoard(host, person.note);
     }
   }
-  return start == null ? null : createFamilyTreeBoard(host, start);
+  return null;
 }
 
 /// A Logseq-style info card for an entity note (person/place/org…): avatar,

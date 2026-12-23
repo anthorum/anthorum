@@ -673,6 +673,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// empty editor shows "Opening your notes...", not "No notes are open", and a capture tap
   /// waits instead of doing nothing (persona explorer 2026-12-16, N-011).
   bool _vaultOpening = true;
+
+  /// The notes are not known yet: "No notes yet" would be wrong.
+  bool get _awaitingNotes =>
+      workspace.awaitingIndex || (vault == null && _vaultOpening);
   final Completer<void> _vaultOpened = Completer<void>();
   bool _editScreenshot = false;
 
@@ -3156,7 +3160,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _openFamilyTree() async {
     final v = vault;
     final i = index;
-    if (v == null || i == null) return;
+    if (v == null || i == null) {
+      showSnack(
+        context,
+        'Your notes are still loading. Try again in a moment.',
+      );
+      return;
+    }
     try {
       final board = await openFamilyTreeBoard(
         FamilyTreeHost(
