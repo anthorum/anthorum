@@ -107,6 +107,7 @@ Anthorum is released under the [MIT License](LICENSE). `packages/typst_flutter` 
 - [Name and logo (brand note)](docs/brand/name-and-logo.md)
 - [Comparison with InkyCap, Logseq, Obsidian, Zettlr and article drafts](docs/research/2026-12-15-pkm-comparison.md)
 - [Website anthorum.org: blog, roadmap, publishing](docs/website.md)
+- [Google Play: the bundle, what it leaves out, uploading](docs/google-play.md)
 - [Changelog](CHANGELOG.md)
 - [Implementation status](PLAN.md)
 - [Activity plan (live tracker)](docs/plans/activity-plan.md)

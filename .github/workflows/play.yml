@@ -1,0 +1,92 @@
+name: Google Play
+
+# The app bundle for Google Play (docs/google-play.md): the same code as the
+# release APK, without what Play does not allow. Apart from release.yml, so a
+# problem here never holds up a release. Nothing is uploaded to Google.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/play.yml
+      - android/**
+      - tool/play_bundle.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.0 # pinned so a new stable cannot break CI unreviewed
+          cache: true
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: packages/typst_flutter/.typst_flutter_prebuilt
+          key: prebuilt-${{ runner.os }}-${{ hashFiles('packages/typst_flutter/pubspec.yaml', 'packages/typst_flutter/rust/**') }}
+      # Keeps the Rust rebuild incremental across runs; the source build itself is
+      # not optional here (see the assert below).
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            packages/typst_flutter/.native-build-1.92.0-rustup-android
+          key: native-android-${{ hashFiles('packages/typst_flutter/rust/Cargo.lock') }}
+          restore-keys: native-android-
+      - run: ./tool/setup_typst_native.sh
+      - name: Refuse to ship a downloaded native library
+        # The Android .so used to come from the pinned upstream release, because
+        # every Rust build in setup_typst_native.sh sat behind a Darwin check. That
+        # library links and installs fine but has a different flutter_rust_bridge
+        # content hash than this fork, so RustLib.init() rejects it and the app runs
+        # with no Typst engine at all. Nothing failed loudly, so every published APK
+        # shipped that way.
+        run: ./tool/assert_source_built.sh android
+      - name: Configure release signing
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          for v in KEYSTORE_BASE64 KEY_ALIAS KEY_PASSWORD STORE_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Missing signing secret $v"; exit 1; fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/anthorum-release.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=anthorum-release.jks\n' \
+            "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
+      - run: ./tool/prefetch_pdfium.sh android arm64
+      - run: flutter build appbundle --release --target-platform android-arm64 --dart-define=ANTHORUM_PLAY=true
+      - run: cp build/app/outputs/bundle/release/app-release.aab anthorum-play.aab
+      - run: python3 tool/play_bundle.py anthorum-play.aab
+      - name: Verify release signing
+        if: github.event_name != 'pull_request'
+        run: ./tool/assert_signed.sh anthorum-play.aab
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: anthorum-play
+          path: anthorum-play.aab
