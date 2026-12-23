@@ -90,12 +90,16 @@ class WalkTarget {
 typedef WalkStep = (String key, Press how);
 
 class WalkPage {
-  WalkPage(this.name, this.kind, this.controls, this.path);
+  WalkPage(this.name, this.kind, this.base, this.controls, this.path);
 
   final String name;
 
   /// Page classes, selected tabs and the title of a sheet or dialog.
   final String kind;
+
+  /// [kind] without what is selected: another filter or day is the same page,
+  /// as long as most of its buttons are the same.
+  final String base;
   final Set<String> controls;
 
   /// The presses that lead here from the first page.
@@ -111,10 +115,11 @@ class WalkPage {
 }
 
 class _Screen {
-  _Screen(this.targets, this.kind, this.controls, this.content);
+  _Screen(this.targets, this.kind, this.base, this.controls, this.content);
 
   final List<WalkTarget> targets;
   final String kind;
+  final String base;
   final Set<String> controls;
   final String content;
 }
@@ -361,12 +366,12 @@ class ButtonWalk {
         'close sheet',
       }.contains(t.label.toLowerCase()),
     );
-    final kind = [
+    String kind(String selected) => [
       classesHere.join('>'),
-      selected.take(4).join(','),
+      selected,
       if (overlay) 'over:${texts.firstOrNull?.replaceAll(_volatile, '#')}',
     ].join('|');
-    return _Screen(targets, kind, {
+    return _Screen(targets, kind(selected.take(4).join(',')), kind(''), {
       for (final t in targets)
         // List rows and links in a note are content, not another page.
         if (!t.row && !t.label.contains('protected Typst')) t.name,
@@ -377,7 +382,7 @@ class ButtonWalk {
     WalkPage? best;
     var score = 0.5;
     for (final page in pages) {
-      if (page.kind != screen.kind) continue;
+      if (page.base != screen.base) continue;
       final both = page.controls.union(screen.controls).length;
       final same = both == 0
           ? 1.0
@@ -396,6 +401,7 @@ class ButtonWalk {
     final page = WalkPage(
       'p${pages.length}',
       screen.kind,
+      screen.base,
       screen.controls,
       path,
     );
@@ -463,7 +469,7 @@ class ButtonWalk {
         if (how == Press.tap && _ends.hasMatch(t.label) != last) continue;
         final step = (t.key, how);
         if (!t.can.contains(how) || page.done.containsKey(step)) continue;
-        if (finished.contains(id(page.kind, step))) {
+        if (finished.contains(id(page.base, step))) {
           page.done[step] = 'earlier run';
           continue;
         }
@@ -547,7 +553,7 @@ class ButtonWalk {
       log(
         jsonEncode({
           'event': 'done',
-          'id': id(page.kind, step),
+          'id': id(page.base, step),
           'page': page.name,
           'label': target.label,
           'how': how.name,
@@ -588,7 +594,7 @@ class ButtonWalk {
       log(
         jsonEncode({
           'event': 'press',
-          'id': id(page.kind, (target.key, how)),
+          'id': id(page.base, (target.key, how)),
           'label': target.label,
           'ms': _clock.elapsedMilliseconds,
         }),

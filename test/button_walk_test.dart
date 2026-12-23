@@ -68,6 +68,38 @@ class _Things extends _Small {
       );
 }
 
+/// A filter that shows as selected changes the page in place.
+class _Filters extends _Small {
+  _Filters(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) {
+    var chosen = '';
+    return (tester as WidgetTester).pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (_, setState) => Column(
+              children: [
+                for (final name in ['High', 'Low', 'None'])
+                  ChoiceChip(
+                    label: Text(name),
+                    selected: chosen == name,
+                    onSelected: (_) => setState(() {
+                      pressed.add(name);
+                      chosen = name;
+                    }),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _First extends StatelessWidget {
   const _First(this.pressed);
 
@@ -193,6 +225,13 @@ void main() {
     final (report, pressed, _) = await walk(tester, app: _Things.new);
     expect(pressed, hasLength(5));
     expect(report['missing'], isEmpty);
+  });
+
+  testWidgets('a chosen filter is not another page', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Filters.new);
+    expect(pressed, {'High', 'Low', 'None'});
+    expect(report['pages'], 1);
+    expect(report['replays'], 0);
   });
 
   testWidgets('a broken check does not stop the walk', (tester) async {

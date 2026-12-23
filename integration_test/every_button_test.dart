@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:flutter/services.dart';
@@ -293,39 +294,44 @@ class _Anthorum extends WalkApp {
     }
     await walk.settle();
     await tester.tap(mainPlace('Search'));
-    // Search shows its field when its first data is there.
-    for (
-      var i = 0;
-      i < 100 && find.byType(EditableText).evaluate().isEmpty;
-      i++
-    ) {
+    // Search shows its field when its first data is there; until then the
+    // journal's own field may still be on screen.
+    final field = find.descendant(
+      of: find.byType(KnowledgeScreen),
+      matching: find.byType(EditableText),
+    );
+    for (var i = 0; i < 100 && field.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    if (find.byType(EditableText).evaluate().isEmpty) {
+    if (field.evaluate().isEmpty) {
       return results..['search'] = 'no field after 5 seconds';
     }
-    await walk.settle();
-    final title =
-        _home.workspace.index.notes
-                .firstWhere((note) => note.kind == 'project')
-                .title
-            as String;
-    await tester.tap(find.byType(EditableText).first);
+    final title = [
+      for (final note in _home.workspace.index.notes)
+        if (note.kind == 'project') note.title as String,
+    ].firstOrNull;
+    if (title == null) {
+      return results..['search'] = 'no project in the test vault';
+    }
+    await tester.tap(field.first);
     await walk.settle();
     tester
-        .state<EditableTextState>(find.byType(EditableText).first)
+        .state<EditableTextState>(field.first)
         .updateEditingValue(
           TextEditingValue(
             text: title,
             selection: TextSelection.collapsed(offset: title.length),
           ),
         );
+    // Once in the field, at least once in the results.
+    final hits = find.descendant(
+      of: find.byType(KnowledgeScreen),
+      matching: find.textContaining(title, findRichText: true),
+    );
     var found = false;
     for (var i = 0; i < 20 && !found; i++) {
       await tester.pump(const Duration(milliseconds: 250));
-      // Once in the field, at least once in the results.
-      found =
-          find.textContaining(title, findRichText: true).evaluate().length > 1;
+      found = hits.evaluate().length > 1;
     }
     results['search'] = found ? null : 'an existing title is not found';
     return results;
