@@ -3266,3 +3266,52 @@ def test_song_language_detection_failure_keeps_job_done(sweep_vault, ffprobe, mo
     assert job["lang"] is None and job["langs"] == []
     assert job["lang_error"].startswith("Language not detected")
     assert worker.sweep(vault, NOW, {}) == 0
+
+
+def test_screenshot_text_drops_a_recognition_loop():
+    text = "== Text\n\nTitle\n" + "Like\n" * 3 + "stuck\n" * 647 + "End\n"
+    assert worker.screenshot_text_lines(text) == ["Title", "Like", "Like", "Like", "stuck", "End"]
+
+
+def screenshot_review(tmp_path, monkeypatch, texts, max_seconds=None, seconds_per_retry=0):
+    """Reviews `texts` when every line scores 1; returns (retranslation calls, lines)."""
+    note = tmp_path / "shot.typ"
+    note.write_text("== Text\n\n" + "\n".join(texts) + "\n")
+    lines = [{"start": 0.0, "kind": "speech", "text": "старый " + text, "source": text, "status": "ok",
+              "doubt_mark": False, "rendered": {}} for text in texts]
+    clock, retries = [0.0], []
+
+    def llm_chat(settings, thinking=False, **kwargs):
+        def chat(messages, json_mode=False):
+            batch = window_of(messages)
+            if not thinking:
+                return json.dumps({key: 5 if value["translation"].startswith("новый") else 1
+                                   for key, value in batch.items()})
+            retries.append(batch)
+            clock[0] += seconds_per_retry
+            return json.dumps({key: "новый " + value for key, value in batch.items()})
+        return "fake", chat
+
+    monkeypatch.setattr(worker, "llm_chat", llm_chat)
+    monkeypatch.setattr(worker, "connection_credentials", lambda connection: ("http://x", ""))
+    monkeypatch.setattr(worker.time, "monotonic", lambda: clock[0])
+    sidecar = {"translations": {"ru": {"lines": lines, "scores": {}}}}
+    assert worker.review_translation(note, sidecar, "ru", ["en"], {}, None, max_seconds=max_seconds) is None
+    entry = sidecar["translations"]["ru"]
+    return retries, entry["lines"], entry["scores"]
+
+
+def test_review_retranslates_equal_lines_once(tmp_path, monkeypatch):
+    retries, lines, scores = screenshot_review(tmp_path, monkeypatch, ["same line"] * 30 + ["other line"])
+    assert len(retries) == 2
+    assert [line["text"] for line in lines] == ["новый same line"] * 30 + ["новый other line"]
+    assert scores == {str(index): 5 for index in range(31)}
+
+
+def test_review_stops_at_its_time_limit(tmp_path, monkeypatch, capsys):
+    texts = [f"line {index}" for index in range(20)]
+    retries, lines, scores = screenshot_review(tmp_path, monkeypatch, texts, max_seconds=600, seconds_per_retry=100)
+    assert len(retries) == 6
+    assert lines[5]["text"] == "новый line 5" and lines[6]["text"] == "старый line 6"
+    assert scores["5"] == 5 and scores["6"] == 1
+    assert "stopped after 600 s, 6 of 20 weak lines" in capsys.readouterr().out
