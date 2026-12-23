@@ -93,7 +93,6 @@ import 'vault_worker.dart';
 import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
 import 'package:anthorum_core/values.dart';
-import 'widgets/screenshot_strip.dart' show screenshotAssetPath;
 import 'widgets/heal_cards.dart' show HealCard;
 
 part 'workspace_heal.dart';
@@ -1065,11 +1064,7 @@ class WorkspaceController extends ChangeNotifier {
     _noteMutationVersions[path] = (_noteMutationVersions[path] ?? 0) + 1;
     return _queueNoteMutation(path, () async {
       if (!_owns(opened, generation) || note == path) return false;
-      final ref = index?.notesByPath[path];
-      final picture = ref?.kind == 'screenshot'
-          ? screenshotAssetPath(ref!)
-          : null;
-      var id = ref?.id;
+      var id = index?.notesByPath[path]?.id;
       if (id == null) {
         try {
           id = scanNote(path, await opened.readText(path)).id;
@@ -1099,18 +1094,6 @@ class WorkspaceController extends ChangeNotifier {
         ]);
       }
       _queueMutationRefresh();
-      if (picture != null &&
-          current != null &&
-          RegExp(
-            r'^assets/screenshots/\d{4}/\d{2}/shot-[a-f0-9]{16}\.(png|jpe?g|webp)$',
-          ).hasMatch(picture) &&
-          await opened.storage.exists(picture) &&
-          _owns(opened, generation) &&
-          !(current.attachmentBacklinksByPath[picture] ?? const []).any(
-            (other) => other != path && current.notesByPath.containsKey(other),
-          )) {
-        await opened.storage.delete(picture);
-      }
       return true;
     });
   }

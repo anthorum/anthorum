@@ -58,7 +58,11 @@ Future<bool> confirmDeleteLibraryItem(
 }) => showConfirmDialog(
   context,
   title: 'Delete ${screenshot ? 'screenshot' : title}?',
-  message: '"$title" will be removed from the vault. There is no recovery.',
+  message: screenshot
+      // Another page or a whiteboard may show the picture.
+      ? '"$title" will be removed from the vault. Its picture file stays in '
+            'the vault folder, under assets.'
+      : '"$title" will be removed from the vault. There is no recovery.',
   confirmLabel: 'Delete',
   destructive: true,
 );

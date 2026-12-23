@@ -198,6 +198,7 @@ void main() {
     }
     final saved = scanNote('notes/a.typ', await s.readText('notes/a.typ'));
     expect('${saved.properties['parents']}', allOf(contains('b|Second'), contains('c|Third')));
+    await _flush(tester, s);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -229,9 +230,11 @@ void main() {
     await tester.tap(find.byKey(const Key('entity-details-toggle')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('link-remove-b')), findsOneWidget);
-    // Outside the page: the header still shows Second alone.
-    await tester.runAsync(() => home.workspace.mutateNote(
-        'notes/a.typ', (String _) => page('"[[b|Second]]", "[[c|Third]]",')) as Future<bool>);
+    // Read again from the disk: the header still shows Second alone.
+    final read = page('"[[b|Second]]", "[[c|Third]]",');
+    await storage.writeText('notes/a.typ', read);
+    home.workspace.replaceNote('notes/a.typ', read);
+    home.workspace.notifyListeners();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('link-remove-c')), findsNothing);
 

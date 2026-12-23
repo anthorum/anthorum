@@ -924,6 +924,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (previous.board case final board?) _openBoardScreen(context, board);
   }
 
+  /// The open person as last saved, until the scan has read the page.
+  (NoteRef, String, NoteRef)? _savedPersonMemo;
+
   String? selectedTag;
   VaultRegistry? vaultRegistry;
   final taskScheduler = TaskScheduler();
@@ -3740,7 +3743,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final v = vault;
     final current = v == null || note == null ? null : note;
     final currentTitle = _currentTitle(current);
-    final currentNote = current == null ? null : index?.notesByPath[current];
+    final currentNote = _currentNoteRef();
 
     if (mode == 'read') {
       if (currentNote?.kind == 'screenshot' && !_editScreenshot) {

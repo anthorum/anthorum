@@ -75,6 +75,10 @@ their history is in the commit log and the GitHub release notes.
 - An invite for live updates and an Add device code can be open at the same time.
 - Messages with a button, such as "Queued", go away by themselves. The Journal's title is never cut. The box of a task on a page is easier to hit.
 - Sync: WebDAV is called WebDAV when you connect it.
+- Phone: what you typed just before leaving the app is written before the files of a running sync.
+- The Library starts without the filters of the vault you came from. "+ add" at Parents offers people, and a new one shows its name at once. Back from a page opened in the family tree returns to the tree, and Family tree is in More right after the start.
+- The bar of a running timer no longer covers a button. The number of today's tasks is right at once in a very large vault, and a large collection of scans opens faster.
+- A whiteboard that can't be saved can be left after a question. The question before deleting a screenshot says that its picture file stays in the vault folder.
 - Lists: a changed record is saved as soon as the app goes out of view, not only when its sheet closes.
 - Tables: a longer tag is no longer cut next to a short one while there is room.
 - Large vaults: the list of all files is kept in small blocks instead of one very large one, and the server's file list is handed over as text. The Mac app crashed several times in December because parts of that list got damaged in memory. A test copy with this change ran 8.5 hours without a crash; without it, the copy crashed after 2 h 47 min.

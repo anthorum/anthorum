@@ -88,10 +88,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mara Voss'), findsOneWidget);
     expect(find.text('Harbour plan'), findsNothing);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'People · 1'));
+    final chip = find.widgetWithText(ChoiceChip, 'People · 1');
+    await tester.ensureVisible(chip);
     await tester.pumpAndSettle();
-
-    await tester.runAsync(() => registry.select(garden));
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    // The chip's own save is still in the queue, on the test's clock.
+    var switched = false;
+    unawaited(registry.select(garden).then((_) => switched = true));
+    await settleUntil(tester, () => switched);
     home.workspace.vault = Vault.withStorage(MemoryVaultStorage());
     home.workspace.index = _indexOf([_page('seeds', 'Seed list')]);
     home.workspace.notifyListeners();

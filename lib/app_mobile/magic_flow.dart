@@ -824,7 +824,18 @@ extension _MagicFlow on _HomeScreenState {
     if (indexed != null && indexed.kind == 'person') {
       final saved = workspace.recentWrites.sourceFor(file);
       if (saved != null) {
-        return indexed.copyWith(properties: scanNote(file, saved).properties);
+        if (_savedPersonMemo case (
+          final from,
+          final source,
+          final person,
+        ) when identical(from, indexed) && identical(source, saved)) {
+          return person;
+        }
+        final person = indexed.copyWith(
+          properties: scanNote(file, saved).properties,
+        );
+        _savedPersonMemo = (indexed, saved, person);
+        return person;
       }
     }
     return indexed;

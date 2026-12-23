@@ -43,52 +43,6 @@ void main() {
     expect(row.context, 'delete');
   });
 
-  for (final shared in [false, true]) {
-    test(
-      'delete screenshot respects other references (shared: $shared)',
-      () async {
-        final root = await Directory.systemTemp.createTemp('delete-shot-');
-        addTearDown(() => deleteTempDir(root));
-        final storage = LocalVaultStorage(root);
-        final vault = Vault.withStorage(storage);
-        await vault.ensureCreated();
-        const id = 'shot-0123456789abcdef';
-        const path = 'screenshots/$id.typ';
-        const asset = 'assets/screenshots/2026/10/$id.png';
-        const image = '#tylog.attachment("/$asset", kind: "image")[Sample]';
-        await storage.createDirectory('assets/screenshots/2026/10');
-        await storage.writeText(asset, 'picture');
-        await storage.createDirectory('screenshots');
-        await storage.writeText(
-          path,
-          replaceNoteHeader(
-            image,
-            const NoteMetadataDraft(
-              id: id,
-              title: 'Sample',
-              kind: 'screenshot',
-              date: '2026-10-04',
-            ),
-          ),
-        );
-        if (shared) {
-          await storage.createDirectory('notes');
-          await storage.writeText('notes/copy.typ', image);
-        }
-        final controller = WorkspaceController(
-          taskScheduler: TaskScheduler(),
-          reconcileTasks: (_) async {},
-        )..vault = vault;
-        addTearDown(controller.dispose);
-        controller.index = await scanVaultStorage(storage);
-        expect(await controller.deleteNote(path), isTrue);
-        expect(await storage.exists(path), isFalse);
-        expect(await storage.exists(asset), shared);
-        await controller.waitForMutationRefresh();
-      },
-    );
-  }
-
   test('a deleted note leaves the index before the scan ends', () async {
     final root = await Directory.systemTemp.createTemp('delete-at-once-');
     addTearDown(() => deleteTempDir(root));
