@@ -43,7 +43,10 @@ void main() {
     final board = find.byKey(const Key('database-board'));
     final short = find.byKey(const Key('board-column-short'));
     final long = find.byKey(const Key('board-column-long'));
-    final empty = find.byKey(const Key('board-column-empty'));
+    final empty = find.byKey(
+      const Key('board-column-empty'),
+      skipOffstage: false,
+    );
     final shortCard = find.byKey(const Key('board-card-short-0'));
     expect(tester.getSize(board), const Size(400, 800));
 

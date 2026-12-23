@@ -9,6 +9,7 @@ import '../widgets/ds/app_search_field.dart';
 import '../widgets/ds/app_sheet.dart';
 import '../widgets/ds/edge_fade.dart';
 import '../widgets/ds/field_type_icons.dart';
+import '../widgets/ds/property_field.dart' show kMostValues, valuesFound;
 import 'database_controller.dart';
 import 'filter_ops.dart';
 import 'record_peek.dart' show PickRelation;
@@ -310,6 +311,9 @@ class _FilterEditorState extends State<_FilterEditor> {
 
   /// The title of a page picked here; no row has to link to it.
   String? _picked;
+
+  /// What the search field above many values holds.
+  String _find = '';
   late final _text = TextEditingController(
     text: switch (_value) {
       final String text => text,
@@ -345,6 +349,7 @@ class _FilterEditorState extends State<_FilterEditor> {
   void _clearValue() {
     _value = null;
     _picked = null;
+    _find = '';
     _text.clear();
   }
 
@@ -467,13 +472,17 @@ class _FilterEditorState extends State<_FilterEditor> {
     // A value that no row has any more can still be taken off.
     final options = {...column.options, ...picked};
     if (options.isEmpty) return const Text('No values to choose from');
-    return EdgeFade(
+    final many = options.length > kMostValues;
+    final shown = !many
+        ? options
+        : {...picked, ...valuesFound(options, _find).take(kMostValues)};
+    final chips = EdgeFade(
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
           spacing: kSpace8,
           children: [
-            for (final option in options)
+            for (final option in shown)
               FilterChip(
                 label: Text(option),
                 selected: picked.contains(option),
@@ -492,6 +501,19 @@ class _FilterEditorState extends State<_FilterEditor> {
           ],
         ),
       ),
+    );
+    if (!many) return chips;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppSearchField(
+          key: ValueKey('find-value-${column.name}'),
+          hintText: 'Find a value',
+          onChanged: (text) => setState(() => _find = text),
+        ),
+        chips,
+      ],
     );
   }
 
