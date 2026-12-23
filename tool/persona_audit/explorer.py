@@ -376,7 +376,7 @@ def relaunch():
         reset_at = typed
     launch()
     unreadable = 0
-    for _ in range(30):  # until the app is in front and the vault is open ("Opening vault..." gone)
+    for _ in range(30):  # until the app is in front and the vault is open ("Opening your notes..." gone)
         time.sleep(1)
         try:
             nodes = list(crawl.dump().iter("node"))
@@ -392,7 +392,7 @@ def relaunch():
             continue
         said = " ".join((n.get("content-desc") or n.get("text") or "") for n in nodes)
         if (any(n.get("package") == crawl.PKG for n in nodes)
-                and "Choose a vault" not in said and "Opening vault" not in said):
+                and "No notes are open" not in said and "Opening your notes" not in said):
             return
 
 

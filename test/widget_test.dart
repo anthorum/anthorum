@@ -836,7 +836,7 @@ void main() {
       home.workspace.replaceNote('notes/a.typ', 'Writable note');
       await tester.pumpAndSettle();
       expect(find.byType(AnthorumRichEditor), findsOneWidget);
-      expect(find.text('Choose vault'), findsNothing);
+      expect(find.text('Open notes'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -2080,8 +2080,8 @@ void main() {
     // While start-up is still opening the vault there is no editor and no
     // "Choose vault" (it flashed on every start, persona explorer 2026-12-16).
     expect(find.byKey(const Key('rich-journal-editor')), findsNothing);
-    expect(find.text('Choose vault'), findsNothing);
-    expect(find.text('Opening vault...'), findsOneWidget);
+    expect(find.text('Open notes'), findsNothing);
+    expect(find.text('Opening your notes...'), findsOneWidget);
   });
 
   testWidgets('graph mode switches reuse cached graphs for the same revision', (
