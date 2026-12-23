@@ -986,8 +986,13 @@ void main() {
       await tester.tap(find.text('Library'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Page actions'), findsNothing);
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('library-kind-Notes')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('library-new')));
       await tester.pumpAndSettle();
+
       expect(menu(), ['New page', 'New person or place', 'New document']);
       await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
@@ -4010,11 +4015,13 @@ void main() {
       await tester.scrollUntilVisible(
         item,
         100,
-        scrollable: find.descendant(
-          of: menu,
-          // The tile grids inside do not scroll by themselves.
-          matching: find.byType(Scrollable),
-        ).first,
+        scrollable: find
+            .descendant(
+              of: menu,
+              // The tile grids inside do not scroll by themselves.
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.pumpAndSettle();
       expect(item, findsOneWidget);

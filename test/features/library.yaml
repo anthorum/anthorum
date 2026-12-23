@@ -38,7 +38,7 @@ flows:
   - id: LIB-ADD
     verb: add
     why: "a person adds something new from where they are, not only after opening a section"
-    expect: "New page"
+    expect: "New"
     on: [main_library_sections]
   - id: LIB-RECORD
     verb: add

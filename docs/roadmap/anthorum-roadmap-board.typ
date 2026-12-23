@@ -77,7 +77,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.15",
   text: "Seven weakest designs from the first picky designer run (2026-12-22, real screens)",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "ideas"),
 )
@@ -85,7 +85,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.17",
   text: "Seven more weak designs (2026-12-23, all menus at phone and Mac size)",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "ideas"),
 )
