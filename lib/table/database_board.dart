@@ -59,6 +59,10 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
   Timer? _timer;
   double _dir = 0;
 
+  /// The column a card is held from: it stays built while the board scrolls
+  /// away from it, or the drag would end without a word.
+  String? _held;
+
   /// The columns drawn last time: one that loses its last card stays, count 0.
   List<RowGroup> _shown = const [];
 
@@ -102,6 +106,11 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
     _timer = null;
   }
 
+  void _dragEnd() {
+    _stopScroll();
+    if (mounted && _held != null) setState(() => _held = null);
+  }
+
   /// Scrolls sideways while a held card is within [kBoardEdgeZone] of an edge.
   void _dragUpdate(DragUpdateDetails d) {
     final box = context.findRenderObject() as RenderBox;
@@ -139,7 +148,10 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
               ),
       );
     }
-    return SingleChildScrollView(
+    final columns = _withKept(groups);
+    final at = {for (final (i, g) in columns.indexed) g.key: i};
+    // Only the columns in view: a field can have thousands of values.
+    return ListView.builder(
       key: const Key('database-board'),
       controller: _scroll,
       scrollDirection: Axis.horizontal,
@@ -150,9 +162,16 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
         kSpace16,
         kMinTapTarget + kSpace16 * 2,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [for (final g in _withKept(groups)) _column(context, g)],
+      itemExtent: kBoardColumnWidth + kSpace8,
+      itemCount: columns.length,
+      findChildIndexCallback: (key) => at[(key as ValueKey<String>).value],
+      itemBuilder: (context, i) => _KeptColumn(
+        key: ValueKey(columns[i].key),
+        keep: columns[i].key == _held,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: _column(context, columns[i]),
+        ),
       ),
     );
   }
@@ -245,10 +264,11 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
           child: _cardBody(context, group, row, feedback: true),
         ),
       ),
+      onDragStarted: () => setState(() => _held = group.key),
       onDragUpdate: _dragUpdate,
-      onDragEnd: (_) => _stopScroll(),
-      onDraggableCanceled: (_, _) => _stopScroll(),
-      onDragCompleted: _stopScroll,
+      onDragEnd: (_) => _dragEnd(),
+      onDraggableCanceled: (_, _) => _dragEnd(),
+      onDragCompleted: _dragEnd,
       childWhenDragging: Opacity(opacity: kBoardGhostOpacity, child: card),
       child: card,
     );
@@ -285,6 +305,34 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
         ),
       ),
     );
+  }
+}
+
+/// A column that stays built while [keep], also out of view.
+class _KeptColumn extends StatefulWidget {
+  const _KeptColumn({super.key, required this.keep, required this.child});
+  final bool keep;
+  final Widget child;
+
+  @override
+  State<_KeptColumn> createState() => _KeptColumnState();
+}
+
+class _KeptColumnState extends State<_KeptColumn>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => widget.keep;
+
+  @override
+  void didUpdateWidget(_KeptColumn old) {
+    super.didUpdateWidget(old);
+    if (old.keep != widget.keep) updateKeepAlive();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 

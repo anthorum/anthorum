@@ -295,14 +295,17 @@ List<int> queryRows(
             for (final row in result) row: entityDisplay(data.rows[row][index]),
           },
     };
+    final compare = [
+      for (final (_, index) in keys)
+        _cellComparer(index < 0 ? ColumnType.text : data.columns[index].type),
+    ];
     result.sort((a, b) {
-      for (final (key, index) in keys) {
+      for (final (i, (key, index)) in keys.indexed) {
         if (index < 0) continue;
-        final type = data.columns[index].type;
         final shown = shownLinks[index];
         final left = shown?[a] ?? data.rows[a][index];
         final right = shown?[b] ?? data.rows[b][index];
-        var comparison = compareCells(left, right, type);
+        var comparison = compare[i](left, right);
         final column = data.columns[index];
         if (column.ordered && left.isNotEmpty && right.isNotEmpty) {
           final l = column.options.indexOf(left);
@@ -319,6 +322,23 @@ List<int> queryRows(
     });
   }
   return [...leadingFixed, ...result, ...remainingFixed];
+}
+
+/// [compareCells] for a whole sort: a date is read once, not once per
+/// comparison (26,000 dates took seconds).
+int Function(String a, String b) _cellComparer(ColumnType type) {
+  if (type != ColumnType.date) return (a, b) => compareCells(a, b, type);
+  final read = <String, DateTime?>{};
+  DateTime? date(String text) =>
+      read.putIfAbsent(text, () => parseTableDate(text));
+  return (a, b) {
+    if (a.isNotEmpty && b.isNotEmpty) {
+      final left = date(a);
+      final right = date(b);
+      if (left != null && right != null) return left.compareTo(right);
+    }
+    return compareCells(a, b, ColumnType.text);
+  };
 }
 
 /// The text of a cell of [column] after its row moved from the group with
@@ -383,12 +403,18 @@ List<RowGroup> groupRows(
       (groups[value] ??= []).add(row);
     }
   }
+  // A look-up, not a search per comparison: a field can have thousands.
+  final order = <String, int>{};
+  for (final option in column.options) {
+    order.putIfAbsent(option, () => order.length);
+  }
+  final compare = _cellComparer(column.type);
   final keys = groups.keys.toList()
     ..sort((a, b) {
       if (allOptions) {
         if (a.isEmpty || b.isEmpty) return a.isEmpty ? (b.isEmpty ? 0 : 1) : -1;
-        final left = column.options.indexOf(a);
-        final right = column.options.indexOf(b);
+        final left = order[a] ?? -1;
+        final right = order[b] ?? -1;
         if (left >= 0 && right >= 0) return left.compareTo(right);
         if (left >= 0) return -1;
         if (right >= 0) return 1;
@@ -399,13 +425,13 @@ List<RowGroup> groupRows(
       }
       if (a.isEmpty || b.isEmpty) return a.isEmpty ? (b.isEmpty ? 0 : 1) : -1;
       if (column.type != ColumnType.entity && column.options.isNotEmpty) {
-        final left = column.options.indexOf(a);
-        final right = column.options.indexOf(b);
+        final left = order[a] ?? -1;
+        final right = order[b] ?? -1;
         if (left >= 0 && right >= 0) return left.compareTo(right);
         if (left >= 0) return -1;
         if (right >= 0) return 1;
       }
-      return compareCells(a, b, column.type);
+      return compare(a, b);
     });
   return [
     for (final key in keys)

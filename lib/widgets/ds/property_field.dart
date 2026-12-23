@@ -4,6 +4,8 @@ import 'package:anthorum_core/table.dart';
 import '../app_icons.dart';
 import '../constants.dart';
 import '../date_format.dart';
+import 'app_search_field.dart';
+import 'app_sheet.dart';
 import 'field_type_icons.dart';
 import 'property_pill.dart';
 
@@ -116,6 +118,64 @@ Future<String?> _askNewValue(BuildContext context) {
   );
 }
 
+/// How many values a choice shows at once; past it, a search field finds the
+/// rest. A field can have thousands (every other name of every note).
+const kMostValues = 40;
+
+/// The values of [options] that contain [find], ignoring case.
+List<String> valuesFound(Iterable<String> options, String find) {
+  final text = find.trim().toLowerCase();
+  return [
+    for (final option in options)
+      if (option.toLowerCase().contains(text)) option,
+  ];
+}
+
+/// A long list of values with a search field. Pops the chosen index in
+/// [options], or the length of [options] for "New value…".
+class _ValueSheet extends StatefulWidget {
+  const _ValueSheet({required this.title, required this.options});
+  final String title;
+  final List<String> options;
+
+  @override
+  State<_ValueSheet> createState() => _ValueSheetState();
+}
+
+class _ValueSheetState extends State<_ValueSheet> {
+  String _find = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final found = valuesFound(widget.options, _find);
+    return AppSheet(
+      title: widget.title,
+      children: [
+        AppSearchField(
+          hintText: 'Find a value',
+          onChanged: (text) => setState(() => _find = text),
+        ),
+        for (final option in found.take(kMostValues))
+          ListTile(
+            title: Text(option),
+            onTap: () => Navigator.pop(context, widget.options.indexOf(option)),
+          ),
+        if (found.length > kMostValues)
+          ListTile(
+            title: Text(
+              '${found.length - kMostValues} more, type to find them',
+            ),
+            enabled: false,
+          ),
+        ListTile(
+          title: const Text('New value…'),
+          onTap: () => Navigator.pop(context, widget.options.length),
+        ),
+      ],
+    );
+  }
+}
+
 /// The select menu (options, then "New value…") at [position]; the chosen
 /// option, or null when nothing was chosen.
 Future<String?> pickSelectOption(
@@ -123,18 +183,29 @@ Future<String?> pickSelectOption(
   TableColumn column,
   RelativeRect position,
 ) async {
-  final choice = await showMenu<int>(
-    context: context,
-    position: position,
-    items: [
-      for (var i = 0; i < column.options.length; i++)
-        PopupMenuItem(value: i, child: Text(column.options[i])),
-      PopupMenuItem(
-        value: column.options.length,
-        child: const Text('New value…'),
-      ),
-    ],
-  );
+  final choice = column.options.length > kMostValues
+      ? await showAppSheet<int>(
+          context,
+          isScrollControlled: true,
+          builder: (sheet) => Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(sheet).bottom,
+            ),
+            child: _ValueSheet(title: column.title, options: column.options),
+          ),
+        )
+      : await showMenu<int>(
+          context: context,
+          position: position,
+          items: [
+            for (var i = 0; i < column.options.length; i++)
+              PopupMenuItem(value: i, child: Text(column.options[i])),
+            PopupMenuItem(
+              value: column.options.length,
+              child: const Text('New value…'),
+            ),
+          ],
+        );
   if (choice == null || !context.mounted) return null;
   final value = choice == column.options.length
       ? await _askNewValue(context)
