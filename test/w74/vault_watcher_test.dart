@@ -205,6 +205,22 @@ void main() {
       expect(controller.syncConflicts.single.id, conflict.id);
     });
 
+    test('a page without the import line makes no conflict', () async {
+      await open();
+      final path = controller.note!;
+      String text(String body) =>
+          _note('today', body).replaceFirst(RegExp('#import[^\n]*\n+'), '');
+      for (final body in ['one', 'two', 'three']) {
+        controller.edit(text(body));
+        await controller.save(syncAfter: false);
+      }
+      expect(controller.syncConflicts, isEmpty);
+      expect(
+        await File('${root.path}/$path').readAsString(),
+        allOf(startsWith('#import'), contains('three')),
+      );
+    });
+
     test('saves asked for together write once, so what a sync brings after '
         'the first stays', () async {
       final storage = _CountingStorage(root);

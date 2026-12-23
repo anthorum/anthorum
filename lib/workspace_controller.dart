@@ -776,7 +776,9 @@ class WorkspaceController extends ChangeNotifier {
 
   void edit(String value) {
     if (noteIsExtension) return;
-    if (note case final path? when !dirty) _knownOnDisk[path] = {source};
+    if (note case final path? when !dirty) {
+      (_knownOnDisk[path] ??= {}).add(source);
+    }
     source = value;
     editRevision++;
     lastEditAt = _now();

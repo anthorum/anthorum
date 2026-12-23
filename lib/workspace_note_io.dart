@@ -276,7 +276,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
         ? Future<void>.value()
         : previous.then<void>((_) {}, onError: (_, _) {});
     late final Future<void> operation;
-    operation = wait.then((_) async {
+    Future<void> write() async {
       final mount = _pushMountFor(path);
       final foreign =
           keepForeign &&
@@ -287,7 +287,9 @@ extension _WorkspaceNoteIo on WorkspaceController {
           : _withMountLock(mount.id, () => _writeNote(opened, path, value)));
       if (!identical(vault, opened)) return;
       if (value != null && _knownOnDisk.containsKey(path)) {
-        _knownOnDisk[path] = {value, selfHealAutoEntities(value)};
+        // The file can hold more than the editor: saving adds the import line.
+        final healed = selfHealAutoEntities(value);
+        _knownOnDisk[path] = {value, healed, withAnthorumImport(path, healed)};
       }
       recentWrites.add(path, value);
       if (foreign) {
@@ -298,7 +300,14 @@ extension _WorkspaceNoteIo on WorkspaceController {
         notifyListeners();
       }
       if (path.endsWith('.typ')) showWrittenTasks(path, value ?? '');
-    });
+    }
+
+    // The person's own typing goes first: the app may be closed right after.
+    operation = wait.then(
+      (_) => keepForeign
+          ? runZoned(write, zoneValues: {urgentStorage: true})
+          : write(),
+    );
     _noteWrites[path] = operation;
     unawaited(
       operation

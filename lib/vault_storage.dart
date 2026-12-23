@@ -30,6 +30,10 @@ class AndroidTreeSelection {
   final String name;
 }
 
+/// Zone key: file work done with it set to true goes ahead of a running sync
+/// on Android, where all writes of a vault wait in one line.
+const urgentStorage = #anthorumUrgentStorage;
+
 class AndroidTreeVaultStorage extends VaultStorage {
   AndroidTreeVaultStorage({required this.uri, required this.name});
 
@@ -104,6 +108,7 @@ class AndroidTreeVaultStorage extends VaultStorage {
 
   Map<String, Object?> args([Map<String, Object?> values = const {}]) => {
     'uri': uri,
+    if (Zone.current[urgentStorage] == true) 'urgent': true,
     ...values,
   };
 
