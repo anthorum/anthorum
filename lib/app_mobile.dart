@@ -812,6 +812,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   double _swipeDx = 0;
 
   @visibleForTesting
+  Future<void> connectStartForTesting(StartWay way) => _connectStart(way);
+
+  @visibleForTesting
   Future<void> openReferenceForTesting(String source) =>
       _handleAtomSource(source, allowEdit: false);
 

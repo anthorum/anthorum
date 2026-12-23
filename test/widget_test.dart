@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/widgets/nextcloud_connect_dialog.dart';
+import 'package:anthorum/widgets/start_page.dart';
 import 'package:anthorum/widgets/add_to_note_sheet.dart';
 import 'package:anthorum/widgets/app_icons.dart';
 import 'package:anthorum/widgets/constants.dart';
@@ -2617,6 +2619,46 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('library-more')));
     await tester.pumpAndSettle();
     expect(find.text('Import Markdown articles'), findsOneWidget);
+  });
+
+  testWidgets('leaving Nextcloud on a first start shows the choices again', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const AnthorumApp());
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(paths, (_) async => '/nonexistent');
+    addTearDown(() => messenger.setMockMethodCallHandler(paths, null));
+    home.vaultRegistry = VaultRegistry(File('/nonexistent/vaults.json'), [
+      const VaultEntry(id: 'first', name: 'My notes', path: '/nonexistent/v'),
+    ], 'first');
+    unawaited(home.connectStartForTesting(StartWay.nextcloud) as Future<void>);
+    Future<void> dialog() => settleUntil(
+      tester,
+      () => find.byType(NextcloudConnectDialog).evaluate().isNotEmpty,
+    );
+    await dialog();
+    await tester.pumpAndSettle();
+    for (var round = 0; round < 2; round++) {
+      expect(find.byType(NextcloudConnectDialog), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StartPage), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('start-existing')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('start-nextcloud')));
+      await dialog();
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('start-fresh')));
+    await tester.pumpAndSettle();
+    expect(find.byType(StartPage), findsNothing);
+    expect(find.text('Journal'), findsWidgets);
   });
 
   testWidgets('sync status opens the full dashboard', (tester) async {
