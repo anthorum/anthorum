@@ -726,6 +726,7 @@ class ButtonWalk {
     final hit = <String>{};
     final problems = <String>[];
     final missing = <String>[];
+    final alike = <String, String>{};
     for (final page in pages) {
       for (final MapEntry(key: step, value: label) in page.seen.entries) {
         final name =
@@ -737,6 +738,8 @@ class ButtonWalk {
           missing.add('${page.kind}: $label (${step.$2.name})');
         } else if (pressed(result)) {
           hit.add(name);
+        } else {
+          alike[name] = '${page.kind}: $label (${step.$2.name}): $result';
         }
         if (result != null && result.startsWith('PROBLEM')) {
           problems.add('${page.kind}: $label: $result');
@@ -755,9 +758,14 @@ class ButtonWalk {
       'pageClasses': classes.toList()..sort(),
       'unreached': [
         for (final page in pages)
-          if (page.done.isEmpty) '${page.name} ${page.kind}',
+          if (page.visits > 0 && page.done.isEmpty) '${page.name} ${page.kind}',
       ],
       'missing': missing,
+      // Never pressed anywhere, only something that looks the same.
+      'alike': [
+        for (final MapEntry(key: name, value: text) in alike.entries)
+          if (!hit.contains(name)) text,
+      ],
       'checks': checks,
       'problems': [
         for (final MapEntry(key: what, value: wrong) in checks.entries)

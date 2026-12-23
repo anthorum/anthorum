@@ -87,6 +87,7 @@ def summary(rows):
     for title, items in [("The app died after", [f"{d['id'].split(chr(9))[0]}: {d['label']}" for d in deaths(rows)]),
                          ("Errors", [f"{e['error']} (after {e['after']})" for e in rows if e["event"] == "error"]),
                          ("Problems", problems(rows)), ("Not pressed", (last or {}).get("missing", [])),
+                         ("Left out as like the others", (last or {}).get("alike", [])),
                          ("Pages not opened again", (last or {}).get("unreached", []))]:
         if items:
             lines += ["", f"{title} ({len(items)}):", *(f"- {i}" for i in items)]
@@ -132,7 +133,9 @@ def run(args):
     def start():
         adb("shell", "am", "force-stop", PKG)
         time.sleep(1)
-        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        # Not `monkey -p PKG 1`: its rotation event switches the phone's rotation lock off (crawl.py, launch).
+        adb("shell", "am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
+            "-n", f"{PKG}/org.anthorum.app.MainActivity")
 
     try:
         adb("shell", "settings", "put", "system", "screen_off_timeout", "1800000")
