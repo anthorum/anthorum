@@ -82,7 +82,9 @@ void main() {
     expect(columns.evaluate().length, inInclusiveRange(1, 6));
   });
 
-  testWidgets('a long choice of values is searched', (tester) async {
+  testWidgets('a menu shows the first of many values, others are typed', (
+    tester,
+  ) async {
     String? picked;
     await tester.pumpWidget(
       MaterialApp(
@@ -103,12 +105,15 @@ void main() {
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(
-      find.text('25960 more, type to find them', skipOffstage: false),
-      findsOneWidget,
+      find.byType(PopupMenuItem<int>, skipOffstage: false).evaluate().length,
+      kMostValues + 2,
     );
-    await tester.enterText(find.byType(TextField), 'name 25999');
+    await tester.ensureVisible(find.text('New value…', skipOffstage: false));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Name 25999'));
+    await tester.tap(find.text('New value…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Name 25999');
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(picked, 'Name 25999');
   });

@@ -282,15 +282,17 @@ void main() {
             find.byKey(const Key('database-view-chips')),
             const Offset(-300, 0),
           );
-          await tester.drag(
-            find.byKey(const Key('database-board')),
-            const Offset(-600, 0),
-          );
+          // The board builds only the columns near the view: here all four,
+          // and the frame names them all.
+          tester
+              .widget<ListView>(find.byKey(const Key('database-board')))
+              .controller!
+              .jumpTo(480);
           await tester.pumpAndSettle();
         } else if (articles) {
           await tester.drag(
             find.byKey(const Key('database-board')),
-            const Offset(-600, 0),
+            const Offset(-300, 0),
           );
           await tester.pumpAndSettle();
         } else if (frame == 'db_board_drag') {
@@ -316,6 +318,7 @@ void main() {
           frameDigest(spec),
           brightness: brightness,
           knownDrift: drift,
+          scrolled: find.byKey(const Key('database-board')),
         );
         if (gesture != null) {
           await gesture.up();
