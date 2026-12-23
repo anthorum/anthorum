@@ -2445,32 +2445,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         (source) => replaceNoteProperty(source, name, value),
       );
 
-  Future<void> _mutateNoteHeader(
+  /// Whether the change was written; a person is told when it was not.
+  Future<bool> _mutateNoteHeader(
     NoteRef note,
     String Function(String source) transform,
   ) async {
-    if (vault == null) return;
+    if (vault == null) return false;
     try {
       final updated = await workspace.mutateNote(note.path, transform);
       if (!updated && mounted) {
         showSnack(context, 'Could not update that note: the vault changed.');
       }
+      return updated;
     } on NoteDeletedException {
       // The user just deleted it (e.g. a rating that deletes the article);
       // the row goes away on the index refresh.
-      return;
+      return false;
     } on StateError catch (error) {
       // `replaceNoteProperty` throws on a note with no managed header — four
       // in this vault. Both call sites are `unawaited(...)` dropdowns, so
       // without this the control moved, nothing was written, and the user was
       // told nothing. Same silent-failure shape as `_setTaskStatus` above.
-      if (!mounted) return;
+      if (!mounted) return false;
       showSnack(context, 'Could not update that note: ${error.message}');
-      return;
+      return false;
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       showSnack(context, 'Could not update that note: $error');
-      return;
+      return false;
     }
   }
 

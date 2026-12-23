@@ -462,7 +462,7 @@ extension _MagicFlow on _HomeScreenState {
         !identical(vault, opened)) {
       return;
     }
-    await _mutateNoteHeader(
+    final added = await _mutateNoteHeader(
       person,
       (source) => applyTypedProperty(
         source,
@@ -476,6 +476,11 @@ extension _MagicFlow on _HomeScreenState {
         ),
       ),
     );
+    // The page shows it only once the vault is read again, which takes over a
+    // minute in a very large one.
+    if (added && mounted) {
+      showSnack(context, 'Added ${parent.title} as a parent');
+    }
   }
 
   /// Asks for a draft note and inserts `#draft[...]` at the caret; adds the

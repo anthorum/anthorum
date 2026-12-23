@@ -46,7 +46,9 @@ String? matchingLine(String source, String query, {int max = 90}) {
 
 final _quotedText = RegExp(r'''text:\s*"((?:[^"\\]|\\.)*)"''');
 final _leadMarks = RegExp(r'^\s*(?:=+|[-+]|/)\s+');
-final _call = RegExp(r'#[\w.]+(?:\([^)]*\))?\[');
+final _call = RegExp(r'#[\w.-]+(?:\([^)]*\))?\[');
+// A call that shows no text of its own, also one the line breaks off in.
+final _bareCall = RegExp(r'#[A-Za-z_][\w.-]*\([^)]*(?:\)|$)');
 
 String? _plainLine(String raw) {
   final line = raw.trim();
@@ -58,6 +60,7 @@ String? _plainLine(String raw) {
   return line
       .replaceFirst(_leadMarks, '')
       .replaceAll(_call, '')
+      .replaceAll(_bareCall, '')
       .replaceAll(RegExp(r'[\]*_]'), '')
       .trim();
 }

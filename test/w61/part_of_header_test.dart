@@ -192,6 +192,7 @@ void main() {
     await tester.tap(find.text('Third').last);
     await tester.pumpAndSettle();
     await _read(tester, s, 'notes/a.typ', (t) => t.contains('[[c|Third]]'));
+    await settleUntilAsync(tester, () async => find.text('Added Third as a parent').evaluate().isNotEmpty);
     final saved = scanNote('notes/a.typ', await s.readText('notes/a.typ'));
     expect('${saved.properties['parents']}',
         allOf(contains('[[Anna]]'), contains('b|Second'), contains('c|Third')));
