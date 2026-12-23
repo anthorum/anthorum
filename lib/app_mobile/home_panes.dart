@@ -857,18 +857,7 @@ extension _HomePanes on _HomeScreenState {
                     ),
                 ],
               ),
-        floatingActionButton:
-            documentModes.contains(mode) &&
-                (mode == 'source' || mode == 'split')
-            ? Padding(
-                padding: const EdgeInsets.only(bottom: 52),
-                child: FloatingActionButton.extended(
-                  onPressed: _showMagicMenu,
-                  icon: const Icon(Icons.auto_fix_high),
-                  label: const Text('Add to note'),
-                ),
-              )
-            : primaryDestination == 2 && !keyboardUp
+        floatingActionButton: primaryDestination == 2 && !keyboardUp
             ? libraryAddButton(libraryAdds, menu: notesAdd)
             : null,
         bottomNavigationBar: wideNavigation

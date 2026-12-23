@@ -3909,6 +3909,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onChanged: _queueAutosave,
         monospace: true,
         readOnly: workspace.noteIsExtension,
+        onInsert: _showMagicMenu,
       ),
       'split' => () {
         final stacked = MediaQuery.sizeOf(context).width < 600;
@@ -3922,6 +3923,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onChanged: _queueAutosave,
                 monospace: true,
                 readOnly: workspace.noteIsExtension,
+                onInsert: _showMagicMenu,
               ),
             ),
             if (stacked)
