@@ -785,7 +785,8 @@ class _VoronoiPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         maxLines: spec.maxLines + (hasCount && spec.showCount ? 1 : 0),
         ellipsis: '…',
-      )..layout(maxWidth: cell.bbox.width * 0.85);
+      );
+      if (!layoutWholeWords(tp, cell.bbox.width * 0.85)) continue;
       if (tp.height > cell.bbox.height * 0.9) continue;
       // Center on the centroid, but keep the text inside the cell bounds so
       // it never crosses a border into a neighbor.
@@ -826,7 +827,8 @@ class _VoronoiPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         maxLines: 2,
         ellipsis: '…',
-      )..layout(maxWidth: cell.bbox.width * 0.8);
+      );
+      if (!layoutWholeWords(tp, cell.bbox.width * 0.8)) continue;
       if (tp.height > cell.bbox.height * 0.5) continue;
       tp.paint(canvas, cell.centroid - Offset(tp.width / 2, tp.height / 2));
     }
@@ -905,4 +907,25 @@ class _VoronoiPainter extends CustomPainter {
   @override
   bool shouldRebuildSemantics(covariant _VoronoiPainter oldDelegate) =>
       oldDelegate.cells != cells || oldDelegate.roots != roots;
+}
+
+/// Lays [painter] out in [maxWidth] without breaking a word: a word that is
+/// too wide makes the text smaller, down to 60%. False when that is not enough;
+/// the label is left out then, and zooming in brings it back.
+bool layoutWholeWords(TextPainter painter, double maxWidth) {
+  painter.layout(maxWidth: maxWidth);
+  // Measured without the ellipsis: with it, a broken word counts as fitting.
+  final free = TextPainter(
+    text: painter.text,
+    textDirection: painter.textDirection,
+  )..layout();
+  final widest = free.minIntrinsicWidth;
+  free.dispose();
+  if (widest <= maxWidth) return true;
+  final fit = maxWidth / widest * 0.99;
+  if (fit < 0.6) return false;
+  painter
+    ..textScaler = TextScaler.linear(fit)
+    ..layout(maxWidth: maxWidth);
+  return true;
 }

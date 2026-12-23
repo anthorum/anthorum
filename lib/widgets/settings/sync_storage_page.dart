@@ -30,7 +30,8 @@ class SyncStoragePage extends StatelessWidget {
       AppTile(
         icon: AppIcons.folder,
         title: 'Vaults',
-        subtitle: '${settings.vaultCount} vaults · manage and switch',
+        subtitle:
+            '${settings.vaultCount} ${settings.vaultCount == 1 ? 'vault' : 'vaults'} · manage and switch',
         onTap: settings.onManageVaults,
       ),
       AppTile(
