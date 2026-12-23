@@ -300,7 +300,9 @@ extension _GraphFlow on _HomeScreenState {
                 ),
         ),
         Expanded(
-          child: _atlas.map == 'voronoi' && index != null
+          child: index == null && workspace.awaitingIndex
+              ? const Center(child: LoadingIndicator())
+              : _atlas.map == 'voronoi' && index != null
               ? _territory(index, communities)
               : GraphView(
                   graph: graph?.graph ?? const NoteGraph(nodes: [], edges: []),

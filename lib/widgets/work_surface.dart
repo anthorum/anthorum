@@ -154,6 +154,7 @@ class TodayPage extends StatelessWidget {
             agendaNext: agendaNext,
             onOpen: (section) => showTodaySheet(
               context,
+              day: shownDay,
               initial: section,
               sections: {
                 if (agendaCount > 0 || next != null)

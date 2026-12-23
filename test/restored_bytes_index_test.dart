@@ -66,6 +66,11 @@ void main() {
       return controller.index!.notesByPath[path]!.partOf;
     }
 
+    // Asked twice at once, a healthy folder stays healthy.
+    expect(
+      await Future.wait([controller.probeStorage(), controller.probeStorage()]),
+      [true, true],
+    );
     await file.parent.create(recursive: true);
     await file.writeAsString(_note('"org-06",'));
     await controller.refreshIndex(always: true);
@@ -73,4 +78,43 @@ void main() {
     expect(await mutateTo('"org-06", "org-01",', 30), ['org-06', 'org-01']);
     expect(await mutateTo('"org-06",', 60), ['org-06']);
   });
+
+  test(
+    'a task shows when its page is written, once, and follows undo',
+    () async {
+      final root = await Directory.systemTemp.createTemp('anthorum_task_app_');
+      addTearDown(() => deleteTempDir(root));
+      final controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: _Inspector(),
+        reconcileTasks: (_) async {},
+      );
+      addTearDown(controller.dispose);
+      await controller.openVault(
+        VaultEntry(id: 'tasks', name: 'Tasks', path: root.path),
+        storage: LocalVaultStorage(root),
+      );
+      const path = 'notes/plans.typ';
+      await File('${root.path}/$path').create(recursive: true);
+      await controller.refreshIndex(always: true);
+      String task(String id, String text) =>
+          '#tylog.task(id: "$id", text: "$text", due: "2026-10-23")\n';
+      List<String> shown() => [
+        for (final task in controller.index!.tasks) '${task.text} ${task.due}',
+      ];
+
+      controller.showWrittenTasks(path, task('t1', 'Ess'));
+      controller.showWrittenTasks(path, task('t1', 'Essay'));
+      expect(shown(), ['Essay 2026-10-23']);
+      controller.showWrittenTasks('notes/other.typ', 'No tasks here\n');
+      expect(shown(), ['Essay 2026-10-23']);
+      controller.showWrittenTasks(path, 'Plans\n');
+      expect(shown(), isEmpty);
+      expect(
+        await controller.mutateNote(path, (_) => task('t1', 'Essay')),
+        true,
+      );
+      expect(shown(), ['Essay 2026-10-23']);
+    },
+  );
 }
