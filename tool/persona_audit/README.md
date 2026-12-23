@@ -44,6 +44,9 @@ Frames first (owner, 2026-12-21): `frames_round.py <out>` renders every framed s
 Local model instead of Codex: `local_review.py <run> <lens> [persona]` sends the same
 lenses to an OpenAI-compatible server (Unsloth Studio on the Windows PC by default, Qwen 4
 35B-A3B, which reads screenshots), one screen per request with its element list in dp.
+`ANTHORUM_LLM_URL=claude` sends the screens to the owner's personal Claude on the Mac instead, one per
+request with no tools; made-up vault only (a run marked `PRIVATE` is refused), and at its limit the
+same command goes on later where it stopped.
 `night.py <serial> <out> --until 07:00` loops journeys x font sizes x personas on a phone or
 emulator and reviews each round locally; `night.md` sums it up. Nothing leaves the machines,
 so no Codex quota and no upload of screenshots.

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "note": "screenshots/2026/12/shot-made-up-0001.typ",
+  "items": [
+    {
+      "id": "shot:shot-made-up-0001:1",
+      "title": "Garden tour",
+      "text": "Garden tour 11:00 · Glass House",
+      "kind": "agenda",
+      "date": "2027-03-20",
+      "time": "11:00",
+      "place": "Glass House"
+    }
+  ]
+}

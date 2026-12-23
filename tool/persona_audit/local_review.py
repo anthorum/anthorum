@@ -22,14 +22,18 @@ explorer reviews).
 Server: ANTHORUM_LLM_URL (default http://localhost:8888/v1), model ANTHORUM_LLM_MODEL (default
 unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S if the server lists it, else any Qwen 4, else its first model), key ANTHORUM_LLM_KEY, else ANTHORUM_KEY_STUDIO, ~/.unsloth_key,
 keys.json in the app folder (tool/app_paths.py) {"studio": ...}. DP_SCALE: pixels per dp (P30: 3).
+ANTHORUM_LLM_URL=claude asks the owner's personal Claude on the Mac instead (the first worker in
+docs/dev/workers.md; ANTHORUM_LLM_MODEL, default sonnet). It uploads the screens, so a run marked
+PRIVATE is refused. At its limit the remaining screens stay open: the same command goes on later.
 Writes <run-dir>/findings-<lens or persona-id>.json for tool/app_audit/merge.py. A screen whose
 reply was cut off or unreadable is named on stderr and makes the exit code 1.
 """
-import base64, hashlib, json, os, re, sys, threading, time, urllib.request
+import base64, hashlib, json, os, re, subprocess, sys, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import app_paths  # noqa: E402
+import worker  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 LENSES = ROOT / "tool/persona_audit/lenses"
@@ -57,6 +61,50 @@ def call(url, payload, timeout=900):
         "Content-Type": "application/json", "Authorization": f"Bearer {key()}"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read())
+
+
+class AtLimit(Exception):
+    """The account has no requests left for now."""
+
+
+def claude_message(user):
+    """The user part of a chat request as one stream-json line for `claude -p`."""
+    content = []
+    for block in [{"type": "text", "text": user}] if isinstance(user, str) else user:
+        if block["type"] == "image_url":
+            kind, data = re.match(r"data:([^;]+);base64,(.*)", block["image_url"]["url"], re.S).groups()
+            block = {"type": "image", "source": {"type": "base64", "media_type": kind, "data": data}}
+        content.append(block)
+    return json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n"
+
+
+def claude_answer(stdout, stderr=""):
+    """The text of the result line; raises when Claude failed or is at its limit."""
+    for line in stdout.splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("type") == "result":
+            text = str(row.get("result", ""))
+            if not row.get("is_error"):
+                return text
+            raise (AtLimit if worker.LIMIT.search(text) else ValueError)(text[:300])
+    text = (stdout + stderr).strip()[-300:]
+    raise (AtLimit if worker.LIMIT.search(text) else ValueError)(text or "no answer")
+
+
+def ask_claude(payload, timeout=600):
+    """One screen to the owner's personal Claude: no tools, no project files, nothing saved."""
+    system, user = (m["content"] for m in payload["messages"])
+    env = {**worker.clean_env(), "CLAUDE_CONFIG_DIR": str(Path.home() / ".claude-personal")}
+    with tempfile.TemporaryDirectory() as empty:
+        run = subprocess.run(
+            ["claude", "-p", "--model", payload["model"], "--system-prompt", system, "--tools", "",
+             "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
+             "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"],
+            input=claude_message(user), cwd=empty, env=env, capture_output=True, text=True, timeout=timeout)
+    return claude_answer(run.stdout, run.stderr)
 
 
 def screen_text(hierarchy: Path, scale: float) -> str:
@@ -170,6 +218,11 @@ def main():
     persona = args[2] if len(args) > 2 else None
     base = os.environ.get("ANTHORUM_LLM_URL", "http://localhost:8888/v1").rstrip("/")
     model = os.environ.get("ANTHORUM_LLM_MODEL")
+    claude = base == "claude"
+    if claude:
+        if any((d / "PRIVATE").exists() for d in (run, run.parent)):
+            sys.exit(f"{run} shows real notes: local reviewers only")
+        model = model or "sonnet"
     if not model:
         listed = [m["id"] for m in call(f"{base}/models", None, 60)["data"]]
         qwen4 = [m for m in listed if "qwen4" in m.lower()]
@@ -209,6 +262,7 @@ def main():
             except (ValueError, KeyError):
                 pass  # a line cut off by the crash: that screen is reviewed again
     findings, failed, started = [], [], time.time()
+    limit = threading.Event()  # at the account's limit: leave the remaining screens for the next run
     lock = threading.Lock()
 
     def review(shot):  # one screen per request: small prompts suit a local model
@@ -240,11 +294,18 @@ def main():
         if ":11434" in base:
             payload["reasoning_effort"] = "none"  # Ollama's switch; it ignores chat_template_kwargs
         try:
-            choice = call(f"{base}/chat/completions", payload)["choices"][0]
-            if choice.get("finish_reason") == "length":
-                raise ValueError("reply cut off at max_tokens")
-            found = json_array(choice["message"].get("content"))
+            if claude:
+                if limit.is_set():
+                    raise AtLimit("Claude is at its limit")
+                found = json_array(ask_claude(payload))
+            else:
+                choice = call(f"{base}/chat/completions", payload)["choices"][0]
+                if choice.get("finish_reason") == "length":
+                    raise ValueError("reply cut off at max_tokens")
+                found = json_array(choice["message"].get("content"))
         except Exception as error:  # a slow or failed screen must not end a night run
+            if isinstance(error, AtLimit):
+                limit.set()
             print(f"{name}: NOT REVIEWED: {error}", file=sys.stderr)
             with lock:
                 failed.append(name)
