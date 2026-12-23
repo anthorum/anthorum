@@ -1616,14 +1616,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "FS.1",
-  text: "A simple first start",
-  status: "done",
-  tags: ("g8",),
-  properties: (column: "backlog"),
-)
-
-#tylog.task(
   id: "GP.1",
   text: "First alpha on Google Play (internal testing, 3 testers)",
   status: "todo",
@@ -1647,6 +1639,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
     parent: "GP.1",
     "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
   ),
+)
+
+#tylog.task(
+  id: "FS.1",
+  text: "A simple first start",
+  status: "done",
+  tags: ("g8",),
+  properties: (column: "backlog"),
 )
 
 == G9 Thesis evaluation and writing
