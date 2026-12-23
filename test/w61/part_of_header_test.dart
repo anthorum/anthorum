@@ -134,6 +134,33 @@ void main() {
   FlutterLocalNotificationsPlatform.instance = _FakeNotificationsPlatform();
   setUp(() => partOfWritesLinks = false);
 
+  testWidgets('Parents offers people and keeps the picked name without a family pack', (tester) async {
+    final storage = await _vault();
+    await storage.writeText(
+      'notes/a.typ',
+      _entity('a', 'First', 'person', '"lab"')
+          .replaceFirst('part_of: (', 'parents: ("[[b|Second]]",), part_of: ('),
+    );
+    await storage.writeText('notes/c.typ', _entity('c', 'Third', 'person', '"lab"'));
+    await storage.writeText('notes/clip.typ', _entity('clip', 'Audio clip', 'recording', '"lab"'));
+    final (s, home) = await _mount(tester, storage);
+    await tester.tap(find.text('Details (1)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('link-add-parents')));
+    await tester.pumpAndSettle();
+    expect(find.text('Audio clip'), findsNothing);
+    expect(find.text('University'), findsNothing);
+    await tester.tap(find.text('Third').last);
+    await tester.pumpAndSettle();
+    await _read(tester, s, 'notes/a.typ', (t) => t.contains('[[c|Third]]'));
+    home.workspace.notifyListeners();
+    await tester.pump();
+    expect(find.text('Third'), findsOneWidget);
+    expect(find.byKey(const Key('link-remove-b')), findsOneWidget);
+    await tester.tap(find.text('Hide details'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Add parent on a person writes the field of the family tree', (tester) async {
     final storage = await _vault();
     await storage.writeText('notes/c.typ', _entity('c', 'Third', 'person', '"lab"'));
@@ -151,8 +178,19 @@ void main() {
       await tester.pumpAndSettle();
       // People only: no organization, no place.
       expect(find.text('University'), findsNothing);
-      await tester.tap(find.text(name).last);
-      await tester.pumpAndSettle();
+      // Hold the index refresh until Details has shown the saved parent.
+      await home.workspace.batchMutations(() async {
+        await tester.tap(find.text(name).last);
+        await tester.pumpAndSettle();
+        if (name == 'Second') {
+          await settleUntil(tester, () => find.text('Details (1)').evaluate().isNotEmpty);
+          await tester.tap(find.text('Details (1)'));
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('link-remove-b')), findsOneWidget);
+          await tester.tap(find.text('Hide details'));
+          await tester.pumpAndSettle();
+        }
+      });
       final text = await _read(tester, s, 'notes/a.typ', (t) => t.contains(link));
       expect(text, contains(link));
       expect(text, contains('part_of: ("[[lab|Lab]]",)'));
