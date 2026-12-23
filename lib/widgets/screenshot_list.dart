@@ -302,12 +302,8 @@ class _ScreenshotCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      kImageGradientScrim,
-                      kImageGradientScrim,
-                    ],
-                    stops: [0, 0.27, 1],
+                    colors: [Colors.transparent, kImageGradientScrim],
+                    stops: [0, 0.27],
                   ),
                 ),
                 child: Column(
