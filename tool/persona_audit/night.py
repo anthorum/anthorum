@@ -98,6 +98,10 @@ EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]  # exten
 SEED = ROOT / "test/personas/seed"
 
 
+if opt("--phone-seed", None):
+    os.environ["ANTHORUM_WAIT_INDEX"] = "1"  # for the journeys and the explorer: crawl.indexed()
+
+
 def reset_vault(persona, extensions=None, seed=SEED):
     run(adb + ["shell", "am", "force-stop", PKG], check=True)
     if opt("--phone-seed", None):  # a big vault stays on the phone; every role works in the same one
