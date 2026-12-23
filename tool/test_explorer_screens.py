@@ -153,7 +153,7 @@ def test_android_17_front_app_line(explorer, monkeypatch):
 
 def touched(args):
     """A tap or swipe without the check for a notification in front of it: ("shell", "input", "tap", x, y)."""
-    return ("shell", *args[-1].split("|| ")[1].split()) if "|| input" in str(args[-1]) else args
+    return ("shell", *args[-1].split("|| ")[-1].split()) if "|| input" in str(args[-1]) else args
 
 
 class FakeApp:

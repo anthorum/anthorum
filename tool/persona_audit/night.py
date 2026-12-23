@@ -100,6 +100,8 @@ SEED = ROOT / "test/personas/seed"
 
 if opt("--phone-seed", None):
     os.environ["ANTHORUM_WAIT_INDEX"] = "1"  # for the journeys and the explorer: crawl.indexed()
+if "--fast-dump" in sys.argv:  # the journeys too: `uiautomator dump` fails on the P30 after a slow start
+    os.environ["ANTHORUM_U2"] = "1"
 
 
 def reset_vault(persona, extensions=None, seed=SEED):
@@ -362,7 +364,8 @@ try:
                                              + (["--features", opt("--explore-features", "")] if opt("--explore-features", "") else [])
                                              + (["--phone-vault", vault] if vault else [])
                                              + (["--phone-seed", opt("--phone-seed", "")] if opt("--phone-seed", "") else [])
-                                             + [f for f in ("--fast-dump", "--group-content") if f in sys.argv], cwd=ROOT)
+                                             + [f for f in ("--fast-dump", "--group-content", "--one-visit", "--by-page-kind") if f in sys.argv]
+                                             + (["--ways", os.environ["PERSONA_WAYS"]] if os.environ.get("PERSONA_WAYS") else []), cwd=ROOT)
             if explorer.wait() == 0:
                 mark(extra, "explorer")
             else:  # stalled or broken: the next start goes on from its coverage

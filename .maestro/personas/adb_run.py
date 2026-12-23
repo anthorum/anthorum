@@ -9,7 +9,7 @@ command fails the flow. Selectors are full-match regexes on text or description,
 Taps go to the .profiletest app only. Prints and appends to flows-results.json: result, taps,
 wall time (a screen read costs about 2 s, so times are an upper bound), failing step.
 """
-import json, os, re, sys, time
+import atexit, json, os, re, sys, time
 from pathlib import Path
 
 import yaml
@@ -20,25 +20,26 @@ prefix = sys.argv[4] if len(sys.argv) > 4 else "0"
 os.environ.update(ANDROID_SERIAL=serial, RUN_DIR=str(out))
 sys.path.insert(0, str(HERE.parents[1] / "tool/app_audit"))
 import crawl  # noqa: E402  adb, front, guard, dump, PKG
+atexit.register(crawl.u2_stop)  # with ANTHORUM_U2=1
 
 (out / "shots").mkdir(parents=True, exist_ok=True)
 
 
-def hits(rx):
+def hits(rx, keys=("text", "content-desc")):
     found = []
     for n in crawl.dump().iter("node"):
         a = n.attrib
-        if any(re.fullmatch(rx, a.get(k, "").strip()) for k in ("text", "content-desc")):
+        if any(re.fullmatch(rx, a.get(k, "").strip()) for k in keys):
             x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", a["bounds"]))
             if x2 > x1 and y2 > y1:
                 found.append((a.get("clickable") != "true", (x1 + x2) // 2, (y1 + y2) // 2))
     return sorted(found, key=lambda h: h[0])  # clickable first, screen order kept
 
 
-def wait(rx, seconds):
+def wait(rx, seconds, **keys):
     end = time.time() + seconds
     while True:
-        if h := hits(rx):
+        if h := hits(rx, **keys):
             return h
         if time.time() > end:
             raise AssertionError(f"not visible: {rx}")
@@ -71,7 +72,9 @@ def step(cmd, arg, taps):
     elif cmd == "assertVisible":
         wait(arg, 7)
     elif cmd == "tapOn":
-        if isinstance(arg, dict):
+        if isinstance(arg, dict) and "id" in arg:  # Flutter's semantics identifier
+            _, x, y = wait(arg["id"], 10, keys=("resource-id",))[0]
+        elif isinstance(arg, dict):
             px, py = (int(v.strip(" %")) for v in arg["point"].split(","))
             x, y = crawl.W * px // 100, crawl.H * py // 100
         else:
@@ -100,6 +103,11 @@ def step(cmd, arg, taps):
             y = (1700, 700) if arg.get("direction", "DOWN") == "DOWN" else (700, 1700)
             crawl.adb("shell", "input", "swipe", "540", str(y[0]), "540", str(y[1]), "400")
             time.sleep(1)
+    elif cmd == "swipe":  # "x%, y%" to "x%, y%", as in Maestro
+        ends = [int(v.strip(" %")) * m // 100 for at in (arg["start"], arg["end"]) for v, m in zip(at.split(","), (crawl.W, crawl.H))]
+        crawl.guard()
+        crawl.adb("shell", "input", "swipe", *map(str, ends), str(arg.get("duration", 400)))
+        time.sleep(1)
     elif cmd == "takeScreenshot":
         shot(arg)
     else:

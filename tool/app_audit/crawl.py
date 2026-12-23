@@ -111,13 +111,14 @@ def open_cmd():
 
 def indexed(seconds=120):
     """A vault with 50,000 files shows empty lists for the first 20 to 35 seconds after a start (P30, 2026-12-23).
-    With ANTHORUM_WAIT_INDEX=1 a launch waits for the end of that scan, so nobody presses on half a page."""
+    With ANTHORUM_WAIT_INDEX=1 a launch waits until the lists are filled, so nobody presses on half a page: from
+    the saved index after about 20 seconds, else at the end of the scan (90 seconds after one changed note)."""
     end = time.time() + seconds
     while time.time() < end:
-        if "ANTHORUM_STARTUP scan-done" in adb("logcat", "-d", "-b", "main", "-s", "flutter"):
+        if re.search("ANTHORUM_STARTUP (index-published|scan-done)", adb("logcat", "-d", "-b", "main", "-s", "flutter")):
             return True
         time.sleep(1)
-    print(f"crawl: no scan-done within {seconds} s, going on", flush=True)
+    print(f"crawl: no index within {seconds} s, going on", flush=True)
     return False
 
 
@@ -127,17 +128,21 @@ def launch():
     every later dump, also after a restart (seen 2026-12-16)."""
     close_others()
     # an app that still runs only comes to the front: it doesn't scan again
-    wait = os.environ.get("ANTHORUM_WAIT_INDEX") == "1" and not adb("shell", "pidof", PKG).strip()
+    stopped = not adb("shell", "pidof", PKG).strip()
+    # Android 10's permission dialog ignores Back and stays in the stopped app's task: opening the app
+    # only showed the dialog again, forever (P30, 2026-12-23). A clean task leaves it behind.
+    start = open_cmd() + (" --activity-clear-task" if stopped else "")
+    wait = os.environ.get("ANTHORUM_WAIT_INDEX") == "1" and stopped
     if wait:
         adb("logcat", "-b", "main", "-c")
     if fast():  # the helper keeps its own UiAutomation, so a plain launch is enough
-        adb("shell", open_cmd())
+        adb("shell", start)
         time.sleep(2)
         if wait:
             indexed()
         return
     adb("shell", "(uiautomator dump /sdcard/audit_launch.xml >/dev/null 2>&1 &); sleep 0.4; "
-              f"{open_cmd()} >/dev/null 2>&1; sleep 2")
+              f"{start} >/dev/null 2>&1; sleep 2")
     if wait:
         indexed()
 
