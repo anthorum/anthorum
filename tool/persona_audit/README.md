@@ -39,6 +39,8 @@ Loader and format checks: `test/personas/persona.dart`, `persona_files_test.dart
 
 Frames first (owner, 2026-12-21): `frames_round.py <out>` renders every framed screen through the frame tests (`REVIEW_DUMP_DIR`, no phone), runs Flutter's tap-target and label guidelines on each and has the local model review the rendered screens with every lens role; the phone keeps only the device-only roles (explorer, monkey, cold start, sync tester, journeys) as a pre-release smoke test.
 
+Pictures of every menu, sheet and dialog (owner, 2026-12-23): `design_shots.py <out> --sheets` runs the widget tests with `DESIGN_SHOTS` (`test/support/design_shots.dart`), photographs and measures what each test opens at 390x844 and 1440x900, and lists in `flags.md` what breaks Material 3 sizes: bottom sheets over 640 dp, dialogs over 560, menus over 280, big tiles that are nearly empty, choices hidden below the edge. It found the "Add to note" menu that filled a Mac window, which the frame tests had shown only at phone size. A test that builds its own `MaterialApp` without a theme shows Flutter's default colours: judge size and layout there, not colour. A reviewer that sees images reads the contact sheets as `design_picky`; its findings are leads to check in the code.
+
 `local_review.py` adds the FigCraft frame whose texts best match each screen (word overlap >= `ANTHORUM_SPEC_MATCH`, 0.3) to the prompt, so designed behaviour is not reported as a bug; `ANTHORUM_REVIEW_SPEC=0` turns it off.
 
 Local model instead of Codex: `local_review.py <run> <lens> [persona]` sends the same
@@ -84,6 +86,7 @@ Owner, 2026-12-17: the same roles and rules on the phone and the desktop; only c
 | `beta_power` | phone, desktop | lens | Beta 3: power user (desktop only: B3-FOCUS) |
 | `chaos_monkey` | phone, desktop | monkey | Chaos monkey: crashes |
 | `design_interaction` | phone, desktop | lens | Designer 2: interaction (desktop only: D2-WIDE, D2-DENSE; phone only: D2-THUMB) |
+| `design_picky` | phone, desktop | lens | Designer 4: picky: silly choices, Material 3 first |
 | `design_system` | phone, desktop | lens | Designer 1: system |
 | `design_words` | phone, desktop | lens | Designer 3: words (desktop only: D3-GESTURE) |
 | `feature_tester` | phone, desktop | features | Feature tester: expected flows for every feature |
