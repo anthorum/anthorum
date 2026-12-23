@@ -1,7 +1,7 @@
 #import "/_system/tylog.typ" as tylog
 
 #show: tylog.note.with(
-  id: "shot-made-up-0002",
+  id: "shot-00000000000a0002",
   title: "Lentil soup recipe",
   kind: "screenshot",
   date: "2026-12-13",
@@ -9,7 +9,7 @@
   properties: ("status": "kept", "source_app": "Browser", "keywords": ("soup", "lentils", ), "captured_at": "2026-12-13T18:42:00", "category": "recipe", ),
 )
 
-#image("/assets/screenshots/2026/12/shot-made-up-0002.webp", width: 100%)
+#image("/assets/screenshots/2026/12/shot-00000000000a0002.webp", width: 100%)
 
 == Description
 

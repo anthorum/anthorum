@@ -140,7 +140,7 @@ def build(root, scale=1.0):
         v.note(f"events/{date[:4]}/{date[5:7]}/{id}.typ", id, f"{r.choice(THING).capitalize()} evening {n}", "event", say(1), date=date,
                props={"start": quote(f"{date}T{r.randint(8, 21):02}:30"), "place": quote(f"The {r.choice(THING)}")})
     for n in some(150):
-        date, id = day(300).isoformat(), f"shot-big-{n:04}"
+        date, id = day(300).isoformat(), f"shot-{n:016x}"
         title, folder = f"{r.choice(TRAIT).capitalize()} {r.choice(THING)} page {n}", f"screenshots/{date[:4]}/{date[5:7]}"
         picture(root / f"assets/{folder}/{id}.webp", [title, r.choice(SAY)[:30]], r.choice(["#1f4d3a", "#8a4b20", "#234a80", "#6b2545"]))
         v.note(f"{folder}/{id}.typ", id, title, "screenshot",
