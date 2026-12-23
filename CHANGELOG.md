@@ -57,6 +57,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Lists: a changed record is saved as soon as the app goes out of view, not only when its sheet closes.
+- Tables: a longer tag is no longer cut next to a short one while there is room.
 - Large vaults: the list of all files is kept in small blocks instead of one very large one, and the server's file list is handed over as text. The Mac app crashed several times in December because parts of that list got damaged in memory. A test copy with this change ran 8.5 hours without a crash; without it, the copy crashed after 2 h 47 min.
 - Today's agenda shows events kept as notes, such as those from screenshots. It listed only events from calendar feeds; the calendar itself showed both.
 - Family tree: opening it from a person's page opens the saved tree again instead of saving a new copy each time. When the family has changed, the tree is drawn again in place; a tree you rearranged stays as it is and the new drawing is saved next to it. Copies saved earlier are not removed, and the one changed last opens.

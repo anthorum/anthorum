@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
@@ -119,6 +121,49 @@ class _TableGridState extends State<TableGrid> {
 
   // Widths come from the header and the first rows only, so a late long cell
   // never widens a column (shortcut: theme changes do not invalidate them).
+  double _textWidth(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final result = painter.width;
+    painter.dispose();
+    return result;
+  }
+
+  /// A pill with the gap after it; rounded up, so its text is never cut for a
+  /// part of a pixel.
+  double _pillWidth(BuildContext context, ({String label, bool olt}) pill) =>
+      _textWidth(
+        context,
+        pill.label,
+        Theme.of(context).textTheme.labelMedium ?? const TextStyle(),
+      ).ceilToDouble() +
+      1 +
+      2 * kSpace8 +
+      kSpace4 +
+      (pill.olt ? kIconSmall + kSpace4 : 0);
+
+  /// The width each of [pills] gets in [room]: its own width while all fit,
+  /// otherwise the wide ones share what the narrow ones leave.
+  List<double> _pillWidths(
+    BuildContext context,
+    List<({String label, bool olt})> pills,
+    double room,
+  ) {
+    final widths = [for (final p in pills) _pillWidth(context, p)];
+    final order = [for (var i = 0; i < pills.length; i++) i]
+      ..sort((a, b) => widths[a].compareTo(widths[b]));
+    var left = room;
+    for (final (done, i) in order.indexed) {
+      widths[i] = math.min(widths[i], left / (order.length - done));
+      left -= widths[i];
+    }
+    return widths;
+  }
+
   List<double> _columnWidths(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final cached = _widths;
@@ -126,19 +171,8 @@ class _TableGridState extends State<TableGrid> {
     final theme = Theme.of(context);
     final body = theme.textTheme.bodyMedium ?? const TextStyle();
     final bold = body.copyWith(fontWeight: FontWeight.bold);
-    final pill = theme.textTheme.labelMedium ?? const TextStyle();
-    final direction = Directionality.of(context);
-    double measure(String text, TextStyle style) {
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: direction,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      final result = painter.width;
-      painter.dispose();
-      return result;
-    }
+    double measure(String text, TextStyle style) =>
+        _textWidth(context, text, style);
 
     final data = widget.data;
     final sample = widget.order.take(_kSampleRows);
@@ -151,15 +185,10 @@ class _TableGridState extends State<TableGrid> {
         final row = data.rows[index];
         if (column >= row.length) continue;
         final width = _isPills(type)
-            ? _pills(type, row[column]).fold<double>(
-                0,
-                (sum, p) =>
-                    sum +
-                    measure(p.label, pill) +
-                    2 * kSpace8 +
-                    kSpace4 +
-                    (p.olt ? kIconSmall + kSpace4 : 0),
-              )
+            ? _pills(
+                type,
+                row[column],
+              ).fold<double>(0, (sum, p) => sum + _pillWidth(context, p))
             : measure(row[column], body);
         if (width > maxWidth) maxWidth = width;
       }
@@ -305,10 +334,13 @@ class _TableGridState extends State<TableGrid> {
           color: on ? scheme.primary : muted ?? scheme.onSurfaceVariant,
         );
       } else if (_isPills(col.type)) {
+        final pills = _pills(col.type, value);
+        final room = _pillWidths(context, pills, widths[column] - kSpace24);
         main = Row(
           children: [
-            for (final p in _pills(col.type, value))
-              Flexible(
+            for (final (i, p) in pills.indexed)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: room[i]),
                 child: Padding(
                   padding: const EdgeInsets.only(right: kSpace4),
                   child: PropertyPill(
