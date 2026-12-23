@@ -1,0 +1,27 @@
+{
+  "schema": 2,
+  "id": "small-greenhouse",
+  "title": "Small greenhouse",
+  "layout": "columns",
+  "scope": {
+    "entity": "small-greenhouse"
+  },
+  "columns": {
+    "field": "status",
+    "values": [
+      "todo",
+      "doing",
+      "done"
+    ],
+    "showCancelled": false
+  },
+  "order": {},
+  "cards": [],
+  "frames": [],
+  "edges": [],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}
