@@ -177,6 +177,33 @@ void main() {
       expect(controller.source, 'typing\n');
     });
 
+    test('saves asked for together write once, so what a sync brings after '
+        'the first stays', () async {
+      final storage = _CountingStorage(root);
+      await controller.openVault(
+        VaultEntry(id: 'ext', name: 'Ext', path: root.path),
+        storage: storage,
+      );
+      await _until(() => controller.index != null);
+      final path = controller.note!;
+      controller.edit(_note('today', 'mine'));
+      // The autosave, "inactive" and "paused", as when the app is left.
+      final saves = [
+        for (var i = 0; i < 3; i++) controller.save(syncAfter: false),
+      ];
+      expect(await Future.wait(saves), [true, true, true]);
+      expect(storage.writes[path], 1);
+      expect(controller.dirty, isFalse);
+
+      // New text is a new write.
+      controller.edit(_note('today', 'more'));
+      final first = controller.save(syncAfter: false);
+      controller.edit(_note('today', 'most'));
+      await Future.wait([first, controller.save(syncAfter: false)]);
+      expect(storage.writes[path], 3);
+      expect(await File('${root.path}/$path').readAsString(), contains('most'));
+    });
+
     test("the app's own save does not trigger a rescan", () async {
       await open();
       await controller.refreshIndex(always: true, updateStatus: false);
@@ -224,4 +251,16 @@ void main() {
       expect(controller.watchingVault, isFalse);
     });
   });
+}
+
+class _CountingStorage extends LocalVaultStorage {
+  _CountingStorage(super.root);
+
+  final writes = <String, int>{};
+
+  @override
+  Future<void> writeText(String path, String text) {
+    writes.update(path, (n) => n + 1, ifAbsent: () => 1);
+    return super.writeText(path, text);
+  }
 }

@@ -449,6 +449,10 @@ class WorkspaceController extends ChangeNotifier {
 
   int editRevision = 0;
   int savedRevision = 0;
+
+  /// The save of the open page that is being written ([save]).
+  ({Vault vault, String path, int revision, String value, Future<void> write})?
+  _runningSave;
   int indexedRevision = 0;
 
   /// The exact text this controller last wrote to disk, and the note it

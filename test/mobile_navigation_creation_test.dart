@@ -1747,6 +1747,60 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  for (final kind in ['note', 'paper']) {
+    testWidgets('a $kind with links to it keeps its editor when the keyboard '
+        'comes', (tester) async {
+      final home = await _mountToday(tester, const Size(400, 800));
+      const path = 'notes/current.typ';
+      home.workspace.index = VaultIndex(
+        notesByPath: {
+          path: NoteRef(
+            id: 'current',
+            path: path,
+            title: 'Current',
+            kind: kind,
+            outgoingLinks: const [],
+          ),
+          'notes/ana.typ': const NoteRef(
+            id: 'ana',
+            path: 'notes/ana.typ',
+            title: 'Ana',
+            outgoingLinks: ['current'],
+          ),
+        },
+        backlinksByTarget: const {
+          path: ['notes/ana.typ'],
+        },
+      );
+      await home.workspace.vault.storage.writeText('notes/ana.typ', 'x');
+      home.workspace.notifyListeners();
+      unawaited(
+        home.openReferenceForTesting('#tylog.ref-note("current")[Current]'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LinkedReferences), findsOneWidget);
+      final field = find.byKey(const Key('rich-journal-editor'));
+      await tester.tap(field);
+      await tester.pump();
+      final editor = tester.state(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+      );
+      // The keyboard slides in: the panel makes way, the editor stays.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(find.byType(LinkedReferences), findsNothing);
+      expect(
+        tester.state(
+          find.descendant(of: field, matching: find.byType(EditableText)),
+        ),
+        same(editor),
+      );
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('Linked pages shows a back arrow and closes on system back', (
     tester,
   ) async {
