@@ -62,6 +62,13 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Undo: after a change in a table it still works when the app has read the list again. On a whiteboard it puts back only what you removed. A removed event comes back also after you switched to another vault, and a task never goes back into the wrong vault.
+- Digitisation: when a page can't be deleted or put back completely, its photo is kept, and you can try again.
+- A page that was changed by a sync or another app while Anthorum was in the background shows the new text when you come back. The last word typed just before you quit is saved.
+- Sync conflicts: when the other copy changes while you choose, the app asks you to look again instead of saving over it.
+- Android: "Move to app storage" keeps the paired devices of the vault.
+- Saving a task on a board no longer waits for the vault to be read. Two changes in a table always go to the row you changed. An event with a badly written date no longer breaks the Journal.
+- Linked pages: tapping a link closes the list, so you see the page. "Add parent" keeps a name written next to a link.
 - Lists: a changed record is saved as soon as the app goes out of view, not only when its sheet closes.
 - Tables: a longer tag is no longer cut next to a short one while there is room.
 - Large vaults: the list of all files is kept in small blocks instead of one very large one, and the server's file list is handed over as text. The Mac app crashed several times in December because parts of that list got damaged in memory. A test copy with this change ran 8.5 hours without a crash; without it, the copy crashed after 2 h 47 min.

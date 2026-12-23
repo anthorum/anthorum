@@ -52,5 +52,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Beta'), findsOneWidget);
     expect(find.text('Alpha'), findsOneWidget);
+
+    // Work done after the removal stays.
+    await tester.tap(find.text('Beta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete selected card'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    state.addCard('text', text: 'Gamma');
+    await tester.pump();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Beta'), findsOneWidget);
+    expect(find.text('Gamma'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
   });
 }

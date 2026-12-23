@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart' show TableColumn, taskFieldValue;
@@ -109,9 +111,6 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
         if (_draft[field.name] case final value?)
           if (value != taskFieldValue(task, field)) field.name: value,
     };
-    if (_column != taskColumn(task)) {
-      await form.onSetStatus(task, _column);
-    }
     if (priority != task.priority) {
       await form.onSetField(task, 'priority', priority);
     }
@@ -126,6 +125,11 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
     }
     for (final entry in changes.entries) {
       await form.onSetOwnField?.call(task, entry.key, entry.value);
+    }
+    // Last and without waiting: the board shows the move at once and tells
+    // when it fails, but its write ends only with the next scan.
+    if (_column != taskColumn(task)) {
+      unawaited(form.onSetStatus(task, _column));
     }
     if (mounted && ModalRoute.of(context)?.isCurrent == true) {
       await navigator.maybePop();

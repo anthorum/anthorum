@@ -35,6 +35,45 @@ void main() {
     );
   });
 
+  test('a delete that fails half way leaves the page whole', () async {
+    final forms = await archive.createCollection('Forms');
+    final scan = await archive.addScan(
+      forms,
+      original: original,
+      page: page,
+      source: 'a.jpg',
+    );
+    final failing = _FailingStorage(dir);
+    final broken = ScanArchive(failing, clock: () => now, random: Random(1));
+    failing.keep = scanOriginalPath(forms.id, scan.id);
+    await expectLater(
+      broken.deleteScan(scan),
+      throwsA(isA<FileSystemException>()),
+    );
+    for (final path in [
+      scanOriginalPath(forms.id, scan.id),
+      scanPagePath(forms.id, scan.id),
+      scanRecordPath(forms.id, scan.id),
+      scanNotePath(forms.id, scan.id),
+    ]) {
+      expect(await storage.exists(path), isTrue, reason: path);
+    }
+
+    // Undo writes what it can and still says what went wrong.
+    failing.keep = null;
+    final files = await broken.deleteScan(scan);
+    failing.full = scanPagePath(forms.id, scan.id);
+    await expectLater(
+      broken.restoreScan(files),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(
+      await storage.readBytes(scanOriginalPath(forms.id, scan.id)),
+      original,
+    );
+    expect(await storage.exists(scanNotePath(forms.id, scan.id)), isTrue);
+  });
+
   test('create collections, unique ids, list sorted', () async {
     final a = await archive.createCollection('IADE loan forms');
     final b = await archive.createCollection('IADE loan forms', type: 'paper');
@@ -306,4 +345,24 @@ void main() {
       expect(fixes.changed, ['equipamento']);
     },
   );
+}
+
+/// Refuses to delete [keep] and to write [full].
+class _FailingStorage extends LocalVaultStorage {
+  _FailingStorage(super.root);
+
+  String? keep;
+  String? full;
+
+  @override
+  Future<void> delete(String path) async {
+    if (path == keep) throw const FileSystemException('no access');
+    await super.delete(path);
+  }
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (path == full) throw const FileSystemException('disk full');
+    await super.writeBytes(path, bytes);
+  }
 }

@@ -5763,6 +5763,37 @@ void main() {
       expect(utf8.decode(s.remote['notes/live.typ']!.bytes), 'local note');
     });
 
+    test('a sync while the person decides does not slip new text past '
+        'them', () async {
+      final s = await setup(remoteAfter: 'remote note, rewritten');
+      // The dialog is open with the old text; a sync brings the new one.
+      await NextcloudSync(_config(s.server)).sync(s.vault, trigger: 'poll');
+
+      await expectLater(
+        () => NextcloudSync(_config(s.server)).resolveConflict(
+          s.vault,
+          s.conflict,
+          SyncConflictResolution.merge,
+          mergedText: 'local note and remote note',
+          shown: utf8.encode('remote note'),
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(
+        utf8.decode(s.remote['notes/live.typ']!.bytes),
+        'remote note, rewritten',
+      );
+      // Seen the new text: the choice goes through.
+      await NextcloudSync(_config(s.server)).resolveConflict(
+        s.vault,
+        (await loadSyncConflicts(s.vault)).single,
+        SyncConflictResolution.merge,
+        mergedText: 'both',
+        shown: utf8.encode('remote note, rewritten'),
+      );
+      expect(utf8.decode(s.remote['notes/live.typ']!.bytes), 'both');
+    });
+
     test(
       'genuinely different bytes say so instead of failing vaguely',
       () async {

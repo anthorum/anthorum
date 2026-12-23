@@ -46,6 +46,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('an event with a badly written date does not break the day', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TodayPage(
+            shownDay: DateTime(2027, 1, 2),
+            events: const [
+              CalendarItem(
+                date: '2027-1-5',
+                title: 'Trip',
+                kind: CalendarItemKind.dateRef,
+                notePath: 'notes/trip.typ',
+              ),
+            ],
+            tasks: const [],
+            recent: const [],
+            editor: const Text('The day'),
+            onOpenPath: (_) {},
+            onSetStatus: (_, _) async {},
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('The day'), findsOneWidget);
+  });
+
   testWidgets('timed events show on the agenda timeline with time and room', (
     tester,
   ) async {
