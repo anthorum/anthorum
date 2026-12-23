@@ -66,7 +66,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _firstTransientFailureAt = null;
     _transientFailures = 0;
     syncError = null;
-    storageHealthy = false;
+    // Not known: "false" said "Folder access unavailable" while a big vault
+    // was still opening.
+    storageHealthy = null;
     _setDirty(false);
     savedRevision = editRevision;
     indexedRevision = editRevision;

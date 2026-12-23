@@ -66,6 +66,11 @@ void main() {
       return controller.index!.notesByPath[path]!.partOf;
     }
 
+    // Asked twice at once, a healthy folder stays healthy.
+    expect(
+      await Future.wait([controller.probeStorage(), controller.probeStorage()]),
+      [true, true],
+    );
     await file.parent.create(recursive: true);
     await file.writeAsString(_note('"org-06",'));
     await controller.refreshIndex(always: true);

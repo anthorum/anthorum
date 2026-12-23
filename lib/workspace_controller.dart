@@ -1612,21 +1612,30 @@ class WorkspaceController extends ChangeNotifier {
     reindex: reindex,
   );
 
-  Future<bool> probeStorage() async {
-    final storage = vault?.storage;
+  Future<bool>? _storageProbe;
+
+  /// Two probes at once would delete the test file under each other and report
+  /// a healthy folder as unavailable, so callers share one.
+  Future<bool> probeStorage() => _storageProbe ??= _probeStorage().whenComplete(
+    () => _storageProbe = null,
+  );
+
+  Future<bool> _probeStorage() async {
+    final opened = vault;
+    final storage = opened?.storage;
     if (storage == null) return false;
     const path = '.anthorum/.storage-health';
     try {
       await storage.writeText(path, 'ok');
       final valid = await storage.readText(path) == 'ok';
       await storage.delete(path);
-      storageHealthy = valid;
+      if (identical(vault, opened)) storageHealthy = valid;
       return valid;
     } catch (_) {
       try {
         await storage.delete(path);
       } catch (_) {}
-      storageHealthy = false;
+      if (identical(vault, opened)) storageHealthy = false;
       return false;
     }
   }
