@@ -48,6 +48,19 @@ void main() {
       expect(await storage.exists(sound), isTrue, reason: sound);
     }
 
+    for (final other in ['project', 'person', 'article', 'daily', 'idea']) {
+      expect(kind(other).length, greaterThanOrEqualTo(2), reason: other);
+    }
+    expect(
+      index.tasks.map((t) => t.status).toSet(),
+      containsAll(['todo', 'doing', 'done', 'cancelled']),
+    );
+    // Without the Typst engine every note reports metadata-fallback.
+    expect([
+      for (final problem in index.problems)
+        if (problem.code != 'metadata-fallback') problem.toJson(),
+    ], isEmpty);
+
     // One event the computer already added, one suggestion still open.
     final event = kind('event').single;
     expect(event.properties[kEventFoundOn], isNotNull);
