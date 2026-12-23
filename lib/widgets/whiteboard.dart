@@ -1116,11 +1116,23 @@ class _WhiteboardState extends State<Whiteboard> {
     if (timer != null) save();
     try {
       await writes;
-      if (mounted && !saveFailed) {
-        Navigator.of(context).pop();
-      } else {
-        leaving = false;
+      if (!mounted) return;
+      if (saveFailed) {
+        final discard = await showConfirmDialog(
+          context,
+          title: 'Leave without saving?',
+          message:
+              'The board could not be saved. Your last change will be lost.',
+          cancelLabel: 'Stay',
+          confirmLabel: 'Leave without saving',
+          destructive: true,
+        );
+        if (!discard || !mounted) {
+          leaving = false;
+          return;
+        }
       }
+      Navigator.of(context).pop();
     } catch (_) {
       leaving = false;
     }
