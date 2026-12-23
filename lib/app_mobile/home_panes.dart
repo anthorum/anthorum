@@ -990,6 +990,7 @@ extension _HomePanes on _HomeScreenState {
                     storage: v.storage,
                     index: index!,
                     deviceId: vaultRegistry?.deviceId ?? 'unknown',
+                    onOpenPath: _openPath,
                     onAddPicture: _addPersonPicture,
                   ),
             onAddPicture: headerLock == null

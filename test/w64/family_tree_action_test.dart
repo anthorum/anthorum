@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/entity_header.dart';
+import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/temp_dir.dart';
@@ -113,6 +114,37 @@ void main() {
     });
     await tapFamilyTree(tester);
     expect(File('${dir.path}/$ontologyDir/family.json').readAsStringSync(), familyPackJson());
+  });
+
+  testWidgets('a person in the tree opens their page', (tester) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EntityHeader(
+            note: kid,
+            onOpenUrl: (_) {},
+            imageResolver: (_) async => null,
+            familyTree: FamilyTreeHost(storage: storage, index: index, onOpenPath: opened.add),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('entity-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('entity-family-tree')));
+    for (var i = 0; i < 100 && find.text('Lord Byron').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(tester.widget<Whiteboard>(find.byType(Whiteboard)).imageResolver, isNotNull);
+    await tester.tap(find.text('Lord Byron'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Open selected card'));
+    await tester.pumpAndSettle();
+    expect(opened, ['people/dad.typ']);
+    expect(find.byType(Whiteboard), findsNothing);
   });
 
   testWidgets('a person gets a picture from the menu, and it opens full screen', (tester) async {

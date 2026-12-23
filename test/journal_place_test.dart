@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/models.dart';
+import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/widgets/date_format.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
@@ -96,6 +97,24 @@ void main() {
     expect(home.richController.text, matches(r'• \d{2}:\d{2} \n$'));
     expect(tester.widget<TextField>(_editor).focusNode!.hasFocus, isTrue);
     expect(find.byType(JournalFeed), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the month behind the date shows all seven days on a phone', (
+    tester,
+  ) async {
+    await _journal(tester, older: 1);
+    await tester.tap(find.byTooltip('Choose journal date'));
+    await tester.pumpAndSettle();
+    final sideways = tester
+        .stateList<ScrollableState>(
+          find.descendant(
+            of: find.byType(MonthCalendar),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .singleWhere((s) => s.position.axis == Axis.horizontal);
+    expect(sideways.position.maxScrollExtent, 0);
     await tester.pumpWidget(const SizedBox());
   });
 

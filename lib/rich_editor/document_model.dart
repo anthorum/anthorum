@@ -1175,7 +1175,13 @@ class AnthorumDocument {
     final hit = _blockAt(offset, preferPrevious: true);
     if (hit == null) return offset;
     final block = blocks[hit.index];
-    if (block.style != AnthorumBlockStyle.paragraph) return offset;
+    if (!const {
+      AnthorumBlockStyle.paragraph,
+      AnthorumBlockStyle.bulletList,
+      AnthorumBlockStyle.numberedList,
+    }.contains(block.style)) {
+      return offset;
+    }
     final units = _units(block.parts);
     final local = (offset - hit.start).clamp(0, units.length);
     var start = local;

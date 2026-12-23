@@ -42,6 +42,7 @@ class FamilyTreeHost {
     required this.index,
     this.deviceId = 'unknown',
     this.onOpenBoard,
+    this.onOpenPath,
     this.onAddPicture,
   });
   final VaultStorage storage;
@@ -50,6 +51,9 @@ class FamilyTreeHost {
 
   /// Opens the saved board; the default pushes the whiteboard.
   final void Function(BuildContext context, Board board)? onOpenBoard;
+
+  /// Opens the page of a person in the tree.
+  final ValueChanged<String>? onOpenPath;
 
   /// Asks for a picture of the person and writes it on their page; gives its
   /// path, or null when there is none.
@@ -367,6 +371,8 @@ class _EntityHeaderState extends State<EntityHeader> {
               storage: host.storage,
               index: host.index,
               deviceId: host.deviceId,
+              imageResolver: imageResolver,
+              onOpenPath: host.onOpenPath,
               onAddPicture: host.onAddPicture,
             ),
           ),
