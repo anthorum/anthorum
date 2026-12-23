@@ -201,7 +201,10 @@ extension _PathSync on NextcloudSync {
     ({List<VaultStorageEntry> raw, Map<String, VaultStorageEntry> syncable})
   >
   _localFiles(VaultStorage storage) async {
-    final raw = await storage.list(recursive: true);
+    var raw = await storage.list(recursive: true);
+    // A write cut off by a killed app is no deletion.
+    final recovered = await recoverStrandedWrites(storage, raw);
+    if (recovered.isNotEmpty) raw = [...raw, ...recovered];
     final syncable = <String, VaultStorageEntry>{};
     for (final entity in raw) {
       if (entity.isDirectory || entity.path.endsWith('.tmp')) continue;

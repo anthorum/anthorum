@@ -1523,11 +1523,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PairedPeer dco_decode_paired_peer(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return PairedPeer(
       nodeId: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
+      code: dco_decode_String(arr[2]),
     );
   }
 
@@ -2129,7 +2130,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_nodeId = sse_decode_String(deserializer);
     var var_name = sse_decode_String(deserializer);
-    return PairedPeer(nodeId: var_nodeId, name: var_name);
+    var var_code = sse_decode_String(deserializer);
+    return PairedPeer(nodeId: var_nodeId, name: var_name, code: var_code);
   }
 
   @protected
@@ -2740,6 +2742,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.nodeId, serializer);
     sse_encode_String(self.name, serializer);
+    sse_encode_String(self.code, serializer);
   }
 
   @protected
