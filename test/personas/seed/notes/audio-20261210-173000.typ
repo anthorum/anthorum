@@ -1,0 +1,15 @@
+#import "/_system/tylog.typ" as tylog
+
+#show: tylog.note.with(
+  id: "audio-20261210-173000",
+  title: "Audio 20261210-173000",
+  kind: "audio",
+  properties: ("duration_ms": 14000, "peaks": "0f2134485d708393a1adb4b7b7b5afa3947f64492c15385b7c9bb7d0e3f2fbfefefcf3e5d2ba9f80593c192948657e92a2aeb5b7b7b4ada39485735f4a3723110d1f3246596e8092a0abb3b7b7b6b0a696836b4f311134577998b4cde1f1fafefefcf5e7d4bea28463401d2545627b90a1adb4b7b7b5aea4978774614d3925130c1d3044556c7f909faab2b6b7b6b1a698856e53341430537594b2cadfeff9fefefdf6e9d7c0a68867442122415f788d9facb4b7b7b5afa6988977634f3b2815091b2d41566a7c8e", ),
+)
+
+= Audio 20261210-173000
+
+#tylog.attachment("/assets/audio/20261210-173000.m4a", kind: "audio")[20261210-173000.m4a]
+
+== Comments
+

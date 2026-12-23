@@ -5,6 +5,7 @@ from contextlib import contextmanager, suppress
 from datetime import datetime, timedelta, timezone
 import functools
 import hashlib
+from itertools import groupby
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,7 @@ TRANSLATION_WINDOW = 40  # lines per translation call; each call also carries th
 TRANSLATION_PREVIOUS = 10  # source/translation pairs before a window, shown as context only
 REVIEW_LOW = 3  # a line scored below this is retranslated once; still below, it renders with (?)
 REVIEW_RETRY_SECONDS = 300  # deadline of the one retranslation request, which thinks
+SCREENSHOT_REVIEW_SECONDS = 600  # one screenshot translation spends at most this long on retranslating weak lines
 LANGUAGE_NAMES = {"ru": "Russian", "en": "English", "pt": "Portuguese"}
 SCREENSHOT_AUTO_DAYS = 7  # screenshots dated within this many days get translations automatically
 CYRILLIC = re.compile(r"[\u0400-\u04FF]")
@@ -985,13 +987,16 @@ def _is_score(value):
     return type(value) in (int, float) and 1 <= value <= 5
 
 
-def review_translation(note, sidecar, target, source_langs, settings, context):
+def review_translation(note, sidecar, target, source_langs, settings, context, max_seconds=None):
     """Stage 6 of a translation: the LLM scores each machine speech line 1-5, one call per TRANSLATION_WINDOW lines.
 
     A line scored below REVIEW_LOW is retranslated once, alone, with its window as context (thinking on, 300 s).
     The retranslation is kept only if it passes looks_translated; then it is scored again and that score is kept.
     The result goes to sidecar translations[target] = {"lines", "scores"}; scores are keyed by the line's index in
     "lines". A line still below REVIEW_LOW renders with the (?) mark. No LLM endpoint: nothing is scored.
+
+    Lines with the same source and translation are scored and retranslated once, for all of them. After
+    `max_seconds` no further line is retranslated; the lines left keep their translation and score.
 
     The translation stands whatever the review does. An LLM failure stops the review; the lines and scores
     done so far are written and the (redacted) message is returned, None when the review finished.
@@ -1004,6 +1009,11 @@ def review_translation(note, sidecar, target, source_langs, settings, context):
     texts = [line.get("source", "") for line in lines]
     candidates = [i for i, line in enumerate(lines)
                   if line["kind"] == "speech" and line.get("status") in ("ok", "doubtful") and texts[i].strip()]
+    same = {}  # (source, translation) -> its lines; the first one stands for all
+    for i in candidates:
+        same.setdefault((texts[i], lines[i]["text"]), []).append(i)
+    group_of = {group[0]: group for group in same.values()}
+    candidates = list(group_of)
     scores, error = {}, None
 
     def score(items):
@@ -1039,9 +1049,16 @@ def review_translation(note, sidecar, target, source_langs, settings, context):
         items = [(i, texts[i], lines[i]["text"]) for i in candidates]
         for first in range(0, len(items), TRANSLATION_WINDOW):
             scores.update(score(items[first:first + TRANSLATION_WINDOW]))
+        low = sum(i in scores and scores[i] < REVIEW_LOW for i in candidates)
+        started, tried = time.monotonic(), 0
         for position, i in enumerate(candidates):
             if i not in scores or scores[i] >= REVIEW_LOW:
                 continue
+            if max_seconds is not None and time.monotonic() - started >= max_seconds:
+                print(f"review {target}: stopped after {max_seconds} s, {tried} of {low} weak lines retranslated", flush=True)
+                break
+            tried += 1
+            print(f"review {target}: weak line {tried} of {low}", flush=True)
             text = retranslate(position)
             if text is None or not looks_translated(texts[i], text, target):
                 continue
@@ -1051,6 +1068,11 @@ def review_translation(note, sidecar, target, source_langs, settings, context):
     except (ValueError, OSError) as failure:
         _, key = connection_credentials(translate_connection(settings))
         error = str(failure).replace(key, "[redacted]") if key else str(failure)
+    for first, group in group_of.items():
+        for i in group[1:]:
+            lines[i]["text"] = lines[first]["text"]
+            if first in scores:
+                scores[i] = scores[first]
     for i in scores:
         lines[i]["doubt_mark"] = lines[i]["doubt_mark"] or scores[i] < REVIEW_LOW  # the transcript's (?) stays
     note_text, lines = audio_v2.merge_section(read_note(note), f"Translation {target}", lines)
@@ -1079,9 +1101,17 @@ def screenshot_is_recent(note_text, today):
 
 
 def screenshot_text_lines(note_text):
-    """The OCR lines of a screenshot note's == Text section, unescaped; blank lines are skipped."""
+    """The OCR lines of a screenshot note's == Text section, unescaped; blank lines are skipped.
+
+    OCR can loop and write one line hundreds of times (647 on 2026-12-22): more than three of the same line in a
+    row count as one."""
     body = _section_body(note_text, "== Text") or ""
-    return [re.sub(r"\\(.)", r"\1", line.strip()) for line in body.splitlines() if line.strip()]
+    lines = [re.sub(r"\\(.)", r"\1", line.strip()) for line in body.splitlines() if line.strip()]
+    kept = []
+    for line, run in groupby(lines):
+        run = list(run)
+        kept += run if len(run) <= 3 else [line]
+    return kept
 
 
 def detect_language(text, settings):
@@ -1169,7 +1199,8 @@ def screenshot_translation(note, job, translate, settings):
     with note.open("w", encoding="utf-8", newline="") as stream:
         stream.write(note_text)
     sidecar = {"translations": {target: {"lines": lines, "scores": {}}}}
-    job["review_error"] = review_translation(note, sidecar, target, [lang], settings, None)
+    job["review_error"] = review_translation(note, sidecar, target, [lang], settings, None,
+                                             max_seconds=SCREENSHOT_REVIEW_SECONDS)
     if job["review_error"] is None:
         job.pop("review_error")
     job["lines"] = sidecar["translations"][target]["lines"]

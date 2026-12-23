@@ -4048,8 +4048,10 @@ Vault note `20261221-mac-local-models` (section "Screenshot models compared"). O
 - [ ] `later` SM.2 Qwen4-35B-A3B at UD-Q4_K_XL or higher on the PC (1-bit on the Mac read well but at 55 s per screenshot)
 - [ ] `later` SM.3 Mistral 5 Nano (about 95B, 7B active, vision): smallest GGUF about 34 GB; waits on llama.cpp support
 - [ ] `later` SM.4 Unsloth Gemma 4 12B UD-Q4_K_XL: recheck only after a Studio/llama.cpp engine update (lost on the Mac with b13171)
-- [ ] `G4` SM.5 long screenshot translations need a limit: a cap on time or retries per screenshot, progress in the worker's log, one translation at a time per screenshot (coordinator, 2026-12-22)
+- [x] `G4` SM.5 long screenshot translations need a limit: a cap on time or retries per screenshot, progress in the worker's log, one translation at a time per screenshot (coordinator, 2026-12-22)
   - Found 2026-12-22 on the Mac: one very long screenshot (a 19.5 KB note, usual 2.9 KB) kept `gemma4:12b` busy for over 2 hours on Portuguese alone, with Russian still waiting. `review_translation` in `tool/transcribe_worker.py` translates every line scored below `REVIEW_LOW` again, one call per line with thinking on, up to `REVIEW_RETRY_SECONDS` (300 s) each. Calls took about 53 s on average. Each line is retried once, so it ends, but nothing caps the number of lines or the total time. The log was empty, so nobody could see how far it was.
+  - Cause found 2026-12-23: text recognition had looped and written one line 647 times (21 different lines of 667), and each copy was retranslated alone. Done: more than three equal lines in a row count as one, equal lines are reviewed once, a screenshot spends at most 10 minutes on weak lines, and the log says which weak line it is on.
+  - Left: the screenshot reader (private repository) should drop such a loop before it writes the note.
 
 ## Explorer full test (2026-12-22)
 
@@ -4285,6 +4287,8 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.10 Several overlapping pictures as one: photos of a long receipt or a series of screenshots are grouped and read together; screenshots by time and pixels, photos of paper by one question (owner 2026-12-22; after ID.9, same research file)
 - [ ] `idea` ID.15 Seven weakest designs from the first picky designer run (2026-12-22, real screens): sync conflict shows bytes instead of the lines that differ; People and other cards show two and a half records per phone screen; a news story has six buttons in three rows, and Publish equals Queue; Library has seven tabs and its New button makes a page on every tab but Boards; Today and Journal show the same day; More mixes page actions, creating and settings; Add device shows three ways at once. The owner picks which to fix
 - [ ] `idea` ID.17 Seven more weak designs (2026-12-23, all menus at phone and Mac size): Add to note fills a Mac window with nearly empty tiles; short choices open at the bottom of the window instead of at the button; a filter takes three sheets; the task form has other statuses than the board; merge duplicates; page changed on another device; twenty word buttons for one arrow. One cause for the wide sheets: `showAppSheet` replaces the Material 3 limit of 640 dp. The owner picks which to fix
+- [ ] `idea` ID.18 Full Material 3 alignment: check every design-system component against the current Material 3 rules (size, spacing, colour roles, type scale, states, which component for which window size), list each difference as "fix" or "ours on purpose", and add an automatic check that stops new ones (owner 2026-12-23; after GP.1; builds on the Material check from PR 356)
+- [ ] `idea` ID.19 Check all extension guides: go through the guide of every extension against the app after the new menus, first start and Library, with new pictures where screens changed (owner 2026-12-23; right after GP.1)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

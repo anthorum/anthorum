@@ -90,6 +90,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.18",
+  text: "Full Material 3 alignment",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.19",
+  text: "Check all extension guides",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -154,7 +170,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("campus",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "35"),
+  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "34"),
 )
 
 #tylog.task(
@@ -802,7 +818,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SM.5",
   text: "long screenshot translations need a limit",
-  status: "todo",
+  status: "done",
   tags: ("g4",),
   properties: (column: "backlog"),
 )
@@ -1248,32 +1264,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "GP.1",
-  text: "First alpha on Google Play (internal testing, 3 testers)",
-  status: "todo",
-  scheduled: "2026-12-23",
-  due: "2026-12-23",
-  dependencies: ("AU-UP.5",),
-  tags: ("g8",),
-  properties: (
-    "done-when": "The 3 testers install Anthorum from Google Play with the internal testing link and it opens on their phones",
-  ),
-)
-
-#tylog.task(
-  id: "GP.2",
-  text: "Automatic error reports from testers",
-  status: "todo",
-  scheduled: "2026-12-23",
-  due: "2026-12-23",
-  tags: ("g8",),
-  properties: (
-    parent: "GP.1",
-    "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
-  ),
-)
-
-#tylog.task(
   id: "SH.21",
   text: "A shared package opens on its first note, not an empty Today",
   status: "todo",
@@ -1623,6 +1613,32 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "GP.1",
+  text: "First alpha on Google Play (internal testing, 3 testers)",
+  status: "todo",
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  dependencies: ("AU-UP.5",),
+  tags: ("g8",),
+  properties: (
+    "done-when": "The 3 testers install Anthorum from Google Play with the internal testing link and it opens on their phones",
+  ),
+)
+
+#tylog.task(
+  id: "GP.2",
+  text: "Automatic error reports from testers",
+  status: "todo",
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  tags: ("g8",),
+  properties: (
+    parent: "GP.1",
+    "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
+  ),
 )
 
 == G9 Thesis evaluation and writing
