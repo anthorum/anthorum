@@ -655,7 +655,12 @@ extension _MagicFlow on _HomeScreenState {
           }
         }
         if (mode == 'normal') {
-          await richController.createTaskLine();
+          if (!await richController.createTaskLine() && mounted) {
+            showSnack(
+              context,
+              'Put the cursor on a line of text or a list to make a task.',
+            );
+          }
         } else {
           final editor = sourceController;
           final caret = editor.selection.isValid

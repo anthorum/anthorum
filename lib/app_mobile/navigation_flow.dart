@@ -817,10 +817,18 @@ extension _NavigationFlow on _HomeScreenState {
     final day = await showDialog<DateTime>(
       context: context,
       builder: (context) => Dialog(
+        // Seven days of a full tap size fit a phone 360 wide.
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: kSpace8,
+          vertical: kSpace24,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: Padding(
-            padding: const EdgeInsets.all(kSpace12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: kSpace4,
+              vertical: kSpace12,
+            ),
             child: MonthCalendar(
               screenshotDays: {
                 for (final n in index?.notes ?? const <NoteRef>[])

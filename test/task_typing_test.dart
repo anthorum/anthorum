@@ -69,6 +69,45 @@ void main() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
+  test('Task takes a list line, without its bullet or number', () async {
+    for (final (source, caretAfter, want) in [
+      ('- 14:05 Call the bank\n', 'Call', '14:05 Call the bank'),
+      ('- one\n- two\n- three\n', 'tw', 'two'),
+      ('+ one\n+ two\n', 'tw', 'two'),
+    ]) {
+      final c = editor(source);
+      addTearDown(c.dispose);
+      final before = c.document.toSource();
+      c.selection = TextSelection.collapsed(
+        offset: c.text.indexOf(caretAfter) + 1,
+      );
+      expect(await c.createTaskLine(), isTrue);
+      final call = locateTypstCalls(
+        c.document.toSource(),
+        names: const {'tylog.task'},
+      ).single;
+      expect(taskField(call.source, 'text'), want);
+      if (source.contains('three')) {
+        expect(c.document.toSource(), contains('- one'));
+        expect(c.document.toSource(), contains('- three'));
+      }
+      expect(
+        AnthorumDocument.parse(c.document.toSource()).visibleText.trimRight(),
+        c.text.trimRight(),
+      );
+      c.undo();
+      expect(c.document.toSource(), before);
+    }
+  });
+
+  test('Task on a heading says that it can not', () async {
+    final c = editor('= Plans\n');
+    addTearDown(c.dispose);
+    c.selection = const TextSelection.collapsed(offset: 2);
+    expect(await c.createTaskLine(), isFalse);
+    expect(c.document.toSource(), '= Plans\n');
+  });
+
   for (final leave in ['caret', 'text']) {
     testWidgets('repeat popup closes on $leave leaving its task', (
       tester,
