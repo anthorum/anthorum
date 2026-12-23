@@ -197,7 +197,7 @@ class _Anthorum extends WalkApp {
   bool listsContent(String kind) => _lists.hasMatch(kind);
 
   static final _lists = RegExp(
-    r'^[^|]*(DatabaseScreen|KnowledgeScreen|EntityRelationships)\|'
+    r'^[^|]*(DatabaseScreen|KnowledgeScreen|EntityRelationships|EntityBoard)\|'
     r'|^HomeScreen\|(Agenda|Journal)',
   );
 
@@ -377,8 +377,17 @@ class _System {
     '|record|local_notifications|anthorum.app/updater',
   );
 
+  /// Calls of Flutter itself that leave the app.
+  static const _leaves = {
+    'SystemNavigator.pop',
+    'Share.invoke',
+    'SearchWeb.invoke',
+    'LookUp.invoke',
+  };
+
   /// Calls of our own Android code that open a system screen.
   static const _ownOutside = {
+    'open',
     'requestAccess',
     'openBatterySettings',
     'startSyncForeground',
@@ -398,11 +407,19 @@ class _System {
     ByteData? message,
   ) {
     if (channel == _secure) return Future.value(_secret(message));
-    if (channel == 'flutter/platform' &&
-        const JSONMethodCodec().decodeMethodCall(message).method ==
-            'SystemNavigator.pop') {
-      _asked.add('closing the app');
-      return Future.value(const JSONMethodCodec().encodeSuccessEnvelope(null));
+    // The menu of a selected text lists other apps (a translator, a chat):
+    // it gets none, because a press would hand them the text.
+    if (channel == 'flutter/processtext') {
+      return Future.value(_codec.encodeSuccessEnvelope(<Object?, Object?>{}));
+    }
+    if (channel == 'flutter/platform') {
+      final method = const JSONMethodCodec().decodeMethodCall(message).method;
+      if (_leaves.contains(method)) {
+        _asked.add(method);
+        return Future.value(
+          const JSONMethodCodec().encodeSuccessEnvelope(null),
+        );
+      }
     }
     if (channel.contains('.pigeon.')) {
       if (channel.contains('camera_android') &&

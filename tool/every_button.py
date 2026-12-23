@@ -53,6 +53,12 @@ def deaths(rows):
     return dead + ([open_] if open_ else [])
 
 
+def front_app(dump):
+    """The app on top of the screen, from dumpsys activity activities."""
+    found = re.search(r"mResumedActivity: \S+ \S+ ([\w.]+)/", dump)
+    return found and found.group(1)
+
+
 def starts(rows, names):
     """The ways to the pages of these classes, for a run of only what a fix changed."""
     return [r["path"] for r in rows if r["event"] == "page" and any(n in r["kind"].split("|")[0].split(">") for n in names)]
@@ -155,6 +161,10 @@ def run(args):
             if len(rows) != size:
                 size, changed = len(rows), time.time()
             alive = adb("shell", "pidof", PKG, check=False).strip()
+            front = front_app(adb("shell", "dumpsys", "activity", "activities", check=False))
+            if alive and rows and front not in (None, PKG):
+                print(f"STOPPED: {front} is in front, not the test app: a press left the app, or somebody uses the phone", flush=True)
+                break
             if alive and time.time() - changed < SILENT:
                 continue
             died += 1

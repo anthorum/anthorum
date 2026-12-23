@@ -102,6 +102,10 @@ class WalkPage {
   final String base;
   final Set<String> controls;
 
+  /// The buttons of each part seen by scrolling: a board further to the right
+  /// is still this page.
+  late final views = [controls];
+
   /// The presses that lead here from the first page.
   final List<WalkStep> path;
 
@@ -383,13 +387,15 @@ class ButtonWalk {
     var score = 0.5;
     for (final page in pages) {
       if (page.base != screen.base) continue;
-      final both = page.controls.union(screen.controls).length;
-      final same = both == 0
-          ? 1.0
-          : page.controls.intersection(screen.controls).length / both;
-      if (same >= score) {
-        best = page;
-        score = same;
+      for (final view in page.views) {
+        final both = view.union(screen.controls).length;
+        final same = both == 0
+            ? 1.0
+            : view.intersection(screen.controls).length / both;
+        if (same >= score) {
+          best = page;
+          score = same;
+        }
       }
     }
     return best;
@@ -522,6 +528,9 @@ class ButtonWalk {
       if (next == null) {
         if (scrolls++ >= 25 || !await _scroll()) return;
         screen = _look();
+        if (screen.base == page.base && _known(screen) == null) {
+          page.views.add(screen.controls);
+        }
         continue;
       }
       final (target, how) = next;

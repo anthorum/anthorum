@@ -131,6 +131,45 @@ class _Folding extends _Small {
   }
 }
 
+String _letters(int i) => String.fromCharCodes([97 + i ~/ 10, 97 + i % 10]);
+
+/// Forty different buttons, a few on screen at once, that each open a dialog.
+class _Wide extends _Small {
+  _Wide(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: Builder(
+              builder: (context) => ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (var i = 0; i < 40; i++)
+                    SizedBox(
+                      width: 150,
+                      child: TextButton(
+                        onPressed: () {
+                          pressed.add('n${_letters(i)}');
+                          showDialog<void>(
+                            context: context,
+                            builder: (_) =>
+                                const AlertDialog(content: Text('Card')),
+                          );
+                        },
+                        child: Text('n${_letters(i)}'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class _First extends StatelessWidget {
   const _First(this.pressed);
 
@@ -273,6 +312,13 @@ void main() {
     // Only the way out of the unfolded page, not one for each choice.
     expect(report['replays'], lessThanOrEqualTo(2));
     expect(report['missing'], isEmpty);
+  });
+
+  testWidgets('a scrolled part is still the same page', (tester) async {
+    final (report, pressed, _) = await walk(tester, app: _Wide.new);
+    expect(pressed, {for (var i = 0; i < 40; i++) 'n${_letters(i)}'});
+    expect(report['pages'], 2);
+    expect(report['replays'], lessThanOrEqualTo(2));
   });
 
   testWidgets('a broken check does not stop the walk', (tester) async {

@@ -33,3 +33,9 @@ def test_problems_from_before_a_restart_are_kept():
     assert "did not end" in eb.problems([first])[0]
     bad = [first, {"event": "checks", "checks": {"undo": "no button", "search": None}}, PRESS, DONE | {"result": "PROBLEM: no keyboard"}]
     assert eb.problems(bad + [PRESS, again, none]) == ["CHECK undo: no button", "k: A: PROBLEM: no keyboard"]
+
+
+def test_another_app_in_front_is_seen():
+    line = "    mResumedActivity: ActivityRecord{4e5ff7d u0 com.example.translate/.copydrop.TapActivity t92319}"
+    assert eb.front_app(line) == "com.example.translate"
+    assert eb.front_app("") is None
