@@ -92,7 +92,7 @@ Linux is compile-tested on release tags.
 
 ## License
 
-Anthorum is released under the [MIT License](LICENSE). `packages/typst_flutter` keeps its own Apache-2.0 licence.
+Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst packages (`typst/tylog`, `typst/packages/tylog-diagram`) are under the MIT License, and `packages/typst_flutter` keeps its own Apache-2.0 licence.
 
 ## Documentation
 
