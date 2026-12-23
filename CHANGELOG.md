@@ -28,6 +28,7 @@ their history is in the commit log and the GitHub release notes.
 - Add device shows its QR code at once, with one button to scan the other device's code and "Type or paste a code" for the rest ("Copy my code" is there too).
 - Whiteboard: a tapped arrow shows a small bar at the line (Start, End, Line, Label, bin) with drawn arrow ends and lines, instead of a sheet of twenty word buttons.
 - Record lists such as People show one short row per record (picture, name, two facts), so about nine fit on a phone. Cards, Table and Board are chosen with the layout icon in the app bar, and a wide window keeps the list to a readable width.
+- Edit tasks using board columns in a phone sheet or a wide-window dialog.
 - Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
 - `anthorum --help` is in groups, with every command explained.
 - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.

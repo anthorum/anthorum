@@ -85,6 +85,7 @@ void main() {
     'gantt_levels',
     'gantt_levels_desktop',
     'task_edit_sheet',
+    'task_edit_dialog',
     'board_table',
     'board_table_desktop',
   ]) {
@@ -172,9 +173,15 @@ void main() {
           await tester.tap(find.byKey(ValueKey('board-fold-$parent')));
           await tester.pumpAndSettle();
         }
-        if (frame == 'task_edit_sheet') {
+        if (frame.startsWith('task_edit_')) {
           await tester.tap(find.byKey(const ValueKey('gantt-bar-b')));
           await tester.pumpAndSettle();
+        }
+        if (frame == 'task_edit_dialog') {
+          final cancel = tester.getCenter(find.text('Cancel'));
+          final save = tester.getCenter(find.text('Save'));
+          expect(cancel.dx, lessThan(save.dx));
+          expect(cancel.dy, save.dy);
         }
         final digest = frameDigest(spec);
         final result = compareScreen(
@@ -183,6 +190,8 @@ void main() {
           brightness: brightness,
           // The grid builds its pinned cells apart from the others.
           unordered: {
+            // Fixed actions can sit above scrolled fields in screen order.
+            if (frame == 'task_edit_dialog') ...['Cancel', 'Save'],
             if (table)
               for (final text in digest.texts) text.text,
           },

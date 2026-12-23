@@ -67,8 +67,126 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('task-edit-status-doing')));
     await tester.pump();
+    expect(calls.field, isEmpty);
+    expect(calls.status, isEmpty);
+    await tester.ensureVisible(find.byKey(const Key('task-edit-save')));
+    await tester.tap(find.byKey(const Key('task-edit-save')));
+    await tester.pump();
     expect(calls.field, ['t|priority|low']);
     expect(calls.status, ['t|doing']);
+  });
+
+  testWidgets('board columns and Cancelled use their board labels', (
+    tester,
+  ) async {
+    const columns = ['backlog', 'todo', 'doing', 'review', 'done', 'blocked'];
+    final calls = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskEditSheet(
+            task: _task,
+            columns: columns,
+            onSetText: (_, _) async {},
+            onSetStatus: (_, value) async => calls.add(value),
+            onSetField: (_, _, _) async {},
+          ),
+        ),
+      ),
+    );
+    final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
+    expect(chips.map((chip) => (chip.label as Text).data), [
+      'Urgent',
+      'High',
+      'Normal',
+      'Low',
+      'Backlog',
+      'Todo',
+      'In progress',
+      'Review',
+      'Done',
+      'Blocked',
+      'Cancelled',
+    ]);
+    for (final column in [...columns, 'cancelled']) {
+      final chip = find.byKey(Key('task-edit-status-$column'));
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pump();
+    }
+    await tester.ensureVisible(find.byKey(const Key('task-edit-save')));
+    await tester.tap(find.byKey(const Key('task-edit-save')));
+    await tester.pump();
+    expect(calls, ['cancelled']);
+    expect(find.text('Blocked'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
+  });
+
+  testWidgets('the picker uses the typed due date and waits for Save', (
+    tester,
+  ) async {
+    final calls = await _pump(tester);
+    final due = find.byKey(const Key('task-edit-due'));
+    await tester.enterText(due, '2027-01-02');
+    await tester.tap(find.byTooltip('Choose due date'));
+    await tester.pumpAndSettle();
+    final picker = tester.widget<CalendarDatePicker>(
+      find.byType(CalendarDatePicker),
+    );
+    expect(picker.initialDate, DateTime(2027, 1, 2));
+    await tester.tap(find.text('3'));
+    await tester.pump();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(due).controller!.text, '2027-01-03');
+    expect(calls.field, isEmpty);
+    await tester.tap(find.byKey(const Key('task-edit-save')));
+    await tester.pumpAndSettle();
+    expect(calls.field, ['t|due|2027-01-03']);
+  });
+
+  testWidgets('files and the active own field wait for Save', (tester) async {
+    final writes = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskEditSheet(
+            task: _task,
+            fields: const [
+              TableColumn('files', ColumnType.text),
+              TableColumn('cost', ColumnType.number),
+              TableColumn('owner', ColumnType.text),
+            ],
+            onSetText: (_, _) async {},
+            onSetStatus: (_, _) async {},
+            onSetField: (_, _, _) async {},
+            onSetOwnField: (_, key, value) async {
+              await Future<void>.value();
+              writes.add('$key=$value');
+            },
+          ),
+        ),
+      ),
+    );
+    Future<void> edit(String name, String value) async {
+      final field = find.byKey(Key('task-edit-field-$name'));
+      final target = find.descendant(of: field, matching: find.byType(InkWell));
+      await tester.ensureVisible(target.first);
+      await tester.tap(target.first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('property-edit')), value);
+    }
+
+    await edit('files', 'lib/main.dart');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await edit('cost', '42');
+    expect(writes, isEmpty);
+    final save = find.byKey(const Key('task-edit-save'));
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(writes, ['files=lib/main.dart', 'cost=42']);
   });
 
   testWidgets('Open note calls back', (tester) async {

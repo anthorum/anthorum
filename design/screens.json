@@ -1383,10 +1383,14 @@
     "w64_edge_bar_desktop": {
       "status": "covered",
       "test": "test/w64/edge_bar_test.dart"
+    },
+    "task_edit_dialog": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 166,
+    "covered": 167,
     "manual": 17,
     "drift": 258,
     "hashes": {
@@ -1534,7 +1538,7 @@
       "board_filter_sheet": "0941f5e6f0ba493473c1cb8950961fbabeac89b32083add45c1f9260a44f64a6",
       "gantt_levels": "7c01ff50adf2a9c183b96b689b99618ad7e80a45e87558cec304c6a2ed68120c",
       "gantt_levels_desktop": "3a59a9d6fbd074692db2c3bf79e76e6d78453a79f4932547f37f0f71ff3da284",
-      "task_edit_sheet": "41728925dc75db3045f790e8e03ac8f04e67ce7e8a43061440573eb8bcc622cc",
+      "task_edit_sheet": "2511329c444d47b2de81766dbc662f7285a7fe818f0b9573c23a3e34627276a5",
       "board_table": "dfa2eba7ee6a3762174e8540ac25575474a61171535bd0caeadff9efdaf2efc9",
       "board_table_desktop": "75855704388e57f7957b36bf7f8ff2f914e3abd76d7bc89807efc4d24d5061f6",
       "task_pictures_page": "3b5688dad171a00b41ddb65783e5119c1f4a20a7757f13aa9b4d6f31bd52588f",
@@ -1555,7 +1559,8 @@
       "sync_type_code_dialog": "affb1e65df76af2349c5fcb38768013e215e599dd2944d2d49873357545319db",
       "w64_edge_bar": "2c4cd428305e853c7dd1c58c4ee46ea82183c87a025ad4b86910eb731a1dc845",
       "w64_edge_bar_menu": "57f794999fc5cc465ea4e2b4a72022e7a445fe6d249866ba8ab4c8f6b6a27db3",
-      "w64_edge_bar_desktop": "38358a4d07bfd7e4204e75f464ed24438a0bac0042a573fbae39761d20af65ad"
+      "w64_edge_bar_desktop": "38358a4d07bfd7e4204e75f464ed24438a0bac0042a573fbae39761d20af65ad",
+      "task_edit_dialog": "2bb64c5becacc5ca5fca0ca24ca8ff77c6b115b48c85a84e9e1c35502476b3c9"
     }
   }
 }

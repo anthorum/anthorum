@@ -264,6 +264,10 @@
     ],
     "_TypeCodeDialog": [
       "sync_type_code_dialog"
+    ],
+    "TaskEditSheet": [
+      "task_edit_sheet",
+      "task_edit_dialog"
     ]
   },
   "parts": {

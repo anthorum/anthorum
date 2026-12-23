@@ -144,6 +144,8 @@ sync_resolve_all_sheet_dark.json	missing
 sync_resolve_all_sheet_light.json	missing
 sync_type_code_dialog_dark.json	missing
 sync_type_code_dialog_light.json	missing
+task_edit_dialog_dark.json	missing
+task_edit_dialog_light.json	missing
 task_edit_sheet_dark.json	missing
 task_edit_sheet_light.json	missing
 task_pictures_page_dark.json	missing
