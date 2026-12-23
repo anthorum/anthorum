@@ -128,42 +128,61 @@ Future<void> showDisplaySheet(
 }) => showAppSheet<void>(
   context,
   isScrollControlled: true,
-  builder: (_) => _DisplayBody(
-    controller: controller,
-    layout: layout,
-    onLayout: onLayout,
-    onSaveAsView: onSaveAsView,
-    viewCount: viewCount,
-    hiddenQuickFilters: hiddenQuickFilters,
-    onQuickFilters: onQuickFilters,
-    pickRelation: pickRelation,
-    savedViews: savedViews,
-    onOpenView: onOpenView,
-    onRemoveView: onRemoveView,
+  // Next to its button on a large window, so the list shows each change.
+  popover: true,
+  popoverWidth: 400,
+  // The value field of a filter stays above the keyboard.
+  builder: (sheet) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+    child: _DisplayBody(
+      controller: controller,
+      layout: layout,
+      onLayout: onLayout,
+      onSaveAsView: onSaveAsView,
+      viewCount: viewCount,
+      hiddenQuickFilters: hiddenQuickFilters,
+      onQuickFilters: onQuickFilters,
+      pickRelation: pickRelation,
+      savedViews: savedViews,
+      onOpenView: onOpenView,
+      onRemoveView: onRemoveView,
+    ),
   ),
 );
 
-/// Asks for the view's group field (or None) and applies it.
-Future<void> chooseGroupField(
-  BuildContext context,
+/// The fields a view can group by, and which choice is on: 0 is None, null a
+/// field that is not offered.
+({List<TableColumn> columns, int? current}) _groupChoices(
   DatabaseController controller,
-) async {
+) {
   // The title column (0) is never offered: a group per record is useless.
   final cols = (controller.data?.columns ?? const <TableColumn>[])
       .skip(1)
       .toList();
   final group = controller.view.group;
   final at = cols.indexWhere((c) => c.name == group);
+  return (columns: cols, current: group == null ? 0 : (at < 0 ? null : at + 1));
+}
+
+void _setGroup(DatabaseController controller, TableColumn? column) =>
+    controller.setView(
+      column == null
+          ? viewWith(controller.view, clearGroup: true)
+          : viewWith(controller.view, group: column.name),
+    );
+
+/// Asks for the view's group field (or None) and applies it.
+Future<void> chooseGroupField(
+  BuildContext context,
+  DatabaseController controller,
+) async {
+  final (:columns, :current) = _groupChoices(controller);
   final i = await _choose(context, 'Group by', [
     'None',
-    for (final c in cols) c.title,
-  ], current: group == null ? 0 : (at < 0 ? null : at + 1));
+    for (final c in columns) c.title,
+  ], current: current);
   if (i == null) return;
-  controller.setView(
-    i == 0
-        ? viewWith(controller.view, clearGroup: true)
-        : viewWith(controller.view, group: cols[i - 1].name),
-  );
+  _setGroup(controller, i == 0 ? null : columns[i - 1]);
 }
 
 /// A list sheet that marks [current]; returns the chosen index.
@@ -171,7 +190,6 @@ Future<int?> _choose(
   BuildContext context,
   String title,
   List<String> labels, {
-  List<IconData?>? icons,
   int? current,
 }) => showAppSheet<int>(
   context,
@@ -181,7 +199,6 @@ Future<int?> _choose(
     children: [
       for (var i = 0; i < labels.length; i++)
         ListTile(
-          leading: icons?[i] == null ? null : Icon(icons![i], size: kIcon),
           title: Text(labels[i]),
           selected: i == current,
           trailing: i == current ? const Icon(Icons.check) : null,
@@ -191,69 +208,399 @@ Future<int?> _choose(
   ),
 );
 
-/// A list sheet with a check box per label; returns the checked labels.
-Future<List<String>?> _chooseMany(
-  BuildContext context,
-  String title,
-  List<String> labels,
-) {
-  final picked = <String>{};
-  return showAppSheet<List<String>>(
-    context,
-    isScrollControlled: true,
-    builder: (sheet) => StatefulBuilder(
-      builder: (sheet, setState) => AppSheet(
-        title: title,
-        trailing: TextButton(
-          onPressed: picked.isEmpty
-              ? null
-              : () => Navigator.pop(sheet, [
-                  for (final label in labels)
-                    if (picked.contains(label)) label,
-                ]),
-          child: const Text('Done'),
-        ),
-        children: [
-          for (final label in labels)
-            CheckboxListTile(
-              title: Text(label),
-              value: picked.contains(label),
-              onChanged: (on) => setState(
-                () => on! ? picked.add(label) : picked.remove(label),
+/// Icon buttons of the sheet keep their full size on a desktop too.
+final _iconTarget = IconButton.styleFrom(
+  minimumSize: const Size.square(kMinTapTarget),
+  visualDensity: VisualDensity.standard,
+);
+
+/// A drop-down menu that marks [current]. [builder] draws what opens it.
+class _ChoiceMenu extends StatelessWidget {
+  const _ChoiceMenu({
+    required this.labels,
+    required this.current,
+    required this.onChoose,
+    required this.builder,
+    this.icons,
+  });
+
+  final List<String> labels;
+  final List<IconData>? icons;
+  final int? current;
+  final ValueChanged<int> onChoose;
+  final Widget Function(VoidCallback toggle) builder;
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      for (final (i, label) in labels.indexed)
+        MergeSemantics(
+          child: Semantics(
+            selected: i == current,
+            child: MenuItemButton(
+              style: MenuItemButton.styleFrom(
+                minimumSize: const Size(0, kMinTapTarget),
+                visualDensity: VisualDensity.standard,
+              ),
+              leadingIcon: icons == null ? null : Icon(icons![i], size: kIcon),
+              trailingIcon: i == current ? const Icon(Icons.check) : null,
+              onPressed: () => onChoose(i),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 200),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
-        ],
-      ),
-    ),
+          ),
+        ),
+    ],
+    builder: (context, menu, _) =>
+        builder(() => menu.isOpen ? menu.close() : menu.open()),
   );
 }
 
-Future<String?> _askText(
-  BuildContext context,
-  String title, {
-  required bool numeric,
-}) => showAppSheet<String>(
-  context,
-  isScrollControlled: true,
-  builder: (sheet) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
-    child: AppSheet(
-      title: title,
-      children: [
-        TextField(
-          autofocus: true,
-          keyboardType: numeric ? TextInputType.number : TextInputType.text,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Value',
-            border: kFieldBorder,
+/// What a condition asks for.
+enum _ValueKind { none, options, date, number, text, relation }
+
+_ValueKind _valueKind(ColumnType type, FilterOp op) {
+  if (!filterOpNeedsValue(op)) return _ValueKind.none;
+  return switch (op) {
+    FilterOp.linksTo => _ValueKind.relation,
+    FilterOp.anyOf => _ValueKind.options,
+    FilterOp.withinDays => _ValueKind.number,
+    _ when type == ColumnType.date => _ValueKind.date,
+    _ when type == ColumnType.number => _ValueKind.number,
+    _ => _ValueKind.text,
+  };
+}
+
+/// Edits one filter in place: field, condition and value. [onChanged] gets
+/// every complete condition, and null while something is missing.
+class _FilterEditor extends StatefulWidget {
+  const _FilterEditor({
+    super.key,
+    required this.data,
+    required this.initial,
+    required this.pickRelation,
+    required this.onChanged,
+    required this.onDone,
+  });
+
+  final TableData data;
+  final FilterCondition? initial;
+  final PickRelation? pickRelation;
+  final ValueChanged<FilterCondition?> onChanged;
+  final VoidCallback onDone;
+
+  @override
+  State<_FilterEditor> createState() => _FilterEditorState();
+}
+
+class _FilterEditorState extends State<_FilterEditor> {
+  late int _field = widget.data.columns.indexWhere(
+    (c) => c.name == widget.initial?.field,
+  );
+  late FilterOp? _op = _field < 0 ? null : widget.initial?.op;
+
+  /// Null while the value is missing or can't be read.
+  late Object? _value = _field < 0 ? null : widget.initial?.value;
+
+  /// The title of a page picked here; no row has to link to it.
+  String? _picked;
+  late final _text = TextEditingController(
+    text: switch (_value) {
+      final String text => text,
+      final num number => '$number',
+      _ => '',
+    },
+  );
+
+  TableColumn? get _column => _field < 0 ? null : widget.data.columns[_field];
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    final column = _column, op = _op;
+    if (column == null || op == null) return widget.onChanged(null);
+    final needsValue = filterOpNeedsValue(op);
+    widget.onChanged(
+      needsValue && _value == null
+          ? null
+          : FilterCondition(column.name, op, needsValue ? _value : null),
+    );
+  }
+
+  void _set(Object? value) {
+    setState(() => _value = value);
+    _changed();
+  }
+
+  void _clearValue() {
+    _value = null;
+    _picked = null;
+    _text.clear();
+  }
+
+  List<FilterOp> _opsFor(TableColumn column) => [
+    for (final op in filterOpsFor(column.type))
+      if (op != FilterOp.linksTo || widget.pickRelation != null) op,
+  ];
+
+  void _setField(int index) {
+    if (index == _field) return;
+    setState(() {
+      _field = index;
+      _op = _opsFor(_column!).first;
+      _clearValue();
+    });
+    _changed();
+  }
+
+  void _setOp(FilterOp op) {
+    if (op == _op) return;
+    final type = _column!.type;
+    setState(() {
+      // From "is before" to "is after" the date stays; other values don't fit.
+      if (_valueKind(type, _op!) != _valueKind(type, op)) _clearValue();
+      _op = op;
+    });
+    _changed();
+  }
+
+  Future<void> _pickDate() async {
+    final first = DateTime(1900), last = DateTime(2200);
+    final value = _value;
+    final current = value is String ? parseTableDate(value) : null;
+    final date = await showDatePicker(
+      context: context,
+      initialDate:
+          current == null || current.isBefore(first) || current.isAfter(last)
+          ? DateTime.now()
+          : current,
+      firstDate: first,
+      lastDate: last,
+    );
+    if (date == null || !mounted) return;
+    _set(formatTableDate(date, [for (final r in widget.data.rows) r[_field]]));
+  }
+
+  Future<void> _pickPage() async {
+    final page = await widget.pickRelation!(
+      context,
+      _column!,
+      '',
+      allowCreate: false,
+    );
+    if (page == null || !mounted) return;
+    _picked = page.title;
+    _set(page.id);
+  }
+
+  Widget _menu({
+    required Key key,
+    required String label,
+    required List<String> labels,
+    required int? current,
+    required ValueChanged<int> onChoose,
+    List<IconData>? icons,
+  }) => _ChoiceMenu(
+    labels: labels,
+    icons: icons,
+    current: current,
+    onChoose: onChoose,
+    builder: (toggle) => MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          key: key,
+          borderRadius: kRadiusListTile,
+          onTap: labels.isEmpty ? null : toggle,
+          child: InputDecorator(
+            isEmpty: current == null,
+            decoration: InputDecoration(
+              labelText: label,
+              border: kFieldBorder,
+              enabled: labels.isNotEmpty,
+              suffixIcon: const Icon(Icons.arrow_drop_down),
+            ),
+            child: current == null
+                ? null
+                : Text(
+                    labels[current],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
           ),
-          onSubmitted: (value) => Navigator.pop(sheet, value.trim()),
         ),
-      ],
+      ),
     ),
-  ),
-);
+  );
+
+  Widget _pickButton(IconData icon, String label, VoidCallback? onPressed) =>
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const Key('filter-value'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, kMinTapTarget),
+            visualDensity: VisualDensity.standard,
+          ),
+          icon: Icon(icon),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          onPressed: onPressed,
+        ),
+      );
+
+  Widget _options(TableColumn column) {
+    final value = _value;
+    final picked = {
+      if (value is List)
+        for (final v in value) '$v',
+    };
+    // A value that no row has any more can still be taken off.
+    final options = {...column.options, ...picked};
+    if (options.isEmpty) return const Text('No values to choose from');
+    return EdgeFade(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: kSpace8,
+          children: [
+            for (final option in options)
+              FilterChip(
+                label: Text(option),
+                selected: picked.contains(option),
+                // The fill shows the choice, so a chip keeps its width.
+                showCheckmark: false,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                visualDensity: VisualDensity.standard,
+                onSelected: (on) {
+                  final next = [
+                    for (final o in options)
+                      if (o == option ? on : picked.contains(o)) o,
+                  ];
+                  _set(next.isEmpty ? null : next);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _textField(
+    Object? Function(String text) read, {
+    bool number = false,
+  }) => TextField(
+    key: const Key('filter-value'),
+    controller: _text,
+    keyboardType: number ? TextInputType.number : TextInputType.text,
+    textInputAction: TextInputAction.done,
+    decoration: InputDecoration(
+      labelText: 'Value',
+      border: kFieldBorder,
+      errorText: number && _value == null && _text.text.trim().isNotEmpty
+          ? 'Not a number'
+          : null,
+    ),
+    onChanged: (text) => _set(read(text.trim())),
+  );
+
+  Widget _valueField() {
+    final column = _column, op = _op;
+    if (column == null || op == null) return const SizedBox.shrink();
+    return switch (_valueKind(column.type, op)) {
+      _ValueKind.none => const SizedBox.shrink(),
+      _ValueKind.options => _options(column),
+      _ValueKind.text => _textField((text) => text.isEmpty ? null : text),
+      _ValueKind.number => _textField(
+        op == FilterOp.withinDays ? int.tryParse : num.tryParse,
+        number: true,
+      ),
+      _ValueKind.date => _pickButton(
+        Icons.event,
+        _value == null ? 'Choose a date' : '$_value',
+        _pickDate,
+      ),
+      _ValueKind.relation => _pickButton(
+        AppIcons.link,
+        _value == null
+            ? 'Choose a page'
+            : _picked ??
+                  conditionValue(
+                    FilterCondition(column.name, op, _value),
+                    widget.data,
+                  ),
+        widget.pickRelation == null ? null : _pickPage,
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final columns = widget.data.columns;
+    final column = _column, op = _op;
+    // A saved filter can hold a condition this field does not offer.
+    final ops = column == null
+        ? const <FilterOp>[]
+        : {..._opsFor(column), ?op}.toList();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: kSpace8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: kSpace8,
+        children: [
+          Row(
+            spacing: kSpace8,
+            children: [
+              Expanded(
+                child: _menu(
+                  key: const Key('filter-field'),
+                  label: 'Field',
+                  labels: [for (final c in columns) c.title],
+                  icons: [for (final c in columns) fieldTypeIcon(c.type)],
+                  current: _field < 0 ? null : _field,
+                  onChoose: _setField,
+                ),
+              ),
+              Expanded(
+                child: _menu(
+                  key: const Key('filter-condition'),
+                  label: 'Condition',
+                  labels: [for (final op in ops) filterOpLabel(op)],
+                  current: op == null ? null : ops.indexOf(op),
+                  onChoose: (i) => _setOp(ops[i]),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            spacing: kSpace8,
+            children: [
+              Expanded(child: _valueField()),
+              TextButton(
+                key: const Key('filter-done'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, kMinTapTarget),
+                  visualDensity: VisualDensity.standard,
+                ),
+                onPressed: widget.onDone,
+                child: const Text('Done'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _DisplayBody extends StatefulWidget {
   const _DisplayBody({
@@ -291,6 +638,13 @@ class _DisplayBodyState extends State<_DisplayBody> {
   late final _search = TextEditingController(text: _c.search);
   late Set<String> _hidden = {...widget.hiddenQuickFilters};
 
+  /// The place of the filter being edited; a new one is last. Null: none.
+  int? _editing;
+
+  /// What stood there when the editor opened; null for a new filter.
+  FilterCondition? _before;
+  Key _editorKey = UniqueKey();
+
   DatabaseController get _c => widget.controller;
 
   @override
@@ -316,93 +670,57 @@ class _DisplayBodyState extends State<_DisplayBody> {
     _update(viewWith(_c.view, filter: filter, clearFilter: filter == null));
   }
 
-  Future<void> _addFilter(TableData data) async {
-    final cols = data.columns;
-    final ci = await _choose(
-      context,
-      'Filter field',
-      [for (final c in cols) c.title],
-      icons: [for (final c in cols) fieldTypeIcon(c.type)],
-    );
-    if (ci == null || !mounted) return;
-    final col = cols[ci];
-    final ops = [
-      for (final op in filterOpsFor(col.type))
-        if (op != FilterOp.linksTo || widget.pickRelation != null) op,
-    ];
-    final oi = await _choose(context, col.title, [
-      for (final op in ops) filterOpLabel(op),
-    ]);
-    if (oi == null || !mounted) return;
-    final op = ops[oi];
-    Object? value;
-    if (op == FilterOp.linksTo) {
-      value = (await widget.pickRelation!(
-        context,
-        col,
-        '',
-        allowCreate: false,
-      ))?.id;
-      if (value == null) return;
-    } else if (filterOpNeedsValue(op)) {
-      value = await _value(data, col, ci, op);
-      if (value == null) return;
-    }
-    _setFilter([
-      ...conditionsOf(_c.view.filter),
-      FilterCondition(col.name, op, value),
-    ]);
+  void _edit(int? at) => setState(() {
+    final conditions = conditionsOf(_c.view.filter);
+    _editing = at;
+    _before = at == null || at >= conditions.length ? null : conditions[at];
+    _editorKey = UniqueKey();
+  });
+
+  /// Puts [next] in the place of the edited filter. While the editor is
+  /// incomplete ([next] is null) the filter from before it holds.
+  void _applyEdit(FilterCondition? next) {
+    final at = _editing!;
+    final conditions = [...conditionsOf(_c.view.filter)];
+    final condition = next ?? _before;
+    final applied = at < conditions.length;
+    if (condition == null && !applied) return;
+    if (applied) conditions.removeAt(at);
+    if (condition != null) conditions.insert(at, condition);
+    _setFilter(conditions);
   }
 
-  Future<Object?> _value(
-    TableData data,
-    TableColumn col,
-    int ci,
-    FilterOp op,
-  ) async {
-    if (op == FilterOp.anyOf) {
-      final picked = await _chooseMany(context, col.title, col.options);
-      return picked == null || picked.isEmpty ? null : picked;
+  void _removeFilter(int at) {
+    final editing = _editing;
+    if (editing == at) {
+      _edit(null);
+    } else if (editing != null && at < editing) {
+      setState(() => _editing = editing - 1);
     }
-    if (col.type == ColumnType.date && op != FilterOp.withinDays) {
-      final date = await showDatePicker(
-        context: context,
-        initialDate: DateTime.now(),
-        firstDate: DateTime(1900),
-        lastDate: DateTime(2200),
-      );
-      if (date == null) return null;
-      return formatTableDate(date, [for (final r in data.rows) r[ci]]);
-    }
-    final text = await _askText(
-      context,
-      col.title,
-      numeric: col.type == ColumnType.number || op == FilterOp.withinDays,
-    );
-    if (text == null || text.isEmpty) return null;
-    if (op == FilterOp.withinDays) return int.tryParse(text);
-    if (col.type == ColumnType.number) return num.tryParse(text);
-    return text;
+    final conditions = [...conditionsOf(_c.view.filter)];
+    if (at < conditions.length) _setFilter(conditions..removeAt(at));
   }
 
-  Future<void> _pickSort(TableData data) async {
-    final cols = data.columns;
-    final current = _c.view.sort.isEmpty
-        ? 0
-        : cols.indexWhere((c) => c.name == _c.view.sort.first.field) + 1;
-    final i = await _choose(context, 'Sort by', [
-      'None',
-      for (final c in cols) c.title,
-    ], current: current);
-    if (i == null || !mounted) return;
-    if (i == 0) return _update(viewWith(_c.view, sort: const []));
-    final d = await _choose(context, cols[i - 1].title, const [
-      'Ascending',
-      'Descending',
-    ], current: _c.view.sort.isEmpty || _c.view.sort.first.ascending ? 0 : 1);
-    if (d == null) return;
+  void _setSort(TableColumn? column) {
+    if (column != null && column.name == _c.view.sort.firstOrNull?.field) {
+      return;
+    }
     _update(
-      viewWith(_c.view, sort: [SortKey(cols[i - 1].name, ascending: d == 0)]),
+      viewWith(_c.view, sort: [if (column != null) SortKey(column.name)]),
+    );
+  }
+
+  /// Turns the first sort field around; a saved view can have more of them.
+  void _flipSort() {
+    final first = _c.view.sort.first;
+    _update(
+      viewWith(
+        _c.view,
+        sort: [
+          SortKey(first.field, ascending: !first.ascending),
+          ..._c.view.sort.skip(1),
+        ],
+      ),
     );
   }
 
@@ -482,6 +800,7 @@ class _DisplayBodyState extends State<_DisplayBody> {
           : view.fields.toSet();
       final conditions = conditionsOf(view.filter);
       final custom = !isEditableFilter(view.filter);
+      final groups = _groupChoices(_c);
       final narrowed =
           _c.search.trim().isNotEmpty ||
           view.filter != null ||
@@ -489,6 +808,7 @@ class _DisplayBodyState extends State<_DisplayBody> {
           view.group != null;
       Widget removeFilter(VoidCallback onPressed) => IconButton(
         tooltip: 'Remove filter',
+        style: _iconTarget,
         icon: const Icon(AppIcons.close),
         onPressed: onPressed,
       );
@@ -600,43 +920,94 @@ class _DisplayBodyState extends State<_DisplayBody> {
               ),
             )
           else ...[
-            for (final (i, cond) in conditions.indexed)
+            for (var i = 0; i < conditions.length || i == _editing; i++) ...[
               ListTile(
                 leading: const Icon(Icons.filter_list, size: kIcon),
-                title: Text(describeCondition(cond, data)),
-                trailing: removeFilter(
-                  () => _setFilter([...conditions]..removeAt(i)),
+                title: Text(
+                  i < conditions.length
+                      ? describeCondition(conditions[i], data)
+                      : 'New filter',
                 ),
+                trailing: removeFilter(() => _removeFilter(i)),
+                onTap: i == _editing ? null : () => _edit(i),
               ),
+              if (i == _editing)
+                _FilterEditor(
+                  key: _editorKey,
+                  data: data,
+                  initial: _before,
+                  pickRelation: widget.pickRelation,
+                  onChanged: _applyEdit,
+                  onDone: () => _edit(null),
+                ),
+            ],
             TextButton.icon(
               style: TextButton.styleFrom(
                 minimumSize: const Size(0, kMinTapTarget),
+                visualDensity: VisualDensity.standard,
                 alignment: Alignment.centerLeft,
               ),
               icon: const Icon(Icons.add),
               label: const Text('Add filter'),
-              onPressed: () => _addFilter(data),
+              // One unfinished filter at a time.
+              onPressed: _editing == conditions.length
+                  ? null
+                  : () => _edit(conditions.length),
             ),
           ],
           _heading('sort', 'Sort and group'),
-          ListTile(
-            leading: const Icon(Icons.sort, size: kIcon),
-            title: Text(describeSort(view.sort, data)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _pickSort(data),
-          ),
-          ListTile(
-            leading: const Icon(AppIcons.folder, size: kIcon),
-            title: Text(
-              'Group by: ${[for (final c in data.columns)
-                    if (c.name == view.group) c.title].firstOrNull ?? 'None'}',
+          _ChoiceMenu(
+            labels: ['None', for (final c in data.columns) c.title],
+            current: view.sort.isEmpty
+                ? 0
+                : data.columns.indexWhere(
+                        (c) => c.name == view.sort.first.field,
+                      ) +
+                      1,
+            onChoose: (i) => _setSort(i == 0 ? null : data.columns[i - 1]),
+            builder: (toggle) => ListTile(
+              leading: const Icon(Icons.sort, size: kIcon),
+              title: Text(describeSort(view.sort, data)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (view.sort.isNotEmpty)
+                    IconButton(
+                      tooltip: view.sort.first.ascending
+                          ? 'Sort descending'
+                          : 'Sort ascending',
+                      style: _iconTarget,
+                      icon: Icon(
+                        view.sort.first.ascending
+                            ? Icons.arrow_upward
+                            : Icons.arrow_downward,
+                      ),
+                      onPressed: _flipSort,
+                    ),
+                  const Icon(Icons.arrow_drop_down),
+                ],
+              ),
+              onTap: toggle,
             ),
-            subtitle: switch (_layout) {
-              ViewLayout.board => const Text("The board's columns"),
-              _ => null,
-            },
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => chooseGroupField(context, _c),
+          ),
+          _ChoiceMenu(
+            labels: ['None', for (final c in groups.columns) c.title],
+            current: groups.current,
+            onChoose: (i) =>
+                _setGroup(_c, i == 0 ? null : groups.columns[i - 1]),
+            builder: (toggle) => ListTile(
+              leading: const Icon(AppIcons.folder, size: kIcon),
+              title: Text(
+                'Group by: ${[for (final c in data.columns)
+                      if (c.name == view.group) c.title].firstOrNull ?? 'None'}',
+              ),
+              subtitle: switch (_layout) {
+                ViewLayout.board => const Text("The board's columns"),
+                _ => null,
+              },
+              trailing: const Icon(Icons.arrow_drop_down),
+              onTap: toggle,
+            ),
           ),
           if (widget.onQuickFilters != null && _c.quickFilters.isNotEmpty) ...[
             _heading('quick', 'Quick filters'),

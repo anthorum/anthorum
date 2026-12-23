@@ -32,7 +32,7 @@ Download from [GitHub Releases](https://github.com/berlogabob/TypstSeq/releases)
 - Doing runs the timer; Today, Tasks, Journal, Calendar, Search and saved queries share one task row.
 - Image blocks with size, alignment and move controls; crop saves a new asset and keeps the original.
 - Optional offline semantic search uses an explicitly downloaded model; generated answers are outside the app.
-- Journal lists pages only, with events behind a collapsed Agenda line.
+- The Journal opens on today's page, ready to write, with the older days as rows below; a day opens in place, its events behind a collapsed Agenda line.
 - Nextcloud or any WebDAV server; upload confirmation and complete-listing checks; local sync safety copies in `.anthorum/undo`, kept 30 days and excluded from sync.
 - Logseq-style folding of bullets and collapsible images, kept per device.
 - Search opens notes at the match with a brief highlight.

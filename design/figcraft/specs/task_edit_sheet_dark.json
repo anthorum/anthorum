@@ -1,5 +1,5 @@
 {
- "name": "Task edit sheet · Dark",
+ "name": "Task edit sheet \u00b7 Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
  "source": "lib/widgets/task_edit_sheet.dart",
@@ -635,7 +635,7 @@
     },
     {
      "t": "text",
-     "v": "1 task without dates · drag one onto a day",
+     "v": "1 task without dates \u00b7 drag one onto a day",
      "style": "bodyMedium",
      "color": "onSurfaceVariant",
      "maxLines": 1,
@@ -791,7 +791,8 @@
        {
         "t": "input",
         "label": "Due",
-        "v": "2026-12-28"
+        "v": "2026-12-28",
+        "trail": "event"
        },
        {
         "t": "input",
@@ -817,22 +818,22 @@
           "c": [
            {
             "t": "chip",
-            "v": "urgent",
+            "v": "Urgent",
             "sel": false
            },
            {
             "t": "chip",
-            "v": "high",
+            "v": "High",
             "sel": true
            },
            {
             "t": "chip",
-            "v": "normal",
+            "v": "Normal",
             "sel": false
            },
            {
             "t": "chip",
-            "v": "low",
+            "v": "Low",
             "sel": false
            }
           ],
@@ -859,22 +860,32 @@
           "c": [
            {
             "t": "chip",
-            "v": "todo",
+            "v": "Backlog",
             "sel": false
            },
            {
             "t": "chip",
-            "v": "doing",
+            "v": "Todo",
+            "sel": false
+           },
+           {
+            "t": "chip",
+            "v": "In progress",
             "sel": true
            },
            {
             "t": "chip",
-            "v": "done",
+            "v": "Review",
             "sel": false
            },
            {
             "t": "chip",
-            "v": "cancelled",
+            "v": "Done",
+            "sel": false
+           },
+           {
+            "t": "chip",
+            "v": "Cancelled",
             "sel": false
            }
           ],

@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- In Library, tap the current list name to switch lists. The floating button now adds the kind of item you’re viewing.
 - One list for everything in the Library: screenshots, audio, articles, notes, people and other pages, and tasks now work the same way. Each has cards and a table, one row with a view menu, search, filter chips and "Filter and group", saved views, and a small picture. The chosen view is kept per device, saved views sync. Hold a card or a row for its actions (right click on a computer).
 - Screenshots: a table next to the picture cards, with status, date and month as columns; sort, group and save views.
 - Audio: cards and a table, grouped by month, with date, length in minutes, recording app and tags as columns.
@@ -21,11 +22,25 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - The first start is one page: "Start writing" opens today's page, "I already use Anthorum" brings your notes from another device, Nextcloud or a folder. No more questions about what a vault is for; extensions wait in Settings. A computer still lets you change where everything is saved.
+- Add to note shows every choice at once: small tiles on a phone, a list with search next to the button on a large window.
+- On a computer a short choice opens next to the button you pressed instead of at the bottom of the window, and no sheet is wider than 640.
+- "Filter and group" and "Display": a filter is made inside the sheet, with menus for the field and the condition and chips for the values, and the list behind changes at once. Tap a filter to change it. Sort and group are menus too, with one button for the direction.
+- News desk: a story now shows its source and date, the text and one row: Publish, Edit and ⋮ (Already posted, Report a mistake, Skip this story, Open page), with a line saying when Publish posts.
+- Add device shows its QR code at once, with one button to scan the other device's code and "Type or paste a code" for the rest ("Copy my code" is there too).
+- Whiteboard: a tapped arrow shows a small bar at the line (Start, End, Line, Label, bin) with drawn arrow ends and lines, instead of a sheet of twenty word buttons.
+- Record lists such as People show one short row per record (picture, name, two facts), so about nine fit on a phone. Cards, Table and Board are chosen with the layout icon in the app bar, and a wide window keeps the list to a readable width.
+- Edit tasks using board columns in a phone sheet or a wide-window dialog.
+- Choose which duplicate page to keep, preview all affected files, or hide a false match.
 - Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
 - `anthorum --help` is in groups, with every command explained.
+- The app opens on the Journal: today's page is at the top, ready to write, and the older days follow below it. Tap a day's arrow to read it there, or its title to open its page. Today is no longer a button of its own, and Search has one: the four main places are Journal, Library, Search and More. ⌘K (Ctrl+K on Windows and Linux) opens Search.
+- More is short: Graph, Review, Processing and your extensions, then Vaults and Settings. The star for favorites, Linked pages (it was called Context), Share as PDF and Delete page… are now at the top of the page itself, behind the star and the ⋮ button. New page, New person or place and New document are under New in the Library.
 - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.
 - Tasks are grouped by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
 - Audio: Import and Record are under the + button.
+- Sync conflicts: when a page changed in two places, one screen shows it in order with the lines only one copy has. Everything is kept unless you untick it, and "Keep both" saves the lines of both. When one side was deleted, or the file is not text, each choice says what is lost.
+- Sync conflicts: "Resolve all" lists the files it covers and offers "Review one by one" first.
+- Tables: when the file changed on another device, the choices are "Keep both", "Keep editing" and "Discard my edits".
 - A screenshot suggestion with a date but no time becomes an all-day event in the calendar instead of a task in the screenshot's page.
 
 ### Fixed

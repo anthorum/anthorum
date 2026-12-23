@@ -94,7 +94,10 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: first, matching: find.text('Oliveira Conceição')),
+      find.descendant(
+        of: first,
+        matching: find.textContaining('Oliveira Conceição'),
+      ),
       findsOneWidget,
     );
     expect(find.byKey(const Key('record-card-299')), findsNothing);

@@ -7,6 +7,7 @@ import 'package:anthorum/widgets/gantt_view.dart';
 import 'package:anthorum/widgets/unified_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import 'support/filter_editor.dart';
 import 'support/temp_dir.dart';
 
 const _entity = NoteRef(id: 'p', path: 'p.typ', title: 'P', outgoingLinks: []);
@@ -119,12 +120,12 @@ void main() {
     expect(find.text('Paint shed'), findsOneWidget);
 
     await _openFilter(tester);
-    await _tap(tester, 'Add filter');
-    await _tap(tester, 'Priority');
-    await _tap(tester, 'is any of');
-    await _tap(tester, 'urgent');
-    await _tap(tester, 'high');
-    await _tap(tester, 'Done');
+    await startFilter(tester, 'Priority', 'is any of');
+    await tapFilterChip(tester, 'urgent');
+    await tapFilterChip(tester, 'high');
+    // The board behind the open sheet has changed already.
+    expect(find.text('Paint shed'), findsNothing);
+    await tapShown(tester, filterDone);
     await _closeSheet(tester);
     expect(find.text('Fix sync'), findsOneWidget);
     expect(find.text('Write docs'), findsOneWidget);

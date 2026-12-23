@@ -3,13 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/table/table_entry.dart';
 import 'package:anthorum/table/table_grid.dart';
 import 'package:anthorum_core/table.dart';
+import '../support/choose_layout.dart';
 
 class _Source implements TableSource {
   @override
   Future<TableData> load() async => TableData(
     title: 'People',
     columns: const [TableColumn('Name', ColumnType.text)],
-    rows: const [<String>['Mara']],
+    rows: const [
+      <String>['Mara'],
+    ],
   );
 
   @override
@@ -36,14 +39,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final layout = tester.widget<SegmentedButton<ViewLayout>>(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is SegmentedButton<ViewLayout> &&
-            widget.segments.any((segment) => segment.value == ViewLayout.table),
-      ),
-    );
-    expect(layout.selected, {ViewLayout.table});
+    expect(await chosenLayout(tester), ViewLayout.table);
     expect(find.byType(TableGrid), findsOneWidget);
   });
 }

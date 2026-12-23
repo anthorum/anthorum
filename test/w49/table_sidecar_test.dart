@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/table/table_entry.dart';
 
 import 'fake_table_source.dart';
+import '../support/choose_layout.dart';
 
 Future<void> _tap(WidgetTester tester, String label) async {
   await tester.tap(find.text(label).last);
@@ -33,11 +34,8 @@ void main() {
     expect(source.saveSettingsCalls, isEmpty);
 
     // Switching the layout is a view change but not a sidecar change.
-    await _tap(tester, 'Table');
-    await _openDisplay(tester);
-    await _tap(tester, 'Cards');
-    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
-    await tester.pumpAndSettle();
+    await chooseLayout(tester, 'Table');
+    await chooseLayout(tester, 'Cards');
     expect(source.saveSettingsCalls, isEmpty);
 
     // Opening and closing Display unchanged writes nothing either.
@@ -52,7 +50,8 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, 'Sort: none');
     await _tap(tester, 'Last name');
-    await _tap(tester, 'Descending');
+    await tester.tap(find.byTooltip('Sort descending'));
+    await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(source.saveSettingsCalls, hasLength(1));

@@ -18,18 +18,48 @@ import 'database_controller.dart';
 /// Asks the user for one note to link in [column]; [cell] is the cell's current text.
 /// [rowPath] is the path of the note being edited, which is never offered.
 /// [allowCreate] false (a filter) hides the create row.
-typedef PickRelation = Future<NoteRef?> Function(
-  BuildContext context,
-  TableColumn column,
-  String cell, {
-  Rect? anchor,
-  String? rowPath,
-  bool allowCreate,
-});
+typedef PickRelation =
+    Future<NoteRef?> Function(
+      BuildContext context,
+      TableColumn column,
+      String cell, {
+      Rect? anchor,
+      String? rowPath,
+      bool allowCreate,
+    });
 
 /// Extra controls for the record at [path] (News desk decisions), shown
 /// above its fields; null shows none.
 typedef RecordActions = Widget? Function(BuildContext context, String path);
+
+/// Record actions that show part of the record themselves: the peek leaves
+/// those rows, and its own Open page button, out.
+abstract interface class RecordActionsTakeover {
+  /// Columns the actions already show, so they get no row of their own.
+  Set<String> get shownColumns;
+
+  /// Whether the actions offer Open page themselves ([RecordPeekScope]).
+  bool get offersOpenPage;
+}
+
+/// What the peek hands to its [RecordActions].
+class RecordPeekScope extends InheritedWidget {
+  const RecordPeekScope({
+    super.key,
+    required this.openPage,
+    required super.child,
+  });
+
+  /// Saves the record and opens its page; null when the row has none.
+  final VoidCallback? openPage;
+
+  static VoidCallback? openPageOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RecordPeekScope>()?.openPage;
+
+  @override
+  bool updateShouldNotify(RecordPeekScope oldWidget) =>
+      openPage != oldWidget.openPage;
+}
 
 Future<void> showRecordPeek(
   BuildContext context, {
@@ -416,13 +446,24 @@ class _PeekState extends State<_Peek> {
           icon: const Icon(Icons.chevron_right),
         ),
       ];
+      final actions =
+          !isNew &&
+              widget.recordActions != null &&
+              _loadedRow < data.rowPaths.length
+          ? widget.recordActions!(context, data.rowPaths[_loadedRow])
+          : null;
+      final takeover = actions is RecordActionsTakeover
+          ? actions as RecordActionsTakeover
+          : null;
       final body = [
-        if (!isNew &&
-            widget.recordActions != null &&
-            _loadedRow < data.rowPaths.length)
-          ?widget.recordActions!(context, data.rowPaths[_loadedRow]),
+        if (actions != null)
+          RecordPeekScope(
+            openPage: data.rowPaths.isEmpty ? null : _openPage,
+            child: actions,
+          ),
         RecordProperties(
           key: ValueKey(_revision),
+          hidden: takeover?.shownColumns ?? const {},
           columns: data.columns,
           values: _draft,
           readOnly: data.readOnly,
@@ -474,7 +515,9 @@ class _PeekState extends State<_Peek> {
             icon: const Icon(AppIcons.delete),
             label: const Text('Delete row'),
           ),
-        if (!isNew && data.rowPaths.isNotEmpty)
+        if (!isNew &&
+            data.rowPaths.isNotEmpty &&
+            !(takeover?.offersOpenPage ?? false))
           OutlinedButton.icon(
             key: const Key('peek-open-page'),
             onPressed: _openPage,

@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'support/library_fixture.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/table/content_list.dart';
 import 'package:anthorum/widgets/audio_shelf.dart';
+import 'package:anthorum/widgets/constants.dart' show kListMaxWidth;
 import 'package:anthorum/widgets/ds/app_section.dart';
 import 'package:anthorum/widgets/task_list.dart';
 import 'package:anthorum_core/table.dart';
@@ -50,8 +52,6 @@ void main() {
   }) => AudioShelf(
     notes: notes,
     onOpen: (_) {},
-    onRecord: () {},
-    onImport: () {},
     onDelete: onDelete,
     host: _host(prefs),
   );
@@ -88,23 +88,43 @@ void main() {
     expect(find.text('Long'), findsOneWidget);
   });
 
-  testWidgets('audio: + offers Record and Import; an item can be deleted', (
+  testWidgets('wide Library keeps the controls beside the kind', (
     tester,
   ) async {
-    NoteRef? deleted;
-    await _pump(tester, shelf(onDelete: (n) => deleted = n));
-    await tester.tap(find.byKey(const Key('list-add')));
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: audioLibrary(shelf())));
     await tester.pumpAndSettle();
-    expect(find.text('Record'), findsOneWidget);
-    expect(find.text('Import file'), findsOneWidget);
-    await tester.tapAt(const Offset(1, 1));
-    await tester.pumpAndSettle();
-    await tester.longPress(find.text('Long'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
-    await tester.pumpAndSettle();
-    expect(deleted?.title, 'Long');
+    final menu = tester.getRect(find.byKey(const Key('kind-menu')));
+    for (final key in ['list-layout', 'list-display']) {
+      final button = tester.getRect(find.byKey(ValueKey(key)));
+      expect(button.center.dy, closeTo(menu.center.dy, 1));
+      expect(button.right, lessThanOrEqualTo(kListMaxWidth));
+      expect(button.shortestSide, greaterThanOrEqualTo(48));
+    }
+    final chips = tester.getRect(find.byKey(const Key('list-chips')));
+    expect(chips.top, greaterThanOrEqualTo(menu.bottom));
   });
+
+  testWidgets(
+    'audio: Record and Import are reachable; an item can be deleted',
+    (tester) async {
+      NoteRef? deleted;
+      await _pump(tester, audioLibrary(shelf(onDelete: (n) => deleted = n)));
+      await tester.tap(find.byKey(const ValueKey('library-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('Record'), findsOneWidget);
+      expect(find.text('Import file'), findsOneWidget);
+      await tester.tapAt(const Offset(1, 1));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('Long'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(deleted?.title, 'Long');
+    },
+  );
 
   const tasks = [
     TaskRef(id: 'a', notePath: 'notes/a.typ', text: 'Undated'),

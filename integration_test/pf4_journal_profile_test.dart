@@ -121,18 +121,26 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: JournalFeed(vault: vault, index: index, onOpenPath: (_) {}),
+              body: CustomScrollView(
+                slivers: [
+                  JournalFeed(vault: vault, index: index, onOpenPath: (_) {}),
+                ],
+              ),
             ),
           ),
         );
         await tester.pump(const Duration(milliseconds: 500));
+        // Newest day first: its arrow opens the task rows in place.
+        await tester.tap(find.byIcon(Icons.expand_more).first);
+        await tester.pump(const Duration(milliseconds: 500));
         await tester.pump();
         expect(find.text('Indexed task 0'), findsOneWidget);
         final taskRows = find.textContaining('Indexed task').evaluate().length;
-        final list = find.byType(ListView);
+        final list = find.byType(CustomScrollView);
         var scrollGestures = 0;
         while (storage.readPaths.length < dayCount && scrollGestures < 20000) {
-          await tester.fling(list, const Offset(0, -1200), 5000);
+          // A drag, not a fling: a fling skips the reads of days it passes.
+          await tester.drag(list, const Offset(0, -600));
           await tester.pump(const Duration(milliseconds: 100));
           await tester.pump();
           scrollGestures++;

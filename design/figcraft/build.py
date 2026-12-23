@@ -791,8 +791,8 @@ def m_appbar(e, n, parent, pdir):
                                 "c": kids, "w": "fill"}, parent, pdir)
 
 
-# Search is part of Library (a top-bar icon), so the bar has four items.
-NAV_TABS = [("Today", "today"), ("Journal", "menu_book"), ("Library", "local_library"), ("More", "more_horiz")]
+# Today is the top of the Journal, and Search is a place of its own (lib/widgets/primary_nav.dart).
+NAV_TABS = [("Journal", "event_note"), ("Library", "library_books"), ("Search", "search"), ("More", "more_horiz")]
 
 
 def m_bottomnav(e, n, parent, pdir):

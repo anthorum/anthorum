@@ -7,6 +7,7 @@ import 'package:anthorum/table/table_grid.dart';
 import 'package:anthorum/widgets/ds/record_card.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+import '../support/choose_layout.dart';
 
 class _Source implements TableSource {
   @override
@@ -78,11 +79,6 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-Future<void> _chooseLayout(WidgetTester tester, String label) async {
-  await tester.tap(find.text(label));
-  await tester.pumpAndSettle();
-}
-
 Future<void> _tapChip(WidgetTester tester, String key) async {
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
@@ -97,7 +93,7 @@ void main() {
       const DatabaseView(id: 'all', name: 'All', group: 'Role'),
     );
     await _pump(tester, controller);
-    await _chooseLayout(tester, 'Board');
+    await chooseLayout(tester, 'Board');
     expect(find.byKey(const Key('database-board')), findsOneWidget);
 
     await _tapChip(tester, 'quick-chip-Organization');
@@ -113,17 +109,12 @@ void main() {
   testWidgets('All clears a quick filter while keeping Table', (tester) async {
     final controller = await _controller();
     await _pump(tester, controller);
-    await _chooseLayout(tester, 'Table');
+    await chooseLayout(tester, 'Table');
     await _tapChip(tester, 'quick-chip-Organization');
     await _tapChip(tester, 'database-chip-all');
 
     expect(find.byType(TableGrid), findsOneWidget);
-    expect(
-      tester.widget<SegmentedButton<ViewLayout>>(
-        find.byType(SegmentedButton<ViewLayout>),
-      ).selected,
-      {ViewLayout.table},
-    );
+    expect(await chosenLayout(tester), ViewLayout.table);
     expect(controller.quickFilter, isNull);
   });
 
@@ -145,12 +136,7 @@ void main() {
     expect(find.byKey(const Key('database-board')), findsOneWidget);
     await _tapChip(tester, 'database-chip-all');
     expect(find.byKey(const Key('database-board')), findsNothing);
-    expect(
-      tester.widget<SegmentedButton<ViewLayout>>(
-        find.byType(SegmentedButton<ViewLayout>),
-      ).selected,
-      {ViewLayout.cards},
-    );
+    expect(await chosenLayout(tester), ViewLayout.cards);
   });
 
   testWidgets('tapping All without a quick filter keeps Board', (tester) async {

@@ -71,12 +71,17 @@ void main() {
         ),
       );
 
-  testWidgets('long-press opens article actions without deleting', (tester) async {
+  testWidgets('long-press opens article actions without deleting', (
+    tester,
+  ) async {
     final deleted = <String>[];
     await tester.pumpWidget(
       shelf(onDeleteArticle: (note) async => deleted.add(note.path)),
     );
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     await tester.longPress(find.text('Fresh'));
@@ -93,7 +98,10 @@ void main() {
 
   testWidgets('article list leaves room for the New button', (tester) async {
     await tester.pumpWidget(shelf());
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     final list = find.ancestor(
@@ -111,6 +119,9 @@ void main() {
       findsOneWidget,
     );
     final padding = tester.widget<ListView>(list).padding;
-    expect(padding?.resolve(TextDirection.ltr).bottom, greaterThanOrEqualTo(88));
+    expect(
+      padding?.resolve(TextDirection.ltr).bottom,
+      greaterThanOrEqualTo(88),
+    );
   });
 }

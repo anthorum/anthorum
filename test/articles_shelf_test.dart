@@ -12,6 +12,8 @@ import 'package:anthorum/widgets/ds/app_tile.dart';
 import 'package:anthorum/widgets/ds/app_section.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 
+import 'support/filter_editor.dart';
+
 void main() {
   group('articleStatusStage', () {
     test('folds legacy and custom status values onto the five stages', () {
@@ -118,7 +120,10 @@ void main() {
         ],
       ),
     );
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
     expect(find.text('Shared article'), findsOneWidget);
     expect(find.text('Queued · https://example.org/a'), findsOneWidget);
@@ -136,7 +141,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(shelf());
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     // 5-stage pipeline chips with counts from the three articles:
@@ -186,7 +194,10 @@ void main() {
         },
       ),
     );
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     final header = find.text('Inbox · 2');
@@ -201,7 +212,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(shelf());
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     final title = find.text('Fresh');
@@ -224,21 +238,18 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(shelf());
-    await tester.tap(find.text('Articles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
     // Only Fresh is relevance:high.
     await tester.tap(find.byKey(const Key('list-display')));
     await tester.pumpAndSettle();
-    for (final step in ['Add filter', 'Relevance', 'is any of', 'High']) {
-      final target = find.text(step).last;
-      await tester.ensureVisible(target);
-      await tester.pumpAndSettle();
-      await tester.tap(target);
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(find.text('Done').last);
-    await tester.pumpAndSettle();
+    await startFilter(tester, 'Relevance', 'is any of');
+    await tapFilterChip(tester, 'High');
+    await tapShown(tester, filterDone);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(find.text('Fresh'), findsOneWidget);
@@ -289,7 +300,10 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Tasks'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('library-kind-Tasks')));
       await tester.pumpAndSettle();
 
       // Tapping the row body opens the source note, same as TodayPage.
@@ -311,7 +325,10 @@ void main() {
       await tester.pumpWidget(
         shelf(onDeleteArticle: (note) async => deleted.add(note.path)),
       );
-      await tester.tap(find.text('Articles'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('kind-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
       await tester.pumpAndSettle();
 
       // Fresh sorts first (most recently modified); open its overflow menu.

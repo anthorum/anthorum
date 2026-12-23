@@ -1,5 +1,5 @@
 {
- "name": "Articles board by source · Dark",
+ "name": "Articles board by source \u00b7 Dark",
  "page": "Databases",
  "mode": "dark",
  "source": "design/figcraft frame db_board_readonly",
@@ -9,37 +9,11 @@
    "t": "appbar",
    "leading": "menu_book",
    "leadingColor": "primary",
-   "v": "Articles · 214",
+   "v": "Articles \u00b7 214",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16",
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_column"
-     ],
-     "sel": 2,
-     "w": "fill"
-    }
    ]
   },
   {

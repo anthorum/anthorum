@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Two-device sync tester (test/personas/team/sync_tester.yaml) on one Windows PC: two test copies
 of the desktop app (ANTHORUM_INSTANCE fleet-a and fleet-b, each with its own app folder and a
-fresh copy of the made-up seed vault) pair through Settings > Devices like a person would (Show a
-code, Copy code, paste it on the other, Pair), then a note is written, edited and deleted in one
+fresh copy of the made-up seed vault) pair through Settings > Devices like a person would (Add
+device, Type or paste a code, Copy my code, paste it on the other, Pair), then a note is written, edited and deleted in one
 vault's folder and the tester times how long the other copy takes to show the change.
 
   uv run --no-project --with pywinauto --with pillow python tool/persona_audit/sync_pair.py \
@@ -70,9 +70,9 @@ def reach_pairing(copy):
     tried = set()
     for _ in range(12):
         labels = copy.labels()
-        if any(re.fullmatch(r"show a code", l, re.I) for l, *_ in labels):
+        if any(re.fullmatch(r"type or paste a code", l, re.I) for l, *_ in labels):
             return True
-        for pattern in (r"^devices$", r"^devices\b", r"^paired devices\b", r"^sync( and devices)?$",
+        for pattern in (r"^add device$", r"^devices$", r"^devices\b", r"^paired devices\b", r"^sync( and devices)?$",
                         r"^sync\b", r"set up sync", r"^settings$", r"settings", r"^more\b"):
             hit = next(((l, x, y) for l, x, y, c, _ in labels if c and re.search(pattern, l, re.I)
                         and (pattern, l) not in tried), None)
@@ -106,29 +106,28 @@ try:
     time.sleep(4)
     for c in (a, b):
         ok = reach_pairing(c)
-        note(f"{c.instance} finds Pair a device", ok, "" if ok else "Show a code not reached from the start screen",
+        note(f"{c.instance} finds Pair a device", ok, "" if ok else "Add device not reached from the start screen",
              check="SY-FIND", severity=3)
         shot(c, "01_devices")
     if not all(s["ok"] for s in steps):
         raise SystemExit("pairing page not reached")
-    press(a, r"^show a code$")
+    press(a, r"^type or paste a code$")
     time.sleep(2)
     from pywinauto import clipboard
-    press(a, r"^copy code$")
+    press(a, r"^copy my code$")
     time.sleep(0.5)
     code = (clipboard.GetData() or "").strip()
     shot(a, "02_code")
+    press(a, r"^cancel$")
     note("A shows and copies a code", bool(code), f"{len(code)} characters" if code else "no code on the clipboard",
          check="SY-PAIR")
+    press(b, r"^type or paste a code$")
     field = next(((x, y) for l, x, y, c, cls in b.labels() if cls.endswith("EditText")
                   and re.search(r"code from the other device", l, re.I)), None)
     if not (code and field):
         note("B has the code field", bool(field), "", check="SY-PAIR")
         raise SystemExit("cannot pair")
-    # Windows reports the field and the "Pair a device" heading above it as one element, whose middle
-    # is not the field: click just above the Pair button, where the field is
-    pair = next(((x, y) for l, x, y, c, _ in b.labels() if re.fullmatch(r"pair", l, re.I)), None)
-    b.tap(*((pair[0] + 40, pair[1] - 47) if pair else field))
+    b.tap(*field)
     b.type_text(code)
     shot(b, "02b_code_typed")
     t0 = time.time()

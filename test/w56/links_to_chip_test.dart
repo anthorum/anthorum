@@ -73,7 +73,7 @@ void main() {
     await tester.tap(find.byTooltip('Remove filter'));
     await tester.pumpAndSettle();
     expect(controller.linksToPreset, isNull);
-    expect(find.byType(RecordCard), findsNWidgets(3));
+    expect(find.byType(RecordRow), findsNWidgets(3));
   });
 
   testWidgets('uses the note id when its title is unavailable', (tester) async {
@@ -99,6 +99,6 @@ void main() {
 
     expect(next.linksToPreset, (field: 'organization', id: 'o1', title: 'Acme'));
     expect(find.text('Organization: Acme'), findsOneWidget);
-    expect(find.byType(RecordCard), findsOneWidget);
+    expect(find.byType(RecordRow), findsOneWidget);
   });
 }

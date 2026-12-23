@@ -11,6 +11,8 @@ import 'package:anthorum_core/table.dart';
 import 'package:anthorum/table/typed_property.dart';
 import 'package:anthorum/models.dart';
 
+import 'support/filter_editor.dart';
+
 class _MemorySource implements TableSource {
   _MemorySource(this.data);
   TableData data;
@@ -326,7 +328,7 @@ void main() {
     expect(find.text('First'), findsNothing);
     expect(
       find.descendant(
-        of: find.byType(RecordCard),
+        of: find.byType(RecordRow),
         matching: find.text('Second'),
       ),
       findsOneWidget,
@@ -361,7 +363,7 @@ void main() {
     expect(find.byType(TableHost), findsNothing);
   });
 
-  testWidgets('table host shows the copy after Save as copy', (tester) async {
+  testWidgets('table host shows the copy after Keep both', (tester) async {
     final source = _HostSource();
     await tester.pumpWidget(
       MaterialApp(
@@ -378,7 +380,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     Navigator.of(tester.element(find.byType(BottomSheet).last)).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save as copy'));
+    await tester.tap(find.text('Keep both'));
     await tester.pumpAndSettle();
     expect(
       tester.widget<Text>(find.byKey(const Key('database-title'))).data,
@@ -398,14 +400,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Display…').last);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Sort: none'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sort: none').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('name').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Descending').last);
-    await tester.pumpAndSettle();
+    await tapShown(tester, find.text('Sort: none').last);
+    await tapShown(tester, menuItem('name'));
+    await tapShown(tester, find.byTooltip('Sort descending'));
     Navigator.of(tester.element(find.byType(BottomSheet).last)).pop();
     await tester.pumpAndSettle();
     expect(source.settingsCalls, greaterThan(0));

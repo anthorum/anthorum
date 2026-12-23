@@ -21,8 +21,7 @@ extension _KnowledgeFlow on _HomeScreenState {
     void navigate(int destination) {
       if (destination == 3) return;
       if (destination == 4) {
-        final panel = _shellLinksPanel;
-        if (panel != null) unawaited(_showMoreMenu(panel));
+        unawaited(_showMoreMenu());
         return;
       }
       if (route.isActive) navigator.removeRoute(route);
@@ -97,13 +96,14 @@ extension _KnowledgeFlow on _HomeScreenState {
                     onSetTaskField: _setTaskField,
                     initialView: initialView,
                     initialQuery: initialQuery ?? '',
-                    // Opened from a Library tab: the same tab stays chosen.
+                    // Keep the Library kind when Search supports it.
                     initialKind: previousDestination == 2
                         ? switch (_libraryTab) {
                             0 => 'Notes',
                             1 => 'Articles',
                             2 => 'Screenshots',
                             3 => 'Tasks',
+                            5 => 'Audio',
                             _ => null,
                           }
                         : null,
@@ -220,9 +220,11 @@ extension _KnowledgeFlow on _HomeScreenState {
     // Ignore late storage completions once this route has closed.
     if (current()) {
       ++_destinationGeneration;
-      // Back from Search returns to where it was opened (Today, Journal or
-      // Library), now that Search is a top-bar action, not a nav item.
-      if (initialView == KnowledgeView.search && previousDestination == 0) {
+      // Back from Search returns to where it was opened: the Journal, the
+      // Library, or the page that was open over one of them.
+      if (initialView == KnowledgeView.search &&
+          previousDestination == kJournalPlace &&
+          _backViews.isEmpty) {
         await _showToday();
       } else {
         _rebuild(() => primaryDestination = previousDestination);

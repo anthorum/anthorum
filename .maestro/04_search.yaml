@@ -4,9 +4,9 @@ name: 04_search
 tags: [audit]
 ---
 - extendedWaitUntil:
-    visible: "(?s).*Tab [1-5] of 5"
+    visible: "(?s).*Tab [1-4] of 4"
     timeout: 20000
-- tapOn: "(?s)Search.*Tab 4 of 5"
+- tapOn: "(?s)Search.*Tab 3 of 4"
 - assertVisible: "Knowledge sections"
 # the search field has no accessibility label, so it is tapped by position
 - tapOn:

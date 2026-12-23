@@ -399,32 +399,52 @@ extension _GraphFlow on _HomeScreenState {
         },
         backlinksByTarget: const {},
       );
+      final target = LibraryAddTarget();
+      var tab = 0;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (context) => Scaffold(
-            appBar: AppBar(title: Text('${ids.length} notes')),
-            body: LibraryView(
-              searchPaths: _searchPaths,
-              searchOpen: true,
-              index: filtered,
-              calendar: const [],
-              dayMarks: (daily: <String>{}, refs: <String>{}),
-              progressByPath: const {},
-              onOpenPath: (path) {
-                Navigator.of(context).pop();
-                unawaited(_openPath(path));
-              },
-              onOpenDay: (day) => unawaited(_openDay(day)),
-              onSetTaskStatus: _setTaskStatus,
-              onSetTaskField: _setTaskField,
-              onSetReadStatus: _setReadStatus,
-              onSetRelevance: _setRelevance,
-              onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
-              onCreateEntity: () => unawaited(_createEntity()),
-              onImportMarkdownArticles: _importMarkdownArticles,
-              onReadPath: _readPath,
-              onDeleteArticle: _deleteArticle,
-            ),
+          builder: (context) => StatefulBuilder(
+            builder: (context, setPage) {
+              final library = LibraryView(
+                addTarget: target,
+                initialTab: tab,
+                onTabChanged: (next) => setPage(() => tab = next),
+                searchPaths: _searchPaths,
+                searchOpen: true,
+                index: filtered,
+                calendar: const [],
+                dayMarks: (daily: <String>{}, refs: <String>{}),
+                progressByPath: const {},
+                onOpenPath: (path) {
+                  Navigator.of(context).pop();
+                  unawaited(_openPath(path));
+                },
+                onOpenDay: (day) => unawaited(_openDay(day)),
+                onSetTaskStatus: _setTaskStatus,
+                onSetTaskField: _setTaskField,
+                onSetReadStatus: _setReadStatus,
+                onSetRelevance: _setRelevance,
+                onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
+                onCreateEntity: () => unawaited(_createEntity()),
+                onImportMarkdownArticles: _importMarkdownArticles,
+                onReadPath: _readPath,
+                onDeleteArticle: _deleteArticle,
+              );
+              final adds = library.adds(tab);
+              return Scaffold(
+                appBar: AppBar(
+                  title: Text('${ids.length} notes'),
+                  actions: [
+                    if (!library.addsInOneMenu(tab)) ?libraryAddMenu(adds),
+                  ],
+                ),
+                floatingActionButton: libraryAddButton(
+                  adds,
+                  menu: library.addsInOneMenu(tab),
+                ),
+                body: library,
+              );
+            },
           ),
         ),
       );

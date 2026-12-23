@@ -6,7 +6,6 @@ import 'package:anthorum_core/table.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/constants.dart';
 import '../widgets/debounced_search_paths.dart';
 import '../widgets/ds/app_empty_state.dart';
 import '../widgets/ds/app_search_field.dart';
@@ -124,7 +123,6 @@ class ContentList<T> extends StatefulWidget {
     this.gallery = false,
     this.pictureOf,
     this.actionsOf,
-    this.addActions = const [],
     this.top = const [],
     this.tree,
     this.controlsOf,
@@ -170,7 +168,6 @@ class ContentList<T> extends StatefulWidget {
   /// The small picture before the name in a table and on a board.
   final Widget Function(T item)? pictureOf;
   final List<ListAction> Function(T item)? actionsOf;
-  final List<ListAction> addActions;
   final List<Widget> top;
 
   /// The shown items as a tree, a layout beside cards, table and board.
@@ -315,26 +312,7 @@ class _ContentListState<T> extends State<ContentList<T>> {
           ? widget.emptyTitle
           : 'Nothing matches',
       hint: none ? widget.emptyHint : 'Try another search or filter.',
-      primaryAction: none ? _emptyAction(0) : null,
-      secondaryAction: none ? _emptyAction(1) : null,
     );
-  }
-
-  Widget? _emptyAction(int i) {
-    if (i >= widget.addActions.length) return null;
-    final action = widget.addActions[i];
-    final icon = Icon(action.icon, size: kIcon);
-    return i == 0
-        ? FilledButton.icon(
-            onPressed: action.onSelected,
-            icon: icon,
-            label: Text(action.label),
-          )
-        : OutlinedButton.icon(
-            onPressed: action.onSelected,
-            icon: icon,
-            label: Text(action.label),
-          );
   }
 
   @override
@@ -361,7 +339,6 @@ class _ContentListState<T> extends State<ContentList<T>> {
       actionsOf: widget.actionsOf == null
           ? null
           : (row) => widget.actionsOf!(_item(row)),
-      addActions: widget.addActions,
       top: widget.top,
       controlsOf: widget.controlsOf,
       tree: widget.tree == null

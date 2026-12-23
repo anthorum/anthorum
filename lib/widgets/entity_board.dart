@@ -895,13 +895,14 @@ class _EntityBoardState extends State<EntityBoard> {
     return (file) => open(repo, [RepoFileMention(repo.slug, file.path)], note);
   }
 
-  Future<void> _editTask(TaskRef task, TaskTree tree) => showAppSheet<void>(
-    context,
-    isScrollControlled: true,
-    builder: (sheet) => ValueListenableBuilder(
+  Future<void> _editTask(TaskRef task, TaskTree tree) {
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    Widget buildForm(BuildContext sheet) => ValueListenableBuilder(
       valueListenable: _newPictures,
       builder: (_, _, _) => TaskEditSheet(
         task: task,
+        columns: board.columns.values,
+        dialog: wide,
         pictures: _picturesOf(_current(task)),
         readPicture: _readPicture,
         onAddPictures: () => _addPictures(task),
@@ -916,7 +917,7 @@ class _EntityBoardState extends State<EntityBoard> {
             _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
         onSetField: (t, f, v) =>
             _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
-        onSetStatus: (t, s) => _moveTask(t, s),
+        onSetStatus: (t, s) => _moveTask(_current(t), s),
         onOpenNote: widget.onOpenPath == null
             ? null
             : () {
@@ -924,8 +925,14 @@ class _EntityBoardState extends State<EntityBoard> {
                 widget.onOpenPath!(task.notePath);
               },
       ),
-    ),
-  );
+    );
+    if (wide) return showDialog<void>(context: context, builder: buildForm);
+    return showAppSheet<void>(
+      context,
+      isScrollControlled: true,
+      builder: buildForm,
+    );
+  }
 
   Future<void> _configureRepo() async {
     var input = repo ?? '';

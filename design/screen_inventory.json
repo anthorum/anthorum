@@ -78,11 +78,17 @@
       "github_sign_in_code"
     ],
     "HomeScreen": [
-      "main_today",
       "main_journal",
+      "main_journal_wide",
       "main_library_sections",
       "main_library_search",
-      "main_more_sheet"
+      "main_more_sheet",
+      "library_kind_menu",
+      "library_audio",
+      "library_screenshots",
+      "library_screenshots_table",
+      "note_page_menu",
+      "library_new_menu"
     ],
     "JoinShareDialog": [
       "share_join"
@@ -153,7 +159,8 @@
     ],
     "SyncConflictDialog": [
       "sync_conflict_resolve",
-      "sync_conflict_resolve_peer"
+      "sync_conflict_resolve_peer",
+      "sync_conflict_deleted"
     ],
     "SyncStoragePage": [
       "settings_sync_storage"
@@ -189,10 +196,7 @@
     "_DisplayBody": [
       "db_display_sheet",
       "board_filter_sheet",
-      "filter_choices_sheet"
-    ],
-    "_EdgeStyleSheet": [
-      "w64_edge_sheet"
+      "filter_editor"
     ],
     "_IadeCalendarDialog": [
       "iade_calendar_dialog"
@@ -231,7 +235,8 @@
     ],
     "SyncDashboardScreen": [
       "sync_dashboard_page",
-      "sync_dashboard_paired_cloud"
+      "sync_dashboard_paired_cloud",
+      "sync_resolve_all_sheet"
     ],
     "SyncDevicePage": [
       "sync_device_page"
@@ -258,6 +263,25 @@
       "start_page",
       "start_page_desktop",
       "start_error_reports"
+    ],
+    "AddToNoteSheet": [
+      "add_to_note_sheet",
+      "add_to_note_popover"
+    ],
+    "_TypeCodeDialog": [
+      "sync_type_code_dialog"
+    ],
+    "TaskEditSheet": [
+      "task_edit_sheet",
+      "task_edit_dialog"
+    ],
+    "_DuplicatesPage": [
+      "duplicates"
+    ],
+    "LibraryAddDialog": [
+      "library_link_dialog",
+      "library_task_dialog",
+      "library_event_dialog"
     ]
   },
   "parts": {
@@ -283,13 +307,12 @@
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
     "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
     "VoronoiView": "lib/voronoi_view.dart",
-    "_DuplicatesPage": "lib/widgets/settings/maintenance_page.dart",
     "_PairingScanner": "lib/widgets/settings/devices_page.dart",
     "_PdfPasswordDialog": "lib/pdf/pdf_reader_screen.dart",
     "_RecorderSheet": "lib/widgets/audio_sheets.dart",
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 19
+    "unframed": 18
   }
 }

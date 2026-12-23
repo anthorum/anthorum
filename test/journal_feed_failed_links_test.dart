@@ -51,17 +51,25 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        home: JournalFeed(
-          vault: vault,
-          index: VaultIndex(
-            notesByPath: {day: note},
-            backlinksByTarget: const {},
+        home: Scaffold(
+          body: CustomScrollView(
+            slivers: [
+              JournalFeed(
+                vault: vault,
+                index: VaultIndex(
+                  notesByPath: {day: note},
+                  backlinksByTarget: const {},
+                ),
+                onOpenPath: (_) {},
+                processingJobs: jobs,
+              ),
+            ],
           ),
-          onOpenPath: (_) {},
-          processingJobs: jobs,
         ),
       ),
     );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('journal-arrow-2026-10-08')));
     for (
       var i = 0;
       i < 30 &&

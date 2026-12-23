@@ -14,7 +14,7 @@ flows:
     verb: scope
     why: "a person opens the library to get one kind of thing, not all of it at once"
     expect: "Notes"
-    on: [main_library_sections]
+    on: [main_library_sections, library_kind_menu]
   - id: LIB-VIEW-RECENT
     verb: view
     why: "most days a person wants the last few things they touched, not the whole pile"
@@ -40,6 +40,46 @@ flows:
     why: "a person adds something new from where they are, not only after opening a section"
     expect: "New"
     on: [main_library_sections]
+  - id: LIB-RECORD
+    verb: add
+    why: "record a thought from Audio"
+    expect: "Record"
+    on: [library_audio]
+  - id: LIB-IMPORT
+    verb: add
+    why: "import a picture from either layout"
+    expect: "Import"
+    on: [library_screenshots, library_screenshots_table]
+  - id: LIB-LINK
+    verb: add
+    why: "save a web article"
+    expect: "Save link"
+    on: [library_link_dialog]
+  - id: LIB-TASK
+    verb: add
+    why: "add a task to today’s page"
+    expect: "New task"
+    on: [library_task_dialog]
+  - id: LIB-EVENT
+    verb: add
+    why: "create an event for the selected date"
+    expect: "New event"
+    on: [library_event_dialog]
+  - id: LIB-ADD-PAGE
+    verb: add
+    why: "a plain page is what people make most, so it is the first choice"
+    expect: "New page"
+    on: [library_new_menu]
+  - id: LIB-ADD-PERSON
+    verb: add
+    why: "a person or a place has a page too, made from the same button"
+    expect: "New person or place"
+    on: [library_new_menu]
+  - id: LIB-ADD-DOCUMENT
+    verb: add
+    why: "a document from a template starts where every other new thing starts"
+    expect: "New document"
+    on: [library_new_menu]
   - id: LIB-SEARCH-OPEN
     verb: act
     why: "searching is the main way in; it must be reachable from the library itself"
@@ -54,7 +94,7 @@ flows:
     verb: scope
     why: "a person narrows results to one kind of item instead of reading every match"
     expect: "Articles"
-    on: [main_library_search]
+    on: [library_kind_menu]
   - id: LIB-SEARCH-TYPE
     verb: act
     why: "what is typed must show up in the field and start matching while it is typed"
@@ -128,7 +168,7 @@ flows:
   - id: LIB-EMPTY-LIBRARY
     verb: empty
     why: "a brand new vault is not an error; the screen must say what to do instead"
-    expect: "No items yet"
+    expect: "No notes yet"
     on: [main_library_sections]
   - id: LIB-ERROR-INDEX
     verb: error

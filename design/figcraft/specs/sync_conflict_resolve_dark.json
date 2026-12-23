@@ -5,11 +5,7 @@
  "source": "lib/widgets/sync_conflict_dialog.dart",
  "slot": 31,
  "top": [
-  {
-   "t": "appbar",
-   "v": "Resolve sync conflict",
-   "leading": "close"
-  }
+  {"t": "appbar", "v": "2026-12-10, two versions", "leading": "close"}
  ],
  "body": [
   {
@@ -19,58 +15,57 @@
    "c": [
     {
      "t": "text",
-     "v": "daily/2026-12-10.typ",
-     "style": "titleMedium"
-    },
-    {
-     "t": "text",
-     "v": "Both copies changed separately, so one of them will lose changes. Choose deliberately, or edit the final version below.",
+     "v": "This page changed here and on Nextcloud. Everything is kept unless you untick it.",
      "style": "bodyMedium",
      "w": "fill"
     },
     {
-     "t": "col",
-     "name": "Versions",
-     "gap": 0,
+     "t": "row",
+     "name": "Same lines",
+     "minH": 56,
+     "cross": "center",
      "c": [
+      {"t": "text", "v": "2 lines the same", "style": "bodyMedium", "color": "onSurfaceVariant", "w": "fill"},
+      {"t": "icon", "v": "unfold_more", "color": "onSurfaceVariant"}
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Changed lines",
+     "gap": "s16",
+     "pad": ["s8", 0],
+     "c": [
+      {"t": "checkbox", "on": true},
       {
-       "t": "tile",
-       "name": "Version choice",
-       "lead": "radio_button_unchecked",
-       "title": "Keep this device version",
-       "sub": "71 bytes"
-      },
-      {
-       "t": "tile",
-       "name": "Version choice",
-       "lead": "radio_button_unchecked",
-       "title": "Keep Nextcloud version",
-       "sub": "82 bytes"
-      },
-      {
-       "t": "tile",
-       "name": "Version choice",
-       "lead": "radio_button_unchecked",
-       "title": "Keep both",
-       "sub": "Lines from each copy, to edit below"
+       "t": "col",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {"t": "text", "v": "Only on this device · 10 Dec 09:41", "style": "labelMedium", "color": "onSurfaceVariant", "w": "fill"},
+        {"t": "text", "v": "- 09:40 Call with Ines", "style": "bodyMedium", "color": "onSurface", "w": "fill"}
+       ]
       }
      ]
     },
     {
-     "t": "spacer",
-     "size": "s8"
+     "t": "row",
+     "name": "Changed lines",
+     "gap": "s16",
+     "pad": ["s8", 0],
+     "c": [
+      {"t": "checkbox", "on": true},
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": 0,
+       "c": [
+        {"t": "text", "v": "Only from Nextcloud · 10 Dec 10:12", "style": "labelMedium", "color": "onSurfaceVariant", "w": "fill"},
+        {"t": "text", "v": "- 10:05 Lunch with Mara at Harbor", "style": "bodyMedium", "color": "onSurface", "w": "fill"}
+       ]
+      }
+     ]
     },
-    {
-     "t": "text",
-     "v": "Final version",
-     "style": "titleMedium"
-    },
-    {
-     "t": "input",
-     "name": "Final version editor",
-     "v": "= 10 December\n- 09:12 Draft agenda for the sync\n- 09:40 Call with Ines\n",
-     "h": 288
-    }
+    {"t": "row", "c": [{"t": "button", "v": "Edit the text myself", "kind": "text"}]}
    ]
   }
  ],
@@ -79,14 +74,7 @@
    "t": "row",
    "pad": "s12",
    "c": [
-    {
-     "t": "button",
-     "v": "Choose a version to keep",
-     "kind": "filled",
-     "icon": "check",
-     "state": "disabled",
-     "w": "fill"
-    }
+    {"t": "button", "v": "Keep both", "kind": "filled", "icon": "check", "w": "fill"}
    ]
   }
  ]

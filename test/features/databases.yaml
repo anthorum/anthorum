@@ -44,7 +44,7 @@ flows:
     verb: view
     why: "the same rows can be read as cards, a table or a board"
     expect: "Board"
-    on: [db_add_field, db_peek_sheet, db_display_sheet, db_bulk_bar]
+    on: [db_display_sheet]
   - id: DB-VIEW-ROWS
     verb: view
     why: "each row is a card you can scan and tap"

@@ -1,0 +1,132 @@
+{
+ "name": "Arrow bar, desktop · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "slot": 143,
+ "source": "lib/widgets/edge_bar.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Edges",
+   "actions": [
+    "content_paste",
+    "add",
+    "share",
+    "crop_square",
+    "print",
+    "delete"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "bg": "surface",
+   "h": 736,
+   "c": []
+  }
+ ],
+ "overlay": [
+  {
+   "x": 56,
+   "y": 112,
+   "node": {
+    "t": "col",
+    "name": "Card Lord Byron",
+    "w": 100,
+    "h": 70,
+    "pad": "s12",
+    "bg": "surfaceContainerLow",
+    "border": "outlineVariant",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Lord Byron",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 356,
+   "y": 112,
+   "node": {
+    "t": "col",
+    "name": "Card Ada Lovelace",
+    "w": 100,
+    "h": 70,
+    "pad": "s12",
+    "bg": "surfaceContainerLow",
+    "border": "outlineVariant",
+    "radius": "medium",
+    "c": [
+     {
+      "t": "text",
+      "v": "Ada Lovelace",
+      "style": "bodyMedium",
+      "color": "onSurface"
+     }
+    ]
+   }
+  },
+  {
+   "x": 156,
+   "y": 146,
+   "node": {
+    "t": "box",
+    "w": 200,
+    "h": 3,
+    "bg": "primary"
+   }
+  },
+  {
+   "x": 118,
+   "y": 171,
+   "node": {
+    "t": "row",
+    "name": "Arrow bar",
+    "w": "hug",
+    "pad": "s4",
+    "cross": "center",
+    "bg": "surfaceContainer",
+    "radius": "medium",
+    "border": "outlineVariant",
+    "c": [
+     {
+      "t": "button",
+      "kind": "text",
+      "v": "Start",
+      "w": "hug"
+     },
+     {
+      "t": "button",
+      "kind": "text",
+      "v": "End",
+      "w": "hug"
+     },
+     {
+      "t": "button",
+      "kind": "text",
+      "v": "Line",
+      "w": "hug"
+     },
+     {
+      "t": "button",
+      "kind": "text",
+      "v": "Label",
+      "w": "hug"
+     },
+     {
+      "t": "iconbtn",
+      "v": "delete",
+      "color": "error"
+     }
+    ]
+   }
+  }
+ ],
+ "size": "desktop"
+}

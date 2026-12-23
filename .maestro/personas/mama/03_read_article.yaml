@@ -1,5 +1,5 @@
 # mama / read_article: open the saved article and make the text bigger.
-# With only Family tree on there is no Articles tab: articles list under Notes
+# With only Family tree on there is no Articles menu item: articles list under Notes
 # (PR 189, persona night N-002), so she opens it straight from the list.
 appId: org.anthorum.app.profiletest
 name: mama_03_read_article
@@ -8,7 +8,7 @@ tags: [persona, mama]
 - extendedWaitUntil:
     visible: "(?s).*Tab 1 of [0-9].*"
     timeout: 20000
-- tapOn: "(?s)Library.*Tab 3 of [0-9]"
+- tapOn: "(?s)Library.*Tab 2 of [0-9]"
 - takeScreenshot: mama_03_library
 - tapOn: "(?s).*Winter garden tips.*"
 - takeScreenshot: mama_03_article

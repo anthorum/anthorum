@@ -11,6 +11,7 @@ import 'package:anthorum/widgets/unified_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/filter_editor.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -61,11 +62,7 @@ const _open = DatabaseView(
 final _view = jsonEncode(_open.toJson());
 
 void main() {
-  for (final frame in [
-    'kanban_board',
-    'board_filter_sheet',
-    'filter_choices_sheet',
-  ]) {
+  for (final frame in ['kanban_board', 'board_filter_sheet', 'filter_editor']) {
     for (final brightness in Brightness.values) {
       testWidgets('$frame ${brightness.name}', (tester) async {
         final spec =
@@ -96,7 +93,7 @@ void main() {
           tasks: _tasks,
         );
         final vault = Vault(dir);
-        // The choices frame has no saved views behind it.
+        // The editor frame has no saved views.
         if (frame == 'board_filter_sheet') {
           await tester.runAsync(() async {
             await vault.storage.createDirectory('boards');
@@ -143,14 +140,10 @@ void main() {
           await tester.tap(find.byTooltip('Filter and group'));
           await tester.pumpAndSettle();
         }
-        if (frame == 'filter_choices_sheet') {
-          for (final text in ['Add filter', 'Priority', 'is any of']) {
-            await tester.tap(find.text(text).last);
-            await tester.pumpAndSettle();
-          }
-          await tester.tap(find.text('urgent').last);
-          await tester.tap(find.text('high').last);
-          await tester.pumpAndSettle();
+        if (frame == 'filter_editor') {
+          await startFilter(tester, 'Status', 'is any of');
+          await tapFilterChip(tester, 'Backlog');
+          await tapFilterChip(tester, 'Todo');
         }
         final result = compareScreen(
           tester,
@@ -162,6 +155,9 @@ void main() {
             'Phase 1 Build · 1',
             'Pick sensors',
             'high',
+            // The labels of the two menus share a line, then their values.
+            'Status',
+            'is any of',
           },
         );
         debugDefaultTargetPlatformOverride = null;

@@ -100,6 +100,16 @@ an agent reads and of typical results; on a synthetic 300-note vault:
 
 ## Tasks
 
+To edit a task on a board, tap its card. Status lists the board columns in
+order, including custom columns, then Cancelled. Saving a column choice moves
+the card just like dragging it. Choose Urgent, High, Normal or Low for priority.
+Type a due date as `YYYY-MM-DD` or use the calendar beside Due.
+
+On a phone, tap Save or dismiss the sheet to discard edits. From 840 dp wide,
+the 520 dp dialog has Cancel and Save at the bottom right. Save also applies
+parent, file and custom field changes. Adding pictures and opening the note
+take effect immediately.
+
 `list_tasks` filters as the app's boards do. Conditions add up, and one that
 can't be read is refused with the names it could be, never answered with every
 task:

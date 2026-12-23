@@ -99,7 +99,17 @@ flows:
     verb: remove
     why: "a note you no longer need must be deletable from where you read it"
     expect: "Delete page…"
-    on: [main_note_page]
+    on: [note_page_menu]
+  - id: NOTES-LINKED-PAGES
+    verb: view
+    why: "what this page links to, and what links here, belongs to the page, not to a menu of the whole app"
+    expect: "Linked pages"
+    on: [note_page_menu]
+  - id: NOTES-SHARE-PDF
+    verb: act
+    why: "sending what you are reading should start where you read it"
+    expect: "Share as PDF"
+    on: [note_page_menu]
   - id: NOTES-REMOVE-ASK
     verb: undo
     why: "deleting drops the text; it asks first or offers Undo right after"
@@ -124,6 +134,5 @@ known_gaps:
   NOTES-INDENT: unframed
   NOTES-BULLETS: unframed
   NOTES-UNDO: unframed
-  NOTES-REMOVE: unframed
   NOTES-EMPTY: unframed
   NOTES-ERROR: unframed

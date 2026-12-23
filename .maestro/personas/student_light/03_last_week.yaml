@@ -6,7 +6,7 @@ tags: [persona, student_light]
 - extendedWaitUntil:
     visible: "(?s).*Tab 1 of [0-9].*"
     timeout: 20000
-- tapOn: "(?s)Journal.*Tab 2 of [0-9]"  # tap 1
+- tapOn: "(?s)Journal.*Tab 1 of [0-9]"  # tap 1
 - takeScreenshot: student_light_03_journal
 - scrollUntilVisible:
     element: "(?s).*Walked to the market.*"

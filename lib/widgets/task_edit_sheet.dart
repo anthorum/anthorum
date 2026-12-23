@@ -14,6 +14,8 @@ class TaskEditSheet extends StatefulWidget {
   const TaskEditSheet({
     super.key,
     required this.task,
+    this.columns = const ['backlog', 'todo', 'doing', 'review', 'done'],
+    this.dialog = false,
     required this.onSetText,
     required this.onSetStatus,
     required this.onSetField,
@@ -30,6 +32,8 @@ class TaskEditSheet extends StatefulWidget {
     this.onOpenPicture,
   });
   final TaskRef task;
+  final List<String> columns;
+  final bool dialog;
   final Future<void> Function(TaskRef task, String text) onSetText;
   final Future<void> Function(TaskRef task, String status) onSetStatus;
   final Future<void> Function(TaskRef task, String field, String value)
@@ -44,7 +48,7 @@ class TaskEditSheet extends StatefulWidget {
   final Future<TaskRef?> Function()? onPickParent;
   final Future<void> Function(TaskRef task, TaskRef? parent)? onSetParent;
 
-  /// The board's own fields; a change is written at once.
+  /// The board's own fields, saved with the rest of the form.
   final List<TableColumn> fields;
   final Future<void> Function(TaskRef task, String key, String value)?
   onSetOwnField;
@@ -66,8 +70,11 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
   late final TextEditingController _text;
   late final TextEditingController _due;
   late TaskRef? _parent = widget.parent;
-  late String _files = '${widget.task.properties['files'] ?? ''}';
+  final _draft = <String, String>{};
+  bool _saving = false;
   bool _editFiles = false;
+  late String _column = taskColumn(widget.task);
+  late String _priority = widget.task.priority;
 
   @override
   void initState() {
@@ -84,19 +91,54 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
+    _saving = true;
+    // PropertyField commits its text on focus loss, including a tap on Save.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Future<void>.value();
+    if (!mounted) return;
     final navigator = Navigator.of(context);
+    final form = widget;
+    final task = form.task;
     final text = _text.text.trim();
     final due = _due.text;
-    if (text.isNotEmpty && text != widget.task.text) {
-      await widget.onSetText(widget.task, text);
+    final priority = _priority;
+    final parent = _parent;
+    final changes = {
+      for (final field in form.fields)
+        if (_draft[field.name] case final value?)
+          if (value != taskFieldValue(task, field)) field.name: value,
+    };
+    if (_column != taskColumn(task)) {
+      await form.onSetStatus(task, _column);
     }
-    if (due != (widget.task.due ?? '')) {
-      await widget.onSetField(widget.task, 'due', due.isEmpty ? 'none' : due);
+    if (priority != task.priority) {
+      await form.onSetField(task, 'priority', priority);
     }
-    if (_parent != widget.parent) {
-      await widget.onSetParent?.call(widget.task, _parent);
+    if (text.isNotEmpty && text != task.text.trim()) {
+      await form.onSetText(task, text);
     }
-    await navigator.maybePop();
+    if (due != (task.due ?? '')) {
+      await form.onSetField(task, 'due', due.isEmpty ? 'none' : due);
+    }
+    if (parent != form.parent) {
+      await form.onSetParent?.call(task, parent);
+    }
+    for (final entry in changes.entries) {
+      await form.onSetOwnField?.call(task, entry.key, entry.value);
+    }
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      await navigator.maybePop();
+    }
+  }
+
+  Future<void> _pickDue() async {
+    final current = _due.text;
+    final day = current.split('T').first;
+    final date = await pickDateValue(context, day);
+    if (date != null && mounted) {
+      _due.text = date + current.substring(day.length);
+    }
   }
 
   Future<void> _pickParent() async {
@@ -111,7 +153,9 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
   /// of the same name is the one listing of its value.
   List<Widget> _workNotes(BuildContext context) {
     final doneWhen = '${widget.task.properties['done-when'] ?? ''}'.trim();
-    final files = parseTaskFiles(_files);
+    final files = parseTaskFiles(
+      _draft['files'] ?? '${widget.task.properties['files'] ?? ''}',
+    );
     final field = _own('files');
     final editing = field != null && (_editFiles || files.isEmpty);
     return [
@@ -194,22 +238,39 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
   Widget _ownField(TableColumn field) => PropertyField(
     key: Key('task-edit-field-${field.name}'),
     column: field,
-    value: field.name == 'files' ? _files : taskFieldValue(widget.task, field),
-    onChanged: (value) {
-      if (field.name == 'files') {
-        setState(() {
-          _files = value;
-          _editFiles = false;
-        });
-      }
-      widget.onSetOwnField?.call(widget.task, field.name, value);
-    },
+    value: _draft[field.name] ?? taskFieldValue(widget.task, field),
+    onChanged: (value) => setState(() {
+      _draft[field.name] = value;
+      if (field.name == 'files') _editFiles = false;
+    }),
   );
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) => widget.dialog
+      ? AlertDialog(
+          title: const Text('Edit task'),
+          constraints: const BoxConstraints.tightFor(width: 520),
+          content: _body(),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const Key('task-edit-save'),
+              onPressed: _save,
+              child: const Text('Save'),
+            ),
+          ],
+        )
+      : _body();
+
+  Widget _body() => SingleChildScrollView(
     child: Padding(
-      padding: const EdgeInsets.all(kSpace16),
+      // Room for the first field's label, which stands on its border.
+      padding: widget.dialog
+          ? const EdgeInsets.only(top: kSpace8)
+          : const EdgeInsets.all(kSpace16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,10 +292,15 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
           TextField(
             key: const Key('task-edit-due'),
             controller: _due,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               border: kFieldBorder,
               labelText: 'Due',
               hintText: 'YYYY-MM-DD',
+              suffixIcon: IconButton(
+                tooltip: 'Choose due date',
+                onPressed: _pickDue,
+                icon: const Icon(AppIcons.calendarEvent),
+              ),
             ),
           ),
           const SizedBox(height: kSpace16),
@@ -271,12 +337,16 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
             children: [
               for (final priority in taskPriorities)
                 ChoiceChip(
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  visualDensity: VisualDensity.standard,
                   key: Key('task-edit-priority-$priority'),
-                  label: Text(priority),
-                  selected: widget.task.priority == priority,
+                  label: Text(
+                    '${priority[0].toUpperCase()}${priority.substring(1)}',
+                  ),
+                  selected: _priority == priority,
                   onSelected: (_) {
-                    if (priority != widget.task.priority) {
-                      widget.onSetField(widget.task, 'priority', priority);
+                    if (priority != _priority) {
+                      setState(() => _priority = priority);
                     }
                   },
                 ),
@@ -287,14 +357,19 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
           Wrap(
             spacing: kSpace8,
             children: [
-              for (final status in taskStatuses)
+              for (final status in [
+                ...widget.columns.where((c) => c != 'cancelled'),
+                'cancelled',
+              ])
                 ChoiceChip(
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  visualDensity: VisualDensity.standard,
                   key: Key('task-edit-status-$status'),
-                  label: Text(status),
-                  selected: widget.task.status == status,
+                  label: Text(boardColumnLabel(status)),
+                  selected: _column == status,
                   onSelected: (_) {
-                    if (status != widget.task.status) {
-                      widget.onSetStatus(widget.task, status);
+                    if (status != _column) {
+                      setState(() => _column = status);
                     }
                   },
                 ),
@@ -303,11 +378,12 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
           for (final field in widget.fields)
             if (field.name != 'files') _ownField(field),
           const SizedBox(height: kSpace16),
-          FilledButton(
-            key: const Key('task-edit-save'),
-            onPressed: _save,
-            child: const Text('Save'),
-          ),
+          if (!widget.dialog)
+            FilledButton(
+              key: const Key('task-edit-save'),
+              onPressed: _save,
+              child: const Text('Save'),
+            ),
           if (widget.onOpenNote != null)
             TextButton(
               key: const Key('task-edit-open-note'),

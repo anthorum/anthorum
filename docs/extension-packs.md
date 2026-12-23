@@ -16,7 +16,7 @@ Seven first-party extensions ship inside the app and stay off in a new vault
 Developer. The vault records each choice in
 `_system/settings/extensions.json` as `{"enabled": {"<id>": true}, "inferred": 1}`;
 `inferred` marks the one-time check that turned on what an older vault
-already used. `lib/surfaces.dart` lists every menu entry, Library tab,
+already used. `lib/surfaces.dart` lists every menu entry, Library kind (Research adds Articles to the menu after Notes),
 Settings group, entity action and Today block with its owner, and
 `test/surfaces_test.dart` keeps the core within its budget. Search and the
 index ignore these switches.

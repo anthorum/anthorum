@@ -329,69 +329,68 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('More offers the Document, then Build PDF, only in a project', (
-    tester,
-  ) async {
-    final home = await _mount(tester);
-    Future<void> settle() async {
-      for (var i = 0; i < 40; i++) {
-        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-        await tester.pump(const Duration(milliseconds: 50));
+  testWidgets(
+    'the page menu offers the Document, then Build PDF, only in a project',
+    (tester) async {
+      final home = await _mount(tester);
+      Future<void> settle() async {
+        for (var i = 0; i < 40; i++) {
+          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
       }
-    }
 
-    await _open(tester, home, '#tylog.ref-note("chapter")[chapter]');
-    // No Document must appear here, so there is no state to wait for.
-    await settle();
-    await tester.tap(find.text('More').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Share as PDF'), findsOneWidget);
-    expect(find.text('Document'), findsNothing);
-    // The More sheet can reach the top of the screen; close it directly.
-    Navigator.of(tester.element(find.text('Share as PDF'))).pop();
-    await tester.pumpAndSettle();
-
-    await _open(
-      tester,
-      home,
-      '#tylog.ref-note("projects/thesis/thesis/chapters/01-intro")[x]',
-    );
-    await settle();
-    // The project loads with real IO after the chapter opens; until it has,
-    // the menu has no Document.
-    for (var i = 0; ; i++) {
-      await tester.tap(find.text('More').last);
+      await _open(tester, home, '#tylog.ref-note("chapter")[chapter]');
+      // No Document must appear here, so there is no state to wait for.
+      await settle();
+      await tester.tap(find.byTooltip('Page actions'));
       await tester.pumpAndSettle();
-      if (find.text('Document').evaluate().isNotEmpty || i == 100) break;
-      // The More sheet can reach the top of the screen; close it directly.
+      expect(find.text('Share as PDF'), findsOneWidget);
+      expect(find.text('Document'), findsNothing);
       Navigator.of(tester.element(find.text('Share as PDF'))).pop();
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+
+      await _open(
+        tester,
+        home,
+        '#tylog.ref-note("projects/thesis/thesis/chapters/01-intro")[x]',
       );
-    }
-    await tester.tap(find.text('Document'));
-    // The sheet reads the project's files and daily pages with real IO.
-    await settleUntil(
-      tester,
-      () => find.text('Chapters').evaluate().isNotEmpty,
-      pump: const Duration(milliseconds: 50),
-    );
-    expect(find.text('Chapters'), findsOneWidget);
-    expect(find.text('Inbox'), findsOneWidget);
-    // The sheet is still sliding in: let it land before tapping inside it.
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Build PDF'));
-    await settleUntil(
-      tester,
-      () => find.text('Final').evaluate().isNotEmpty,
-      pump: const Duration(milliseconds: 50),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Draft'), findsOneWidget);
-    expect(find.text('Final'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
+      await settle();
+      // The project loads with real IO after the chapter opens; until it has,
+      // the menu has no Document.
+      for (var i = 0; ; i++) {
+        await tester.tap(find.byTooltip('Page actions'));
+        await tester.pumpAndSettle();
+        if (find.text('Document').evaluate().isNotEmpty || i == 100) break;
+        Navigator.of(tester.element(find.text('Share as PDF'))).pop();
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+      }
+      await tester.tap(find.text('Document'));
+      // The sheet reads the project's files and daily pages with real IO.
+      await settleUntil(
+        tester,
+        () => find.text('Chapters').evaluate().isNotEmpty,
+        pump: const Duration(milliseconds: 50),
+      );
+      expect(find.text('Chapters'), findsOneWidget);
+      expect(find.text('Inbox'), findsOneWidget);
+      // The sheet is still sliding in: let it land before tapping inside it.
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Build PDF'));
+      await settleUntil(
+        tester,
+        () => find.text('Final').evaluate().isNotEmpty,
+        pump: const Duration(milliseconds: 50),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Draft'), findsOneWidget);
+      expect(find.text('Final'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('a draft note shows as a chip; tapping it edits the text', (
     tester,

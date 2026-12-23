@@ -23,6 +23,7 @@ import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 
+import '../test/support/main_places.dart';
 import 'p21_inputs.dart';
 
 const _modelEnv = 'P21_MODEL_DIR';
@@ -133,7 +134,7 @@ Future<void> main() async {
     await tester.pumpAndSettle();
 
     // 1. The saved-search chip exercises both tag and status filtering seams.
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Research set'), findsOneWidget);
@@ -155,7 +156,7 @@ Future<void> main() async {
 
     // 5. Delete a note after its row is rendered; the real open-note seam must
     // not fall through to another path.
-    await tester.tap(find.byKey(const Key('page-header-search')));
+    await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'old row');
     await _waitFor(tester, () => find.text('Stale').evaluate().isNotEmpty);

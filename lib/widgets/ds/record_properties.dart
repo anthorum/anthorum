@@ -19,6 +19,7 @@ class RecordProperties extends StatelessWidget {
     this.onPickLink,
     this.fixedLinks,
     this.onEditRich,
+    this.hidden = const {},
   });
 
   final List<TableColumn> columns;
@@ -40,21 +41,29 @@ class RecordProperties extends StatelessWidget {
   /// null when the column's value is plain text.
   final VoidCallback? Function(int column)? onEditRich;
 
+  /// Names of columns shown elsewhere, left out here.
+  final Set<String> hidden;
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
       for (var index = includeFirst ? 0 : 1; index < columns.length; index++)
         // An empty link field stays when it can be filled through the picker.
-        if (!hidesEmptyField(
-              columns[index],
-              index < values.length ? values[index] : '',
-              readOnly:
-                  readOnly || columns[index].readOnly || lockedReason != null,
-            ) ||
-            (onPickLink != null &&
-                columns[index].type == ColumnType.entity &&
-                !(readOnly || columns[index].readOnly || lockedReason != null)))
+        if (!hidden.contains(columns[index].name) &&
+            (!hidesEmptyField(
+                  columns[index],
+                  index < values.length ? values[index] : '',
+                  readOnly:
+                      readOnly ||
+                      columns[index].readOnly ||
+                      lockedReason != null,
+                ) ||
+                (onPickLink != null &&
+                    columns[index].type == ColumnType.entity &&
+                    !(readOnly ||
+                        columns[index].readOnly ||
+                        lockedReason != null))))
           PropertyField(
             column: columns[index],
             columnValues: columnValues?.call(index),

@@ -1,4 +1,4 @@
-# mama / write_today: write two lines on Today (pass: saved, no tech word on the way).
+# mama / write_today: write two lines on today's page in the Journal (pass: saved, no tech word on the way).
 appId: org.anthorum.app.profiletest
 name: mama_01_write_today
 tags: [persona, mama]
@@ -6,7 +6,7 @@ tags: [persona, mama]
 - extendedWaitUntil:
     visible: "(?s).*Tab 1 of [0-9].*"
     timeout: 20000
-- tapOn: "(?s)Today.*Tab 1 of [0-9]"
+- tapOn: "(?s)Journal.*Tab 1 of [0-9]"
 - tapOn: "Add a line with the time"
 - inputText: "Tea with Lena by the sea"
 - hideKeyboard

@@ -48,33 +48,33 @@ TableData _people() => TableData(
   title: 'People',
   columns: const [
     TableColumn('title', ColumnType.text, label: 'Name', readOnly: true),
-    TableColumn('organization', ColumnType.text, label: 'Organization'),
-    TableColumn('email', ColumnType.email, label: 'Email'),
     TableColumn(
       'role',
       ColumnType.select,
       label: 'Role',
       options: ['Engineer', 'Editor in chief', 'Designer'],
     ),
+    TableColumn('organization', ColumnType.text, label: 'Organization'),
+    TableColumn('email', ColumnType.email, label: 'Email'),
     TableColumn('part_of', ColumnType.text, label: 'Part of'),
   ],
   rows: const [
     [
       'Mara Voss',
+      'Engineer',
       'Northwind Labs',
       'mara.voss@example.org',
-      'Engineer',
       'Platform team',
     ],
     [
       'Dr. Alexandra Wojciechowska-Lindqvist',
+      'Editor in chief',
       'Harbor Press',
       'a.wojciechowska-lindqvist@example.net',
-      'Editor in chief',
       '',
     ],
-    ['Teo Brandt', '', '', 'Designer', 'Platform team'],
-    ['Ines Okafor', 'Northwind Labs', 'ines@example.org', '', ''],
+    ['Teo Brandt', 'Designer', '', '', 'Platform team'],
+    ['Ines Okafor', '', 'Northwind Labs', 'ines@example.org', ''],
   ],
   rowPaths: const [
     'notes/mara.typ',
@@ -230,6 +230,7 @@ void main() {
                   controller: controller,
                   store: store,
                   title: data.title,
+                  kind: frame == 'db_people_cards' ? 'person' : '',
                   icon: frame == 'db_people_cards'
                       ? Icons.people
                       : frame == 'db_papers_cards'

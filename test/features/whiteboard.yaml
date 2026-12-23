@@ -53,8 +53,8 @@ flows:
   - id: WB-EDIT-EDGE
     verb: edit
     why: "arrows and edge words are part of the meaning, so they must be changeable by tapping the line itself"
-    expect: "Tap an edge to change its arrows and label"
-    on: [w64_whiteboard]
+    expect: "Label"
+    on: [w64_edge_bar, w64_edge_bar_desktop]
   - id: WB-RENAME-NODE
     verb: edit
     why: "two nodes of the same kind must be told apart by name"

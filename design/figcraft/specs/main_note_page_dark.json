@@ -11,7 +11,9 @@
    "v": "Reading list",
    "dot": true,
    "actions": [
-    "visibility",
+    "edit",
+    "cloud_done",
+    "star_border",
     "more_vert"
    ]
   }

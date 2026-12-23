@@ -5,6 +5,9 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/battery_mode.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
@@ -43,10 +46,12 @@ Set<String> _drift(String frame) =>
         .toSet();
 
 SettingsSheet _settings({
+  WorkspaceController? workspace,
   VoidCallback? onManageVaults,
   VoidCallback? onShareAiSetup,
   BatteryMode? batteryMode,
 }) => SettingsSheet(
+  workspace: workspace,
   onShareAiSetup: onShareAiSetup,
   batteryMode: batteryMode,
   calendarSettings: const {
@@ -207,6 +212,49 @@ void main() {
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(find.text('Family'), findsOneWidget);
+    });
+
+    testWidgets('duplicates ${brightness.name} frame', (tester) async {
+      NoteRef page(String id, int day) => NoteRef(
+        id: id,
+        path: 'notes/$id.typ',
+        title: 'Example',
+        outgoingLinks: const [],
+        modifiedMillis: DateTime(2026, 5, day).millisecondsSinceEpoch,
+      );
+      final workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        reconcileTasks: (_) async {},
+      );
+      addTearDown(workspace.dispose);
+      workspace.index = VaultIndex(
+        notesByPath: {'notes/a.typ': page('a', 3), 'notes/b.typ': page('b', 2)},
+        backlinksByTarget: const {
+          'notes/a.typ': ['daily/a.typ', 'daily/b.typ'],
+        },
+      );
+      await _pump(
+        tester,
+        brightness,
+        MaintenancePage(settings: _settings(workspace: workspace)),
+      );
+      await tester.tap(find.text('Duplicates'));
+      await tester.pumpAndSettle();
+      // A pushed route is in the overlay list in compareScreen.
+      final frame = frameDigest(_spec('duplicates', brightness));
+      final result = compareScreen(
+        tester,
+        FrameDigest(
+          texts: const [],
+          overlayTexts: frame.texts,
+          icons: frame.icons,
+          repeats: frame.repeats,
+        ),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      expect(find.text('Keep'), findsOneWidget);
+      expect(find.text('Merged, then removed'), findsOneWidget);
     });
 
     testWidgets('settings_maintenance ${brightness.name} frame', (

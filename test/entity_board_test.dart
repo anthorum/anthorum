@@ -27,7 +27,169 @@ bool _canSync(WidgetTester tester) =>
         .onPressed !=
     null;
 
+const _columns = ['todo', 'backlog', 'doing', 'review', 'blocked', 'done'];
+const _original = '#tylog.task(id: "a", text: "Alpha", status: "todo")';
+
+class _BoardNote {
+  static const entity = NoteRef(
+    id: 'p',
+    path: 'p.typ',
+    title: 'Project',
+    outgoingLinks: [],
+  );
+
+  String source = _original;
+
+  TaskRef get task => TaskRef(
+    id: 'a',
+    notePath: entity.path,
+    text: taskField(source, 'text')!,
+    status: taskField(source, 'status')!,
+    priority: taskField(source, 'priority') ?? 'normal',
+    due: taskField(source, 'due'),
+    properties: taskProperties(source),
+  );
+
+  VaultIndex get index => VaultIndex(
+    notesByPath: {entity.path: entity},
+    backlinksByTarget: const {},
+    tasks: [task],
+  );
+
+  Future<void> mount(WidgetTester tester, {double width = 1440}) async {
+    tester.view.physicalSize = Size(width, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('task-form'),
+    );
+    if (dir == null) throw StateError('No temp directory');
+    addTearDown(() => deleteTempDir(dir));
+    final vault = Vault(dir);
+    await tester.runAsync(
+      () => writeBoard(
+        vault.storage,
+        const Board(
+          id: 'board',
+          title: 'Project',
+          scopeEntity: 'p',
+          columns: BoardColumns(values: _columns, showCancelled: true),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EntityBoard(
+          boardId: 'board',
+          entity: entity,
+          vault: vault,
+          index: index,
+          setStatus: (card, status) async {
+            source = applyTaskStatus(
+              source,
+              card.id,
+              status,
+              DateTime.utc(2026),
+            );
+          },
+          mutateNote: (_, change) async {
+            source = change(source);
+            return true;
+          },
+          refreshIndex: () async => index,
+        ),
+      ),
+    );
+    await settleUntil(tester, () => find.text('Alpha').evaluate().isNotEmpty);
+  }
+}
+
+Future<void> _tapForm(WidgetTester tester, String key) async {
+  final control = find.byKey(Key('task-edit-$key'));
+  await tester.ensureVisible(control);
+  await tester.pumpAndSettle();
+  await tester.tap(control);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _editFour(WidgetTester tester) async {
+  await tester.tap(find.text('Alpha'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('task-edit-text')), 'Beta');
+  await tester.enterText(find.byKey(const Key('task-edit-due')), '2027-01-02');
+  await _tapForm(tester, 'priority-urgent');
+  await _tapForm(tester, 'status-done');
+}
+
 void main() {
+  testWidgets('Save moves the card like a drop in every column', (
+    tester,
+  ) async {
+    final note = _BoardNote();
+    await note.mount(tester, width: 2200);
+    for (final column in [..._columns.skip(1), 'todo', 'cancelled']) {
+      final before = note.source;
+      await tester.tap(find.text('Alpha'));
+      await tester.pumpAndSettle();
+      await _tapForm(tester, 'status-$column');
+      expect(note.source, before);
+      await _tapForm(tester, 'save');
+      final own = const ['backlog', 'review', 'blocked'].contains(column);
+      expect(note.task.status, own ? 'todo' : column);
+      expect(note.task.properties['column'], own ? column : isNull);
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('board-column-$column')),
+          matching: find.text('Alpha'),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('Save keeps status, priority, text and due together', (
+    tester,
+  ) async {
+    final note = _BoardNote();
+    await note.mount(tester);
+    await _editFour(tester);
+    expect(note.source, _original);
+    await _tapForm(tester, 'save');
+    expect(note.task.status, 'done');
+    expect(note.task.priority, 'urgent');
+    expect(note.task.text, 'Beta');
+    expect(note.task.due, '2027-01-02');
+  });
+
+  testWidgets('Cancel discards edits in the 520 dp dialog', (tester) async {
+    final note = _BoardNote();
+    await note.mount(tester);
+    await _editFour(tester);
+    final surface = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Material && widget.type == MaterialType.card,
+      ),
+    );
+    expect(tester.getSize(surface.first).width, 520);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(note.source, _original);
+  });
+
+  testWidgets('closing the phone sheet discards edits', (tester) async {
+    final note = _BoardNote();
+    await note.mount(tester, width: 360);
+    await _editFour(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byKey(const Key('task-edit-save')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('task-edit-text')), findsNothing);
+    expect(note.source, _original);
+  });
+
   testWidgets('blocked issue move opens GitHub with instructions', (
     tester,
   ) async {

@@ -12,34 +12,8 @@
    "v": "Papers \u00b7 214",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16",
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_column"
-     ],
-     "sel": 0,
-     "w": "fill"
-    }
    ]
   },
   {
@@ -80,113 +54,131 @@
    "gap": 0,
    "c": [
     {
-     "t": "recordcard",
-     "title": "Sparse retrieval revisited",
-     "style": "notion",
-     "fields": [
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
       {
-       "label": "Citekey",
-       "kind": "text",
-       "v": "voss2024sparse",
-       "lock": true,
-       "greyed": true
+       "t": "avatar",
+       "size": 40,
+       "icon": "article"
       },
       {
-       "label": "Year",
-       "kind": "number",
-       "v": "2024"
-      },
-      {
-       "label": "Authors",
-       "kind": "text",
-       "v": "Mara Voss, Teo Brandt, Ines Okafor and four more authors"
-      },
-      {
-       "label": "DOI",
-       "kind": "url",
-       "v": "10.5555/example.0001",
-       "lock": true,
-       "greyed": true
-      },
-      {
-       "label": "Status",
-       "kind": "select",
-       "v": "Read",
-       "tone": "primary"
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Sparse retrieval revisited",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "voss2024sparse \u00b7 2024",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
       }
      ]
     },
     {
-     "t": "recordcard",
-     "title": "A very long title about indexing plain text notes without a database",
-     "style": "notion",
-     "fields": [
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
       {
-       "label": "Citekey",
-       "kind": "text",
-       "v": "park2023plain",
-       "lock": true,
-       "greyed": true
+       "t": "avatar",
+       "size": 40,
+       "icon": "article"
       },
       {
-       "label": "Year",
-       "kind": "number",
-       "v": "2023"
-      },
-      {
-       "label": "Authors",
-       "kind": "text",
-       "v": "Jun Park"
-      },
-      {
-       "label": "DOI",
-       "kind": "url",
-       "v": "10.5555/example.0002",
-       "lock": true,
-       "greyed": true
-      },
-      {
-       "label": "Status",
-       "kind": "select",
-       "v": "To read",
-       "tone": "primary"
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "A very long title about indexing plain text notes without a database",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "park2023plain \u00b7 2023",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
       }
      ]
     },
     {
-     "t": "recordcard",
-     "title": "Links as first-class data",
-     "style": "notion",
-     "fields": [
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "name": "Record",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s16",
+     "cross": "center",
+     "minH": 56,
+     "w": "fill",
+     "c": [
       {
-       "label": "Citekey",
-       "kind": "text",
-       "v": "okafor2025links",
-       "lock": true,
-       "greyed": true
+       "t": "avatar",
+       "size": 40,
+       "icon": "article"
       },
       {
-       "label": "Year",
-       "kind": "number",
-       "v": "2025"
-      },
-      {
-       "label": "Authors",
-       "kind": "text",
-       "v": "Ines Okafor, Jun Park"
-      },
-      {
-       "label": "DOI",
-       "kind": "url",
-       "v": null,
-       "lock": true,
-       "greyed": true
-      },
-      {
-       "label": "Status",
-       "kind": "select",
-       "v": "Reading",
-       "tone": "primary"
+       "t": "col",
+       "gap": 0,
+       "w": "fill",
+       "c": [
+        {
+         "t": "text",
+         "v": "Links as first-class data",
+         "style": "bodyLarge",
+         "maxLines": 1,
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "okafor2025links \u00b7 2025",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1,
+         "w": "fill"
+        }
+       ]
       }
      ]
     }

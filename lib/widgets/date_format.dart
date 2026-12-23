@@ -86,8 +86,10 @@ class CompactDateTitle extends StatelessWidget {
 
 String monthYear(DateTime day) => '${_monthNames[day.month - 1]} ${day.year}';
 
-String dayMonthYear(DateTime day) =>
-    '${day.day} ${_monthNames[day.month - 1].substring(0, 3)} ${day.year}';
+String dayMonth(DateTime day) =>
+    '${day.day} ${_monthNames[day.month - 1].substring(0, 3)}';
+
+String dayMonthYear(DateTime day) => '${dayMonth(day)} ${day.year}';
 
 String monthDay(DateTime day) =>
     '${_monthNames[day.month - 1].substring(0, 3)} ${day.day}';

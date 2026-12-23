@@ -1,0 +1,68 @@
+{
+ "name": "Note page menu · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/app_mobile/home_panes.dart (star and page menu) + lib/app_mobile.dart _pageActions",
+ "slot": 140,
+ "top": [
+  {"t": "appbar", "leading": "arrow_back", "v": "Reading list", "actions": ["edit", "offline_pin", "star_border", "more_vert"]}
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Page text",
+   "gap": "s12",
+   "pad": ["s8", "editorInset", "s24", "editorInset"],
+   "c": [
+    {"t": "text", "v": "Three papers to read before the indexing review.", "style": "bodyLarge", "color": "onSurface"}
+   ]
+  }
+ ],
+ "bottom": [
+  {"t": "bottomnav", "sel": "Library"}
+ ],
+ "overlay": [
+  {
+   "x": 72,
+   "y": 32,
+   "node": {
+    "t": "col",
+    "name": "Page menu",
+    "w": 280,
+    "bg": "surfaceContainer",
+    "radius": "extraSmall",
+    "pad": ["s8", 0],
+    "c": [
+     {
+      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
+      "c": [
+       {"t": "icon", "v": "link", "size": "base", "color": "onSurfaceVariant"},
+       {"t": "text", "v": "Linked pages", "style": "labelLarge", "color": "onSurface", "w": "fill"}
+      ]
+     },
+     {
+      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
+      "c": [
+       {"t": "icon", "v": "ios_share", "size": "base", "color": "onSurfaceVariant"},
+       {"t": "text", "v": "Share as PDF", "style": "labelLarge", "color": "onSurface", "w": "fill"}
+      ]
+     },
+     {
+      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
+      "c": [
+       {"t": "icon", "v": "more_time", "size": "base", "color": "onSurfaceVariant"},
+       {"t": "text", "v": "Add a line with the time", "style": "labelLarge", "color": "onSurface", "w": "fill"}
+      ]
+     },
+     {
+      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
+      "c": [
+       {"t": "icon", "v": "delete_outline", "size": "base", "color": "error"},
+       {"t": "text", "v": "Delete page…", "style": "labelLarge", "color": "error", "w": "fill"}
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

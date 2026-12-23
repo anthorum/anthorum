@@ -101,6 +101,15 @@ Every bottom sheet opens with `showAppSheet` and returns an `AppSheet`.
 `isDismissible`, `enableDrag`, `constraints`, and `bare` for the one sheet that
 paints its own draggable surface (Incoming).
 
+A bottom sheet is at most `kSheetMaxWidth` (640dp) wide, as in Material 3. On a
+window from `kPopoverMinWindow` (840dp) a short choice is no bottom sheet: it
+opens in a popover next to what was pressed (`showPopover`, `PopoverAnchor`),
+and the page behind stays bright. Every sheet that is not `isScrollControlled`
+is such a choice; `popover: true` with a `popoverWidth` asks for it from a
+taller one, `popover: false` keeps the bottom sheet. A sheet the app opens by
+itself stays at the bottom. Content that lays itself out differently asks
+`PopoverScope` (`PopoverScope.of(context)`).
+
 The sheet supplies the 16dp gutter and gives `ListTile`s inside it no inset of
 their own, so row text lines up with the title. Content inside a sheet adds no
 horizontal padding.
@@ -135,7 +144,7 @@ fills it ("Record or import audio to get started.").
 
 ### `AppSearchField`
 The one search field: outlined, dense, a search icon in front and a clear
-button once there is text. Used by `LibraryToolbar`, Search (Library's search), Settings
+button once there is text. Used by `LibraryToolbar`, Search, Settings
 and every search inside a sheet.
 
 | Property | Type | Default | Meaning |
@@ -166,6 +175,14 @@ card. The view is kept per device under `list.<name>.view`; saved views sync in
 `_system/databases/list-<name>.views.json`. Examples: `screenshot_list.dart`,
 `audio_shelf.dart`, `task_list.dart`.
 
+### `KindMenu` and `KindRow`
+Library and Search put the selected kind in `titleMedium` with a down arrow
+under the app bar. `KindMenu` opens a content-width `MenuAnchor` with an icon
+for each kind and a check on the current one. `KindRow` keeps the list controls
+at the end of that row within `kListMaxWidth`. Filter chips follow below.
+The floating button runs the first action for the kind. Other creation actions
+live in the app bar’s ⋮ menu. Empty lists show an icon, a title and one sentence.
+
 ### `LibraryToolbar` and `LibraryFilterChip`
 `AppSearchField`, optional trailing sort and group buttons, and one scrolling
 chip row, for a page that is not a list of content. A list uses `ContentList`.
@@ -191,7 +208,7 @@ Every removal follows one rule, so a person never loses something by one tap:
 
 Inside a bottom sheet a snackbar would sit under the sheet: there the Undo is a `TextButton` with the
 undo icon in the sheet itself (News desk peek). Records another program owns (news stories, channels)
-are never deleted: Remove sets a status the owner skips, and Undo sets it back.
+are never deleted: Skip this story and Remove channel set a status the owner skips, and Undo sets it back.
 
 New asks go in `remove_asks.dart` with a frame in `test/design/remove_asks_frames_test.dart`; an Undo
 gets a `<screen>_removed` frame showing the snackbar. The feature maps (`test/features/*.yaml`,
@@ -236,6 +253,10 @@ unless an enclosing `Tooltip` already labels it.
 ### Menus
 Overflow and pick-one menus are `PopupMenuButton` (`AppIcons.overflow` for
 overflow). The theme gives menus and `MenuAnchor` the extra-small radius (Material 3).
+The Display sheet ("Filter and group") never opens a second sheet: a filter is made
+in place (`_FilterEditor`, frame `filter_editor`), and field, condition, sort and
+group are `MenuAnchor` menus on their rows. A choice changes the list at once; an
+unfinished filter changes nothing.
 
 ### Chips
 | Chip | Use |
@@ -245,7 +266,7 @@ overflow). The theme gives menus and `MenuAnchor` the extra-small radius (Materi
 | `InputChip` | A value the user added and can remove (tags, aliases). |
 | `ActionChip` | Runs a one-off action. |
 | `Chip` | A read-only label. |
-| `LibraryFilterChip` | The filter row of a Library tab. |
+| `LibraryFilterChip` | The filter row of a Library list. |
 | `PropertySelectChip` | A single-value property picked from a menu (article status). |
 
 Compact layout: show content, not UI. Controls that belong to a list (Save,
@@ -286,6 +307,14 @@ vault and never saved. Frames: `w64_family_tree_right`, `_years`, `_focus`,
 `design/figcraft/family_frames.py` from the renders of
 `test/w64/family_tree_views_test.dart`.
 
+### Arrow bar
+A selected arrow on a whiteboard shows `EdgeBar` (`lib/widgets/edge_bar.dart`), a floating bar
+(elevation 2) at the line, never a sheet or dialog: Start and End (menus with the drawn end before
+its name: None, Arrow, Open, "More shapes…"), Line (drawn solid, dashed, dotted), Label (a field in
+the bar) and a red bin. It stays inside the window and off the arrow's middle; on a phone it sits
+above the bottom edge. The pictures use the canvas painter (`lib/widgets/edge_marks.dart`). A drawn
+family view is read only and has no bar. Frames: `w64_edge_bar`, `_menu`, `_desktop`.
+
 ### `PropertyPill`
 Use `PropertyPill` for values of select, status and relation fields. Its
 `PropertyPillTone` can be neutral, primary or tertiary. Supply `onTap` to make
@@ -309,13 +338,20 @@ read-only for now and keep their type icon. `RecordCard` and `RecordProperties` 
 empty and cannot be edited (`hidesEmptyField`). Provide `lockedReason` for a tooltip. Set `interactive: false` to
 leave taps to a parent; omitting `onChanged` also disables editing.
 
+### `RecordRow` and `RecordAvatar`
+`RecordRow` is one record in a list, 56 to 72 dp high: a round picture, the title in one line (`bodyLarge`) and
+under it `recordLine`, the first two filled fields of those chosen in Display, joined by " · " without their
+names. Empty fields say nothing and there is no "+ add": the record a tap opens has every field. The list draws
+a divider between rows. `selected` fills the row with `secondaryContainer` and shows a checkbox in the
+picture's place; `locked` shows a lock at the end and `onSurfaceVariant` text. `RecordAvatar` is the picture:
+initials for people, else the kind's icon. A list of records is at most `kListMaxWidth` (840) wide, centred;
+Table and Board use the whole width. Cards, Table and Board are chosen in the Display sheet, behind the
+layout icon in the app bar.
+
 ### `RecordCard`
-`RecordCard` is one flat record in a list (style B): a `titleMedium` title and
-one non-interactive `PropertyField` per field, with no outline or elevation.
-The list draws the hairline between records. Taps and long presses go to the
-whole card. `selected` fills the background with `primaryContainer` and shows a
-checked checkbox before the title; `locked` shows a lock beside the title,
-one lock (rows set `showLock: false`) and `onSurfaceVariant` text.
+`RecordCard` is one record on a Board: a `titleMedium` title and one non-interactive `PropertyField` per
+field. The column outlines it. Taps and long presses go to the whole card; `locked` shows a lock beside the
+title, one lock (rows set `showLock: false`) and `onSurfaceVariant` text.
 
 ### `RecordProperties`
 `RecordProperties` is the property list of one record, used by the peek sheet
@@ -354,7 +390,7 @@ directly in lazy lists.
 The one chip row: a horizontally scrolling row of `LibraryFilterChip`s (one chip
 = `LibraryFilterChip`, everywhere) with an optional `trailing` pinned at the
 right. `LibraryToolbar` uses it; `LibraryToolbar(showSearch: false)` drops the
-search field (it lives behind the `PageHeader` search icon) and moves its sort
+search field (Search is a main place) and moves its sort
 and group buttons into the row's trailing slot. Under 600 dp wide the trailing
 controls scroll after the chips instead of staying pinned, so they never cover
 the last chip; the row's end fades while more lies past it.
@@ -367,8 +403,29 @@ cut-off chip or tab reads as "scroll for more". It ignores taps.
 ### `PageHeader`
 The top bar of every main page: optional icon, title with an optional ` · count`
 (or a `titleWidget`), then `actions`, an optional search icon and an optional
-more icon. The shell passes its existing action widgets in `actions`. It wraps
-one `AppBar`, so a page never builds a second top bar.
+more icon. The shell passes its existing action widgets in `actions`, and
+`titleSpacing: 0` on a phone, where four buttons leave the title little room. It wraps
+one `AppBar`, so a page never builds a second top bar. A page with the main bar
+or rail sets no search icon: Search is one of the main places.
+
+### Main places
+`PrimaryNavigationBar` (phone) and `PrimaryNavigationRail` (large window) have
+four places: Journal, Library, Search, More. The Journal is today's live page
+with the older days as rows under it (`JournalHeading`, `JournalFeed`), at most
+820 wide. A stored or old place number goes through `placeOf`. Frames:
+`main_journal`, `main_journal_wide`.
+
+Three places for actions, so each has one home:
+
+| Action | Where | Frame |
+|---|---|---|
+| Belongs to the whole vault | More: Graph, Review, Processing, the entries of extensions, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
+| Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Share as PDF and the rest, Delete page… last | `note_page_menu` |
+| Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
+
+Under 600 dp the title comes first: "Add a line with the time" moves into the ⋮.
+The Journal keeps favorites in its ⋮, a long page on a phone does too. Every
+entry is listed in `lib/surfaces.dart` with a budget for its place.
 
 ## Adding something new
 

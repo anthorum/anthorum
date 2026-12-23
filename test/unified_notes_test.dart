@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/table/content_list.dart';
+import 'package:anthorum/widgets/loading.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
+
+import 'support/library_fixture.dart';
 
 NoteRef _note(String id, String kind) => NoteRef(
   id: id,
@@ -24,6 +27,9 @@ void main() {
     _note('Stravinsky concert', 'screenshot'),
   ];
 
+  Widget frame(LibraryView page, bool empty) =>
+      empty ? libraryScaffold(page) : Scaffold(body: page);
+
   Widget surface({
     bool empty = false,
     bool searchOpen = false,
@@ -31,8 +37,8 @@ void main() {
     ValueChanged<String>? onOpenPath,
     ValueChanged<String>? onReadPath,
   }) => MaterialApp(
-    home: Scaffold(
-      body: LibraryView(
+    home: frame(
+      LibraryView(
         searchOpen: searchOpen,
         showArticles: showArticles,
         calendar: const [],
@@ -57,6 +63,7 @@ void main() {
         onReadPath: onReadPath ?? (_) {},
         onDeleteArticle: (_) async {},
       ),
+      empty,
     ),
   );
 
@@ -70,7 +77,7 @@ void main() {
     expect(find.text('Projects'), findsNothing);
     expect(find.text('Entities'), findsNothing);
     // …and their contents live in the default Notes list.
-    expect(find.text('New note'), findsNothing);
+    expect(find.text('New page'), findsNothing);
     expect(find.text('New person or place'), findsNothing);
     expect(find.text('plain-note'), findsOneWidget);
     expect(find.text('the-project'), findsOneWidget);
@@ -79,6 +86,8 @@ void main() {
     expect(find.text('an-article'), findsNothing);
     expect(find.text('a-screenshot'), findsNothing);
     expect(find.widgetWithText(ChoiceChip, 'screenshot'), findsNothing);
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
     expect(find.text('Screenshots'), findsOneWidget);
   });
 
@@ -98,9 +107,23 @@ void main() {
   testWidgets('empty Notes keeps note and entity creation', (tester) async {
     await tester.pumpWidget(surface(empty: true));
     await tester.pumpAndSettle();
-    expect(find.text('New note'), findsOneWidget);
-    expect(find.text('New person or place'), findsOneWidget);
     expect(find.text('No notes yet'), findsOneWidget);
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+    expect(find.text('New page'), findsOneWidget);
+    expect(find.text('New person or place'), findsOneWidget);
+  });
+
+  testWidgets('the kinds menu stays open when the list arrives', (
+    tester,
+  ) async {
+    await tester.pumpWidget(surface());
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    // Opened in the same frame, before the records are read.
+    tester.widget<TextButton>(find.byKey(const Key('kind-menu'))).onPressed!();
+    await tester.pumpAndSettle();
+    expect(find.text('plain-note'), findsOneWidget);
+    expect(find.text('Screenshots'), findsOneWidget);
   });
 
   testWidgets('Notes search filters titles without case and clears', (
@@ -130,7 +153,9 @@ void main() {
     expect(find.text('Stravinsky Petrouchka'), findsOneWidget);
     expect(find.text('plain-note'), findsNothing);
 
-    await tester.tap(find.text('Screenshots'));
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Screenshots')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('screenshots-search')),
@@ -148,26 +173,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('notes-search')), findsNothing);
     expect(find.byKey(const Key('tasks-search')), findsNothing);
-    await tester.tap(find.text('Articles'));
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('articles-search')), findsNothing);
-    await tester.tap(find.text('Screenshots'));
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Screenshots')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('screenshots-search')), findsNothing);
 
     await tester.pumpWidget(surface(searchOpen: true));
     await tester.pumpAndSettle();
-    // The tab controller keeps the last tab (Screenshots) across the rebuild.
-    await tester.tap(find.text('Notes'));
+    expect(find.widgetWithText(TextButton, 'Screenshots'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Notes')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('notes-search')), findsOneWidget);
-    await tester.tap(find.text('Articles'));
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('articles-search')), findsOneWidget);
-    await tester.tap(find.text('Screenshots'));
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Screenshots')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('screenshots-search')), findsOneWidget);
-    await tester.tap(find.text('Tasks'));
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-kind-Tasks')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('tasks-search')), findsOneWidget);
   });
@@ -220,6 +257,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(surface(showArticles: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kind-menu')));
     await tester.pumpAndSettle();
     expect(find.text('Articles'), findsNothing);
     expect(find.text('an-article'), findsOneWidget);

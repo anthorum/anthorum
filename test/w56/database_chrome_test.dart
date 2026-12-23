@@ -8,6 +8,7 @@ import 'package:anthorum/widgets/app_icons.dart';
 import 'package:anthorum/widgets/ds/library_toolbar.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+import '../support/choose_layout.dart';
 
 class _Source implements TableSource {
   @override
@@ -92,14 +93,8 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('database All chip hides its selected checkmark', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      size: const Size(400, 800),
-      store: await _store(),
-    );
+  testWidgets('database All chip hides its selected checkmark', (tester) async {
+    await _pump(tester, size: const Size(400, 800), store: await _store());
 
     final allChip = tester.widget<ChoiceChip>(
       find.descendant(
@@ -111,9 +106,7 @@ void main() {
     expect(allChip.showCheckmark, isFalse);
   });
 
-  testWidgets('selected quick filter chip hides its checkmark', (
-    tester,
-  ) async {
+  testWidgets('selected quick filter chip hides its checkmark', (tester) async {
     final controller = await _controller();
     controller.setQuickFilter(const QuickFilter.noField('Role', 'No role', 1));
     await _pump(
@@ -153,11 +146,7 @@ void main() {
   });
 
   testWidgets('database more uses vertical overflow glyph', (tester) async {
-    await _pump(
-      tester,
-      size: const Size(400, 800),
-      store: await _store(),
-    );
+    await _pump(tester, size: const Size(400, 800), store: await _store());
     final more = find.byKey(const Key('database-more'));
     expect(
       find.descendant(of: more, matching: find.byIcon(Icons.more_vert)),
@@ -169,30 +158,18 @@ void main() {
     );
   });
 
-  testWidgets('phone layout switch fills width with 16 dp margins', (
-    tester,
-  ) async {
-    await _pump(
+  for (final width in [400.0, 1200.0]) {
+    testWidgets('at $width the layout switch is behind the layout icon', (
       tester,
-      size: const Size(400, 800),
-      store: await _store(),
-    );
-    final rect = tester.getRect(find.byType(SegmentedButton<ViewLayout>));
-    expect(rect.width, 368);
-    expect(rect.left, 16);
-  });
-
-  testWidgets('desktop layout switch remains content width', (tester) async {
-    await _pump(
-      tester,
-      size: const Size(1200, 800),
-      store: await _store(),
-    );
-    expect(
-      tester.getSize(find.byType(SegmentedButton<ViewLayout>)).width,
-      lessThan(400),
-    );
-  });
+    ) async {
+      await _pump(tester, size: Size(width, 800), store: await _store());
+      expect(find.byType(SegmentedButton<ViewLayout>), findsNothing);
+      expect(find.byTooltip('Display'), findsOneWidget);
+      await openDisplayByIcon(tester);
+      expect(find.byType(SegmentedButton<ViewLayout>), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('shared overflow icon remains horizontal outside database', () {
     expect(AppIcons.overflow, Icons.more_horiz);
