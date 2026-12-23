@@ -1,0 +1,66 @@
+{
+  "name": "Duplicates \u00b7 Dark",
+  "page": "Main pages",
+  "mode": "dark",
+  "source": "lib/widgets/settings/maintenance_page.dart",
+  "slot": 901,
+  "top": [
+    {
+      "t": "appbar",
+      "v": "Duplicates",
+      "leading": "arrow_back"
+    }
+  ],
+  "body": [
+    {
+      "t": "card",
+      "c": [
+        {
+          "t": "text",
+          "v": "Example \u00b7 2 pages",
+          "style": "titleMedium"
+        },
+        {
+          "t": "tile",
+          "title": "Example",
+          "sub": "2 pages link here \u00b7 changed 3 May\nnotes/a.typ",
+          "lead": "radio_button_checked",
+          "trail": {
+            "t": "text",
+            "v": "Keep",
+            "style": "bodySmall",
+            "w": 88
+          }
+        },
+        {
+          "t": "tile",
+          "title": "Example",
+          "sub": "0 pages link here \u00b7 changed 2 May\nnotes/b.typ",
+          "lead": "radio_button_unchecked",
+          "trail": {
+            "t": "text",
+            "v": "Merged, then removed",
+            "style": "bodySmall",
+            "w": 88
+          }
+        },
+        {
+          "t": "row",
+          "gap": 8,
+          "c": [
+            {
+              "t": "button",
+              "kind": "text",
+              "v": "Not duplicates"
+            },
+            {
+              "t": "button",
+              "kind": "filled",
+              "v": "Merge 2 pages"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

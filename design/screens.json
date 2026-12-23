@@ -1387,10 +1387,14 @@
     "task_edit_dialog": {
       "status": "covered",
       "test": "test/design/board_levels_frames_test.dart"
+    },
+    "duplicates": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 167,
+    "covered": 168,
     "manual": 17,
     "drift": 258,
     "hashes": {
@@ -1560,7 +1564,8 @@
       "w64_edge_bar": "2c4cd428305e853c7dd1c58c4ee46ea82183c87a025ad4b86910eb731a1dc845",
       "w64_edge_bar_menu": "57f794999fc5cc465ea4e2b4a72022e7a445fe6d249866ba8ab4c8f6b6a27db3",
       "w64_edge_bar_desktop": "38358a4d07bfd7e4204e75f464ed24438a0bac0042a573fbae39761d20af65ad",
-      "task_edit_dialog": "2bb64c5becacc5ca5fca0ca24ca8ff77c6b115b48c85a84e9e1c35502476b3c9"
+      "task_edit_dialog": "2bb64c5becacc5ca5fca0ca24ca8ff77c6b115b48c85a84e9e1c35502476b3c9",
+      "duplicates": "4c2f4e2eddc4fb378cbe2c0c2ff4a9625f48c32facd9b23cf11ed08abedc18f5"
     }
   }
 }

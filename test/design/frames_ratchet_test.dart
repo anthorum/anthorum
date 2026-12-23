@@ -45,6 +45,7 @@ void main() {
     };
     expect(frames.keys.toSet(), equals({...specHashes.keys, ...planned}));
 <<<<<<< HEAD
+<<<<<<< HEAD
     expect(
       specHashes,
 <<<<<<< HEAD
@@ -95,6 +96,11 @@ void main() {
     expect(specHashes, hasLength(177));
     expect(frames, hasLength(177));
 >>>>>>> Task form: the board's own statuses
+=======
+    // 176 existing frame pairs plus Duplicates.
+    expect(specHashes, hasLength(177));
+    expect(frames, hasLength(177));
+>>>>>>> Duplicates: tick the page to keep
     for (final name in planned) {
       expect(
         (frames[name] as Map)['status'],

@@ -68,6 +68,8 @@ db_typst_refused_dialog_dark.json	stale
 db_typst_refused_dialog_light.json	stale
 db_typst_rich_cell_dark.json	stale
 db_typst_rich_cell_light.json	stale
+duplicates_dark.json	missing
+duplicates_light.json	missing
 filter_choices_sheet_dark.json	missing
 filter_choices_sheet_light.json	missing
 gantt_board_dark.json	missing

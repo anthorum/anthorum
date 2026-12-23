@@ -268,6 +268,9 @@
     "TaskEditSheet": [
       "task_edit_sheet",
       "task_edit_dialog"
+    ],
+    "_DuplicatesPage": [
+      "duplicates"
     ]
   },
   "parts": {
@@ -293,13 +296,12 @@
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
     "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
     "VoronoiView": "lib/voronoi_view.dart",
-    "_DuplicatesPage": "lib/widgets/settings/maintenance_page.dart",
     "_PairingScanner": "lib/widgets/settings/devices_page.dart",
     "_PdfPasswordDialog": "lib/pdf/pdf_reader_screen.dart",
     "_RecorderSheet": "lib/widgets/audio_sheets.dart",
     "_ViewNameDialog": "lib/widgets/atlas_bar.dart"
   },
   "baseline": {
-    "unframed": 19
+    "unframed": 18
   }
 }
