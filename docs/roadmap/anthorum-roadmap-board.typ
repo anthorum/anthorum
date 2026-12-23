@@ -198,7 +198,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "50"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "51"),
 )
 
 #tylog.task(
@@ -1241,6 +1241,19 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g8",),
   properties: (
     "done-when": "The 3 testers install Anthorum from Google Play with the internal testing link and it opens on their phones",
+  ),
+)
+
+#tylog.task(
+  id: "GP.2",
+  text: "Automatic error reports from testers",
+  status: "todo",
+  scheduled: "2026-12-23",
+  due: "2026-12-23",
+  tags: ("g8",),
+  properties: (
+    parent: "GP.1",
+    "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
   ),
 )
 
