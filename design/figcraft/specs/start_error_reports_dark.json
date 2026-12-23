@@ -1,0 +1,87 @@
+{
+ "name": "First start of a test version \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/start_page.dart",
+ "slot": 143,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Page",
+    "w": 360,
+    "h": 800,
+    "pad": "s24",
+    "gap": "s24",
+    "c": [
+     {
+      "t": "col",
+      "w": "fill",
+      "gap": "s8",
+      "c": [
+       {
+        "t": "row",
+        "name": "Picture",
+        "main": "center",
+        "w": "fill",
+        "c": [
+         {
+          "t": "icon",
+          "v": "bug_report_outlined",
+          "size": "large",
+          "color": "onSurfaceVariant"
+         }
+        ]
+       },
+       {
+        "t": "spacer",
+        "size": 8
+       },
+       {
+        "t": "text",
+        "v": "Help us fix problems",
+        "style": "headlineMedium",
+        "color": "onSurface",
+        "align": "center",
+        "w": "fill"
+       },
+       {
+        "t": "text",
+        "v": "This test version sends crash reports, errors and which screens you used. It never sends your notes, what you type or file names.",
+        "style": "bodyLarge",
+        "color": "onSurfaceVariant",
+        "align": "center",
+        "w": "fill"
+       }
+      ],
+      "h": "fill",
+      "main": "center"
+     },
+     {
+      "t": "col",
+      "w": "fill",
+      "gap": "s8",
+      "c": [
+       {
+        "t": "button",
+        "kind": "tonal",
+        "v": "Agree",
+        "w": "fill"
+       },
+       {
+        "t": "button",
+        "kind": "tonal",
+        "v": "Not now",
+        "w": "fill"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -790,25 +790,25 @@ void main() {
   );
 
   testWidgets(
-    'start-up shows Opening vault, not Choose vault, until the vault is open',
+    'start-up shows Opening your notes, not Open notes, until they are open',
     (tester) async {
       final opening = Completer<void>();
       await tester.pumpWidget(
         MaterialApp(home: HomeScreen(startup: () => opening.future)),
       );
       await tester.pump();
-      expect(find.text('Choose a vault folder to continue'), findsNothing);
-      expect(find.text('Opening vault...'), findsOneWidget);
+      expect(find.text('No notes are open'), findsNothing);
+      expect(find.text('Opening your notes...'), findsOneWidget);
       opening.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Opening vault...'), findsNothing);
-      expect(find.text('Choose a vault folder to continue'), findsOneWidget);
+      expect(find.text('Opening your notes...'), findsNothing);
+      expect(find.text('No notes are open'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
 
   testWidgets(
-    'cancelled vault setup offers Choose vault instead of an editor',
+    'cancelled vault setup offers Open notes instead of an editor',
     (tester) async {
       await tester.pumpWidget(
         const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
@@ -819,11 +819,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AnthorumRichEditor), findsNothing);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Choose a vault folder to continue'), findsOneWidget);
+      expect(find.text('No notes are open'), findsOneWidget);
       expect(
         tester
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Choose vault'),
+              find.widgetWithText(FilledButton, 'Open notes'),
             )
             .onPressed,
         isNotNull,

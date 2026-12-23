@@ -223,13 +223,12 @@ import 'sync_notices.dart';
 import 'widgets/background_sync_notice.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
-import 'widgets/vault_purpose_sheet.dart';
-import 'widgets/anthorum_home_sheet.dart';
+import 'widgets/start_page.dart';
 import 'widgets/anthorum_password_dialog.dart';
 import 'folder_secrets.dart';
 import 'anthorum_home.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show applyVaultPurpose, vaultIsFresh;
+    show applyInferredExtensions, vaultIsFresh;
 import 'voronoi_view.dart';
 import 'widgets/app_version.dart';
 import 'widgets/constants.dart';
@@ -645,7 +644,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String mode = 'normal';
 
   /// True until start-up has opened the vault (or given up). Until then an
-  /// empty editor shows "Opening vault...", not "Choose a vault", and a capture tap
+  /// empty editor shows "Opening your notes...", not "No notes are open", and a capture tap
   /// waits instead of doing nothing (persona explorer 2026-12-16, N-011).
   bool _vaultOpening = true;
   final Completer<void> _vaultOpened = Completer<void>();
@@ -3721,18 +3720,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // let widget tests settle.
         const AppEmptyState(
           icon: AppIcons.folderOpen,
-          title: 'Opening vault...',
+          title: 'Opening your notes...',
           hint: 'Your notes appear in a moment.',
         ),
       _ when v == null && documentModes.contains(mode) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Choose a vault folder to continue'),
+            const Text('No notes are open'),
             const SizedBox(height: kSpace12),
             FilledButton(
               onPressed: () => unawaited(_open()),
-              child: const Text('Choose vault'),
+              child: const Text('Open notes'),
             ),
           ],
         ),

@@ -1,5 +1,9 @@
 part of '../app_mobile.dart';
 
+/// A finished start page: the [way], a computer's own Anthorum folder
+/// ([home]) and a vault outside it to open ([existing]).
+typedef _Start = ({StartWay way, String? home, String? existing});
+
 extension _VaultLifecycle on _HomeScreenState {
   void _closeVault(String message, {NextcloudConfig? nextCloud}) {
     selectedTag = null;
@@ -16,7 +20,10 @@ extension _VaultLifecycle on _HomeScreenState {
       } catch (_) {
         // Notifications are optional on unsupported/test platforms.
       }
-      final firstStart = await _settleAnthorumHome();
+      // A computer picks its Anthorum folder before anything is read from it;
+      // a phone shows the same page once it knows there are no notes yet.
+      var start = await _settleAnthorumHome();
+      if (AnthorumHome.homeChoicePending) return;
       await _unlockFolderSecrets();
       final registry = await VaultRegistry.load();
       vaultRegistry = registry;
@@ -26,14 +33,12 @@ extension _VaultLifecycle on _HomeScreenState {
       _batteryMode?.setting = BatteryModeSetting.parse(registry.batteryMode);
       if (Platform.isAndroid) {
         if (registry.entries.isEmpty) {
-          if (!await _pickVault(closeCurrent: false)) {
-            if (mounted) {
-              _rebuild(() => status = 'Choose a vault folder to continue');
-            }
-            return;
+          start = await _askStart();
+          if (start == null) return;
+          // A folder is already registered by the choice itself.
+          if (registry.entries.isEmpty) {
+            await registry.select(await registry.createAppLocal('My notes'));
           }
-          if (!registry.onboardingComplete) await registry.completeOnboarding();
-          return;
         } else if (vaultNeedsAndroidTreeMigration(registry.active)) {
           if (!await _migrateAndroidVault(registry.active)) {
             _closeVault('Choose a vault folder to continue');
@@ -41,6 +46,12 @@ extension _VaultLifecycle on _HomeScreenState {
           }
         }
       }
+      if (Platform.isIOS && !registry.onboardingComplete) {
+        start = await _askStart();
+        if (start == null) return;
+      }
+      // Error reports of a test version are asked about here (GP.2):
+      // askErrorReports in widgets/start_page.dart.
       var active = registry.active;
       try {
         final storage = active.storage;
@@ -93,7 +104,7 @@ extension _VaultLifecycle on _HomeScreenState {
         active = await registry.add(path);
         await registry.select(active);
       }
-      if (firstStart.existingVault case final existing?) {
+      if (start?.existing case final existing?) {
         // The default first vault was never made: open theirs instead.
         final unused = active;
         active = await registry.add(existing);
@@ -104,16 +115,15 @@ extension _VaultLifecycle on _HomeScreenState {
         await Vault.withStorage(active.storage).ensureCreated();
       }
       await _openVault(active, trigger: 'startup');
-      if (firstStart.newVault) await _askVaultPurpose();
+      if (start?.way == StartWay.fresh) await _settleNewVault();
       if (!registry.onboardingComplete) await registry.completeOnboarding();
+      if (start?.way == StartWay.device) unawaited(_showDevices());
+      if (start?.way == StartWay.nextcloud) unawaited(_showSyncSettings());
     } catch (e) {
       _closeVault('Open failed: $e', nextCloud: _activeRegistryEntry?.cloud);
     }
   }
 
-  /// First start on a computer: asks where the Anthorum folder goes
-  /// (docs/app-folders.md), or which existing vault to open. Nothing to ask
-  /// once a folder is chosen, on phones, or in tests.
   /// A copied Anthorum folder on a new computer: asks the Anthorum password
   /// once, so saved passwords (sync, AI keys) work here too. Cancel skips it
   /// for this start; Settings › Lock and backup can change it later.
@@ -132,30 +142,76 @@ extension _VaultLifecycle on _HomeScreenState {
     }
   }
 
-  Future<({bool newVault, String? existingVault})> _settleAnthorumHome() async {
-    if (!AnthorumHome.homeChoicePending) {
-      return (newVault: false, existingVault: null);
-    }
-    final choice = mounted ? await askAnthorumHome(context) : null;
-    String? folder;
-    String? existing;
-    if (choice == 'choose') {
-      final picked = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Choose where the Anthorum folder goes',
+  /// First start on a computer: the start page, then the Anthorum folder is
+  /// made where it says (docs/app-folders.md). Null once a folder is chosen,
+  /// on phones and in tests.
+  Future<_Start?> _settleAnthorumHome() async {
+    if (!AnthorumHome.homeChoicePending) return null;
+    final start = await _askStart();
+    if (start != null) await settleAnthorumHome(start.home);
+    return start;
+  }
+
+  /// Shows the start page until a choice holds: closing a folder picker, or
+  /// picking a folder without notes, comes back to it.
+  Future<_Start?> _askStart() async {
+    while (true) {
+      if (!mounted) return null;
+      final choice = await askStart(
+        context,
+        onChangeFolder: AnthorumHome.active ? _pickAnthorumHome : null,
+        canOpenFolder: !Platform.isIOS,
       );
-      if (picked != null) {
-        final name = picked.split(RegExp(r'[\\/]')).last;
-        folder = name == 'Anthorum'
-            ? picked
-            : '$picked${Platform.pathSeparator}Anthorum';
+      if (choice == null) return null;
+      if (choice.way != StartWay.folder) {
+        return (way: choice.way, home: choice.folder, existing: null);
       }
-    } else if (choice == 'existing') {
-      existing = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Choose vault folder',
+      if (Platform.isAndroid) {
+        final selected = await _chooseAndroidVault(allowEmpty: false);
+        if (selected == null) continue;
+        final registry = vaultRegistry!;
+        await registry.select(await registry.addTree(selected.selection));
+        return (way: choice.way, home: null, existing: null);
+      }
+      final picked = await FilePicker.getDirectoryPath(
+        dialogTitle: 'Choose the folder with your notes',
       );
+      if (picked == null) continue;
+      switch (await findNotesFolder(picked)) {
+        case (home: final home?, notes: _):
+          return (way: choice.way, home: home, existing: null);
+        case (home: _, notes: final notes?):
+          return (way: choice.way, home: choice.folder, existing: notes);
+        case _:
+          if (!mounted) return null;
+          await showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('No Anthorum notes here'),
+              content: Text(
+                'Anthorum found no notes of its own in $picked. '
+                'Nothing was changed.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Back'),
+                ),
+              ],
+            ),
+          );
+      }
     }
-    await settleAnthorumHome(folder);
-    return (newVault: existing == null, existingVault: existing);
+  }
+
+  Future<String?> _pickAnthorumHome() async {
+    final picked = await FilePicker.getDirectoryPath(
+      dialogTitle: 'Choose where the Anthorum folder goes',
+    );
+    if (picked == null) return null;
+    return picked.split(RegExp(r'[\\/]')).last == 'Anthorum'
+        ? picked
+        : '$picked${Platform.pathSeparator}Anthorum';
   }
 
   Future<void> _openVault(VaultEntry entry, {String? trigger}) async {
@@ -247,7 +303,7 @@ extension _VaultLifecycle on _HomeScreenState {
         await registry.select(entry);
         await _openVault(entry);
         if (selected.inspection.kind == VaultStorageKind.empty) {
-          await _askVaultPurpose();
+          await _settleNewVault();
         }
         return true;
       } catch (error) {
@@ -281,26 +337,23 @@ extension _VaultLifecycle on _HomeScreenState {
       await registry.select(entry);
       await _openVault(entry);
     }
-    if (isNew) await _askVaultPurpose();
+    if (isNew) await _settleNewVault();
     return true;
   }
 
-  /// A new vault asks what it is for (CX.6) and switches on that purpose's
-  /// extensions. Closing the sheet keeps Journal only.
-  Future<void> _askVaultPurpose() async {
-    final vault = workspace.vault;
-    if (!mounted || vault == null) return;
-    // only a vault that was never used: an existing one keeps its extensions
-    if (!await vaultIsFresh(vault.storage)) return;
-    if (!mounted) return;
-    final purpose = await askVaultPurpose(context) ?? 'journal';
-    if (!identical(workspace.vault, vault)) return;
+  /// A new vault starts with the core only and keeps it that way: a later
+  /// note never switches an extension on by itself (CX.2). Settings >
+  /// Extensions adds them when they are needed.
+  Future<void> _settleNewVault() async {
+    final storage = workspace.vault?.storage;
+    // Only a vault that was never used: an existing one keeps its extensions.
+    if (storage == null || !await vaultIsFresh(storage)) return;
     try {
-      await applyVaultPurpose(vault.storage, purpose);
+      await applyInferredExtensions(storage, const {});
       await workspace.reloadKindRegistry();
     } catch (error) {
       if (mounted) {
-        _rebuild(() => status = 'Could not save the vault purpose: $error');
+        _rebuild(() => status = 'Could not save the extensions: $error');
       }
     }
   }
@@ -326,7 +379,7 @@ extension _VaultLifecycle on _HomeScreenState {
       final entry = await registry.createAppLocal(value);
       await registry.select(entry);
       await _openVault(entry);
-      await _askVaultPurpose();
+      await _settleNewVault();
       return true;
     } catch (error) {
       if (mounted) _rebuild(() => status = 'Could not create vault: $error');
@@ -533,7 +586,7 @@ extension _VaultLifecycle on _HomeScreenState {
           ? 'This folder has a malformed or unsupported Anthorum vault marker.'
           : allowEmpty
           ? 'This folder contains other files. Choose an empty folder or an existing Anthorum vault.'
-          : 'This is not the existing Anthorum vault. Select its original folder.';
+          : 'This folder holds no Anthorum notes. Choose the folder they are in.';
       if (!await chooseAgain(message)) return null;
     }
     return null;
@@ -542,12 +595,11 @@ extension _VaultLifecycle on _HomeScreenState {
   Future<AndroidTreeSelection?> _requestAndroidVaultAccess() async {
     final allowed = await showConfirmDialog(
       context,
-      title: 'Allow vault folder access',
+      title: 'Choose the folder for your notes',
       message:
-          'Anthorum needs access to one folder to read and save your notes. '
-          'An existing synced vault is usually where your sync app stores it. '
-          'Android will open its folder picker. Choose your vault, then tap '
-          '“Use this folder”. Anthorum cannot access other folders.',
+          'Android opens its folder picker next. Go to the folder with your '
+          'notes, often inside your sync app\'s folder, then tap '
+          '“Use this folder”. Anthorum sees only that folder.',
       confirmLabel: 'Choose folder',
       barrierDismissible: false,
     );
@@ -636,7 +688,7 @@ extension _VaultLifecycle on _HomeScreenState {
       if (registry.entries.isEmpty && Platform.isAndroid) {
         _closeVault('Choose a vault folder to continue');
         await _dropVaultDatabase(entry);
-        await _pickVault(closeCurrent: false);
+        await _open();
         return;
       }
       if (wasActive && registry.entries.isNotEmpty) {

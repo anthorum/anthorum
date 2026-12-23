@@ -1,0 +1,180 @@
+{
+ "name": "First start on a computer \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "size": "desktop",
+ "source": "lib/widgets/start_page.dart",
+ "slot": 141,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "row",
+    "name": "Page",
+    "w": 1280,
+    "h": 800,
+    "main": "center",
+    "cross": "center",
+    "c": [
+     {
+      "t": "col",
+      "name": "Column",
+      "w": 360,
+      "pad": "s24",
+      "gap": "s24",
+      "c": [
+       {
+        "t": "col",
+        "w": "fill",
+        "gap": "s8",
+        "c": [
+         {
+          "t": "row",
+          "name": "Picture",
+          "main": "center",
+          "w": "fill",
+          "c": [
+           {
+            "t": "logo",
+            "name": "Logo",
+            "size": 96,
+            "bg": "primary",
+            "shapes": [
+             {
+              "k": "path",
+              "name": "Mneme",
+              "d": "M44.65 44.05 C35.28 33.65 39.31 18.78 50.00 16.00",
+              "stroke": "onPrimary",
+              "sw": 10.0
+             },
+             {
+              "k": "circle",
+              "name": "Mneme end",
+              "c": [
+               50.0,
+               16.0
+              ],
+              "r": 7.5,
+              "fill": "onPrimary"
+             },
+             {
+              "k": "path",
+              "name": "Aoide",
+              "d": "M57.83 48.34 C71.52 45.43 82.38 56.35 79.44 67.00",
+              "stroke": "onPrimary",
+              "sw": 10.0
+             },
+             {
+              "k": "circle",
+              "name": "Aoide end",
+              "c": [
+               79.44,
+               67.0
+              ],
+              "r": 7.5,
+              "fill": "onPrimary"
+             },
+             {
+              "k": "path",
+              "name": "Melete",
+              "d": "M47.53 57.61 C43.20 70.92 28.31 74.87 20.56 67.00",
+              "stroke": "onPrimary",
+              "sw": 10.0
+             },
+             {
+              "k": "circle",
+              "name": "Melete end",
+              "c": [
+               20.56,
+               67.0
+              ],
+              "r": 7.5,
+              "fill": "onPrimary"
+             },
+             {
+              "k": "circle",
+              "name": "Head",
+              "c": [
+               50.0,
+               50.0
+              ],
+              "r": 13.5,
+              "fill": "inversePrimary",
+              "stroke": "primary",
+              "sw": 3.5
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "spacer",
+          "size": 8
+         },
+         {
+          "t": "text",
+          "v": "Anthorum",
+          "style": "headlineMedium",
+          "color": "onSurface",
+          "align": "center",
+          "w": "fill"
+         },
+         {
+          "t": "text",
+          "v": "Your days, notes and tasks in one place. No account needed.",
+          "style": "bodyLarge",
+          "color": "onSurfaceVariant",
+          "align": "center",
+          "w": "fill"
+         }
+        ]
+       },
+       {
+        "t": "col",
+        "w": "fill",
+        "gap": "s8",
+        "c": [
+         {
+          "t": "button",
+          "kind": "filled",
+          "v": "Start writing",
+          "w": "fill"
+         },
+         {
+          "t": "button",
+          "kind": "text",
+          "v": "I already use Anthorum",
+          "w": "fill"
+         },
+         {
+          "t": "row",
+          "name": "Folder",
+          "main": "center",
+          "cross": "center",
+          "w": "fill",
+          "c": [
+           {
+            "t": "text",
+            "v": "Saved in Documents \u203a Anthorum",
+            "style": "bodySmall",
+            "color": "onSurfaceVariant"
+           },
+           {
+            "t": "button",
+            "kind": "text",
+            "v": "Change"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

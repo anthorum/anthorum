@@ -11,9 +11,6 @@
     "AiSetupShareSheet": [
       "ai_setup_share_sheet"
     ],
-    "AnthorumHomeSheet": [
-      "anthorum_home"
-    ],
     "AtlasBar": [
       "graph_structure",
       "graph_timeline_window",
@@ -151,6 +148,9 @@
       "shares_sheet",
       "shares_sheet_space"
     ],
+    "StartExistingSheet": [
+      "start_existing_sheet"
+    ],
     "SyncConflictDialog": [
       "sync_conflict_resolve",
       "sync_conflict_resolve_peer"
@@ -164,9 +164,6 @@
     ],
     "UpdateAvailableDialog": [
       "update_available_dialog"
-    ],
-    "VaultPurposeSheet": [
-      "first_run_purpose"
     ],
     "VaultsSheet": [
       "vaults_sheet"
@@ -256,6 +253,11 @@
     ],
     "ListActionsSheet": [
       "list_actions_sheet"
+    ],
+    "_StartFrame": [
+      "start_page",
+      "start_page_desktop",
+      "start_error_reports"
     ]
   },
   "parts": {
