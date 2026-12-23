@@ -7,10 +7,7 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Library",
-   "actions": [
-    "more_vert"
-   ]
+   "v": "Library"
   },
   {
    "t": "row",
@@ -247,7 +244,7 @@
    "node": {
     "t": "fab",
     "icon": "add",
-    "v": "New page"
+    "v": "New"
    }
   }
  ]

@@ -1,5 +1,5 @@
 {
- "name": "News item menu \u00b7 Light",
+ "name": "News item menu · Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/news/news_desk_actions.dart",
@@ -9,37 +9,11 @@
    "t": "appbar",
    "leading": "newspaper_outlined",
    "leadingColor": "primary",
-   "v": "News items \u00b7 3",
+   "v": "News items · 3",
    "actions": [
     "search",
+    "tune",
     "more_vert"
-   ]
-  },
-  {
-   "t": "row",
-   "name": "View switcher",
-   "pad": [
-    "s8",
-    "s16",
-    "s8",
-    "s16"
-   ],
-   "c": [
-    {
-     "t": "segmented",
-     "items": [
-      "Cards",
-      "Table",
-      "Board"
-     ],
-     "icons": [
-      "view_agenda",
-      "table_chart",
-      "view_column"
-     ],
-     "sel": 0,
-     "w": "fill"
-    }
    ]
   }
  ],
@@ -72,7 +46,7 @@
     "c": [
      {
       "t": "sheet",
-      "title": "C\u00e2mara opens a new library",
+      "title": "Câmara opens a new library",
       "trailing": {
        "t": "row",
        "c": [
@@ -92,7 +66,7 @@
       "c": [
        {
         "t": "text",
-        "v": "Example News \u00b7 Dec 7, 2026",
+        "v": "Example News · Dec 7, 2026",
         "style": "bodySmall"
        },
        {
@@ -156,7 +130,7 @@
      {
       "t": "tile",
       "lead": "report_outlined",
-      "title": "Report a mistake\u2026"
+      "title": "Report a mistake…"
      },
      {
       "t": "tile",

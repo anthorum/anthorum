@@ -58,6 +58,8 @@ db_relation_picker_desktop_dark.json	stale
 db_relation_picker_desktop_light.json	stale
 db_relation_picker_phone_dark.json	stale
 db_relation_picker_phone_light.json	stale
+db_reverse_list_sheet_dark.json	stale
+db_reverse_list_sheet_light.json	stale
 db_saved_undo_dark.json	stale
 db_saved_undo_light.json	stale
 db_typst_cards_dark.json	stale
@@ -98,6 +100,8 @@ library_kind_menu_dark.json	missing
 library_kind_menu_light.json	missing
 library_link_dialog_dark.json	missing
 library_link_dialog_light.json	missing
+library_new_menu_dark.json	missing
+library_new_menu_light.json	missing
 library_screenshots_dark.json	missing
 library_screenshots_light.json	missing
 library_screenshots_table_dark.json	missing
@@ -122,6 +126,10 @@ main_library_search_dark.json	stale
 main_library_search_light.json	stale
 main_library_sections_dark.json	stale
 main_library_sections_light.json	stale
+main_more_sheet_dark.json	stale
+main_more_sheet_light.json	stale
+main_note_page_dark.json	stale
+main_note_page_light.json	stale
 news_peek_dark.json	stale
 news_peek_edit_dark.json	stale
 news_peek_edit_light.json	stale
@@ -130,6 +138,8 @@ news_peek_menu_dark.json	missing
 news_peek_menu_light.json	missing
 news_peek_removed_dark.json	stale
 news_peek_removed_light.json	stale
+note_page_menu_dark.json	missing
+note_page_menu_light.json	missing
 page_changed_dialog_dark.json	missing
 page_changed_dialog_light.json	missing
 pick_link_target_sheet_dark.json	missing

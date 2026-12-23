@@ -35,7 +35,8 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum/widgets/ds/app_sheet.dart';
-import 'package:anthorum/widgets/ds/app_section.dart';
+import 'package:anthorum/favorites.dart';
+import 'package:anthorum/table/list_shell.dart' show ListAction;
 import 'package:anthorum/widgets/ds/app_tile.dart';
 import 'package:anthorum/widgets/task_clock.dart';
 import 'package:anthorum/widgets/virtual_plain_editor.dart';
@@ -144,6 +145,14 @@ Future<(_FailingStorage, dynamic)> _mountTaskTimers(
   await tester.tap(find.byKey(const ValueKey('library-kind-Tasks')));
   await tester.pumpAndSettle();
   return (storage, home);
+}
+
+/// From the Library to the page that is open behind it.
+Future<void> _showOpenPage(WidgetTester tester, dynamic home) async {
+  expect(find.byTooltip('Page actions'), findsNothing);
+  home.mode = 'normal';
+  home.workspace.notifyListeners();
+  await tester.pumpAndSettle();
 }
 
 Future<void> _tapTaskTimer(
@@ -880,34 +889,40 @@ void main() {
   });
 
   testWidgets(
-    'More shows only Switch, Create, This note and Views with a note open',
+    'More has no page actions; the open page and the Library have theirs',
     (tester) async {
-      await _mountTaskTimers(tester);
+      final (_, home) = await _mountTaskTimers(tester);
+      await _showOpenPage(tester, home);
       await tester.tap(find.text('More').last);
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widgetList<AppSection>(find.byType(AppSection))
-            .map((s) => s.title),
-        ['Switch', 'Create', 'This page', 'Views'],
+      List<String> tiles() => [
+        for (final t in tester.widgetList<AppTile>(find.byType(AppTile)))
+          t.title,
+      ];
+      // Review and Processing come with AI helpers; Problems is in
+      // Settings > Maintenance (persona audit F-020).
+      expect(tiles(), ['Graph', 'Vaults', 'Settings']);
+      final divider = find.descendant(
+        of: find.byType(AppSheet),
+        matching: find.byType(Divider),
       );
+      expect(divider, findsOneWidget);
       expect(
-        tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
-        [
-          'Vaults',
-          'Settings',
-          'New page',
-          'New person or place',
-          'Add to favorites',
-          'Context',
-          'Share as PDF',
-          'Delete page…',
-          // Review and Processing come with AI helpers; Problems is in
-          // Settings > Maintenance (persona audit F-020).
-          'Graph',
-        ],
+        tester.getTopLeft(divider).dy,
+        inInclusiveRange(
+          tester.getTopLeft(find.widgetWithText(AppTile, 'Graph')).dy,
+          tester.getTopLeft(find.widgetWithText(AppTile, 'Vaults')).dy,
+        ),
       );
       for (final label in [
+        'New page',
+        'New person or place',
+        'New document',
+        'Add to favorites',
+        'Linked pages',
+        'Context',
+        'Share as PDF',
+        'Delete page…',
         'Audio',
         'Maintenance',
         'Rebuild index',
@@ -925,7 +940,55 @@ void main() {
           findsNothing,
         );
       }
-      expect(find.text('New page'), findsOneWidget);
+      Navigator.of(tester.element(find.byType(AppSheet))).pop();
+      await tester.pumpAndSettle();
+
+      // With extensions: their entries stand between Processing and Vaults.
+      home.workspace.enabledExtensions.value = {
+        'ai',
+        'scan',
+        'news',
+        'family',
+        'research',
+      };
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('More').last);
+      await tester.pumpAndSettle();
+      expect(tiles(), [
+        'Graph',
+        'Review',
+        'Processing',
+        'Digitisation',
+        'News desk',
+        'Channels',
+        'Family tree',
+        'Vaults',
+        'Settings',
+      ]);
+      Navigator.of(tester.element(find.byType(AppSheet))).pop();
+      await tester.pumpAndSettle();
+
+      List<String> menu() => [
+        for (final item in tester.widgetList<PopupMenuItem<ListAction>>(
+          find.byType(PopupMenuItem<ListAction>),
+        ))
+          item.value!.label,
+      ];
+      // The page: a star in its app bar, the rest in the ⋮ next to it.
+      expect(find.byTooltip('Add to favorites'), findsOneWidget);
+      await tester.tap(find.byTooltip('Page actions'));
+      await tester.pumpAndSettle();
+      expect(menu(), ['Linked pages', 'Share as PDF', 'Delete page…']);
+      await tester.tapAt(const Offset(200, 500));
+      await tester.pumpAndSettle();
+
+      // Making something new: the Library's button.
+      await tester.tap(find.text('Library'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Page actions'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('library-new')));
+      await tester.pumpAndSettle();
+      expect(menu(), ['New page', 'New person or place', 'New document']);
       await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
       expect(
@@ -935,6 +998,23 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('the star in the app bar adds and removes a favorite', (
+    tester,
+  ) async {
+    final (storage, home) = await _mountTaskTimers(tester);
+    await _showOpenPage(tester, home);
+    await tester.tap(find.byTooltip('Add to favorites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Added to favorites'), findsOneWidget);
+    expect(find.byIcon(Icons.star), findsOneWidget);
+    expect(await FavoritesStore(storage).load(), hasLength(1));
+    await tester.tap(find.byTooltip('Remove from favorites'));
+    await tester.pumpAndSettle();
+    expect(await FavoritesStore(storage).load(), isEmpty);
+    expect(find.byTooltip('Add to favorites'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   test('Delete page… is offered for regular pages only (AU.4)', () {
     expect(canDeletePage('notes/a.typ'), isTrue);
@@ -947,13 +1027,12 @@ void main() {
     expect(canDeletePage('notes/data.csv'), isFalse);
   });
 
-  testWidgets('More › Delete page… removes the open page after a confirm', (
+  testWidgets('⋮ › Delete page… removes the open page after a confirm', (
     tester,
   ) async {
     final (storage, home) = await _mountTaskTimers(tester);
-    await tester.tap(find.text('More').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Delete page…'));
+    await _showOpenPage(tester, home);
+    await tester.tap(find.byTooltip('Page actions'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete page…'));
     await tester.pumpAndSettle();
@@ -1004,20 +1083,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('More hides This note when no note is open', (tester) async {
+  testWidgets('no page actions when no note is open', (tester) async {
     await tester.pumpWidget(const AnthorumApp());
     await tester.pumpAndSettle();
+    expect(find.byTooltip('Page actions'), findsNothing);
+    expect(find.byTooltip('Add to favorites'), findsNothing);
     await tester.tap(find.byType(NavigationDestination).last);
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widgetList<AppSection>(find.byType(AppSection))
-          .map((s) => s.title),
-      ['Switch', 'Create', 'Views'],
-    );
-    expect(
       tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
-      ['Vaults', 'Settings', 'New page', 'New person or place', 'Graph'],
+      ['Graph', 'Vaults', 'Settings'],
     );
     await tester.pumpWidget(const SizedBox());
   });
@@ -2147,8 +2222,7 @@ void main() {
 
     await tester.tap(find.byType(NavigationDestination).last);
     await tester.pumpAndSettle();
-    // Settings is now the second item in the More sheet (right after
-    // Vaults), so it's visible without scrolling.
+    // Settings is the last item in the More sheet, right after Vaults.
     final settings = find.widgetWithText(ListTile, 'Settings');
     await tester.ensureVisible(settings);
     await tester.tap(settings);

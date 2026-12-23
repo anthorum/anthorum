@@ -86,7 +86,9 @@
       "library_kind_menu",
       "library_audio",
       "library_screenshots",
-      "library_screenshots_table"
+      "library_screenshots_table",
+      "note_page_menu",
+      "library_new_menu"
     ],
     "JoinShareDialog": [
       "share_join"

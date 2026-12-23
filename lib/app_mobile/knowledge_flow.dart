@@ -21,8 +21,7 @@ extension _KnowledgeFlow on _HomeScreenState {
     void navigate(int destination) {
       if (destination == 3) return;
       if (destination == 4) {
-        final panel = _shellLinksPanel;
-        if (panel != null) unawaited(_showMoreMenu(panel));
+        unawaited(_showMoreMenu());
         return;
       }
       if (route.isActive) navigator.removeRoute(route);

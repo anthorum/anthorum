@@ -1,5 +1,5 @@
 # Journey: create a page, write in it, find it in Library > Notes > Recent.
-# The phone UI has no delete for pages: remove notes/<TITLE>.typ from the test vault after the run.
+# Leaves the page behind: remove notes/<TITLE>.typ from the test vault after the run.
 appId: org.anthorum.app.profiletest
 name: 03_create_page
 tags: [audit]
@@ -9,7 +9,8 @@ env:
 - extendedWaitUntil:
     visible: "(?s).*Tab [1-4] of 4"
     timeout: 20000
-- tapOn: "(?s)More.*Tab 4 of 4"
+- tapOn: "(?s)Library.*Tab 2 of 4"
+- tapOn: "New"
 - tapOn: "New page"
 - inputText: ${TITLE}
 - tapOn: "Create"

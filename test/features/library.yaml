@@ -65,6 +65,21 @@ flows:
     why: "create an event for the selected date"
     expect: "New event"
     on: [library_event_dialog]
+  - id: LIB-ADD-PAGE
+    verb: add
+    why: "a plain page is what people make most, so it is the first choice"
+    expect: "New page"
+    on: [library_new_menu]
+  - id: LIB-ADD-PERSON
+    verb: add
+    why: "a person or a place has a page too, made from the same button"
+    expect: "New person or place"
+    on: [library_new_menu]
+  - id: LIB-ADD-DOCUMENT
+    verb: add
+    why: "a document from a template starts where every other new thing starts"
+    expect: "New document"
+    on: [library_new_menu]
   - id: LIB-SEARCH-OPEN
     verb: act
     why: "searching is the main way in; it must be reachable from the library itself"

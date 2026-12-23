@@ -76,7 +76,7 @@ void main() {
     expect(find.text('Projects'), findsNothing);
     expect(find.text('Entities'), findsNothing);
     // …and their contents live in the default Notes list.
-    expect(find.text('New note'), findsNothing);
+    expect(find.text('New page'), findsNothing);
     expect(find.text('New person or place'), findsNothing);
     expect(find.text('plain-note'), findsOneWidget);
     expect(find.text('the-project'), findsOneWidget);
@@ -107,10 +107,9 @@ void main() {
     await tester.pumpWidget(surface(empty: true));
     await tester.pumpAndSettle();
     expect(find.text('No notes yet'), findsOneWidget);
-    expect(find.text('New page'), findsOneWidget);
-    expect(find.text('New person or place'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.tap(find.text('New'));
     await tester.pumpAndSettle();
+    expect(find.text('New page'), findsOneWidget);
     expect(find.text('New person or place'), findsOneWidget);
   });
 

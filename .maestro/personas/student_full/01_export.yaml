@@ -9,7 +9,7 @@ tags: [persona, student_full]
 - tapOn: "(?s)Search.*Tab 3 of [0-9]"
 - inputText: "Design history"
 - tapOn: "(?s)Design history class.*"
-- tapOn: "(?s)More.*Tab [0-9] of [0-9]"
+- tapOn: "Page actions"
 - takeScreenshot: student_full_01_more
 - tapOn: "Share as PDF"
 - extendedWaitUntil:

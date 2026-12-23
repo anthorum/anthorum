@@ -12,9 +12,10 @@
    "sub": "Organization",
    "titleStyle": "titleMedium",
    "actions": [
-    "more_time",
     "edit",
-    "cloud_done"
+    "cloud_done",
+    "star_border",
+    "more_vert"
    ]
   }
  ],

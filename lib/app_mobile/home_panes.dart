@@ -71,6 +71,9 @@ extension _HomePanes on _HomeScreenState {
     audioShelf: _audioShelf,
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
     onCreateEntity: () => unawaited(_createEntity()),
+    onCreateDocument: workspace.shows(Surface.createDocument)
+        ? () => unawaited(_newDocument())
+        : null,
     onOpenKindTable: (kind) => unawaited(_openEntityKindTable(kind)),
     onImportMarkdownArticles: _importMarkdownArticles,
     onReadPath: _readPath,
@@ -625,12 +628,22 @@ extension _HomePanes on _HomeScreenState {
     final libraryAdds = mode == 'library'
         ? _libraryShown?.adds(_libraryTab) ?? const <ListAction>[]
         : const <ListAction>[];
+    final notesAdd = _libraryShown?.addsInOneMenu(_libraryTab) ?? false;
     final canGoBack =
         _backViews.isNotEmpty || primaryDestination != 0 || mode != 'normal';
     final desktop =
         Theme.of(context).platform == TargetPlatform.macOS ||
         Theme.of(context).platform == TargetPlatform.windows ||
         Theme.of(context).platform == TargetPlatform.linux;
+    // What belongs to the open page sits in its app bar. On a phone the title
+    // keeps its room: the line with the time moves into the ⋮, and the star
+    // too where Undo and Redo (long pages) or the date (Journal) stand.
+    final page = v != null && note != null && documentModes.contains(mode);
+    final currentNote = _currentNoteRef();
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final captureInMenu = page && narrow && !journal;
+    final starInMenu =
+        journal || (narrow && mode == 'normal' && _usePlainLongEditor);
     final syncButton = ListenableBuilder(
       listenable: Listenable.merge([
         workspace,
@@ -671,6 +684,8 @@ extension _HomePanes on _HomeScreenState {
             ? null
             : PageHeader(
                 compact: compactHeight,
+                // Four buttons on a phone: the title takes the gaps too.
+                titleSpacing: narrow ? 0 : null,
                 // No header Search or More: both are places in the nav bar
                 // (W66.N17 for More).
                 // The slot is always there, so the title never jumps when the
@@ -760,7 +775,8 @@ extension _HomePanes on _HomeScreenState {
                     onOpen: () => unawaited(_showProcessing()),
                   ),
                   // The Journal has these beside its heading.
-                  if (mode != 'library' && !journal) _captureButton(),
+                  if (mode != 'library' && !journal && !captureInMenu)
+                    _captureButton(),
                   if (journal)
                     IconButton(
                       tooltip: 'Choose journal date',
@@ -785,9 +801,7 @@ extension _HomePanes on _HomeScreenState {
                       }),
                       onSelected: (value) {
                         if (value == 'split') {
-                          unawaited(
-                            _runShellAction(_ShellAction.split, linksPanel),
-                          );
+                          unawaited(_runShellAction(_ShellAction.split));
                         } else {
                           _setEditorMode(value);
                         }
@@ -815,7 +829,32 @@ extension _HomePanes on _HomeScreenState {
                       ],
                     ),
                   if (!journal) syncButton,
-                  ?libraryAddMenu(libraryAdds),
+                  if (!notesAdd) ?libraryAddMenu(libraryAdds),
+                  if (page && !starInMenu)
+                    IconButton(
+                      tooltip: _favoriteLabel(currentNote),
+                      isSelected:
+                          currentNote != null && _isFavorite(currentNote),
+                      icon: const Icon(Icons.star_outline),
+                      selectedIcon: const Icon(Icons.star),
+                      onPressed: currentNote == null
+                          ? null
+                          : () => unawaited(
+                              _runShellAction(_ShellAction.favorite),
+                            ),
+                    ),
+                  if (page)
+                    ListActionsButton(
+                      key: const ValueKey('page-actions'),
+                      tooltip: 'Page actions',
+                      // Upright: the lying dots are More in the main bar.
+                      icon: const Icon(AppIcons.overflowVertical, size: kIcon),
+                      actions: () => _pageActions(
+                        linksPanel,
+                        favorite: starInMenu,
+                        capture: captureInMenu,
+                      ),
+                    ),
                 ],
               ),
         floatingActionButton:
@@ -830,7 +869,7 @@ extension _HomePanes on _HomeScreenState {
                 ),
               )
             : primaryDestination == 2 && !keyboardUp
-            ? libraryAddButton(libraryAdds)
+            ? libraryAddButton(libraryAdds, menu: notesAdd)
             : null,
         bottomNavigationBar: wideNavigation
             ? null
@@ -838,7 +877,7 @@ extension _HomePanes on _HomeScreenState {
                 selectedIndex: primaryDestination,
                 onSelected: (destination) {
                   if (destination == 4) {
-                    unawaited(_showMoreMenu(linksPanel));
+                    unawaited(_showMoreMenu());
                   } else {
                     unawaited(_selectDestination(destination));
                   }
@@ -851,7 +890,7 @@ extension _HomePanes on _HomeScreenState {
                     selectedIndex: primaryDestination,
                     onSelected: (destination) {
                       if (destination == 4) {
-                        unawaited(_showMoreMenu(linksPanel));
+                        unawaited(_showMoreMenu());
                       } else {
                         unawaited(_selectDestination(destination));
                       }

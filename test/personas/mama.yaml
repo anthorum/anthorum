@@ -33,5 +33,4 @@ lens: >-
   a developer or an AI that she would never use?
 # Ratchet: findings already known (docs/audits/personas/2026-12-15/report.md).
 # Remove a line when it is fixed; the test fails until you do.
-known_findings:
-  - 'budget more_entries: 9 > 6'
+known_findings: []

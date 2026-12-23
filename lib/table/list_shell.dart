@@ -89,6 +89,36 @@ class ListHeading extends InheritedWidget {
   bool updateShouldNotify(ListHeading old) => menu != old.menu;
 }
 
+/// The rows of a menu of actions, for every menu made of [ListAction]s.
+List<PopupMenuEntry<ListAction>> listActionItems(
+  BuildContext context,
+  List<ListAction> actions,
+) {
+  final error = Theme.of(context).colorScheme.error;
+  return [
+    for (final action in actions)
+      PopupMenuItem(
+        value: action,
+        child: Row(
+          children: [
+            Icon(
+              action.selected ? Icons.check : action.icon,
+              size: kIcon,
+              color: action.destructive ? error : null,
+            ),
+            const SizedBox(width: kSpace12),
+            Flexible(
+              child: Text(
+                action.label,
+                style: action.destructive ? TextStyle(color: error) : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+  ];
+}
+
 /// The menu button of a card.
 class ListActionsButton extends StatelessWidget {
   const ListActionsButton({
@@ -110,32 +140,7 @@ class ListActionsButton extends StatelessWidget {
     icon: icon,
     style: style,
     onSelected: (action) => action.onSelected(),
-    itemBuilder: (context) => [
-      for (final action in actions())
-        PopupMenuItem(
-          value: action,
-          child: Row(
-            children: [
-              Icon(
-                action.selected ? Icons.check : action.icon,
-                size: kIcon,
-                color: action.destructive
-                    ? Theme.of(context).colorScheme.error
-                    : null,
-              ),
-              const SizedBox(width: kSpace12),
-              Flexible(
-                child: Text(
-                  action.label,
-                  style: action.destructive
-                      ? TextStyle(color: Theme.of(context).colorScheme.error)
-                      : null,
-                ),
-              ),
-            ],
-          ),
-        ),
-    ],
+    itemBuilder: (context) => listActionItems(context, actions()),
   );
 }
 

@@ -5,8 +5,8 @@ features:
   - {id: devices, title: "Devices (peer-to-peer sync)", mapped: true}
   - {id: vaults, title: "Vaults: create, open, rename, remove", frames: [vaults_sheet, start_page, start_page_desktop, start_existing_sheet, start_error_reports], mapped: true}
   - {id: journal, title: "Journal: today and earlier days", frames: [main_journal, main_journal_wide, today_a_sheet, today_b_dock, today_c_agenda], mapped: true}
-  - {id: notes, title: "Notes and editing", frames: [main_note_page, note_editing_dock, note_editing_more, new_document_sheet], mapped: true}
-  - {id: library, title: "Library and search", frames: [main_library_sections, main_library_search, library_search_elsewhere, library_kind_menu, library_audio, library_screenshots, library_screenshots_table, library_link_dialog, library_task_dialog, library_event_dialog], mapped: true}
+  - {id: notes, title: "Notes and editing", frames: [main_note_page, note_page_menu, note_editing_dock, note_editing_more, new_document_sheet], mapped: true}
+  - {id: library, title: "Library and search", frames: [main_library_sections, library_new_menu, main_library_search, library_search_elsewhere, library_kind_menu, library_audio, library_screenshots, library_screenshots_table, library_link_dialog, library_task_dialog, library_event_dialog], mapped: true}
   - {id: entities, title: "Entity pages and links", frames: [main_entity_page, main_entity_page_reverse], mapped: true}
   - {id: databases, title: "Databases: rows, fields, views", frames: [main_library_databases, db_add_field, db_peek_sheet, db_display_sheet, db_board, db_bulk_bar], mapped: true}
   - {id: nextcloud, title: "Nextcloud sync", frames: [settings_sync_storage, nextcloud_connect, sync_dashboard_page], mapped: true}

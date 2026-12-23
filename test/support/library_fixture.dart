@@ -13,10 +13,13 @@ Widget libraryScaffold(LibraryView page) {
           onPressed: () {},
           icon: const Icon(Icons.search),
         ),
-        ?libraryAddMenu(adds),
+        if (!page.addsInOneMenu(page.initialTab)) ?libraryAddMenu(adds),
       ],
     ),
-    floatingActionButton: libraryAddButton(adds),
+    floatingActionButton: libraryAddButton(
+      adds,
+      menu: page.addsInOneMenu(page.initialTab),
+    ),
     body: page,
   );
 }

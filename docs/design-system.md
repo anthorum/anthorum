@@ -403,7 +403,8 @@ cut-off chip or tab reads as "scroll for more". It ignores taps.
 ### `PageHeader`
 The top bar of every main page: optional icon, title with an optional ` · count`
 (or a `titleWidget`), then `actions`, an optional search icon and an optional
-more icon. The shell passes its existing action widgets in `actions`. It wraps
+more icon. The shell passes its existing action widgets in `actions`, and
+`titleSpacing: 0` on a phone, where four buttons leave the title little room. It wraps
 one `AppBar`, so a page never builds a second top bar. A page with the main bar
 or rail sets no search icon: Search is one of the main places.
 
@@ -413,6 +414,18 @@ four places: Journal, Library, Search, More. The Journal is today's live page
 with the older days as rows under it (`JournalHeading`, `JournalFeed`), at most
 820 wide. A stored or old place number goes through `placeOf`. Frames:
 `main_journal`, `main_journal_wide`.
+
+Three places for actions, so each has one home:
+
+| Action | Where | Frame |
+|---|---|---|
+| Belongs to the whole vault | More: Graph, Review, Processing, the entries of extensions, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
+| Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Share as PDF and the rest, Delete page… last | `note_page_menu` |
+| Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
+
+Under 600 dp the title comes first: "Add a line with the time" moves into the ⋮.
+The Journal keeps favorites in its ⋮, a long page on a phone does too. Every
+entry is listed in `lib/surfaces.dart` with a budget for its place.
 
 ## Adding something new
 

@@ -703,8 +703,8 @@
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
     "main_more_sheet": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
+      "status": "covered",
+      "test": "test/design/shell_menu_frames_test.dart"
     },
     "main_note_page": {
       "status": "manual",
@@ -1407,11 +1407,19 @@
     "library_event_dialog": {
       "status": "covered",
       "test": "test/design/library_list_frames_test.dart"
+    },
+    "note_page_menu": {
+      "status": "covered",
+      "test": "test/design/shell_menu_frames_test.dart"
+    },
+    "library_new_menu": {
+      "status": "covered",
+      "test": "test/design/shell_menu_frames_test.dart"
     }
   },
   "baseline": {
-    "covered": 174,
-    "manual": 15,
+    "covered": 177,
+    "manual": 14,
     "drift": 258,
     "hashes": {
       "db_add_field": "71b5aa195603534c943e66700bb95dedd032f71185e29d7d068c420a304a86d5",
@@ -1431,7 +1439,7 @@
       "db_people_grid_desktop_chips": "b68c2819050a4d249ff2215283584c8a8fac6ef7077c4b079c299b63e1f58ebd",
       "db_relation_picker_desktop": "26194c382081a37c441b98b1a2cbfb9e727ad9a70147c325f7f7a00b20d6699c",
       "db_relation_picker_phone": "aba44e23f311b740e22b76e27065ef9effcae1563459c24502308e63de0992f4",
-      "db_reverse_list_sheet": "bcd46f9a59ed68e8b8d613e5f1063056313eb909b85ba02ed8bb787fbaf03f17",
+      "db_reverse_list_sheet": "689e2eddc9bbd206d39a9d38ff8494f17b303f7820c6d120116b8c5a12be9dde",
       "db_saved_undo": "d2b9eedb75f57b39fbe8038de0889b6677ebb1b1e5d542821afacc4e0eba9d4a",
       "db_typst_cards": "8f4a5e8ff8e6c80dce3536e78c1e91154a141e980d433069ac908c8e463ef015",
       "db_typst_footer": "344d01dd9c3703a3bef7500476ef1114eb11bf0b2eece01643b8c596c7e802ec",
@@ -1439,7 +1447,8 @@
       "db_merged_row_snackbar": "05ffdc294232b50b68c123c40b83dee6b7774f9ce7bd3aab8bdc9bc08eb6ede4",
       "db_typst_refused_dialog": "b3b35bcd71eeda04b7ae3aed07ed73cbb6091e8833116416b0b81eb7e97a6fef",
       "db_typst_rich_cell": "a6f8a3111fbdb66cf663c6ceed5e52ea61ae7e49a1d8d50eb624943579fc59cf",
-      "main_journal": "769622d7a21920498e72755ac94c5a4deb292049a1bccc06a4643035bdb78a64",
+      "main_journal": "b3fa18eb5f50823e4597b186a4068f268fb1df2b85fc697586a06a7a7e4b8af6",
+      "main_more_sheet": "11c0f6587ff11e5ec94c381b756ed3959a4fe9047c493cf4a76eac36b513bca5",
       "graph_structure": "99ce1488753323325127ca8105d9ba00a0f2e0ff7209e11e74cb6601f15f096e",
       "graph_timeline_window": "4a848f840649178609831f875cfa1a2ee56180a235ce59e678fbdad9c419de0d",
       "graph_local_depth": "45289905af8a4fc88fac011124c2eb71869d736717ff15f5318dc734bfa6a186",
@@ -1517,7 +1526,7 @@
       "sync_overview_page": "9a383bdbe931c042f5ad73562c64fe1fc0f28c4daf46be85103fd08019484bb0",
       "graph_views_menu": "289261b9e45d4732ec4b521e24b148c7ac6b875be1f71bee1250a918d34759d5",
       "graph_scope": "8e2671b8bbd6fd90e7588bf312685ebd1a6a3d7051cecc36a51f5f98dec442d3",
-      "library_search_elsewhere": "53210fe13c94a7c4ee1fd6e972596163fe90cbf624ffff7a899962e54ee52ffa",
+      "library_search_elsewhere": "198a525e99ad5d8c6a08ef80a5fe031123b4a20b5642229ba49346d412744f38",
       "settings_folder_lock": "e4adf0142002cac3cad2b5cd56f25ad8254619bc7d4a4292411bd726ef5347c2",
       "anthorum_password_unlock": "93fceb8cf815660772502bb140c51945854180d7c24105dc9f44b1ca1cb0a61d",
       "anthorum_password_set": "890540f00038d2ca6c5233affc3263198bab4bed069feb2d201aae4da1211f39",
@@ -1564,9 +1573,9 @@
       "board_table_desktop": "75855704388e57f7957b36bf7f8ff2f914e3abd76d7bc89807efc4d24d5061f6",
       "task_pictures_page": "3b5688dad171a00b41ddb65783e5119c1f4a20a7757f13aa9b4d6f31bd52588f",
       "w64_family_table": "0f2fe27a58aef8f7e5ad539bd038ac2cc7a6e6e19a8a37bafc38451be0b1795d",
-      "library_screenshots": "2fd16f5194e8986c0c694eaafaad8981c60f11b5fd945c18a90879e12fba314f",
-      "library_screenshots_table": "0527a8c313ce9188e6853b0d31ec36ebb9d08b3da7d2641028105100f5573d75",
-      "library_audio": "9d40d1a7503646fb3360da65b73a6591d566eaf7c0f65a58f9f636e5e74c089d",
+      "library_screenshots": "0274be361255f012a10b39b618b3992532a6afd73bf03f99c548e29b55e5e9a0",
+      "library_screenshots_table": "fc17023e6707ada52125bde9668807b082b56462d1216207ff432fb7660abf7a",
+      "library_audio": "9fc957f04b705b3877eb8b030422684f869863eb95063dedcf36cb7f98c7b43a",
       "list_actions_sheet": "37b8a97c0cf06189fd2a44df42f5f2fe0a53ee7f1fdbc8ea3bfbe79019bb4b5e",
       "start_page": "2d268c07fa38047a17d51a9f65365b1167e18ea9c0f9b6cd06bf20ba7e79678a",
       "start_page_desktop": "eace70e484379a3ed64ee7f94306ed9596fe767ed84f6ff4a05328e4bdc470af",
@@ -1576,18 +1585,20 @@
       "sync_resolve_all_sheet": "750ff2f20fa8d12d37b3b1f5cc1aba81724e3e48ea50e7b9968d6af4025ee7ff",
       "page_changed_dialog": "5e0f4478dcadb0a202f8ffdcdacee2ebf3659e5d02e752c498302c0d7f3780e0",
       "filter_editor": "cdd95d64ad4dd2dd816dc88dca302617384674f552a475d96674f64594a152e2",
-      "news_peek_menu": "dcc6b35d1d703fa3fe4a2da09901b4955365f7a14ff3d1d72ec8cc00552e638d",
+      "news_peek_menu": "c2ad95e74d4c458d25d1e10185f869d28de7099601c89a656a4aae99903cb430",
       "sync_type_code_dialog": "affb1e65df76af2349c5fcb38768013e215e599dd2944d2d49873357545319db",
       "w64_edge_bar": "2c4cd428305e853c7dd1c58c4ee46ea82183c87a025ad4b86910eb731a1dc845",
       "w64_edge_bar_menu": "57f794999fc5cc465ea4e2b4a72022e7a445fe6d249866ba8ab4c8f6b6a27db3",
       "w64_edge_bar_desktop": "38358a4d07bfd7e4204e75f464ed24438a0bac0042a573fbae39761d20af65ad",
       "task_edit_dialog": "2bb64c5becacc5ca5fca0ca24ca8ff77c6b115b48c85a84e9e1c35502476b3c9",
       "duplicates": "4c2f4e2eddc4fb378cbe2c0c2ff4a9625f48c32facd9b23cf11ed08abedc18f5",
-      "main_journal_wide": "229e9a07e699ce796022b7d26009c3721d81c05e79ae97f8b2642691dd04d21d",
-      "library_kind_menu": "18c8b65220703c187e303b2ec751147ddb19efc8c1fe3a697a2a1719bd1714c6",
+      "main_journal_wide": "1db9c883b958c02dbd1ce474a10f93af872ac2e87567c63ed1aa81d4edbdab52",
+      "library_kind_menu": "8278460390a4c82b8fce9b3742fe071d89c96aa37e84e5c8a9dedd8c78848bcf",
       "library_link_dialog": "e1812cddbbe27f2c0762aeedc9a0054ea8aaab90674ff68a1e8229248142ea96",
       "library_task_dialog": "66b12502a39d64a926bec15326a015344393319732443418cde7bde8f136892b",
-      "library_event_dialog": "d4eea7ffdbd64d38a2a314f4fffa26bfcd43394bc43278fcf9f91dd6532a7bec"
+      "library_event_dialog": "d4eea7ffdbd64d38a2a314f4fffa26bfcd43394bc43278fcf9f91dd6532a7bec",
+      "note_page_menu": "1558a900e84bc08666b3503142e9a5815d239ff1f97bdd7c7e981723176bfc3a",
+      "library_new_menu": "45c9a33e6d74b8caa31e8767951f40ab434c08484d7eba60279b3adf173a851b"
     }
   }
 }

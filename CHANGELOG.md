@@ -34,6 +34,7 @@ their history is in the commit log and the GitHub release notes.
 - Command line: on a Mac or Linux computer the app now replaces a separate, older copy of `anthorum` with a link to its own, after a backup in `System/bin-replaced`, so the terminal and agents always use the version of the app.
 - `anthorum --help` is in groups, with every command explained.
 - The app opens on the Journal: today's page is at the top, ready to write, and the older days follow below it. Tap a day's arrow to read it there, or its title to open its page. Today is no longer a button of its own, and Search has one: the four main places are Journal, Library, Search and More. ⌘K (Ctrl+K on Windows and Linux) opens Search.
+- More is short: Graph, Review, Processing and your extensions, then Vaults and Settings. The star for favorites, Linked pages (it was called Context), Share as PDF and Delete page… are now at the top of the page itself, behind the star and the ⋮ button. New page, New person or place and New document are under New in the Library.
 - Library lists: one quick chip is on at a time; combine filters in "Filter and group". Sorting and grouping moved there too, and earlier sort choices start fresh.
 - Tasks are grouped by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
 - Audio: Import and Record are under the + button.

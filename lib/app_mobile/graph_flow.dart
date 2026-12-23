@@ -434,9 +434,14 @@ extension _GraphFlow on _HomeScreenState {
               return Scaffold(
                 appBar: AppBar(
                   title: Text('${ids.length} notes'),
-                  actions: [?libraryAddMenu(adds)],
+                  actions: [
+                    if (!library.addsInOneMenu(tab)) ?libraryAddMenu(adds),
+                  ],
                 ),
-                floatingActionButton: libraryAddButton(adds),
+                floatingActionButton: libraryAddButton(
+                  adds,
+                  menu: library.addsInOneMenu(tab),
+                ),
                 body: library,
               );
             },

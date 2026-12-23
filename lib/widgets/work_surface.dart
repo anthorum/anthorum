@@ -17,7 +17,7 @@ import '../controlled_editor.dart' show localTime;
 import '../article_jobs.dart';
 import '../surfaces.dart' show Surface;
 import '../table/list_shell.dart'
-    show ListAction, ListActionsButton, ListHeading;
+    show ListAction, ListActionsButton, ListHeading, listActionItems;
 import 'calendar_tab.dart';
 import 'constants.dart';
 import 'ds/kind_menu.dart';
@@ -270,17 +270,41 @@ class TodayPage extends StatelessWidget {
 }
 
 /// The one add button of a Library page; none for a kind the app cannot add.
-Widget? libraryAddButton(List<ListAction> adds) => adds.isEmpty
+/// With [menu] the button is New and opens all of [adds] over itself, else it
+/// does the first of them.
+Widget? libraryAddButton(List<ListAction> adds, {bool menu = false}) =>
+    adds.isEmpty
     ? null
-    : FloatingActionButton.extended(
-        key: const ValueKey('library-new'),
-        // Search pops back onto Library while the old button is still
-        // animating out; two default hero tags collide.
-        heroTag: null,
-        onPressed: adds.first.onSelected,
-        icon: Icon(adds.first.icon),
-        label: Text(adds.first.label),
+    : Builder(
+        builder: (context) => FloatingActionButton.extended(
+          key: const ValueKey('library-new'),
+          // Search pops back onto Library while the old button is still
+          // animating out; two default hero tags collide.
+          heroTag: null,
+          onPressed: menu
+              ? () => unawaited(_showAddMenu(context, adds))
+              : adds.first.onSelected,
+          icon: Icon(menu ? Icons.add : adds.first.icon),
+          label: Text(menu ? 'New' : adds.first.label),
+        ),
       );
+
+Future<void> _showAddMenu(BuildContext button, List<ListAction> adds) async {
+  final overlay =
+      Navigator.of(button).overlay!.context.findRenderObject()! as RenderBox;
+  final box = button.findRenderObject()! as RenderBox;
+  final at = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
+  final height = adds.length * kMinTapTarget + kSpace24;
+  final chosen = await showMenu<ListAction>(
+    context: button,
+    position: RelativeRect.fromRect(
+      Rect.fromLTWH(at.left, at.top - height, at.width, 0),
+      Offset.zero & overlay.size,
+    ),
+    items: listActionItems(button, adds),
+  );
+  chosen?.onSelected();
+}
 
 /// The other ways to add, for the end of the app bar.
 Widget? libraryAddMenu(List<ListAction> adds) => adds.length < 2
@@ -335,6 +359,7 @@ class LibraryView extends StatelessWidget {
     required this.onSetRelevance,
     required this.onCreateNote,
     required this.onCreateEntity,
+    this.onCreateDocument,
     required this.onImportMarkdownArticles,
     required this.onReadPath,
     required this.onDeleteArticle,
@@ -405,6 +430,9 @@ class LibraryView extends StatelessWidget {
   final Future<void> Function(NoteRef note, String relevance) onSetRelevance;
   final ValueChanged<String> onCreateNote;
   final VoidCallback onCreateEntity;
+
+  /// Null hides New document (it comes with the Research extension).
+  final VoidCallback? onCreateDocument;
   final Future<void> Function() onImportMarkdownArticles;
   final ValueChanged<String> onReadPath;
   final Future<void> Function(NoteRef note) onDeleteArticle;
@@ -435,16 +463,21 @@ class LibraryView extends StatelessWidget {
   /// [tab], or Notes when that kind is hidden.
   int shownTab(int tab) => _kinds.any((kind) => kind.value == tab) ? tab : 0;
 
-  /// The ways to add to the kind [tab]. The first is the page's floating
+  /// Notes makes three kinds of page, all behind one New button.
+  bool addsInOneMenu(int tab) => shownTab(tab) == 0;
+
+  /// The ways to add to the kind [tab]. Unless [addsInOneMenu], the first is the page's floating
   /// button, the others go in the app bar's menu.
   List<ListAction> adds(int tab) => switch (shownTab(tab)) {
     0 => [
       ListAction(
         'New page',
-        Icons.add,
+        Icons.note_add_outlined,
         () => onCreateNote(addTarget?.noteKind ?? 'note'),
       ),
       ListAction('New person or place', Icons.person_add_alt, onCreateEntity),
+      if (onCreateDocument case final create?)
+        ListAction('New document', Icons.description_outlined, create),
     ],
     1 => [
       if (onSaveLink case final save?)

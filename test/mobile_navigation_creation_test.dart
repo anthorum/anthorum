@@ -626,10 +626,17 @@ void main() {
     final button = find.byKey(const ValueKey('library-new'));
     expect(button, findsOneWidget);
     expect(
-      find.descendant(of: button, matching: find.text('New page')),
+      find.descendant(of: button, matching: find.text('New')),
       findsOneWidget,
     );
     await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byWidgetPredicate((w) => w is PopupMenuItem),
+        matching: find.text('New page'),
+      ),
+    );
     await tester.pumpAndSettle();
     // AU.5: with no title, Create is off and the dialog stays open.
     expect(
@@ -674,7 +681,7 @@ void main() {
     expect(find.text('Record'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.text('Import file'), findsNothing);
-    await go(1);
+    await go(0);
     await go(2);
     expect(find.widgetWithText(TextButton, 'Audio'), findsOneWidget);
     for (final research in [true, false]) {
@@ -788,12 +795,10 @@ void main() {
         .widget<NavigationBar>(find.byType(NavigationBar))
         .onDestinationSelected!(barIndex(2));
     await tester.pumpAndSettle();
-    expect(
-      find.widgetWithText(FloatingActionButton, 'New page'),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey('library-more')));
+    expect(find.byKey(const ValueKey('library-more')), findsNothing);
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'New'));
     await tester.pumpAndSettle();
+    expect(find.text('New page'), findsOneWidget);
     expect(find.text('New person or place'), findsOneWidget);
     await tester.tapAt(const Offset(1, 1));
     await tester.pumpAndSettle();
@@ -1579,21 +1584,22 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Context shows a back arrow and closes on system back', (
+  testWidgets('Linked pages shows a back arrow and closes on system back', (
     tester,
   ) async {
     final home = await _mountToday(tester, const Size(400, 800));
-    tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(3);
+    await tester.tap(find.byTooltip('Page actions'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Context'));
+    // The Journal's day is kept: no Delete here.
+    expect(find.text('Share as PDF'), findsOneWidget);
+    expect(find.text('Delete page…'), findsNothing);
+    await tester.tap(find.text('Linked pages'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Context'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Linked pages'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Context'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Linked pages'), findsNothing);
     expect(home.primaryDestination, 0);
     await tester.pumpWidget(const SizedBox());
   });

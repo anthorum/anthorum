@@ -1,4 +1,4 @@
-/// Every menu entry, Library tab, Settings group, entity-page action and
+/// Every menu entry, Library tab, Settings group, page and entity action and
 /// Today block a person sees, with its owner: core (`null`) or a first-party
 /// extension id from `optionalBuiltInExtensions` (CX.1, decision 0057,
 /// docs/plans/2026-12-15-core-extensions-plan.md).
@@ -8,13 +8,23 @@
 /// first glance cannot quietly grow back. A new entry must be added here.
 library;
 
-enum SurfacePlace { libraryTab, more, settingsGroup, entityAction, today }
+enum SurfacePlace {
+  libraryTab,
+  more,
+  page,
+  create,
+  settingsGroup,
+  entityAction,
+  today,
+}
 
 /// How many core entries each place may hold. Raising a number is a design
 /// decision: say why in the commit.
 const coreBudget = {
   SurfacePlace.libraryTab: 6,
-  SurfacePlace.more: 13,
+  SurfacePlace.more: 3,
+  SurfacePlace.page: 5,
+  SurfacePlace.create: 2,
   SurfacePlace.settingsGroup: 6,
   SurfacePlace.entityAction: 5,
   SurfacePlace.today: 2,
@@ -31,25 +41,29 @@ enum Surface {
   libraryBoards(SurfacePlace.libraryTab, 'Boards'),
 
   // More sheet.
-  moreVaults(SurfacePlace.more, 'Vaults'),
-  moreSettings(SurfacePlace.more, 'Settings'),
-  moreNewPage(SurfacePlace.more, 'New page'),
-  moreNewEntity(SurfacePlace.more, 'New person or place'),
-  moreFavorite(SurfacePlace.more, 'Add to favorites'),
-  moreContext(SurfacePlace.more, 'Context'),
-  moreNamespace(SurfacePlace.more, 'Convert namespace'),
-  moreSharePdf(SurfacePlace.more, 'Share as PDF'),
-  moreBuildPdf(SurfacePlace.more, 'Document', 'research'),
-  moreNewDocument(SurfacePlace.more, 'New document', 'research'),
-  moreDeletePage(SurfacePlace.more, 'Delete page…'),
   moreGraph(SurfacePlace.more, 'Graph'),
+  // Suggestions and OCR or transcription jobs come from AI helpers.
+  moreReview(SurfacePlace.more, 'Review', 'ai'),
+  moreProcessing(SurfacePlace.more, 'Processing', 'ai'),
   moreDigitisation(SurfacePlace.more, 'Digitisation', 'scan'),
   moreNewsDesk(SurfacePlace.more, 'News desk', 'news'),
   moreChannels(SurfacePlace.more, 'Channels', 'news'),
   moreFamilyTree(SurfacePlace.more, 'Family tree', 'family'),
-  // Suggestions and OCR or transcription jobs come from AI helpers.
-  moreReview(SurfacePlace.more, 'Review', 'ai'),
-  moreProcessing(SurfacePlace.more, 'Processing', 'ai'),
+  moreVaults(SurfacePlace.more, 'Vaults'),
+  moreSettings(SurfacePlace.more, 'Settings'),
+
+  // App bar of the open page: the star and the ⋮ menu.
+  pageFavorite(SurfacePlace.page, 'Add to favorites'),
+  pageLinkedPages(SurfacePlace.page, 'Linked pages'),
+  pageSharePdf(SurfacePlace.page, 'Share as PDF'),
+  pageDocument(SurfacePlace.page, 'Document', 'research'),
+  pageNamespace(SurfacePlace.page, 'Convert namespace'),
+  pageDelete(SurfacePlace.page, 'Delete page…'),
+
+  // New in the Library.
+  createPage(SurfacePlace.create, 'New page'),
+  createEntity(SurfacePlace.create, 'New person or place'),
+  createDocument(SurfacePlace.create, 'New document', 'research'),
 
   // Settings groups.
   settingsGeneral(SurfacePlace.settingsGroup, 'General'),

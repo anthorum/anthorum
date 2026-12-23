@@ -6,7 +6,7 @@
  "source": "lib/app_mobile/home_panes.dart + lib/widgets/primary_nav.dart (rail, page at most 820 wide)",
  "slot": 139,
  "top": [
-  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit"]}
+  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "cloud_done", "edit", "more_vert"]}
  ],
  "body": [
   {
