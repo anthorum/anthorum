@@ -1614,11 +1614,13 @@ class WorkspaceController extends ChangeNotifier {
     SyncConflict conflict,
     SyncConflictResolution resolution, {
     String? mergedText,
+    List<int>? shown,
     bool reindex = true,
   }) => _resolveConflict(
     conflict,
     resolution,
     mergedText: mergedText,
+    shown: shown,
     reindex: reindex,
   );
 

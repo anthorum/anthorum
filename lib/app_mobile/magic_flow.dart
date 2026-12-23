@@ -440,14 +440,14 @@ extension _MagicFlow on _HomeScreenState {
           multiple: true,
           range: 'person',
         );
-    // Links as they are; bare names with commas between them, one link each.
+    // Links as they are; bare names with commas between them, one link each,
+    // also when they stand beside a link.
+    final parts = RegExp(r'\[\[.*?\]\]|(?:(?!\[\[)[^,])+');
     String links(Object? stored) => [
       for (final item in stored is List ? stored : [?stored])
-        if ('$item'.contains('[['))
-          '$item'
-        else
-          for (final part in '$item'.split(','))
-            if (part.trim().isNotEmpty) '[[${part.trim()}]]',
+        for (final match in parts.allMatches('$item'))
+          if (match[0]!.trim() case final part when part.isNotEmpty)
+            part.startsWith('[[') ? part : '[[$part]]',
     ].join(', ');
 
     final parent = await pick(
@@ -462,7 +462,7 @@ extension _MagicFlow on _HomeScreenState {
         !identical(vault, opened)) {
       return;
     }
-    await _mutateNoteHeader(
+    final added = await _mutateNoteHeader(
       person,
       (source) => applyTypedProperty(
         source,
@@ -476,6 +476,11 @@ extension _MagicFlow on _HomeScreenState {
         ),
       ),
     );
+    // The page shows it only once the vault is read again, which takes over a
+    // minute in a very large one.
+    if (added && mounted) {
+      showSnack(context, 'Added ${parent.title} as a parent');
+    }
   }
 
   /// Asks for a draft note and inserts `#draft[...]` at the caret; adds the

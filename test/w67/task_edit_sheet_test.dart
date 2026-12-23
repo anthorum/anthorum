@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/task_edit_sheet.dart';
@@ -45,6 +47,35 @@ void main() {
     );
     expect(field.controller!.text, 'Write report');
     expect(find.text('Open note'), findsOneWidget);
+  });
+
+  testWidgets('Save does not wait for the board to move the card', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskEditSheet(
+            task: _task,
+            columns: const ['todo', 'doing', 'done'],
+            onSetText: (_, text) async => calls.add(text),
+            onSetStatus: (_, value) {
+              calls.add(value);
+              return Completer<void>().future; // a very long scan
+            },
+            onSetField: (_, _, _) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byKey(const Key('task-edit-text')), 'New');
+    await tester.tap(find.byKey(const Key('task-edit-status-done')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('task-edit-save')));
+    await tester.tap(find.byKey(const Key('task-edit-save')));
+    await tester.pumpAndSettle();
+    expect(calls, ['New', 'done']);
   });
 
   testWidgets('Save writes the changed text once', (tester) async {

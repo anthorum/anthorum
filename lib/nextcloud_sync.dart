@@ -1365,6 +1365,9 @@ class NextcloudSync {
     SyncConflict conflict,
     SyncConflictResolution resolution, {
     String? mergedText,
+    // The other side's bytes as the person saw them. A sync that runs while
+    // they decide rewrites the snapshot, so the file alone can't tell.
+    List<int>? shown,
   }) async {
     try {
       // Self-heal (loadSyncConflicts) may have already deleted this record's
@@ -1398,6 +1401,9 @@ class NextcloudSync {
       // they were deciding about something else, and that has to be said.
       var active = conflict;
       final shownRemote = await _conflictRemoteBytes(vault, active);
+      if (shown != null && !listEquals(shown, shownRemote)) {
+        throw StateError(NextcloudSync.remoteMovedDuringResolve);
+      }
       var currentRemote = await _probeRemoteFile(active.path);
       var refreshed = false;
       while (_conflictRemoteMoved(active, currentRemote)) {

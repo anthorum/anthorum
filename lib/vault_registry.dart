@@ -601,6 +601,10 @@ class VaultRegistry {
         backupPath: entry.treeUri,
         cloud: entry.cloud,
         recent: entry.recent,
+        seenArticles: entry.seenArticles,
+        peers: entry.peers,
+        shareRecipients: entry.shareRecipients,
+        shareSource: entry.shareSource,
       );
       entries[index] = moved;
       activeId = moved.id;

@@ -314,6 +314,7 @@ extension _SyncFlow on _HomeScreenState {
           conflict,
           decision.resolution,
           mergedText: decision.text,
+          shown: remoteBytes,
         );
       } catch (error) {
         if (mounted) _rebuild(() => syncError = friendlySyncError(error));

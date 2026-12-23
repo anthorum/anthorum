@@ -679,6 +679,9 @@ class ScanArchive {
 
   /// Deletes every file of [record] (photo, page, record, reading, note) and
   /// returns them by path, so Undo can put them back with [restoreScan].
+  ///
+  /// The photo can't be taken again: it goes last, and when a file can't be
+  /// deleted, those already gone are written back before the error is thrown.
   Future<Map<String, Uint8List>> deleteScan(ScanRecord record) async {
     final c = record.collection;
     final id = record.id;
@@ -690,22 +693,41 @@ class ScanArchive {
       scanRecordPath(c, id),
       scanNotePath(c, id),
     ]) {
-      if (!await storage.exists(path)) continue;
-      kept[path] = await storage.readBytes(path);
-      final marker = await storage.markIndexDirty(path);
-      await storage.delete(path);
-      await storage.commitIndexWrite(marker, path);
+      if (await storage.exists(path)) {
+        kept[path] = await storage.readBytes(path);
+      }
+    }
+    final gone = <String, Uint8List>{};
+    try {
+      for (final path in kept.keys.toList().reversed) {
+        final marker = await storage.markIndexDirty(path);
+        gone[path] = kept[path]!;
+        await storage.delete(path);
+        await storage.commitIndexWrite(marker, path);
+      }
+    } catch (_) {
+      await restoreScan(gone);
+      rethrow;
     }
     await storage.deleteEmptyDirectory(scanFolder(c, id));
     return kept;
   }
 
-  /// Writes back what [deleteScan] removed.
+  /// Writes back what [deleteScan] removed. One file that can't be written
+  /// doesn't hold back the others; the first error is thrown at the end.
   Future<void> restoreScan(Map<String, Uint8List> files) async {
+    (Object, StackTrace)? failed;
     for (final MapEntry(key: path, value: bytes) in files.entries) {
-      final marker = await storage.markIndexDirty(path);
-      await storage.writeBytes(path, bytes);
-      await storage.commitIndexWrite(marker, path);
+      try {
+        final marker = await storage.markIndexDirty(path);
+        await storage.writeBytes(path, bytes);
+        await storage.commitIndexWrite(marker, path);
+      } catch (error, stack) {
+        failed ??= (error, stack);
+      }
+    }
+    if (failed case (final error, final stack)) {
+      Error.throwWithStackTrace(error, stack);
     }
   }
 
