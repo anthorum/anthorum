@@ -393,7 +393,10 @@ extension _PathSync on NextcloudSync {
     Uint8List? revisionRemoteBytes;
     String? revisionRemoteEtag;
     var adoptRemoteConflict = false;
-    if (unresolvedConflict != null && localExists && remoteExists) {
+    if (unresolvedConflict != null &&
+        !unresolvedConflict.local &&
+        localExists &&
+        remoteExists) {
       final captured = await _captureRemote(
         path,
         archive: archive,
@@ -570,7 +573,9 @@ extension _PathSync on NextcloudSync {
       // whenever the remote moves again — permanently, since nothing here
       // ever refreshed it. Catch up the record so the guard can pass once
       // the user reviews the current remote content.
-      if (remoteFile != null) {
+      if (unresolvedConflict.local) {
+        // Nothing of it came from the server.
+      } else if (remoteFile != null) {
         if (NextcloudSync._normEtag(remoteFile.etag) !=
             NextcloudSync._normEtag(unresolvedConflict.remoteEtag)) {
           await _refreshConflictRemote(
@@ -1174,7 +1179,10 @@ extension _PathSync on NextcloudSync {
     final nextRemote = uploadedRemoteTime ?? remoteTime;
     var updateCursor = false;
     SyncCursor? cursor;
-    if (action != SyncAction.conflict) {
+    // A conflict on this device keeps the old cursor: with a new one the text
+    // the person chooses would count as sent already.
+    if (action != SyncAction.conflict &&
+        !(unresolvedConflict?.local ?? false)) {
       final nextRemoteExists =
           action != SyncAction.deleteRemote &&
           (remoteExists || action == SyncAction.upload);

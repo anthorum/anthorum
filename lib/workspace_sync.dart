@@ -544,6 +544,7 @@ extension _WorkspaceSync on WorkspaceController {
             syncedNote,
             localBytes: utf8.encode(source),
             remoteBytes: diskSource == null ? null : utf8.encode(diskSource),
+            local: diskSource != null,
           );
           if (!_owns(opened, generation)) return false;
           final flushedSource = source;
@@ -789,6 +790,63 @@ extension _WorkspaceSync on WorkspaceController {
     }
   }
 
+  /// Both texts are on this device, so this needs no server: the next sync
+  /// carries the chosen one like any other change.
+  Future<bool> _resolveLocalConflict(
+    SyncConflict conflict,
+    SyncConflictResolution resolution,
+    String? mergedText,
+    bool reindex,
+  ) async {
+    final opened = vault;
+    final generation = _vaultGeneration;
+    if (opened == null) return false;
+    final path = conflict.path;
+    bool openAndSame(int revision) =>
+        note == path && !dirty && editRevision == revision;
+    try {
+      if (dirty && note == path && !await save(syncAfter: false)) {
+        throw StateError('Save the open note before resolving this conflict.');
+      }
+      final revision = editRevision;
+      final text = switch (resolution) {
+        SyncConflictResolution.keepLocal => null,
+        SyncConflictResolution.keepRemote => await opened.storage.readText(
+          conflict.remoteSnapshot!,
+        ),
+        SyncConflictResolution.merge => mergedText,
+      };
+      if (resolution == SyncConflictResolution.merge &&
+          (text == null || text.trim().isEmpty)) {
+        throw ArgumentError('Merged text cannot be empty');
+      }
+      if (!_owns(opened, generation)) return false;
+      if (text != null) {
+        await _persistNote(opened, path, text);
+        if (!_owns(opened, generation)) return false;
+        if (openAndSame(revision)) source = await opened.readText(path);
+      }
+      await endSyncConflict(opened, path);
+      final conflicts = await loadSyncConflicts(opened);
+      if (!_owns(opened, generation)) return false;
+      syncConflicts = conflicts;
+      syncError = null;
+      status = conflicts.isEmpty ? 'Conflict resolved' : 'Needs attention';
+      queueCloudSync();
+      if (reindex) {
+        unawaited(refreshIndex(updateStatus: false, always: true));
+      }
+    } catch (error) {
+      if (!_owns(opened, generation)) return false;
+      syncError = friendlySyncError(error);
+      status = 'Needs attention';
+      notifyListeners();
+      return false;
+    }
+    notifyListeners();
+    return true;
+  }
+
   Future<bool> _resolveConflict(
     SyncConflict conflict,
     SyncConflictResolution resolution, {
@@ -796,6 +854,9 @@ extension _WorkspaceSync on WorkspaceController {
     List<int>? shown,
     bool reindex = true,
   }) async {
+    if (conflict.local) {
+      return _resolveLocalConflict(conflict, resolution, mergedText, reindex);
+    }
     final opened = vault;
     final generation = _vaultGeneration;
     // The side that recorded the conflict is the side to resolve against: a
